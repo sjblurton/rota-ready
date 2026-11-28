@@ -18,6 +18,7 @@
     "test:migrations": ".github/scripts/test-migrations.sh",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @rota-ready/api exec prisma generate && pnpm -r test",
+    "test:related": "pnpm --filter @rota-ready/api exec prisma generate && node packages/test-related/src/main.ts",
     "test:coverage": "pnpm --filter @rota-ready/api exec prisma generate && pnpm -r --no-bail test:coverage"
   },
   "devDependencies": {
