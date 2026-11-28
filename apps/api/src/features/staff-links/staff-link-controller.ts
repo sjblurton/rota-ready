@@ -8,10 +8,10 @@ import {
 } from '@rota-ready/shared';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import type { Shift } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
 import { shiftFields } from '#src/features/rota/shift-controller.js';
+import type { ShiftWithRole } from '#src/features/rota/shift-data.js';
 import type { ShiftTimes } from '#src/features/rota/shift-data.js';
 import {
   isChangedPublishedShift,
@@ -28,7 +28,7 @@ function toIsoTimes({ startsAt, endsAt }: Times) {
 }
 
 export function staffLinkController(staffLinks: StaffLinkService, clock: Clock) {
-  function toStaffLinkShift(shift: Shift) {
+  function toStaffLinkShift(shift: ShiftWithRole) {
     const previous = previousTimesShownWith(shift);
     return staffLinkShiftSchema.parse({
       ...shiftFields(shift, clock.now()),

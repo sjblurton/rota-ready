@@ -7,6 +7,7 @@ import {
   createShift,
   createUser,
   createVenueFor,
+  createRole,
 } from '#test/seed.js';
 import { startTestApp, type StaffMemberLock, type TestApp } from '#test/test-app.js';
 
@@ -97,7 +98,8 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
           staffMemberId: jo.id,
           startsAt: '2026-11-18T12:00:00.000Z',
           endsAt: '2026-11-18T20:00:00.000Z',
-          role: null,
+          roleId: expect.any(String),
+          role: 'Floor',
           notes: null,
           response: 'pending',
           declineReason: null,
@@ -256,7 +258,12 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
       beforeEach(async () => {
         response = await app.request('PATCH', shiftPath(ownVenue, '2026-11-23', declined), {
           as: OWNER,
-          body: { staffMemberId: sam.id, ...MONDAY_23_9_TO_5, role: 'Bar', notes: 'Cover for Jo' },
+          body: {
+            staffMemberId: sam.id,
+            ...MONDAY_23_9_TO_5,
+            roleId: (await createRole(app.db, ownVenue, 'Bar')).id,
+            notes: 'Cover for Jo',
+          },
         });
       });
 
@@ -400,7 +407,12 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
       beforeEach(async () => {
         response = await app.request('PATCH', shiftPath(ownVenue, PUBLISHED_WEEK, published), {
           as: OWNER,
-          body: { staffMemberId: sam.id, ...MONDAY_23_9_TO_5, role: 'Bar', notes: 'Cash up' },
+          body: {
+            staffMemberId: sam.id,
+            ...MONDAY_23_9_TO_5,
+            roleId: (await createRole(app.db, ownVenue, 'Bar')).id,
+            notes: 'Cash up',
+          },
         });
       });
 
@@ -444,14 +456,19 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
     beforeEach(async () => {
       response = await app.request('PATCH', shiftPath(ownVenue, WEEK_START, shift), {
         as: OWNER,
-        body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, role: ' Kitchen ', notes: 'Prep the specials' },
+        body: {
+          staffMemberId: sam.id,
+          ...MONDAY_9_TO_5,
+          roleId: (await createRole(app.db, ownVenue, 'Bar')).id,
+          notes: 'Prep the specials',
+        },
       });
     });
 
     it('responds with 200 and the Shift with its Role and notes', async () => {
       expect([response.status, await response.json()]).toEqual([
         200,
-        expect.objectContaining({ role: 'Kitchen', notes: 'Prep the specials' }),
+        expect.objectContaining({ role: 'Bar', notes: 'Prep the specials' }),
       ]);
     });
 
@@ -459,25 +476,25 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
       beforeEach(async () => {
         response = await app.request('PATCH', shiftPath(ownVenue, WEEK_START, shift), {
           as: OWNER,
-          body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, role: '', notes: null },
+          body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, roleId: '', notes: null },
         });
       });
 
-      it('stores no Role and no notes', async () => {
+      it("goes back to Sam's usual Role, with no notes", async () => {
         expect(
           await app.db.shift.findUnique({
             where: { id: shift.id },
             select: { role: true, notes: true },
           }),
-        ).toEqual({ role: null, notes: null });
+        ).toEqual({ role: 'Kitchen', notes: null });
       });
     });
   });
 
   describe.each([
-    { field: 'role', value: 'B'.repeat(51) },
-    { field: 'notes', value: 'N'.repeat(501) },
-  ])('when the $field is longer than allowed', ({ field, value }) => {
+    { scenario: 'the Role is not an id', field: 'roleId', value: 'Bar' },
+    { scenario: 'the notes are longer than allowed', field: 'notes', value: 'N'.repeat(501) },
+  ])('when $scenario', ({ field, value }) => {
     beforeEach(async () => {
       response = await app.request('PATCH', shiftPath(ownVenue, WEEK_START, shift), {
         as: OWNER,
@@ -492,13 +509,13 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
       ]);
     });
 
-    it('leaves the Shift without a Role or notes', async () => {
+    it("leaves the Shift with Sam's usual Role and no notes", async () => {
       expect(
         await app.db.shift.findUnique({
           where: { id: shift.id },
-          select: { role: true, notes: true },
+          select: { shiftRole: { select: { name: true } }, notes: true },
         }),
-      ).toEqual({ role: null, notes: null });
+      ).toEqual({ shiftRole: { name: 'Kitchen' }, notes: null });
     });
   });
 

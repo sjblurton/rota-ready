@@ -3,7 +3,6 @@ import { roleSchema } from './role.js';
 import { validationMessage } from './validation.js';
 
 export const STAFF_MEMBER_NAME_MAX_LENGTH = 100;
-export const STAFF_MEMBER_ROLE_MAX_LENGTH = 50;
 export const STAFF_MEMBER_EMAIL_MAX_LENGTH = 254;
 export const STAFF_MEMBER_PHONE_MAX_LENGTH = 30;
 

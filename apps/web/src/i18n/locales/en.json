@@ -43,7 +43,6 @@
     "tooLong_other": "Use {{count}} characters or fewer.",
     "venueNameTooLong": "$t(validation.tooLong, {\"count\": {{venueNameMaxLength}} })",
     "staffMemberNameTooLong": "$t(validation.tooLong, {\"count\": {{staffMemberNameMaxLength}} })",
-    "staffMemberRoleTooLong": "$t(validation.tooLong, {\"count\": {{staffMemberRoleMaxLength}} })",
     "roleNameTooLong": "$t(validation.tooLong, {\"count\": {{roleNameMaxLength}} })",
     "invalidPhone": "Enter a valid phone number.",
     "staffMemberEmailTaken": "Another Staff Member already uses this email.",
@@ -116,7 +115,7 @@
       "day": "Day",
       "startTime": "Start",
       "endTime": "End",
-      "role": "Role (optional)",
+      "role": "Role",
       "notes": "Notes (optional)"
     },
     "addShift": {
@@ -252,7 +251,8 @@
       "placeholder": "Choose a Role",
       "search": "Find or add a Role",
       "empty": "No Roles match. Type a name to add it.",
-      "add": "Add \"{{name}}\""
+      "add": "Add \"{{name}}\"",
+      "usual": "{{name}} (usual)"
     }
   },
   "shiftResponse": {

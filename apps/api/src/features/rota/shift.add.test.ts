@@ -7,6 +7,7 @@ import {
   createShift,
   createUser,
   createVenueFor,
+  createRole,
 } from '#test/seed.js';
 import { startTestApp, type StaffMemberLock, type TestApp } from '#test/test-app.js';
 
@@ -142,13 +143,14 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
       expect(response.status).toBe(201);
     });
 
-    it('returns the Shift, Pending, with no Role, notes or Decline Reason', async () => {
+    it("returns the Shift, Pending, with Sam's usual Role and no notes or Decline Reason", async () => {
       expect(await response.json()).toEqual({
         id: expect.any(String),
         staffMemberId: sam.id,
         startsAt: '2026-11-22T20:00:00.000Z',
         endsAt: '2026-11-23T02:00:00.000Z',
-        role: null,
+        roleId: expect.any(String),
+        role: 'Kitchen',
         notes: null,
         response: 'pending',
         declineReason: null,
@@ -207,35 +209,47 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
     });
   });
 
-  describe('when the Owner adds a Shift with a Role and notes', () => {
+  describe('when the Owner adds a Shift with another of the Venue\'s Roles and notes', () => {
+    let bar: { id: string };
+
     beforeEach(async () => {
+      bar = await createRole(app.db, ownVenue, 'Bar');
       response = await app.request('POST', shiftsPath(ownVenue, WEEK_START), {
         as: OWNER,
         body: {
           staffMemberId: sam.id,
           startsAt: '2026-11-17T17:00:00.000Z',
           endsAt: '2026-11-17T23:00:00.000Z',
-          role: '  Bar  ',
+          roleId: bar.id,
           notes: ' Cash up at close ',
         },
       });
     });
 
-    it('responds with 201 and the Shift with its Role and notes trimmed', async () => {
+    it('responds with 201 and the Shift with that Role and its notes trimmed', async () => {
       expect([response.status, await response.json()]).toEqual([
         201,
-        expect.objectContaining({ role: 'Bar', notes: 'Cash up at close' }),
+        expect.objectContaining({ roleId: bar.id, role: 'Bar', notes: 'Cash up at close' }),
       ]);
     });
 
-    it('stores the Role and notes', async () => {
+    it('stores the Role, and its name in the old text column too', async () => {
       expect(
-        await app.db.shift.findFirst({ select: { role: true, notes: true } }),
-      ).toEqual({ role: 'Bar', notes: 'Cash up at close' });
+        await app.db.shift.findFirst({ select: { roleId: true, role: true, notes: true } }),
+      ).toEqual({ roleId: bar.id, role: 'Bar', notes: 'Cash up at close' });
+    });
+
+    it('leaves the Roles Sam can work unchanged', async () => {
+      expect(
+        await app.db.staffMemberRole.findMany({
+          where: { staffMemberId: sam.id },
+          select: { role: { select: { name: true } } },
+        }),
+      ).toEqual([{ role: { name: 'Kitchen' } }]);
     });
   });
 
-  describe('when the Owner adds a Shift with a blank Role and blank notes', () => {
+  describe('when the Owner adds a Shift with no Role and blank notes', () => {
     beforeEach(async () => {
       response = await app.request('POST', shiftsPath(ownVenue, WEEK_START), {
         as: OWNER,
@@ -243,23 +257,45 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
           staffMemberId: sam.id,
           startsAt: '2026-11-17T17:00:00.000Z',
           endsAt: '2026-11-17T23:00:00.000Z',
-          role: '   ',
+          roleId: '',
           notes: '',
         },
       });
     });
 
-    it('stores no Role and no notes', async () => {
-      expect(
-        await app.db.shift.findFirst({ select: { role: true, notes: true } }),
-      ).toEqual({ role: null, notes: null });
+    it("stores Sam's usual Role and no notes", async () => {
+      const shift = await app.db.shift.findFirstOrThrow({ select: { shiftRole: { select: { name: true } }, notes: true } });
+      expect(shift).toEqual({ shiftRole: { name: 'Kitchen' }, notes: null });
+    });
+  });
+
+  describe('when the Role belongs to another venue', () => {
+    beforeEach(async () => {
+      const otherRole = await createRole(app.db, otherVenue, 'Bar');
+      response = await app.request('POST', shiftsPath(ownVenue, WEEK_START), {
+        as: OWNER,
+        body: {
+          staffMemberId: sam.id,
+          startsAt: '2026-11-17T17:00:00.000Z',
+          endsAt: '2026-11-17T23:00:00.000Z',
+          roleId: otherRole.id,
+        },
+      });
+    });
+
+    it('responds with 404 and the not_found code', async () => {
+      expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
+    });
+
+    it('creates no Shift', async () => {
+      expect(await app.db.shift.count()).toBe(0);
     });
   });
 
   describe.each([
-    { field: 'role', value: 'B'.repeat(51) },
-    { field: 'notes', value: 'N'.repeat(501) },
-  ])('when the $field is longer than allowed', ({ field, value }) => {
+    { scenario: 'the Role is not an id', field: 'roleId', value: 'Bar' },
+    { scenario: 'the notes are longer than allowed', field: 'notes', value: 'N'.repeat(501) },
+  ])('when $scenario', ({ field, value }) => {
     beforeEach(async () => {
       response = await app.request('POST', shiftsPath(ownVenue, WEEK_START), {
         as: OWNER,

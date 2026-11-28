@@ -105,7 +105,8 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         {
           id: thursday.id,
           ...THURSDAY_9_TO_5,
-          role: null,
+          roleId: expect.any(String),
+          role: 'Kitchen',
           notes: null,
           response: 'confirmed',
           declineReason: null,
@@ -157,7 +158,8 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         {
           id: thursday.id,
           ...THURSDAY_9_TO_5,
-          role: null,
+          roleId: expect.any(String),
+          role: 'Kitchen',
           notes: null,
           response: 'declined',
           declineReason: 'Dentist appointment',

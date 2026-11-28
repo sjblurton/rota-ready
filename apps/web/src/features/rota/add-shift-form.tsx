@@ -26,7 +26,7 @@ export function AddShiftForm({ venueId, weekStart }: AddShiftFormProps) {
       date: weekStart,
       startTime: '',
       endTime: '',
-      role: '',
+      roleId: '',
       notes: '',
     },
   });
@@ -47,7 +47,7 @@ export function AddShiftForm({ venueId, weekStart }: AddShiftFormProps) {
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
         <FieldGroup>
-          <ShiftFields weekStart={weekStart} staffMembers={staffMembers} />
+          <ShiftFields venueId={venueId} weekStart={weekStart} staffMembers={staffMembers} />
           <FieldError errors={[form.formState.errors.root]} />
         </FieldGroup>
         <Button type="submit" className="self-start" disabled={add.isPending}>
