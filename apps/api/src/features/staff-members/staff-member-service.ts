@@ -5,7 +5,7 @@ import {
   type StaffMemberDetails,
 } from '@rota-ready/shared';
 import type { Prisma, StaffMember, Venue } from '#src/generated/prisma/client.js';
-import { fillRolesFromText, findRole } from '#src/features/roles/role-data.js';
+import { findRole } from '#src/features/roles/role-data.js';
 import type { Clock } from '#src/lib/clock.js';
 import { isPrismaError, type Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
@@ -77,8 +77,7 @@ export function createStaffMemberService({ db, clock, staffLinkKey }: StaffMembe
   return {
     staffLinkTokenOf,
 
-    async list(venueId: string) {
-      await fillRolesFromText(db, venueId);
+    list(venueId: string) {
       return findActiveStaffMembers(db, venueId);
     },
 
@@ -101,7 +100,6 @@ export function createStaffMemberService({ db, clock, staffLinkKey }: StaffMembe
             ...contact,
             role: role.name,
             usualRoleId: role.id,
-            roles: { create: [{ roleId: role.id }] },
             ...newStaffLinkColumns().columns,
             venueId: venue.id,
           });
@@ -121,7 +119,7 @@ export function createStaffMemberService({ db, clock, staffLinkKey }: StaffMembe
         ...contact,
         role: role.name,
         usualRole: { connect: { id: role.id } },
-        roles: { deleteMany: {}, create: [{ role: { connect: { id: role.id } } }] },
+        roles: { deleteMany: { roleId: { not: role.id } } },
       });
     },
 

@@ -33,11 +33,12 @@ export function RolePicker({ venueId, id, roleId, onChange, invalid, describedBy
   const [search, setSearch] = useState('');
   const chosen = roles.find((role) => role.id === roleId);
   const typed = search.trim();
-  const matching = roles.filter((role) => roleNameKey(role.name).includes(roleNameKey(typed)));
+  const typedKey = roleNameKey(typed);
+  const matching = roles.filter((role) => roleNameKey(role.name).includes(typedKey));
   const canAdd =
     typed.length > 0 &&
     typed.length <= ROLE_NAME_MAX_LENGTH &&
-    !roles.some((role) => roleNameKey(role.name) === roleNameKey(typed));
+    !roles.some((role) => roleNameKey(role.name) === typedKey);
 
   function choose(chosenId: string) {
     onChange(chosenId);

@@ -327,6 +327,18 @@ test.describe.serial('MVP journey', () => {
     await expect(staffRows().first()).toContainText('Alex Smith');
   });
 
+  test("offers to add a Role the Venue doesn't have, but not one it has in another case", async () => {
+    const addForm = staffForm('Add staff member');
+    await addForm.getByRole('combobox', { name: 'Role' }).click();
+    const search = page.getByPlaceholder('Find or add a Role');
+    await search.fill('kitchen');
+    await expect(page.getByRole('option')).toHaveText(['Kitchen']);
+    await search.fill('Pastry');
+    await expect(page.getByRole('option')).toHaveText(['Add "Pastry"']);
+    await search.press('Escape');
+    await expect(addForm.getByRole('combobox', { name: 'Role' })).toHaveText('Choose a Role');
+  });
+
   test('rejects a Staff Member whose email another Staff Member already uses', async () => {
     const addForm = staffForm('Add staff member');
     await addForm.getByLabel('Name').fill('Jo Again');

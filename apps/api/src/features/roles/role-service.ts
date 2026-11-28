@@ -1,14 +1,13 @@
-import { apiErrorCode, ROLE_LIMIT, roleNameKey, type NewRole, type Role } from '@rota-ready/shared';
+import { apiErrorCode, byRoleName, ROLE_LIMIT, roleNameKey, type NewRole, type Role } from '@rota-ready/shared';
 import { isPrismaError, type Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { lockVenueUntilCommit } from '#src/features/venues/venue-data.js';
-import { countRoles, createRole, fillRolesFromText, findRoles } from './role-data.js';
+import { countRoles, createRole, findRoles } from './role-data.js';
 
 export function createRoleService({ db }: { db: Db }) {
   return {
     async list(venueId: string): Promise<Role[]> {
-      await fillRolesFromText(db, venueId);
-      return findRoles(db, venueId);
+      return (await findRoles(db, venueId)).sort(byRoleName);
     },
 
     async add(

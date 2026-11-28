@@ -7,7 +7,7 @@ import {
   createShift,
   createUser,
   createVenueFor,
-  createRole,
+  roleFor,
 } from '#test/seed.js';
 import { startTestApp, type StaffMemberLock, type TestApp } from '#test/test-app.js';
 
@@ -226,7 +226,7 @@ describe('/api/venues/:venueId/staff-members', () => {
         beforeEach(async () => {
           response = await app.request('POST', staffMembersPath(ownVenue), {
             as: OWNER,
-            body: { name: ALEX.name, email: ALEX.email, phone: ALEX.phone, roleId: (await createRole(app.db, ownVenue, ALEX.role)).id },
+            body: { name: ALEX.name, email: ALEX.email, phone: ALEX.phone, roleId: (await roleFor(app.db, ownVenue, ALEX.role)).id },
           });
         });
 

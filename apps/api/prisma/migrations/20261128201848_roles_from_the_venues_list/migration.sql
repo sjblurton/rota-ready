@@ -41,35 +41,61 @@ ALTER TABLE "staff_member_roles" ADD CONSTRAINT "staff_member_roles_staff_member
 -- AddForeignKey
 ALTER TABLE "staff_member_roles" ADD CONSTRAINT "staff_member_roles_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- CreateFunction
-CREATE FUNCTION private.fill_roles_from_text(only_venue_id UUID DEFAULT NULL)
-RETURNS void
-LANGUAGE sql
+
+INSERT INTO "roles" ("id", "venue_id", "name", "name_key")
+SELECT gen_random_uuid(), "venue_id", mode() WITHIN GROUP (ORDER BY btrim("role")), lower(btrim("role"))
+FROM "staff_members"
+GROUP BY "venue_id", lower(btrim("role"));
+
+UPDATE "staff_members" s
+SET "usual_role_id" = r."id"
+FROM "roles" r
+WHERE r."venue_id" = s."venue_id" AND r."name_key" = lower(btrim(s."role"));
+
+INSERT INTO "staff_member_roles" ("staff_member_id", "role_id")
+SELECT "id", "usual_role_id" FROM "staff_members";
+
+CREATE FUNCTION private.usual_role_from_text()
+RETURNS trigger
+LANGUAGE plpgsql
 AS $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM "roles"
+    WHERE "id" = NEW."usual_role_id" AND "name_key" = lower(btrim(NEW."role"))
+  ) THEN
+    RETURN NEW;
+  END IF;
   INSERT INTO "roles" ("id", "venue_id", "name", "name_key")
-  SELECT gen_random_uuid(), "venue_id", mode() WITHIN GROUP (ORDER BY btrim("role")), lower(btrim("role"))
-  FROM "staff_members"
-  WHERE "usual_role_id" IS NULL AND (only_venue_id IS NULL OR "venue_id" = only_venue_id)
-  GROUP BY "venue_id", lower(btrim("role"))
+  VALUES (gen_random_uuid(), NEW."venue_id", btrim(NEW."role"), lower(btrim(NEW."role")))
   ON CONFLICT ("venue_id", "name_key") DO NOTHING;
-
-  INSERT INTO "staff_member_roles" ("staff_member_id", "role_id")
-  SELECT s."id", r."id"
-  FROM "staff_members" s
-  JOIN "roles" r ON r."venue_id" = s."venue_id" AND r."name_key" = lower(btrim(s."role"))
-  WHERE s."usual_role_id" IS NULL AND (only_venue_id IS NULL OR s."venue_id" = only_venue_id)
-  ON CONFLICT DO NOTHING;
-
-  UPDATE "staff_members" s
-  SET "usual_role_id" = r."id"
-  FROM "roles" r
-  WHERE s."usual_role_id" IS NULL
-    AND (only_venue_id IS NULL OR s."venue_id" = only_venue_id)
-    AND r."venue_id" = s."venue_id"
-    AND r."name_key" = lower(btrim(s."role"));
+  SELECT "id" INTO NEW."usual_role_id"
+  FROM "roles"
+  WHERE "venue_id" = NEW."venue_id" AND "name_key" = lower(btrim(NEW."role"));
+  RETURN NEW;
+END;
 $$;
 
--- Backfill
-SELECT private.fill_roles_from_text();
+CREATE TRIGGER "staff_members_usual_role_from_text"
+  BEFORE INSERT OR UPDATE OF "role", "usual_role_id" ON "staff_members"
+  FOR EACH ROW
+  EXECUTE FUNCTION private.usual_role_from_text();
+
+CREATE FUNCTION private.can_work_usual_role()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  INSERT INTO "staff_member_roles" ("staff_member_id", "role_id")
+  VALUES (NEW."id", NEW."usual_role_id")
+  ON CONFLICT DO NOTHING;
+  RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER "staff_members_can_work_usual_role"
+  AFTER INSERT OR UPDATE OF "usual_role_id" ON "staff_members"
+  FOR EACH ROW
+  EXECUTE FUNCTION private.can_work_usual_role();
 
 COMMIT;

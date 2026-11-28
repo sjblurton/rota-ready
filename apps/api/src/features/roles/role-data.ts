@@ -1,9 +1,5 @@
 import type { DbClient } from '#src/lib/db.js';
 
-export function fillRolesFromText(db: DbClient, venueId: string) {
-  return db.$executeRaw`SELECT private.fill_roles_from_text(${venueId}::uuid)`;
-}
-
 export function findRoles(db: DbClient, venueId: string) {
   return db.role.findMany({ where: { venueId }, select: { id: true, name: true } });
 }

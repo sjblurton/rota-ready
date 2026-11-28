@@ -5,7 +5,7 @@ import {
   createArchivedStaffMember,
   createUser,
   createVenueFor,
-  createRole,
+  roleFor,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
@@ -40,7 +40,7 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/staff-link', () 
     beforeEach(async () => {
       const added = await app.request('POST', `/api/venues/${venue.id}/staff-members`, {
         as: OWNER,
-        body: { name: SAM.name, email: SAM.email, phone: SAM.phone, roleId: (await createRole(app.db, venue, SAM.role)).id },
+        body: { name: SAM.name, email: SAM.email, phone: SAM.phone, roleId: (await roleFor(app.db, venue, SAM.role)).id },
       });
       sam = (await added.json()) as { id: string };
       response = await app.request('GET', staffLinkPath(venue, sam), { as: OWNER });

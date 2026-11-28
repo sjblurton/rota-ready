@@ -1,3 +1,4 @@
+import { roleNameKey } from '@rota-ready/shared';
 import { randomUUID } from 'node:crypto';
 import { Plan } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
@@ -44,7 +45,16 @@ export interface SeedStaffMember {
 }
 
 export function createRole(db: Db, venue: { id: string }, name: string) {
-  return db.role.create({ data: { venueId: venue.id, name, nameKey: name.trim().toLowerCase() } });
+  return db.role.create({ data: { venueId: venue.id, name, nameKey: roleNameKey(name) } });
+}
+
+export function roleFor(db: Db, venue: { id: string }, name: string) {
+  const nameKey = roleNameKey(name);
+  return db.role.upsert({
+    where: { venueId_nameKey: { venueId: venue.id, nameKey } },
+    create: { venueId: venue.id, name, nameKey },
+    update: {},
+  });
 }
 
 export function createActiveStaffMember(db: Db, venue: { id: string }, details: SeedStaffMember) {
