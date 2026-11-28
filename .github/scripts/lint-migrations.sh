@@ -8,8 +8,8 @@ find_migration_changes "${1:-origin/main}"
 prisma_headers=(
   CreateSchema CreateExtension AlterExtension DropExtension
   CreateEnum AlterEnum DropEnum
-  CreateTable AlterTable DropTable RedefineTables
-  CreateIndex DropIndex RenameIndex RedefineIndex
+  CreateTable AlterTable DropTable
+  CreateIndex DropIndex RenameIndex
   AddForeignKey DropForeignKey RenameForeignKey
   AddPrimaryKey DropPrimaryKey RenamePrimaryKey
   CreateSequence AlterSequence DropSequence
@@ -20,7 +20,7 @@ squawk_ignore='-- squawk-ignore [a-z-]+(, *[a-z-]+)*'
 
 failed=0
 fail() {
-  echo "::error file=$1::$2"
+  echo "::error file=$1${3:+,line=$3}::$2"
   failed=1
 }
 
@@ -48,8 +48,7 @@ for file in "${new_migrations[@]}"; do
     fail "$file" "File-wide squawk-ignore-file isn't allowed. Put -- squawk-ignore <rule> above the one statement instead."
   fi
   while IFS=: read -r line_number comment; do
-    echo "::error file=$file,line=$line_number::$file:$line_number has the comment \"$comment\". A new migration keeps only Prisma's generated headers and -- squawk-ignore <rule>; put the reason in the PR description (docs/adr/0011-no-code-comments.md, AGENTS.md \"Database migrations\")."
-    failed=1
+    fail "$file" "Line $line_number has the comment \"${comment//%/%25}\". A new migration keeps only Prisma's generated headers and -- squawk-ignore <rule>; put the reason in the PR description (docs/adr/0011-no-code-comments.md, AGENTS.md \"Database migrations\")." "$line_number"
   done < <(sed -E 's/\r$//; s/^[[:space:]]+//; s/[[:space:]]+$//' "$file" | grep -nE '^--' | grep -vE "^[0-9]+:($prisma_header|$squawk_ignore)$" || true)
 done
 
