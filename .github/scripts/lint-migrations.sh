@@ -5,9 +5,22 @@ set -euo pipefail
 source "$(dirname "$0")/migration-changes.sh"
 find_migration_changes "${1:-origin/main}"
 
+prisma_headers=(
+  CreateSchema CreateExtension AlterExtension DropExtension
+  CreateEnum AlterEnum DropEnum
+  CreateTable AlterTable DropTable
+  CreateIndex DropIndex RenameIndex
+  AddForeignKey DropForeignKey RenameForeignKey
+  AddPrimaryKey DropPrimaryKey RenamePrimaryKey
+  CreateSequence AlterSequence DropSequence
+  DropView
+)
+prisma_header="-- ($(IFS='|'; echo "${prisma_headers[*]}")|This is an empty migration\.)"
+squawk_ignore='-- squawk-ignore [a-z-]+(, *[a-z-]+)*'
+
 failed=0
 fail() {
-  echo "::error file=$1::$2"
+  echo "::error file=$1${3:+,line=$3}::$2"
   failed=1
 }
 
@@ -34,6 +47,9 @@ for file in "${new_migrations[@]}"; do
   if grep -q 'squawk-ignore-file' "$file"; then
     fail "$file" "File-wide squawk-ignore-file isn't allowed. Put -- squawk-ignore <rule> above the one statement instead."
   fi
+  while IFS=: read -r line_number comment; do
+    fail "$file" "Line $line_number has the comment \"${comment//%/%25}\". A new migration keeps only Prisma's generated headers and -- squawk-ignore <rule>; put the reason in the PR description (docs/adr/0011-no-code-comments.md, AGENTS.md \"Database migrations\")." "$line_number"
+  done < <(sed -E 's/\r$//; s/^[[:space:]]+//; s/[[:space:]]+$//' "$file" | grep -nE '^--' | grep -vE "^[0-9]+:($prisma_header|$squawk_ignore)$" || true)
 done
 
 if [ ${#new_migrations[@]} -gt 0 ]; then
@@ -41,6 +57,6 @@ if [ ${#new_migrations[@]} -gt 0 ]; then
 fi
 
 if [ "$failed" -ne 0 ]; then
-  echo "Migrations must run atomically and work with the API that's still running (ADR-0006)."
+  echo "Migrations must run atomically and work with the API that's still running (ADR-0006), and add no comments of their own (ADR-0011)."
 fi
 exit "$failed"
