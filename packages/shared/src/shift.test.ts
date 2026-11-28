@@ -503,6 +503,7 @@ describe('shiftFormValues', () => {
       expect(values).toMatchObject({ roleId: ROLE_ID, notes: 'Cash up at close' });
     });
   });
+
   describe("when the Shift has the Staff Member's usual Role", () => {
     beforeEach(() => {
       values = shiftFormValues(

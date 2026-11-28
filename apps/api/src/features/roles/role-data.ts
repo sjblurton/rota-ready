@@ -15,11 +15,3 @@ export function countRoles(db: DbClient, venueId: string) {
 export function createRole(db: DbClient, venueId: string, name: string, nameKey: string) {
   return db.role.create({ data: { venueId, name, nameKey }, select: { id: true, name: true } });
 }
-
-export async function findUsualRole(db: DbClient, staffMemberId: string) {
-  const staffMember = await db.staffMember.findUnique({
-    where: { id: staffMemberId },
-    select: { usualRole: { select: { id: true, name: true } } },
-  });
-  return staffMember?.usualRole ?? null;
-}

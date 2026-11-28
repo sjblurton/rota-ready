@@ -480,14 +480,32 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
         });
       });
 
-      it("goes back to Sam's usual Role, with no notes", async () => {
-        expect(
-          await app.db.shift.findUnique({
-            where: { id: shift.id },
-            select: { role: true, notes: true },
-          }),
-        ).toEqual({ role: 'Kitchen', notes: null });
+      it("responds with the Shift back on Sam's usual Role, with no notes", async () => {
+        expect(await response.json()).toMatchObject({ role: 'Kitchen', notes: null });
       });
+    });
+  });
+
+  describe('when the Role belongs to another venue', () => {
+    beforeEach(async () => {
+      const otherRole = await createRole(app.db, otherVenue, 'Bar');
+      response = await app.request('PATCH', shiftPath(ownVenue, WEEK_START, shift), {
+        as: OWNER,
+        body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, roleId: otherRole.id },
+      });
+    });
+
+    it('responds with 404 and the not_found code', async () => {
+      expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
+    });
+
+    it("leaves the Shift on Sam's usual Role", async () => {
+      expect(
+        await app.db.shift.findUnique({
+          where: { id: shift.id },
+          select: { shiftRole: { select: { name: true } } },
+        }),
+      ).toEqual({ shiftRole: { name: 'Kitchen' } });
     });
   });
 

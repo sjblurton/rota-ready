@@ -263,9 +263,8 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
       });
     });
 
-    it("stores Sam's usual Role and no notes", async () => {
-      const shift = await app.db.shift.findFirstOrThrow({ select: { shiftRole: { select: { name: true } }, notes: true } });
-      expect(shift).toEqual({ shiftRole: { name: 'Kitchen' }, notes: null });
+    it("responds with the Shift with Sam's usual Role and no notes", async () => {
+      expect(await response.json()).toMatchObject({ role: 'Kitchen', notes: null });
     });
   });
 

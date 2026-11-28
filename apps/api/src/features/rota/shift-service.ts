@@ -11,9 +11,10 @@ import { isPrismaError, type Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import {
   findActiveStaffMember,
+  findUsualRole,
   lockActiveStaffMemberUntilCommit,
 } from '#src/features/staff-members/staff-member-data.js';
-import { findRole, findUsualRole } from '#src/features/roles/role-data.js';
+import { findRole } from '#src/features/roles/role-data.js';
 import { findOrCreateRota, lockRotaUntilCommit } from './rota-data.js';
 import {
   createShift,
@@ -113,14 +114,20 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
     return null;
   }
 
-  async function shiftRoleColumns(
+  async function lockAndResolveRole(
     tx: Prisma.TransactionClient,
     venueId: string,
-    staffMemberId: string,
+    times: ShiftTimes,
     roleId: string | null,
+    exceptShiftId?: string,
   ) {
-    const role = roleId ? await findRole(tx, venueId, roleId) : await findUsualRole(tx, staffMemberId);
-    return role && { roleId: role.id, role: role.name };
+    const refused = await lockAndCheckOverlap(tx, venueId, times, exceptShiftId);
+    if (refused) return refused;
+    const role = roleId
+      ? await findRole(tx, venueId, roleId)
+      : await findUsualRole(tx, times.staffMemberId);
+    if (!role) return refuse(apiErrorCode.not_found);
+    return { ok: true as const, roleColumns: { roleId: role.id, role: role.name } };
   }
 
   return {
@@ -130,16 +137,14 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
       const { times } = resolved;
       const rota = await findOrCreateRota(db, venue.id, weekStart);
       return db.$transaction(async (tx): Promise<ShiftResult> => {
-        const refused = await lockAndCheckOverlap(tx, venue.id, times);
-        if (refused) return refused;
-        const roleColumns = await shiftRoleColumns(tx, venue.id, times.staffMemberId, request.roleId);
-        if (!roleColumns) return refuse(apiErrorCode.not_found);
+        const resolved = await lockAndResolveRole(tx, venue.id, times, request.roleId);
+        if (!resolved.ok) return resolved;
         return {
           ok: true,
           rotaStatus: rota.status,
           shift: await createShift(tx, {
             ...times,
-            ...roleColumns,
+            ...resolved.roleColumns,
             notes: request.notes,
             venueId: venue.id,
             rotaId: rota.id,
@@ -164,16 +169,14 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
         : {};
       try {
         return await db.$transaction(async (tx): Promise<ShiftResult> => {
-          const refused = await lockAndCheckOverlap(tx, venue.id, times, existing.id);
-          if (refused) return refused;
-          const roleColumns = await shiftRoleColumns(tx, venue.id, times.staffMemberId, request.roleId);
-          if (!roleColumns) return refuse(apiErrorCode.not_found);
+          const resolved = await lockAndResolveRole(tx, venue.id, times, request.roleId, existing.id);
+          if (!resolved.ok) return resolved;
           return {
             ok: true,
             rotaStatus: existing.rota.status,
             shift: await updateLiveShift(tx, existing.id, {
               ...times,
-              ...roleColumns,
+              ...resolved.roleColumns,
               notes: request.notes,
               ...resetResponse,
             }),

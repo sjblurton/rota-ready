@@ -11,8 +11,7 @@ import { z } from 'zod';
 import type { Clock } from '#src/lib/clock.js';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
 import { shiftFields } from '#src/features/rota/shift-controller.js';
-import type { ShiftWithRole } from '#src/features/rota/shift-data.js';
-import type { ShiftTimes } from '#src/features/rota/shift-data.js';
+import type { ShiftTimes, ShiftWithRole } from '#src/features/rota/shift-data.js';
 import {
   isChangedPublishedShift,
   previousTimesShownWith,
