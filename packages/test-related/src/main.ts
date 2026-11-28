@@ -10,8 +10,17 @@ function git(...args: string[]): string[] {
   return execFileSync('git', args, { encoding: 'utf8' }).split('\n').filter(Boolean);
 }
 
-const [repoRoot = process.cwd()] = git('rev-parse', '--show-toplevel');
-const [mergeBase = baseRef] = git('merge-base', baseRef, 'HEAD');
+function findMergeBase(): string {
+  try {
+    return execFileSync('git', ['merge-base', baseRef, 'HEAD'], { encoding: 'utf8' }).trim();
+  } catch {
+    console.error(`Can't find ${baseRef}. Run git fetch, or pass a branch or commit that exists.`);
+    process.exit(1);
+  }
+}
+
+const repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+const mergeBase = findMergeBase();
 const changedFiles = [
   ...git('diff', '--name-only', mergeBase),
   ...git('ls-files', '--others', '--exclude-standard'),

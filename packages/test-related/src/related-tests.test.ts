@@ -39,9 +39,11 @@ const fixture: Record<string, string> = {
   ].join('\n'),
   'apps/api/src/features/venues/venue-router.ts': [
     "import { roleRouter } from '#src/features/roles/role-router.js';",
+    "import { requireVenueMember } from './require-venue-member.js';",
     "import { venueService } from './venue-service.js';",
-    'export const venueRouter = [roleRouter, venueService];',
+    'export const venueRouter = [requireVenueMember, roleRouter, venueService];',
   ].join('\n'),
+  'apps/api/src/features/venues/require-venue-member.ts': 'export const requireVenueMember = 1;',
   'apps/api/src/features/venues/venue-service.ts': [
     "import { firstDayOfWeek } from '@fixture/shared';",
     'export const venueService = firstDayOfWeek;',
@@ -143,6 +145,52 @@ describe('when a shared file changes', () => {
       { packageDir: 'apps/api', testFiles: ['src/features/venues/venue.get.test.ts'] },
       { packageDir: 'apps/web', testFiles: ['src/features/rota/shift-layout.test.ts'] },
       { packageDir: 'packages/shared', testFiles: ['src/week.test.ts'] },
+    ]);
+  });
+});
+
+describe("when only the shared package's entry file changes", () => {
+  let runs: PackageRun[];
+  beforeEach(() => {
+    runs = relatedTestsFor(['packages/shared/src/index.ts']);
+  });
+  it('runs the tests that import values through it', () => {
+    expect(runs).toEqual([
+      {
+        packageDir: 'apps/api',
+        testFiles: ['src/features/roles/role.add.test.ts', 'src/features/venues/venue.get.test.ts'],
+      },
+      { packageDir: 'apps/web', testFiles: ['src/features/rota/shift-layout.test.ts'] },
+    ]);
+  });
+});
+
+describe('when middleware that a router applies to the routers it mounts changes', () => {
+  let runs: PackageRun[];
+  beforeEach(() => {
+    runs = relatedTestsFor(['apps/api/src/features/venues/require-venue-member.ts']);
+  });
+  it("runs the tests of that router's feature and of every feature it mounts", () => {
+    expect(runs).toEqual([
+      {
+        packageDir: 'apps/api',
+        testFiles: ['src/features/roles/role.add.test.ts', 'src/features/venues/venue.get.test.ts'],
+      },
+    ]);
+  });
+});
+
+describe('when a router that mounts other routers changes', () => {
+  let runs: PackageRun[];
+  beforeEach(() => {
+    runs = relatedTestsFor(['apps/api/src/features/venues/venue-router.ts']);
+  });
+  it("runs the tests of that router's feature and of every feature it mounts", () => {
+    expect(runs).toEqual([
+      {
+        packageDir: 'apps/api',
+        testFiles: ['src/features/roles/role.add.test.ts', 'src/features/venues/venue.get.test.ts'],
+      },
     ]);
   });
 });

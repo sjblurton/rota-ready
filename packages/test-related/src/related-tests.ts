@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import ts from 'typescript';
 
-export interface RelatedTestsInput {
+interface RelatedTestsInput {
   repoRoot: string;
   packageDirs: string[];
   sourceFiles: string[];
@@ -13,6 +13,7 @@ export type PackageRun = { packageDir: string; testFiles: 'all' | string[] };
 
 const testFilePattern = /\.(test|spec)\.[cm]?[jt]sx?$/;
 const routerFilePattern = /-router\.[cm]?[jt]sx?$/;
+const handlerLayerPattern = /-(router|controller|service|data)\.[cm]?[jt]sx?$/;
 const codeFilePattern = /\.[cm]?[jt]sx?$/;
 const repoWideTriggers = [
   'package.json',
@@ -28,6 +29,13 @@ const packageWideTriggers = [
 ];
 
 type ExportSources = (file: string, name: string) => Set<string>;
+type Resolve = (specifier: string, fromFile: string) => string | undefined;
+
+interface ImportGraph {
+  importers: Map<string, Set<string>>;
+  moduleImporters: Map<string, Set<string>>;
+  imports: Map<string, Set<string>>;
+}
 
 function compilerOptionsFor(packageDir: string): ts.CompilerOptions {
   const configFile = join(packageDir, 'tsconfig.json');
@@ -64,7 +72,7 @@ function parse(file: string): ts.SourceFile {
   return sourceFile;
 }
 
-function createResolver(repoRoot: string, packageDirs: string[]) {
+function createResolver(repoRoot: string, packageDirs: string[]): Resolve {
   const optionsByPackage = new Map(packageDirs.map((dir) => [dir, compilerOptionsFor(dir)]));
   const packageOf = (file: string) =>
     packageDirs.find((dir) => file.startsWith(dir + sep)) ?? repoRoot;
@@ -80,12 +88,10 @@ function createResolver(repoRoot: string, packageDirs: string[]) {
   };
 }
 
-function createExportSources(
-  resolve: (specifier: string, fromFile: string) => string | undefined,
-): ExportSources {
+function createExportSources(resolve: Resolve): ExportSources {
   const cache = new Map<string, Set<string>>();
 
-  const definers = (file: string, name: string, visiting: Set<string>): Set<string> => {
+  const definingFiles = (file: string, name: string, visiting: Set<string>): Set<string> => {
     const key = `${file}\0${name}`;
     const cached = cache.get(key);
     if (cached) return cached;
@@ -111,7 +117,7 @@ function createExportSources(
       } else {
         for (const element of clause.elements.filter((exported) => exported.name.text === name)) {
           const reExported = target
-            ? definers(target, (element.propertyName ?? element.name).text, visiting)
+            ? definingFiles(target, (element.propertyName ?? element.name).text, visiting)
             : new Set<string>();
           if (reExported.size === 0) found.add(target ?? file);
           reExported.forEach((source) => found.add(source));
@@ -120,7 +126,7 @@ function createExportSources(
     }
     if (found.size === 0 && name !== 'default') {
       starTargets.forEach((target) =>
-        definers(target, name, visiting).forEach((source) => found.add(source)),
+        definingFiles(target, name, visiting).forEach((source) => found.add(source)),
       );
     }
     cache.set(key, found);
@@ -128,7 +134,7 @@ function createExportSources(
   };
 
   return (file, name) => {
-    const found = definers(file, name, new Set());
+    const found = definingFiles(file, name, new Set());
     return found.size ? found : new Set([file]);
   };
 }
@@ -150,10 +156,11 @@ function declaresExport(statement: ts.Statement, name: string): boolean {
 
 function importedFiles(
   file: string,
-  resolve: (specifier: string, fromFile: string) => string | undefined,
+  resolve: Resolve,
   exportSources: ExportSources,
-): Set<string> {
+): { imported: Set<string>; modules: Set<string> } {
   const imported = new Set<string>();
+  const modules = new Set<string>();
   const addWholeModule = (target: string) => imported.add(target);
   const addNames = (target: string, names: string[]) =>
     names.forEach((name) => exportSources(target, name).forEach((source) => imported.add(source)));
@@ -165,6 +172,9 @@ function importedFiles(
     if (!statement.moduleSpecifier || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
     const target = resolve(statement.moduleSpecifier.text, file);
     if (!target) continue;
+    const typeOnly = isImport ? !!statement.importClause?.isTypeOnly : statement.isTypeOnly;
+    if (typeOnly) continue;
+    modules.add(target);
 
     if (isImport) {
       const clause = statement.importClause;
@@ -172,7 +182,6 @@ function importedFiles(
         addWholeModule(target);
         continue;
       }
-      if (clause.isTypeOnly) continue;
       const names = clause.name ? ['default'] : [];
       const bindings = clause.namedBindings;
       if (bindings && ts.isNamespaceImport(bindings)) {
@@ -188,7 +197,6 @@ function importedFiles(
       continue;
     }
 
-    if (statement.isTypeOnly) continue;
     const clause = statement.exportClause;
     if (!clause || ts.isNamespaceExport(clause)) {
       addWholeModule(target);
@@ -201,50 +209,91 @@ function importedFiles(
         .map((element) => (element.propertyName ?? element.name).text),
     );
   }
-  return imported;
+  return { imported, modules };
 }
 
-function importersOf(input: RelatedTestsInput): Map<string, Set<string>> {
+function addEdge(edges: Map<string, Set<string>>, from: string, to: string) {
+  const targets = edges.get(from) ?? new Set<string>();
+  targets.add(to);
+  edges.set(from, targets);
+}
+
+function buildImportGraph(input: RelatedTestsInput): ImportGraph {
   const resolve = createResolver(input.repoRoot, input.packageDirs);
   const exportSources = createExportSources(resolve);
-  const importers = new Map<string, Set<string>>();
+  const graph: ImportGraph = {
+    importers: new Map(),
+    moduleImporters: new Map(),
+    imports: new Map(),
+  };
   for (const file of input.sourceFiles.filter(
     (source) => codeFilePattern.test(source) && !source.endsWith('.d.ts'),
   )) {
-    for (const target of importedFiles(file, resolve, exportSources)) {
+    const { imported, modules } = importedFiles(file, resolve, exportSources);
+    for (const target of imported) {
       if (target === file) continue;
-      const set = importers.get(target) ?? new Set<string>();
-      set.add(file);
-      importers.set(target, set);
+      addEdge(graph.importers, target, file);
+      addEdge(graph.imports, file, target);
     }
+    modules.forEach((module) => addEdge(graph.moduleImporters, module, file));
   }
-  return importers;
+  return graph;
 }
 
-function affectedBy(changedFiles: string[], importers: Map<string, Set<string>>): Set<string> {
+function affectedBy(changedFiles: string[], graph: ImportGraph): Set<string> {
   const affected = new Set(changedFiles);
   const queue = [...changedFiles];
+  const markAffected = (file: string) => {
+    if (affected.has(file)) return;
+    affected.add(file);
+    queue.push(file);
+  };
+  changedFiles
+    .filter((file) => !routerFilePattern.test(file))
+    .forEach((file) => graph.moduleImporters.get(file)?.forEach(markAffected));
   for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
     if (routerFilePattern.test(file)) continue;
-    for (const importer of importers.get(file) ?? []) {
-      if (affected.has(importer)) continue;
-      affected.add(importer);
-      queue.push(importer);
-    }
+    graph.importers.get(file)?.forEach(markAffected);
   }
   return affected;
+}
+
+function appliesAffectedMiddleware(router: string, affected: Set<string>, graph: ImportGraph) {
+  return [...(graph.imports.get(router) ?? [])].some(
+    (imported) => affected.has(imported) && !handlerLayerPattern.test(imported),
+  );
+}
+
+function withMountedRouters(
+  routers: string[],
+  changedFiles: string[],
+  affected: Set<string>,
+  graph: ImportGraph,
+): Set<string> {
+  const wrapping = routers.filter(
+    (router) => changedFiles.includes(router) || appliesAffectedMiddleware(router, affected, graph),
+  );
+  const wrapped = new Set(wrapping);
+  for (let router = wrapping.shift(); router !== undefined; router = wrapping.shift()) {
+    for (const mounted of graph.imports.get(router) ?? []) {
+      if (!routerFilePattern.test(mounted) || wrapped.has(mounted)) continue;
+      wrapped.add(mounted);
+      wrapping.push(mounted);
+    }
+  }
+  return new Set([...routers, ...wrapped]);
 }
 
 function packageWideChange(
   packageDir: string,
   changedFiles: string[],
-  importers: Map<string, Set<string>>,
+  graph: ImportGraph,
 ): boolean {
   return changedFiles.some((file) => {
     if (!file.startsWith(packageDir + sep)) return false;
     const path = relative(packageDir, file).split(sep).join('/');
     const isUnimportedTestSupport =
-      path.startsWith('test/') && !testFilePattern.test(path) && !importers.has(file);
+      path.startsWith('test/') && !testFilePattern.test(path) && !graph.importers.has(file);
     return isUnimportedTestSupport || packageWideTriggers.some((trigger) => trigger.test(path));
   });
 }
@@ -254,17 +303,18 @@ export function findRelatedTests(input: RelatedTestsInput): PackageRun[] {
   const repoWide = changedFiles.some((file) =>
     repoWideTriggers.includes(relative(input.repoRoot, file)),
   );
-  const importers = importersOf(input);
-  const affected = affectedBy(changedFiles, importers);
+  const graph = buildImportGraph(input);
+  const affected = affectedBy(changedFiles, graph);
   const testFiles = input.sourceFiles.filter((file) => testFilePattern.test(file));
-  const affectedRouterDirs = [...affected]
-    .filter((file) => routerFilePattern.test(file))
-    .map(dirname);
+  const affectedRouters = [...affected].filter((file) => routerFilePattern.test(file));
+  const affectedRouterDirs = [
+    ...withMountedRouters(affectedRouters, changedFiles, affected, graph),
+  ].map(dirname);
   const isRelated = (test: string) =>
     affected.has(test) || affectedRouterDirs.some((dir) => test.startsWith(dir + sep));
 
   return input.packageDirs.flatMap((packageDir): PackageRun[] => {
-    if (repoWide || packageWideChange(packageDir, changedFiles, importers))
+    if (repoWide || packageWideChange(packageDir, changedFiles, graph))
       return [{ packageDir, testFiles: 'all' }];
     const related = testFiles.filter(
       (test) => test.startsWith(packageDir + sep) && isRelated(test),
