@@ -38,6 +38,10 @@ describe('/api/venues/:venueId/staff-members', () => {
 
   afterEach(() => app.close());
 
+  function withUsualRole({ role, ...details }: typeof ALEX | typeof SAM) {
+    return { ...details, usualRole: { id: expect.any(String), name: role } };
+  }
+
   function staffMembersPath(venue: { id: string }) {
     return `/api/venues/${venue.id}/staff-members`;
   }
@@ -120,9 +124,42 @@ describe('/api/venues/:venueId/staff-members', () => {
 
       it('returns only the active Staff Members, sorted by name ignoring case', async () => {
         expect(await response.json()).toEqual([
-          { id: expect.any(String), ...ALEX, name: 'alex smith' },
-          { id: expect.any(String), ...SAM },
+          { id: expect.any(String), ...withUsualRole(ALEX), name: 'alex smith' },
+          { id: expect.any(String), ...withUsualRole(SAM) },
         ]);
+      });
+    });
+
+    describe('when a Staff Member is saved with only a text Role, as the API before the Venue had a list does', () => {
+      let alexId: string;
+
+      beforeEach(async () => {
+        alexId = (await createActiveStaffMember(app.db, ownVenue, { ...ALEX, role: ' bar ' })).id;
+        await createActiveStaffMember(app.db, ownVenue, SAM);
+        response = await app.request('GET', staffMembersPath(ownVenue), { as: OWNER });
+      });
+
+      it('gives them a usual Role from the list, matching the text whatever its case and spacing', async () => {
+        const [alex] = (await response.json()) as { usualRole: { name: string } }[];
+        expect(alex?.usualRole.name).toBe('bar');
+      });
+
+      it('makes it the only Role they can work', async () => {
+        expect(
+          await app.db.staffMemberRole.findMany({ where: { staffMemberId: alexId }, select: { role: { select: { name: true } } } }),
+        ).toEqual([{ role: { name: 'bar' } }]);
+      });
+
+      describe('when that API then changes their text Role', () => {
+        beforeEach(async () => {
+          await app.db.staffMember.update({ where: { id: alexId }, data: { role: 'Kitchen' } });
+          response = await app.request('GET', staffMembersPath(ownVenue), { as: OWNER });
+        });
+
+        it("moves their usual Role to the matching Role in the list, Sam's", async () => {
+          const [alex, sam] = (await response.json()) as { usualRole: { id: string } }[];
+          expect(alex?.usualRole).toEqual(sam?.usualRole);
+        });
       });
     });
 

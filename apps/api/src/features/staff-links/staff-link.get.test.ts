@@ -6,6 +6,7 @@ import {
   createShift,
   createUser,
   createVenueFor,
+  roleFor,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
@@ -30,7 +31,7 @@ describe('GET /api/staff-links/:token', () => {
     venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
     const added = await app.request('POST', `/api/venues/${venue.id}/staff-members`, {
       as: OWNER,
-      body: SAM,
+      body: { name: SAM.name, email: SAM.email, phone: SAM.phone, roleId: (await roleFor(app.db, venue, SAM.role)).id },
     });
     sam = (await added.json()) as { id: string };
     const link = await app.request('GET', staffLinkPath(), { as: OWNER });

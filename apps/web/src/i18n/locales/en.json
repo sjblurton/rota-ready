@@ -31,7 +31,9 @@
     "staffMemberLimitReached": "This Venue has reached its Staff Member limit. Archive someone who has left to add someone new.",
     "askUnavailable": "Ask about this week isn't available right now. Please try again later.",
     "askFailed": "The answer stopped because something went wrong. Please try asking again.",
-    "askRateLimited": "You've asked a lot of questions recently. Please wait a while, then ask again."
+    "askRateLimited": "You've asked a lot of questions recently. Please wait a while, then ask again.",
+    "roleNameTaken": "This Venue already has a Role with that name.",
+    "roleLimitReached": "This Venue has reached its limit of {{roleLimit}} Roles."
   },
   "validation": {
     "required": "This field is required.",
@@ -42,6 +44,7 @@
     "venueNameTooLong": "$t(validation.tooLong, {\"count\": {{venueNameMaxLength}} })",
     "staffMemberNameTooLong": "$t(validation.tooLong, {\"count\": {{staffMemberNameMaxLength}} })",
     "staffMemberRoleTooLong": "$t(validation.tooLong, {\"count\": {{staffMemberRoleMaxLength}} })",
+    "roleNameTooLong": "$t(validation.tooLong, {\"count\": {{roleNameMaxLength}} })",
     "invalidPhone": "Enter a valid phone number.",
     "staffMemberEmailTaken": "Another Staff Member already uses this email.",
     "shiftEndsBeforeStart": "The end must be after the start.",
@@ -244,6 +247,12 @@
       "description": "They'll drop off the staff list and the rota.",
       "confirm": "Archive",
       "cancel": "Cancel"
+    },
+    "rolePicker": {
+      "placeholder": "Choose a Role",
+      "search": "Find or add a Role",
+      "empty": "No Roles match. Type a name to add it.",
+      "add": "Add \"{{name}}\""
     }
   },
   "shiftResponse": {

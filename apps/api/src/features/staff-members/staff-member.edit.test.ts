@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
   createArchivedStaffMember,
+  createRole,
   createUser,
   createVenueFor,
 } from '#test/seed.js';
@@ -39,6 +40,27 @@ describe('/api/venues/:venueId/staff-members', () => {
 
   afterEach(() => app.close());
 
+  let roles: Map<string, { id: string; name: string }>;
+
+  beforeEach(async () => {
+    roles = new Map();
+    for (const name of ['Bar', 'Floor', 'Kitchen']) roles.set(name, await createRole(app.db, ownVenue, name));
+  });
+
+  function roleNamed(name: string) {
+    const role = roles.get(name);
+    if (!role) throw new Error(`No Role named ${name} in the test venue`);
+    return role;
+  }
+
+  function asRequest({ role, ...details }: { name: string; role: string; email: string; phone: string | null }) {
+    return { ...details, roleId: roleNamed(role).id };
+  }
+
+  function asResponse({ role, ...details }: { name: string; role: string; email: string; phone: string | null }) {
+    return { ...details, usualRole: { id: roleNamed(role).id, name: role } };
+  }
+
   function staffMembersPath(venue: { id: string }) {
     return `/api/venues/${venue.id}/staff-members`;
   }
@@ -60,7 +82,7 @@ describe('/api/venues/:venueId/staff-members', () => {
       const path = `/api/venues/${venue.id}${route.replace(':staffMemberId', staffMemberId)}`;
       return app.request(method, path, {
         ...(as && { as }),
-        body: { ...ALEX, name: 'Taken Over' },
+        body: { ...asRequest(ALEX), name: 'Taken Over' },
       });
     }
 
@@ -103,7 +125,7 @@ describe('/api/venues/:venueId/staff-members', () => {
   ] as const)('$method $route', ({ method, route }) => {
     function send(staffMemberId: string) {
       const path = `/api/venues/${ownVenue.id}${route.replace(':staffMemberId', staffMemberId)}`;
-      return app.request(method, path, { as: OWNER, body: ALEX });
+      return app.request(method, path, { as: OWNER, body: asRequest(ALEX) });
     }
 
     describe("when the Owner sends another venue's Staff Member ID through their own venue's URL", () => {
@@ -180,7 +202,7 @@ describe('/api/venues/:venueId/staff-members', () => {
         response = await app.request(
           'PATCH',
           `${staffMembersPath(ownVenue)}/${staffMemberId}`,
-          { as: OWNER, body: edited },
+          { as: OWNER, body: asRequest(edited) },
         );
       });
 
@@ -189,7 +211,7 @@ describe('/api/venues/:venueId/staff-members', () => {
       });
 
       it('returns the edited Staff Member', async () => {
-        expect(await response.json()).toEqual({ id: staffMemberId, ...edited });
+        expect(await response.json()).toEqual({ id: staffMemberId, ...asResponse(edited) });
       });
 
       it('stores the changes', async () => {
@@ -202,13 +224,52 @@ describe('/api/venues/:venueId/staff-members', () => {
       });
     });
 
+    describe('when the Owner changes the Role', () => {
+      beforeEach(async () => {
+        response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
+          as: OWNER,
+          body: asRequest({ ...ALEX, role: 'Floor' }),
+        });
+      });
+
+      it('makes the new Role their usual Role and the only Role they can work', async () => {
+        expect(
+          await app.db.staffMember.findUnique({
+            where: { id: staffMemberId },
+            select: { usualRoleId: true, roles: { select: { roleId: true } } },
+          }),
+        ).toEqual({ usualRoleId: roleNamed('Floor').id, roles: [{ roleId: roleNamed('Floor').id }] });
+      });
+    });
+
+    describe('when the Role belongs to another venue', () => {
+      beforeEach(async () => {
+        const otherRole = await createRole(app.db, otherVenue, 'Floor');
+        response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
+          as: OWNER,
+          body: { ...asRequest(ALEX), roleId: otherRole.id },
+        });
+      });
+
+      it('responds with 404 and the not_found code', async () => {
+        expect(response.status).toBe(404);
+        expect(await response.json()).toEqual({ code: 'not_found' });
+      });
+
+      it('leaves the Staff Member unchanged', async () => {
+        expect(
+          await app.db.staffMember.findUnique({ where: { id: staffMemberId }, select: { role: true } }),
+        ).toEqual({ role: 'Bar' });
+      });
+    });
+
     describe("when the Owner changes the email to another active Staff Member's", () => {
       beforeEach(async () => {
         await createActiveStaffMember(app.db, ownVenue, SAM);
         response = await app.request(
           'PATCH',
           `${staffMembersPath(ownVenue)}/${staffMemberId}`,
-          { as: OWNER, body: { ...ALEX, email: SAM.email } },
+          { as: OWNER, body: { ...asRequest(ALEX), email: SAM.email } },
         );
       });
 
@@ -235,7 +296,7 @@ describe('/api/venues/:venueId/staff-members', () => {
         response = await app.request(
           'PATCH',
           `${staffMembersPath(ownVenue)}/${staffMemberId}`,
-          { as: OWNER, body: { ...ALEX, email: 'Alex@Example.com' } },
+          { as: OWNER, body: { ...asRequest(ALEX), email: 'Alex@Example.com' } },
         );
       });
 
@@ -253,7 +314,7 @@ describe('/api/venues/:venueId/staff-members', () => {
         response = await app.request(
           'PATCH',
           `${staffMembersPath(ownVenue)}/${staffMemberId}`,
-          { as: OWNER, body: { ...ALEX, email: 'alex-at-example' } },
+          { as: OWNER, body: { ...asRequest(ALEX), email: 'alex-at-example' } },
         );
       });
 
@@ -276,7 +337,7 @@ describe('/api/venues/:venueId/staff-members', () => {
         response = await app.request(
           'PATCH',
           `${staffMembersPath(ownVenue)}/${staffMemberId}`,
-          { as: OWNER, body: { ...ALEX, email: '' } },
+          { as: OWNER, body: { ...asRequest(ALEX), email: '' } },
         );
       });
 

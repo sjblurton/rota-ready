@@ -7,6 +7,7 @@ import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
 import type { AskSettings } from '#src/features/rota/ask-settings.js';
 import { createAskService } from '#src/features/rota/ask-service.js';
+import { roleRouter } from '#src/features/roles/role-router.js';
 import { rotaRouter } from '#src/features/rota/rota-router.js';
 import { staffMemberRouter } from '#src/features/staff-members/staff-member-router.js';
 import { withUser } from '#src/features/users/require-user.js';
@@ -37,6 +38,7 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   const venue = Router();
   venue.get('/', controller.getVenue);
   venue.patch('/', controller.renameVenue);
+  venue.use('/roles', roleRouter({ db }));
   venue.use('/staff-members', staffMemberRouter({ db, clock, staffLinkKey }));
   venue.use('/rotas', rotaRouter({ ...dependencies, asks }));
 

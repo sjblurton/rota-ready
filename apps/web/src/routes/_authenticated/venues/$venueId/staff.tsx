@@ -20,12 +20,16 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { rolesQuery } from '@/features/staff-members/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/staff-member-queries';
 import { venueQuery } from '@/features/venues/venue-queries';
 
 export const Route = createFileRoute('/_authenticated/venues/$venueId/staff')({
   loader: ({ context, params }) =>
-    context.queryClient.query(staffMembersQuery(params.venueId)),
+    Promise.all([
+      context.queryClient.query(staffMembersQuery(params.venueId)),
+      context.queryClient.query(rolesQuery(params.venueId)),
+    ]),
   errorComponent: PageLoadError,
   component: StaffPage,
 });
@@ -76,7 +80,7 @@ function StaffPage() {
                     <TableRow key={staffMember.id}>
                       <TableCell className="font-medium">{staffMember.name}</TableCell>
                       <TableCell>
-                        <Badge variant="secondary">{staffMember.role}</Badge>
+                        <Badge variant="secondary">{staffMember.usualRole.name}</Badge>
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         <div className="flex flex-col">

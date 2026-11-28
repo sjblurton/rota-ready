@@ -131,6 +131,16 @@ test.describe.serial('MVP journey', () => {
     return page.locator('form').filter({ has: page.getByRole('button', { name: submitLabel }) });
   }
 
+  async function chooseRole(form: Locator, name: string) {
+    await form.getByRole('combobox', { name: 'Role' }).click();
+    await page.getByPlaceholder('Find or add a Role').fill(name);
+    await page
+      .getByRole('option', { name, exact: true })
+      .or(page.getByRole('option', { name: `Add "${name}"` }))
+      .click();
+    await expect(form.getByRole('combobox', { name: 'Role' })).toHaveText(name);
+  }
+
   test.beforeAll(async ({ browser }) => {
     page = await browser.newPage();
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -294,7 +304,7 @@ test.describe.serial('MVP journey', () => {
   test('rejects a Staff Member with no email address', async () => {
     const addForm = staffForm('Add staff member');
     await addForm.getByLabel('Name').fill('Alex Smith');
-    await addForm.getByLabel('Role').fill('Bar');
+    await chooseRole(addForm, 'Bar');
     await addForm.getByRole('button', { name: 'Add staff member' }).click();
     await expect(addForm.getByLabel('Email')).toHaveAccessibleDescription(
       'This field is required.',
@@ -305,7 +315,7 @@ test.describe.serial('MVP journey', () => {
     const addForm = staffForm('Add staff member');
     for (const { name, role, email, phone } of staffMembers) {
       await addForm.getByLabel('Name').fill(name);
-      await addForm.getByLabel('Role').fill(role);
+      await chooseRole(addForm, role);
       await addForm.getByLabel('Phone').fill(phone);
       await addForm.getByLabel('Email').fill(email);
       await addForm.getByLabel('Email').press('Enter');
@@ -317,10 +327,22 @@ test.describe.serial('MVP journey', () => {
     await expect(staffRows().first()).toContainText('Alex Smith');
   });
 
+  test("offers to add a Role the Venue doesn't have, but not one it has in another case", async () => {
+    const addForm = staffForm('Add staff member');
+    await addForm.getByRole('combobox', { name: 'Role' }).click();
+    const search = page.getByPlaceholder('Find or add a Role');
+    await search.fill('kitchen');
+    await expect(page.getByRole('option')).toHaveText(['Kitchen']);
+    await search.fill('Pastry');
+    await expect(page.getByRole('option')).toHaveText(['Add "Pastry"']);
+    await search.press('Escape');
+    await expect(addForm.getByRole('combobox', { name: 'Role' })).toHaveText('Choose a Role');
+  });
+
   test('rejects a Staff Member whose email another Staff Member already uses', async () => {
     const addForm = staffForm('Add staff member');
     await addForm.getByLabel('Name').fill('Jo Again');
-    await addForm.getByLabel('Role').fill('Bar');
+    await chooseRole(addForm, 'Bar');
     await addForm.getByLabel('Email').fill('JO@example.com');
     await addForm.getByRole('button', { name: 'Add staff member' }).click();
     await expect(addForm.getByLabel('Email')).toHaveAccessibleDescription(
@@ -331,7 +353,7 @@ test.describe.serial('MVP journey', () => {
   test('edits a Staff Member', async () => {
     await page.getByRole('button', { name: 'Edit Sam Jones' }).click();
     const editForm = staffForm('Save changes');
-    await editForm.getByLabel('Role').fill('Floor');
+    await chooseRole(editForm, 'Floor');
     await editForm.getByRole('button', { name: 'Save changes' }).click();
     await expect(
       staffRows().filter({ hasText: 'Sam Jones' }),
@@ -1110,7 +1132,7 @@ test.describe.serial('MVP journey', () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
     const addForm = staffForm('Add staff member');
     await addForm.getByLabel('Name').fill('Jo Bloggs');
-    await addForm.getByLabel('Role').fill('Floor');
+    await chooseRole(addForm, 'Floor');
     await addForm.getByLabel('Email').fill('jo@example.com');
     await addForm.getByRole('button', { name: 'Add staff member' }).click();
     await expect(staffTable().getByText('Jo Bloggs')).toBeVisible();
@@ -1275,7 +1297,7 @@ test.describe.serial('MVP journey', () => {
     for (let number = 3; number <= 15; number++) {
       const name = `Staff Member ${String(number).padStart(2, '0')}`;
       await addForm.getByLabel('Name').fill(name);
-      await addForm.getByLabel('Role').fill('Bar');
+      await chooseRole(addForm, 'Bar');
       await addForm.getByLabel('Email').fill(`staff-${number}@example.com`);
       await addForm.getByLabel('Email').press('Enter');
       await expect(staffTable().getByText(name)).toBeVisible();

@@ -7,6 +7,7 @@ export const validationMessage = {
   venueNameTooLong: 'validation.venueNameTooLong',
   staffMemberNameTooLong: 'validation.staffMemberNameTooLong',
   staffMemberRoleTooLong: 'validation.staffMemberRoleTooLong',
+  roleNameTooLong: 'validation.roleNameTooLong',
   invalidPhone: 'validation.invalidPhone',
   staffMemberEmailTaken: 'validation.staffMemberEmailTaken',
   shiftEndsBeforeStart: 'validation.shiftEndsBeforeStart',
