@@ -46,7 +46,7 @@ export function RotaGrid({ venueId, weekStart }: RotaGridProps) {
             <TableCell className="align-top">
               <div className="flex flex-col">
                 <span className="font-medium">{staffMember.name}</span>
-                <span className="text-xs text-muted-foreground">{staffMember.role}</span>
+                <span className="text-xs text-muted-foreground">{staffMember.usualRole.name}</span>
               </div>
             </TableCell>
             {days.map((day) => (

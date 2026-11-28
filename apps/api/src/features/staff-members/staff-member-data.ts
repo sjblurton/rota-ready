@@ -6,12 +6,18 @@ export interface StaffMemberKey {
   venueId: string;
 }
 
+export const withUsualRole = {
+  usualRole: { select: { id: true, name: true } },
+} satisfies Prisma.StaffMemberInclude;
+
+export type StaffMemberWithUsualRole = Prisma.StaffMemberGetPayload<{ include: typeof withUsualRole }>;
+
 function active({ id, venueId }: StaffMemberKey) {
   return { id, venueId, archivedAt: null };
 }
 
 export function findActiveStaffMembers(db: DbClient, venueId: string) {
-  return db.staffMember.findMany({ where: { venueId, archivedAt: null } });
+  return db.staffMember.findMany({ where: { venueId, archivedAt: null }, include: withUsualRole });
 }
 
 export function countActiveStaffMembers(db: DbClient, venueId: string) {
@@ -27,7 +33,7 @@ export function findStaffMember(db: DbClient, id: string) {
 }
 
 export function createStaffMember(db: DbClient, data: Prisma.StaffMemberUncheckedCreateInput) {
-  return db.staffMember.create({ data });
+  return db.staffMember.create({ data, include: withUsualRole });
 }
 
 export function updateActiveStaffMember(
@@ -35,7 +41,7 @@ export function updateActiveStaffMember(
   key: StaffMemberKey,
   data: Prisma.StaffMemberUpdateInput,
 ) {
-  return db.staffMember.update({ where: active(key), data });
+  return db.staffMember.update({ where: active(key), data, include: withUsualRole });
 }
 
 export async function setStaffLinkIfMissing(

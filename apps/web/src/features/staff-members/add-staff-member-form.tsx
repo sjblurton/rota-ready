@@ -7,7 +7,7 @@ import { useAddStaffMember } from '@/features/staff-members/staff-member-mutatio
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 
-const emptyStaffMember = { name: '', role: '', email: '', phone: '' };
+const emptyStaffMember = { name: '', roleId: '', email: '', phone: '' };
 
 export function AddStaffMemberForm({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
@@ -31,7 +31,7 @@ export function AddStaffMemberForm({ venueId }: { venueId: string }) {
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
         <FieldGroup>
-          <StaffMemberFields />
+          <StaffMemberFields venueId={venueId} />
         </FieldGroup>
         <Button type="submit" className="self-start" disabled={add.isPending}>
           {t('staff.add.submit')}

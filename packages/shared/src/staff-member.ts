@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { roleSchema } from './role.js';
 import { validationMessage } from './validation.js';
 
 export const STAFF_MEMBER_NAME_MAX_LENGTH = 100;
@@ -14,11 +15,7 @@ export const staffMemberDetailsSchema = z.object({
     .trim()
     .min(1, validationMessage.required)
     .max(STAFF_MEMBER_NAME_MAX_LENGTH, validationMessage.staffMemberNameTooLong),
-  role: z
-    .string()
-    .trim()
-    .min(1, validationMessage.required)
-    .max(STAFF_MEMBER_ROLE_MAX_LENGTH, validationMessage.staffMemberRoleTooLong),
+  roleId: z.uuid(validationMessage.required),
   email: z
     .string()
     .trim()
@@ -43,7 +40,7 @@ export type StaffMemberDetails = z.output<typeof staffMemberDetailsSchema>;
 export const staffMemberSchema = z.object({
   id: z.uuid(),
   name: z.string(),
-  role: z.string(),
+  usualRole: roleSchema,
   email: z.string(),
   phone: z.string().nullable(),
 });

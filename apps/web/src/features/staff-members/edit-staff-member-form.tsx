@@ -23,7 +23,7 @@ export function EditStaffMemberForm({ venueId, staffMember, onDone }: EditStaffM
     resolver: zodResolver(staffMemberDetailsSchema),
     defaultValues: {
       name: staffMember.name,
-      role: staffMember.role,
+      roleId: staffMember.usualRole.id,
       email: staffMember.email,
       phone: staffMember.phone ?? '',
     },
@@ -38,7 +38,7 @@ export function EditStaffMemberForm({ venueId, staffMember, onDone }: EditStaffM
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
         <FieldGroup>
-          <StaffMemberFields />
+          <StaffMemberFields venueId={venueId} />
         </FieldGroup>
         <div className="flex gap-2">
           <Button type="submit" disabled={edit.isPending}>

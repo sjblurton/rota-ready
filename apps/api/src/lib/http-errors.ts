@@ -16,6 +16,8 @@ const statusByCode = {
   shift_started: 409,
   staff_member_has_upcoming_shifts: 409,
   staff_member_limit_reached: 409,
+  role_name_taken: 409,
+  role_limit_reached: 409,
   ask_failed: 502,
   ask_rate_limited: 429,
   ask_unavailable: 503,

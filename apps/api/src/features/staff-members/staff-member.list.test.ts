@@ -38,6 +38,10 @@ describe('/api/venues/:venueId/staff-members', () => {
 
   afterEach(() => app.close());
 
+  function withUsualRole({ role, ...details }: typeof ALEX | typeof SAM) {
+    return { ...details, usualRole: { id: expect.any(String), name: role } };
+  }
+
   function staffMembersPath(venue: { id: string }) {
     return `/api/venues/${venue.id}/staff-members`;
   }
@@ -120,8 +124,8 @@ describe('/api/venues/:venueId/staff-members', () => {
 
       it('returns only the active Staff Members, sorted by name ignoring case', async () => {
         expect(await response.json()).toEqual([
-          { id: expect.any(String), ...ALEX, name: 'alex smith' },
-          { id: expect.any(String), ...SAM },
+          { id: expect.any(String), ...withUsualRole(ALEX), name: 'alex smith' },
+          { id: expect.any(String), ...withUsualRole(SAM) },
         ]);
       });
     });

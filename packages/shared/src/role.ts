@@ -1,0 +1,34 @@
+import { z } from 'zod';
+import { validationMessage } from './validation.js';
+
+export const ROLE_NAME_MAX_LENGTH = 50;
+export const ROLE_LIMIT = 50;
+
+export const roleNameSchema = z
+  .string()
+  .trim()
+  .min(1, validationMessage.required)
+  .max(ROLE_NAME_MAX_LENGTH, validationMessage.roleNameTooLong);
+
+export const newRoleSchema = z.object({ name: roleNameSchema });
+
+export type NewRole = z.output<typeof newRoleSchema>;
+
+export const roleSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+});
+
+export type Role = z.infer<typeof roleSchema>;
+
+export const roleListSchema = z.array(roleSchema);
+
+export function roleNameKey(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+const roleCollator = new Intl.Collator('en-GB', { sensitivity: 'base', numeric: true });
+
+export function byRoleName(a: { name: string }, b: { name: string }): number {
+  return roleCollator.compare(a.name, b.name);
+}

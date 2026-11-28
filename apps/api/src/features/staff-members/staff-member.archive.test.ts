@@ -7,6 +7,7 @@ import {
   createShift,
   createUser,
   createVenueFor,
+  createRole,
 } from '#test/seed.js';
 import { startTestApp, type StaffMemberLock, type TestApp } from '#test/test-app.js';
 
@@ -215,7 +216,9 @@ describe('/api/venues/:venueId/staff-members', () => {
         });
 
         it('leaves the archived Staff Member out', async () => {
-          expect(await response.json()).toEqual([{ id: expect.any(String), ...SAM }]);
+          expect(await response.json()).toEqual([
+            { id: expect.any(String), name: SAM.name, email: SAM.email, phone: SAM.phone, usualRole: { id: expect.any(String), name: SAM.role } },
+          ]);
         });
       });
 
@@ -223,7 +226,7 @@ describe('/api/venues/:venueId/staff-members', () => {
         beforeEach(async () => {
           response = await app.request('POST', staffMembersPath(ownVenue), {
             as: OWNER,
-            body: ALEX,
+            body: { name: ALEX.name, email: ALEX.email, phone: ALEX.phone, roleId: (await createRole(app.db, ownVenue, ALEX.role)).id },
           });
         });
 

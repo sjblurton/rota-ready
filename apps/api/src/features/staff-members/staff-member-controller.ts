@@ -7,18 +7,17 @@ import {
 } from '@rota-ready/shared';
 import type { Response } from 'express';
 import { z } from 'zod';
-import type { StaffMember } from '#src/generated/prisma/client.js';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
 import type { VenueMemberLocals, VenueRequestHandler } from '#src/features/venues/require-venue-member.js';
-import type { StaffMemberKey } from './staff-member-data.js';
+import type { StaffMemberKey, StaffMemberWithUsualRole } from './staff-member-data.js';
 import type { StaffMemberService } from './staff-member-service.js';
 
 type StaffMemberRequestHandler = VenueRequestHandler<{ staffMemberId: string }>;
 
 const staffMemberIdSchema = z.uuid();
 
-function toStaffMember({ id, name, role, email, phone }: StaffMember) {
-  return staffMemberSchema.parse({ id, name, role, email, phone });
+function toStaffMember({ id, name, usualRole, email, phone }: StaffMemberWithUsualRole) {
+  return staffMemberSchema.parse({ id, name, usualRole, email, phone });
 }
 
 function staffMemberKeyOrReject(

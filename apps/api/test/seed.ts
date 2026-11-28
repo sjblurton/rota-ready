@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import type { StaffMemberDetails } from '@rota-ready/shared';
 import { Plan } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 
@@ -37,18 +36,25 @@ export function moveVenueToPreview(db: Db, venue: { id: string }) {
   return db.venue.update({ where: { id: venue.id }, data: { plan: Plan.preview } });
 }
 
-export function createActiveStaffMember(
-  db: Db,
-  venue: { id: string },
-  details: StaffMemberDetails,
-) {
+export interface SeedStaffMember {
+  name: string;
+  role: string;
+  email: string;
+  phone: string | null;
+}
+
+export function createRole(db: Db, venue: { id: string }, name: string) {
+  return db.role.create({ data: { venueId: venue.id, name, nameKey: name.trim().toLowerCase() } });
+}
+
+export function createActiveStaffMember(db: Db, venue: { id: string }, details: SeedStaffMember) {
   return db.staffMember.create({ data: { ...details, venueId: venue.id } });
 }
 
 export function createArchivedStaffMember(
   db: Db,
   venue: { id: string },
-  details: Omit<StaffMemberDetails, 'email'>,
+  details: Omit<SeedStaffMember, 'email'>,
 ) {
   return db.staffMember.create({
     data: { ...details, email: null, venueId: venue.id, archivedAt: new Date('2026-01-01T00:00:00.000Z') },

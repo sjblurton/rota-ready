@@ -28,7 +28,7 @@ export function ShiftFields({ weekStart, staffMembers }: ShiftFieldsProps) {
     useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const { errors } = formState;
   const staffMemberId = useWatch({ control, name: 'staffMemberId' });
-  const usualRole = staffMembers.find((staffMember) => staffMember.id === staffMemberId)?.role;
+  const usualRole = staffMembers.find((staffMember) => staffMember.id === staffMemberId)?.usualRole.name;
 
   function clearFormError() {
     clearErrors('root');

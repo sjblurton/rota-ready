@@ -26,6 +26,7 @@ model Venue {
   staffMembers StaffMember[]
   rotas        Rota[]
   shifts       Shift[]
+  roles        Role[]
 
   @@map("venues")
 }
@@ -59,21 +60,24 @@ model VenueMember {
 }
 
 model StaffMember {
-  id                       String         @id @default(uuid()) @db.Uuid
-  venueId                  String         @map("venue_id") @db.Uuid
+  id                       String            @id @default(uuid()) @db.Uuid
+  venueId                  String            @map("venue_id") @db.Uuid
   name                     String
   role                     String
+  usualRoleId              String?           @map("usual_role_id") @db.Uuid
   email                    String?
   phone                    String?
-  archivedAt               DateTime?      @map("archived_at") @db.Timestamptz
-  staffLinkTokenHash       String?        @unique @map("staff_link_token_hash")
-  staffLinkTokenCiphertext String?        @map("staff_link_token_ciphertext")
-  createdAt                DateTime       @default(now()) @map("created_at") @db.Timestamptz
-  venue                    Venue          @relation(fields: [venueId], references: [id], onDelete: Cascade)
-  shifts                   Shift[]        @relation("ShiftStaffMember")
-  notifiedShifts           Shift[]        @relation("ShiftNotifiedStaffMember")
-  previousShifts           Shift[]        @relation("ShiftPreviousStaffMember")
+  archivedAt               DateTime?         @map("archived_at") @db.Timestamptz
+  staffLinkTokenHash       String?           @unique @map("staff_link_token_hash")
+  staffLinkTokenCiphertext String?           @map("staff_link_token_ciphertext")
+  createdAt                DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  venue                    Venue             @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  shifts                   Shift[]           @relation("ShiftStaffMember")
+  notifiedShifts           Shift[]           @relation("ShiftNotifiedStaffMember")
+  previousShifts           Shift[]           @relation("ShiftPreviousStaffMember")
   shiftRemovals            ShiftRemoval[]
+  usualRole                Role?             @relation("StaffMemberUsualRole", fields: [usualRoleId], references: [id], onDelete: Restrict)
+  roles                    StaffMemberRole[]
 
   @@unique([venueId, email])
   @@map("staff_members")
@@ -154,4 +158,29 @@ model ShiftRemoval {
   @@unique([shiftId, staffMemberId])
   @@index([staffMemberId, startsAt])
   @@map("shift_removals")
+}
+
+model Role {
+  id           String            @id @default(uuid()) @db.Uuid
+  venueId      String            @map("venue_id") @db.Uuid
+  name         String
+  nameKey      String            @map("name_key")
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  venue        Venue             @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  usualFor     StaffMember[]     @relation("StaffMemberUsualRole")
+  staffMembers StaffMemberRole[]
+
+  @@unique([venueId, nameKey])
+  @@map("roles")
+}
+
+model StaffMemberRole {
+  staffMemberId String      @map("staff_member_id") @db.Uuid
+  roleId        String      @map("role_id") @db.Uuid
+  staffMember   StaffMember @relation(fields: [staffMemberId], references: [id], onDelete: Cascade)
+  role          Role        @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([staffMemberId, roleId])
+  @@index([roleId])
+  @@map("staff_member_roles")
 }
