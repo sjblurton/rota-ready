@@ -10,16 +10,16 @@ const webPort = isolated ? 5273 : 5173;
 const anthropicStubPort = isolated ? 3201 : 3001;
 const reuseExistingServer = !process.env.CI && !isolated;
 
-function ownDatabaseEnv() {
-  const devDatabaseUrl = process.env.E2E_ADMIN_DATABASE_URL ?? process.env.DATABASE_URL;
+function e2eDatabaseEnv() {
+  const devDatabaseUrl = process.env.DATABASE_URL;
   if (!devDatabaseUrl) throw new Error('DATABASE_URL is not set (copy .env.example to .env)');
   const e2eDatabaseUrl = new URL(devDatabaseUrl);
   e2eDatabaseUrl.pathname = '/rota_ready_e2e';
   return { DATABASE_URL: e2eDatabaseUrl.href, E2E_ADMIN_DATABASE_URL: devDatabaseUrl };
 }
 
-const apiDatabaseEnv = reuseExistingServer ? {} : ownDatabaseEnv();
-Object.assign(process.env, apiDatabaseEnv);
+const apiAndJourneyDatabaseEnv = reuseExistingServer ? {} : e2eDatabaseEnv();
+Object.assign(process.env, apiAndJourneyDatabaseEnv);
 
 export default defineConfig({
   testDir: './e2e',

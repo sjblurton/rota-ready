@@ -2,16 +2,15 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
 
-function requiredEnv(name: string) {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is not set (copy .env.example to .env)`);
-  return value;
+function databaseName(url: string | undefined) {
+  if (!url) throw new Error('Run this from playwright.config.ts, which sets both database URLs');
+  return new URL(url).pathname.slice(1);
 }
 
-const adminUrl = requiredEnv('E2E_ADMIN_DATABASE_URL');
-const e2eUrl = requiredEnv('DATABASE_URL');
-const e2eDatabase = new URL(e2eUrl).pathname.slice(1);
-if (e2eDatabase === new URL(adminUrl).pathname.slice(1)) {
+const adminUrl = process.env.E2E_ADMIN_DATABASE_URL;
+const e2eUrl = process.env.DATABASE_URL;
+const e2eDatabase = databaseName(e2eUrl);
+if (e2eDatabase === databaseName(adminUrl)) {
   throw new Error(`The journey's database must not be the dev database (${e2eDatabase})`);
 }
 
@@ -30,6 +29,5 @@ await e2eDb.end();
 
 execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
   cwd: new URL('../../api', import.meta.url),
-  env: process.env,
   stdio: 'inherit',
 });
