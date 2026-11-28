@@ -185,7 +185,7 @@ Every email the app sends locally, such as the Staff Link email from Publish on 
 | `pnpm db:reset` | Wipes the local database, including Users and logins, and re-applies the Prisma migrations. Use it when a migration you'd already applied has changed. |
 | `pnpm --filter @rota-ready/api db:migration --name <name>` | Creates a new migration from changes to `apps/api/prisma/schema.prisma` |
 
-Integration tests create a fresh `rota_ready_test` database each run, apply the migrations once, and truncate every table before each test. They check tokens against a key pair generated in the test, through the same verifier production uses.
+API integration tests run their files in parallel. Each run migrates a template database once and clones one database per Vitest worker from it, named after the run so checkouts can test at the same time, then drops them when the run ends. Every table is truncated before each test. They check tokens against a key pair generated in the test, through the same verifier production uses.
 
 ### Production
 

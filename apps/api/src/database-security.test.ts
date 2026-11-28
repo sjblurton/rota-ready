@@ -1,6 +1,7 @@
 import pg from 'pg';
-import { afterEach, beforeEach, describe, expect, inject, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createDb, type Db } from '#src/lib/db.js';
+import { workerDatabaseUrl } from '#test/worker-database.js';
 
 const CLIENT_ROLES = ['anon', 'authenticated'];
 
@@ -8,7 +9,7 @@ describe('database security baseline', () => {
   let client: pg.Client;
 
   beforeEach(async () => {
-    client = new pg.Client({ connectionString: inject('databaseUrl') });
+    client = new pg.Client({ connectionString: workerDatabaseUrl() });
     await client.connect();
   });
 
@@ -105,7 +106,7 @@ describe('database security baseline', () => {
       let rows: { id: number }[];
 
       beforeEach(async () => {
-        db = createDb(inject('databaseUrl'));
+        db = createDb(workerDatabaseUrl());
         await db.$executeRaw`INSERT INTO public.later_table (id) VALUES (42)`;
         rows = await db.$queryRaw<{ id: number }[]>`SELECT id FROM public.later_table`;
       });

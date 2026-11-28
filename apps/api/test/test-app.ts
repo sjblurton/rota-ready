@@ -2,13 +2,13 @@ import { randomBytes } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose';
 import { pino } from 'pino';
-import { inject } from 'vitest';
 import { createApp } from '#src/app.js';
 import { defaultAskSettings, type AskSettings } from '#src/features/rota/ask-settings.js';
 import type { Prisma } from '#src/generated/prisma/client.js';
 import { createDb, type Db } from '#src/lib/db.js';
 import type { AnswerModel, AnswerRequest } from '#src/lib/answer-model.js';
 import type { Email, EmailSender } from '#src/lib/email-sender.js';
+import { workerDatabaseUrl } from './worker-database.js';
 
 const ISSUER = 'http://auth.test/auth/v1';
 const KEY_ID = 'test-key';
@@ -96,7 +96,7 @@ function createScriptedAnswerModel() {
 }
 
 export async function startTestApp({
-  databaseUrl = inject('databaseUrl'),
+  databaseUrl = workerDatabaseUrl(),
   withAnswerModel = true,
   askLimits = {},
 }: {

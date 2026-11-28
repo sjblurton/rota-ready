@@ -1,7 +1,8 @@
 import pg from 'pg';
-import { afterAll, beforeAll, beforeEach, inject } from 'vitest';
+import { afterAll, beforeAll, beforeEach } from 'vitest';
+import { workerDatabaseUrl } from './worker-database.js';
 
-const client = new pg.Client({ connectionString: inject('databaseUrl') });
+const client = new pg.Client({ connectionString: workerDatabaseUrl() });
 
 beforeAll(() => client.connect());
 afterAll(() => client.end());
