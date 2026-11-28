@@ -90,6 +90,7 @@ export default defineConfig([
   },
   {
     rules: {
+      'no-duplicate-imports': 'error',
       '@typescript-eslint/no-unused-vars': [
         'error',
         {
