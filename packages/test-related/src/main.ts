@@ -44,7 +44,10 @@ if (runs.length === 0) {
 let failed = false;
 for (const { packageDir, testFiles } of runs) {
   const name = relative(repoRoot, packageDir);
-  const label = testFiles === 'all' ? 'every test file' : `${testFiles.length} related test files`;
+  const label =
+    testFiles === 'all'
+      ? 'every test file'
+      : [`${testFiles.length} related test files:`, ...testFiles].join('\n  ');
   console.log(`\n${name}: running ${label}`);
   const result = spawnSync(
     'pnpm',
