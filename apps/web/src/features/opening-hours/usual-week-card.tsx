@@ -43,8 +43,8 @@ function OpeningDayColumn({ venueId, weekday }: { venueId: string; weekday: Week
         closed && 'bg-muted/50 text-muted-foreground',
       )}
     >
-      <div className="flex items-center justify-between gap-1">
-        <h3 className="truncate font-semibold">{t(`openingHours.weekday.${weekday}`)}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <h3 className="font-semibold break-words">{t(`openingHours.weekday.${weekday}`)}</h3>
         <EditOpeningHoursDialog venueId={venueId} weekday={weekday} />
       </div>
       <div aria-hidden className="relative h-3 overflow-hidden rounded-sm bg-muted">
