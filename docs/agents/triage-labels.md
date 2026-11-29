@@ -13,3 +13,18 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
+
+## Backlog: the `future:` labels
+
+A low-priority ticket goes to the backlog. It gets one `future:` label for its theme in place of a triage label, and no `ready-for-agent`, so no agent picks it up.
+
+| Label                    | Theme on the project board | Use for                               |
+| ------------------------ | -------------------------- | ------------------------------------- |
+| `future: product`        | Product                    | Product work for later                |
+| `future: engineering`    | Engineering                | CI, tests and tooling for later       |
+| `future: agent workflow` | Agent workflow             | Agent skills and guardrails for later |
+| `future: paid`           | Paid version               | Needs a paid plan, domain or service  |
+
+- When triage decides a ticket is low priority, remove `needs-triage`, add the matching `future:` label, and set its board Status to Backlog.
+- Never add `ready-for-agent` to a ticket that has a `future:` label. To move a ticket out of the backlog, the maintainer removes the `future:` label and triages it again.
+- `future: paid` tickets stay in the backlog until the maintainer agrees to the cost.
