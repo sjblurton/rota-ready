@@ -201,9 +201,9 @@ export async function startTestApp({
 
     return {
       async waitForBlockedRequest() {
-        const deadline = Date.now() + BLOCKED_REQUEST_TIMEOUT_MS;
+        const deadline = performance.now() + BLOCKED_REQUEST_TIMEOUT_MS;
         while (!(await isAQueryBlockedByTheHolder())) {
-          if (Date.now() > deadline) {
+          if (performance.now() > deadline) {
             throw new Error(`No query waited on the ${row} row lock in time`);
           }
           await new Promise((resolve) => setTimeout(resolve, 10));
