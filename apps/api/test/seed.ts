@@ -99,7 +99,12 @@ export async function createShift(
   db: Db,
   rota: { id: string; venueId: string },
   staffMember: { id: string },
-  { startsAt, endsAt, role }: { startsAt: string; endsAt: string; role?: string },
+  {
+    startsAt,
+    endsAt,
+    role,
+    untilClose = false,
+  }: { startsAt: string; endsAt: string; role?: string; untilClose?: boolean },
 ) {
   return db.shift.create({
     data: {
@@ -108,6 +113,7 @@ export async function createShift(
       staffMemberId: staffMember.id,
       startsAt: new Date(startsAt),
       endsAt: new Date(endsAt),
+      untilClose,
       roleId: await shiftRoleId(db, rota.venueId, staffMember.id, role),
     },
   });

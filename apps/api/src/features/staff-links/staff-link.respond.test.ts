@@ -105,6 +105,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         {
           id: thursday.id,
           ...THURSDAY_9_TO_5,
+          untilClose: false,
           roleId: expect.any(String),
           role: 'Kitchen',
           notes: null,
@@ -158,6 +159,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         {
           id: thursday.id,
           ...THURSDAY_9_TO_5,
+          untilClose: false,
           roleId: expect.any(String),
           role: 'Kitchen',
           notes: null,

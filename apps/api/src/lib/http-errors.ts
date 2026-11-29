@@ -10,6 +10,7 @@ const statusByCode = {
   venue_already_exists: 409,
   staff_member_email_taken: 409,
   shift_overlaps: 409,
+  shift_no_close: 409,
   rota_already_published: 409,
   rota_not_published: 409,
   rota_has_shifts: 409,

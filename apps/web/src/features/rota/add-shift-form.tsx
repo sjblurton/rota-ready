@@ -5,6 +5,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { FieldError, FieldGroup } from '@/components/ui/field';
+import { useVenueClose } from '@/features/opening-hours/opening-hours-queries';
 import { addShiftToRota, shiftsPath, useRotaWeek } from '@/features/rota/rota-queries';
 import { ShiftFields } from '@/features/rota/shift-fields';
 import { useShiftMutation } from '@/features/rota/shift-mutation';
@@ -17,15 +18,17 @@ interface AddShiftFormProps {
 
 export function AddShiftForm({ venueId, weekStart }: AddShiftFormProps) {
   const { t } = useTranslation();
-  const { shifts, staffMembers, timeZone } = useRotaWeek(venueId, weekStart);
+  const { shifts, staffMembers } = useRotaWeek(venueId, weekStart);
+  const venueClose = useVenueClose(venueId);
   const queryClient = useQueryClient();
   const form = useForm({
-    resolver: zodResolver(shiftFormSchema(timeZone, shifts)),
+    resolver: zodResolver(shiftFormSchema(venueClose, shifts)),
     defaultValues: {
       staffMemberId: '',
       date: weekStart,
       startTime: '',
       endTime: '',
+      untilClose: false,
       roleId: '',
       notes: '',
     },

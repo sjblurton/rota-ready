@@ -98,6 +98,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
           staffMemberId: jo.id,
           startsAt: '2026-11-18T12:00:00.000Z',
           endsAt: '2026-11-18T20:00:00.000Z',
+          untilClose: false,
           roleId: expect.any(String),
           role: 'Floor',
           notes: null,

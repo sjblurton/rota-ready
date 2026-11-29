@@ -27,8 +27,9 @@ export function RotaGrid({ venueId, weekStart }: RotaGridProps) {
   );
   const showResponses = status === rotaStatus.published;
   const days = weekDays(weekStart);
-  const shiftsIn = layOutShifts(shifts, timeZone);
-  const removedShiftsIn = layOutShifts(removedShifts, timeZone);
+  const untilCloseTimes = (start: string) => t('rota.shift.untilCloseTimes', { start });
+  const shiftsIn = layOutShifts(shifts, timeZone, untilCloseTimes);
+  const removedShiftsIn = layOutShifts(removedShifts, timeZone, untilCloseTimes);
 
   return (
     <Table aria-label={t('rota.title')}>

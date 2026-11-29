@@ -23,6 +23,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { FieldError, FieldGroup } from '@/components/ui/field';
+import { useVenueClose } from '@/features/opening-hours/opening-hours-queries';
 import { DeleteShiftDialog, type ShiftSummary } from '@/features/rota/delete-shift-dialog';
 import {
   refetchRota,
@@ -92,11 +93,12 @@ function EditShiftForm({
 }) {
   const { t } = useTranslation();
   const { shifts, staffMembers, timeZone } = useRotaWeek(venueId, weekStart);
+  const venueClose = useVenueClose(venueId);
   const queryClient = useQueryClient();
   const otherShifts = shifts.filter((other) => other.id !== shift.id);
   const usualRoleId = staffMembers.find(({ id }) => id === shift.staffMemberId)?.usualRole.id;
   const form = useForm({
-    resolver: zodResolver(shiftFormSchema(timeZone, otherShifts)),
+    resolver: zodResolver(shiftFormSchema(venueClose, otherShifts)),
     defaultValues: shiftFormValues(shift, timeZone, usualRoleId),
   });
   const edit = useShiftMutation({

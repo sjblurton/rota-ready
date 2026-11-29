@@ -9,6 +9,7 @@ export const QUARTER_HOUR_MINUTES = 15;
 export const SHIFT_NOTES_MAX_LENGTH = 500;
 
 const HOUR_MS = 3_600_000;
+const MINUTE_MS = 60_000;
 const WALL_CLOCK_TIME = /^([01]\d|2[0-3]):(?<minutes>[0-5]\d)$/;
 
 export function shiftEndsAt(
@@ -24,6 +25,32 @@ export function shiftEndsAt(
     zonedTimeToUtc(localDate, endTime, timeZone, 'later'),
   ];
   return sameDay.find((endsAt) => endsAt > startsAt) ?? nextDay;
+}
+
+export interface VenueClose {
+  timeZone: string;
+  periods: { weekday: number; opensAt: string; closesAt: string }[];
+  closeDownMinutes: number;
+}
+
+function isoWeekdayOf(localDate: string): number {
+  return new Date(`${localDate}T12:00:00Z`).getUTCDay() || 7;
+}
+
+export function untilCloseEndsAt(
+  startsAt: Date,
+  { timeZone, periods, closeDownMinutes }: VenueClose,
+): Date | null {
+  const startDate = localDateOf(startsAt, timeZone);
+  const periodEnds = [addDays(startDate, -1), startDate].flatMap((date) =>
+    periods
+      .filter(({ weekday }) => weekday === isoWeekdayOf(date))
+      .map(({ opensAt, closesAt }) => shiftEndsAt(date, opensAt, closesAt, timeZone)),
+  );
+  const closesAt = periodEnds
+    .filter((endsAt) => endsAt > startsAt)
+    .reduce<Date | null>((first, endsAt) => (first && first <= endsAt ? first : endsAt), null);
+  return closesAt && new Date(closesAt.getTime() + closeDownMinutes * MINUTE_MS);
 }
 
 export function shiftTimesOneWeekLater(
@@ -95,40 +122,71 @@ const shiftRoleIdSchema = z
   .transform((roleId) => roleId || null);
 const shiftNotesSchema = optionalText(SHIFT_NOTES_MAX_LENGTH, validationMessage.shiftNotesTooLong);
 
-export const shiftRequestSchema = z
-  .object({
-    staffMemberId: z.uuid(),
-    startsAt: shiftInstantSchema,
-    endsAt: shiftInstantSchema,
-    roleId: shiftRoleIdSchema,
-    notes: shiftNotesSchema,
-  })
-  .superRefine(refineShiftTimes('endsAt'));
+const shiftRequestFields = {
+  staffMemberId: z.uuid(),
+  startsAt: shiftInstantSchema,
+  roleId: shiftRoleIdSchema,
+  notes: shiftNotesSchema,
+};
+
+export const shiftRequestSchema = z.union([
+  z.object({ ...shiftRequestFields, untilClose: z.literal(true) }),
+  z
+    .object({
+      ...shiftRequestFields,
+      untilClose: z.literal(false).default(false),
+      endsAt: shiftInstantSchema,
+    })
+    .superRefine(refineShiftTimes('endsAt')),
+]);
 
 export type ShiftRequest = z.output<typeof shiftRequestSchema>;
 
 export function shiftFormSchema(
-  timeZone: string,
+  venueClose: VenueClose,
   existingShifts: Pick<Shift, 'staffMemberId' | 'startsAt' | 'endsAt'>[] = [],
 ) {
+  const { timeZone } = venueClose;
   return z
     .object({
       staffMemberId: z.uuid(validationMessage.required),
       date: z.string().refine(isLocalDate, validationMessage.invalid),
       startTime: wallClockTimeSchema,
-      endTime: wallClockTimeSchema,
+      endTime: z.string(),
+      untilClose: z.boolean().default(false),
       roleId: shiftRoleIdSchema,
       notes: shiftNotesSchema,
     })
-    .transform(({ staffMemberId, date, startTime, endTime, roleId, notes }) => ({
-      staffMemberId,
-      startsAt: zonedTimeToUtc(date, startTime, timeZone).toISOString(),
-      endsAt: shiftEndsAt(date, startTime, endTime, timeZone).toISOString(),
-      roleId,
-      notes,
-    }))
-    .superRefine(refineShiftTimes('endTime'))
+    .superRefine(({ endTime, untilClose }, context) => {
+      if (untilClose) return;
+      for (const issue of wallClockTimeSchema.safeParse(endTime).error?.issues ?? []) {
+        context.addIssue({ code: 'custom', path: ['endTime'], message: issue.message });
+      }
+    })
+    .transform(({ staffMemberId, date, startTime, endTime, untilClose, roleId, notes }, context) => {
+      const startsAt = zonedTimeToUtc(date, startTime, timeZone);
+      const endsAt = untilClose
+        ? untilCloseEndsAt(startsAt, venueClose)
+        : shiftEndsAt(date, startTime, endTime, timeZone);
+      if (!endsAt) {
+        context.addIssue({
+          code: 'custom',
+          path: ['untilClose'],
+          message: validationMessage.shiftNoClose,
+        });
+        return z.NEVER;
+      }
+      return {
+        staffMemberId,
+        startsAt: startsAt.toISOString(),
+        endsAt: endsAt.toISOString(),
+        untilClose,
+        roleId,
+        notes,
+      };
+    })
     .superRefine((shift, context) => {
+      refineShiftTimes(shift.untilClose ? 'untilClose' : 'endTime')(shift, context);
       const overlaps = existingShifts.some(
         (existing) =>
           existing.staffMemberId === shift.staffMemberId && shiftsOverlap(existing, shift),
@@ -140,11 +198,14 @@ export function shiftFormSchema(
           message: validationMessage.shiftOverlaps,
         });
       }
-    });
+    })
+    .transform(({ untilClose, endsAt, ...shift }): ShiftRequest =>
+      untilClose ? { ...shift, untilClose } : { ...shift, untilClose, endsAt },
+    );
 }
 
 export function shiftFormValues(
-  shift: Pick<Shift, 'staffMemberId' | 'startsAt' | 'endsAt' | 'roleId' | 'notes'>,
+  shift: Pick<Shift, 'staffMemberId' | 'startsAt' | 'endsAt' | 'untilClose' | 'roleId' | 'notes'>,
   timeZone: string,
   usualRoleId?: string,
 ) {
@@ -154,6 +215,7 @@ export function shiftFormValues(
     date: localDateOf(startsAt, timeZone),
     startTime: formatTime(startsAt, { timeZone }),
     endTime: formatTime(new Date(shift.endsAt), { timeZone }),
+    untilClose: shift.untilClose,
     roleId: shift.roleId === usualRoleId ? '' : shift.roleId,
     notes: shift.notes ?? '',
   };
@@ -170,6 +232,7 @@ export const shiftSchema = z.object({
   staffMemberId: z.uuid(),
   startsAt: z.iso.datetime(),
   endsAt: z.iso.datetime(),
+  untilClose: z.boolean(),
   roleId: z.uuid(),
   role: z.string(),
   notes: z.string().nullable(),

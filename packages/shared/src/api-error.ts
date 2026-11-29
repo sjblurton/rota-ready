@@ -8,6 +8,7 @@ export const apiErrorCodeSchema = z.enum([
   'venue_already_exists',
   'staff_member_email_taken',
   'shift_overlaps',
+  'shift_no_close',
   'rota_already_published',
   'rota_not_published',
   'rota_has_shifts',
