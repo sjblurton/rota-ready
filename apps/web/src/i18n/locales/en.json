@@ -348,7 +348,8 @@
       "staff": "Unlimited Staff Members",
       "texts": "Optional texts for notifications and Reminders, paid per text, up to a monthly limit you set",
       "venues": "More than one Venue, all in one place",
-      "managers": "More than one Manager per Venue"
+      "managers": "More than one Manager per Venue",
+      "aiDrafting": "Coming later: Draft with AI fills in a Week's Rota from your past Weeks, for you to check before you Publish"
     },
     "upgrade": {
       "button": "Upgrade to Pro",
