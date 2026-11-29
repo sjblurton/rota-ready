@@ -10,7 +10,7 @@
     "dev": "NODE_ENV=development tsx watch --env-file-if-exists=../../.env src/server.ts",
     "build": "prisma generate && tsdown",
     "start": "node --env-file-if-exists=../../.env dist/server.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "prisma generate && tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "postinstall": "prisma generate",
