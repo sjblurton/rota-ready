@@ -159,7 +159,7 @@ test.describe.serial('MVP journey', () => {
     await page.screenshot({ path: `${dir}/${step}-${browserName}-${slug}.png`, fullPage: true });
   });
 
-  test('shows a logged-out visitor the landing page, with a Free plan and Pro coming soon', async () => {
+  test('shows a logged-out visitor the landing page, with a Free plan, and Pro and Draft with AI coming', async () => {
     await page.goto('/');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Weekly staff rotas for UK bars and restaurants' }),
@@ -170,6 +170,7 @@ test.describe.serial('MVP journey', () => {
       .filter({ has: page.getByRole('heading', { name: 'Pro' }) });
     await expect(proPlan.getByText('Coming soon')).toBeVisible();
     await expect(proPlan.getByText('An email Reminder the day before each Shift')).toBeVisible();
+    await expect(proPlan.getByText(/^Coming later: Draft with AI/)).toBeVisible();
     await expect(proPlan.getByRole('link')).toHaveCount(0);
   });
 
@@ -244,6 +245,7 @@ test.describe.serial('MVP journey', () => {
     await expect(dialog.getByRole('heading', { name: 'Pro', exact: true })).toBeVisible();
     await expect(dialog.getByText('Coming soon', { exact: true })).toBeVisible();
     await expect(dialog.getByText('An email Reminder the day before each Shift')).toBeVisible();
+    await expect(dialog.getByText(/^Coming later: Draft with AI/)).toBeVisible();
     await expect(dialog).not.toContainText('£');
     await expect(dialog.getByRole('link')).toHaveCount(0);
     await expect(dialog.getByRole('button')).toHaveText(['Close']);

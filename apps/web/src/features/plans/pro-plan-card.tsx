@@ -1,6 +1,14 @@
+import { SparklesIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { PlanFeatureList } from '@/features/plans/plan-feature-list';
 
 export function ProPlanCard() {
@@ -26,6 +34,10 @@ export function ProPlanCard() {
       <CardContent className="flex-1">
         <PlanFeatureList features={features} />
       </CardContent>
+      <CardFooter className="items-start gap-2 text-sm text-muted-foreground">
+        <SparklesIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+        <p>{t('plans.pro.aiDrafting')}</p>
+      </CardFooter>
     </Card>
   );
 }
