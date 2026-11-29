@@ -18,7 +18,7 @@ ESLint (`no-restricted-imports`) enforces these import rules:
 | data | `express`, services, controllers, routers |
 | `lib/` | `features/` |
 
-API tests through HTTP stay the default. Each route has its own `<concept>.<action>.test.ts` next to the code, covering auth, the 404 for another venue's resource, statuses and `{ code }`. A service may also get a `<concept>-service.test.ts` that calls it directly, but only when a rule has more combinations than the HTTP tests can cover comfortably. It runs against real Postgres with the shared seed and clock helpers, and never fakes our own code.
+API tests through HTTP stay the default. Each route's tests sit next to the code in `<concept>.<action>.test.ts`, split into `<concept>.<action>.<area>.test.ts` files once one goes over the test file budget in the scenario-tests skill. They cover auth, the 404 for another venue's resource, statuses and `{ code }`. A service may also get a `<concept>-service.test.ts` that calls it directly, but only when a rule has more combinations than the HTTP tests can cover comfortably. It runs against real Postgres with the shared seed and clock helpers, and never fakes our own code.
 
 ## Considered Options
 
