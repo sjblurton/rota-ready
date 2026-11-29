@@ -52,7 +52,7 @@ Done when `pnpm typecheck` passes in the worktree.
 Read the ticket, its parent spec (#1), and every ADR and glossary term it touches. Follow `AGENTS.md` and `.claude/skills/scenario-tests/SKILL.md`. Write each test so it fails without the change. For any test that could pass by accident, prove it: break the code, watch the test go red, then restore the code.
 
 - **Shared test database:** API tests drop and recreate `rota_ready_test`, so two checkouts running `pnpm test` at once will collide.
-- **The journey:** run it with `pnpm --filter @rota-ready/web e2e:isolated`. It starts its own servers on `:3200` and `:5273`, so it never tests the user's dev servers on `:3000` and `:5173`.
+- **The journey:** run it with `pnpm --filter @rota-ready/web e2e:isolated`. It starts its own servers on `:3200` and `:5273` and its own `rota_ready_e2e` database migrated from this worktree, so it never tests the user's dev servers on `:3000` and `:5173` or changes the dev database. Never apply a branch's migrations to the dev database by hand.
 - **Look at the screens:** run the journey once with `E2E_SCREENSHOTS=<scratchpad>/shots`, which saves a full-page screenshot after every step, named `<line>-chromium-<step title>.png`. Read the screenshots of every step that shows a screen the ticket changed. Fix anything a person would notice in the browser: squashed or overflowing layout, missing labels or empty states, defaults that make them do extra work.
 
 Done when every acceptance criterion in the ticket is met, the changed screens look right in their screenshots, and lint, typecheck, `pnpm test`, build and the journey all pass.
