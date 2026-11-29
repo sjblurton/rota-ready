@@ -1,4 +1,4 @@
-import { formatLocalDate, notifiedBy } from '@rota-ready/shared';
+import { formatLocalDate, notifiedBy, rotaStatus } from '@rota-ready/shared';
 import { useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -24,7 +24,7 @@ interface PublishRotaDialogProps {
 
 export function PublishRotaDialog({ venueId, weekStart }: PublishRotaDialogProps) {
   const { t } = useTranslation();
-  const published = useRotaWeek(venueId, weekStart).status === 'published';
+  const published = useRotaWeek(venueId, weekStart).status === rotaStatus.published;
   const [open, setOpen] = useState(false);
   const date = formatLocalDate(weekStart, { withYear: true });
   const publish = usePublishRota(venueId, weekStart, { onAlreadyPublished: () => setOpen(false) });

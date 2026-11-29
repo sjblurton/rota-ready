@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { loadEnv } from 'vite';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 const envDir = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -20,6 +20,8 @@ export default defineConfig(({ mode }) => ({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   test: {
+    reporters: [...configDefaults.reporters, 'json'],
+    outputFile: { json: 'test-report.json' },
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
