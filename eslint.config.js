@@ -35,6 +35,27 @@ const noCrossFolderRelativeImport = {
   regex: '^\\.\\.?/[^/]+/|^\\.\\./',
   message: "Import from another folder through '#src/…' or '#test/…'. Only same-folder imports use './'.",
 };
+const fixedSetValuesByField = {
+  status: 'draft|published|sent|no_email|failed',
+  response: 'pending|confirmed|declined',
+};
+const noLiteralFixedSetValue = Object.entries(fixedSetValuesByField)
+  .flatMap(([field, values]) => {
+    const literal = `Literal[value=/^(${values})$/]`;
+    const named = `:matches(Identifier[name='${field}'], MemberExpression[property.name='${field}'], ChainExpression[expression.property.name='${field}'])`;
+    const comparison = 'BinaryExpression[operator=/^[!=]==?$/]';
+    return [
+      `${comparison}:has(> ${named}.left) > ${literal}.right`,
+      `${comparison}:has(> ${named}.right) > ${literal}.left`,
+      `Property[key.name='${field}'] > ${literal}.value`,
+      `Property[key.name='${field}'] > TSAsExpression.value > ${literal}`,
+    ];
+  })
+  .map((selector) => ({
+    selector,
+    message:
+      'Name a Rota status, Shift Response or email status by its set, not a string literal: RotaStatus.published or ShiftResponse.pending from Prisma in the API, rotaStatus.published, shiftResponse.confirmed or emailStatus.sent from @rota-ready/shared in the web.',
+  }));
 const errorCodeCallee = 'CallExpression[callee.name=/^(sendError|hasErrorCode|refuse)$/]';
 const noLiteralErrorCode = [
   `${errorCodeCallee} > :matches(Literal, TemplateLiteral)`,
@@ -44,6 +65,19 @@ const noLiteralErrorCode = [
   selector,
   message: 'Name an error code as apiErrorCode.<code>, not a string literal.',
 }));
+
+const newDateOfNow = "NewExpression[callee.name='Date'][arguments.length=0]";
+const dateNow = "CallExpression[callee.object.name='Date'][callee.property.name='now']";
+const insideSignExpiredToken = "FunctionDeclaration[id.name='signExpiredToken'] *";
+const noRealClockInTests = [
+  `${newDateOfNow}:not(${insideSignExpiredToken})`,
+  `${dateNow}:not(TemplateLiteral > ${dateNow}):not(${insideSignExpiredToken})`,
+].map((selector) => ({
+  selector,
+  message:
+    "Tests don't read the real clock. In API tests use the app's clock (DEFAULT_NOW, or app.setClock(...) in beforeEach); in React and shared tests pass the instant in. To wait with a deadline use performance.now(); for a unique value interpolate Date.now() straight into a string.",
+}));
+const testRunnerSetupOnRealTime = ['apps/api/test/global-setup.ts'];
 
 const codeStyle = {
   rules: {
@@ -108,7 +142,12 @@ export default defineConfig([
   {
     files: ['apps/*/src/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}'],
-    rules: { 'no-restricted-syntax': ['error', ...noLiteralErrorCode] },
+    rules: { 'no-restricted-syntax': ['error', ...noLiteralErrorCode, ...noLiteralFixedSetValue] },
+  },
+  {
+    files: ['**/*.test.{ts,tsx}', 'apps/*/test/**/*.ts', 'apps/*/e2e/**/*.ts'],
+    ignores: testRunnerSetupOnRealTime,
+    rules: { 'no-restricted-syntax': ['error', ...noRealClockInTests] },
   },
   {
     files: ['apps/api/**/*.ts'],
