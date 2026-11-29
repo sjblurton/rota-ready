@@ -17,6 +17,7 @@ import {
 } from '#src/features/staff-links/staff-link-token.js';
 import { lockVenueUntilCommit } from '#src/features/venues/venue-data.js';
 import {
+  addRoleTheyCanWork,
   countActiveStaffMembers,
   createStaffMember,
   findActiveStaffMember,
@@ -98,11 +99,11 @@ export function createStaffMemberService({ db, clock, staffLinkKey }: StaffMembe
           }
           const staffMember = await createStaffMember(tx, {
             ...contact,
-            role: role.name,
             usualRoleId: role.id,
             ...newStaffLinkColumns().columns,
             venueId: venue.id,
           });
+          await addRoleTheyCanWork(tx, staffMember.id, role.id);
           return { ok: true, staffMember };
         });
       } catch (error) {
@@ -117,9 +118,15 @@ export function createStaffMemberService({ db, clock, staffLinkKey }: StaffMembe
       if (!role) return refuse(apiErrorCode.not_found);
       return update(key, {
         ...contact,
-        role: role.name,
         usualRole: { connect: { id: role.id } },
-        roles: { deleteMany: { roleId: { not: role.id } } },
+        roles: {
+          deleteMany: { roleId: { not: role.id } },
+          upsert: {
+            where: { staffMemberId_roleId: { staffMemberId: key.id, roleId: role.id } },
+            create: { roleId: role.id },
+            update: {},
+          },
+        },
       });
     },
 

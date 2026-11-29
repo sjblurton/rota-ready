@@ -124,8 +124,7 @@ function updatesFor(staffMember: StaffMember, updates: ShiftUpdate[]) {
 }
 
 type ShiftCopy = ShiftTimes & {
-  roleId: string | null;
-  role: string | null;
+  roleId: string;
   notes: string | null;
   venueId: string;
   rotaId: string;
@@ -144,7 +143,6 @@ function copyOneWeekLater(shift: Shift, rota: Rota, timeZone: string): ShiftCopy
     staffMemberId: shift.staffMemberId,
     ...shiftTimesOneWeekLater(shift, timeZone),
     roleId: shift.roleId,
-    role: shift.role,
     notes: shift.notes,
     venueId: rota.venueId,
     rotaId: rota.id,

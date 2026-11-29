@@ -40,7 +40,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
   let response: Response;
   let ownVenue: { id: string };
   let otherVenue: { id: string };
-  let sam: { id: string };
+  let sam: { id: string; usualRoleId: string };
   let jo: { id: string };
   let rota: { id: string; venueId: string };
   let shift: { id: string };
@@ -271,9 +271,9 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
         expect(
           await app.db.shift.findUnique({
             where: { id: declined.id },
-            select: { role: true, notes: true },
+            select: { role: { select: { name: true } }, notes: true },
           }),
-        ).toEqual({ role: 'Bar', notes: 'Cover for Jo' });
+        ).toEqual({ role: { name: 'Bar' }, notes: 'Cover for Jo' });
       });
 
       it("keeps Sam's Decline and reason", async () => {
@@ -503,9 +503,9 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
       expect(
         await app.db.shift.findUnique({
           where: { id: shift.id },
-          select: { shiftRole: { select: { name: true } } },
+          select: { role: { select: { name: true } } },
         }),
-      ).toEqual({ shiftRole: { name: 'Kitchen' } });
+      ).toEqual({ role: { name: 'Kitchen' } });
     });
   });
 
@@ -531,9 +531,9 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
       expect(
         await app.db.shift.findUnique({
           where: { id: shift.id },
-          select: { shiftRole: { select: { name: true } }, notes: true },
+          select: { role: { select: { name: true } }, notes: true },
         }),
-      ).toEqual({ shiftRole: { name: 'Kitchen' }, notes: null });
+      ).toEqual({ role: { name: 'Kitchen' }, notes: null });
     });
   });
 
@@ -649,6 +649,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
               venueId: rota.venueId,
               rotaId: rota.id,
               staffMemberId: sam.id,
+              roleId: sam.usualRoleId,
               startsAt: new Date('2026-11-17T12:00:00.000Z'),
               endsAt: new Date('2026-11-17T20:00:00.000Z'),
             },

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createActiveStaffMember, createRole, createUser, createVenueFor } from '#test/seed.js';
+import { createRole, createUser, createVenueFor } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -74,23 +74,6 @@ describe('/api/venues/:venueId/roles', () => {
         expect(await response.json()).toEqual([
           { id: expect.any(String), name: 'Bar' },
           { id: expect.any(String), name: 'kitchen porter' },
-        ]);
-      });
-    });
-
-    describe('when Staff Members are saved with only a text Role, as the API before the Venue had a list does', () => {
-      beforeEach(async () => {
-        await createActiveStaffMember(app.db, ownVenue, { name: 'Alex', role: 'Bar', email: 'alex@example.com', phone: null });
-        await createActiveStaffMember(app.db, ownVenue, { name: 'Jo', role: ' bar ', email: 'jo@example.com', phone: null });
-        await createActiveStaffMember(app.db, ownVenue, { name: 'Sam', role: 'Bar', email: 'sam@example.com', phone: null });
-        await createActiveStaffMember(app.db, ownVenue, { name: 'Kim', role: 'Bar staff', email: 'kim@example.com', phone: null });
-        response = await app.request('GET', rolesPath(ownVenue), { as: OWNER });
-      });
-
-      it('turns the text into Roles, merging case and surrounding spaces and keeping look-alikes apart', async () => {
-        expect(await response.json()).toEqual([
-          { id: expect.any(String), name: 'Bar' },
-          { id: expect.any(String), name: 'Bar staff' },
         ]);
       });
     });

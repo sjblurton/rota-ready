@@ -33,7 +33,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
   let response: Response;
   let ownVenue: { id: string };
   let otherVenue: { id: string };
-  let sam: { id: string };
+  let sam: { id: string; usualRoleId: string };
 
   beforeEach(async () => {
     app = await startTestApp();
@@ -233,10 +233,10 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
       ]);
     });
 
-    it('stores the Role, and its name in the old text column too', async () => {
+    it('stores the Role and notes', async () => {
       expect(
-        await app.db.shift.findFirst({ select: { roleId: true, role: true, notes: true } }),
-      ).toEqual({ roleId: bar.id, role: 'Bar', notes: 'Cash up at close' });
+        await app.db.shift.findFirst({ select: { roleId: true, notes: true } }),
+      ).toEqual({ roleId: bar.id, notes: 'Cash up at close' });
     });
 
     it('leaves the Roles Sam can work unchanged', async () => {
@@ -619,6 +619,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
               venueId: rota.venueId,
               rotaId: rota.id,
               staffMemberId: sam.id,
+              roleId: sam.usualRoleId,
               startsAt: new Date('2026-11-16T12:00:00.000Z'),
               endsAt: new Date('2026-11-16T20:00:00.000Z'),
             },

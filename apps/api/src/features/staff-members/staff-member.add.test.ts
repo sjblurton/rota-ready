@@ -153,9 +153,11 @@ describe('/api/venues/:venueId/staff-members', () => {
       it('stores the Staff Member in the venue', async () => {
         expect(
           await app.db.staffMember.findMany({
-            select: { venueId: true, name: true, role: true, email: true, phone: true },
+            select: { venueId: true, name: true, usualRole: { select: { name: true } }, email: true, phone: true },
           }),
-        ).toEqual([{ venueId: ownVenue.id, ...ALEX }]);
+        ).toEqual([
+          { venueId: ownVenue.id, name: ALEX.name, usualRole: { name: ALEX.role }, email: ALEX.email, phone: ALEX.phone },
+        ]);
       });
 
       it('gives them a Staff Link, stored as a hash and an encrypted copy', async () => {
@@ -300,7 +302,9 @@ describe('/api/venues/:venueId/staff-members', () => {
           });
           await lock.waitForBlockedRequest();
           await lock.commitAfter((tx) =>
-            tx.staffMember.create({ data: { ...SAM, venueId: ownVenue.id } }),
+            tx.staffMember.create({
+              data: { name: SAM.name, email: SAM.email, phone: SAM.phone, venueId: ownVenue.id, usualRoleId: roleNamed(SAM.role).id },
+            }),
           );
           response = await pending;
         });

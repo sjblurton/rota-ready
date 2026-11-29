@@ -218,9 +218,9 @@ describe('/api/venues/:venueId/staff-members', () => {
         expect(
           await app.db.staffMember.findUnique({
             where: { id: staffMemberId },
-            select: { name: true, role: true, email: true, phone: true },
+            select: { name: true, usualRole: { select: { name: true } }, email: true, phone: true },
           }),
-        ).toEqual(edited);
+        ).toEqual({ name: edited.name, usualRole: { name: edited.role }, email: edited.email, phone: edited.phone });
       });
     });
 
@@ -258,8 +258,8 @@ describe('/api/venues/:venueId/staff-members', () => {
 
       it('leaves the Staff Member unchanged', async () => {
         expect(
-          await app.db.staffMember.findUnique({ where: { id: staffMemberId }, select: { role: true } }),
-        ).toEqual({ role: 'Bar' });
+          await app.db.staffMember.findUnique({ where: { id: staffMemberId }, select: { usualRole: { select: { name: true } } } }),
+        ).toEqual({ usualRole: { name: 'Bar' } });
       });
     });
 

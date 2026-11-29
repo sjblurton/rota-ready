@@ -57,8 +57,24 @@ export function roleFor(db: Db, venue: { id: string }, name: string) {
   });
 }
 
+async function createStaffMemberWithUsualRole(
+  db: Db,
+  venue: { id: string },
+  { role, ...details }: Omit<SeedStaffMember, 'email'> & { email: string | null; archivedAt?: Date },
+) {
+  const usualRole = await roleFor(db, venue, role);
+  const staffMember = await db.staffMember.create({
+    data: { ...details, venueId: venue.id, usualRoleId: usualRole.id },
+  });
+  await db.staffMemberRole.createMany({
+    data: [{ staffMemberId: staffMember.id, roleId: usualRole.id }],
+    skipDuplicates: true,
+  });
+  return staffMember;
+}
+
 export function createActiveStaffMember(db: Db, venue: { id: string }, details: SeedStaffMember) {
-  return db.staffMember.create({ data: { ...details, venueId: venue.id } });
+  return createStaffMemberWithUsualRole(db, venue, details);
 }
 
 export function createArchivedStaffMember(
@@ -66,8 +82,10 @@ export function createArchivedStaffMember(
   venue: { id: string },
   details: Omit<SeedStaffMember, 'email'>,
 ) {
-  return db.staffMember.create({
-    data: { ...details, email: null, venueId: venue.id, archivedAt: new Date('2026-01-01T00:00:00.000Z') },
+  return createStaffMemberWithUsualRole(db, venue, {
+    ...details,
+    email: null,
+    archivedAt: new Date('2026-01-01T00:00:00.000Z'),
   });
 }
 
@@ -77,11 +95,16 @@ export function createRotaFor(db: Db, venue: { id: string }, weekStart: string) 
   });
 }
 
-export function createShift(
+async function shiftRoleId(db: Db, venueId: string, staffMemberId: string, role?: string) {
+  if (role) return (await roleFor(db, { id: venueId }, role)).id;
+  return (await db.staffMember.findUniqueOrThrow({ where: { id: staffMemberId } })).usualRoleId;
+}
+
+export async function createShift(
   db: Db,
   rota: { id: string; venueId: string },
   staffMember: { id: string },
-  { startsAt, endsAt, role = null }: { startsAt: string; endsAt: string; role?: string | null },
+  { startsAt, endsAt, role }: { startsAt: string; endsAt: string; role?: string },
 ) {
   return db.shift.create({
     data: {
@@ -90,7 +113,7 @@ export function createShift(
       staffMemberId: staffMember.id,
       startsAt: new Date(startsAt),
       endsAt: new Date(endsAt),
-      role,
+      roleId: await shiftRoleId(db, rota.venueId, staffMember.id, role),
     },
   });
 }
