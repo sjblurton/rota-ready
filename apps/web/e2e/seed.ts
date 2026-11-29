@@ -1,0 +1,158 @@
+import { randomUUID } from 'node:crypto';
+import { expect, request, type APIRequestContext, type APIResponse, type Page } from '@playwright/test';
+import {
+  roleListSchema,
+  roleSchema,
+  shiftFormSchema,
+  shiftSchema,
+  staffLinkSchema,
+  staffMemberListSchema,
+  staffMemberSchema,
+  venueSchema,
+  weekStartOf,
+  type Plan,
+} from '@rota-ready/shared';
+import { createClient } from '@supabase/supabase-js';
+import pg from 'pg';
+
+export interface Owner {
+  baseURL: string;
+  email: string;
+  password: string;
+  api: APIRequestContext;
+}
+
+interface ShiftDetails {
+  staffMemberId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  roleId?: string;
+  notes?: string;
+}
+
+function requiredEnv(name: string) {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set (copy .env.example to .env)`);
+  return value;
+}
+
+async function ok(response: APIResponse) {
+  if (!response.ok()) {
+    throw new Error(`${response.url()} answered ${response.status()}: ${await response.text()}`);
+  }
+  return response.status() === 204 ? null : ((await response.json()) as unknown);
+}
+
+export async function signUpOwner(baseURL: string | undefined): Promise<Owner> {
+  if (!baseURL) throw new Error('Set use.baseURL in playwright.config.ts');
+  const email = `e2e-${randomUUID()}@example.com`;
+  const password = 'correct-horse-battery-staple';
+  const supabase = createClient(
+    requiredEnv('VITE_SUPABASE_URL'),
+    requiredEnv('VITE_SUPABASE_PUBLISHABLE_KEY'),
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  const { data, error } = await supabase.auth.signUp({ email, password });
+  if (error || !data.session) throw new Error(`Could not sign up ${email}: ${error?.message}`);
+  const api = await request.newContext({
+    baseURL,
+    extraHTTPHeaders: { authorization: `Bearer ${data.session.access_token}` },
+  });
+  await ok(await api.put('/api/me'));
+  return { baseURL, email, password, api };
+}
+
+export async function createVenue(owner: Owner, details: { name: string; timeZone: string }) {
+  return venueSchema.parse(await ok(await owner.api.post('/api/venues', { data: details })));
+}
+
+export async function addRole(owner: Owner, venueId: string, name: string) {
+  return roleSchema.parse(
+    await ok(await owner.api.post(`/api/venues/${venueId}/roles`, { data: { name } })),
+  );
+}
+
+export async function addStaffMember(
+  owner: Owner,
+  venueId: string,
+  details: { name: string; roleId: string; email: string; phone?: string },
+) {
+  return staffMemberSchema.parse(
+    await ok(await owner.api.post(`/api/venues/${venueId}/staff-members`, { data: details })),
+  );
+}
+
+export async function roleNamed(owner: Owner, venueId: string, name: string) {
+  const roles = roleListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/roles`)));
+  const role = roles.find((candidate) => candidate.name === name);
+  if (!role) throw new Error(`The Venue has no ${name} Role`);
+  return role;
+}
+
+export async function staffMemberNamed(owner: Owner, venueId: string, name: string) {
+  const staffMembers = staffMemberListSchema.parse(
+    await ok(await owner.api.get(`/api/venues/${venueId}/staff-members`)),
+  );
+  const staffMember = staffMembers.find((candidate) => candidate.name === name);
+  if (!staffMember) throw new Error(`The Venue has no Staff Member named ${name}`);
+  return staffMember;
+}
+
+export async function addShift(
+  owner: Owner,
+  venue: { id: string; timeZone: string },
+  details: ShiftDetails,
+) {
+  const weekStart = weekStartOf(new Date(`${details.date}T12:00:00Z`), 'UTC');
+  const shift = shiftFormSchema(venue.timeZone).parse({ roleId: '', notes: '', ...details });
+  return shiftSchema.parse(
+    await ok(
+      await owner.api.post(`/api/venues/${venue.id}/rotas/${weekStart}/shifts`, { data: shift }),
+    ),
+  );
+}
+
+export async function publishWeek(owner: Owner, venueId: string, weekStart: string) {
+  await ok(await owner.api.post(`/api/venues/${venueId}/rotas/${weekStart}/publish`));
+}
+
+export async function staffLinkOf(owner: Owner, venueId: string, staffMemberId: string) {
+  const { token } = staffLinkSchema.parse(
+    await ok(await owner.api.get(`/api/venues/${venueId}/staff-members/${staffMemberId}/staff-link`)),
+  );
+  return new URL(`/s/${token}`, owner.baseURL).href;
+}
+
+export async function respondAsStaffMember(
+  owner: Owner,
+  staffLink: string,
+  shiftId: string,
+  response: { response: 'confirmed' } | { response: 'declined'; declineReason: string },
+) {
+  const token = new URL(staffLink).pathname.split('/').at(-1);
+  const staffMember = await request.newContext({ baseURL: owner.baseURL });
+  await ok(await staffMember.put(`/api/staff-links/${token}/shifts/${shiftId}/response`, { data: response }));
+  await staffMember.dispose();
+}
+
+export async function putVenueOnPlan(venueId: string, plan: Plan) {
+  const db = new pg.Client({ connectionString: requiredEnv('DATABASE_URL') });
+  await db.connect();
+  await db.query('UPDATE venues SET plan = $1 WHERE id = $2', [plan, venueId]);
+  await db.end();
+}
+
+export async function logIn(page: Page, owner: Owner, venueName: string) {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(owner.email);
+  await page.getByLabel('Password').fill(owner.password);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName, { timeout: 15_000 });
+}
+
+export async function thisWeekShownTo(page: Page, venueId: string) {
+  await page.goto(`/venues/${venueId}/rota`);
+  await page.waitForURL(/\/rota\/\d{4}-\d{2}-\d{2}$/);
+  return page.url().slice(-10);
+}

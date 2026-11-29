@@ -26,6 +26,7 @@ export default defineConfig({
   testMatch: '**/*.e2e.ts',
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  ...(process.env.CI ? { workers: 4 } : {}),
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${webPort}`,

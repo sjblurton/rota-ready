@@ -53,7 +53,7 @@ Read the ticket, its parent spec (#1), and every ADR and glossary term it touche
 
 - **Test databases:** each API test run creates and drops its own databases, so two checkouts can run `pnpm test` at once.
 - **The journey:** run it with `pnpm --filter @rota-ready/web e2e:isolated`. It starts its own servers on `:3200` and `:5273` and its own `rota_ready_e2e` database migrated from this worktree, so it never tests the user's dev servers on `:3000` and `:5173` or changes the dev database. Never apply a branch's migrations to the dev database by hand.
-- **Look at the screens:** run the journey once with `E2E_SCREENSHOTS=<scratchpad>/shots`, which saves a full-page screenshot after every step, named `<line>-chromium-<step title>.png`. Read the screenshots of every step that shows a screen the ticket changed. Fix anything a person would notice in the browser: squashed or overflowing layout, missing labels or empty states, defaults that make them do extra work.
+- **Look at the screens:** run the journey once with `E2E_SCREENSHOTS=<scratchpad>/shots`, which saves a full-page screenshot after every step, named `<journey>-<line>-chromium-<step title>.png`. Read the screenshots of every step that shows a screen the ticket changed. Fix anything a person would notice in the browser: squashed or overflowing layout, missing labels or empty states, defaults that make them do extra work.
 
 Done when every acceptance criterion in the ticket is met, the changed screens look right in their screenshots, and lint, typecheck, `pnpm test`, build and the journey all pass.
 

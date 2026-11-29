@@ -1,0 +1,177 @@
+import { expect, test, type Page } from '@playwright/test';
+import { openJourneyPage, screenshotStep } from './journey-page';
+
+const email = `e2e-${Date.now()}@example.com`;
+const password = 'correct-horse-battery-staple';
+const venueName = 'The Crown';
+const renamedVenue = 'The Rose & Crown';
+
+test.describe.serial('Sign-up and the Venue', () => {
+  let page: Page;
+
+  function toast() {
+    return page.locator('[data-sonner-toast]');
+  }
+
+  async function dismissToasts() {
+    await page.clock.fastForward(10_000);
+    await expect(toast()).toHaveCount(0);
+  }
+
+  async function failRenameRequests() {
+    await page.route('**/api/venues/*', (route) =>
+      route.request().method() === 'PATCH' ? route.abort('internetdisconnected') : route.continue(),
+    );
+  }
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, browserName, testInfo);
+  });
+
+  test('shows a logged-out visitor the landing page, with a Free plan, and Pro and Draft with AI coming', async () => {
+    await page.goto('/');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Weekly staff rotas for UK bars and restaurants' }),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Free' })).toBeVisible();
+    const proPlan = page
+      .locator('[data-slot="card"]')
+      .filter({ has: page.getByRole('heading', { name: 'Pro' }) });
+    await expect(proPlan.getByText('Coming soon')).toBeVisible();
+    await expect(proPlan.getByText('An email Reminder the day before each Shift')).toBeVisible();
+    await expect(proPlan.getByText(/^Coming later: Draft with AI/)).toBeVisible();
+    await expect(proPlan.getByRole('link')).toHaveCount(0);
+  });
+
+  test('starts the Free plan at sign-up', async () => {
+    await expect(page.getByRole('link', { name: 'Start free' })).toHaveCount(2);
+    await page.getByRole('link', { name: 'Start free' }).last().click();
+    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+    await page.goBack();
+  });
+
+  test("opens sign-up from the landing page's header", async () => {
+    await page.getByRole('banner').getByRole('link', { name: 'Sign up' }).click();
+    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+    await page.goBack();
+  });
+
+  test('stacks the plans on a phone, Free above Pro', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const free = await page.getByRole('heading', { name: 'Free' }).boundingBox();
+    const pro = await page.getByRole('heading', { name: 'Pro' }).boundingBox();
+    expect(pro?.y).toBeGreaterThan((free?.y ?? 0) + (free?.height ?? 0));
+  });
+
+  test("opens the login page from the landing page's header", async () => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.getByRole('banner').getByRole('link', { name: 'Log in' }).click();
+    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
+  });
+
+  test('signs up and shows the new email address in the header', async () => {
+    await page.getByRole('link', { name: 'Create an account' }).click();
+    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password').fill(password);
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByRole('banner')).toContainText(email);
+  });
+
+  test('sends a new User with no Venue to onboarding', async () => {
+    await expect(page.getByRole('heading', { name: 'Set up your venue' })).toBeVisible();
+  });
+
+  test('defaults the Venue timezone to Europe/London', async () => {
+    await expect(page.getByLabel('Timezone')).toHaveValue('Europe/London');
+  });
+
+  test('describes an empty Venue name with a translated error', async () => {
+    await page.getByRole('button', { name: 'Create venue' }).click();
+    await expect(page.getByLabel('Venue name')).toHaveAccessibleDescription(
+      'This field is required.',
+    );
+  });
+
+  test('describes a Venue name over the limit with the limit from the shared schema', async () => {
+    await page.getByLabel('Venue name').fill('x'.repeat(101));
+    await page.getByRole('button', { name: 'Create venue' }).click();
+    await expect(page.getByLabel('Venue name')).toHaveAccessibleDescription(
+      'Use 100 characters or fewer.',
+    );
+  });
+
+  test('creates the Venue and shows its name', async () => {
+    await page.getByLabel('Venue name').fill(venueName);
+    await page.getByRole('button', { name: 'Create venue' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+    await expect(page.getByText('Timezone: Europe/London')).toBeVisible();
+  });
+
+  test('opens Upgrade to Pro from the header, showing Pro coming soon with no price or purchase', async () => {
+    await page.getByRole('banner').getByRole('button', { name: 'Upgrade to Pro' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Upgrade to Pro' });
+    await expect(dialog.getByRole('heading', { name: 'Pro', exact: true })).toBeVisible();
+    await expect(dialog.getByText('Coming soon', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('An email Reminder the day before each Shift')).toBeVisible();
+    await expect(dialog.getByText(/^Coming later: Draft with AI/)).toBeVisible();
+    await expect(dialog).not.toContainText('£');
+    await expect(dialog.getByRole('link')).toHaveCount(0);
+    await expect(dialog.getByRole('button')).toHaveText(['Close']);
+  });
+
+  test('closes the Pro dialog with Close', async () => {
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('keeps the header on one line on a phone, shortening the button to Pro', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const upgrade = page.getByRole('banner').getByRole('button', { name: 'Upgrade to Pro' });
+    await expect(upgrade).toHaveText('Pro', { useInnerText: true });
+    const banner = page.getByRole('banner');
+    const appName = await banner.getByText('Rota Ready').boundingBox();
+    const logOut = await banner.getByRole('button', { name: 'Log out' }).boundingBox();
+    expect(logOut?.y).toBeLessThan((appName?.y ?? 0) + (appName?.height ?? 0));
+    const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(pageWidth).toBeLessThanOrEqual(390);
+  });
+
+  test('opens the Pro dialog on a phone', async () => {
+    await page.getByRole('banner').getByRole('button', { name: 'Upgrade to Pro' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Upgrade to Pro' });
+    await expect(dialog.getByText('Coming soon', { exact: true })).toBeVisible();
+    await dialog.evaluate((element) =>
+      Promise.all(element.getAnimations().map((animation) => animation.finished)),
+    );
+  });
+
+  test('closes the Pro dialog with Escape', async () => {
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('renames the Venue', async () => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.getByLabel('Venue name').fill(renamedVenue);
+    await page.getByRole('button', { name: 'Save name' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(renamedVenue);
+  });
+
+  test('shows a toast, not a form error, when saving the name fails before reaching the API', async () => {
+    await failRenameRequests();
+    await page.getByRole('button', { name: 'Save name' }).click();
+    await expect(toast()).toHaveText('Something went wrong. Please try again.');
+    await expect(page.locator('form').getByRole('alert')).toHaveCount(0);
+    await page.unroute('**/api/venues/*');
+    await dismissToasts();
+  });
+});
