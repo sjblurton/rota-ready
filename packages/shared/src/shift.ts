@@ -161,6 +161,8 @@ export function shiftFormValues(
 
 export const shiftResponseSchema = z.enum(['pending', 'confirmed', 'declined']);
 
+export const shiftResponse = shiftResponseSchema.enum;
+
 export type ShiftResponse = z.infer<typeof shiftResponseSchema>;
 
 export const shiftSchema = z.object({
@@ -188,9 +190,13 @@ export const rotaRemovedShiftSchema = shiftSchema.pick({
 
 export type RotaRemovedShift = z.infer<typeof rotaRemovedShiftSchema>;
 
+export const rotaStatusSchema = z.enum(['draft', 'published']);
+
+export const rotaStatus = rotaStatusSchema.enum;
+
 export const rotaSchema = z.object({
   weekStart: z.string().refine(isWeekStart),
-  status: z.enum(['draft', 'published']),
+  status: rotaStatusSchema,
   shifts: z.array(shiftSchema),
   removedShifts: z.array(rotaRemovedShiftSchema),
 });
@@ -225,6 +231,8 @@ export const shiftUpdateSchema = z.discriminatedUnion('kind', [
 export type ShiftUpdate = z.infer<typeof shiftUpdateSchema>;
 
 export const emailStatusSchema = z.enum(['sent', 'no_email', 'failed']);
+
+export const emailStatus = emailStatusSchema.enum;
 
 export type EmailStatus = z.infer<typeof emailStatusSchema>;
 

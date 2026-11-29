@@ -16,6 +16,7 @@
     "lint": "eslint . --max-warnings 0",
     "lint:migrations": ".github/scripts/lint-migrations.sh",
     "test:migrations": ".github/scripts/test-migrations.sh",
+    "test:file-times": "node .github/scripts/check-test-file-times.mjs",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @rota-ready/api exec prisma generate && pnpm -r test",
     "test:coverage": "pnpm --filter @rota-ready/api exec prisma generate && pnpm -r --no-bail test:coverage"
