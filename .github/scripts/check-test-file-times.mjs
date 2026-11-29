@@ -4,9 +4,7 @@ import process from 'node:process';
 
 const BUDGET_SECONDS = 10;
 
-const overBudgetUntilSplit = new Map([
-  ['apps/api/src/features/rota/rota.send-updates.test.ts', 'https://github.com/sjblurton/rota-ready/issues/223'],
-]);
+const overBudgetUntilSplit = new Map();
 
 const reportFiles = ['apps/api', 'apps/web', 'packages/shared'].map((dir) => `${dir}/test-report.json`);
 const repoRoot = process.cwd();
