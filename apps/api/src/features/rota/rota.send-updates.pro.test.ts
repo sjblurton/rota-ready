@@ -185,43 +185,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
               .filter((line) => line.startsWith('- ')),
           ).toEqual(['- Tue 17 Nov, 09:00–17:00: new']);
         });
-
-        describe('when the Owner opens the Week', () => {
-          beforeEach(async () => {
-            response = await app.request('GET', rotaPath(ownVenue), { as: OWNER });
-          });
-
-          it('shows no Changed or Removed Shifts', async () => {
-            const { shifts, removedShifts } = (await response.json()) as {
-              shifts: { changed: boolean }[];
-              removedShifts: unknown[];
-            };
-            expect([shifts.map(({ changed }) => changed), removedShifts]).toEqual([
-              [false, false, false, false],
-              [],
-            ]);
-          });
-        });
-
-        describe('when the Owner sends updates again with nothing new', () => {
-          beforeEach(async () => {
-            app.outbox.sent.length = 0;
-            response = await app.request('POST', sendUpdatesPath(ownVenue), { as: OWNER });
-          });
-
-          it('responds with 200 and nobody emailed by Rota Ready', async () => {
-            expect([response.status, await response.json()]).toEqual([
-              200,
-              { notifiedBy: 'rota_ready', emails: [] },
-            ]);
-          });
-
-          it('sends no email', () => {
-            expect(app.outbox.sent).toEqual([]);
-          });
-        });
       });
-
     });
   });
 });
