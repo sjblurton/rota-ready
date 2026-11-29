@@ -1,0 +1,170 @@
+import { plan } from '@rota-ready/shared';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  createActiveStaffMember,
+  createRotaFor,
+  createShift,
+  createUser,
+  createVenueFor,
+  moveVenueToPro,
+} from '#test/seed.js';
+import { startTestApp, type TestApp } from '#test/test-app.js';
+
+const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
+const WEEK_START = '2026-11-16';
+const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
+const JO = { name: 'Jo Bloggs', role: 'Floor', email: 'jo@example.com', phone: null };
+const ALEX = { name: 'Alex Smith', role: 'Bar', email: 'alex@example.com', phone: null };
+const KIM = { name: 'Kim Lee', role: 'Bar', email: 'kim@example.com', phone: null };
+const MONDAY_9_TO_5 = { startsAt: '2026-11-16T09:00:00.000Z', endsAt: '2026-11-16T17:00:00.000Z' };
+const MONDAY_10_TO_5 = { startsAt: '2026-11-16T10:00:00.000Z', endsAt: '2026-11-16T17:00:00.000Z' };
+const TUESDAY_9_TO_5 = { startsAt: '2026-11-17T09:00:00.000Z', endsAt: '2026-11-17T17:00:00.000Z' };
+const WEDNESDAY_9_TO_5 = {
+  startsAt: '2026-11-18T09:00:00.000Z',
+  endsAt: '2026-11-18T17:00:00.000Z',
+};
+const THURSDAY_9_TO_5 = {
+  startsAt: '2026-11-19T09:00:00.000Z',
+  endsAt: '2026-11-19T17:00:00.000Z',
+};
+
+function rotaPath(venue: { id: string }) {
+  return `/api/venues/${venue.id}/rotas/${WEEK_START}`;
+}
+
+function sendUpdatesPath(venue: { id: string }, weekStart = WEEK_START) {
+  return `/api/venues/${venue.id}/rotas/${weekStart}/send-updates`;
+}
+
+function recipients(app: TestApp) {
+  return app.outbox.sent.map((email) => email.to).sort();
+}
+
+function emailTo(app: TestApp, address: string) {
+  return app.outbox.sent.find((email) => email.to === address);
+}
+
+describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
+  let app: TestApp;
+  let response: Response;
+  let ownVenue: { id: string };
+
+  function shiftPath(shift: { id: string }) {
+    return `${rotaPath(ownVenue)}/shifts/${shift.id}`;
+  }
+
+  function moveShift(shift: { id: string }, body: object) {
+    return app.request('PATCH', shiftPath(shift), { as: OWNER, body });
+  }
+
+  async function publish(venue: { id: string }) {
+    await app.request('POST', `${rotaPath(venue)}/publish`, { as: OWNER });
+    app.outbox.sent.length = 0;
+  }
+
+  beforeEach(async () => {
+    app = await startTestApp();
+    app.setClock('2026-11-14T10:00:00.000Z');
+    await createUser(app.db, OWNER);
+    ownVenue = await createVenueFor(app.db, OWNER, {
+      name: 'The Crown',
+      timeZone: 'Europe/London',
+      plan: plan.free,
+    });
+  });
+
+  afterEach(() => app.close());
+
+  describe('when the Venue is on Pro and Sam, Jo, Alex and Kim were notified about their Shifts', () => {
+    let sam: { id: string };
+    let jo: { id: string };
+    let alex: { id: string };
+    let kim: { id: string };
+    let samsMonday: { id: string };
+    let josTuesday: { id: string };
+
+    beforeEach(async () => {
+      await moveVenueToPro(app.db, ownVenue);
+      sam = await createActiveStaffMember(app.db, ownVenue, SAM);
+      jo = await createActiveStaffMember(app.db, ownVenue, JO);
+      alex = await createActiveStaffMember(app.db, ownVenue, ALEX);
+      kim = await createActiveStaffMember(app.db, ownVenue, KIM);
+      const rota = await createRotaFor(app.db, ownVenue, WEEK_START);
+      samsMonday = await createShift(app.db, rota, sam, MONDAY_9_TO_5);
+      josTuesday = await createShift(app.db, rota, jo, TUESDAY_9_TO_5);
+      await createShift(app.db, rota, alex, WEDNESDAY_9_TO_5);
+      await createShift(app.db, rota, kim, THURSDAY_9_TO_5);
+      await publish(ownVenue);
+    });
+
+    describe("when the Owner moves Sam's Monday Shift an hour later and reassigns Jo's Tuesday Shift to Alex", () => {
+      beforeEach(async () => {
+        await moveShift(samsMonday, { staffMemberId: sam.id, ...MONDAY_10_TO_5 });
+        await moveShift(josTuesday, { staffMemberId: alex.id, ...TUESDAY_9_TO_5 });
+      });
+
+      describe('when Jo is archived before the Owner sends updates', () => {
+        beforeEach(async () => {
+          await app.request('POST', `/api/venues/${ownVenue.id}/staff-members/${jo.id}/archive`, {
+            as: OWNER,
+          });
+          response = await app.request('POST', sendUpdatesPath(ownVenue), { as: OWNER });
+        });
+
+        it('lists Jo as having no email', async () => {
+          const { emails } = (await response.json()) as { emails: { name: string; status: string }[] };
+          expect(emails.find(({ name }) => name === 'Jo Bloggs')?.status).toBe('no_email');
+        });
+
+        it('emails Alex and Sam', () => {
+          expect(recipients(app)).toEqual(['alex@example.com', 'sam@example.com']);
+        });
+
+        it('does not email Jo', () => {
+          expect(emailTo(app, 'jo@example.com')).toBeUndefined();
+        });
+      });
+
+      describe('when the email to Jo fails', () => {
+        beforeEach(async () => {
+          app.outbox.failFor('jo@example.com');
+          response = await app.request('POST', sendUpdatesPath(ownVenue), { as: OWNER });
+        });
+
+        it('lists Jo as failed', async () => {
+          const { emails } = (await response.json()) as { emails: { name: string; status: string }[] };
+          expect(emails.find(({ name }) => name === 'Jo Bloggs')?.status).toBe('failed');
+        });
+
+        it('still emails Alex and Sam', () => {
+          expect(recipients(app)).toEqual(['alex@example.com', 'sam@example.com']);
+        });
+
+        it('logs the failure', () => {
+          expect(app.logs()).toContain('Staff Link email failed');
+        });
+
+        it('keeps the Staff Link out of the log', () => {
+          expect(app.logs()).not.toContain(`${app.webUrl}/s/`);
+        });
+      });
+
+      describe('when the Owner sends updates from two tabs at once', () => {
+        beforeEach(async () => {
+          await Promise.all([
+            app.request('POST', sendUpdatesPath(ownVenue), { as: OWNER }),
+            app.request('POST', sendUpdatesPath(ownVenue), { as: OWNER }),
+          ]);
+        });
+
+        it('emails each affected Staff Member once', () => {
+          expect(recipients(app)).toEqual([
+            'alex@example.com',
+            'jo@example.com',
+            'sam@example.com',
+          ]);
+        });
+      });
+    });
+  });
+});

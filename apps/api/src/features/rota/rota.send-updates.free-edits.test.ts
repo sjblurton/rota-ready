@@ -1,0 +1,188 @@
+import { plan, type SendUpdatesResult } from '@rota-ready/shared';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  createActiveStaffMember,
+  createRotaFor,
+  createShift,
+  createUser,
+  createVenueFor,
+} from '#test/seed.js';
+import { startTestApp, type TestApp } from '#test/test-app.js';
+
+const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
+const WEEK_START = '2026-11-16';
+const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
+const JO = { name: 'Jo Bloggs', role: 'Floor', email: 'jo@example.com', phone: null };
+const ALEX = { name: 'Alex Smith', role: 'Bar', email: 'alex@example.com', phone: null };
+const KIM = { name: 'Kim Lee', role: 'Bar', email: 'kim@example.com', phone: null };
+const MONDAY_9_TO_5 = { startsAt: '2026-11-16T09:00:00.000Z', endsAt: '2026-11-16T17:00:00.000Z' };
+const TUESDAY_9_TO_5 = { startsAt: '2026-11-17T09:00:00.000Z', endsAt: '2026-11-17T17:00:00.000Z' };
+const WEDNESDAY_9_TO_5 = {
+  startsAt: '2026-11-18T09:00:00.000Z',
+  endsAt: '2026-11-18T17:00:00.000Z',
+};
+const THURSDAY_9_TO_5 = {
+  startsAt: '2026-11-19T09:00:00.000Z',
+  endsAt: '2026-11-19T17:00:00.000Z',
+};
+
+function rotaPath(venue: { id: string }) {
+  return `/api/venues/${venue.id}/rotas/${WEEK_START}`;
+}
+
+function sendUpdatesPath(venue: { id: string }, weekStart = WEEK_START) {
+  return `/api/venues/${venue.id}/rotas/${weekStart}/send-updates`;
+}
+
+type OwnerNotifiesSendUpdatesResult = Extract<SendUpdatesResult, { notifiedBy: 'owner' }>;
+
+function namesIn({ staffMembers }: OwnerNotifiesSendUpdatesResult) {
+  return staffMembers.map(({ name }) => name);
+}
+
+function updatesFor({ staffMembers }: OwnerNotifiesSendUpdatesResult, name: string) {
+  return staffMembers.find((each) => each.name === name)?.updates;
+}
+
+describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
+  let app: TestApp;
+  let response: Response;
+  let ownVenue: { id: string };
+
+  function shiftPath(shift: { id: string }) {
+    return `${rotaPath(ownVenue)}/shifts/${shift.id}`;
+  }
+
+  function moveShift(shift: { id: string }, body: object) {
+    return app.request('PATCH', shiftPath(shift), { as: OWNER, body });
+  }
+
+  async function publish(venue: { id: string }) {
+    await app.request('POST', `${rotaPath(venue)}/publish`, { as: OWNER });
+    app.outbox.sent.length = 0;
+  }
+
+  async function sendUpdates(venue = ownVenue) {
+    response = await app.request('POST', sendUpdatesPath(venue), { as: OWNER });
+    return (await response.json()) as OwnerNotifiesSendUpdatesResult;
+  }
+
+  beforeEach(async () => {
+    app = await startTestApp();
+    app.setClock('2026-11-14T10:00:00.000Z');
+    await createUser(app.db, OWNER);
+    ownVenue = await createVenueFor(app.db, OWNER, {
+      name: 'The Crown',
+      timeZone: 'Europe/London',
+      plan: plan.free,
+    });
+  });
+
+  afterEach(() => app.close());
+
+  describe('when Sam, Jo, Alex and Kim were notified about their Shifts', () => {
+    let sam: { id: string };
+    let jo: { id: string };
+    let alex: { id: string };
+    let kim: { id: string };
+    let samsMonday: { id: string };
+    let kimsThursday: { id: string };
+
+    beforeEach(async () => {
+      sam = await createActiveStaffMember(app.db, ownVenue, SAM);
+      jo = await createActiveStaffMember(app.db, ownVenue, JO);
+      alex = await createActiveStaffMember(app.db, ownVenue, ALEX);
+      kim = await createActiveStaffMember(app.db, ownVenue, KIM);
+      const rota = await createRotaFor(app.db, ownVenue, WEEK_START);
+      samsMonday = await createShift(app.db, rota, sam, MONDAY_9_TO_5);
+      await createShift(app.db, rota, jo, TUESDAY_9_TO_5);
+      await createShift(app.db, rota, alex, WEDNESDAY_9_TO_5);
+      kimsThursday = await createShift(app.db, rota, kim, THURSDAY_9_TO_5);
+      await publish(ownVenue);
+    });
+
+    describe('when nothing has changed since', () => {
+      beforeEach(async () => {
+        response = await app.request('POST', sendUpdatesPath(ownVenue), { as: OWNER });
+      });
+
+      it('responds with 200 and no Staff Members for the Owner to notify', async () => {
+        expect([response.status, await response.json()]).toEqual([
+          200,
+          { notifiedBy: 'owner', staffMembers: [] },
+        ]);
+      });
+    });
+
+    describe('when only the notes on Sam\'s Monday Shift change', () => {
+      let result: OwnerNotifiesSendUpdatesResult;
+
+      beforeEach(async () => {
+        await moveShift(samsMonday, { staffMemberId: sam.id, ...MONDAY_9_TO_5, notes: 'Lock up' });
+        result = await sendUpdates();
+      });
+
+      it('lists no Staff Members to notify', () => {
+        expect(result.staffMembers).toEqual([]);
+      });
+    });
+
+    describe("when the Owner moves Sam's Monday Shift to Tuesday", () => {
+      let result: OwnerNotifiesSendUpdatesResult;
+
+      beforeEach(async () => {
+        await moveShift(samsMonday, { staffMemberId: sam.id, ...TUESDAY_9_TO_5 });
+        result = await sendUpdates();
+      });
+
+      it("says Sam's Shift changed from Monday to Tuesday", () => {
+        expect(updatesFor(result, 'Sam Jones')).toEqual([
+          { kind: 'changed', ...TUESDAY_9_TO_5, previous: MONDAY_9_TO_5 },
+        ]);
+      });
+    });
+
+    describe("when the Owner deletes Kim's Thursday Shift and sends updates", () => {
+      let result: OwnerNotifiesSendUpdatesResult;
+
+      beforeEach(async () => {
+        await app.request('DELETE', shiftPath(kimsThursday), { as: OWNER });
+        result = await sendUpdates();
+      });
+
+      it('lists only Kim to notify, not Sam, Jo or Alex, whose Shifts are unchanged', () => {
+        expect(namesIn(result)).toEqual(['Kim Lee']);
+      });
+
+      it("says Kim's Thursday Shift was removed", () => {
+        expect(updatesFor(result, 'Kim Lee')).toEqual([{ kind: 'removed', ...THURSDAY_9_TO_5 }]);
+      });
+
+      describe('when the Owner opens the Week', () => {
+        beforeEach(async () => {
+          response = await app.request('GET', rotaPath(ownVenue), { as: OWNER });
+        });
+
+        it('shows no Removed Shifts', async () => {
+          expect(((await response.json()) as { removedShifts: unknown[] }).removedShifts).toEqual([]);
+        });
+      });
+    });
+
+    describe('when the Owner adds a Shift for Kim and sends updates', () => {
+      let result: OwnerNotifiesSendUpdatesResult;
+
+      beforeEach(async () => {
+        await app.request('POST', `${rotaPath(ownVenue)}/shifts`, {
+          as: OWNER,
+          body: { staffMemberId: kim.id, ...MONDAY_9_TO_5 },
+        });
+        result = await sendUpdates();
+      });
+
+      it('says Kim has a new Monday Shift', () => {
+        expect(updatesFor(result, 'Kim Lee')).toEqual([{ kind: 'added', ...MONDAY_9_TO_5 }]);
+      });
+    });
+  });
+});
