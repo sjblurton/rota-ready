@@ -1,4 +1,4 @@
-import { declineFormSchema, type StaffLinkShift } from '@rota-ready/shared';
+import { declineFormSchema, shiftResponse, type StaffLinkShift } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -36,12 +36,12 @@ export function RespondToShift({ token, shift, day, times }: RespondToShiftProps
 
   return (
     <div className="flex gap-2">
-      {shift.response !== 'confirmed' && (
+      {shift.response !== shiftResponse.confirmed && (
         <Button
           size="sm"
           disabled={confirm.isPending}
           aria-label={t('staffLink.page.confirmLabel', { day })}
-          onClick={() => confirm.mutate({ response: 'confirmed' })}
+          onClick={() => confirm.mutate({ response: shiftResponse.confirmed })}
         >
           {t('staffLink.page.confirm')}
         </Button>
@@ -90,7 +90,7 @@ function DeclineShiftForm({ token, shift, onDone }: DeclineShiftFormProps) {
   const decline = useRespondToShift(token, shift, { onSuccess: onDone });
 
   function onSubmit({ declineReason }: z.output<typeof declineFormSchema>) {
-    decline.mutate({ response: 'declined', declineReason });
+    decline.mutate({ response: shiftResponse.declined, declineReason });
   }
 
   return (

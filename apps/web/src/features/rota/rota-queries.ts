@@ -1,4 +1,4 @@
-import { planAllows, rotaSchema, type Shift } from '@rota-ready/shared';
+import { planAllows, rotaSchema, rotaStatus, type Shift } from '@rota-ready/shared';
 import { queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
 import { staffMembersQuery } from '@/features/staff-members/staff-member-queries';
 import { venueQuery } from '@/features/venues/venue-queries';
@@ -12,7 +12,7 @@ export function rotaQuery(venueId: string, weekStart: string) {
     queryFn: () => apiGet(rotaPath(venueId, weekStart), rotaSchema),
     staleTime: 'static',
     refetchInterval: (query) =>
-      query.state.data?.status === 'published' ? PUBLISHED_ROTA_REFRESH_MS : false,
+      query.state.data?.status === rotaStatus.published ? PUBLISHED_ROTA_REFRESH_MS : false,
   });
 }
 
@@ -104,6 +104,6 @@ export function useHasUnsentChanges(venueId: string, weekStart: string) {
 
 export function markRotaPublished(queryClient: QueryClient, venueId: string, weekStart: string) {
   queryClient.setQueryData(rotaQuery(venueId, weekStart).queryKey, (rota) =>
-    rota && { ...rota, status: 'published' as const },
+    rota && { ...rota, status: rotaStatus.published },
   );
 }
