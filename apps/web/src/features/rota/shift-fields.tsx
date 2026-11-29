@@ -8,6 +8,7 @@ import {
   weekDays,
   zonedTimeToUtc,
   type shiftFormSchema,
+  type Role,
   type StaffMember,
 } from '@rota-ready/shared';
 import { useId, type ChangeEvent } from 'react';
@@ -31,11 +32,12 @@ interface ShiftFieldsProps {
   venueId: string;
   weekStart: string;
   staffMembers: StaffMember[];
+  currentRole?: Role;
 }
 
 const times = quarterHourTimes();
 
-export function ShiftFields({ venueId, weekStart, staffMembers }: ShiftFieldsProps) {
+export function ShiftFields({ venueId, weekStart, staffMembers, currentRole }: ShiftFieldsProps) {
   const { t } = useTranslation();
   const id = useId();
   const { register, formState, clearErrors, control } =
@@ -98,6 +100,7 @@ export function ShiftFields({ venueId, weekStart, staffMembers }: ShiftFieldsPro
           invalid={!!errors.roleId}
           describedBy={`${id}-role-error`}
           {...(usualRole && { usualRole })}
+          {...(currentRole && { currentRole })}
         />
         <FieldError id={`${id}-role-error`} errors={[errors.roleId]} />
       </Field>

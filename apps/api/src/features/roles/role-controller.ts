@@ -52,5 +52,13 @@ export function roleController(roles: RoleService) {
     res.json(roleSchema.parse(result.role));
   };
 
-  return { listRoles, addRole, renameRole, mergeRole };
+  const archiveRole: RoleRequestHandler = async (req, res) => {
+    const key = roleKeyOrReject(res, req.params.roleId);
+    if (!key) return;
+    const result = await roles.archive(key);
+    if (!result.ok) return sendError(res, result.code);
+    res.status(204).end();
+  };
+
+  return { listRoles, addRole, renameRole, mergeRole, archiveRole };
 }

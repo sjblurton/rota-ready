@@ -39,7 +39,7 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   const venue = Router();
   venue.get('/', controller.getVenue);
   venue.patch('/', controller.updateVenue);
-  venue.use('/roles', roleRouter({ db }));
+  venue.use('/roles', roleRouter({ db, clock }));
   venue.use('/opening-hours', openingHoursRouter({ db }));
   venue.use('/staff-members', staffMemberRouter({ db, clock, staffLinkKey }));
   venue.use('/rotas', rotaRouter({ ...dependencies, asks }));

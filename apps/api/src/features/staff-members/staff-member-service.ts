@@ -5,7 +5,7 @@ import {
   type StaffMemberDetails,
 } from '@rota-ready/shared';
 import type { Prisma, StaffMember, Venue } from '#src/generated/prisma/client.js';
-import { findRole } from '#src/features/roles/role-data.js';
+import { findActiveRole } from '#src/features/roles/role-data.js';
 import type { Clock } from '#src/lib/clock.js';
 import { isPrismaError, type Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
@@ -54,10 +54,14 @@ export function createStaffMemberService({ db, clock, staffLinkKey }: StaffMembe
 
   async function update(
     key: StaffMemberKey,
-    data: Prisma.StaffMemberUpdateInput,
+    data: (tx: Prisma.TransactionClient) => Promise<Prisma.StaffMemberUpdateInput | Refused<'not_found'>>,
   ): Promise<StaffMemberResult<'not_found' | 'staff_member_email_taken'>> {
     try {
-      return { ok: true, staffMember: await updateActiveStaffMember(db, key, data) };
+      return await db.$transaction(async (tx) => {
+        const columns = await data(tx);
+        if ('ok' in columns) return columns;
+        return { ok: true, staffMember: await updateActiveStaffMember(tx, key, columns) };
+      });
     } catch (error) {
       if (isPrismaError(error, 'P2025')) return refuse(apiErrorCode.not_found);
       if (isPrismaError(error, 'P2002')) return refuse(apiErrorCode.staff_member_email_taken);
@@ -91,7 +95,7 @@ export function createStaffMemberService({ db, clock, staffLinkKey }: StaffMembe
       try {
         return await db.$transaction(async (tx) => {
           await lockVenueUntilCommit(tx, venue.id);
-          const role = await findRole(tx, venue.id, roleId);
+          const role = await findActiveRole(tx, venue.id, roleId);
           if (!role) return refuse(apiErrorCode.not_found);
           if ((await countActiveStaffMembers(tx, venue.id)) >= planAllows[venue.plan].staffMemberLimit) {
             return refuse(apiErrorCode.staff_member_limit_reached);
@@ -113,19 +117,22 @@ export function createStaffMemberService({ db, clock, staffLinkKey }: StaffMembe
 
     async edit(key: StaffMemberKey, details: StaffMemberDetails) {
       const { roleId, ...contact } = details;
-      const role = await findRole(db, key.venueId, roleId);
-      if (!role) return refuse(apiErrorCode.not_found);
-      return update(key, {
-        ...contact,
-        usualRole: { connect: { id: role.id } },
-        roles: {
-          deleteMany: { roleId: { not: role.id } },
-          upsert: {
-            where: { staffMemberId_roleId: { staffMemberId: key.id, roleId: role.id } },
-            create: { roleId: role.id },
-            update: {},
+      return update(key, async (tx) => {
+        await lockVenueUntilCommit(tx, key.venueId);
+        const role = await findActiveRole(tx, key.venueId, roleId);
+        if (!role) return refuse(apiErrorCode.not_found);
+        return {
+          ...contact,
+          usualRole: { connect: { id: role.id } },
+          roles: {
+            deleteMany: { roleId: { not: role.id } },
+            upsert: {
+              where: { staffMemberId_roleId: { staffMemberId: key.id, roleId: role.id } },
+              create: { roleId: role.id },
+              update: {},
+            },
           },
-        },
+        };
       });
     },
 
@@ -153,7 +160,7 @@ export function createStaffMemberService({ db, clock, staffLinkKey }: StaffMembe
       key: StaffMemberKey,
     ): Promise<{ ok: true; token: string } | Refused<'not_found' | 'staff_member_email_taken'>> {
       const { token, columns } = newStaffLinkColumns();
-      const result = await update(key, columns);
+      const result = await update(key, async () => columns);
       return result.ok ? { ok: true, token } : result;
     },
   };

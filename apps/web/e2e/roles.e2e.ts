@@ -61,12 +61,21 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
     return page.getByRole('dialog');
   }
 
+  function wednesdayCell(staffMemberName: string) {
+    return page
+      .getByRole('table', { name: 'Rota' })
+      .getByRole('row', { name: staffMemberName })
+      .getByRole('cell')
+      .nth(3);
+  }
+
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
     const kitchen = await addRole(owner, venue.id, 'Kitchen');
     const bar = await addRole(owner, venue.id, 'Bar');
     const barista = await addRole(owner, venue.id, 'Barista');
+    const door = await addRole(owner, venue.id, 'Door');
     const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: kitchen.id, email: 'sam@example.com' });
     await addStaffMember(owner, venue.id, { name: 'Jo Bloggs', roleId: bar.id, email: 'jo@example.com' });
     page = await openJourneyPage(browser);
@@ -84,6 +93,13 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
         startTime: '17:00',
         endTime: '23:00',
         roleId: role.id,
+      });
+      await addShift(owner, venue, {
+        staffMemberId: sam.id,
+        date: addDays(weekStart, 2),
+        startTime: '18:00',
+        endTime: '23:00',
+        roleId: door.id,
       });
     }
   });
@@ -111,13 +127,13 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
 
   test("shows the Venue's Roles as badges beside the Venue card", async () => {
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await expect(roleBadges()).toHaveText(['Bar', 'Barista', 'Kitchen']);
+    await expect(roleBadges()).toHaveText(['Bar', 'Barista', 'Door', 'Kitchen']);
   });
 
-  test('shows 3 of 50 Roles in Manage Roles', async () => {
+  test('shows 4 of 50 Roles in Manage Roles', async () => {
     await page.getByRole('button', { name: 'Manage Roles' }).click();
     await expect(dialog().getByRole('heading', { name: 'Manage Roles' })).toBeVisible();
-    await expect(dialog()).toContainText('3 of 50 Roles');
+    await expect(dialog()).toContainText('4 of 50 Roles');
   });
 
   test("refuses renaming Bar to another Role's name, with the message under the name", async () => {
@@ -139,6 +155,7 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
     await expect(dialog().getByRole('list', { name: 'Roles' }).getByRole('listitem')).toHaveText([
       /^Bar staff/,
       /^Barista/,
+      /^Door/,
       /^Kitchen/,
     ]);
   });
@@ -153,10 +170,10 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
 
   test('merges Barista into Bar staff, and Barista is gone', async () => {
     await dialog().getByRole('button', { name: 'Merge', exact: true }).click();
-    await expect(dialog()).toContainText('2 of 50 Roles');
+    await expect(dialog()).toContainText('3 of 50 Roles');
     await dialog().getByRole('button', { name: 'Close' }).click();
     await expect(dialog()).toHaveCount(0);
-    await expect(roleBadges()).toHaveText(['Bar staff', 'Kitchen']);
+    await expect(roleBadges()).toHaveText(['Bar staff', 'Door', 'Kitchen']);
   });
 
   test('shows Bar staff as Jo’s Role on the Staff tab', async () => {
@@ -171,7 +188,54 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
     await expect(tuesdayCell('Sam Jones')).toHaveText('17:00–23:00Bar staff');
   });
 
-  test('keeps the renamed and merged Roles after a reload', async () => {
+  test("refuses to archive Kitchen, Sam's usual Role, with a message saying why", async () => {
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Manage Roles' }).click();
+    await dialog().getByRole('button', { name: 'Archive Kitchen' }).click();
+    await expect(dialog()).toContainText('Archive Kitchen?');
+    await dialog().getByRole('button', { name: 'Archive', exact: true }).click();
+    await expect(dialog().getByRole('alert')).toHaveText(
+      "This Role is someone's usual Role. Give them a different usual Role on the Staff tab, then archive it.",
+    );
+    await expect(dialog()).toContainText('3 of 50 Roles');
+  });
+
+  test('archives Door, and it leaves the Roles and the badges', async () => {
+    await dialog().getByRole('button', { name: 'Cancel' }).click();
+    await dialog().getByRole('button', { name: 'Archive Door' }).click();
+    await expect(dialog()).toContainText("Shifts that already have it keep it.");
+    await dialog().getByRole('button', { name: 'Archive', exact: true }).click();
+    await expect(dialog()).toContainText('2 of 50 Roles');
+    await expect(dialog().getByRole('list', { name: 'Roles' }).getByRole('listitem')).toHaveText([
+      /^Bar staff/,
+      /^Kitchen/,
+    ]);
+    await dialog().getByRole('button', { name: 'Close' }).click();
+    await expect(roleBadges()).toHaveText(['Bar staff', 'Kitchen']);
+  });
+
+  test("keeps Door on Sam's Shift last Week", async () => {
+    await openRota(lastWeek);
+    await expect(wednesdayCell('Sam Jones')).toHaveText('18:00–23:00Door');
+  });
+
+  test('leaves Door out of the Role picker for a new Shift', async () => {
+    await openRota(plannedWeek);
+    const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add Shift' }) });
+    await form.getByRole('combobox', { name: 'Role', exact: true }).click();
+    await expect(page.getByRole('listbox').getByRole('option')).toHaveText(['Bar staff', 'Kitchen']);
+    await page.keyboard.press('Escape');
+  });
+
+  test("still shows Door as the Role of Sam's planned Door Shift", async () => {
+    await page
+      .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(addDays(plannedWeek, 2))}, 18:00–23:00` })
+      .click();
+    await expect(dialog().getByRole('combobox', { name: 'Role', exact: true })).toHaveText('Door');
+    await dialog().getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  test('keeps the renamed, merged and archived Roles after a reload', async () => {
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.reload();
     await expect(roleBadges()).toHaveText(['Bar staff', 'Kitchen']);

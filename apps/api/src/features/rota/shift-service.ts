@@ -20,7 +20,7 @@ import {
   findUsualRole,
   lockActiveStaffMemberUntilCommit,
 } from '#src/features/staff-members/staff-member-data.js';
-import { findRole } from '#src/features/roles/role-data.js';
+import { findActiveRole, findRole } from '#src/features/roles/role-data.js';
 import { findVenueClose } from '#src/features/opening-hours/opening-hours-data.js';
 import { findOrCreateRota, lockRotaUntilCommit } from './rota-data.js';
 import {
@@ -128,18 +128,28 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
     return null;
   }
 
+  async function findRoleForShift(
+    tx: Prisma.TransactionClient,
+    venueId: string,
+    staffMemberId: string,
+    roleId: string | null,
+    roleTheShiftHas?: string,
+  ) {
+    if (!roleId) return findUsualRole(tx, staffMemberId);
+    if (roleId === roleTheShiftHas) return findRole(tx, venueId, roleId);
+    return findActiveRole(tx, venueId, roleId);
+  }
+
   async function lockAndResolveRole(
     tx: Prisma.TransactionClient,
     venueId: string,
     times: ShiftTimes,
     roleId: string | null,
-    exceptShiftId?: string,
+    existing?: { id: string; roleId: string },
   ) {
-    const refused = await lockAndCheckOverlap(tx, venueId, times, exceptShiftId);
+    const refused = await lockAndCheckOverlap(tx, venueId, times, existing?.id);
     if (refused) return refused;
-    const role = roleId
-      ? await findRole(tx, venueId, roleId)
-      : await findUsualRole(tx, times.staffMemberId);
+    const role = await findRoleForShift(tx, venueId, times.staffMemberId, roleId, existing?.roleId);
     if (!role) return refuse(apiErrorCode.not_found);
     return { ok: true as const, roleId: role.id };
   }
@@ -184,7 +194,7 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
         : {};
       try {
         return await db.$transaction(async (tx): Promise<ShiftResult> => {
-          const resolved = await lockAndResolveRole(tx, venue.id, times, request.roleId, existing.id);
+          const resolved = await lockAndResolveRole(tx, venue.id, times, request.roleId, existing);
           if (!resolved.ok) return resolved;
           return {
             ok: true,
