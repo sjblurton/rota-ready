@@ -242,6 +242,24 @@ describe('/api/venues/:venueId/staff-members', () => {
       });
     });
 
+    describe('when the Owner keeps the Role and changes the name', () => {
+      beforeEach(async () => {
+        response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
+          as: OWNER,
+          body: asRequest({ ...ALEX, name: 'Alex Brown' }),
+        });
+      });
+
+      it('keeps their usual Role as the only Role they can work', async () => {
+        expect(
+          await app.db.staffMember.findUnique({
+            where: { id: staffMemberId },
+            select: { usualRoleId: true, roles: { select: { roleId: true } } },
+          }),
+        ).toEqual({ usualRoleId: roleNamed('Bar').id, roles: [{ roleId: roleNamed('Bar').id }] });
+      });
+    });
+
     describe('when the Role belongs to another venue', () => {
       beforeEach(async () => {
         const otherRole = await createRole(app.db, otherVenue, 'Floor');

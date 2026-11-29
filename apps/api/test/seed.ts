@@ -63,14 +63,9 @@ async function createStaffMemberWithUsualRole(
   { role, ...details }: Omit<SeedStaffMember, 'email'> & { email: string | null; archivedAt?: Date },
 ) {
   const usualRole = await roleFor(db, venue, role);
-  const staffMember = await db.staffMember.create({
-    data: { ...details, venueId: venue.id, usualRoleId: usualRole.id },
+  return db.staffMember.create({
+    data: { ...details, venueId: venue.id, usualRoleId: usualRole.id, roles: { create: { roleId: usualRole.id } } },
   });
-  await db.staffMemberRole.createMany({
-    data: [{ staffMemberId: staffMember.id, roleId: usualRole.id }],
-    skipDuplicates: true,
-  });
-  return staffMember;
 }
 
 export function createActiveStaffMember(db: Db, venue: { id: string }, details: SeedStaffMember) {
