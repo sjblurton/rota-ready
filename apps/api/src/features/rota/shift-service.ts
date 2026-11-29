@@ -11,8 +11,10 @@ import { isPrismaError, type Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import {
   findActiveStaffMember,
+  findUsualRole,
   lockActiveStaffMemberUntilCommit,
 } from '#src/features/staff-members/staff-member-data.js';
+import { findRole } from '#src/features/roles/role-data.js';
 import { findOrCreateRota, lockRotaUntilCommit } from './rota-data.js';
 import {
   createShift,
@@ -22,10 +24,11 @@ import {
   hasOverlappingShift,
   updateLiveShift,
   type ShiftTimes,
+  type ShiftWithRole,
 } from './shift-data.js';
 
 type ShiftResult =
-  | { ok: true; shift: Shift; rotaStatus: RotaStatus }
+  | { ok: true; shift: ShiftWithRole; rotaStatus: RotaStatus }
   | Refused<'not_found' | 'invalid_request' | 'shift_overlaps'>;
 
 function detailsChanged(before: ShiftTimes, after: ShiftTimes) {
@@ -111,26 +114,43 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
     return null;
   }
 
+  async function lockAndResolveRole(
+    tx: Prisma.TransactionClient,
+    venueId: string,
+    times: ShiftTimes,
+    roleId: string | null,
+    exceptShiftId?: string,
+  ) {
+    const refused = await lockAndCheckOverlap(tx, venueId, times, exceptShiftId);
+    if (refused) return refused;
+    const role = roleId
+      ? await findRole(tx, venueId, roleId)
+      : await findUsualRole(tx, times.staffMemberId);
+    if (!role) return refuse(apiErrorCode.not_found);
+    return { ok: true as const, roleColumns: { roleId: role.id, role: role.name } };
+  }
+
   return {
     async add(venue: Venue, weekStart: string, request: ShiftRequest): Promise<ShiftResult> {
       const resolved = await resolveTimes(venue, weekStart, request);
       if (!resolved.ok) return resolved;
       const { times } = resolved;
       const rota = await findOrCreateRota(db, venue.id, weekStart);
-      return db.$transaction(
-        async (tx) =>
-          (await lockAndCheckOverlap(tx, venue.id, times)) ?? {
-            ok: true,
-            rotaStatus: rota.status,
-            shift: await createShift(tx, {
-              ...times,
-              role: request.role,
-              notes: request.notes,
-              venueId: venue.id,
-              rotaId: rota.id,
-            }),
-          },
-      );
+      return db.$transaction(async (tx): Promise<ShiftResult> => {
+        const resolved = await lockAndResolveRole(tx, venue.id, times, request.roleId);
+        if (!resolved.ok) return resolved;
+        return {
+          ok: true,
+          rotaStatus: rota.status,
+          shift: await createShift(tx, {
+            ...times,
+            ...resolved.roleColumns,
+            notes: request.notes,
+            venueId: venue.id,
+            rotaId: rota.id,
+          }),
+        };
+      });
     },
 
     async edit(
@@ -144,19 +164,24 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
       const resolved = await resolveTimes(venue, weekStart, request);
       if (!resolved.ok) return resolved;
       const { times } = resolved;
-      const details = { ...times, role: request.role, notes: request.notes };
-      const data = detailsChanged(existing, times)
-        ? { ...details, response: ShiftResponse.pending, declineReason: null, respondedAt: null }
-        : details;
+      const resetResponse = detailsChanged(existing, times)
+        ? { response: ShiftResponse.pending, declineReason: null, respondedAt: null }
+        : {};
       try {
-        return await db.$transaction(
-          async (tx) =>
-            (await lockAndCheckOverlap(tx, venue.id, times, existing.id)) ?? {
-              ok: true,
-              rotaStatus: existing.rota.status,
-              shift: await updateLiveShift(tx, existing.id, data),
-            },
-        );
+        return await db.$transaction(async (tx): Promise<ShiftResult> => {
+          const resolved = await lockAndResolveRole(tx, venue.id, times, request.roleId, existing.id);
+          if (!resolved.ok) return resolved;
+          return {
+            ok: true,
+            rotaStatus: existing.rota.status,
+            shift: await updateLiveShift(tx, existing.id, {
+              ...times,
+              ...resolved.roleColumns,
+              notes: request.notes,
+              ...resetResponse,
+            }),
+          };
+        });
       } catch (error) {
         if (isPrismaError(error, 'P2025')) return refuse(apiErrorCode.not_found);
         throw error;

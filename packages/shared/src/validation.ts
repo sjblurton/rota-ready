@@ -6,7 +6,6 @@ export const validationMessage = {
   invalidEmail: 'validation.invalidEmail',
   venueNameTooLong: 'validation.venueNameTooLong',
   staffMemberNameTooLong: 'validation.staffMemberNameTooLong',
-  staffMemberRoleTooLong: 'validation.staffMemberRoleTooLong',
   roleNameTooLong: 'validation.roleNameTooLong',
   invalidPhone: 'validation.invalidPhone',
   staffMemberEmailTaken: 'validation.staffMemberEmailTaken',

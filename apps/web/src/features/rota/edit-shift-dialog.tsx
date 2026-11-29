@@ -94,9 +94,10 @@ function EditShiftForm({
   const { shifts, staffMembers, timeZone } = useRotaWeek(venueId, weekStart);
   const queryClient = useQueryClient();
   const otherShifts = shifts.filter((other) => other.id !== shift.id);
+  const usualRoleId = staffMembers.find(({ id }) => id === shift.staffMemberId)?.usualRole.id;
   const form = useForm({
     resolver: zodResolver(shiftFormSchema(timeZone, otherShifts)),
-    defaultValues: shiftFormValues(shift, timeZone),
+    defaultValues: shiftFormValues(shift, timeZone, usualRoleId),
   });
   const edit = useShiftMutation({
     form,
@@ -116,7 +117,7 @@ function EditShiftForm({
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
         <FieldGroup>
-          <ShiftFields weekStart={weekStart} staffMembers={staffMembers} />
+          <ShiftFields venueId={venueId} weekStart={weekStart} staffMembers={staffMembers} />
           <FieldError errors={[form.formState.errors.root]} />
         </FieldGroup>
         <DialogFooter>

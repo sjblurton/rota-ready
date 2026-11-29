@@ -1,12 +1,11 @@
 import { apiErrorCode, isWeekStart } from '@rota-ready/shared';
 import { Router } from 'express';
-import type { RotaServiceDependencies } from './rota-service.js';
 import { sendError } from '#src/lib/http-errors.js';
 import { askController } from './ask-controller.js';
 import type { AskService } from './ask-service.js';
 import type { AskSettings } from './ask-settings.js';
 import { rotaController } from './rota-controller.js';
-import { createRotaService } from './rota-service.js';
+import { createRotaService, type RotaServiceDependencies } from './rota-service.js';
 import { shiftController } from './shift-controller.js';
 import { createShiftService } from './shift-service.js';
 
