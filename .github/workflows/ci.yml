@@ -37,6 +37,9 @@ jobs:
 
       - run: pnpm typecheck
 
+      - name: Keep Supabase's ports out of the ephemeral range
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - name: Start local Supabase (Postgres and Auth)
         run: pnpm exec supabase start -x studio
 
