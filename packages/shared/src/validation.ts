@@ -13,6 +13,7 @@ export const validationMessage = {
   shiftTooLong: 'validation.shiftTooLong',
   shiftQuarterHour: 'validation.shiftQuarterHour',
   shiftOverlaps: 'validation.shiftOverlaps',
+  shiftNoClose: 'validation.shiftNoClose',
   declineReasonTooLong: 'validation.declineReasonTooLong',
   shiftNotesTooLong: 'validation.shiftNotesTooLong',
   questionTooLong: 'validation.questionTooLong',

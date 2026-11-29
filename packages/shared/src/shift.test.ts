@@ -252,7 +252,7 @@ describe('shiftRequestSchema', () => {
 
 describe('shiftFormSchema', () => {
   const staffMemberId = STAFF_MEMBER_ID;
-  const schema = shiftFormSchema(LONDON);
+  const schema = shiftFormSchema({ timeZone: LONDON, periods: [], closeDownMinutes: 60 });
   let result: ReturnType<typeof schema.safeParse>;
 
   describe('when the form has a 20:00–02:00 Shift on a summer day', () => {
@@ -270,6 +270,7 @@ describe('shiftFormSchema', () => {
         staffMemberId,
         startsAt: '2026-07-15T19:00:00.000Z',
         endsAt: '2026-07-16T01:00:00.000Z',
+        untilClose: false,
         roleId: null,
         notes: null,
       });
@@ -405,7 +406,10 @@ describe('shiftFormSchema', () => {
       startsAt: '2026-07-15T11:00:00.000Z',
       endsAt: '2026-07-15T17:00:00.000Z',
     };
-    const schemaWithShift = shiftFormSchema(LONDON, [existing]);
+    const schemaWithShift = shiftFormSchema(
+      { timeZone: LONDON, periods: [], closeDownMinutes: 60 },
+      [existing],
+    );
 
     describe('when the new Shift overlaps it', () => {
       beforeEach(() => {
@@ -466,6 +470,7 @@ describe('shiftFormValues', () => {
           staffMemberId: STAFF_MEMBER_ID,
           startsAt: '2026-07-15T19:00:00.000Z',
           endsAt: '2026-07-16T01:00:00.000Z',
+          untilClose: false,
           roleId: ROLE_ID,
           notes: null,
         },
@@ -479,6 +484,7 @@ describe('shiftFormValues', () => {
         date: '2026-07-15',
         startTime: '20:00',
         endTime: '02:00',
+        untilClose: false,
         roleId: ROLE_ID,
         notes: '',
       });
@@ -492,6 +498,7 @@ describe('shiftFormValues', () => {
           staffMemberId: STAFF_MEMBER_ID,
           startsAt: '2026-07-15T17:00:00.000Z',
           endsAt: '2026-07-15T22:00:00.000Z',
+          untilClose: false,
           roleId: ROLE_ID,
           notes: 'Cash up at close',
         },
@@ -511,6 +518,7 @@ describe('shiftFormValues', () => {
           staffMemberId: STAFF_MEMBER_ID,
           startsAt: '2026-07-15T17:00:00.000Z',
           endsAt: '2026-07-15T22:00:00.000Z',
+          untilClose: false,
           roleId: ROLE_ID,
           notes: null,
         },

@@ -50,6 +50,7 @@
     "shiftTooLong": "Shifts can be at most {{maxShiftHours}} hours.",
     "shiftQuarterHour": "Use a time on the hour, quarter past, half past or quarter to.",
     "shiftOverlaps": "This Staff Member already has a Shift at that time.",
+    "shiftNoClose": "The Venue has no opening period ending after this start, so there's no close to end at. Choose an end time instead.",
     "declineReasonTooLong": "$t(validation.tooLong, {\"count\": {{declineReasonMaxLength}} })",
     "shiftNotesTooLong": "$t(validation.tooLong, {\"count\": {{shiftNotesMaxLength}} })",
     "questionTooLong": "$t(validation.tooLong, {\"count\": {{askQuestionMaxLength}} })",
@@ -158,6 +159,9 @@
       "day": "Day",
       "startTime": "Start",
       "endTime": "End",
+      "untilClose": "Until close",
+      "endsAtClose": "Ends at {{time}}: close plus {{closeDownMinutes}} minutes' Close-down Time.",
+      "untilCloseTimes": "{{start}}–close",
       "role": "Role",
       "notes": "Notes (optional)"
     },

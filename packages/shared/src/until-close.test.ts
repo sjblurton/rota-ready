@@ -1,0 +1,257 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { shiftFormSchema, shiftRequestSchema, untilCloseEndsAt, type VenueClose } from './shift.js';
+
+const LONDON = 'Europe/London';
+const WEDNESDAY = 3;
+const SATURDAY = 6;
+const STAFF_MEMBER_ID = '6b3f1c2e-8d4a-4f5b-9c7e-1a2b3c4d5e6f';
+
+describe('untilCloseEndsAt', () => {
+  let endsAt: Date | null;
+
+  describe('when a Wednesday has lunch 12:00–15:00 and dinner 18:00–23:00 with 60 minutes to close down', () => {
+    const venueClose: VenueClose = {
+      timeZone: LONDON,
+      closeDownMinutes: 60,
+      periods: [
+        { weekday: WEDNESDAY, opensAt: '12:00', closesAt: '15:00' },
+        { weekday: WEDNESDAY, opensAt: '18:00', closesAt: '23:00' },
+      ],
+    };
+
+    describe('when the Shift starts at 17:00, between the two periods', () => {
+      beforeEach(() => {
+        endsAt = untilCloseEndsAt(new Date('2026-07-15T16:00:00.000Z'), venueClose);
+      });
+
+      it('ends an hour after dinner closes, at midnight', () => {
+        expect(endsAt?.toISOString()).toBe('2026-07-15T23:00:00.000Z');
+      });
+    });
+
+    describe('when the Shift starts at 10:00, before lunch', () => {
+      beforeEach(() => {
+        endsAt = untilCloseEndsAt(new Date('2026-07-15T09:00:00.000Z'), venueClose);
+      });
+
+      it('ends an hour after lunch closes, at 16:00', () => {
+        expect(endsAt?.toISOString()).toBe('2026-07-15T15:00:00.000Z');
+      });
+    });
+
+    describe('when the Shift starts at 23:30, after the last period', () => {
+      beforeEach(() => {
+        endsAt = untilCloseEndsAt(new Date('2026-07-15T22:30:00.000Z'), venueClose);
+      });
+
+      it('has no close to end at', () => {
+        expect(endsAt).toBeNull();
+      });
+    });
+
+    describe('when the Shift is on Thursday, which has no periods', () => {
+      beforeEach(() => {
+        endsAt = untilCloseEndsAt(new Date('2026-07-16T16:00:00.000Z'), venueClose);
+      });
+
+      it('has no close to end at', () => {
+        expect(endsAt).toBeNull();
+      });
+    });
+  });
+
+  describe('when a Wednesday is open 18:00–02:00 with 30 minutes to close down', () => {
+    const venueClose: VenueClose = {
+      timeZone: LONDON,
+      closeDownMinutes: 30,
+      periods: [{ weekday: WEDNESDAY, opensAt: '18:00', closesAt: '02:00' }],
+    };
+
+    describe('when the Shift starts at 19:00 on Wednesday', () => {
+      beforeEach(() => {
+        endsAt = untilCloseEndsAt(new Date('2026-07-15T18:00:00.000Z'), venueClose);
+      });
+
+      it('ends at 02:30 on Thursday', () => {
+        expect(endsAt?.toISOString()).toBe('2026-07-16T01:30:00.000Z');
+      });
+    });
+
+    describe("when the Shift starts at 00:30 on Thursday, inside Wednesday's period", () => {
+      beforeEach(() => {
+        endsAt = untilCloseEndsAt(new Date('2026-07-15T23:30:00.000Z'), venueClose);
+      });
+
+      it("ends after Wednesday's period, at 02:30", () => {
+        expect(endsAt?.toISOString()).toBe('2026-07-16T01:30:00.000Z');
+      });
+    });
+  });
+
+  describe.each([
+    {
+      change: 'go forward',
+      startsAt: '2026-03-28T18:00:00.000Z',
+      expected: '2026-03-29T02:00:00.000Z',
+      length: 'eight hours after an 18:00 GMT start, ending 03:00 BST',
+    },
+    {
+      change: 'go back',
+      startsAt: '2026-10-24T19:00:00.000Z',
+      expected: '2026-10-25T03:00:00.000Z',
+      length: 'nine hours after a 20:00 BST start, ending 03:00 GMT',
+    },
+  ])('when the clocks $change during a Saturday open 18:00–02:00', ({ startsAt, expected, length }) => {
+    beforeEach(() => {
+      endsAt = untilCloseEndsAt(new Date(startsAt), {
+        timeZone: LONDON,
+        closeDownMinutes: 60,
+        periods: [{ weekday: SATURDAY, opensAt: '18:00', closesAt: '02:00' }],
+      });
+    });
+
+    it(`ends ${length}`, () => {
+      expect(endsAt?.toISOString()).toBe(expected);
+    });
+  });
+});
+
+describe('shiftFormSchema with Until Close', () => {
+  const venueClose: VenueClose = {
+    timeZone: LONDON,
+    closeDownMinutes: 60,
+    periods: [{ weekday: WEDNESDAY, opensAt: '18:00', closesAt: '23:00' }],
+  };
+  let result: ReturnType<ReturnType<typeof shiftFormSchema>['safeParse']>;
+
+  describe('when an Until Close Shift starts at 17:00 with no end time chosen', () => {
+    beforeEach(() => {
+      result = shiftFormSchema(venueClose).safeParse({
+        staffMemberId: STAFF_MEMBER_ID,
+        date: '2026-07-15',
+        startTime: '17:00',
+        endTime: '',
+        untilClose: true,
+      });
+    });
+
+    it('sends it as Until Close, leaving the end for the API to work out', () => {
+      expect(result.data).toEqual({
+        staffMemberId: STAFF_MEMBER_ID,
+        startsAt: '2026-07-15T16:00:00.000Z',
+        untilClose: true,
+        roleId: null,
+        notes: null,
+      });
+    });
+  });
+
+  describe('when an Until Close Shift starts after the last period', () => {
+    beforeEach(() => {
+      result = shiftFormSchema(venueClose).safeParse({
+        staffMemberId: STAFF_MEMBER_ID,
+        date: '2026-07-15',
+        startTime: '23:30',
+        endTime: '',
+        untilClose: true,
+      });
+    });
+
+    it('rejects it with the no-close key on Until Close', () => {
+      expect(result.error?.issues).toEqual([
+        expect.objectContaining({ path: ['untilClose'], message: 'validation.shiftNoClose' }),
+      ]);
+    });
+  });
+
+  describe('when an Until Close Shift would run from 06:00 to midnight', () => {
+    beforeEach(() => {
+      result = shiftFormSchema(venueClose).safeParse({
+        staffMemberId: STAFF_MEMBER_ID,
+        date: '2026-07-15',
+        startTime: '06:00',
+        endTime: '',
+        untilClose: true,
+      });
+    });
+
+    it('rejects it with the too-long key on Until Close', () => {
+      expect(result.error?.issues).toEqual([
+        expect.objectContaining({ path: ['untilClose'], message: 'validation.shiftTooLong' }),
+      ]);
+    });
+  });
+
+  describe('when the Staff Member already has a Shift from 23:30 and adds an Until Close Shift at 17:00', () => {
+    beforeEach(() => {
+      result = shiftFormSchema(venueClose, [
+        {
+          staffMemberId: STAFF_MEMBER_ID,
+          startsAt: '2026-07-15T22:30:00.000Z',
+          endsAt: '2026-07-16T01:00:00.000Z',
+        },
+      ]).safeParse({
+        staffMemberId: STAFF_MEMBER_ID,
+        date: '2026-07-15',
+        startTime: '17:00',
+        endTime: '',
+        untilClose: true,
+      });
+    });
+
+    it('rejects it as overlapping, using the midnight close', () => {
+      expect(result.error?.issues).toEqual([
+        expect.objectContaining({ path: ['root'], message: 'validation.shiftOverlaps' }),
+      ]);
+    });
+  });
+
+  describe('when the Shift is not Until Close and has no end time', () => {
+    beforeEach(() => {
+      result = shiftFormSchema(venueClose).safeParse({
+        staffMemberId: STAFF_MEMBER_ID,
+        date: '2026-07-15',
+        startTime: '17:00',
+        endTime: '',
+        untilClose: false,
+      });
+    });
+
+    it('marks the end time as required', () => {
+      expect(result.error?.issues).toEqual([
+        expect.objectContaining({ path: ['endTime'], message: 'validation.required' }),
+      ]);
+    });
+  });
+});
+
+describe('shiftRequestSchema with Until Close', () => {
+  let result: ReturnType<typeof shiftRequestSchema.safeParse>;
+
+  describe('when the request is Until Close with no end', () => {
+    beforeEach(() => {
+      result = shiftRequestSchema.safeParse({
+        staffMemberId: STAFF_MEMBER_ID,
+        startsAt: '2026-07-15T16:00:00.000Z',
+        untilClose: true,
+      });
+    });
+
+    it('accepts it', () => {
+      expect(result.data).toMatchObject({ untilClose: true });
+    });
+  });
+
+  describe('when the request is neither Until Close nor has an end', () => {
+    beforeEach(() => {
+      result = shiftRequestSchema.safeParse({
+        staffMemberId: STAFF_MEMBER_ID,
+        startsAt: '2026-07-15T16:00:00.000Z',
+      });
+    });
+
+    it('rejects it', () => {
+      expect(result.success).toBe(false);
+    });
+  });
+});

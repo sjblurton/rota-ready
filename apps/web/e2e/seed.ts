@@ -83,6 +83,18 @@ export async function addStaffMember(
   );
 }
 
+export async function setOpeningHours(
+  owner: Owner,
+  venueId: string,
+  openingHours: { weekdays: number[]; periods: { opensAt: string; closesAt: string }[] },
+) {
+  await ok(await owner.api.put(`/api/venues/${venueId}/opening-hours`, { data: openingHours }));
+}
+
+export async function setCloseDownTime(owner: Owner, venueId: string, closeDownMinutes: number) {
+  await ok(await owner.api.patch(`/api/venues/${venueId}`, { data: { closeDownMinutes } }));
+}
+
 export async function roleNamed(owner: Owner, venueId: string, name: string) {
   const roles = roleListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/roles`)));
   const role = roles.find((candidate) => candidate.name === name);
@@ -105,7 +117,11 @@ export async function addShift(
   details: ShiftDetails,
 ) {
   const weekStart = weekStartOf(new Date(`${details.date}T12:00:00Z`), 'UTC');
-  const shift = shiftFormSchema(venue.timeZone).parse({ roleId: '', notes: '', ...details });
+  const shift = shiftFormSchema({ timeZone: venue.timeZone, periods: [], closeDownMinutes: 0 }).parse({
+    roleId: '',
+    notes: '',
+    ...details,
+  });
   return shiftSchema.parse(
     await ok(
       await owner.api.post(`/api/venues/${venue.id}/rotas/${weekStart}/shifts`, { data: shift }),

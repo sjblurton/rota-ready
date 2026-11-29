@@ -12,7 +12,9 @@ import {
   shiftTimesIssue,
   shiftTimesOneWeekLater,
   shiftUpdateKind,
+  untilCloseEndsAt,
   type EmailStatus,
+  type VenueClose,
 } from '@rota-ready/shared';
 import type { Logger } from 'pino';
 import {
@@ -29,6 +31,7 @@ import type { EmailSender } from '#src/lib/email-sender.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { t } from '#src/i18n/i18n.js';
 import { createStaffMemberService } from '#src/features/staff-members/staff-member-service.js';
+import { findVenueClose } from '#src/features/opening-hours/opening-hours-data.js';
 import {
   findActiveStaffMembersOnRota,
   findOrCreateRota,
@@ -124,6 +127,7 @@ function updatesFor(staffMember: StaffMember, updates: ShiftUpdate[]) {
 }
 
 type ShiftCopy = ShiftTimes & {
+  untilClose: boolean;
   roleId: string;
   notes: string | null;
   venueId: string;
@@ -138,10 +142,15 @@ async function refuseUnlessEmptyDraft(tx: Prisma.TransactionClient, rotaId: stri
   return null;
 }
 
-function copyOneWeekLater(shift: Shift, rota: Rota, timeZone: string): ShiftCopy {
+function copyOneWeekLater(shift: Shift, rota: Rota, venueClose: VenueClose): ShiftCopy | null {
+  const times = shiftTimesOneWeekLater(shift, venueClose.timeZone);
+  const endsAt = shift.untilClose ? untilCloseEndsAt(times.startsAt, venueClose) : times.endsAt;
+  if (!endsAt) return null;
   return {
     staffMemberId: shift.staffMemberId,
-    ...shiftTimesOneWeekLater(shift, timeZone),
+    startsAt: times.startsAt,
+    endsAt,
+    untilClose: shift.untilClose,
     roleId: shift.roleId,
     notes: shift.notes,
     venueId: rota.venueId,
@@ -149,8 +158,8 @@ function copyOneWeekLater(shift: Shift, rota: Rota, timeZone: string): ShiftCopy
   };
 }
 
-function fitsInOneShift({ startsAt, endsAt }: ShiftCopy) {
-  return shiftTimesIssue(startsAt, endsAt) === null;
+function fitsInOneShift(copy: ShiftCopy | null): copy is ShiftCopy {
+  return copy !== null && shiftTimesIssue(copy.startsAt, copy.endsAt) === null;
 }
 
 function overlaps(a: ShiftTimes, b: ShiftTimes) {
@@ -267,8 +276,9 @@ export function createRotaService({
         if (refused) return refused;
 
         const lastWeek = await findLiveShiftsOfActiveStaffInWeek(tx, venue.id, addDays(weekStart, -7));
+        const venueClose = await findVenueClose(tx, venue);
         const copies = lastWeek
-          .map((shift) => copyOneWeekLater(shift, rota, venue.timeZone))
+          .map((shift) => copyOneWeekLater(shift, rota, venueClose))
           .filter(fitsInOneShift);
         const toCreate = await withoutClashes(tx, venue.id, copies);
         await createShifts(tx, toCreate);

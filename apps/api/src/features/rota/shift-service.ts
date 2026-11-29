@@ -1,4 +1,10 @@
-import { apiErrorCode, weekStartOf, type ShiftRequest } from '@rota-ready/shared';
+import {
+  apiErrorCode,
+  shiftTimesIssue,
+  untilCloseEndsAt,
+  weekStartOf,
+  type ShiftRequest,
+} from '@rota-ready/shared';
 import {
   RotaStatus,
   ShiftResponse,
@@ -15,6 +21,7 @@ import {
   lockActiveStaffMemberUntilCommit,
 } from '#src/features/staff-members/staff-member-data.js';
 import { findRole } from '#src/features/roles/role-data.js';
+import { findVenueClose } from '#src/features/opening-hours/opening-hours-data.js';
 import { findOrCreateRota, lockRotaUntilCommit } from './rota-data.js';
 import {
   createShift,
@@ -29,7 +36,7 @@ import {
 
 type ShiftResult =
   | { ok: true; shift: ShiftWithRole; rotaStatus: RotaStatus }
-  | Refused<'not_found' | 'invalid_request' | 'shift_overlaps'>;
+  | Refused<'not_found' | 'invalid_request' | 'shift_overlaps' | 'shift_no_close'>;
 
 function detailsChanged(before: ShiftTimes, after: ShiftTimes) {
   return (
@@ -83,11 +90,18 @@ export function previousTimesShownWith(shift: Shift) {
 }
 
 export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
+  async function resolveEnd(venue: Venue, startsAt: Date, request: ShiftRequest) {
+    if (!request.untilClose) return new Date(request.endsAt);
+    return untilCloseEndsAt(startsAt, await findVenueClose(db, venue));
+  }
+
   async function resolveTimes(
     venue: Venue,
     weekStart: string,
     request: ShiftRequest,
-  ): Promise<{ ok: true; times: ShiftTimes } | Refused<'not_found' | 'invalid_request'>> {
+  ): Promise<
+    { ok: true; times: ShiftTimes } | Refused<'not_found' | 'invalid_request' | 'shift_no_close'>
+  > {
     const startsAt = new Date(request.startsAt);
     if (weekStartOf(startsAt, venue.timeZone) !== weekStart) return refuse(apiErrorCode.invalid_request);
     const staffMember = await findActiveStaffMember(db, {
@@ -95,10 +109,10 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
       venueId: venue.id,
     });
     if (!staffMember) return refuse(apiErrorCode.not_found);
-    return {
-      ok: true,
-      times: { staffMemberId: staffMember.id, startsAt, endsAt: new Date(request.endsAt) },
-    };
+    const endsAt = await resolveEnd(venue, startsAt, request);
+    if (!endsAt) return refuse(apiErrorCode.shift_no_close);
+    if (shiftTimesIssue(startsAt, endsAt)) return refuse(apiErrorCode.invalid_request);
+    return { ok: true, times: { staffMemberId: staffMember.id, startsAt, endsAt } };
   }
 
   async function lockAndCheckOverlap(
@@ -144,6 +158,7 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
           rotaStatus: rota.status,
           shift: await createShift(tx, {
             ...times,
+            untilClose: request.untilClose,
             roleId: resolved.roleId,
             notes: request.notes,
             venueId: venue.id,
@@ -176,6 +191,7 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
             rotaStatus: existing.rota.status,
             shift: await updateLiveShift(tx, existing.id, {
               ...times,
+              untilClose: request.untilClose,
               roleId: resolved.roleId,
               notes: request.notes,
               ...resetResponse,

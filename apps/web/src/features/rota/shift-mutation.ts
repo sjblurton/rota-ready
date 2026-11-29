@@ -29,6 +29,8 @@ export function useShiftMutation({ form, send, onSuccess }: UseShiftMutationOpti
     onError: (error) => {
       if (hasErrorCode(error, apiErrorCode.shift_overlaps)) {
         form.setError('root', { message: validationMessage.shiftOverlaps });
+      } else if (hasErrorCode(error, apiErrorCode.shift_no_close)) {
+        form.setError('untilClose', { message: validationMessage.shiftNoClose });
       } else {
         toast.error(apiErrorMessage(t, error));
       }

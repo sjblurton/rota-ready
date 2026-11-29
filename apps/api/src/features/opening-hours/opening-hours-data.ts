@@ -1,4 +1,4 @@
-import type { OpeningPeriod, Weekday } from '@rota-ready/shared';
+import type { OpeningPeriod, VenueClose, Weekday } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 
 const TIME_OF_DAY_EPOCH = '1970-01-01T';
@@ -22,6 +22,17 @@ export async function findOpeningPeriods(db: DbClient, venueId: string) {
     opensAt: wallClockTime(opensAt),
     closesAt: wallClockTime(closesAt),
   }));
+}
+
+export async function findVenueClose(
+  db: DbClient,
+  venue: { id: string; timeZone: string; closeDownMinutes: number },
+): Promise<VenueClose> {
+  return {
+    timeZone: venue.timeZone,
+    periods: await findOpeningPeriods(db, venue.id),
+    closeDownMinutes: venue.closeDownMinutes,
+  };
 }
 
 export async function replaceOpeningPeriods(

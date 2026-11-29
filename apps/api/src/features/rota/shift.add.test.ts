@@ -149,6 +149,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
         staffMemberId: sam.id,
         startsAt: '2026-11-22T20:00:00.000Z',
         endsAt: '2026-11-23T02:00:00.000Z',
+        untilClose: false,
         roleId: expect.any(String),
         role: 'Kitchen',
         notes: null,

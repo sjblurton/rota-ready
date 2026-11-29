@@ -1,7 +1,12 @@
 import {
+  formatTime,
   formatLocalDate,
+  isLocalDate,
   quarterHourTimes,
+  untilCloseEndsAt,
+  wallClockTimeSchema,
   weekDays,
+  zonedTimeToUtc,
   type shiftFormSchema,
   type StaffMember,
 } from '@rota-ready/shared';
@@ -9,9 +14,17 @@ import { useId, type ChangeEvent } from 'react';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldTitle,
+} from '@/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
+import { useVenueClose } from '@/features/opening-hours/opening-hours-queries';
 import { RolePicker } from '@/features/staff-members/role-picker';
 
 interface ShiftFieldsProps {
@@ -74,7 +87,7 @@ export function ShiftFields({ venueId, weekStart, staffMembers }: ShiftFieldsPro
         <FieldError id={`${id}-date-error`} errors={[errors.date]} />
       </Field>
       <ShiftTimeField name="startTime" />
-      <ShiftTimeField name="endTime" />
+      <ShiftEndField venueId={venueId} />
       <Field data-invalid={!!errors.roleId}>
         <FieldLabel htmlFor={`${id}-role`}>{t('rota.shift.role')}</FieldLabel>
         <RolePicker
@@ -97,6 +110,61 @@ export function ShiftFields({ venueId, weekStart, staffMembers }: ShiftFieldsPro
           {...register('notes')}
         />
         <FieldError id={`${id}-notes-error`} errors={[errors.notes]} />
+      </Field>
+    </div>
+  );
+}
+
+function ShiftEndField({ venueId }: { venueId: string }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const venueClose = useVenueClose(venueId);
+  const { control, formState, clearErrors } =
+    useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
+  const untilClose = useController({ control, name: 'untilClose' });
+  const [date, startTime] = useWatch({ control, name: ['date', 'startTime'] });
+  const error = formState.errors.untilClose;
+  const startsAt =
+    isLocalDate(date) && wallClockTimeSchema.safeParse(startTime).success
+      ? zonedTimeToUtc(date, startTime, venueClose.timeZone)
+      : null;
+  const closesAt = startsAt && untilCloseEndsAt(startsAt, venueClose);
+
+  function onCheckedChange(checked: boolean | 'indeterminate') {
+    clearErrors('root');
+    clearErrors(['untilClose', 'endTime']);
+    untilClose.field.onChange(checked === true);
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {untilClose.field.value ? (
+        <Field data-invalid={!!error}>
+          <FieldTitle>{t('rota.shift.endTime')}</FieldTitle>
+          {closesAt && !error && (
+            <FieldDescription>
+              {t('rota.shift.endsAtClose', {
+                time: formatTime(closesAt, { timeZone: venueClose.timeZone }),
+                closeDownMinutes: venueClose.closeDownMinutes,
+              })}
+            </FieldDescription>
+          )}
+          <FieldError id={`${id}-error`} errors={[error]} />
+        </Field>
+      ) : (
+        <ShiftTimeField name="endTime" />
+      )}
+      <Field orientation="horizontal">
+        <Checkbox
+          id={id}
+          checked={untilClose.field.value ?? false}
+          onCheckedChange={onCheckedChange}
+          aria-invalid={!!error}
+          aria-describedby={`${id}-error`}
+        />
+        <FieldLabel htmlFor={id} className="font-normal">
+          {t('rota.shift.untilClose')}
+        </FieldLabel>
       </Field>
     </div>
   );

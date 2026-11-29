@@ -120,6 +120,7 @@ model Shift {
   staffMemberId         String         @map("staff_member_id") @db.Uuid
   startsAt              DateTime       @map("starts_at") @db.Timestamptz
   endsAt                DateTime       @map("ends_at") @db.Timestamptz
+  untilClose            Boolean        @default(false) @map("until_close")
   roleId                String         @map("role_id") @db.Uuid
   notes                 String?
   response              ShiftResponse  @default(pending)
