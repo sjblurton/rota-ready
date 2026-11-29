@@ -17,7 +17,6 @@ import {
 } from '#src/features/staff-links/staff-link-token.js';
 import { lockVenueUntilCommit } from '#src/features/venues/venue-data.js';
 import {
-  addRoleTheyCanWork,
   countActiveStaffMembers,
   createStaffMember,
   findActiveStaffMember,
@@ -102,8 +101,8 @@ export function createStaffMemberService({ db, clock, staffLinkKey }: StaffMembe
             usualRoleId: role.id,
             ...newStaffLinkColumns().columns,
             venueId: venue.id,
+            roles: { create: { roleId: role.id } },
           });
-          await addRoleTheyCanWork(tx, staffMember.id, role.id);
           return { ok: true, staffMember };
         });
       } catch (error) {
