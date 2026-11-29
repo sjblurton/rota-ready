@@ -1,4 +1,4 @@
-import { addDays, formatLocalDate, rotaStatus } from '@rota-ready/shared';
+import { addDays, formatLocalDate, rotaStatus, weekStartOf } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -15,14 +15,18 @@ import { WeekLink } from '@/features/rota/week-link';
 import { rotaQuery } from '@/features/rota/rota-queries';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/staff-member-queries';
+import { venueQuery } from '@/features/venues/venue-queries';
 
 export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$weekStart')({
-  loader: ({ context, params }) =>
-    Promise.all([
+  loader: async ({ context, params }) => {
+    const [venue] = await Promise.all([
+      context.queryClient.query(venueQuery(params.venueId)),
       context.queryClient.query(rotaQuery(params.venueId, params.weekStart)),
       context.queryClient.query(staffMembersQuery(params.venueId)),
       context.queryClient.query(rolesQuery(params.venueId)),
-    ]),
+    ]);
+    return { thisWeekStart: weekStartOf(new Date(), venue.timeZone) };
+  },
   errorComponent: RotaLoadError,
   component: RotaPage,
 });
@@ -30,6 +34,7 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
 function RotaPage() {
   const { t } = useTranslation();
   const { venueId, weekStart } = Route.useParams();
+  const { thisWeekStart } = Route.useLoaderData();
   const { data: rota } = useSuspenseQuery(rotaQuery(venueId, weekStart));
   const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(venueId));
 
@@ -49,10 +54,15 @@ function RotaPage() {
           <SendUpdatesDialog key={weekStart} venueId={venueId} weekStart={weekStart} />
           <CopyLastWeekButton venueId={venueId} weekStart={weekStart} />
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <WeekLink venueId={venueId} weekStart={addDays(weekStart, -7)}>
             {t('rota.previousWeek')}
           </WeekLink>
+          {weekStart !== thisWeekStart && (
+            <WeekLink venueId={venueId} weekStart={thisWeekStart}>
+              {t('rota.today')}
+            </WeekLink>
+          )}
           <WeekLink venueId={venueId} weekStart={addDays(weekStart, 7)}>
             {t('rota.nextWeek')}
           </WeekLink>

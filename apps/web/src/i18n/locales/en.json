@@ -103,6 +103,7 @@
     "title": "Rota",
     "weekOf": "Week of {{date}}",
     "previousWeek": "Previous Week",
+    "today": "Today",
     "nextWeek": "Next Week",
     "goToThisWeek": "Go to this Week",
     "staffMember": "Staff Member",
