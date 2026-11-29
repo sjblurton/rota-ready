@@ -174,16 +174,18 @@ function takeAssignmentsAndPrefixes(words, variables) {
 function findBlockedGitCommand(shellCommand, startDirectory) {
   const variables = new Map();
   let directory = startDirectory;
+  let stopsOnError = false;
   const directoriesOutsideSubshells = [];
   for (const { words: rawWords, after } of splitIntoSimpleCommands(tokenize(shellCommand))) {
     if (after === '(') directoriesOutsideSubshells.push(directory);
     if (after === ')') directory = directoriesOutsideSubshells.pop() ?? directory;
     const { command: words, assignments } = takeAssignmentsAndPrefixes(rawWords, variables);
     const program = path.basename(words[0] ?? '');
+    if (program === 'set' && words.some((word) => /^-\w*e/.test(word))) stopsOnError = true;
     if (program === 'cd' || program === 'pushd') {
       const target = words.find((word, position) => position > 0 && !word.startsWith('-')) ?? homedir();
       const next = resolvePath(directory, target, variables);
-      if (next === unresolvable || existsSync(next) || after === '&&') directory = next;
+      if (next === unresolvable || existsSync(next) || after === '&&' || stopsOnError) directory = next;
       continue;
     }
     if (shells.has(program) && words.includes('-c')) {
