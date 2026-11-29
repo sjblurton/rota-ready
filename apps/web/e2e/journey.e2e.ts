@@ -441,8 +441,8 @@ test.describe.serial('MVP journey', () => {
     await expect(weekHeading(thisWeek)).toBeVisible();
   });
 
-  test('shows no This Week link on this Week', async () => {
-    await expect(page.getByRole('link', { name: 'This Week' })).toHaveCount(0);
+  test('shows no Today link on this Week', async () => {
+    await expect(page.getByRole('link', { name: 'Today' })).toHaveCount(0);
   });
 
   test('fits the Week links on a phone, from a Week ahead', async () => {
@@ -454,9 +454,9 @@ test.describe.serial('MVP journey', () => {
     expect(pageWidth).toBeLessThanOrEqual(390);
   });
 
-  test('returns to this Week from a Week ahead with This Week', async () => {
+  test('returns to this Week from a Week ahead with Today', async () => {
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.getByRole('link', { name: 'This Week' }).click();
+    await page.getByRole('link', { name: 'Today' }).click();
     await expect(weekHeading(thisWeek)).toBeVisible();
   });
 

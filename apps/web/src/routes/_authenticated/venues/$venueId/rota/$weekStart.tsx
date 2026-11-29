@@ -60,7 +60,7 @@ function RotaPage() {
           </WeekLink>
           {weekStart !== thisWeekStart && (
             <WeekLink venueId={venueId} weekStart={thisWeekStart}>
-              {t('rota.thisWeek')}
+              {t('rota.today')}
             </WeekLink>
           )}
           <WeekLink venueId={venueId} weekStart={addDays(weekStart, 7)}>
