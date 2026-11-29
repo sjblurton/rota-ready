@@ -56,6 +56,7 @@ export function toRemovedShift(shift: Shift) {
     staffMemberId: notified?.staffMemberId,
     startsAt: notified?.startsAt.toISOString(),
     endsAt: notified?.endsAt.toISOString(),
+    untilClose: notified?.untilClose,
   };
 }
 

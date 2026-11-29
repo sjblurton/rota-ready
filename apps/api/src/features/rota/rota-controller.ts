@@ -6,6 +6,7 @@ import {
   rotaSchema,
   sendUpdatesResultSchema,
   shiftUpdateKind,
+  type ShownShiftTimes,
   type ShiftUpdate as ShiftUpdateResponse,
 } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
@@ -27,8 +28,8 @@ function toStaffMemberToNotify({ staffMember: { id, name }, staffLinkToken }: St
   return { staffMemberId: id, name, staffLinkToken };
 }
 
-function toShiftTimes({ startsAt, endsAt }: { startsAt: Date; endsAt: Date }) {
-  return { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() };
+function toShiftTimes({ startsAt, endsAt, untilClose }: ShownShiftTimes) {
+  return { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), untilClose };
 }
 
 function toShiftUpdate(update: ShiftUpdate): ShiftUpdateResponse {

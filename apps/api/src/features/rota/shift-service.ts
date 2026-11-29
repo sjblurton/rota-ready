@@ -30,6 +30,7 @@ import {
   findShiftInWeek,
   hasOverlappingShift,
   updateLiveShift,
+  type NotifiedShiftTimes,
   type ShiftTimes,
   type ShiftWithRole,
 } from './shift-data.js';
@@ -38,11 +39,16 @@ type ShiftResult =
   | { ok: true; shift: ShiftWithRole; rotaStatus: RotaStatus }
   | Refused<'not_found' | 'invalid_request' | 'shift_overlaps' | 'shift_no_close'>;
 
-function detailsChanged(before: ShiftTimes, after: ShiftTimes) {
+function shownEndChanged(before: NotifiedShiftTimes, after: NotifiedShiftTimes) {
+  if (before.untilClose || after.untilClose) return before.untilClose !== after.untilClose;
+  return before.endsAt.getTime() !== after.endsAt.getTime();
+}
+
+function detailsChanged(before: NotifiedShiftTimes, after: NotifiedShiftTimes) {
   return (
     before.staffMemberId !== after.staffMemberId ||
     before.startsAt.getTime() !== after.startsAt.getTime() ||
-    before.endsAt.getTime() !== after.endsAt.getTime()
+    shownEndChanged(before, after)
   );
 }
 
@@ -50,11 +56,17 @@ export function notifiedTimesOf({
   notifiedStaffMemberId,
   notifiedStartsAt,
   notifiedEndsAt,
-}: Shift): ShiftTimes | null {
+  notifiedUntilClose,
+}: Shift): NotifiedShiftTimes | null {
   if (notifiedStaffMemberId === null || notifiedStartsAt === null || notifiedEndsAt === null) {
     return null;
   }
-  return { staffMemberId: notifiedStaffMemberId, startsAt: notifiedStartsAt, endsAt: notifiedEndsAt };
+  return {
+    staffMemberId: notifiedStaffMemberId,
+    startsAt: notifiedStartsAt,
+    endsAt: notifiedEndsAt,
+    untilClose: notifiedUntilClose,
+  };
 }
 
 export function isChangedShift(shift: Shift, rotaStatus: RotaStatus) {
@@ -80,13 +92,19 @@ export function isChangedPublishedShift(shift: Shift) {
 }
 
 export function previousTimesShownWith(shift: Shift) {
-  const { staffMemberId, notifiedStaffMemberId, previousStaffMemberId, previousStartsAt, previousEndsAt } =
-    shift;
+  const {
+    staffMemberId,
+    notifiedStaffMemberId,
+    previousStaffMemberId,
+    previousStartsAt,
+    previousEndsAt,
+    previousUntilClose,
+  } = shift;
   const notifiedSinceSent =
     notifiedStaffMemberId === staffMemberId && previousStaffMemberId === staffMemberId;
   if (!notifiedSinceSent || !previousStartsAt || !previousEndsAt) return null;
   if (isChangedPublishedShift(shift)) return null;
-  return { startsAt: previousStartsAt, endsAt: previousEndsAt };
+  return { startsAt: previousStartsAt, endsAt: previousEndsAt, untilClose: previousUntilClose };
 }
 
 export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
@@ -189,7 +207,7 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
       const resolved = await resolveTimes(venue, weekStart, request);
       if (!resolved.ok) return resolved;
       const { times } = resolved;
-      const resetResponse = detailsChanged(existing, times)
+      const resetResponse = detailsChanged(existing, { ...times, untilClose: request.untilClose })
         ? { response: ShiftResponse.pending, declineReason: null, respondedAt: null }
         : {};
       try {

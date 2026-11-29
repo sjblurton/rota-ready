@@ -1,7 +1,5 @@
 import {
   formatDate,
-  formatPreviousShiftTimes,
-  formatShiftTimes,
   shiftUpdateKind,
   type ShiftUpdate,
   type StaffMemberToNotify,
@@ -18,6 +16,7 @@ import {
   ItemTitle,
 } from '@/components/ui/item';
 import { useRotaWeek } from '@/features/rota/rota-queries';
+import { useShiftTimesFormat } from '@/features/rota/shift-times-format';
 import { useCopyStaffLink } from '@/features/staff-links/copy-staff-link';
 
 interface StaffToNotifyListProps {
@@ -30,17 +29,13 @@ export function StaffToNotifyList({ venueId, weekStart, staffMembers }: StaffToN
   const { t } = useTranslation();
   const { timeZone } = useRotaWeek(venueId, weekStart);
   const copyStaffLink = useCopyStaffLink();
+  const shiftTimes = useShiftTimesFormat(timeZone);
 
   function describe(update: ShiftUpdate) {
-    const startsAt = new Date(update.startsAt);
-    const day = formatDate(startsAt, { timeZone });
-    const times = formatShiftTimes(startsAt, new Date(update.endsAt), { timeZone });
+    const day = formatDate(new Date(update.startsAt), { timeZone });
+    const times = shiftTimes.times(update);
     if (update.kind !== shiftUpdateKind.changed) return t(`rota.notify.update.${update.kind}`, { day, times });
-    const previousTimes = formatPreviousShiftTimes(
-      { startsAt: new Date(update.previous.startsAt), endsAt: new Date(update.previous.endsAt) },
-      startsAt,
-      { timeZone },
-    );
+    const previousTimes = shiftTimes.previousTimes(update.previous, update.startsAt);
     return t('rota.notify.update.changed', { day, times, previousTimes });
   }
 

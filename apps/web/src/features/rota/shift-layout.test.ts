@@ -5,7 +5,7 @@ import { layOutShifts, type ShiftInCell } from './shift-layout';
 const SAM = 'a1b2c3d4-0000-4000-8000-000000000001';
 const JO = 'a1b2c3d4-0000-4000-8000-000000000002';
 const LONDON = 'Europe/London';
-const untilCloseTimes = (start: string) => `${start}–close`;
+const format = { timeZone: LONDON, formatUntilClose: (start: string) => `${start}–close` };
 
 function shift(
   id: string,
@@ -37,8 +37,7 @@ describe('layOutShifts', () => {
     beforeEach(() => {
       shiftsIn = layOutShifts(
         [shift('day', SAM, '2026-11-16T09:00:00.000Z', '2026-11-16T17:00:00.000Z')],
-        LONDON,
-        untilCloseTimes,
+        format,
       );
     });
 
@@ -57,8 +56,7 @@ describe('layOutShifts', () => {
     beforeEach(() => {
       shiftsIn = layOutShifts(
         [shift('overnight', SAM, '2026-11-17T20:00:00.000Z', '2026-11-18T02:00:00.000Z')],
-        LONDON,
-        untilCloseTimes,
+        format,
       );
     });
 
@@ -77,8 +75,7 @@ describe('layOutShifts', () => {
     beforeEach(() => {
       shiftsIn = layOutShifts(
         [shift('early', SAM, '2026-07-12T23:30:00.000Z', '2026-07-13T07:30:00.000Z')],
-        LONDON,
-        untilCloseTimes,
+        format,
       );
     });
 
@@ -110,7 +107,7 @@ describe('layOutShifts', () => {
     },
   ])('when an Overnight Shift spans the night $scenario', ({ startsAt, endsAt, day, times }) => {
     beforeEach(() => {
-      shiftsIn = layOutShifts([shift('across', SAM, startsAt, endsAt)], LONDON, untilCloseTimes);
+      shiftsIn = layOutShifts([shift('across', SAM, startsAt, endsAt)], format);
     });
 
     it('shows local wall-clock times on the Saturday it starts', () => {
@@ -127,8 +124,7 @@ describe('layOutShifts', () => {
           shift('evening', SAM, '2026-11-16T18:00:00.000Z', '2026-11-16T23:00:00.000Z'),
           shift('morning', SAM, '2026-11-16T07:00:00.000Z', '2026-11-16T11:00:00.000Z'),
         ],
-        LONDON,
-        untilCloseTimes,
+        format,
       );
     });
 
@@ -144,8 +140,7 @@ describe('layOutShifts', () => {
     beforeEach(() => {
       shiftsIn = layOutShifts(
         [shift('closer', SAM, '2026-11-16T18:00:00.000Z', '2026-11-17T00:30:00.000Z', true)],
-        LONDON,
-        untilCloseTimes,
+        format,
       );
     });
 

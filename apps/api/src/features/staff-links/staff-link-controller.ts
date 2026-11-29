@@ -2,6 +2,7 @@ import {
   apiErrorCode,
   firstNameOf,
   shiftResponseRequestSchema,
+  type ShownShiftTimes,
   removedShiftSchema,
   staffLinkPageSchema,
   staffLinkShiftSchema,
@@ -11,7 +12,7 @@ import { z } from 'zod';
 import type { Clock } from '#src/lib/clock.js';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
 import { shiftFields } from '#src/features/rota/shift-controller.js';
-import type { ShiftTimes, ShiftWithRole } from '#src/features/rota/shift-data.js';
+import type { ShiftWithRole } from '#src/features/rota/shift-data.js';
 import {
   isChangedPublishedShift,
   previousTimesShownWith,
@@ -20,10 +21,8 @@ import type { StaffLinkService } from './staff-link-service.js';
 
 const shiftIdSchema = z.uuid();
 
-type Times = Omit<ShiftTimes, 'staffMemberId'>;
-
-function toIsoTimes({ startsAt, endsAt }: Times) {
-  return { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() };
+function toIsoTimes({ startsAt, endsAt, untilClose }: ShownShiftTimes) {
+  return { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), untilClose };
 }
 
 export function staffLinkController(staffLinks: StaffLinkService, clock: Clock) {
@@ -36,7 +35,7 @@ export function staffLinkController(staffLinks: StaffLinkService, clock: Clock) 
     });
   }
 
-  function toStaffLinkRemovedShift({ id, ...times }: Times & { id: string }) {
+  function toStaffLinkRemovedShift({ id, ...times }: ShownShiftTimes & { id: string }) {
     return removedShiftSchema.parse({ id, ...toIsoTimes(times) });
   }
 

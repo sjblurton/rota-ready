@@ -1,8 +1,9 @@
-import { formatDate, formatPreviousShiftTimes, formatShiftTimes } from '@rota-ready/shared';
+import { formatDate } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { useShiftTimesFormat } from '@/features/rota/shift-times-format';
 import { RespondToShift } from '@/features/staff-links/respond-to-shift';
 import { ShiftResponseBadge } from '@/features/staff-links/shift-response-badge';
 import { staffLinkPageQuery } from '@/features/staff-links/staff-link-queries';
@@ -12,6 +13,7 @@ export function UpcomingShifts({ token }: { token: string }) {
   const {
     data: { shifts, timeZone },
   } = useSuspenseQuery(staffLinkPageQuery(token));
+  const shiftTimes = useShiftTimesFormat(timeZone);
 
   if (shifts.length === 0) {
     return <p className="text-muted-foreground">{t('staffLink.page.noShifts')}</p>;
@@ -20,16 +22,9 @@ export function UpcomingShifts({ token }: { token: string }) {
   return (
     <ul aria-label={t('staffLink.page.shifts')} className="flex flex-col gap-2">
       {shifts.map((shift) => {
-        const startsAt = new Date(shift.startsAt);
-        const day = formatDate(startsAt, { timeZone });
-        const times = formatShiftTimes(startsAt, new Date(shift.endsAt), { timeZone });
-        const previousTimes =
-          shift.previous &&
-          formatPreviousShiftTimes(
-            { startsAt: new Date(shift.previous.startsAt), endsAt: new Date(shift.previous.endsAt) },
-            startsAt,
-            { timeZone },
-          );
+        const day = formatDate(new Date(shift.startsAt), { timeZone });
+        const times = shiftTimes.times(shift);
+        const previousTimes = shift.previous && shiftTimes.previousTimes(shift.previous, shift.startsAt);
         return (
           <li key={shift.id}>
             <Card size="sm">

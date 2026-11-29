@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { shiftSchema } from './shift.js';
+import { shiftSchema, shiftTimesResponseSchema } from './shift.js';
 import { optionalText, validationMessage } from './validation.js';
 
 export const DECLINE_REASON_MAX_LENGTH = 200;
@@ -11,12 +11,17 @@ export const staffLinkSchema = z.object({
 export type StaffLink = z.infer<typeof staffLinkSchema>;
 
 export const staffLinkShiftSchema = shiftSchema.omit({ staffMemberId: true }).extend({
-  previous: shiftSchema.pick({ startsAt: true, endsAt: true }).nullable(),
+  previous: shiftTimesResponseSchema.nullable(),
 });
 
 export type StaffLinkShift = z.infer<typeof staffLinkShiftSchema>;
 
-export const removedShiftSchema = shiftSchema.pick({ id: true, startsAt: true, endsAt: true });
+export const removedShiftSchema = shiftSchema.pick({
+  id: true,
+  startsAt: true,
+  endsAt: true,
+  untilClose: true,
+});
 
 export type RemovedShift = z.infer<typeof removedShiftSchema>;
 

@@ -184,10 +184,12 @@ describe('GET /api/staff-links/:token', () => {
     const THURSDAY_9_TO_5 = {
       startsAt: '2026-11-19T09:00:00.000Z',
       endsAt: '2026-11-19T17:00:00.000Z',
+      untilClose: false,
     };
     const FRIDAY_6_TO_11 = {
       startsAt: '2026-11-20T18:00:00.000Z',
       endsAt: '2026-11-20T23:00:00.000Z',
+      untilClose: false,
     };
     let jo: { id: string };
     let thursday: { id: string };

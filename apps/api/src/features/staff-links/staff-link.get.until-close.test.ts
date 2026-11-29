@@ -1,0 +1,238 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createActiveStaffMember, createRole, createUser, createVenueFor } from '#test/seed.js';
+import { startTestApp, type TestApp } from '#test/test-app.js';
+
+const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
+const SAM = { name: 'Sam Jones', role: 'Bar', email: 'sam@example.com', phone: null };
+const WEEK_START = '2026-11-16';
+const MONDAY = 1;
+const MONDAY_18_00 = '2026-11-16T18:00:00.000Z';
+const MIDNIGHT = '2026-11-17T00:00:00.000Z';
+
+interface StaffLinkPage {
+  shifts: {
+    id: string;
+    endsAt: string;
+    untilClose: boolean;
+    role: string;
+    response: string;
+    changed: boolean;
+    previous: object | null;
+  }[];
+  removedShifts: object[];
+}
+
+describe('GET /api/staff-links/:token for Until Close Shifts', () => {
+  let app: TestApp;
+  let venue: { id: string };
+  let sam: { id: string };
+  let token: string;
+  let shift: { id: string };
+
+  function rotaPath() {
+    return `/api/venues/${venue.id}/rotas/${WEEK_START}`;
+  }
+
+  function editShift(body: object) {
+    return app.request('PATCH', `${rotaPath()}/shifts/${shift.id}`, {
+      as: OWNER,
+      body: { staffMemberId: sam.id, startsAt: MONDAY_18_00, ...body },
+    });
+  }
+
+  function setMondayHours(closesAt: string) {
+    return app.request('PUT', `/api/venues/${venue.id}/opening-hours`, {
+      as: OWNER,
+      body: { weekdays: [MONDAY], periods: [{ opensAt: '18:00', closesAt }] },
+    });
+  }
+
+  async function addAndPublish(body: object) {
+    const added = await app.request('POST', `${rotaPath()}/shifts`, {
+      as: OWNER,
+      body: { staffMemberId: sam.id, startsAt: MONDAY_18_00, ...body },
+    });
+    shift = (await added.json()) as { id: string };
+    await app.request('POST', `${rotaPath()}/publish`, { as: OWNER });
+  }
+
+  async function sendUpdates() {
+    await app.request('POST', `${rotaPath()}/send-updates`, { as: OWNER });
+  }
+
+  async function confirmAsSam() {
+    await app.request('PUT', `/api/staff-links/${token}/shifts/${shift.id}/response`, {
+      body: { response: 'confirmed' },
+    });
+  }
+
+  async function staffLinkPage() {
+    const page = await app.request('GET', `/api/staff-links/${token}`);
+    return (await page.json()) as StaffLinkPage;
+  }
+
+  async function samsShift() {
+    return (await staffLinkPage()).shifts.find(({ id }) => id === shift.id);
+  }
+
+  beforeEach(async () => {
+    app = await startTestApp();
+    app.setClock('2026-11-14T10:00:00.000Z');
+    await createUser(app.db, OWNER);
+    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
+    sam = await createActiveStaffMember(app.db, venue, SAM);
+    const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${sam.id}/staff-link`, {
+      as: OWNER,
+    });
+    ({ token } = (await link.json()) as { token: string });
+    await setMondayHours('23:00');
+  });
+
+  afterEach(() => app.close());
+
+  describe('when Sam was notified about an Until Close Shift from 18:00 on Monday', () => {
+    beforeEach(async () => {
+      await addAndPublish({ untilClose: true });
+    });
+
+    it('shows it to Sam as Until Close, ending at close plus the Close-down Time', async () => {
+      expect(await samsShift()).toMatchObject({ endsAt: MIDNIGHT, untilClose: true, changed: false });
+    });
+
+    describe('when the Owner gives it an end of 22:00 instead', () => {
+      beforeEach(async () => {
+        await editShift({ untilClose: false, endsAt: '2026-11-16T22:00:00.000Z' });
+      });
+
+      it('marks it Changed for Sam', async () => {
+        expect((await samsShift())?.changed).toBe(true);
+      });
+
+      describe('when the Owner sends updates', () => {
+        beforeEach(sendUpdates);
+
+        it('shows Sam that it was Until Close before', async () => {
+          expect((await samsShift())?.previous).toEqual({
+            startsAt: MONDAY_18_00,
+            endsAt: MIDNIGHT,
+            untilClose: true,
+          });
+        });
+      });
+    });
+
+    describe('when Sam Confirms it, then the Venue closes at 23:30 and the Owner edits its notes', () => {
+      beforeEach(async () => {
+        await confirmAsSam();
+        await setMondayHours('23:30');
+        await editShift({ untilClose: true, notes: 'Cash up' });
+      });
+
+      it('moves its end to the new close', async () => {
+        expect((await samsShift())?.endsAt).toBe('2026-11-17T00:30:00.000Z');
+      });
+
+      it('does not mark it Changed, since Sam still sees it as Until Close', async () => {
+        expect((await samsShift())?.changed).toBe(false);
+      });
+
+      it("keeps Sam's Confirmed response", async () => {
+        expect((await samsShift())?.response).toBe('confirmed');
+      });
+    });
+
+    describe('when the Owner deletes it', () => {
+      beforeEach(async () => {
+        await app.request('DELETE', `${rotaPath()}/shifts/${shift.id}`, { as: OWNER });
+      });
+
+      it('shows it to Sam as a Removed Until Close Shift', async () => {
+        expect((await staffLinkPage()).removedShifts).toEqual([
+          { id: shift.id, startsAt: MONDAY_18_00, endsAt: MIDNIGHT, untilClose: true },
+        ]);
+      });
+
+      describe('when the Owner sends updates', () => {
+        beforeEach(sendUpdates);
+
+        it('still shows it to Sam as a Removed Until Close Shift', async () => {
+          expect((await staffLinkPage()).removedShifts).toEqual([
+            { id: shift.id, startsAt: MONDAY_18_00, endsAt: MIDNIGHT, untilClose: true },
+          ]);
+        });
+      });
+    });
+  });
+
+  describe('when Sam was notified about an Until Close Shift as Cellar, and the Owner archived Cellar', () => {
+    let cellar: { id: string };
+
+    beforeEach(async () => {
+      cellar = await createRole(app.db, venue, 'Cellar');
+      await addAndPublish({ untilClose: true, roleId: cellar.id });
+      await confirmAsSam();
+      await app.request('POST', `/api/venues/${venue.id}/roles/${cellar.id}/archive`, { as: OWNER });
+    });
+
+    it('still shows it to Sam as an unchanged Until Close Shift as Cellar', async () => {
+      expect(await samsShift()).toMatchObject({ role: 'Cellar', untilClose: true, changed: false });
+    });
+
+    describe('when the Owner edits its notes and keeps it Until Close as Cellar', () => {
+      let edited: Response;
+
+      beforeEach(async () => {
+        edited = await editShift({ untilClose: true, roleId: cellar.id, notes: 'Cash up' });
+      });
+
+      it('responds with 200', () => {
+        expect(edited.status).toBe(200);
+      });
+
+      it('does not mark it Changed, and keeps it Until Close as Cellar', async () => {
+        expect(await samsShift()).toMatchObject({ role: 'Cellar', untilClose: true, changed: false });
+      });
+
+      it("keeps Sam's Confirmed response", async () => {
+        expect((await samsShift())?.response).toBe('confirmed');
+      });
+    });
+  });
+
+  describe('when Sam was notified about a Shift from 18:00 to 00:00 on Monday and Confirmed it', () => {
+    beforeEach(async () => {
+      await addAndPublish({ endsAt: MIDNIGHT });
+      await confirmAsSam();
+    });
+
+    describe('when the Owner makes it Until Close, which also ends at 00:00', () => {
+      beforeEach(async () => {
+        await editShift({ untilClose: true });
+      });
+
+      it('keeps the same end', async () => {
+        expect((await samsShift())?.endsAt).toBe(MIDNIGHT);
+      });
+
+      it('marks it Changed for Sam', async () => {
+        expect((await samsShift())?.changed).toBe(true);
+      });
+
+      it("resets Sam's response to Pending", async () => {
+        expect((await samsShift())?.response).toBe('pending');
+      });
+
+      describe('when the Owner sends updates', () => {
+        beforeEach(sendUpdates);
+
+        it('shows Sam the set end it had before', async () => {
+          expect((await samsShift())?.previous).toEqual({
+            startsAt: MONDAY_18_00,
+            endsAt: MIDNIGHT,
+            untilClose: false,
+          });
+        });
+      });
+    });
+  });
+});

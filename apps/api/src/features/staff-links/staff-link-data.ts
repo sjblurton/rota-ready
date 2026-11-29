@@ -73,7 +73,12 @@ export async function answerPublishedShiftStartingAfter(
 export function clearPreviousTimesShownTo(db: DbClient, staffMemberId: string, shiftId: string) {
   return db.shift.updateMany({
     where: { id: shiftId, previousStaffMemberId: staffMemberId },
-    data: { previousStaffMemberId: null, previousStartsAt: null, previousEndsAt: null },
+    data: {
+      previousStaffMemberId: null,
+      previousStartsAt: null,
+      previousEndsAt: null,
+      previousUntilClose: false,
+    },
   });
 }
 
