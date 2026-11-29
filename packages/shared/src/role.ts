@@ -14,6 +14,14 @@ export const newRoleSchema = z.object({ name: roleNameSchema });
 
 export type NewRole = z.output<typeof newRoleSchema>;
 
+export const renameRoleSchema = z.object({ name: roleNameSchema });
+
+export type RenameRole = z.output<typeof renameRoleSchema>;
+
+export const mergeRoleSchema = z.object({ intoRoleId: z.uuid(validationMessage.required) });
+
+export type MergeRole = z.output<typeof mergeRoleSchema>;
+
 export const roleSchema = z.object({
   id: z.uuid(),
   name: z.string(),

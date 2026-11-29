@@ -6,9 +6,13 @@ import { apiGet } from '@/lib/api';
 
 const PUBLISHED_ROTA_REFRESH_MS = 30_000;
 
+export function allRotasKey(venueId: string) {
+  return ['venues', venueId, 'rotas'] as const;
+}
+
 export function rotaQuery(venueId: string, weekStart: string) {
   return queryOptions({
-    queryKey: ['venues', venueId, 'rotas', weekStart],
+    queryKey: [...allRotasKey(venueId), weekStart],
     queryFn: () => apiGet(rotaPath(venueId, weekStart), rotaSchema),
     staleTime: 'static',
     refetchInterval: (query) =>

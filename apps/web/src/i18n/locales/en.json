@@ -56,7 +56,8 @@
     "questionTooLong": "$t(validation.tooLong, {\"count\": {{askQuestionMaxLength}} })",
     "openingPeriodEmpty": "Closing must be at a different time from opening.",
     "openingPeriodsOverlap": "This period overlaps another one on this day.",
-    "closeDownMinutes": "Enter whole minutes from 0 to {{closeDownMaxMinutes}}."
+    "closeDownMinutes": "Enter whole minutes from 0 to {{closeDownMaxMinutes}}.",
+    "roleNameTaken": "This Venue already has a Role with that name."
   },
   "auth": {
     "email": "Email",
@@ -403,6 +404,32 @@
       "title": "Upgrade to Pro",
       "description": "Pro is coming soon. Here's what it will add to Rota Ready.",
       "close": "Close"
+    }
+  },
+  "roles": {
+    "card": {
+      "title": "Roles",
+      "empty": "No Roles yet. Add the jobs at this Venue in Manage Roles."
+    },
+    "manage": {
+      "button": "Manage Roles",
+      "title": "Manage Roles",
+      "description": "Renaming or merging a Role changes it everywhere, past Weeks included.",
+      "count": "{{count}} of {{limit}} Roles",
+      "rename": "Rename",
+      "renameLabel": "Rename {{name}}",
+      "merge": "Merge…",
+      "mergeLabel": "Merge {{name}} into another Role",
+      "newName": "New name for {{name}}",
+      "mergeInto": "Merge {{name}} into",
+      "mergeHint": "Everyone and every Shift with {{name}} moves to the Role you choose, and {{name}} is removed.",
+      "chooseRole": "Choose a Role",
+      "cancel": "Cancel",
+      "save": "Save",
+      "mergeSubmit": "Merge",
+      "addLabel": "New Role",
+      "addPlaceholder": "e.g. Barista",
+      "addSubmit": "Add Role"
     }
   }
 }
