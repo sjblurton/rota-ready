@@ -1,0 +1,335 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
+import { openJourneyPage, screenshotStep } from './journey-page';
+import { addRole, addStaffMember, createVenue, logIn, signUpOwner, type Owner } from './seed';
+
+const venueName = 'The Rose & Crown';
+const rotaWeekUrl = /\/rota\/\d{4}-\d{2}-\d{2}$/;
+
+test.describe.serial('Building the Rota', () => {
+  let page: Page;
+  let owner: Owner;
+  let thisWeek: string;
+  let plannedWeek: string;
+  let nextWeek: string;
+
+  function weekHeading(weekStart: string) {
+    return page.getByRole('heading', {
+      name: `Week of ${formatLocalDate(weekStart, { withYear: true })}`,
+    });
+  }
+
+  async function openRota(weekStart: string) {
+    if (!rotaWeekUrl.test(page.url())) {
+      await page.getByRole('tab', { name: 'Rota' }).click();
+      await page.waitForURL(rotaWeekUrl);
+    }
+    const shownWeek = page.url().slice(-10);
+    const weeksAway = daysBetween(shownWeek, weekStart) / 7;
+    const link = weeksAway > 0 ? 'Next Week' : 'Previous Week';
+    for (let step = 1; step <= Math.abs(weeksAway); step++) {
+      await page.getByRole('link', { name: link }).click();
+      await expect(weekHeading(addDays(shownWeek, 7 * Math.sign(weeksAway) * step))).toBeVisible();
+    }
+    await expect(weekHeading(weekStart)).toBeVisible();
+  }
+
+  function rotaGrid() {
+    return page.getByRole('table', { name: 'Rota' });
+  }
+
+  function rotaCell(staffMemberName: string, day: string, weekStart = plannedWeek) {
+    return rotaGrid()
+      .getByRole('row', { name: staffMemberName })
+      .getByRole('cell')
+      .nth(1 + daysBetween(weekStart, day));
+  }
+
+  function editShiftButton(staffMemberName: string, day: string, times = '09:00–17:00') {
+    return page.getByRole('button', {
+      name: `Edit ${staffMemberName}'s Shift on ${formatLocalDate(day)}, ${times}`,
+    });
+  }
+
+  function staffForm(submitLabel: string) {
+    return page.locator('form').filter({ has: page.getByRole('button', { name: submitLabel }) });
+  }
+
+  async function chooseRole(form: Locator, name: string) {
+    await form.getByRole('combobox', { name: 'Role', exact: true }).click();
+    await page.getByPlaceholder('Find or add a Role').fill(name);
+    await page
+      .getByRole('option', { name, exact: true })
+      .or(page.getByRole('option', { name: `Add "${name}"` }))
+      .click();
+    await expect(form.getByRole('combobox', { name: 'Role', exact: true })).toHaveText(name);
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL ?? '');
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    await addRole(owner, venue.id, 'Kitchen');
+    const floor = await addRole(owner, venue.id, 'Floor');
+    const bar = await addRole(owner, venue.id, 'Bar');
+    await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
+    await addStaffMember(owner, venue.id, { name: 'Alex Smith', roleId: bar.id, email: 'alex@example.com' });
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, browserName, testInfo);
+  });
+
+  test("opens this Week's Draft Rota with a row per active Staff Member", async () => {
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await page.waitForURL(rotaWeekUrl);
+    thisWeek = page.url().slice(-10);
+    plannedWeek = addDays(thisWeek, 14);
+    nextWeek = addDays(plannedWeek, 7);
+    await expect(weekHeading(thisWeek)).toBeVisible();
+    await expect(page.getByRole('tabpanel').getByText('Draft', { exact: true })).toBeVisible();
+    await expect(
+      rotaGrid().getByRole('row').filter({ has: page.getByRole('cell') }),
+    ).toHaveText([/Alex Smith/, /Sam Jones/]);
+  });
+
+  test('shows Monday to Sunday as the Rota columns', async () => {
+    await expect(rotaGrid().getByRole('columnheader')).toHaveText([
+      'Staff Member',
+      ...[0, 1, 2, 3, 4, 5, 6].map((day) => formatLocalDate(addDays(thisWeek, day))),
+    ]);
+  });
+
+  test('moves to the next Week', async () => {
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
+  });
+
+  test('moves back to the previous Week', async () => {
+    await page.getByRole('link', { name: 'Previous Week' }).click();
+    await expect(weekHeading(thisWeek)).toBeVisible();
+  });
+
+  test('offers a way back to this Week from a Week address that is not a Monday', async () => {
+    await page.goto(page.url().replace(thisWeek, addDays(thisWeek, 1)));
+    await expect(page.getByRole('alert')).toHaveText(
+      "We couldn't find what you were looking for.",
+    );
+    await page.getByRole('link', { name: 'Go to this Week' }).click();
+    await expect(weekHeading(thisWeek)).toBeVisible();
+  });
+
+  test('adds an Overnight Shift two Weeks ahead and shows it on the day it starts, marked (+1)', async () => {
+    const sunday = addDays(plannedWeek, 6);
+    await openRota(plannedWeek);
+    await page.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
+    await page.getByLabel('Day').selectOption({ label: formatLocalDate(sunday) });
+    await page.getByLabel('Start').selectOption('20:00');
+    await expect(page.getByLabel('End')).toHaveValue('20:00');
+    await page.getByLabel('End').selectOption('02:00');
+    await page.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(rotaCell('Sam Jones', sunday)).toHaveText('20:00–02:00 (+1)');
+  });
+
+  test('keeps the Shift after a reload', async () => {
+    await page.reload();
+    await expect(rotaCell('Sam Jones', addDays(plannedWeek, 6))).toHaveText('20:00–02:00 (+1)');
+  });
+
+  test('rejects a 17-hour Shift with the error under the end time', async () => {
+    await page.getByLabel('Staff Member').selectOption({ label: 'Alex Smith' });
+    await page.getByLabel('Day').selectOption({ label: formatLocalDate(plannedWeek) });
+    await page.getByLabel('Start').selectOption('06:00');
+    await page.getByLabel('End').selectOption('23:00');
+    await page.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(page.getByLabel('End')).toHaveAccessibleDescription(
+      'Shifts can be at most 16 hours.',
+    );
+    await expect(rotaCell('Alex Smith', plannedWeek)).toHaveText('');
+  });
+
+  test("adds a Shift on the next Week's Monday without choosing the day again", async () => {
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(weekHeading(nextWeek)).toBeVisible();
+    await page.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
+    await page.getByLabel('Start').selectOption('09:00');
+    await page.getByLabel('End').selectOption('17:00');
+    await page.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(rotaCell('Sam Jones', nextWeek, nextWeek)).toHaveText('09:00–17:00');
+  });
+
+  test('keeps the details after adding a Shift, with focus back on Staff Member', async () => {
+    await expect(page.getByLabel('Staff Member')).toBeFocused();
+    await expect(page.getByLabel('Start')).toHaveValue('09:00');
+    await expect(page.getByLabel('End')).toHaveValue('17:00');
+  });
+
+  test('rejects a Shift that overlaps one the Staff Member already has', async () => {
+    await page.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(page.getByText('This Staff Member already has a Shift at that time.')).toBeVisible();
+    await expect(rotaCell('Sam Jones', nextWeek, nextWeek)).toHaveText(
+      '09:00–17:00',
+    );
+  });
+
+  test('adds the same times for another Staff Member by changing only the person', async () => {
+    await page.getByLabel('Staff Member').selectOption({ label: 'Alex Smith' });
+    await page.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(rotaCell('Alex Smith', nextWeek, nextWeek)).toHaveText('09:00–17:00');
+  });
+
+  test('offers Start times on the 24-hour clock in quarter-hour steps', async () => {
+    const options = page.getByLabel('Start').getByRole('option');
+    await expect(options).toHaveCount(97);
+    await expect(options.nth(1)).toHaveText('00:00');
+    await expect(options.nth(2)).toHaveText('00:15');
+    await expect(options.nth(53)).toHaveText('13:00');
+    await expect(options.last()).toHaveText('23:45');
+  });
+
+  test("rejects a Shift that overlaps last Week's Overnight Shift running into Monday", async () => {
+    await page.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
+    await page.getByLabel('Start').selectOption('01:00');
+    await page.getByLabel('End').selectOption('05:00');
+    await page.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(page.getByText('This Staff Member already has a Shift at that time.')).toBeVisible();
+  });
+
+  test('clears the overlap message once the Staff Member changes', async () => {
+    await page.getByLabel('Staff Member').selectOption({ label: 'Alex Smith' });
+    await expect(page.getByText('This Staff Member already has a Shift at that time.')).toBeHidden();
+  });
+
+  test("opens a Shift's details from the grid", async () => {
+    await editShiftButton('Sam Jones', nextWeek).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByLabel('Staff Member').locator('option:checked')).toHaveText(
+      'Sam Jones',
+    );
+    await expect(dialog.getByLabel('Day')).toHaveValue(nextWeek);
+    await expect(dialog.getByLabel('Start')).toHaveValue('09:00');
+    await expect(dialog.getByLabel('End')).toHaveValue('17:00');
+  });
+
+  test('refuses to move a Shift onto a time its new Staff Member is already working', async () => {
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Staff Member').selectOption({ label: 'Alex Smith' });
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(
+      dialog.getByText('This Staff Member already has a Shift at that time.'),
+    ).toBeVisible();
+  });
+
+  test('moves the Shift to another Staff Member and another day', async () => {
+    const tuesday = addDays(nextWeek, 1);
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Day').selectOption({ label: formatLocalDate(tuesday) });
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(rotaCell('Alex Smith', tuesday, nextWeek)).toHaveText('09:00–17:00');
+    await expect(rotaCell('Sam Jones', nextWeek, nextWeek)).toHaveText('');
+  });
+
+  test('keeps the moved Shift after a reload', async () => {
+    const tuesday = addDays(nextWeek, 1);
+    await page.reload();
+    await expect(rotaCell('Alex Smith', tuesday, nextWeek)).toHaveText('09:00–17:00');
+    await expect(rotaCell('Sam Jones', nextWeek, nextWeek)).toHaveText('');
+  });
+
+  test('asks for confirmation before deleting a Shift', async () => {
+    const tuesday = addDays(plannedWeek, 8);
+    await editShiftButton('Alex Smith', tuesday).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete Shift' }).click();
+    await expect(page.getByRole('alertdialog')).toContainText(
+      `Alex Smith, ${formatLocalDate(tuesday)}, 09:00–17:00. This can't be undone.`,
+    );
+  });
+
+  test('deletes the Shift and takes it off the grid', async () => {
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(rotaCell('Alex Smith', addDays(nextWeek, 1), nextWeek)).toHaveText('');
+  });
+
+  test('keeps the Shift deleted after a reload', async () => {
+    await page.reload();
+    await expect(rotaCell('Alex Smith', nextWeek, nextWeek)).toHaveText('09:00–17:00');
+    await expect(rotaCell('Alex Smith', addDays(nextWeek, 1), nextWeek)).toHaveText('');
+  });
+
+  test('adds a Shift with a Role and notes and shows them on the grid', async () => {
+    const thursday = addDays(nextWeek, 3);
+    await openRota(nextWeek);
+    await page.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
+    await expect(page.getByRole('combobox', { name: 'Role', exact: true })).toHaveText('Floor (usual)');
+    await page.getByLabel('Day').selectOption({ label: formatLocalDate(thursday) });
+    await page.getByLabel('Start').selectOption('18:00');
+    await page.getByLabel('End').selectOption('23:00');
+    await chooseRole(staffForm('Add Shift'), 'Bar');
+    await page.getByLabel('Notes (optional)').fill('Cash up at close');
+    await page.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(rotaCell('Sam Jones', thursday, nextWeek)).toHaveText(
+      '18:00–23:00BarCash up at close',
+    );
+    await expect(
+      rotaGrid().getByRole('row', { name: 'Sam Jones' }).getByRole('cell').first(),
+    ).toHaveText('Sam JonesFloor');
+  });
+
+  test('edits the Role and notes and shows the change on the grid', async () => {
+    const thursday = addDays(nextWeek, 3);
+    await editShiftButton('Sam Jones', thursday, '18:00–23:00').click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(dialog.getByRole('combobox', { name: 'Role', exact: true })).toHaveText('Bar');
+    await chooseRole(dialog, 'Kitchen');
+    await dialog.getByLabel('Notes (optional)').fill('Open up at 17:45');
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(rotaCell('Sam Jones', thursday, nextWeek)).toHaveText(
+      '18:00–23:00KitchenOpen up at 17:45',
+    );
+  });
+
+  test("fills the empty Week after next with Copy Last Week, keeping times, Role and notes", async () => {
+    const weekAfter = addDays(nextWeek, 7);
+    await openRota(weekAfter);
+    await page.getByRole('button', { name: 'Copy Last Week' }).click();
+    await expect(rotaCell('Alex Smith', weekAfter, weekAfter)).toHaveText('09:00–17:00');
+    await expect(rotaCell('Sam Jones', addDays(weekAfter, 3), weekAfter)).toHaveText(
+      '18:00–23:00KitchenOpen up at 17:45',
+    );
+    await expect(page.getByRole('tabpanel').getByText('Draft', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Copy Last Week' })).toHaveCount(0);
+  });
+
+  test('keeps the copied Shifts after a reload', async () => {
+    const weekAfter = addDays(nextWeek, 7);
+    await page.reload();
+    await expect(rotaCell('Alex Smith', weekAfter, weekAfter)).toHaveText('09:00–17:00');
+    await expect(rotaCell('Sam Jones', addDays(weekAfter, 3), weekAfter)).toHaveText(
+      '18:00–23:00KitchenOpen up at 17:45',
+    );
+  });
+
+  test('shows a Pending Shift that has already started as No reply', async () => {
+    const lastWeek = addDays(thisWeek, -7);
+    await openRota(lastWeek);
+    await page.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
+    await page.getByLabel('Start').selectOption('09:00');
+    await page.getByLabel('End').selectOption('17:00');
+    await page.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(rotaCell('Sam Jones', lastWeek, lastWeek)).toHaveText('09:00–17:00');
+    await page.getByRole('button', { name: 'Publish' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
+    await expect(rotaCell('Sam Jones', lastWeek, lastWeek)).toHaveText('09:00–17:00No reply');
+  });
+});

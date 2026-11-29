@@ -33,6 +33,7 @@ export default defineConfig(({ mode }) => ({
     },
   },
   server: {
+    warmup: { clientFiles: ['./src/main.tsx', './src/routes/**/*.tsx', './src/features/**/*.tsx'] },
     proxy: {
       '/api':
         loadEnv(mode, envDir, '').API_PROXY_TARGET || 'http://localhost:3000',

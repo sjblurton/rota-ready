@@ -1,0 +1,223 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
+import { openJourneyPage, screenshotStep } from './journey-page';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  createVenue,
+  logIn,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Rose & Crown';
+const rotaWeekUrl = /\/rota\/\d{4}-\d{2}-\d{2}$/;
+
+test.describe.serial('Publishing and Staff Links', () => {
+  let page: Page;
+  let owner: Owner;
+  let plannedWeek: string;
+  let nextWeek: string;
+  let samsLink: string;
+  let samsPublishedLink: string;
+  let samsNewLink: string;
+  let privateWindow: BrowserContext;
+  let staffLinkPage: Page;
+
+  function weekHeading(weekStart: string) {
+    return page.getByRole('heading', {
+      name: `Week of ${formatLocalDate(weekStart, { withYear: true })}`,
+    });
+  }
+
+  async function openRota(weekStart: string) {
+    if (!rotaWeekUrl.test(page.url())) {
+      await page.getByRole('tab', { name: 'Rota' }).click();
+      await page.waitForURL(rotaWeekUrl);
+    }
+    const shownWeek = page.url().slice(-10);
+    const weeksAway = daysBetween(shownWeek, weekStart) / 7;
+    const link = weeksAway > 0 ? 'Next Week' : 'Previous Week';
+    for (let step = 1; step <= Math.abs(weeksAway); step++) {
+      await page.getByRole('link', { name: link }).click();
+      await expect(weekHeading(addDays(shownWeek, 7 * Math.sign(weeksAway) * step))).toBeVisible();
+    }
+    await expect(weekHeading(weekStart)).toBeVisible();
+  }
+
+  function toast() {
+    return page.locator('[data-sonner-toast]');
+  }
+
+  async function dismissToasts() {
+    await page.clock.fastForward(10_000);
+    await expect(toast()).toHaveCount(0);
+  }
+
+  function rotaGrid() {
+    return page.getByRole('table', { name: 'Rota' });
+  }
+
+  function rotaCell(staffMemberName: string, day: string, weekStart = plannedWeek) {
+    return rotaGrid()
+      .getByRole('row', { name: staffMemberName })
+      .getByRole('cell')
+      .nth(1 + daysBetween(weekStart, day));
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL ?? '');
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    plannedWeek = addDays(await thisWeekShownTo(page, venue.id), 14);
+    nextWeek = addDays(plannedWeek, 7);
+    const floor = await addRole(owner, venue.id, 'Floor');
+    const kitchen = await addRole(owner, venue.id, 'Kitchen');
+    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
+    await addShift(owner, venue, { staffMemberId: sam.id, date: addDays(plannedWeek, 6), startTime: '20:00', endTime: '02:00' });
+    await addShift(owner, venue, {
+      staffMemberId: sam.id,
+      date: addDays(nextWeek, 3),
+      startTime: '18:00',
+      endTime: '23:00',
+      roleId: kitchen.id,
+      notes: 'Open up at 17:45',
+    });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, browserName, testInfo);
+  });
+
+  test('asks for confirmation before Publishing the Week', async () => {
+    await openRota(plannedWeek);
+    await page.getByRole('button', { name: 'Publish' }).click();
+    await expect(page.getByRole('alertdialog')).toContainText(
+      `Publish the Week of ${formatLocalDate(plannedWeek, { withYear: true })}?`,
+    );
+  });
+
+  test('Publishes the Week and lists Sam to notify, with a Copy link button', async () => {
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText(
+      `Published the Week of ${formatLocalDate(plannedWeek, { withYear: true })}`,
+    );
+    await expect(
+      dialog.getByRole('list', { name: 'Staff Members to notify' }).getByRole('listitem'),
+    ).toHaveText(['Sam JonesCopy link']);
+  });
+
+  test("copies Sam's Staff Link from the Publish result, which opens Sam's page", async ({
+    browser,
+  }) => {
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: "Copy Sam Jones's Staff Link" })
+      .click();
+    await expect(toast()).toHaveText('Link copied');
+    samsPublishedLink = await page.evaluate(() => navigator.clipboard.readText());
+    await dismissToasts();
+    const linkWindow = await browser.newContext();
+    const linkPage = await linkWindow.newPage();
+    await linkPage.goto(samsPublishedLink);
+    await expect(linkPage.getByRole('heading', { level: 1 })).toHaveText('Hi Sam');
+    await linkWindow.close();
+  });
+
+  test('closes the results and shows the Published badge in place of the Publish button', async () => {
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    await expect(page.getByRole('tabpanel').getByText('Published', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Publish' })).toHaveCount(0);
+  });
+
+  test('keeps the Week Published after a reload', async () => {
+    await page.reload();
+    await expect(page.getByRole('tabpanel').getByText('Published', { exact: true })).toBeVisible();
+    await expect(rotaCell('Sam Jones', addDays(plannedWeek, 6))).toContainText('20:00–02:00 (+1)');
+  });
+
+  test('shows each Shift in the Published Rota as Pending', async () => {
+    await expect(rotaCell('Sam Jones', addDays(plannedWeek, 6))).toContainText('Pending');
+  });
+
+  test('keeps the next Week a Draft with a Publish button', async () => {
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(weekHeading(nextWeek)).toBeVisible();
+    await expect(page.getByRole('tabpanel').getByText('Draft', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
+  });
+
+  test("shows Sam's Staff Link from the Staff page", async () => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await page.getByRole('button', { name: 'Staff Link for Sam Jones' }).click();
+    await expect(page.getByRole('dialog')).toContainText("Sam Jones's Staff Link");
+    await expect(page.getByRole('dialog').getByLabel('Link')).toHaveValue(/\/s\/[\w-]{43}$/);
+    samsLink = await page.getByRole('dialog').getByLabel('Link').inputValue();
+    expect(samsLink).toBe(samsPublishedLink);
+  });
+
+  test("copies Sam's Staff Link", async () => {
+    await page.getByRole('dialog').getByRole('button', { name: 'Copy link' }).click();
+    await expect(toast()).toHaveText('Link copied');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(samsLink);
+    await dismissToasts();
+  });
+
+  test("opens Sam's page from the Staff Link in a private window, without logging in", async ({
+    browser,
+  }) => {
+    privateWindow = await browser.newContext();
+    const privatePage = await privateWindow.newPage();
+    await privatePage.goto(samsLink);
+    await expect(privatePage.getByRole('heading', { level: 1 })).toHaveText('Hi Sam');
+    await expect(privatePage.getByText('This is your Staff Link for The Rose & Crown.')).toBeVisible();
+    await expect(privatePage.getByRole('banner')).toHaveCount(0);
+  });
+
+  test('asks for confirmation before regenerating the Staff Link', async () => {
+    await page.getByRole('dialog').getByRole('button', { name: 'Regenerate' }).click();
+    await expect(page.getByRole('alertdialog')).toContainText("Regenerate Sam's Staff Link?");
+  });
+
+  test('regenerates the Staff Link and shows the new one', async () => {
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Regenerate' }).click();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    await expect(page.getByRole('dialog').getByLabel('Link')).not.toHaveValue(samsLink);
+    await expect(page.getByRole('dialog').getByLabel('Link')).toHaveValue(/\/s\/[\w-]{43}$/);
+  });
+
+  test("says the old Staff Link isn't valid once it's regenerated", async () => {
+    const privatePage = await privateWindow.newPage();
+    await privatePage.goto(samsLink);
+    await expect(privatePage.getByRole('heading', { level: 1 })).toHaveText(
+      "This link isn't valid",
+    );
+    await expect(privatePage.getByText('Ask your manager for a new link.')).toBeVisible();
+  });
+
+  test("opens Sam's page from the new Staff Link", async () => {
+    samsNewLink = await page.getByRole('dialog').getByLabel('Link').inputValue();
+    staffLinkPage = await privateWindow.newPage();
+    await staffLinkPage.goto(samsNewLink);
+    await expect(staffLinkPage.getByRole('heading', { level: 1 })).toHaveText('Hi Sam');
+  });
+
+  test("shows only Sam's upcoming Published Shift, not next Week's Draft ones", async () => {
+    await expect(
+      staffLinkPage.getByRole('list', { name: 'Your upcoming Shifts' }).getByRole('listitem'),
+    ).toContainText([`${formatLocalDate(addDays(plannedWeek, 6))}20:00–02:00 (+1)`]);
+    await privateWindow.close();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+  });
+});

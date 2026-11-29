@@ -1,0 +1,193 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openJourneyPage, screenshotStep } from './journey-page';
+import { createVenue, logIn, signUpOwner, type Owner } from './seed';
+
+const venueName = 'The Rose & Crown';
+
+async function textLeftInPlainEnglish(root: Locator): Promise<string[]> {
+  return root.evaluate((element) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const texts: string[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent?.trim();
+      if (text) texts.push(text);
+    }
+    return texts.filter((text) => !/^\[.*\]$/s.test(text));
+  });
+}
+
+test.describe.serial('Sessions and the pseudo-locale', () => {
+  let page: Page;
+  let owner: Owner;
+
+  function toast() {
+    return page.locator('[data-sonner-toast]');
+  }
+
+  async function dismissToasts() {
+    await page.clock.fastForward(10_000);
+    await expect(toast()).toHaveCount(0);
+  }
+
+  async function invalidateSessionToken() {
+    await page.evaluate(() => {
+      const key = Object.keys(localStorage).find((name) => /^sb-.+-auth-token$/.test(name));
+      if (!key) throw new Error('No Supabase session in localStorage');
+      const session = JSON.parse(localStorage.getItem(key) ?? '') as { access_token: string };
+      const [header, payload] = session.access_token.split('.');
+      session.access_token = `${header}.${payload}.not-the-signature`;
+      localStorage.setItem(key, JSON.stringify(session));
+    });
+  }
+
+  async function logBackInToRenamedVenue() {
+    await page.getByLabel('Email').fill(owner.email);
+    await page.getByLabel('Password').fill(owner.password);
+    await page.getByRole('button', { name: 'Log in' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+  }
+
+  async function failRenameRequests() {
+    await page.route('**/api/venues/*', (route) =>
+      route.request().method() === 'PATCH' ? route.abort('internetdisconnected') : route.continue(),
+    );
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL ?? '');
+    await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, browserName, testInfo);
+  });
+
+  test('keeps a User with a Venue out of onboarding', async () => {
+    await page.goto('/onboarding');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+  });
+
+  test("shows another Owner's Venue as not found, with no Try again", async ({ baseURL }) => {
+    const otherOwner = await signUpOwner(baseURL ?? '');
+    const otherVenue = await createVenue(otherOwner, { name: 'The Anchor', timeZone: 'Europe/London' });
+    await otherOwner.api.dispose();
+    await page.goto(`/venues/${otherVenue.id}`);
+    await expect(page.getByRole('alert')).toHaveText(
+      "We couldn't find what you were looking for.",
+    );
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  });
+
+  test('shows the live API status once logged in', async () => {
+    await expect(page.getByRole('status')).toHaveText('API ok · DB ok');
+  });
+
+  test('logs out and lands on the login page', async () => {
+    await page.getByRole('button', { name: 'Log out' }).click();
+    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
+  });
+
+  test('keeps a logged-out visitor out of the app', async () => {
+    await page.goto('/onboarding');
+    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
+  });
+
+  test('rejects a wrong password with a translated message', async () => {
+    await page.getByLabel('Email').fill(owner.email);
+    await page.getByLabel('Password').fill('not-the-password');
+    await page.getByRole('button', { name: 'Log in' }).click();
+    await expect(page.getByRole('alert')).toHaveText(
+      "That email and password don't match an account.",
+    );
+  });
+
+  test('logs back in and shows the email address in the header', async () => {
+    await page.getByLabel('Password').fill(owner.password);
+    await page.getByRole('button', { name: 'Log in' }).click();
+    await expect(page.getByRole('banner')).toContainText(owner.email);
+  });
+
+  test('lands on the renamed Venue after logging back in', async () => {
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+  });
+
+  test('sends a User whose session the API rejects on a page load to log in again', async () => {
+    await invalidateSessionToken();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
+    await expect(page.getByRole('status')).toHaveText(
+      'Your session has ended. Please log in again.',
+    );
+  });
+
+  test('sends a User whose session the API rejects on a form submit to log in again', async () => {
+    await logBackInToRenamedVenue();
+    await invalidateSessionToken();
+    await page.getByRole('button', { name: 'Save name' }).click();
+    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
+    await expect(page.getByRole('status')).toHaveText(
+      'Your session has ended. Please log in again.',
+    );
+  });
+
+  test('logs back in after the session ended', async () => {
+    await logBackInToRenamedVenue();
+    await expect(page.getByRole('banner')).toContainText(owner.email);
+  });
+
+  test('shows a loading screen while the API is slow to answer', async () => {
+    await page.route('**/api/me', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+      await route.continue();
+    });
+    await page.goto('/');
+    await expect(page.getByText('Loading…')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+    await page.unroute('**/api/me');
+  });
+
+  test('shows every string as pseudo-text with ?lng=pseudo, apart from the email address and Venue name', async () => {
+    await page.goto('/?lng=pseudo');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+    await expect(page.getByRole('status')).toHaveText(/^\[.*\]$/);
+    expect(await textLeftInPlainEnglish(page.locator('body'))).toEqual([owner.email, venueName]);
+  });
+
+  test('shows the Pro dialog as pseudo-text with ?lng=pseudo', async () => {
+    await page.getByRole('banner').getByRole('button').first().click();
+    await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveText(/^\[.*\]$/);
+    expect(await textLeftInPlainEnglish(page.locator('body'))).toEqual([owner.email, venueName]);
+  });
+
+  test('closes the pseudo-text Pro dialog with Escape', async () => {
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('shows toasts as pseudo-text with ?lng=pseudo', async () => {
+    await failRenameRequests();
+    await page.locator('form').getByRole('button').click();
+    await expect(toast()).toHaveText(/^\[.*\]$/);
+    await page.unroute('**/api/venues/*');
+    await dismissToasts();
+  });
+
+  test('shows the login page as pseudo-text after logging out with ?lng=pseudo', async () => {
+    await page.getByRole('banner').getByRole('button').last().click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^\[.*\]$/);
+    expect(await textLeftInPlainEnglish(page.locator('body'))).toEqual([]);
+  });
+
+  test('shows the landing page as pseudo-text with ?lng=pseudo', async () => {
+    await page.goto('/?lng=pseudo');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^\[.*\]$/);
+    expect(await textLeftInPlainEnglish(page.locator('body'))).toEqual([]);
+  });
+});
