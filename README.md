@@ -176,7 +176,7 @@ Every email the app sends locally, such as the Staff Link email from Publish on 
 | `pnpm test` | Unit and integration tests (Vitest) in every package. Needs `.env` and the local Supabase stack running (`pnpm db:start`). |
 | `pnpm test:coverage` | The same tests with V8 coverage, written to each package's `coverage/`. It counts every source file, including ones no test loads. |
 | `pnpm --filter @rota-ready/web e2e` | The Playwright journey against the real stack. Starts the API and web dev servers itself (or reuses running ones); needs the local Supabase stack. First run: `pnpm --filter @rota-ready/web exec playwright install chromium`. |
-| `pnpm --filter @rota-ready/web e2e:isolated` | The same journey on its own servers (API `:3200`, web `:5273`) and its own `rota_ready_e2e` database, so it never tests dev servers already running from another branch or changes the dev database. Add `E2E_SCREENSHOTS=<dir>` to either command to save a screenshot after every step. |
+| `pnpm --filter @rota-ready/web e2e:isolated` | The same journey on its own servers and its own database (see below), so it never tests dev servers already running from another branch or changes the dev database. Add `E2E_SCREENSHOTS=<dir>` to either command to save a screenshot after every step. |
 | `pnpm lint` | ESLint, including the React Compiler rules, with warnings treated as errors |
 | `pnpm typecheck` | TypeScript in every package |
 | `pnpm build` | Production builds of the web app and the API |
@@ -187,7 +187,9 @@ Every email the app sends locally, such as the Staff Link email from Publish on 
 
 API integration tests run their files in parallel. Each run migrates a template database once and clones one database per Vitest worker from it, named after the run so checkouts can test at the same time, then drops them when the run ends. Every table is truncated before each test. They check tokens against a key pair generated in the test, through the same verifier production uses.
 
-When the journey starts its own API (`e2e:isolated`, and `e2e` in CI), it first drops and recreates a `rota_ready_e2e` database and applies this checkout's migrations to it, so the journey's Venues, Staff Members and Roles never land in the dev database. Supabase Auth still keeps its users in the stack's own database, which the API never reads: it only checks tokens against Auth's public keys.
+When the journey starts its own API (`e2e:isolated`, and `e2e` in CI), it creates a database named after the run, `rota_ready_e2e_run_<start seconds>_<random hex>`, applies this checkout's migrations to it, and drops it when the run ends, so the journey's Venues, Staff Members and Roles never land in the dev database. Supabase Auth still keeps its users in the stack's own database, which the API never reads: it only checks tokens against Auth's public keys.
+
+`e2e:isolated` also asks the OS for three free ports for the API, the web server and the Anthropic stub, so two worktrees can run it at the same time; on an 8-core machine add `--workers=2` to each so the two runs don't starve each other into timeouts. A run that is killed leaves its database behind; the next run drops any run database older than an hour that nothing is connected to. `e2e` keeps the dev ports (API `:3000`, web `:5173`) and, outside CI, reuses dev servers that are already running, with the dev database.
 
 ### Production
 

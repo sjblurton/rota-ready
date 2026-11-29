@@ -1,29 +1,54 @@
 import { existsSync } from 'node:fs';
+import { createServer, type AddressInfo, type Server } from 'node:net';
 import { defineConfig, devices } from '@playwright/test';
+import { newRunDatabaseName } from './e2e/run-database';
 
 const envFile = new URL('../../.env', import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const isolated = process.env.E2E_ISOLATED === 'true';
-const apiPort = isolated ? 3200 : 3000;
-const webPort = isolated ? 5273 : 5173;
-const anthropicStubPort = isolated ? 3201 : 3001;
 const reuseExistingServer = !process.env.CI && !isolated;
 
-function e2eDatabaseEnv() {
-  const devDatabaseUrl = process.env.DATABASE_URL;
-  if (!devDatabaseUrl) throw new Error('DATABASE_URL is not set (copy .env.example to .env)');
-  const e2eDatabaseUrl = new URL(devDatabaseUrl);
-  e2eDatabaseUrl.pathname = '/rota_ready_e2e';
-  return { DATABASE_URL: e2eDatabaseUrl.href, E2E_ADMIN_DATABASE_URL: devDatabaseUrl };
+function listenOnFreePort() {
+  return new Promise<Server>((resolve, reject) => {
+    const server = createServer();
+    server.on('error', reject);
+    server.listen(0, () => resolve(server));
+  });
 }
 
-const apiAndJourneyDatabaseEnv = reuseExistingServer ? {} : e2eDatabaseEnv();
-Object.assign(process.env, apiAndJourneyDatabaseEnv);
+async function pickFreePorts() {
+  const servers = await Promise.all([listenOnFreePort(), listenOnFreePort(), listenOnFreePort()]);
+  const [api, web, anthropicStub] = servers.map((server) =>
+    String((server.address() as AddressInfo).port),
+  );
+  await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
+  return { E2E_API_PORT: api, E2E_WEB_PORT: web, E2E_ANTHROPIC_STUB_PORT: anthropicStub };
+}
+
+function runDatabaseEnv() {
+  const devDatabaseUrl = process.env.DATABASE_URL;
+  if (!devDatabaseUrl) throw new Error('DATABASE_URL is not set (copy .env.example to .env)');
+  const runDatabaseUrl = new URL(devDatabaseUrl);
+  runDatabaseUrl.pathname = `/${newRunDatabaseName(Math.floor(Date.now() / 1000))}`;
+  return { DATABASE_URL: runDatabaseUrl.href, E2E_ADMIN_DATABASE_URL: devDatabaseUrl };
+}
+
+const isWorkerInheritingRunnerEnv = process.env.E2E_RUN_CONFIGURED === 'true';
+if (!isWorkerInheritingRunnerEnv) {
+  Object.assign(process.env, isolated ? await pickFreePorts() : {});
+  Object.assign(process.env, reuseExistingServer ? {} : runDatabaseEnv());
+  process.env.E2E_RUN_CONFIGURED = 'true';
+}
+
+const apiPort = isolated ? Number(process.env.E2E_API_PORT) : 3000;
+const webPort = isolated ? Number(process.env.E2E_WEB_PORT) : 5173;
+const anthropicStubPort = isolated ? Number(process.env.E2E_ANTHROPIC_STUB_PORT) : 3001;
 
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.e2e.ts',
+  ...(reuseExistingServer ? {} : { globalTeardown: './e2e/global-teardown.ts' }),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   ...(process.env.CI ? { workers: 4 } : {}),
@@ -43,7 +68,7 @@ export default defineConfig({
     {
       command: reuseExistingServer
         ? 'pnpm --filter @rota-ready/api dev'
-        : 'node e2e/create-e2e-database.ts && pnpm --filter @rota-ready/api dev',
+        : 'node e2e/run-database.ts && pnpm --filter @rota-ready/api dev',
       url: `http://localhost:${apiPort}/api/health`,
       env: {
         PORT: String(apiPort),
