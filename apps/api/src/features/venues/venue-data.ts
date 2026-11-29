@@ -1,4 +1,4 @@
-import type { CreateVenueRequest } from '@rota-ready/shared';
+import type { CreateVenueRequest, UpdateVenueRequest } from '@rota-ready/shared';
 import { MemberRole, type Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 
@@ -15,8 +15,8 @@ export function findVenuesOfUser(db: DbClient, userId: string) {
   });
 }
 
-export function renameVenue(db: DbClient, venueId: string, name: string) {
-  return db.venue.update({ where: { id: venueId }, data: { name } });
+export function updateVenue(db: DbClient, venueId: string, changes: UpdateVenueRequest) {
+  return db.venue.update({ where: { id: venueId }, data: changes });
 }
 
 export function findVenueMembership(db: DbClient, userId: string, venueId: string) {

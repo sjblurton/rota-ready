@@ -1437,6 +1437,109 @@ test.describe.serial('MVP journey', () => {
     await page.unroute('**/api/me');
   });
 
+  test.describe('Opening Hours and Close-down Time on the usual week', () => {
+    function openingDay(name: string) {
+      return page.getByRole('listitem', { name, exact: true });
+    }
+
+    function dialog() {
+      return page.getByRole('dialog');
+    }
+
+    async function addPeriod(number: number, opensAt: string, closesAt: string) {
+      await dialog().getByRole('button', { name: 'Add opening period' }).click();
+      const period = dialog().getByRole('group', { name: `Opening period ${number}` });
+      await period.getByLabel('Opens').selectOption(opensAt);
+      await period.getByLabel('Closes').selectOption(closesAt);
+    }
+
+    test('shows every day as closed every week before any Opening Hours are set', async () => {
+      await page.getByRole('tab', { name: 'Settings' }).click();
+      await expect(page.getByRole('heading', { name: 'A usual week' })).toBeVisible();
+      await expect(page.getByText('Closed every week')).toHaveCount(7);
+    });
+
+    test("sets Monday's lunch and a dinner past midnight, and copies them to Tuesday", async () => {
+      await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
+      await addPeriod(1, '12:00', '15:00');
+      await addPeriod(2, '18:00', '01:00');
+      await dialog().getByRole('checkbox', { name: 'Tuesday' }).click();
+      await dialog().getByRole('button', { name: 'Save' }).click();
+      await expect(dialog()).toHaveCount(0);
+      await expect(openingDay('Monday').getByRole('listitem')).toHaveText(['12:00–15:00', '18:00–01:00']);
+      await expect(openingDay('Tuesday').getByRole('listitem')).toHaveText(['12:00–15:00', '18:00–01:00']);
+    });
+
+    test('keeps a day with no periods closed every week', async () => {
+      await expect(openingDay('Wednesday')).toContainText('Closed every week');
+      await expect(page.getByText('Closed every week')).toHaveCount(5);
+    });
+
+    test('rejects a period that overlaps another, with the error under it', async () => {
+      await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
+      await addPeriod(3, '14:00', '16:00');
+      await dialog().getByRole('button', { name: 'Save' }).click();
+      await expect(dialog().getByRole('group', { name: 'Opening period 3' })).toContainText(
+        'This period overlaps another one on this day.',
+      );
+      await dialog().getByRole('button', { name: 'Cancel' }).click();
+      await expect(dialog()).toHaveCount(0);
+    });
+
+    test('keeps the Opening Hours after a reload', async () => {
+      await page.reload();
+      await expect(openingDay('Tuesday').getByRole('listitem')).toHaveText(['12:00–15:00', '18:00–01:00']);
+    });
+
+    test('starts Close-down Time at 60 minutes, with why', async () => {
+      await expect(page.getByLabel('Close-down Time')).toHaveValue('60');
+      await expect(page.getByText("staff are entitled to 11 hours' rest between working days")).toBeVisible();
+    });
+
+    test('refuses a Close-down Time that is not whole minutes', async () => {
+      await page.getByLabel('Close-down Time').fill('7.5');
+      await page.getByRole('button', { name: 'Save Close-down Time' }).click();
+      await expect(page.getByText('Enter whole minutes from 0 to 240.')).toBeVisible();
+    });
+
+    test('saves a Close-down Time of 45 minutes and keeps it after a reload', async () => {
+      await page.getByLabel('Close-down Time').fill('45');
+      const saved = page.waitForResponse((response) => response.request().method() === 'PATCH');
+      await page.getByRole('button', { name: 'Save Close-down Time' }).click();
+      await saved;
+      await page.reload();
+      await expect(page.getByLabel('Close-down Time')).toHaveValue('45');
+    });
+
+    test("opens Sunday's Opening Hours with Enter and closes them with Escape, back on its Edit button", async () => {
+      const edit = page.getByRole('button', { name: "Edit Sunday's Opening Hours" });
+      await edit.focus();
+      await page.keyboard.press('Enter');
+      await expect(dialog().getByRole('heading', { name: "Sunday's Opening Hours" })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dialog()).toHaveCount(0);
+      await expect(edit).toBeFocused();
+    });
+
+    test('ticks a day to copy to with Space', async () => {
+      await page.keyboard.press('Enter');
+      const saturday = dialog().getByRole('checkbox', { name: 'Saturday' });
+      await saturday.focus();
+      await page.keyboard.press('Space');
+      await expect(saturday).toBeChecked();
+      await page.keyboard.press('Escape');
+    });
+
+    test("shows a day's Opening Hours dialog as pseudo-text with ?lng=pseudo, apart from the times", async () => {
+      await page.goto('/?lng=pseudo');
+      await page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3 }) }).first().getByRole('button').click();
+      await expect(dialog().getByRole('heading')).toHaveText(/^\[.*\]$/);
+      const leftInEnglish = await textLeftInPlainEnglish(dialog());
+      expect(leftInEnglish.filter((text) => !/^\d{2}:\d{2}$/.test(text))).toEqual([]);
+      await page.keyboard.press('Escape');
+    });
+  });
+
   test('shows every string as pseudo-text with ?lng=pseudo, apart from the email address and Venue name', async () => {
     await page.goto('/?lng=pseudo');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(renamedVenue);
@@ -1457,7 +1560,7 @@ test.describe.serial('MVP journey', () => {
 
   test('shows toasts as pseudo-text with ?lng=pseudo', async () => {
     await failRenameRequests();
-    await page.locator('form').getByRole('button').click();
+    await page.locator('form').first().getByRole('button').click();
     await expect(toast()).toHaveText(/^\[.*\]$/);
     await page.unroute('**/api/venues/*');
     await dismissToasts();

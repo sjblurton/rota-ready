@@ -1,5 +1,6 @@
 import {
   ASK_QUESTION_MAX_LENGTH,
+  CLOSE_DOWN_MAX_MINUTES,
   DECLINE_REASON_MAX_LENGTH,
   MAX_SHIFT_HOURS,
   SHIFT_NOTES_MAX_LENGTH,
@@ -39,6 +40,7 @@ await i18n.use(initReactI18next).init({
       declineReasonMaxLength: DECLINE_REASON_MAX_LENGTH,
       shiftNotesMaxLength: SHIFT_NOTES_MAX_LENGTH,
       askQuestionMaxLength: ASK_QUESTION_MAX_LENGTH,
+      closeDownMaxMinutes: CLOSE_DOWN_MAX_MINUTES,
     },
   },
 });
