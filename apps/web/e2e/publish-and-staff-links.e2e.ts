@@ -68,7 +68,7 @@ test.describe.serial('Publishing and Staff Links', () => {
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    owner = await signUpOwner(baseURL ?? '');
+    owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
@@ -86,6 +86,7 @@ test.describe.serial('Publishing and Staff Links', () => {
       roleId: kitchen.id,
       notes: 'Open up at 17:45',
     });
+    await page.goto(`/venues/${venue.id}`);
   });
 
   test.afterAll(async () => {

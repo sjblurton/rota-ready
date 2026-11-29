@@ -43,7 +43,7 @@ test.describe.serial('Ask about this week', () => {
   let venueId: string;
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    owner = await signUpOwner(baseURL ?? '');
+    owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     venueId = venue.id;
     page = await openJourneyPage(browser);

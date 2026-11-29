@@ -40,7 +40,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     });
   }
 
-  async function logBackInToRenamedVenue() {
+  async function logBackIn() {
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Log in' }).click();
@@ -54,7 +54,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    owner = await signUpOwner(baseURL ?? '');
+    owner = await signUpOwner(baseURL);
     await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
@@ -75,7 +75,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   });
 
   test("shows another Owner's Venue as not found, with no Try again", async ({ baseURL }) => {
-    const otherOwner = await signUpOwner(baseURL ?? '');
+    const otherOwner = await signUpOwner(baseURL);
     const otherVenue = await createVenue(otherOwner, { name: 'The Anchor', timeZone: 'Europe/London' });
     await otherOwner.api.dispose();
     await page.goto(`/venues/${otherVenue.id}`);
@@ -114,7 +114,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await expect(page.getByRole('banner')).toContainText(owner.email);
   });
 
-  test('lands on the renamed Venue after logging back in', async () => {
+  test('lands on the Venue after logging back in', async () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
   });
 
@@ -128,7 +128,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   });
 
   test('sends a User whose session the API rejects on a form submit to log in again', async () => {
-    await logBackInToRenamedVenue();
+    await logBackIn();
     await invalidateSessionToken();
     await page.getByRole('button', { name: 'Save name' }).click();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
@@ -138,7 +138,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   });
 
   test('logs back in after the session ended', async () => {
-    await logBackInToRenamedVenue();
+    await logBackIn();
     await expect(page.getByRole('banner')).toContainText(owner.email);
   });
 

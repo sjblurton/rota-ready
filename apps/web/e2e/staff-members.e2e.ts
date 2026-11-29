@@ -97,11 +97,12 @@ test.describe.serial('Staff Members', () => {
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    owner = await signUpOwner(baseURL ?? '');
+    owner = await signUpOwner(baseURL);
     venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     nextWeek = addDays(await thisWeekShownTo(page, venue.id), 21);
+    await page.goto(`/venues/${venue.id}`);
   });
 
   test.afterAll(async () => {

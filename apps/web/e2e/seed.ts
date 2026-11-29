@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, request, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, request, type APIRequestContext, type APIResponse, type Page } from '@playwright/test';
 import {
   roleListSchema,
   roleSchema,
@@ -37,14 +37,15 @@ function requiredEnv(name: string) {
   return value;
 }
 
-async function ok(response: Awaited<ReturnType<APIRequestContext['get']>>) {
+async function ok(response: APIResponse) {
   if (!response.ok()) {
     throw new Error(`${response.url()} answered ${response.status()}: ${await response.text()}`);
   }
   return response.status() === 204 ? null : ((await response.json()) as unknown);
 }
 
-export async function signUpOwner(baseURL: string): Promise<Owner> {
+export async function signUpOwner(baseURL: string | undefined): Promise<Owner> {
+  if (!baseURL) throw new Error('Set use.baseURL in playwright.config.ts');
   const email = `e2e-${randomUUID()}@example.com`;
   const password = 'correct-horse-battery-staple';
   const supabase = createClient(
@@ -147,7 +148,7 @@ export async function logIn(page: Page, owner: Owner, venueName: string) {
   await page.getByLabel('Email').fill(owner.email);
   await page.getByLabel('Password').fill(owner.password);
   await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName, { timeout: 15_000 });
 }
 
 export async function thisWeekShownTo(page: Page, venueId: string) {

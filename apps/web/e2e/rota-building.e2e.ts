@@ -66,7 +66,7 @@ test.describe.serial('Building the Rota', () => {
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    owner = await signUpOwner(baseURL ?? '');
+    owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     await addRole(owner, venue.id, 'Kitchen');
     const floor = await addRole(owner, venue.id, 'Floor');

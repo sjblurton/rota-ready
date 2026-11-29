@@ -63,7 +63,7 @@ test.describe.serial('Staff Link responses', () => {
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    owner = await signUpOwner(baseURL ?? '');
+    owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
@@ -74,6 +74,7 @@ test.describe.serial('Staff Link responses', () => {
     await addShift(owner, venue, { staffMemberId: sam.id, date: addDays(plannedWeek, 6), startTime: '20:00', endTime: '02:00' });
     await publishWeek(owner, venue.id, plannedWeek);
     samsNewLink = await staffLinkOf(owner, venue.id, sam.id);
+    await page.goto(`/venues/${venue.id}`);
   });
 
   test.afterAll(async () => {

@@ -80,7 +80,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    owner = await signUpOwner(baseURL ?? '');
+    owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
@@ -118,6 +118,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
       declineReason: 'Dentist appointment',
     });
     await addStaffMember(owner, venue.id, { name: 'Jo Bloggs', roleId: floor.id, email: 'jo@example.com' });
+    await page.goto(`/venues/${venue.id}`);
     await openRota(plannedWeek);
   });
 
