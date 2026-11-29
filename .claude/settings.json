@@ -2,7 +2,10 @@
   "permissions": {
     "deny": [
       "Bash(gh pr merge *)",
-      "Bash(gh api *pulls/*/merge*)"
+      "Bash(gh api *pulls/*/merge*)",
+      "Read(**/.env.production)",
+      "Edit(**/.env.production)",
+      "Bash(*.env.production*)"
     ]
   }
 }
