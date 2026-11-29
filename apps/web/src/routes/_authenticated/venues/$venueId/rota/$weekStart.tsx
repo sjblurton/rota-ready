@@ -1,4 +1,4 @@
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { addDays, formatLocalDate, rotaStatus } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -42,7 +42,7 @@ function RotaPage() {
               date: formatLocalDate(rota.weekStart, { withYear: true }),
             })}
           </h2>
-          <Badge variant={rota.status === 'published' ? 'default' : 'secondary'}>
+          <Badge variant={rota.status === rotaStatus.published ? 'default' : 'secondary'}>
             {t(`rota.status.${rota.status}`)}
           </Badge>
           <PublishRotaDialog venueId={venueId} weekStart={weekStart} />
