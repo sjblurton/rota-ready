@@ -1,4 +1,4 @@
-import { formatLocalDate, weekDays } from '@rota-ready/shared';
+import { formatLocalDate, rotaStatus, weekDays } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -25,7 +25,7 @@ export function RotaGrid({ venueId, weekStart }: RotaGridProps) {
     venueId,
     weekStart,
   );
-  const showResponses = status === 'published';
+  const showResponses = status === rotaStatus.published;
   const days = weekDays(weekStart);
   const shiftsIn = layOutShifts(shifts, timeZone);
   const removedShiftsIn = layOutShifts(removedShifts, timeZone);
