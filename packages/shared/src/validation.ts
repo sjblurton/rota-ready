@@ -16,6 +16,9 @@ export const validationMessage = {
   declineReasonTooLong: 'validation.declineReasonTooLong',
   shiftNotesTooLong: 'validation.shiftNotesTooLong',
   questionTooLong: 'validation.questionTooLong',
+  openingPeriodEmpty: 'validation.openingPeriodEmpty',
+  openingPeriodsOverlap: 'validation.openingPeriodsOverlap',
+  closeDownMinutes: 'validation.closeDownMinutes',
 } as const;
 
 export type ValidationMessageKey = (typeof validationMessage)[keyof typeof validationMessage];

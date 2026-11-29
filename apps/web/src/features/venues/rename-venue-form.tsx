@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { VenueNameField } from '@/features/venues/venue-name-field';
-import { useRenameVenue } from '@/features/venues/venue-mutations';
+import { useUpdateVenue } from '@/features/venues/venue-mutations';
 import { venueQuery } from '@/features/venues/venue-queries';
 
 export function RenameVenueForm({ venueId }: { venueId: string }) {
@@ -16,7 +16,7 @@ export function RenameVenueForm({ venueId }: { venueId: string }) {
     resolver: zodResolver(renameVenueRequestSchema),
     defaultValues: { name: venue.name },
   });
-  const rename = useRenameVenue(venueId);
+  const rename = useUpdateVenue(venueId);
 
   function onSubmit(request: RenameVenueRequest) {
     rename.mutate(request);

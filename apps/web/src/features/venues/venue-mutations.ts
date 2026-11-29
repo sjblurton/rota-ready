@@ -1,5 +1,10 @@
-import { venueSchema, type CreateVenueRequest, type RenameVenueRequest } from '@rota-ready/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  venueSchema,
+  type CreateVenueRequest,
+  type UpdateVenueRequest,
+  type Venue,
+} from '@rota-ready/shared';
+import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -24,18 +29,19 @@ export function useCreateVenue() {
   });
 }
 
-export function useRenameVenue(venueId: string) {
+function storeUpdatedVenue(queryClient: QueryClient, updated: Venue) {
+  queryClient.setQueryData(venueQuery(updated.id).queryKey, updated);
+  queryClient.setQueryData(myVenuesQuery.queryKey, (venues) =>
+    venues?.map((existing) => (existing.id === updated.id ? updated : existing)),
+  );
+}
+
+export function useUpdateVenue(venueId: string) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (request: RenameVenueRequest) =>
-      apiPatch(`/api/venues/${venueId}`, request, venueSchema),
-    onSuccess: (renamed) => {
-      queryClient.setQueryData(venueQuery(renamed.id).queryKey, renamed);
-      queryClient.setQueryData(myVenuesQuery.queryKey, (venues) =>
-        venues?.map((existing) => (existing.id === renamed.id ? renamed : existing)),
-      );
-    },
+    mutationFn: (request: UpdateVenueRequest) => apiPatch(`/api/venues/${venueId}`, request, venueSchema),
+    onSuccess: (updated) => storeUpdatedVenue(queryClient, updated),
     onError: (error) => {
       toast.error(apiErrorMessage(t, error));
     },

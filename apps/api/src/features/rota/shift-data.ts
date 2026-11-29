@@ -10,7 +10,7 @@ interface ShiftInWeekKey {
 
 export type ShiftTimes = Pick<Shift, 'staffMemberId' | 'startsAt' | 'endsAt'>;
 
-export const withShiftRole = { shiftRole: { select: { name: true } } } satisfies Prisma.ShiftInclude;
+export const withShiftRole = { role: { select: { name: true } } } satisfies Prisma.ShiftInclude;
 
 export type ShiftWithRole = Prisma.ShiftGetPayload<{ include: typeof withShiftRole }>;
 

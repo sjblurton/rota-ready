@@ -127,7 +127,7 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
       ? await findRole(tx, venueId, roleId)
       : await findUsualRole(tx, times.staffMemberId);
     if (!role) return refuse(apiErrorCode.not_found);
-    return { ok: true as const, roleColumns: { roleId: role.id, role: role.name } };
+    return { ok: true as const, roleId: role.id };
   }
 
   return {
@@ -144,7 +144,7 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
           rotaStatus: rota.status,
           shift: await createShift(tx, {
             ...times,
-            ...resolved.roleColumns,
+            roleId: resolved.roleId,
             notes: request.notes,
             venueId: venue.id,
             rotaId: rota.id,
@@ -176,7 +176,7 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
             rotaStatus: existing.rota.status,
             shift: await updateLiveShift(tx, existing.id, {
               ...times,
-              ...resolved.roleColumns,
+              roleId: resolved.roleId,
               notes: request.notes,
               ...resetResponse,
             }),

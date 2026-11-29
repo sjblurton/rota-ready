@@ -116,6 +116,25 @@ test.describe.serial('Building the Rota', () => {
     await expect(weekHeading(thisWeek)).toBeVisible();
   });
 
+  test('shows no Today link on this Week', async () => {
+    await expect(page.getByRole('link', { name: 'Today' })).toHaveCount(0);
+  });
+
+  test('fits the Week links on a phone, from a Week ahead', async () => {
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(weekHeading(addDays(thisWeek, 14))).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(pageWidth).toBeLessThanOrEqual(390);
+  });
+
+  test('returns to this Week from a Week ahead with Today', async () => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.getByRole('link', { name: 'Today' }).click();
+    await expect(weekHeading(thisWeek)).toBeVisible();
+  });
+
   test('offers a way back to this Week from a Week address that is not a Monday', async () => {
     await page.goto(page.url().replace(thisWeek, addDays(thisWeek, 1)));
     await expect(page.getByRole('alert')).toHaveText(

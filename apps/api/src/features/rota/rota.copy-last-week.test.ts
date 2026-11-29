@@ -7,6 +7,7 @@ import {
   createShift,
   createUser,
   createVenueFor,
+  roleFor,
 } from '#test/seed.js';
 import { startTestApp, type StaffMemberLock, type TestApp } from '#test/test-app.js';
 
@@ -52,7 +53,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
   let response: Response;
   let ownVenue: { id: string };
   let otherVenue: { id: string };
-  let sam: { id: string };
+  let sam: { id: string; usualRoleId: string };
 
   beforeEach(async () => {
     app = await startTestApp();
@@ -182,7 +183,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
       await app.db.shift.update({
         where: { id: samsMonday.id },
         data: {
-          role: 'Bar',
+          roleId: (await roleFor(app.db, ownVenue, 'Bar')).id,
           notes: 'Cash up',
           response: ShiftResponse.confirmed,
           respondedAt: new Date('2026-11-15T08:00:00.000Z'),
@@ -372,6 +373,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
               venueId: thisWeek.venueId,
               rotaId: thisWeek.id,
               staffMemberId: sam.id,
+              roleId: sam.usualRoleId,
               startsAt: new Date('2026-11-23T12:00:00.000Z'),
               endsAt: new Date('2026-11-23T20:00:00.000Z'),
             },

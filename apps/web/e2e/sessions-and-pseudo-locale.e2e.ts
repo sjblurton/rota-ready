@@ -173,7 +173,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
 
   test('shows toasts as pseudo-text with ?lng=pseudo', async () => {
     await failRenameRequests();
-    await page.locator('form').getByRole('button').click();
+    await page.locator('form').first().getByRole('button').click();
     await expect(toast()).toHaveText(/^\[.*\]$/);
     await page.unroute('**/api/venues/*');
     await dismissToasts();

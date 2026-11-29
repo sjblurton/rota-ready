@@ -36,6 +36,10 @@ export function createStaffMember(db: DbClient, data: Prisma.StaffMemberUnchecke
   return db.staffMember.create({ data, include: withUsualRole });
 }
 
+export function addRoleTheyCanWork(db: DbClient, staffMemberId: string, roleId: string) {
+  return db.staffMemberRole.createMany({ data: [{ staffMemberId, roleId }], skipDuplicates: true });
+}
+
 export function updateActiveStaffMember(
   db: DbClient,
   key: StaffMemberKey,

@@ -17,16 +17,18 @@ model User {
 }
 
 model Venue {
-  id           String        @id @default(uuid()) @db.Uuid
-  name         String
-  timeZone     String        @map("time_zone")
-  plan         Plan          @default(free)
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz
-  members      VenueMember[]
-  staffMembers StaffMember[]
-  rotas        Rota[]
-  shifts       Shift[]
-  roles        Role[]
+  id               String          @id @default(uuid()) @db.Uuid
+  name             String
+  timeZone         String          @map("time_zone")
+  plan             Plan            @default(free)
+  closeDownMinutes Int             @default(60) @map("close_down_minutes")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  members          VenueMember[]
+  staffMembers     StaffMember[]
+  rotas            Rota[]
+  shifts           Shift[]
+  roles            Role[]
+  openingPeriods   OpeningPeriod[]
 
   @@map("venues")
 }
@@ -63,8 +65,7 @@ model StaffMember {
   id                       String            @id @default(uuid()) @db.Uuid
   venueId                  String            @map("venue_id") @db.Uuid
   name                     String
-  role                     String
-  usualRoleId              String?           @map("usual_role_id") @db.Uuid
+  usualRoleId              String            @map("usual_role_id") @db.Uuid
   email                    String?
   phone                    String?
   archivedAt               DateTime?         @map("archived_at") @db.Timestamptz
@@ -76,7 +77,7 @@ model StaffMember {
   notifiedShifts           Shift[]           @relation("ShiftNotifiedStaffMember")
   previousShifts           Shift[]           @relation("ShiftPreviousStaffMember")
   shiftRemovals            ShiftRemoval[]
-  usualRole                Role?             @relation("StaffMemberUsualRole", fields: [usualRoleId], references: [id], onDelete: Restrict)
+  usualRole                Role              @relation("StaffMemberUsualRole", fields: [usualRoleId], references: [id], onDelete: Restrict)
   roles                    StaffMemberRole[]
 
   @@unique([venueId, email])
@@ -119,8 +120,7 @@ model Shift {
   staffMemberId         String         @map("staff_member_id") @db.Uuid
   startsAt              DateTime       @map("starts_at") @db.Timestamptz
   endsAt                DateTime       @map("ends_at") @db.Timestamptz
-  role                  String?
-  roleId                String?        @map("role_id") @db.Uuid
+  roleId                String         @map("role_id") @db.Uuid
   notes                 String?
   response              ShiftResponse  @default(pending)
   declineReason         String?        @map("decline_reason")
@@ -139,7 +139,7 @@ model Shift {
   notifiedStaffMember   StaffMember?   @relation("ShiftNotifiedStaffMember", fields: [notifiedStaffMemberId], references: [id], onDelete: Restrict)
   previousStaffMember   StaffMember?   @relation("ShiftPreviousStaffMember", fields: [previousStaffMemberId], references: [id], onDelete: Restrict)
   removals              ShiftRemoval[]
-  shiftRole             Role?          @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  role                  Role           @relation(fields: [roleId], references: [id], onDelete: Restrict)
 
   @@index([rotaId, startsAt])
   @@index([staffMemberId, startsAt])
@@ -187,4 +187,16 @@ model StaffMemberRole {
   @@id([staffMemberId, roleId])
   @@index([roleId])
   @@map("staff_member_roles")
+}
+
+model OpeningPeriod {
+  id       String   @id @default(uuid()) @db.Uuid
+  venueId  String   @map("venue_id") @db.Uuid
+  weekday  Int      @db.SmallInt
+  opensAt  DateTime @map("opens_at") @db.Time(0)
+  closesAt DateTime @map("closes_at") @db.Time(0)
+  venue    Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@index([venueId, weekday])
+  @@map("opening_periods")
 }

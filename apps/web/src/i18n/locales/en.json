@@ -52,7 +52,10 @@
     "shiftOverlaps": "This Staff Member already has a Shift at that time.",
     "declineReasonTooLong": "$t(validation.tooLong, {\"count\": {{declineReasonMaxLength}} })",
     "shiftNotesTooLong": "$t(validation.tooLong, {\"count\": {{shiftNotesMaxLength}} })",
-    "questionTooLong": "$t(validation.tooLong, {\"count\": {{askQuestionMaxLength}} })"
+    "questionTooLong": "$t(validation.tooLong, {\"count\": {{askQuestionMaxLength}} })",
+    "openingPeriodEmpty": "Closing must be at a different time from opening.",
+    "openingPeriodsOverlap": "This period overlaps another one on this day.",
+    "closeDownMinutes": "Enter whole minutes from 0 to {{closeDownMaxMinutes}}."
   },
   "auth": {
     "email": "Email",
@@ -99,10 +102,50 @@
       "staff": "Staff"
     }
   },
+  "openingHours": {
+    "usualWeek": {
+      "title": "A usual week",
+      "description": "Each day's Opening Hours, when customers are served. Staffing outside them, for prep and close-down, comes from Shift Needs. The bars run from 06:00 to 03:00."
+    },
+    "weekday": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
+    "period": "{{opensAt}}–{{closesAt}}",
+    "closedEveryWeek": "Closed every week",
+    "edit": {
+      "button": "Edit",
+      "label": "Edit {{weekday}}'s Opening Hours",
+      "title": "{{weekday}}'s Opening Hours",
+      "description": "Add a period for each time customers are served, such as lunch and dinner. A period that closes after midnight belongs to the day it opens. With no periods, the Venue is closed every week on this day.",
+      "periodLegend": "Opening period {{number}}",
+      "opensAt": "Opens",
+      "closesAt": "Closes",
+      "chooseTime": "Choose a time",
+      "addPeriod": "Add opening period",
+      "removePeriod": "Remove",
+      "removePeriodLabel": "Remove opening period {{number}}",
+      "copyTo": "Copy to other days",
+      "cancel": "Cancel",
+      "submit": "Save"
+    }
+  },
+  "closeDownTime": {
+    "label": "Close-down Time",
+    "unit": "minutes after closing",
+    "description": "Until Close Shifts end this long after the Venue closes, for cashing up and cleaning. It starts at 60 minutes to stay on the safe side: staff are entitled to 11 hours' rest between working days, so their next Shift is planned from when they really finish.",
+    "submit": "Save Close-down Time"
+  },
   "rota": {
     "title": "Rota",
     "weekOf": "Week of {{date}}",
     "previousWeek": "Previous Week",
+    "today": "Today",
     "nextWeek": "Next Week",
     "goToThisWeek": "Go to this Week",
     "staffMember": "Staff Member",
@@ -347,7 +390,8 @@
       "staff": "Unlimited Staff Members",
       "texts": "Optional texts for notifications and Reminders, paid per text, up to a monthly limit you set",
       "venues": "More than one Venue, all in one place",
-      "managers": "More than one Manager per Venue"
+      "managers": "More than one Manager per Venue",
+      "aiDrafting": "Coming later: Draft with AI fills in a Week's Rota from your past Weeks, for you to check before you Publish"
     },
     "upgrade": {
       "button": "Upgrade to Pro",

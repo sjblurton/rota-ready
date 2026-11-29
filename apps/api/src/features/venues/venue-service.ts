@@ -1,4 +1,4 @@
-import { apiErrorCode, type CreateVenueRequest } from '@rota-ready/shared';
+import { apiErrorCode, type CreateVenueRequest, type UpdateVenueRequest } from '@rota-ready/shared';
 import type { Venue } from '#src/generated/prisma/client.js';
 import { isPrismaError, type Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
@@ -6,7 +6,7 @@ import {
   createVenueOwnedBy,
   findVenueMembership,
   findVenuesOfUser,
-  renameVenue,
+  updateVenue,
 } from './venue-data.js';
 
 export function createVenueService({ db }: { db: Db }) {
@@ -27,8 +27,8 @@ export function createVenueService({ db }: { db: Db }) {
       return findVenuesOfUser(db, userId);
     },
 
-    rename(venueId: string, name: string) {
-      return renameVenue(db, venueId, name);
+    update(venueId: string, changes: UpdateVenueRequest) {
+      return updateVenue(db, venueId, changes);
     },
 
     membershipOf(userId: string, venueId: string) {

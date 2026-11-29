@@ -130,39 +130,6 @@ describe('/api/venues/:venueId/staff-members', () => {
       });
     });
 
-    describe('when a Staff Member is saved with only a text Role, as the API before the Venue had a list does', () => {
-      let alexId: string;
-
-      beforeEach(async () => {
-        alexId = (await createActiveStaffMember(app.db, ownVenue, { ...ALEX, role: ' bar ' })).id;
-        await createActiveStaffMember(app.db, ownVenue, SAM);
-        response = await app.request('GET', staffMembersPath(ownVenue), { as: OWNER });
-      });
-
-      it('gives them a usual Role from the list, matching the text whatever its case and spacing', async () => {
-        const [alex] = (await response.json()) as { usualRole: { name: string } }[];
-        expect(alex?.usualRole.name).toBe('bar');
-      });
-
-      it('makes it the only Role they can work', async () => {
-        expect(
-          await app.db.staffMemberRole.findMany({ where: { staffMemberId: alexId }, select: { role: { select: { name: true } } } }),
-        ).toEqual([{ role: { name: 'bar' } }]);
-      });
-
-      describe('when that API then changes their text Role', () => {
-        beforeEach(async () => {
-          await app.db.staffMember.update({ where: { id: alexId }, data: { role: 'Kitchen' } });
-          response = await app.request('GET', staffMembersPath(ownVenue), { as: OWNER });
-        });
-
-        it("moves their usual Role to the matching Role in the list, Sam's", async () => {
-          const [alex, sam] = (await response.json()) as { usualRole: { id: string } }[];
-          expect(alex?.usualRole).toEqual(sam?.usualRole);
-        });
-      });
-    });
-
     describe('when the venue has 20 active Staff Members, more than the Free plan lets it add', () => {
       beforeEach(async () => {
         for (let number = 1; number <= 20; number++) {
