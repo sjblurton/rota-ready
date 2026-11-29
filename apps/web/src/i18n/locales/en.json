@@ -155,6 +155,7 @@
     "noStaff": "Add Staff Members to start building the Rota.",
     "changed": "Changed",
     "removed": "Removed",
+    "noCloseTime": "No close time",
     "shift": {
       "chooseStaffMember": "Choose a Staff Member",
       "chooseTime": "Choose a time",

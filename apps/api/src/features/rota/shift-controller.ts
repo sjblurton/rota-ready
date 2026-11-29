@@ -42,11 +42,21 @@ export function shiftFields(
   };
 }
 
-export function toShift(shift: ShiftWithRole, rotaStatus: RotaStatus, now: Date) {
+export function toShift(
+  shift: ShiftWithRole,
+  rotaStatus: RotaStatus,
+  now: Date,
+  noCloseTime: boolean,
+) {
   return shiftSchema.parse({
     ...shiftFields(shift, now),
     changed: isChangedShift(shift, rotaStatus),
+    noCloseTime,
   });
+}
+
+function toSavedShift(shift: ShiftWithRole, rotaStatus: RotaStatus, now: Date) {
+  return toShift(shift, rotaStatus, now, false);
 }
 
 export function toRemovedShift(shift: Shift) {
@@ -66,7 +76,7 @@ export function shiftController(shifts: ShiftService, clock: Clock) {
     if (!request) return;
     const result = await shifts.add(res.locals.venue, req.params.weekStart, request);
     if (!result.ok) return sendError(res, result.code);
-    res.status(201).json(toShift(result.shift, result.rotaStatus, clock.now()));
+    res.status(201).json(toSavedShift(result.shift, result.rotaStatus, clock.now()));
   };
 
   const editShift: ShiftRequestHandler = async (req, res) => {
@@ -76,7 +86,7 @@ export function shiftController(shifts: ShiftService, clock: Clock) {
     if (!id.success) return sendError(res, apiErrorCode.not_found);
     const result = await shifts.edit(res.locals.venue, req.params.weekStart, id.data, request);
     if (!result.ok) return sendError(res, result.code);
-    res.json(toShift(result.shift, result.rotaStatus, clock.now()));
+    res.json(toSavedShift(result.shift, result.rotaStatus, clock.now()));
   };
 
   const deleteShift: ShiftRequestHandler = async (req, res) => {

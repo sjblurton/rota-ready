@@ -9,6 +9,7 @@ import {
   type ShownShiftTimes,
   type ShiftUpdate as ShiftUpdateResponse,
 } from '@rota-ready/shared';
+import type { Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import { sendError } from '#src/lib/http-errors.js';
 import type { VenueRequestHandler } from '#src/features/venues/require-venue-member.js';
@@ -68,19 +69,19 @@ function toSendUpdatesResult(result: NotifyResult<StaffMemberToUpdate>) {
 }
 
 export function rotaController(rotas: RotaService, clock: Clock) {
-  async function rotaOf(venueId: string, weekStart: string) {
-    const { rota, shifts, removedShifts } = await rotas.get(venueId, weekStart);
+  async function rotaOf(venue: Venue, weekStart: string) {
+    const { rota, shifts, removedShifts } = await rotas.get(venue, weekStart);
     const now = clock.now();
     return rotaSchema.parse({
       weekStart,
       status: rota.status,
-      shifts: shifts.map((shift) => toShift(shift, rota.status, now)),
+      shifts: shifts.map(({ shift, noCloseTime }) => toShift(shift, rota.status, now, noCloseTime)),
       removedShifts: removedShifts.map(toRemovedShift),
     });
   }
 
   const getRota: RotaRequestHandler = async (req, res) => {
-    res.json(await rotaOf(res.locals.venue.id, req.params.weekStart));
+    res.json(await rotaOf(res.locals.venue, req.params.weekStart));
   };
 
   const copyLastWeek: RotaRequestHandler = async (req, res) => {
@@ -88,7 +89,7 @@ export function rotaController(rotas: RotaService, clock: Clock) {
     if (!result.ok) return sendError(res, result.code);
     res.json(
       copyLastWeekResultSchema.parse({
-        rota: await rotaOf(res.locals.venue.id, req.params.weekStart),
+        rota: await rotaOf(res.locals.venue, req.params.weekStart),
         skippedShifts: result.skippedShifts,
       }),
     );

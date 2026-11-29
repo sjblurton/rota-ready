@@ -29,3 +29,7 @@ export function findVenueMembership(db: DbClient, userId: string, venueId: strin
 export async function lockVenueUntilCommit(tx: Prisma.TransactionClient, venueId: string) {
   await tx.$queryRaw`SELECT 1 FROM venues WHERE id = ${venueId}::uuid FOR NO KEY UPDATE`;
 }
+
+export async function shareVenueUntilCommit(tx: Prisma.TransactionClient, venueId: string) {
+  await tx.$queryRaw`SELECT 1 FROM venues WHERE id = ${venueId}::uuid FOR SHARE`;
+}

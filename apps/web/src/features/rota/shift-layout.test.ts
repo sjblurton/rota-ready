@@ -27,6 +27,7 @@ function shift(
     declineReason: null,
     started: false,
     changed: false,
+    noCloseTime: false,
   };
 }
 

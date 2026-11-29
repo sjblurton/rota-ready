@@ -1,15 +1,18 @@
 import { apiErrorCode, type CreateVenueRequest, type UpdateVenueRequest } from '@rota-ready/shared';
 import type { Venue } from '#src/generated/prisma/client.js';
+import type { Clock } from '#src/lib/clock.js';
 import { isPrismaError, type Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
+import { moveUntilCloseShiftsToClose } from '#src/features/rota/shift-service.js';
 import {
   createVenueOwnedBy,
   findVenueMembership,
   findVenuesOfUser,
+  lockVenueUntilCommit,
   updateVenue,
 } from './venue-data.js';
 
-export function createVenueService({ db }: { db: Db }) {
+export function createVenueService({ db, clock }: { db: Db; clock: Clock }) {
   return {
     async create(
       userId: string,
@@ -28,7 +31,14 @@ export function createVenueService({ db }: { db: Db }) {
     },
 
     update(venueId: string, changes: UpdateVenueRequest) {
-      return updateVenue(db, venueId, changes);
+      return db.$transaction(async (tx) => {
+        await lockVenueUntilCommit(tx, venueId);
+        const venue = await updateVenue(tx, venueId, changes);
+        if (changes.closeDownMinutes !== undefined) {
+          await moveUntilCloseShiftsToClose(tx, venueId, clock.now());
+        }
+        return venue;
+      });
     },
 
     membershipOf(userId: string, venueId: string) {

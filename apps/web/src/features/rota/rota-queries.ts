@@ -10,6 +10,10 @@ export function allRotasKey(venueId: string) {
   return ['venues', venueId, 'rotas'] as const;
 }
 
+export function forgetRotas(queryClient: QueryClient, venueId: string) {
+  queryClient.removeQueries({ queryKey: allRotasKey(venueId) });
+}
+
 export function rotaQuery(venueId: string, weekStart: string) {
   return queryOptions({
     queryKey: [...allRotasKey(venueId), weekStart],

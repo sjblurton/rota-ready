@@ -6,7 +6,7 @@ import type { AuthConfig } from '#src/lib/auth.js';
 import type { Db } from '#src/lib/db.js';
 import { sendError } from '#src/lib/http-errors.js';
 import { authenticatedUser } from '#src/features/users/require-user.js';
-import { createVenueService } from './venue-service.js';
+import type { VenueService } from './venue-service.js';
 
 export interface VenueMemberLocals {
   venue: Venue;
@@ -23,8 +23,11 @@ export type VenueRequestHandler<Params = { venueId: string }> = RequestHandler<
 
 const venueIdSchema = z.uuid();
 
-export function requireVenueMember(config: AuthConfig, db: Db): VenueRequestHandler {
-  const venues = createVenueService({ db });
+export function requireVenueMember(
+  config: AuthConfig,
+  db: Db,
+  venues: VenueService,
+): VenueRequestHandler {
   return async (req, res, next) => {
     const user = await authenticatedUser(req, res, config, db);
     if (!user) return;

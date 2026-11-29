@@ -31,7 +31,8 @@ interface VenueRouterDependencies {
 export function venueRouter(dependencies: VenueRouterDependencies): Router {
   const { db, clock, authConfig, staffLinkKey, answerModel, askSettings } = dependencies;
   const asks = createAskService({ db, answerModel, clock, askSettings });
-  const controller = venueController(createVenueService({ db }), asks.isAvailableFor);
+  const venues = createVenueService({ db, clock });
+  const controller = venueController(venues, asks.isAvailableFor);
   const router = Router();
   router.post('/', withUser(authConfig, db, controller.createVenue));
   router.get('/', withUser(authConfig, db, controller.listVenues));
@@ -40,10 +41,10 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   venue.get('/', controller.getVenue);
   venue.patch('/', controller.updateVenue);
   venue.use('/roles', roleRouter({ db, clock }));
-  venue.use('/opening-hours', openingHoursRouter({ db }));
+  venue.use('/opening-hours', openingHoursRouter({ db, clock }));
   venue.use('/staff-members', staffMemberRouter({ db, clock, staffLinkKey }));
   venue.use('/rotas', rotaRouter({ ...dependencies, asks }));
 
-  router.use('/:venueId', requireVenueMember(authConfig, db), venue);
+  router.use('/:venueId', requireVenueMember(authConfig, db, venues), venue);
   return router;
 }

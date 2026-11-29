@@ -54,7 +54,12 @@ import {
   type ShiftTimes,
   type ShiftToCopy,
 } from './shift-data.js';
-import { isChangedOrRemovedShift, isRemovedShift, notifiedTimesOf } from './shift-service.js';
+import {
+  isChangedOrRemovedShift,
+  isRemovedShift,
+  isUntilCloseWithNoCloseTime,
+  notifiedTimesOf,
+} from './shift-service.js';
 import { lockActiveStaffMembersUntilCommit } from '#src/features/staff-members/staff-member-data.js';
 
 export interface RotaServiceDependencies {
@@ -239,13 +244,22 @@ export function createRotaService({
   }
 
   return {
-    async get(venueId: string, weekStart: string) {
-      const rota = await findOrCreateRota(db, venueId, weekStart);
-      const [shifts, notified] = await Promise.all([
+    async get(venue: Venue, weekStart: string) {
+      const rota = await findOrCreateRota(db, venue.id, weekStart);
+      const [shifts, notified, venueClose] = await Promise.all([
         findShiftsOfRota(db, rota.id),
         findNotifiedShiftsOfRota(db, rota.id),
+        findVenueClose(db, venue),
       ]);
-      return { rota, shifts, removedShifts: notified.filter(isRemovedShift) };
+      const now = clock.now();
+      return {
+        rota,
+        shifts: shifts.map((shift) => ({
+          shift,
+          noCloseTime: isUntilCloseWithNoCloseTime(shift, venueClose, now),
+        })),
+        removedShifts: notified.filter(isRemovedShift),
+      };
     },
 
     async publish(
