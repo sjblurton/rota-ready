@@ -9,8 +9,6 @@ export default defineConfig(({ mode }) => ({
     env: loadEnv(mode, repoRoot, ''),
     globalSetup: ['./test/global-setup.ts'],
     setupFiles: ['./test/truncate-tables.ts'],
-    fileParallelism: false,
-    maxWorkers: 1,
     hookTimeout: 30_000,
     coverage: {
       provider: 'v8',
