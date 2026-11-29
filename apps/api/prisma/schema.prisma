@@ -17,16 +17,18 @@ model User {
 }
 
 model Venue {
-  id           String        @id @default(uuid()) @db.Uuid
-  name         String
-  timeZone     String        @map("time_zone")
-  plan         Plan          @default(free)
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz
-  members      VenueMember[]
-  staffMembers StaffMember[]
-  rotas        Rota[]
-  shifts       Shift[]
-  roles        Role[]
+  id               String          @id @default(uuid()) @db.Uuid
+  name             String
+  timeZone         String          @map("time_zone")
+  plan             Plan            @default(free)
+  closeDownMinutes Int             @default(60) @map("close_down_minutes")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  members          VenueMember[]
+  staffMembers     StaffMember[]
+  rotas            Rota[]
+  shifts           Shift[]
+  roles            Role[]
+  openingPeriods   OpeningPeriod[]
 
   @@map("venues")
 }
@@ -187,4 +189,16 @@ model StaffMemberRole {
   @@id([staffMemberId, roleId])
   @@index([roleId])
   @@map("staff_member_roles")
+}
+
+model OpeningPeriod {
+  id       String   @id @default(uuid()) @db.Uuid
+  venueId  String   @map("venue_id") @db.Uuid
+  weekday  Int      @db.SmallInt
+  opensAt  DateTime @map("opens_at") @db.Time(0)
+  closesAt DateTime @map("closes_at") @db.Time(0)
+  venue    Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@index([venueId, weekday])
+  @@map("opening_periods")
 }

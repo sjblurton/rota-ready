@@ -71,7 +71,7 @@ function refineShiftTimes(path: string) {
   };
 }
 
-const wallClockTimeSchema = z
+export const wallClockTimeSchema = z
   .string()
   .min(1, { error: validationMessage.required, abort: true })
   .regex(WALL_CLOCK_TIME, { error: validationMessage.invalid, abort: true })

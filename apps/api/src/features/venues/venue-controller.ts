@@ -1,6 +1,6 @@
 import {
   createVenueRequestSchema,
-  renameVenueRequestSchema,
+  updateVenueRequestSchema,
   venueSchema,
 } from '@rota-ready/shared';
 import type { Request, Response } from 'express';
@@ -13,13 +13,14 @@ export function venueController(
   venues: VenueService,
   canAskAboutThisWeek: (venue: { plan: Plan }) => boolean,
 ) {
-  function toVenue({ id, name, timeZone, plan }: Venue) {
+  function toVenue({ id, name, timeZone, plan, closeDownMinutes }: Venue) {
     return venueSchema.parse({
       id,
       name,
       timeZone,
       plan,
       canAskAboutThisWeek: canAskAboutThisWeek({ plan }),
+      closeDownMinutes,
     });
   }
 
@@ -40,11 +41,11 @@ export function venueController(
     res.json(toVenue(res.locals.venue));
   };
 
-  const renameVenue: VenueRequestHandler = async (req, res) => {
-    const body = parseBody(renameVenueRequestSchema, req.body, res);
+  const updateVenue: VenueRequestHandler = async (req, res) => {
+    const body = parseBody(updateVenueRequestSchema, req.body, res);
     if (!body) return;
-    res.json(toVenue(await venues.rename(res.locals.venue.id, body.name)));
+    res.json(toVenue(await venues.update(res.locals.venue.id, body)));
   };
 
-  return { createVenue, listVenues, getVenue, renameVenue };
+  return { createVenue, listVenues, getVenue, updateVenue };
 }
