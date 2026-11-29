@@ -1,9 +1,15 @@
-import { byRoleName, roleListSchema, type Role } from '@rota-ready/shared';
+import { byRoleName, roleListSchema, type Role, type Rota } from '@rota-ready/shared';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
+import { allRotasKey } from '@/features/rota/rota-queries';
+import { staffMembersQuery } from '@/features/staff-members/staff-member-queries';
 import { apiGet } from '@/lib/api';
 
 export function rolesPath(venueId: string) {
   return `/api/venues/${venueId}/roles`;
+}
+
+export function rolePath(venueId: string, roleId: string) {
+  return `${rolesPath(venueId)}/${roleId}`;
 }
 
 export function rolesQuery(venueId: string) {
@@ -17,5 +23,32 @@ export function rolesQuery(venueId: string) {
 export function addToRoles(queryClient: QueryClient, venueId: string, role: Role) {
   queryClient.setQueryData(rolesQuery(venueId).queryKey, (current = []) =>
     [...current, role].sort(byRoleName),
+  );
+}
+
+export function replaceRoleEverywhere(
+  queryClient: QueryClient,
+  venueId: string,
+  replacedId: string,
+  replacement: Role,
+) {
+  queryClient.setQueryData(rolesQuery(venueId).queryKey, (current) =>
+    current
+      ?.filter((role) => role.id !== replacedId && role.id !== replacement.id)
+      .concat(replacement)
+      .sort(byRoleName),
+  );
+  queryClient.setQueryData(staffMembersQuery(venueId).queryKey, (current) =>
+    current?.map((staffMember) =>
+      staffMember.usualRole.id === replacedId ? { ...staffMember, usualRole: replacement } : staffMember,
+    ),
+  );
+  queryClient.setQueriesData<Rota>({ queryKey: allRotasKey(venueId) }, (rota) =>
+    rota && {
+      ...rota,
+      shifts: rota.shifts.map((shift) =>
+        shift.roleId === replacedId ? { ...shift, roleId: replacement.id, role: replacement.name } : shift,
+      ),
+    },
   );
 }

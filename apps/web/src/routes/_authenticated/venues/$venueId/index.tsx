@@ -4,10 +4,16 @@ import { PageLoadError } from '@/components/page-load-error';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { openingHoursQuery } from '@/features/opening-hours/opening-hours-queries';
 import { UsualWeekCard } from '@/features/opening-hours/usual-week-card';
+import { rolesQuery } from '@/features/staff-members/role-queries';
+import { RolesCard } from '@/features/staff-members/roles-card';
 import { RenameVenueForm } from '@/features/venues/rename-venue-form';
 
 export const Route = createFileRoute('/_authenticated/venues/$venueId/')({
-  loader: ({ context, params }) => context.queryClient.query(openingHoursQuery(params.venueId)),
+  loader: ({ context, params }) =>
+    Promise.all([
+      context.queryClient.query(openingHoursQuery(params.venueId)),
+      context.queryClient.query(rolesQuery(params.venueId)),
+    ]),
   errorComponent: PageLoadError,
   component: VenueSettingsPage,
 });
@@ -18,16 +24,21 @@ function VenueSettingsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Card className="max-w-xl">
-        <CardHeader>
-          <CardTitle>
-            <h2>{t('venue.rename.title')}</h2>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <RenameVenueForm venueId={venueId} />
-        </CardContent>
-      </Card>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>{t('venue.rename.title')}</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <RenameVenueForm venueId={venueId} />
+          </CardContent>
+        </Card>
+        <div className="lg:col-span-2">
+          <RolesCard venueId={venueId} />
+        </div>
+      </div>
       <UsualWeekCard venueId={venueId} />
     </div>
   );

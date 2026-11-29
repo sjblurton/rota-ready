@@ -1,0 +1,179 @@
+import { expect, test, type Page } from '@playwright/test';
+import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
+import { openJourneyPage, screenshotStep } from './journey-page';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  createVenue,
+  logIn,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Rose & Crown';
+const timeZone = 'Europe/London';
+const rotaWeekUrl = /\/rota\/\d{4}-\d{2}-\d{2}$/;
+
+test.describe.serial('Managing Roles on the Settings tab', () => {
+  let page: Page;
+  let owner: Owner;
+  let lastWeek: string;
+  let plannedWeek: string;
+
+  function weekHeading(weekStart: string) {
+    return page.getByRole('heading', { name: `Week of ${formatLocalDate(weekStart, { withYear: true })}` });
+  }
+
+  async function openRota(weekStart: string) {
+    if (!rotaWeekUrl.test(page.url())) {
+      await page.getByRole('tab', { name: 'Rota' }).click();
+      await page.waitForURL(rotaWeekUrl);
+    }
+    const shownWeek = page.url().slice(-10);
+    const weeksAway = daysBetween(shownWeek, weekStart) / 7;
+    const link = weeksAway > 0 ? 'Next Week' : 'Previous Week';
+    for (let step = 1; step <= Math.abs(weeksAway); step++) {
+      await page.getByRole('link', { name: link }).click();
+      await expect(weekHeading(addDays(shownWeek, 7 * Math.sign(weeksAway) * step))).toBeVisible();
+    }
+    await expect(weekHeading(weekStart)).toBeVisible();
+  }
+
+  function tuesdayCell(staffMemberName: string) {
+    return page
+      .getByRole('table', { name: 'Rota' })
+      .getByRole('row', { name: staffMemberName })
+      .getByRole('cell')
+      .nth(2);
+  }
+
+  function staffRow(name: string) {
+    return page.getByRole('table', { name: 'Staff' }).getByRole('row', { name });
+  }
+
+  function roleBadges() {
+    return page.getByRole('tabpanel').getByRole('list', { name: 'Roles' }).getByRole('listitem');
+  }
+
+  function dialog() {
+    return page.getByRole('dialog');
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    const kitchen = await addRole(owner, venue.id, 'Kitchen');
+    const bar = await addRole(owner, venue.id, 'Bar');
+    const barista = await addRole(owner, venue.id, 'Barista');
+    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: kitchen.id, email: 'sam@example.com' });
+    await addStaffMember(owner, venue.id, { name: 'Jo Bloggs', roleId: bar.id, email: 'jo@example.com' });
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    const thisWeek = await thisWeekShownTo(page, venue.id);
+    lastWeek = addDays(thisWeek, -7);
+    plannedWeek = addDays(thisWeek, 14);
+    for (const [weekStart, role] of [
+      [lastWeek, bar],
+      [plannedWeek, barista],
+    ] as const) {
+      await addShift(owner, venue, {
+        staffMemberId: sam.id,
+        date: addDays(weekStart, 1),
+        startTime: '17:00',
+        endTime: '23:00',
+        roleId: role.id,
+      });
+    }
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, browserName, testInfo);
+  });
+
+  test("shows Sam's one-off Bar Shift last Week and Barista Shift in two Weeks", async () => {
+    await openRota(lastWeek);
+    await expect(tuesdayCell('Sam Jones')).toHaveText('17:00–23:00Bar');
+    await openRota(plannedWeek);
+    await expect(tuesdayCell('Sam Jones')).toHaveText('17:00–23:00Barista');
+  });
+
+  test('shows Bar as Jo’s Role on the Staff tab', async () => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(staffRow('Jo Bloggs')).toContainText('Bar');
+  });
+
+  test("shows the Venue's Roles as badges beside the Venue card", async () => {
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await expect(roleBadges()).toHaveText(['Bar', 'Barista', 'Kitchen']);
+  });
+
+  test('shows 3 of 50 Roles in Manage Roles', async () => {
+    await page.getByRole('button', { name: 'Manage Roles' }).click();
+    await expect(dialog().getByRole('heading', { name: 'Manage Roles' })).toBeVisible();
+    await expect(dialog()).toContainText('3 of 50 Roles');
+  });
+
+  test("refuses renaming Bar to another Role's name, with the message under the name", async () => {
+    await dialog().getByRole('button', { name: 'Rename Bar', exact: true }).click();
+    await dialog().getByLabel('New name for Bar').fill('kitchen');
+    await dialog().getByRole('button', { name: 'Save' }).click();
+    await expect(dialog().getByText('This Venue already has a Role with that name.')).toBeVisible();
+  });
+
+  test('cancels the rename and shows Bar again', async () => {
+    await dialog().getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog().getByLabel('New name for Bar')).toHaveCount(0);
+  });
+
+  test('renames Bar to Bar staff', async () => {
+    await dialog().getByRole('button', { name: 'Rename Bar', exact: true }).click();
+    await dialog().getByLabel('New name for Bar').fill('Bar staff');
+    await dialog().getByRole('button', { name: 'Save' }).click();
+    await expect(dialog().getByRole('list', { name: 'Roles' }).getByRole('listitem')).toHaveText([
+      /^Bar staff/,
+      /^Barista/,
+      /^Kitchen/,
+    ]);
+  });
+
+  test('picks Bar staff to merge Barista into', async () => {
+    await dialog().getByRole('button', { name: 'Merge Barista into another Role' }).click();
+    await dialog().getByLabel('Merge Barista into').selectOption({ label: 'Bar staff' });
+    await expect(dialog().getByLabel('Merge Barista into')).toHaveAccessibleDescription(
+      /Everyone and every Shift with Barista moves to the Role you choose/,
+    );
+  });
+
+  test('merges Barista into Bar staff, and Barista is gone', async () => {
+    await dialog().getByRole('button', { name: 'Merge', exact: true }).click();
+    await expect(dialog()).toContainText('2 of 50 Roles');
+    await dialog().getByRole('button', { name: 'Close' }).click();
+    await expect(dialog()).toHaveCount(0);
+    await expect(roleBadges()).toHaveText(['Bar staff', 'Kitchen']);
+  });
+
+  test('shows Bar staff as Jo’s Role on the Staff tab', async () => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(staffRow('Jo Bloggs')).toContainText('Bar staff');
+  });
+
+  test("shows Bar staff on last Week's Shift and on the merged Shift in two Weeks", async () => {
+    await openRota(lastWeek);
+    await expect(tuesdayCell('Sam Jones')).toHaveText('17:00–23:00Bar staff');
+    await openRota(plannedWeek);
+    await expect(tuesdayCell('Sam Jones')).toHaveText('17:00–23:00Bar staff');
+  });
+
+  test('keeps the renamed and merged Roles after a reload', async () => {
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.reload();
+    await expect(roleBadges()).toHaveText(['Bar staff', 'Kitchen']);
+  });
+});

@@ -8,5 +8,7 @@ export function roleRouter({ db }: { db: Db }): Router {
   const router = Router();
   router.get('/', controller.listRoles);
   router.post('/', controller.addRole);
+  router.patch('/:roleId', controller.renameRole);
+  router.post('/:roleId/merge', controller.mergeRole);
   return router;
 }

@@ -1,20 +1,75 @@
-import { roleSchema, type NewRole, type Role } from '@rota-ready/shared';
+import {
+  apiErrorCode,
+  roleSchema,
+  validationMessage,
+  type MergeRole,
+  type NewRole,
+  type RenameRole,
+  type Role,
+} from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { addToRoles, rolesPath } from '@/features/staff-members/role-queries';
+import { addToRoles, replaceRoleEverywhere, rolePath, rolesPath } from '@/features/staff-members/role-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
-import { apiPost } from '@/lib/api';
+import { apiPatch, apiPost, hasErrorCode } from '@/lib/api';
 
-export function useAddRole(venueId: string, { onSuccess }: { onSuccess: (role: Role) => void }) {
+type RoleNameForm = UseFormReturn<{ name: string }, unknown, { name: string }>;
+
+function useShowRoleError(form?: RoleNameForm) {
   const { t } = useTranslation();
+  return (error: Error) => {
+    if (form && hasErrorCode(error, apiErrorCode.role_name_taken)) {
+      form.setError('name', { message: validationMessage.roleNameTaken });
+    } else {
+      toast.error(apiErrorMessage(t, error));
+    }
+  };
+}
+
+export function useAddRole(
+  venueId: string,
+  { form, onSuccess }: { form?: RoleNameForm; onSuccess: (role: Role) => void },
+) {
   const queryClient = useQueryClient();
+  const showError = useShowRoleError(form);
   return useMutation({
     mutationFn: (newRole: NewRole) => apiPost(rolesPath(venueId), newRole, roleSchema),
     onSuccess: (role) => {
       addToRoles(queryClient, venueId, role);
       onSuccess(role);
     },
-    onError: (error) => toast.error(apiErrorMessage(t, error)),
+    onError: showError,
+  });
+}
+
+export function useRenameRole(
+  venueId: string,
+  roleId: string,
+  { form, onSuccess }: { form: RoleNameForm; onSuccess: () => void },
+) {
+  const queryClient = useQueryClient();
+  const showError = useShowRoleError(form);
+  return useMutation({
+    mutationFn: (request: RenameRole) => apiPatch(rolePath(venueId, roleId), request, roleSchema),
+    onSuccess: (renamed) => {
+      replaceRoleEverywhere(queryClient, venueId, roleId, renamed);
+      onSuccess();
+    },
+    onError: showError,
+  });
+}
+
+export function useMergeRole(venueId: string, roleId: string, { onSuccess }: { onSuccess: () => void }) {
+  const queryClient = useQueryClient();
+  const showError = useShowRoleError();
+  return useMutation({
+    mutationFn: (request: MergeRole) => apiPost(`${rolePath(venueId, roleId)}/merge`, request, roleSchema),
+    onSuccess: (kept) => {
+      replaceRoleEverywhere(queryClient, venueId, roleId, kept);
+      onSuccess();
+    },
+    onError: showError,
   });
 }
