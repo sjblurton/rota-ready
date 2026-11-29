@@ -11,8 +11,8 @@ export interface WeekToAskAbout {
 interface ShiftToAskAbout {
   startsAt: Date;
   endsAt: Date;
-  role: string | null;
-  staffMember: { name: string; role: string };
+  role: { name: string };
+  staffMember: { name: string };
 }
 
 export const ASK_SYSTEM_PROMPT = [
@@ -34,7 +34,7 @@ function rotaStatusLine(status: WeekToAskAbout['status']) {
 function shiftLine({ startsAt, endsAt, role, staffMember }: ShiftToAskAbout, timeZone: string) {
   const day = formatDate(startsAt, { timeZone });
   const times = formatShiftTimes(startsAt, endsAt, { timeZone });
-  return `- ${day}, ${times}: ${staffMember.name} (${role ?? staffMember.role})`;
+  return `- ${day}, ${times}: ${staffMember.name} (${role.name})`;
 }
 
 export function askPrompt(week: WeekToAskAbout, question: string): { system: string; prompt: string } {

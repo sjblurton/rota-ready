@@ -146,49 +146,6 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
     });
   });
 
-  describe('when Shifts are saved with a text Role or none, as the API before the Venue had a list does', () => {
-    let shiftIds: { usual: string; bar: string; reassigned: string };
-
-    beforeEach(async () => {
-      const sam = await createActiveStaffMember(app.db, ownVenue, SAM);
-      const jo = await createActiveStaffMember(app.db, ownVenue, { ...SAM, name: 'Jo Bloggs', role: 'Floor', email: 'jo@example.com' });
-      const rota = await createRotaFor(app.db, ownVenue, WEEK_START);
-      const usual = await createShift(app.db, rota, sam, {
-        startsAt: '2026-11-16T09:00:00.000Z',
-        endsAt: '2026-11-16T17:00:00.000Z',
-      });
-      const bar = await createShift(app.db, rota, sam, {
-        startsAt: '2026-11-17T09:00:00.000Z',
-        endsAt: '2026-11-17T17:00:00.000Z',
-        role: ' bar ',
-      });
-      const reassigned = await createShift(app.db, rota, sam, {
-        startsAt: '2026-11-18T09:00:00.000Z',
-        endsAt: '2026-11-18T17:00:00.000Z',
-      });
-      await app.db.shift.update({ where: { id: reassigned.id }, data: { staffMemberId: jo.id, role: null } });
-      shiftIds = { usual: usual.id, bar: bar.id, reassigned: reassigned.id };
-      response = await app.request('GET', rotaPath(ownVenue, WEEK_START), { as: OWNER });
-    });
-
-    async function roleOf(shiftId: string) {
-      const { shifts } = (await response.clone().json()) as { shifts: { id: string; role: string }[] };
-      return shifts.find(({ id }) => id === shiftId)?.role;
-    }
-
-    it("gives a Shift with no Role the Staff Member's usual Role", async () => {
-      expect(await roleOf(shiftIds.usual)).toBe('Kitchen');
-    });
-
-    it('gives a Shift with a text Role the matching Role from the list, whatever its case and spacing', async () => {
-      expect(await roleOf(shiftIds.bar)).toBe('bar');
-    });
-
-    it("gives a Shift moved to someone else with no Role their usual Role", async () => {
-      expect(await roleOf(shiftIds.reassigned)).toBe('Floor');
-    });
-  });
-
   describe('when the Week already has Shifts', () => {
     let lateShift: { id: string };
     let earlyShift: { id: string };

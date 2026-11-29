@@ -12,8 +12,8 @@ export function findRotaToAskAbout(db: DbClient, venueId: string, weekStart: str
         select: {
           startsAt: true,
           endsAt: true,
-          role: true,
-          staffMember: { select: { name: true, role: true } },
+          role: { select: { name: true } },
+          staffMember: { select: { name: true } },
         },
       },
     },

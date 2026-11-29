@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { askPrompt, ASK_SYSTEM_PROMPT, type WeekToAskAbout } from './ask-prompt.js';
 
-const SAM = { name: 'Sam Jones', role: 'Kitchen' };
-const JO = { name: 'Jo Bloggs', role: 'Floor' };
+const SAM = { name: 'Sam Jones' };
+const JO = { name: 'Jo Bloggs' };
 const QUESTION = 'Who is working on Sunday?';
 
 describe('askPrompt', () => {
@@ -18,19 +18,19 @@ describe('askPrompt', () => {
           {
             startsAt: new Date('2026-10-24T08:00:00.000Z'),
             endsAt: new Date('2026-10-24T16:00:00.000Z'),
-            role: null,
+            role: { name: 'Kitchen' },
             staffMember: SAM,
           },
           {
             startsAt: new Date('2026-10-24T19:00:00.000Z'),
             endsAt: new Date('2026-10-25T02:00:00.000Z'),
-            role: 'Bar',
+            role: { name: 'Bar' },
             staffMember: JO,
           },
           {
             startsAt: new Date('2026-10-25T09:00:00.000Z'),
             endsAt: new Date('2026-10-25T17:00:00.000Z'),
-            role: null,
+            role: { name: 'Kitchen' },
             staffMember: SAM,
           },
         ],
@@ -107,7 +107,7 @@ describe('askPrompt', () => {
         id: SECRETS[4],
         startsAt: new Date('2026-11-16T09:00:00.000Z'),
         endsAt: new Date('2026-11-16T17:00:00.000Z'),
-        role: null,
+        role: { name: 'Kitchen' },
         staffMember: samWithDetails,
       };
       prompt = askPrompt(

@@ -311,12 +311,13 @@ describe('/api/venues/:venueId/staff-members', () => {
 
       describe('when that request adds a Shift for them that starts later and commits', () => {
         beforeEach(async () => {
-          await lock.commitAfter((tx) =>
+          await lock.commitAfter(async (tx) =>
           tx.shift.create({
             data: {
               venueId: rota.venueId,
               rotaId: rota.id,
               staffMemberId: staffMemberId,
+              roleId: (await tx.staffMember.findUniqueOrThrow({ where: { id: staffMemberId } })).usualRoleId,
               startsAt: new Date('2026-11-19T09:00:00.000Z'),
               endsAt: new Date('2026-11-19T17:00:00.000Z'),
             },
