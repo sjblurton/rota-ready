@@ -35,6 +35,11 @@ export async function findVenueClose(
   };
 }
 
+export async function findVenueCloseOf(db: DbClient, venueId: string): Promise<VenueClose> {
+  const venue = await db.venue.findUniqueOrThrow({ where: { id: venueId } });
+  return findVenueClose(db, venue);
+}
+
 export async function replaceOpeningPeriods(
   db: DbClient,
   venueId: string,

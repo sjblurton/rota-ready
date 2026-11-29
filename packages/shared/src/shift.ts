@@ -240,6 +240,7 @@ export const shiftSchema = z.object({
   declineReason: z.string().nullable(),
   started: z.boolean(),
   changed: z.boolean(),
+  noCloseTime: z.boolean(),
 });
 
 export type Shift = z.infer<typeof shiftSchema>;

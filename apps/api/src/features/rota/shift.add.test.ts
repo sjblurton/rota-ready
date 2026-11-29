@@ -157,6 +157,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
         declineReason: null,
         started: false,
         changed: false,
+        noCloseTime: false,
       });
     });
 

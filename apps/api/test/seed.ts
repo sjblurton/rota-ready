@@ -17,13 +17,15 @@ export function createVenueFor(
     name = 'The Crown',
     timeZone = 'Europe/London',
     plan = Plan.free,
-  }: { name?: string; timeZone?: string; plan?: Plan } = {},
+    closeDownMinutes,
+  }: { name?: string; timeZone?: string; plan?: Plan; closeDownMinutes?: number } = {},
 ) {
   return db.venue.create({
     data: {
       name,
       timeZone,
       plan,
+      ...(closeDownMinutes !== undefined && { closeDownMinutes }),
       members: { create: { userId: user.id, role: 'owner' } },
     },
   });

@@ -111,6 +111,16 @@ export function findLiveShiftsOfStaffBetween(
   });
 }
 
+export function findUntilCloseShiftsStartingAfter(db: DbClient, venueId: string, after: Date) {
+  return db.shift.findMany({
+    where: { venueId, untilClose: true, deletedAt: null, startsAt: { gt: after } },
+  });
+}
+
+export function moveShiftEnd(db: DbClient, id: string, endsAt: Date) {
+  return db.shift.update({ where: { id }, data: { endsAt } });
+}
+
 export function createShifts(db: DbClient, data: Prisma.ShiftCreateManyInput[]) {
   return db.shift.createMany({ data });
 }

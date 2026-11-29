@@ -64,6 +64,9 @@ export function RotaGrid({ venueId, weekStart }: RotaGridProps) {
                     {shift.roleId !== staffMember.usualRole.id && (
                       <span className="text-xs font-medium">{shift.role}</span>
                     )}
+                    {shift.noCloseTime && (
+                      <Badge variant="destructive">{t('rota.noCloseTime')}</Badge>
+                    )}
                     {shift.notes && (
                       <p className="text-xs whitespace-pre-line text-muted-foreground">
                         {shift.notes}
