@@ -1,5 +1,6 @@
 import { RotaStatus, type Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
+import { withShiftRole } from '#src/features/rota/shift-data.js';
 
 export function findStaffMemberByTokenHash(db: DbClient, staffLinkTokenHash: string) {
   return db.staffMember.findUnique({ where: { staffLinkTokenHash }, include: { venue: true } });
@@ -18,6 +19,7 @@ export function findPublishedShiftsEndingAfter(
       endsAt: { gt: instant },
     },
     orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
+    include: withShiftRole,
   });
 }
 
@@ -80,5 +82,5 @@ export async function publishedShiftExists(db: DbClient, staffMemberId: string, 
 }
 
 export function findShift(db: DbClient, id: string) {
-  return db.shift.findUniqueOrThrow({ where: { id } });
+  return db.shift.findUniqueOrThrow({ where: { id }, include: withShiftRole });
 }

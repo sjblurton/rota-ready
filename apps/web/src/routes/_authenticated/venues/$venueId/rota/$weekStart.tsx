@@ -13,6 +13,7 @@ import { PublishRotaDialog } from '@/features/rota/publish-rota-dialog';
 import { SendUpdatesDialog } from '@/features/rota/send-updates-dialog';
 import { WeekLink } from '@/features/rota/week-link';
 import { rotaQuery } from '@/features/rota/rota-queries';
+import { rolesQuery } from '@/features/staff-members/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/staff-member-queries';
 
 export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$weekStart')({
@@ -20,6 +21,7 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
     Promise.all([
       context.queryClient.query(rotaQuery(params.venueId, params.weekStart)),
       context.queryClient.query(staffMembersQuery(params.venueId)),
+      context.queryClient.query(rolesQuery(params.venueId)),
     ]),
   errorComponent: RotaLoadError,
   component: RotaPage,

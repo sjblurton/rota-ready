@@ -5,6 +5,7 @@ import type { Clock } from '#src/lib/clock.js';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
 import type { VenueRequestHandler } from '#src/features/venues/require-venue-member.js';
 import type { RotaRequestHandler } from './rota-controller.js';
+import type { ShiftWithRole } from './shift-data.js';
 import { isChangedShift, notifiedTimesOf, type ShiftService } from './shift-service.js';
 
 type ShiftRequestHandler = VenueRequestHandler<{ weekStart: string; shiftId: string }>;
@@ -12,7 +13,17 @@ type ShiftRequestHandler = VenueRequestHandler<{ weekStart: string; shiftId: str
 const shiftIdSchema = z.uuid();
 
 export function shiftFields(
-  { id, staffMemberId, startsAt, endsAt, role, notes, response, declineReason }: Shift,
+  {
+    id,
+    staffMemberId,
+    startsAt,
+    endsAt,
+    roleId,
+    shiftRole,
+    notes,
+    response,
+    declineReason,
+  }: ShiftWithRole,
   now: Date,
 ) {
   return {
@@ -20,7 +31,8 @@ export function shiftFields(
     staffMemberId,
     startsAt: startsAt.toISOString(),
     endsAt: endsAt.toISOString(),
-    role,
+    roleId,
+    role: shiftRole?.name,
     notes,
     response,
     declineReason,
@@ -28,7 +40,7 @@ export function shiftFields(
   };
 }
 
-export function toShift(shift: Shift, rotaStatus: RotaStatus, now: Date) {
+export function toShift(shift: ShiftWithRole, rotaStatus: RotaStatus, now: Date) {
   return shiftSchema.parse({
     ...shiftFields(shift, now),
     changed: isChangedShift(shift, rotaStatus),

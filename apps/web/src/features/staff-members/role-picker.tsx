@@ -1,4 +1,4 @@
-import { roleNameKey, ROLE_NAME_MAX_LENGTH } from '@rota-ready/shared';
+import { roleNameKey, ROLE_NAME_MAX_LENGTH, type Role } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Check, ChevronsUpDown, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -24,21 +24,36 @@ interface RolePickerProps {
   onChange: (roleId: string) => void;
   invalid: boolean;
   describedBy: string;
+  usualRole?: Role;
 }
 
-export function RolePicker({ venueId, id, roleId, onChange, invalid, describedBy }: RolePickerProps) {
+export function RolePicker({
+  venueId,
+  id,
+  roleId,
+  onChange,
+  invalid,
+  describedBy,
+  usualRole,
+}: RolePickerProps) {
   const { t } = useTranslation();
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const chosen = roles.find((role) => role.id === roleId);
+  const chosen = roles.find((role) => role.id === roleId) ?? (roleId ? undefined : usualRole);
   const typed = search.trim();
   const typedKey = roleNameKey(typed);
-  const matching = roles.filter((role) => roleNameKey(role.name).includes(typedKey));
+  const matching = roles
+    .filter((role) => roleNameKey(role.name).includes(typedKey))
+    .sort((a, b) => Number(b.id === usualRole?.id) - Number(a.id === usualRole?.id));
   const canAdd =
     typed.length > 0 &&
     typed.length <= ROLE_NAME_MAX_LENGTH &&
     !roles.some((role) => roleNameKey(role.name) === typedKey);
+
+  function nameOf(role: Role) {
+    return role.id === usualRole?.id ? t('staff.rolePicker.usual', { name: role.name }) : role.name;
+  }
 
   function choose(chosenId: string) {
     onChange(chosenId);
@@ -62,7 +77,7 @@ export function RolePicker({ venueId, id, roleId, onChange, invalid, describedBy
           className="w-full justify-between font-normal"
         >
           <span className={cn(!chosen && 'text-muted-foreground')}>
-            {chosen ? chosen.name : t('staff.rolePicker.placeholder')}
+            {chosen ? nameOf(chosen) : t('staff.rolePicker.placeholder')}
           </span>
           <ChevronsUpDown aria-hidden="true" className="opacity-50" />
         </Button>
@@ -80,8 +95,8 @@ export function RolePicker({ venueId, id, roleId, onChange, invalid, describedBy
             <CommandGroup>
               {matching.map((role) => (
                 <CommandItem key={role.id} value={role.id} onSelect={() => choose(role.id)}>
-                  <Check aria-hidden="true" className={cn(role.id === roleId ? 'opacity-100' : 'opacity-0')} />
-                  {role.name}
+                  <Check aria-hidden="true" className={cn(role.id === chosen?.id ? 'opacity-100' : 'opacity-0')} />
+                  {nameOf(role)}
                 </CommandItem>
               ))}
               {canAdd && (

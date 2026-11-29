@@ -14,6 +14,7 @@ import { zonedTimeToUtc } from './week.js';
 const LONDON = 'Europe/London';
 const HOUR_MS = 3_600_000;
 const STAFF_MEMBER_ID = '6b3f1c2e-8d4a-4f5b-9c7e-1a2b3c4d5e6f';
+const ROLE_ID = '0d9c4b7a-2e1f-4a3b-8c5d-6e7f8a9b0c1d';
 
 describe('shiftEndsAt', () => {
   let startsAt: Date;
@@ -269,7 +270,7 @@ describe('shiftFormSchema', () => {
         staffMemberId,
         startsAt: '2026-07-15T19:00:00.000Z',
         endsAt: '2026-07-16T01:00:00.000Z',
-        role: null,
+        roleId: null,
         notes: null,
       });
     });
@@ -282,13 +283,13 @@ describe('shiftFormSchema', () => {
         date: '2026-07-15',
         startTime: '18:00',
         endTime: '23:00',
-        role: '  Bar  ',
+        roleId: ROLE_ID,
         notes: ' Cash up at close ',
       });
     });
 
-    it('sends them trimmed', () => {
-      expect(result.data).toMatchObject({ role: 'Bar', notes: 'Cash up at close' });
+    it('sends the Role and the notes trimmed', () => {
+      expect(result.data).toMatchObject({ roleId: ROLE_ID, notes: 'Cash up at close' });
     });
   });
 
@@ -299,18 +300,17 @@ describe('shiftFormSchema', () => {
         date: '2026-07-15',
         startTime: '18:00',
         endTime: '23:00',
-        role: '   ',
+        roleId: '',
         notes: '',
       });
     });
 
-    it('sends no Role and no notes', () => {
-      expect(result.data).toMatchObject({ role: null, notes: null });
+    it("sends no Role, so the Staff Member's usual Role is used, and no notes", () => {
+      expect(result.data).toMatchObject({ roleId: null, notes: null });
     });
   });
 
   describe.each([
-    { field: 'role', value: 'B'.repeat(51), message: 'validation.staffMemberRoleTooLong' },
     { field: 'notes', value: 'N'.repeat(501), message: 'validation.shiftNotesTooLong' },
   ])('when the $field is longer than allowed', ({ field, value, message }) => {
     beforeEach(() => {
@@ -466,7 +466,7 @@ describe('shiftFormValues', () => {
           staffMemberId: STAFF_MEMBER_ID,
           startsAt: '2026-07-15T19:00:00.000Z',
           endsAt: '2026-07-16T01:00:00.000Z',
-          role: null,
+          roleId: ROLE_ID,
           notes: null,
         },
         LONDON,
@@ -479,7 +479,7 @@ describe('shiftFormValues', () => {
         date: '2026-07-15',
         startTime: '20:00',
         endTime: '02:00',
-        role: '',
+        roleId: ROLE_ID,
         notes: '',
       });
     });
@@ -492,7 +492,7 @@ describe('shiftFormValues', () => {
           staffMemberId: STAFF_MEMBER_ID,
           startsAt: '2026-07-15T17:00:00.000Z',
           endsAt: '2026-07-15T22:00:00.000Z',
-          role: 'Bar',
+          roleId: ROLE_ID,
           notes: 'Cash up at close',
         },
         LONDON,
@@ -500,7 +500,27 @@ describe('shiftFormValues', () => {
     });
 
     it('fills them in', () => {
-      expect(values).toMatchObject({ role: 'Bar', notes: 'Cash up at close' });
+      expect(values).toMatchObject({ roleId: ROLE_ID, notes: 'Cash up at close' });
+    });
+  });
+
+  describe("when the Shift has the Staff Member's usual Role", () => {
+    beforeEach(() => {
+      values = shiftFormValues(
+        {
+          staffMemberId: STAFF_MEMBER_ID,
+          startsAt: '2026-07-15T17:00:00.000Z',
+          endsAt: '2026-07-15T22:00:00.000Z',
+          roleId: ROLE_ID,
+          notes: null,
+        },
+        LONDON,
+        ROLE_ID,
+      );
+    });
+
+    it('leaves the Role on the usual one, so a Shift moved to someone else takes theirs', () => {
+      expect(values).toMatchObject({ roleId: '' });
     });
   });
 });

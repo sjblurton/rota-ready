@@ -120,6 +120,7 @@ model Shift {
   startsAt              DateTime       @map("starts_at") @db.Timestamptz
   endsAt                DateTime       @map("ends_at") @db.Timestamptz
   role                  String?
+  roleId                String?        @map("role_id") @db.Uuid
   notes                 String?
   response              ShiftResponse  @default(pending)
   declineReason         String?        @map("decline_reason")
@@ -138,10 +139,12 @@ model Shift {
   notifiedStaffMember   StaffMember?   @relation("ShiftNotifiedStaffMember", fields: [notifiedStaffMemberId], references: [id], onDelete: Restrict)
   previousStaffMember   StaffMember?   @relation("ShiftPreviousStaffMember", fields: [previousStaffMemberId], references: [id], onDelete: Restrict)
   removals              ShiftRemoval[]
+  shiftRole             Role?          @relation(fields: [roleId], references: [id], onDelete: Restrict)
 
   @@index([rotaId, startsAt])
   @@index([staffMemberId, startsAt])
   @@index([notifiedStaffMemberId, notifiedStartsAt])
+  @@index([roleId])
   @@map("shifts")
 }
 
@@ -169,6 +172,7 @@ model Role {
   venue        Venue             @relation(fields: [venueId], references: [id], onDelete: Cascade)
   usualFor     StaffMember[]     @relation("StaffMemberUsualRole")
   staffMembers StaffMemberRole[]
+  shifts       Shift[]
 
   @@unique([venueId, nameKey])
   @@map("roles")

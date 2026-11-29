@@ -132,13 +132,13 @@ test.describe.serial('MVP journey', () => {
   }
 
   async function chooseRole(form: Locator, name: string) {
-    await form.getByRole('combobox', { name: 'Role' }).click();
+    await form.getByRole('combobox', { name: 'Role', exact: true }).click();
     await page.getByPlaceholder('Find or add a Role').fill(name);
     await page
       .getByRole('option', { name, exact: true })
       .or(page.getByRole('option', { name: `Add "${name}"` }))
       .click();
-    await expect(form.getByRole('combobox', { name: 'Role' })).toHaveText(name);
+    await expect(form.getByRole('combobox', { name: 'Role', exact: true })).toHaveText(name);
   }
 
   test.beforeAll(async ({ browser }) => {
@@ -329,14 +329,14 @@ test.describe.serial('MVP journey', () => {
 
   test("offers to add a Role the Venue doesn't have, but not one it has in another case", async () => {
     const addForm = staffForm('Add staff member');
-    await addForm.getByRole('combobox', { name: 'Role' }).click();
+    await addForm.getByRole('combobox', { name: 'Role', exact: true }).click();
     const search = page.getByPlaceholder('Find or add a Role');
     await search.fill('kitchen');
     await expect(page.getByRole('option')).toHaveText(['Kitchen']);
     await search.fill('Pastry');
     await expect(page.getByRole('option')).toHaveText(['Add "Pastry"']);
     await search.press('Escape');
-    await expect(addForm.getByRole('combobox', { name: 'Role' })).toHaveText('Choose a Role');
+    await expect(addForm.getByRole('combobox', { name: 'Role', exact: true })).toHaveText('Choose a Role');
   });
 
   test('rejects a Staff Member whose email another Staff Member already uses', async () => {
@@ -620,11 +620,11 @@ test.describe.serial('MVP journey', () => {
     const thursday = addDays(nextWeek, 3);
     await openRota(nextWeek);
     await page.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
-    await expect(page.getByLabel('Role (optional)')).toHaveAttribute('placeholder', 'Floor');
+    await expect(page.getByRole('combobox', { name: 'Role', exact: true })).toHaveText('Floor (usual)');
     await page.getByLabel('Day').selectOption({ label: formatLocalDate(thursday) });
     await page.getByLabel('Start').selectOption('18:00');
     await page.getByLabel('End').selectOption('23:00');
-    await page.getByLabel('Role (optional)').fill('Bar');
+    await chooseRole(staffForm('Add Shift'), 'Bar');
     await page.getByLabel('Notes (optional)').fill('Cash up at close');
     await page.getByRole('button', { name: 'Add Shift' }).click();
     await expect(rotaCell('Sam Jones', thursday, nextWeek)).toHaveText(
@@ -638,14 +638,14 @@ test.describe.serial('MVP journey', () => {
   test('edits the Role and notes and shows the change on the grid', async () => {
     const thursday = addDays(nextWeek, 3);
     await editShiftButton('Sam Jones', thursday, '18:00–23:00').click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByLabel('Role (optional)')).toHaveValue('Bar');
-    await dialog.getByLabel('Role (optional)').fill('Floor');
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(dialog.getByRole('combobox', { name: 'Role', exact: true })).toHaveText('Bar');
+    await chooseRole(dialog, 'Kitchen');
     await dialog.getByLabel('Notes (optional)').fill('Open up at 17:45');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
     await expect(rotaCell('Sam Jones', thursday, nextWeek)).toHaveText(
-      '18:00–23:00FloorOpen up at 17:45',
+      '18:00–23:00KitchenOpen up at 17:45',
     );
   });
 
@@ -1144,7 +1144,7 @@ test.describe.serial('MVP journey', () => {
     await expect(dialog).toBeHidden();
     await expect(rotaCell('Sam Jones', thursday, nextWeek)).toHaveText('18:00–23:00Removed');
     await expect(rotaCell('Jo Bloggs', thursday, nextWeek)).toHaveText(
-      '18:00–23:00FloorOpen up at 17:45PendingChanged',
+      '18:00–23:00KitchenOpen up at 17:45PendingChanged',
     );
   });
 
@@ -1228,7 +1228,7 @@ test.describe.serial('MVP journey', () => {
     await expect(rotaCell('Sam Jones', wednesday, nextWeek)).toHaveText('13:00–18:00Pending');
     await expect(rotaCell('Sam Jones', thursday, nextWeek)).toHaveText('');
     await expect(rotaCell('Jo Bloggs', thursday, nextWeek)).toHaveText(
-      '18:00–23:00FloorOpen up at 17:45Pending',
+      '18:00–23:00KitchenOpen up at 17:45Pending',
     );
     await expect(page.getByRole('button', { name: 'Send Updates' })).toHaveCount(0);
   });
@@ -1261,7 +1261,7 @@ test.describe.serial('MVP journey', () => {
     await page.getByRole('button', { name: 'Copy Last Week' }).click();
     await expect(rotaCell('Sam Jones', addDays(weekAfter, 2), weekAfter)).toHaveText('13:00–18:00');
     await expect(rotaCell('Jo Bloggs', addDays(weekAfter, 3), weekAfter)).toHaveText(
-      '18:00–23:00FloorOpen up at 17:45',
+      '18:00–23:00KitchenOpen up at 17:45',
     );
     await expect(page.getByRole('tabpanel').getByText('Draft', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Copy Last Week' })).toHaveCount(0);
@@ -1272,7 +1272,7 @@ test.describe.serial('MVP journey', () => {
     await page.reload();
     await expect(rotaCell('Sam Jones', addDays(weekAfter, 2), weekAfter)).toHaveText('13:00–18:00');
     await expect(rotaCell('Jo Bloggs', addDays(weekAfter, 3), weekAfter)).toHaveText(
-      '18:00–23:00FloorOpen up at 17:45',
+      '18:00–23:00KitchenOpen up at 17:45',
     );
   });
 

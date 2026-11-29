@@ -84,3 +84,11 @@ export async function lockActiveStaffMemberUntilCommit(
     FOR UPDATE`;
   return rows.length === 1;
 }
+
+export async function findUsualRole(db: DbClient, staffMemberId: string) {
+  const staffMember = await db.staffMember.findUnique({
+    where: { id: staffMemberId },
+    select: { usualRole: { select: { id: true, name: true } } },
+  });
+  return staffMember?.usualRole ?? null;
+}

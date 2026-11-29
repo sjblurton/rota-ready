@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { formatTime } from './date-time.js';
-import { STAFF_MEMBER_ROLE_MAX_LENGTH } from './staff-member.js';
 import { notifiedBy } from './plan.js';
 import { optionalText, validationMessage, type ValidationMessageKey } from './validation.js';
 import { addDays, isLocalDate, isWeekStart, localDateOf, zonedTimeToUtc } from './week.js';
@@ -90,10 +89,10 @@ const shiftInstantSchema = z.iso.datetime().refine((value) => {
   );
 }, validationMessage.shiftQuarterHour);
 
-const shiftRoleSchema = optionalText(
-  STAFF_MEMBER_ROLE_MAX_LENGTH,
-  validationMessage.staffMemberRoleTooLong,
-);
+const shiftRoleIdSchema = z
+  .union([z.literal(''), z.uuid()])
+  .nullish()
+  .transform((roleId) => roleId || null);
 const shiftNotesSchema = optionalText(SHIFT_NOTES_MAX_LENGTH, validationMessage.shiftNotesTooLong);
 
 export const shiftRequestSchema = z
@@ -101,7 +100,7 @@ export const shiftRequestSchema = z
     staffMemberId: z.uuid(),
     startsAt: shiftInstantSchema,
     endsAt: shiftInstantSchema,
-    role: shiftRoleSchema,
+    roleId: shiftRoleIdSchema,
     notes: shiftNotesSchema,
   })
   .superRefine(refineShiftTimes('endsAt'));
@@ -118,14 +117,14 @@ export function shiftFormSchema(
       date: z.string().refine(isLocalDate, validationMessage.invalid),
       startTime: wallClockTimeSchema,
       endTime: wallClockTimeSchema,
-      role: shiftRoleSchema,
+      roleId: shiftRoleIdSchema,
       notes: shiftNotesSchema,
     })
-    .transform(({ staffMemberId, date, startTime, endTime, role, notes }) => ({
+    .transform(({ staffMemberId, date, startTime, endTime, roleId, notes }) => ({
       staffMemberId,
       startsAt: zonedTimeToUtc(date, startTime, timeZone).toISOString(),
       endsAt: shiftEndsAt(date, startTime, endTime, timeZone).toISOString(),
-      role,
+      roleId,
       notes,
     }))
     .superRefine(refineShiftTimes('endTime'))
@@ -145,8 +144,9 @@ export function shiftFormSchema(
 }
 
 export function shiftFormValues(
-  shift: Pick<Shift, 'staffMemberId' | 'startsAt' | 'endsAt' | 'role' | 'notes'>,
+  shift: Pick<Shift, 'staffMemberId' | 'startsAt' | 'endsAt' | 'roleId' | 'notes'>,
   timeZone: string,
+  usualRoleId?: string,
 ) {
   const startsAt = new Date(shift.startsAt);
   return {
@@ -154,7 +154,7 @@ export function shiftFormValues(
     date: localDateOf(startsAt, timeZone),
     startTime: formatTime(startsAt, { timeZone }),
     endTime: formatTime(new Date(shift.endsAt), { timeZone }),
-    role: shift.role ?? '',
+    roleId: shift.roleId === usualRoleId ? '' : shift.roleId,
     notes: shift.notes ?? '',
   };
 }
@@ -168,7 +168,8 @@ export const shiftSchema = z.object({
   staffMemberId: z.uuid(),
   startsAt: z.iso.datetime(),
   endsAt: z.iso.datetime(),
-  role: z.string().nullable(),
+  roleId: z.uuid(),
+  role: z.string(),
   notes: z.string().nullable(),
   response: shiftResponseSchema,
   declineReason: z.string().nullable(),

@@ -6,29 +6,31 @@ import {
   type StaffMember,
 } from '@rota-ready/shared';
 import { useId, type ChangeEvent } from 'react';
-import { useFormContext, useWatch } from 'react-hook-form';
+import { useController, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
+import { RolePicker } from '@/features/staff-members/role-picker';
 
 interface ShiftFieldsProps {
+  venueId: string;
   weekStart: string;
   staffMembers: StaffMember[];
 }
 
 const times = quarterHourTimes();
 
-export function ShiftFields({ weekStart, staffMembers }: ShiftFieldsProps) {
+export function ShiftFields({ venueId, weekStart, staffMembers }: ShiftFieldsProps) {
   const { t } = useTranslation();
   const id = useId();
   const { register, formState, clearErrors, control } =
     useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const { errors } = formState;
   const staffMemberId = useWatch({ control, name: 'staffMemberId' });
-  const usualRole = staffMembers.find((staffMember) => staffMember.id === staffMemberId)?.usualRole.name;
+  const usualRole = staffMembers.find((staffMember) => staffMember.id === staffMemberId)?.usualRole;
+  const role = useController({ control, name: 'roleId' });
 
   function clearFormError() {
     clearErrors('root');
@@ -73,16 +75,18 @@ export function ShiftFields({ weekStart, staffMembers }: ShiftFieldsProps) {
       </Field>
       <ShiftTimeField name="startTime" />
       <ShiftTimeField name="endTime" />
-      <Field data-invalid={!!errors.role}>
+      <Field data-invalid={!!errors.roleId}>
         <FieldLabel htmlFor={`${id}-role`}>{t('rota.shift.role')}</FieldLabel>
-        <Input
+        <RolePicker
+          venueId={venueId}
           id={`${id}-role`}
-          placeholder={usualRole}
-          aria-invalid={!!errors.role}
-          aria-describedby={`${id}-role-error`}
-          {...register('role')}
+          roleId={role.field.value ?? ''}
+          onChange={role.field.onChange}
+          invalid={!!errors.roleId}
+          describedBy={`${id}-role-error`}
+          {...(usualRole && { usualRole })}
         />
-        <FieldError id={`${id}-role-error`} errors={[errors.role]} />
+        <FieldError id={`${id}-role-error`} errors={[errors.roleId]} />
       </Field>
       <Field data-invalid={!!errors.notes} className="sm:col-span-2">
         <FieldLabel htmlFor={`${id}-notes`}>{t('rota.shift.notes')}</FieldLabel>

@@ -10,6 +10,10 @@ interface ShiftInWeekKey {
 
 export type ShiftTimes = Pick<Shift, 'staffMemberId' | 'startsAt' | 'endsAt'>;
 
+export const withShiftRole = { shiftRole: { select: { name: true } } } satisfies Prisma.ShiftInclude;
+
+export type ShiftWithRole = Prisma.ShiftGetPayload<{ include: typeof withShiftRole }>;
+
 function inWeek({ id, venueId, weekStart }: ShiftInWeekKey) {
   return { id, venueId, deletedAt: null, rota: { weekStart: weekStartDate(weekStart) } };
 }
@@ -18,6 +22,7 @@ export function findShiftsOfRota(db: DbClient, rotaId: string) {
   return db.shift.findMany({
     where: { rotaId, deletedAt: null },
     orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
+    include: withShiftRole,
   });
 }
 
@@ -124,7 +129,7 @@ export async function hasOverlappingShift(
 }
 
 export function createShift(db: DbClient, data: Prisma.ShiftUncheckedCreateInput) {
-  return db.shift.create({ data });
+  return db.shift.create({ data, include: withShiftRole });
 }
 
 export function updateLiveShift(
@@ -132,7 +137,7 @@ export function updateLiveShift(
   id: string,
   data: Prisma.ShiftUncheckedUpdateInput,
 ) {
-  return db.shift.update({ where: { id, deletedAt: null }, data });
+  return db.shift.update({ where: { id, deletedAt: null }, data, include: withShiftRole });
 }
 
 export function hardDeleteShift(db: DbClient, id: string) {
