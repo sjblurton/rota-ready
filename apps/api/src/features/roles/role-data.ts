@@ -1,23 +1,44 @@
 import type { DbClient } from '#src/lib/db.js';
 
-export function findRoles(db: DbClient, venueId: string) {
-  return db.role.findMany({ where: { venueId }, select: { id: true, name: true } });
+const roleColumns = { id: true, name: true } as const;
+
+function activeRole(venueId: string, id: string) {
+  return { id, venueId, archivedAt: null };
+}
+
+export function findActiveRoles(db: DbClient, venueId: string) {
+  return db.role.findMany({ where: { venueId, archivedAt: null }, select: roleColumns });
+}
+
+export function findActiveRole(db: DbClient, venueId: string, id: string) {
+  return db.role.findFirst({ where: activeRole(venueId, id), select: roleColumns });
 }
 
 export function findRole(db: DbClient, venueId: string, id: string) {
-  return db.role.findFirst({ where: { id, venueId }, select: { id: true, name: true } });
+  return db.role.findFirst({ where: { id, venueId }, select: roleColumns });
 }
 
-export function countRoles(db: DbClient, venueId: string) {
-  return db.role.count({ where: { venueId } });
+export function findRoleNamed(db: DbClient, venueId: string, nameKey: string) {
+  return db.role.findUnique({
+    where: { venueId_nameKey: { venueId, nameKey } },
+    select: { ...roleColumns, archivedAt: true },
+  });
+}
+
+export function countActiveRoles(db: DbClient, venueId: string) {
+  return db.role.count({ where: { venueId, archivedAt: null } });
 }
 
 export function createRole(db: DbClient, venueId: string, name: string, nameKey: string) {
-  return db.role.create({ data: { venueId, name, nameKey }, select: { id: true, name: true } });
+  return db.role.create({ data: { venueId, name, nameKey }, select: roleColumns });
 }
 
-export function renameRole(db: DbClient, venueId: string, id: string, name: string, nameKey: string) {
-  return db.role.update({ where: { id, venueId }, data: { name, nameKey }, select: { id: true, name: true } });
+export function restoreRole(db: DbClient, id: string, name: string) {
+  return db.role.update({ where: { id }, data: { name, archivedAt: null }, select: roleColumns });
+}
+
+export function renameActiveRole(db: DbClient, venueId: string, id: string, name: string, nameKey: string) {
+  return db.role.update({ where: activeRole(venueId, id), data: { name, nameKey }, select: roleColumns });
 }
 
 export async function moveRoleAssignments(db: DbClient, venueId: string, fromId: string, intoId: string) {
@@ -32,4 +53,13 @@ export async function moveRoleAssignments(db: DbClient, venueId: string, fromId:
 
 export function deleteRole(db: DbClient, id: string) {
   return db.role.delete({ where: { id } });
+}
+
+export async function isUsualRoleOfActiveStaff(db: DbClient, roleId: string) {
+  return (await db.staffMember.count({ where: { usualRoleId: roleId, archivedAt: null } })) > 0;
+}
+
+export async function archiveRole(db: DbClient, id: string, archivedAt: Date) {
+  await db.staffMemberRole.deleteMany({ where: { roleId: id } });
+  await db.role.update({ where: { id }, data: { archivedAt } });
 }

@@ -19,6 +19,7 @@ const messageKeys = {
   staff_member_limit_reached: 'errors.staffMemberLimitReached',
   role_name_taken: 'errors.roleNameTaken',
   role_limit_reached: 'errors.roleLimitReached',
+  role_is_usual_role: 'errors.roleIsUsualRole',
   ask_unavailable: 'errors.askUnavailable',
   ask_failed: 'errors.askFailed',
   ask_rate_limited: 'errors.askRateLimited',

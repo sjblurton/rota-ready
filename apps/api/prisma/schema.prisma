@@ -170,6 +170,7 @@ model Role {
   name         String
   nameKey      String            @map("name_key")
   createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  archivedAt   DateTime?         @map("archived_at") @db.Timestamptz
   venue        Venue             @relation(fields: [venueId], references: [id], onDelete: Cascade)
   usualFor     StaffMember[]     @relation("StaffMemberUsualRole")
   staffMembers StaffMemberRole[]

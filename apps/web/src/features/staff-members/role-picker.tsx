@@ -25,6 +25,7 @@ interface RolePickerProps {
   invalid: boolean;
   describedBy: string;
   usualRole?: Role;
+  currentRole?: Role;
 }
 
 export function RolePicker({
@@ -35,9 +36,14 @@ export function RolePicker({
   invalid,
   describedBy,
   usualRole,
+  currentRole,
 }: RolePickerProps) {
   const { t } = useTranslation();
-  const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
+  const { data: activeRoles } = useSuspenseQuery(rolesQuery(venueId));
+  const roles =
+    currentRole && !activeRoles.some((role) => role.id === currentRole.id)
+      ? [...activeRoles, currentRole]
+      : activeRoles;
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const chosen = roles.find((role) => role.id === roleId) ?? (roleId ? undefined : usualRole);

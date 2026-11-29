@@ -84,9 +84,12 @@ export function findLiveShiftsOfActiveStaffInWeek(db: DbClient, venueId: string,
       rota: { weekStart: weekStartDate(weekStart) },
       staffMember: { archivedAt: null },
     },
+    include: { role: { select: { archivedAt: true } }, staffMember: { select: { usualRoleId: true } } },
     orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
   });
 }
+
+export type ShiftToCopy = Awaited<ReturnType<typeof findLiveShiftsOfActiveStaffInWeek>>[number];
 
 export function findLiveShiftsOfStaffBetween(
   db: DbClient,

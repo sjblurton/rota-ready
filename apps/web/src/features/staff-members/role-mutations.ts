@@ -11,7 +11,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { addToRoles, replaceRoleEverywhere, rolePath, rolesPath } from '@/features/staff-members/role-queries';
+import { z } from 'zod';
+import {
+  addToRoles,
+  removeFromRoles,
+  replaceRoleEverywhere,
+  rolePath,
+  rolesPath,
+} from '@/features/staff-members/role-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPatch, apiPost, hasErrorCode } from '@/lib/api';
 
@@ -71,5 +78,25 @@ export function useMergeRole(venueId: string, roleId: string, { onSuccess }: { o
       onSuccess();
     },
     onError: showError,
+  });
+}
+
+export function useArchiveRole(
+  venueId: string,
+  roleId: string,
+  { onSuccess, onUsualRole }: { onSuccess: () => void; onUsualRole: () => void },
+) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost(`${rolePath(venueId, roleId)}/archive`, undefined, z.undefined()),
+    onSuccess: () => {
+      onSuccess();
+      removeFromRoles(queryClient, venueId, roleId);
+    },
+    onError: (error) => {
+      if (hasErrorCode(error, apiErrorCode.role_is_usual_role)) onUsualRole();
+      else toast.error(apiErrorMessage(t, error));
+    },
   });
 }

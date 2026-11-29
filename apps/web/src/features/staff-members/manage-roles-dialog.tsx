@@ -16,7 +16,7 @@ import {
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { useAddRole, useMergeRole, useRenameRole } from '@/features/staff-members/role-mutations';
+import { useAddRole, useArchiveRole, useMergeRole, useRenameRole } from '@/features/staff-members/role-mutations';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 
 export function ManageRolesDialog({ venueId }: { venueId: string }) {
@@ -45,7 +45,7 @@ export function ManageRolesDialog({ venueId }: { venueId: string }) {
   );
 }
 
-type RoleEdit = { roleId: string; action: 'rename' | 'merge' };
+type RoleEdit = { roleId: string; action: 'rename' | 'merge' | 'archive' };
 
 function RoleList({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
@@ -72,6 +72,8 @@ function RoleList({ venueId }: { venueId: string }) {
                 others={roles.filter((other) => other.id !== role.id)}
                 onDone={stopEditing}
               />
+            ) : action === 'archive' ? (
+              <ArchiveRoleConfirmation venueId={venueId} role={role} onDone={stopEditing} />
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-medium break-words">{role.name}</span>
@@ -94,6 +96,15 @@ function RoleList({ venueId }: { venueId: string }) {
                     onClick={() => setEditing({ roleId: role.id, action: 'merge' })}
                   >
                     {t('roles.manage.merge')}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    aria-label={t('roles.manage.archiveLabel', { name: role.name })}
+                    onClick={() => setEditing({ roleId: role.id, action: 'archive' })}
+                  >
+                    {t('roles.manage.archive')}
                   </Button>
                 </span>
               </div>
@@ -182,6 +193,37 @@ function MergeRoleForm({ venueId, role, others, onDone }: RoleFormProps & { othe
         </Button>
       </div>
     </form>
+  );
+}
+
+function ArchiveRoleConfirmation({ venueId, role, onDone }: RoleFormProps) {
+  const { t } = useTranslation();
+  const [refusedAsUsualRole, setRefusedAsUsualRole] = useState(false);
+  const archive = useArchiveRole(venueId, role.id, {
+    onSuccess: onDone,
+    onUsualRole: () => setRefusedAsUsualRole(true),
+  });
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm">
+        <span className="font-medium">{t('roles.manage.archiveTitle', { name: role.name })}</span>{' '}
+        <span className="text-muted-foreground">{t('roles.manage.archiveHint')}</span>
+      </p>
+      {refusedAsUsualRole && (
+        <p role="alert" className="text-sm text-destructive">
+          {t('errors.roleIsUsualRole')}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onDone}>
+          {t('roles.manage.cancel')}
+        </Button>
+        <Button type="button" variant="destructive" disabled={archive.isPending} onClick={() => archive.mutate()}>
+          {t('roles.manage.archiveSubmit')}
+        </Button>
+      </div>
+    </div>
   );
 }
 

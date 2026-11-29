@@ -33,7 +33,8 @@
     "askFailed": "The answer stopped because something went wrong. Please try asking again.",
     "askRateLimited": "You've asked a lot of questions recently. Please wait a while, then ask again.",
     "roleNameTaken": "This Venue already has a Role with that name.",
-    "roleLimitReached": "This Venue has reached its limit of {{roleLimit}} Roles."
+    "roleLimitReached": "This Venue has reached its limit of {{roleLimit}} Roles.",
+    "roleIsUsualRole": "This Role is someone's usual Role. Give them a different usual Role on the Staff tab, then archive it."
   },
   "validation": {
     "required": "This field is required.",
@@ -414,7 +415,7 @@
     "manage": {
       "button": "Manage Roles",
       "title": "Manage Roles",
-      "description": "Renaming or merging a Role changes it everywhere, past Weeks included.",
+      "description": "Renaming or merging a Role changes it everywhere, past Weeks included. Archiving a Role keeps it on the Shifts that already have it.",
       "count": "{{count}} of {{limit}} Roles",
       "rename": "Rename",
       "renameLabel": "Rename {{name}}",
@@ -427,6 +428,11 @@
       "cancel": "Cancel",
       "save": "Save",
       "mergeSubmit": "Merge",
+      "archive": "Archive",
+      "archiveLabel": "Archive {{name}}",
+      "archiveTitle": "Archive {{name}}?",
+      "archiveHint": "It can't be picked for new Shifts or as anyone's Role. Shifts that already have it keep it. Add it again to bring it back.",
+      "archiveSubmit": "Archive",
       "addLabel": "New Role",
       "addPlaceholder": "e.g. Barista",
       "addSubmit": "Add Role"

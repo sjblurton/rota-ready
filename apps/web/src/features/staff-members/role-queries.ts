@@ -26,6 +26,10 @@ export function addToRoles(queryClient: QueryClient, venueId: string, role: Role
   );
 }
 
+export function removeFromRoles(queryClient: QueryClient, venueId: string, roleId: string) {
+  queryClient.setQueryData(rolesQuery(venueId).queryKey, (current) => current?.filter((role) => role.id !== roleId));
+}
+
 export function replaceRoleEverywhere(
   queryClient: QueryClient,
   venueId: string,

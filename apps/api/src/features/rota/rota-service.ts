@@ -51,6 +51,7 @@ import {
   findNotifiedShiftsOfRota,
   moveNotifiedSnapshotForward,
   type ShiftTimes,
+  type ShiftToCopy,
 } from './shift-data.js';
 import { isChangedOrRemovedShift, isRemovedShift, notifiedTimesOf } from './shift-service.js';
 import { lockActiveStaffMembersUntilCommit } from '#src/features/staff-members/staff-member-data.js';
@@ -142,7 +143,7 @@ async function refuseUnlessEmptyDraft(tx: Prisma.TransactionClient, rotaId: stri
   return null;
 }
 
-function copyOneWeekLater(shift: Shift, rota: Rota, venueClose: VenueClose): ShiftCopy | null {
+function copyOneWeekLater(shift: ShiftToCopy, rota: Rota, venueClose: VenueClose): ShiftCopy | null {
   const times = shiftTimesOneWeekLater(shift, venueClose.timeZone);
   const endsAt = shift.untilClose ? untilCloseEndsAt(times.startsAt, venueClose) : times.endsAt;
   if (!endsAt) return null;
@@ -151,7 +152,7 @@ function copyOneWeekLater(shift: Shift, rota: Rota, venueClose: VenueClose): Shi
     startsAt: times.startsAt,
     endsAt,
     untilClose: shift.untilClose,
-    roleId: shift.roleId,
+    roleId: shift.role.archivedAt ? shift.staffMember.usualRoleId : shift.roleId,
     notes: shift.notes,
     venueId: rota.venueId,
     rotaId: rota.id,

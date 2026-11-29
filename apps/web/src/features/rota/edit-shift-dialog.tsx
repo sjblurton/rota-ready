@@ -119,7 +119,12 @@ function EditShiftForm({
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
         <FieldGroup>
-          <ShiftFields venueId={venueId} weekStart={weekStart} staffMembers={staffMembers} />
+          <ShiftFields
+            venueId={venueId}
+            weekStart={weekStart}
+            staffMembers={staffMembers}
+            currentRole={{ id: shift.roleId, name: shift.role }}
+          />
           <FieldError errors={[form.formState.errors.root]} />
         </FieldGroup>
         <DialogFooter>
