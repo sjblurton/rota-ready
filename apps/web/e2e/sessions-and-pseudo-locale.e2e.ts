@@ -86,6 +86,8 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   });
 
   test('shows the live API status once logged in', async () => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
     await expect(page.getByRole('status')).toHaveText('API ok · DB ok');
   });
 
