@@ -44,12 +44,31 @@ export function formatShiftTimes(
   return extraDays > 0 ? `${range} (+${extraDays})` : range;
 }
 
-export function formatPreviousShiftTimes(
-  previous: { startsAt: Date; endsAt: Date },
-  currentStartsAt: Date,
-  options: DateTimeFormatOptions,
+export interface ShownShiftTimes {
+  startsAt: Date;
+  endsAt: Date;
+  untilClose: boolean;
+}
+
+export interface ShownShiftTimesFormatOptions extends DateTimeFormatOptions {
+  formatUntilClose: (startTime: string) => string;
+}
+
+export function formatShownShiftTimes(
+  { startsAt, endsAt, untilClose }: ShownShiftTimes,
+  { formatUntilClose, ...options }: ShownShiftTimesFormatOptions,
 ): string {
-  const times = formatShiftTimes(previous.startsAt, previous.endsAt, options);
+  return untilClose
+    ? formatUntilClose(formatTime(startsAt, options))
+    : formatShiftTimes(startsAt, endsAt, options);
+}
+
+export function formatPreviousShiftTimes(
+  previous: ShownShiftTimes,
+  currentStartsAt: Date,
+  options: ShownShiftTimesFormatOptions,
+): string {
+  const times = formatShownShiftTimes(previous, options);
   const sameDay =
     localDateOf(previous.startsAt, options.timeZone) === localDateOf(currentStartsAt, options.timeZone);
   return sameDay ? times : `${formatDate(previous.startsAt, options)}, ${times}`;

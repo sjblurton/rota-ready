@@ -15,16 +15,30 @@ const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phon
 const JO = { name: 'Jo Bloggs', role: 'Floor', email: 'jo@example.com', phone: null };
 const ALEX = { name: 'Alex Smith', role: 'Bar', email: 'alex@example.com', phone: null };
 const KIM = { name: 'Kim Lee', role: 'Bar', email: 'kim@example.com', phone: null };
-const MONDAY_9_TO_5 = { startsAt: '2026-11-16T09:00:00.000Z', endsAt: '2026-11-16T17:00:00.000Z' };
-const MONDAY_10_TO_5 = { startsAt: '2026-11-16T10:00:00.000Z', endsAt: '2026-11-16T17:00:00.000Z' };
-const TUESDAY_9_TO_5 = { startsAt: '2026-11-17T09:00:00.000Z', endsAt: '2026-11-17T17:00:00.000Z' };
+const MONDAY_9_TO_5 = {
+  startsAt: '2026-11-16T09:00:00.000Z',
+  endsAt: '2026-11-16T17:00:00.000Z',
+  untilClose: false,
+};
+const MONDAY_10_TO_5 = {
+  startsAt: '2026-11-16T10:00:00.000Z',
+  endsAt: '2026-11-16T17:00:00.000Z',
+  untilClose: false,
+};
+const TUESDAY_9_TO_5 = {
+  startsAt: '2026-11-17T09:00:00.000Z',
+  endsAt: '2026-11-17T17:00:00.000Z',
+  untilClose: false,
+};
 const WEDNESDAY_9_TO_5 = {
   startsAt: '2026-11-18T09:00:00.000Z',
   endsAt: '2026-11-18T17:00:00.000Z',
+  untilClose: false,
 };
 const THURSDAY_9_TO_5 = {
   startsAt: '2026-11-19T09:00:00.000Z',
   endsAt: '2026-11-19T17:00:00.000Z',
+  untilClose: false,
 };
 
 function rotaPath(venue: { id: string }) {

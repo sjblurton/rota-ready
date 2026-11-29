@@ -47,7 +47,8 @@ export function findStaffMembers(db: DbClient, ids: string[]) {
 export function markShiftsOfRotaNotified(db: DbClient, rotaId: string) {
   return db.$executeRaw`
     UPDATE shifts
-    SET notified_staff_member_id = staff_member_id, notified_starts_at = starts_at, notified_ends_at = ends_at
+    SET notified_staff_member_id = staff_member_id, notified_starts_at = starts_at, notified_ends_at = ends_at,
+      notified_until_close = until_close
     WHERE rota_id = ${rotaId}::uuid
   `;
 }

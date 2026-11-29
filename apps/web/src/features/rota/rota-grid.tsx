@@ -12,6 +12,7 @@ import {
 import { EditShiftDialog } from '@/features/rota/edit-shift-dialog';
 import { useRotaWeek } from '@/features/rota/rota-queries';
 import { layOutShifts } from '@/features/rota/shift-layout';
+import { useShiftTimesFormat } from '@/features/rota/shift-times-format';
 import { ShiftResponseWithReason } from '@/features/staff-links/shift-response-badge';
 
 interface RotaGridProps {
@@ -27,9 +28,9 @@ export function RotaGrid({ venueId, weekStart }: RotaGridProps) {
   );
   const showResponses = status === rotaStatus.published;
   const days = weekDays(weekStart);
-  const untilCloseTimes = (start: string) => t('rota.shift.untilCloseTimes', { start });
-  const shiftsIn = layOutShifts(shifts, timeZone, untilCloseTimes);
-  const removedShiftsIn = layOutShifts(removedShifts, timeZone, untilCloseTimes);
+  const { options: shiftTimesFormat } = useShiftTimesFormat(timeZone);
+  const shiftsIn = layOutShifts(shifts, shiftTimesFormat);
+  const removedShiftsIn = layOutShifts(removedShifts, shiftTimesFormat);
 
   return (
     <Table aria-label={t('rota.title')}>

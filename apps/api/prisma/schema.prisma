@@ -129,9 +129,11 @@ model Shift {
   notifiedStaffMemberId String?        @map("notified_staff_member_id") @db.Uuid
   notifiedStartsAt      DateTime?      @map("notified_starts_at") @db.Timestamptz
   notifiedEndsAt        DateTime?      @map("notified_ends_at") @db.Timestamptz
+  notifiedUntilClose    Boolean        @default(false) @map("notified_until_close")
   previousStaffMemberId String?        @map("previous_staff_member_id") @db.Uuid
   previousStartsAt      DateTime?      @map("previous_starts_at") @db.Timestamptz
   previousEndsAt        DateTime?      @map("previous_ends_at") @db.Timestamptz
+  previousUntilClose    Boolean        @default(false) @map("previous_until_close")
   deletedAt             DateTime?      @map("deleted_at") @db.Timestamptz
   createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz
   venue                 Venue          @relation(fields: [venueId], references: [id], onDelete: Cascade)
@@ -155,6 +157,7 @@ model ShiftRemoval {
   staffMemberId String      @map("staff_member_id") @db.Uuid
   startsAt      DateTime    @map("starts_at") @db.Timestamptz
   endsAt        DateTime    @map("ends_at") @db.Timestamptz
+  untilClose    Boolean     @default(false) @map("until_close")
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz
   shift         Shift       @relation(fields: [shiftId], references: [id], onDelete: Cascade)
   staffMember   StaffMember @relation(fields: [staffMemberId], references: [id], onDelete: Restrict)

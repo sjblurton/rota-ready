@@ -10,6 +10,8 @@ interface ShiftInWeekKey {
 
 export type ShiftTimes = Pick<Shift, 'staffMemberId' | 'startsAt' | 'endsAt'>;
 
+export type NotifiedShiftTimes = ShiftTimes & Pick<Shift, 'untilClose'>;
+
 export const withShiftRole = { role: { select: { name: true } } } satisfies Prisma.ShiftInclude;
 
 export type ShiftWithRole = Prisma.ShiftGetPayload<{ include: typeof withShiftRole }>;
@@ -41,7 +43,7 @@ export function findLiveAndNotifiedShiftsOfRota(db: DbClient, rotaId: string) {
 }
 
 export async function moveNotifiedSnapshotForward(db: DbClient, shift: Shift) {
-  const { notifiedStaffMemberId, notifiedStartsAt, notifiedEndsAt } = shift;
+  const { notifiedStaffMemberId, notifiedStartsAt, notifiedEndsAt, notifiedUntilClose } = shift;
   const removedFromNotifiedStaffMember =
     shift.deletedAt !== null || notifiedStaffMemberId !== shift.staffMemberId;
   if (
@@ -50,7 +52,7 @@ export async function moveNotifiedSnapshotForward(db: DbClient, shift: Shift) {
     notifiedEndsAt &&
     removedFromNotifiedStaffMember
   ) {
-    const removal = { startsAt: notifiedStartsAt, endsAt: notifiedEndsAt };
+    const removal = { startsAt: notifiedStartsAt, endsAt: notifiedEndsAt, untilClose: notifiedUntilClose };
     await db.shiftRemoval.upsert({
       where: { shiftId_staffMemberId: { shiftId: shift.id, staffMemberId: notifiedStaffMemberId } },
       create: { shiftId: shift.id, staffMemberId: notifiedStaffMemberId, ...removal },
@@ -63,14 +65,21 @@ export async function moveNotifiedSnapshotForward(db: DbClient, shift: Shift) {
           notifiedStaffMemberId: shift.staffMemberId,
           notifiedStartsAt: shift.startsAt,
           notifiedEndsAt: shift.endsAt,
+          notifiedUntilClose: shift.untilClose,
         }
-      : { notifiedStaffMemberId: null, notifiedStartsAt: null, notifiedEndsAt: null };
+      : {
+          notifiedStaffMemberId: null,
+          notifiedStartsAt: null,
+          notifiedEndsAt: null,
+          notifiedUntilClose: false,
+        };
   await db.shift.update({
     where: { id: shift.id },
     data: {
       previousStaffMemberId: notifiedStaffMemberId,
       previousStartsAt: notifiedStartsAt,
       previousEndsAt: notifiedEndsAt,
+      previousUntilClose: notifiedUntilClose,
       ...notified,
     },
   });

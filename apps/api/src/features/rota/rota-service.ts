@@ -5,7 +5,7 @@ import {
   formatDate,
   formatPreviousShiftTimes,
   formatLocalDate,
-  formatShiftTimes,
+  formatShownShiftTimes,
   addDays,
   notifiedBy,
   planAllows,
@@ -50,6 +50,7 @@ import {
   hasLiveShifts,
   findNotifiedShiftsOfRota,
   moveNotifiedSnapshotForward,
+  type NotifiedShiftTimes,
   type ShiftTimes,
   type ShiftToCopy,
 } from './shift-data.js';
@@ -89,8 +90,17 @@ export type NotifyResult<StaffMemberToTell> =
   | { notifiedBy: typeof notifiedBy.rota_ready; emails: StaffLinkEmailResult[] };
 
 export type ShiftUpdate =
-  | { kind: typeof shiftUpdateKind.added | typeof shiftUpdateKind.removed; staffMemberId: string; times: ShiftTimes }
-  | { kind: typeof shiftUpdateKind.changed; staffMemberId: string; times: ShiftTimes; previous: ShiftTimes };
+  | {
+      kind: typeof shiftUpdateKind.added | typeof shiftUpdateKind.removed;
+      staffMemberId: string;
+      times: NotifiedShiftTimes;
+    }
+  | {
+      kind: typeof shiftUpdateKind.changed;
+      staffMemberId: string;
+      times: NotifiedShiftTimes;
+      previous: NotifiedShiftTimes;
+    };
 
 function updatesOf(shift: Shift): ShiftUpdate[] {
   const notified = notifiedTimesOf(shift);
@@ -109,14 +119,19 @@ function updatesOf(shift: Shift): ShiftUpdate[] {
   return [{ kind: changed, staffMemberId, times: shift, previous: notified }];
 }
 
+function formatUntilClose(start: string) {
+  return t('shiftTimes.untilClose', { start });
+}
+
 function describeUpdate(update: ShiftUpdate, timeZone: string) {
   const day = formatDate(update.times.startsAt, { timeZone });
-  const times = formatShiftTimes(update.times.startsAt, update.times.endsAt, { timeZone });
+  const times = formatShownShiftTimes(update.times, { timeZone, formatUntilClose });
   if (update.kind !== shiftUpdateKind.changed) {
     return t(`shiftUpdatesEmail.${update.kind}`, { day, times });
   }
   const previousTimes = formatPreviousShiftTimes(update.previous, update.times.startsAt, {
     timeZone,
+    formatUntilClose,
   });
   return t('shiftUpdatesEmail.changed', { day, times, previousTimes });
 }

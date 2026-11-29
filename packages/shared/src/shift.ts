@@ -249,6 +249,7 @@ export const rotaRemovedShiftSchema = shiftSchema.pick({
   staffMemberId: true,
   startsAt: true,
   endsAt: true,
+  untilClose: true,
 });
 
 export type RotaRemovedShift = z.infer<typeof rotaRemovedShiftSchema>;
@@ -273,21 +274,24 @@ export const copyLastWeekResultSchema = z.object({
 
 export type CopyLastWeekResult = z.infer<typeof copyLastWeekResultSchema>;
 
-const shiftTimesSchema = z.object({
-  startsAt: z.iso.datetime(),
-  endsAt: z.iso.datetime(),
+export const shiftTimesResponseSchema = shiftSchema.pick({
+  startsAt: true,
+  endsAt: true,
+  untilClose: true,
 });
+
+export type ShiftTimesResponse = z.infer<typeof shiftTimesResponseSchema>;
 
 export const shiftUpdateKindSchema = z.enum(['added', 'changed', 'removed']);
 
 export const shiftUpdateKind = shiftUpdateKindSchema.enum;
 
 export const shiftUpdateSchema = z.discriminatedUnion('kind', [
-  shiftTimesSchema.extend({ kind: z.literal(shiftUpdateKind.added) }),
-  shiftTimesSchema.extend({ kind: z.literal(shiftUpdateKind.removed) }),
-  shiftTimesSchema.extend({
+  shiftTimesResponseSchema.extend({ kind: z.literal(shiftUpdateKind.added) }),
+  shiftTimesResponseSchema.extend({ kind: z.literal(shiftUpdateKind.removed) }),
+  shiftTimesResponseSchema.extend({
     kind: z.literal(shiftUpdateKind.changed),
-    previous: shiftTimesSchema,
+    previous: shiftTimesResponseSchema,
   }),
 ]);
 

@@ -1,4 +1,7 @@
 export const en = {
+  shiftTimes: {
+    untilClose: '{{start}}–close',
+  },
   staffLinkEmail: {
     subject: 'Your Shifts at {{venueName}} for the Week of {{week}}',
     body: [

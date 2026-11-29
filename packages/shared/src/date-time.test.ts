@@ -4,10 +4,12 @@ import {
   formatPreviousShiftTimes,
   formatLocalDate,
   formatShiftTimes,
+  formatShownShiftTimes,
   formatTime,
 } from './date-time.js';
 
 const london = { timeZone: 'Europe/London' };
+const londonShown = { ...london, formatUntilClose: (startTime: string) => `${startTime} until close` };
 
 describe('formatTime', () => {
   const summerEvening = new Date('2026-07-01T19:05:00Z');
@@ -179,16 +181,45 @@ describe('formatShiftTimes', () => {
   });
 });
 
+describe('formatShownShiftTimes', () => {
+  const times = {
+    startsAt: new Date('2026-07-01T17:00:00Z'),
+    endsAt: new Date('2026-07-01T23:30:00Z'),
+  };
+  let formatted: string;
+
+  describe('when the Shift ends at a set time', () => {
+    beforeEach(() => {
+      formatted = formatShownShiftTimes({ ...times, untilClose: false }, londonShown);
+    });
+
+    it('shows the start and end times', () => {
+      expect(formatted).toBe('18:00–00:30 (+1)');
+    });
+  });
+
+  describe('when the Shift is Until Close', () => {
+    beforeEach(() => {
+      formatted = formatShownShiftTimes({ ...times, untilClose: true }, londonShown);
+    });
+
+    it('shows the local start with the until close wording instead of the end', () => {
+      expect(formatted).toBe('18:00 until close');
+    });
+  });
+});
+
 describe('formatPreviousShiftTimes', () => {
   const previous = {
     startsAt: new Date('2026-12-02T12:00:00Z'),
     endsAt: new Date('2026-12-02T18:00:00Z'),
+    untilClose: false,
   };
   let formatted: string;
 
   describe('when the Shift is now later the same day', () => {
     beforeEach(() => {
-      formatted = formatPreviousShiftTimes(previous, new Date('2026-12-02T13:00:00Z'), london);
+      formatted = formatPreviousShiftTimes(previous, new Date('2026-12-02T13:00:00Z'), londonShown);
     });
 
     it('gives only the previous times', () => {
@@ -198,7 +229,7 @@ describe('formatPreviousShiftTimes', () => {
 
   describe('when the Shift has moved to another day', () => {
     beforeEach(() => {
-      formatted = formatPreviousShiftTimes(previous, new Date('2026-12-03T12:00:00Z'), london);
+      formatted = formatPreviousShiftTimes(previous, new Date('2026-12-03T12:00:00Z'), londonShown);
     });
 
     it('gives the previous day as well as the times', () => {
@@ -206,12 +237,30 @@ describe('formatPreviousShiftTimes', () => {
     });
   });
 
+  describe('when the Shift was Until Close and has moved to another day', () => {
+    beforeEach(() => {
+      formatted = formatPreviousShiftTimes(
+        { ...previous, untilClose: true },
+        new Date('2026-12-03T12:00:00Z'),
+        londonShown,
+      );
+    });
+
+    it('gives the previous day and start with the until close wording', () => {
+      expect(formatted).toBe('Wed 2 Dec, 12:00 until close');
+    });
+  });
+
   describe('when the Shift moved across midnight in UTC but stays on the same day in the Venue', () => {
     beforeEach(() => {
       formatted = formatPreviousShiftTimes(
-        { startsAt: new Date('2026-07-01T22:30:00Z'), endsAt: new Date('2026-07-02T02:00:00Z') },
+        {
+          startsAt: new Date('2026-07-01T22:30:00Z'),
+          endsAt: new Date('2026-07-02T02:00:00Z'),
+          untilClose: false,
+        },
         new Date('2026-07-01T21:30:00Z'),
-        london,
+        londonShown,
       );
     });
 
