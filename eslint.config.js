@@ -45,6 +45,19 @@ const noLiteralErrorCode = [
   message: 'Name an error code as apiErrorCode.<code>, not a string literal.',
 }));
 
+const newDateOfNow = "NewExpression[callee.name='Date'][arguments.length=0]";
+const dateNow = "CallExpression[callee.object.name='Date'][callee.property.name='now']";
+const insideSignExpiredToken = "FunctionDeclaration[id.name='signExpiredToken'] *";
+const noRealClockInTests = [
+  `${newDateOfNow}:not(${insideSignExpiredToken})`,
+  `${dateNow}:not(TemplateLiteral > ${dateNow}):not(${insideSignExpiredToken})`,
+].map((selector) => ({
+  selector,
+  message:
+    "Tests don't read the real clock. In API tests use the app's clock (DEFAULT_NOW, or app.setClock(...) in beforeEach); in React and shared tests pass the instant in. To wait with a deadline use performance.now(); for a unique value interpolate Date.now() straight into a string.",
+}));
+const testRunnerSetupOnRealTime = ['apps/api/test/global-setup.ts'];
+
 const codeStyle = {
   rules: {
     'no-comments': {
@@ -109,6 +122,11 @@ export default defineConfig([
     files: ['apps/*/src/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}'],
     rules: { 'no-restricted-syntax': ['error', ...noLiteralErrorCode] },
+  },
+  {
+    files: ['**/*.test.{ts,tsx}', 'apps/*/test/**/*.ts', 'apps/*/e2e/**/*.ts'],
+    ignores: testRunnerSetupOnRealTime,
+    rules: { 'no-restricted-syntax': ['error', ...noRealClockInTests] },
   },
   {
     files: ['apps/api/**/*.ts'],
