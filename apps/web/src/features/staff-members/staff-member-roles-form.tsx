@@ -31,30 +31,50 @@ function usualRoleAfterTicking(roleIds: string[], usualRoleId: string) {
   return roleIds.includes(usualRoleId) ? usualRoleId : '';
 }
 
-export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemberRolesFormProps) {
-  const { t } = useTranslation();
-  const id = useId();
+function useRoleChoice(venueId: string, staffMember: StaffMember) {
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
   const form = useForm<StaffMemberRoles>({
     resolver: zodResolver(staffMemberRolesSchema),
     defaultValues: { roleIds: activeRoleIds(staffMember, roles), usualRoleId: staffMember.usualRole.id },
   });
-  const { errors } = form.formState;
   const roleIds = useController({ control: form.control, name: 'roleIds' });
-  const usualRoleId = useController({ control: form.control, name: 'usualRoleId' });
-  const ticked = roles.filter((role) => roleIds.field.value.includes(role.id));
-  const firstCheckbox = useRef<HTMLButtonElement>(null);
-  const setRoles = useSetStaffMemberRoles(venueId, staffMember.id, { onSuccess: onDone });
+  const usualRole = useController({ control: form.control, name: 'usualRoleId' });
 
-  useEffect(() => firstCheckbox.current?.focus(), []);
+  function isTicked(roleId: string) {
+    return roleIds.field.value.includes(roleId);
+  }
 
-  function toggle(roleId: string, checked: boolean) {
+  function tick(roleId: string, checked: boolean) {
     const next = checked
       ? [...roleIds.field.value, roleId]
       : roleIds.field.value.filter((tickedId) => tickedId !== roleId);
     roleIds.field.onChange(next);
-    usualRoleId.field.onChange(usualRoleAfterTicking(next, usualRoleId.field.value));
+    usualRole.field.onChange(usualRoleAfterTicking(next, usualRole.field.value));
   }
+
+  return {
+    form,
+    roles,
+    ticked: roles.filter((role) => isTicked(role.id)),
+    isTicked,
+    tick,
+    usualRole: usualRole.field,
+  };
+}
+
+function useFocusOnMount<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useEffect(() => ref.current?.focus(), []);
+  return ref;
+}
+
+export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemberRolesFormProps) {
+  const { t } = useTranslation();
+  const id = useId();
+  const { form, roles, ticked, isTicked, tick, usualRole } = useRoleChoice(venueId, staffMember);
+  const { errors } = form.formState;
+  const firstCheckbox = useFocusOnMount<HTMLButtonElement>();
+  const setRoles = useSetStaffMemberRoles(venueId, staffMember.id, { onSuccess: onDone });
 
   return (
     <form
@@ -70,10 +90,10 @@ export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemb
               <Checkbox
                 id={`${id}-${role.id}`}
                 ref={index === 0 ? firstCheckbox : undefined}
-                checked={roleIds.field.value.includes(role.id)}
+                checked={isTicked(role.id)}
                 aria-invalid={!!errors.roleIds}
                 aria-describedby={`${id}-roles-error`}
-                onCheckedChange={(checked) => toggle(role.id, checked === true)}
+                onCheckedChange={(checked) => tick(role.id, checked === true)}
               />
               <FieldLabel htmlFor={`${id}-${role.id}`} className="font-normal">
                 {role.name}
@@ -90,10 +110,10 @@ export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemb
           className="w-full"
           aria-invalid={!!errors.usualRoleId}
           aria-describedby={`${id}-usual-error`}
-          name={usualRoleId.field.name}
-          value={usualRoleId.field.value}
-          onChange={usualRoleId.field.onChange}
-          onBlur={usualRoleId.field.onBlur}
+          name={usualRole.name}
+          value={usualRole.value}
+          onChange={usualRole.onChange}
+          onBlur={usualRole.onBlur}
         >
           <NativeSelectOption value="">{t('staff.roles.chooseUsualRole')}</NativeSelectOption>
           {ticked.map((role) => (
