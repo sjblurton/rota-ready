@@ -144,6 +144,32 @@ test.describe.serial('Building the Rota', () => {
     await expect(weekHeading(thisWeek)).toBeVisible();
   });
 
+  test('returns to the Week you were on after a visit to Settings', async () => {
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
+  });
+
+  test('opens this Week at a Venue not viewed yet in this session', async ({ baseURL }) => {
+    const otherOwner = await signUpOwner(baseURL);
+    await createVenue(otherOwner, { name: 'The Swan', timeZone: 'Europe/London' });
+    await page.getByRole('button', { name: 'Log out' }).click();
+    await logIn(page, otherOwner, 'The Swan');
+    await otherOwner.api.dispose();
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await expect(weekHeading(thisWeek)).toBeVisible();
+  });
+
+  test("keeps each Venue's Week apart", async () => {
+    await page.getByRole('button', { name: 'Log out' }).click();
+    await logIn(page, owner, venueName);
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
+  });
+
   test('adds an Overnight Shift two Weeks ahead and shows it on the day it starts, marked (+1)', async () => {
     const sunday = addDays(plannedWeek, 6);
     await openRota(plannedWeek);

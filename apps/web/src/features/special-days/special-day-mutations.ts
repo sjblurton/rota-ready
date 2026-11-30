@@ -1,0 +1,88 @@
+import {
+  apiErrorCode,
+  specialDaySchema,
+  validationMessage,
+  type SpecialDayForm,
+  type SpecialDayRequest,
+} from '@rota-ready/shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { UseFormReturn } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { z } from 'zod';
+import {
+  putInSpecialDays,
+  removeFromSpecialDays,
+  specialDayPath,
+  specialDaysPath,
+} from '@/features/special-days/special-day-queries';
+import { apiErrorMessage } from '@/i18n/api-error-message';
+import { apiDelete, apiPost, apiPut, hasErrorCode } from '@/lib/api';
+
+type SpecialDayFormReturn = UseFormReturn<SpecialDayForm, unknown, SpecialDayRequest>;
+
+interface UseSpecialDayFormMutationOptions {
+  form: SpecialDayFormReturn;
+  onSuccess: () => void;
+}
+
+const dateMessages = [
+  { code: apiErrorCode.special_day_taken, message: validationMessage.specialDayTaken },
+  { code: apiErrorCode.special_day_past, message: validationMessage.specialDayPast },
+];
+
+function useShowSpecialDayError(form: SpecialDayFormReturn) {
+  const { t } = useTranslation();
+  return (error: Error) => {
+    const dateMessage = dateMessages.find(({ code }) => hasErrorCode(error, code));
+    if (dateMessage) {
+      form.setError('date', { message: dateMessage.message });
+    } else {
+      toast.error(apiErrorMessage(t, error));
+    }
+  };
+}
+
+export function useAddSpecialDay(venueId: string, { form, onSuccess }: UseSpecialDayFormMutationOptions) {
+  const queryClient = useQueryClient();
+  const showError = useShowSpecialDayError(form);
+  return useMutation({
+    mutationFn: (request: SpecialDayRequest) => apiPost(specialDaysPath(venueId), request, specialDaySchema),
+    onSuccess: (added) => {
+      putInSpecialDays(queryClient, venueId, added);
+      onSuccess();
+    },
+    onError: showError,
+  });
+}
+
+export function useEditSpecialDay(
+  venueId: string,
+  specialDayId: string,
+  { form, onSuccess }: UseSpecialDayFormMutationOptions,
+) {
+  const queryClient = useQueryClient();
+  const showError = useShowSpecialDayError(form);
+  return useMutation({
+    mutationFn: (request: SpecialDayRequest) =>
+      apiPut(specialDayPath(venueId, specialDayId), request, specialDaySchema),
+    onSuccess: (edited) => {
+      putInSpecialDays(queryClient, venueId, edited);
+      onSuccess();
+    },
+    onError: showError,
+  });
+}
+
+export function useRemoveSpecialDay(venueId: string, specialDayId: string, { onSuccess }: { onSuccess: () => void }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiDelete(specialDayPath(venueId, specialDayId), z.undefined()),
+    onSuccess: () => {
+      removeFromSpecialDays(queryClient, venueId, specialDayId);
+      onSuccess();
+    },
+    onError: (error) => toast.error(apiErrorMessage(t, error)),
+  });
+}

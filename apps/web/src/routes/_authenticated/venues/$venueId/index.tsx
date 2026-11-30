@@ -4,6 +4,8 @@ import { PageLoadError } from '@/components/page-load-error';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { openingHoursQuery } from '@/features/opening-hours/opening-hours-queries';
 import { UsualWeekCard } from '@/features/opening-hours/usual-week-card';
+import { specialDaysQuery } from '@/features/special-days/special-day-queries';
+import { SpecialDaysCard } from '@/features/special-days/special-days-card';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { RolesCard } from '@/features/staff-members/roles-card';
 import { RenameVenueForm } from '@/features/venues/rename-venue-form';
@@ -13,6 +15,7 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/')({
     Promise.all([
       context.queryClient.query(openingHoursQuery(params.venueId)),
       context.queryClient.query(rolesQuery(params.venueId)),
+      context.queryClient.query(specialDaysQuery(params.venueId)),
     ]),
   errorComponent: PageLoadError,
   component: VenueSettingsPage,
@@ -40,6 +43,7 @@ function VenueSettingsPage() {
         </div>
       </div>
       <UsualWeekCard venueId={venueId} />
+      <SpecialDaysCard venueId={venueId} />
     </div>
   );
 }

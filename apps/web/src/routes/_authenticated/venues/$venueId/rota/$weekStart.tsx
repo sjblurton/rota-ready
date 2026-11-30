@@ -12,6 +12,7 @@ import { CopyLastWeekButton } from '@/features/rota/copy-last-week-button';
 import { PublishRotaDialog } from '@/features/rota/publish-rota-dialog';
 import { SendUpdatesDialog } from '@/features/rota/send-updates-dialog';
 import { WeekLink } from '@/features/rota/week-link';
+import { rememberViewedWeek } from '@/features/rota/last-viewed-week';
 import { openingHoursQuery } from '@/features/opening-hours/opening-hours-queries';
 import { rotaQuery } from '@/features/rota/rota-queries';
 import { rolesQuery } from '@/features/staff-members/role-queries';
@@ -27,6 +28,7 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
       context.queryClient.query(rolesQuery(params.venueId)),
       context.queryClient.query(openingHoursQuery(params.venueId)),
     ]);
+    rememberViewedWeek(params.venueId, params.weekStart);
     return { thisWeekStart: weekStartOf(new Date(), venue.timeZone) };
   },
   errorComponent: RotaLoadError,

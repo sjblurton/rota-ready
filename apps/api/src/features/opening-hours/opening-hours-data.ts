@@ -3,11 +3,11 @@ import type { DbClient } from '#src/lib/db.js';
 
 const TIME_OF_DAY_EPOCH = '1970-01-01T';
 
-function timeOfDay(time: string): Date {
+export function timeOfDay(time: string): Date {
   return new Date(`${TIME_OF_DAY_EPOCH}${time}:00Z`);
 }
 
-function wallClockTime(timeOfDay: Date): string {
+export function wallClockTime(timeOfDay: Date): string {
   return timeOfDay.toISOString().slice(11, 16);
 }
 

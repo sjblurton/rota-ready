@@ -1,0 +1,97 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createUser, createVenueFor } from '#test/seed.js';
+import { startTestApp, type TestApp } from '#test/test-app.js';
+
+const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
+const OTHER_OWNER = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'other@example.com' };
+const LAST_YEAR = '2025-06-01T12:00:00.000Z';
+const NOW = '2026-01-05T12:00:00.000Z';
+const LAST_CHRISTMAS = '2025-12-25';
+const TODAY = '2026-01-05';
+const CHRISTMAS = '2026-12-25';
+const NEW_YEARS_EVE = '2026-12-31';
+const LUNCH = { opensAt: '12:00', closesAt: '15:00' };
+const PARTY_PAST_MIDNIGHT = { opensAt: '19:00', closesAt: '02:00' };
+
+describe('GET /api/venues/:venueId/special-days', () => {
+  let app: TestApp;
+  let response: Response;
+  let ownVenue: { id: string };
+  let otherVenue: { id: string };
+
+  beforeEach(async () => {
+    app = await startTestApp();
+    await createUser(app.db, OWNER);
+    await createUser(app.db, OTHER_OWNER);
+    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
+  });
+
+  afterEach(() => app.close());
+
+  function specialDaysPath(venue: { id: string }) {
+    return `/api/venues/${venue.id}/special-days`;
+  }
+
+  function addSpecialDay(venue: { id: string }, body: object, as = OWNER) {
+    return app.request('POST', specialDaysPath(venue), { as, body });
+  }
+
+  describe('when no token is sent', () => {
+    beforeEach(async () => {
+      response = await app.request('GET', specialDaysPath(ownVenue));
+    });
+
+    it('responds with 401', () => {
+      expect(response.status).toBe(401);
+    });
+  });
+
+  describe('when a member of another venue requests it', () => {
+    beforeEach(async () => {
+      app.setClock(NOW);
+      await addSpecialDay(otherVenue, { date: CHRISTMAS, note: 'Christmas Day', periods: [] }, OTHER_OWNER);
+      response = await app.request('GET', specialDaysPath(otherVenue), { as: OWNER });
+    });
+
+    it('responds with 404 and the not_found code', async () => {
+      expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
+    });
+  });
+
+  describe('when the Venue has no Special Days', () => {
+    beforeEach(async () => {
+      response = await app.request('GET', specialDaysPath(ownVenue), { as: OWNER });
+    });
+
+    it('responds with 200 and an empty list', async () => {
+      expect([response.status, await response.json()]).toEqual([200, []]);
+    });
+  });
+
+  describe('when the Venue has Special Days last year, today and later, and another venue has one', () => {
+    beforeEach(async () => {
+      app.setClock(LAST_YEAR);
+      await addSpecialDay(ownVenue, { date: LAST_CHRISTMAS, note: 'Christmas Day', periods: [] });
+      app.setClock(NOW);
+      await addSpecialDay(ownVenue, { date: NEW_YEARS_EVE, note: 'Party', periods: [PARTY_PAST_MIDNIGHT, LUNCH] });
+      await addSpecialDay(ownVenue, { date: TODAY, note: null, periods: [] });
+      await addSpecialDay(otherVenue, { date: CHRISTMAS, note: 'Christmas Day', periods: [] }, OTHER_OWNER);
+      response = await app.request('GET', specialDaysPath(ownVenue), { as: OWNER });
+    });
+
+    it("responds with today's and later ones in date order, each with its periods in opening order", async () => {
+      expect([response.status, await response.json()]).toEqual([
+        200,
+        [
+          { id: expect.any(String), date: TODAY, note: null, periods: [] },
+          { id: expect.any(String), date: NEW_YEARS_EVE, note: 'Party', periods: [LUNCH, PARTY_PAST_MIDNIGHT] },
+        ],
+      ]);
+    });
+
+    it("keeps last year's Special Day", async () => {
+      expect(await app.db.specialDay.count({ where: { venueId: ownVenue.id } })).toBe(3);
+    });
+  });
+});
