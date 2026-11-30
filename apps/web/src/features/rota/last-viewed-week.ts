@@ -17,6 +17,6 @@ export function lastViewedWeek(venueId: string): string | undefined {
     const weekStart = sessionStorage.getItem(storageKey(venueId));
     return weekStart !== null && isWeekStart(weekStart) ? weekStart : undefined;
   } catch {
-    return undefined;
+    return;
   }
 }
