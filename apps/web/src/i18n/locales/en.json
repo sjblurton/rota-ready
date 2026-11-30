@@ -59,6 +59,8 @@
     "openingPeriodsOverlap": "This period overlaps another one on this day.",
     "closeDownMinutes": "Enter whole minutes from 0 to {{closeDownMaxMinutes}}.",
     "roleNameTaken": "This Venue already has a Role with that name.",
+    "staffMemberNeedsARole": "Tick at least one Role.",
+    "usualRoleNotTicked": "Choose a usual Role from the Roles ticked above.",
     "specialDayNoteTooLong": "$t(validation.tooLong, {\"count\": {{specialDayNoteMaxLength}} })",
     "specialDayNeedsPeriod": "Add at least one opening period, or choose Closed.",
     "specialDayTaken": "This date already has a Special Day. Edit that one instead.",
@@ -302,7 +304,6 @@
     "role": "Role",
     "email": "Email",
     "phone": "Phone (optional)",
-    "contact": "Contact",
     "actions": "Actions",
     "add": {
       "title": "Add a staff member",
@@ -315,8 +316,27 @@
     "edit": {
       "button": "Edit",
       "label": "Edit {{name}}",
-      "submit": "Save changes",
-      "cancel": "Cancel"
+      "detailsLabel": "Edit {{name}}'s details",
+      "rolesLabel": "Edit {{name}}'s Roles"
+    },
+    "sections": {
+      "details": "Details",
+      "roles": "Roles",
+      "contactWithPhone": "{{email}} · {{phone}}",
+      "cancel": "Cancel",
+      "close": "Close",
+      "closeLabel": "Close {{name}}"
+    },
+    "details": {
+      "submit": "Save details"
+    },
+    "roles": {
+      "heading": "Roles",
+      "usualSuffix": "(usual)",
+      "legend": "Roles they can work",
+      "usualRole": "Usual Role",
+      "chooseUsualRole": "Choose a usual Role",
+      "submit": "Save Roles"
     },
     "archive": {
       "button": "Archive",

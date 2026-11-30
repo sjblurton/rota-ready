@@ -1,25 +1,12 @@
 import { planAllows } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AddStaffMemberForm } from '@/features/staff-members/add-staff-member-form';
 import { StaffMemberLimitCard } from '@/features/staff-members/staff-member-limit-card';
-import { ArchiveStaffMemberDialog } from '@/features/staff-members/archive-staff-member-dialog';
-import { EditStaffMemberForm } from '@/features/staff-members/edit-staff-member-form';
-import { StaffLinkDialog } from '@/features/staff-links/staff-link-dialog';
+import { StaffTable } from '@/features/staff-members/staff-table';
 import { PageLoadError } from '@/components/page-load-error';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/staff-member-queries';
 import { venueQuery } from '@/features/venues/venue-queries';
@@ -39,7 +26,6 @@ function StaffPage() {
   const { venueId } = Route.useParams();
   const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(venueId));
   const { data: venue } = useSuspenseQuery(venueQuery(venueId));
-  const [editingId, setEditingId] = useState<string | null>(null);
 
   return (
     <div className="flex flex-col gap-6">
@@ -50,64 +36,7 @@ function StaffPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {staffMembers.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('staff.empty')}</p>
-          ) : (
-            <Table aria-label={t('staff.title')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('staff.name')}</TableHead>
-                  <TableHead>{t('staff.role')}</TableHead>
-                  <TableHead>{t('staff.contact')}</TableHead>
-                  <TableHead>
-                    <span className="sr-only">{t('staff.actions')}</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {staffMembers.map((staffMember) =>
-                  editingId === staffMember.id ? (
-                    <TableRow key={staffMember.id}>
-                      <TableCell colSpan={4} className="whitespace-normal">
-                        <EditStaffMemberForm
-                          venueId={venueId}
-                          staffMember={staffMember}
-                          onDone={() => setEditingId(null)}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    <TableRow key={staffMember.id}>
-                      <TableCell className="font-medium">{staffMember.name}</TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{staffMember.usualRole.name}</Badge>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        <div className="flex flex-col">
-                          <span>{staffMember.email}</span>
-                          {staffMember.phone && <span>{staffMember.phone}</span>}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            aria-label={t('staff.edit.label', { name: staffMember.name })}
-                            onClick={() => setEditingId(staffMember.id)}
-                          >
-                            {t('staff.edit.button')}
-                          </Button>
-                          <StaffLinkDialog venueId={venueId} staffMember={staffMember} />
-                          <ArchiveStaffMemberDialog venueId={venueId} staffMember={staffMember} />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ),
-                )}
-              </TableBody>
-            </Table>
-          )}
+          <StaffTable venueId={venueId} />
         </CardContent>
       </Card>
       {staffMembers.length >= planAllows[venue.plan].staffMemberLimit ? (

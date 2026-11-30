@@ -2,7 +2,7 @@ import { staffMemberDetailsSchema, type StaffMemberDetails } from '@rota-ready/s
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { StaffMemberFields } from '@/features/staff-members/staff-member-fields';
+import { NewStaffMemberFields } from '@/features/staff-members/staff-member-fields';
 import { useAddStaffMember } from '@/features/staff-members/staff-member-mutations';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
@@ -31,7 +31,7 @@ export function AddStaffMemberForm({ venueId }: { venueId: string }) {
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
         <FieldGroup>
-          <StaffMemberFields venueId={venueId} />
+          <NewStaffMemberFields venueId={venueId} />
         </FieldGroup>
         <Button type="submit" className="self-start" disabled={add.isPending}>
           {t('staff.add.submit')}

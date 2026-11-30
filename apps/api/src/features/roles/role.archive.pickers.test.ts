@@ -84,9 +84,9 @@ describe('picking a Role after it is archived', () => {
 
   describe("when the Owner makes it Sam's usual Role", () => {
     beforeEach(async () => {
-      response = await app.request('PATCH', `/api/venues/${venue.id}/staff-members/${sam.id}`, {
+      response = await app.request('PUT', `/api/venues/${venue.id}/staff-members/${sam.id}/roles`, {
         as: OWNER,
-        body: { name: 'Sam Jones', roleId: bar.id, email: 'sam@example.com', phone: '' },
+        body: { roleIds: [bar.id], usualRoleId: bar.id },
       });
     });
 

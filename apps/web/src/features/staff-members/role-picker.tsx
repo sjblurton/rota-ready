@@ -1,4 +1,4 @@
-import { roleNameKey, ROLE_NAME_MAX_LENGTH, type Role } from '@rota-ready/shared';
+import { roleNameKey, ROLE_NAME_MAX_LENGTH, type Role, type StaffMember } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Check, ChevronsUpDown, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -24,7 +24,7 @@ interface RolePickerProps {
   onChange: (roleId: string) => void;
   invalid: boolean;
   describedBy: string;
-  usualRole?: Role;
+  staffMember?: Pick<StaffMember, 'usualRole' | 'roles'>;
   currentRole?: Role;
 }
 
@@ -35,7 +35,7 @@ export function RolePicker({
   onChange,
   invalid,
   describedBy,
-  usualRole,
+  staffMember,
   currentRole,
 }: RolePickerProps) {
   const { t } = useTranslation();
@@ -44,6 +44,7 @@ export function RolePicker({
     currentRole && !activeRoles.some((role) => role.id === currentRole.id)
       ? [...activeRoles, currentRole]
       : activeRoles;
+  const usualRole = staffMember?.usualRole;
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const chosen = roles.find((role) => role.id === roleId) ?? (roleId ? undefined : usualRole);
@@ -51,11 +52,16 @@ export function RolePicker({
   const typedKey = roleNameKey(typed);
   const matching = roles
     .filter((role) => roleNameKey(role.name).includes(typedKey))
-    .sort((a, b) => Number(b.id === usualRole?.id) - Number(a.id === usualRole?.id));
+    .sort((a, b) => listOrder(a) - listOrder(b));
   const canAdd =
     typed.length > 0 &&
     typed.length <= ROLE_NAME_MAX_LENGTH &&
     !roles.some((role) => roleNameKey(role.name) === typedKey);
+
+  function listOrder(role: Role) {
+    if (role.id === usualRole?.id) return 0;
+    return staffMember?.roles.some(({ id }) => id === role.id) ? 1 : 2;
+  }
 
   function nameOf(role: Role) {
     return role.id === usualRole?.id ? t('staff.rolePicker.usual', { name: role.name }) : role.name;

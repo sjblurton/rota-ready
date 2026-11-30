@@ -1,4 +1,4 @@
-import type { staffMemberDetailsSchema } from '@rota-ready/shared';
+import type { staffMemberContactSchema, staffMemberDetailsSchema } from '@rota-ready/shared';
 import { useId } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -7,15 +7,14 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { RolePicker } from '@/features/staff-members/role-picker';
 
-export function StaffMemberFields({ venueId }: { venueId: string }) {
+export function StaffMemberContactFields() {
   const { t } = useTranslation();
   const id = useId();
-  const { register, formState, control } = useFormContext<z.input<typeof staffMemberDetailsSchema>>();
+  const { register, formState } = useFormContext<z.input<typeof staffMemberContactSchema>>();
   const { errors } = formState;
-  const role = useController({ control, name: 'roleId' });
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <>
       <Field data-invalid={!!errors.name}>
         <FieldLabel htmlFor={`${id}-name`}>{t('staff.name')}</FieldLabel>
         <Input
@@ -25,18 +24,6 @@ export function StaffMemberFields({ venueId }: { venueId: string }) {
           {...register('name')}
         />
         <FieldError id={`${id}-name-error`} errors={[errors.name]} />
-      </Field>
-      <Field data-invalid={!!errors.roleId}>
-        <FieldLabel htmlFor={`${id}-role`}>{t('staff.role')}</FieldLabel>
-        <RolePicker
-          venueId={venueId}
-          id={`${id}-role`}
-          roleId={role.field.value}
-          onChange={role.field.onChange}
-          invalid={!!errors.roleId}
-          describedBy={`${id}-role-error`}
-        />
-        <FieldError id={`${id}-role-error`} errors={[errors.roleId]} />
       </Field>
       <Field data-invalid={!!errors.email}>
         <FieldLabel htmlFor={`${id}-email`}>{t('staff.email')}</FieldLabel>
@@ -59,6 +46,32 @@ export function StaffMemberFields({ venueId }: { venueId: string }) {
           {...register('phone')}
         />
         <FieldError id={`${id}-phone-error`} errors={[errors.phone]} />
+      </Field>
+    </>
+  );
+}
+
+export function NewStaffMemberFields({ venueId }: { venueId: string }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const { formState, control } = useFormContext<z.input<typeof staffMemberDetailsSchema>>();
+  const { errors } = formState;
+  const role = useController({ control, name: 'roleId' });
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <StaffMemberContactFields />
+      <Field data-invalid={!!errors.roleId}>
+        <FieldLabel htmlFor={`${id}-role`}>{t('staff.role')}</FieldLabel>
+        <RolePicker
+          venueId={venueId}
+          id={`${id}-role`}
+          roleId={role.field.value}
+          onChange={role.field.onChange}
+          invalid={!!errors.roleId}
+          describedBy={`${id}-role-error`}
+        />
+        <FieldError id={`${id}-role-error`} errors={[errors.roleId]} />
       </Field>
     </div>
   );

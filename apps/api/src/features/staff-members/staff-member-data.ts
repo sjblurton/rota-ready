@@ -6,18 +6,21 @@ export interface StaffMemberKey {
   venueId: string;
 }
 
-export const withUsualRole = {
-  usualRole: { select: { id: true, name: true } },
+const roleColumns = { id: true, name: true } as const;
+
+export const withRoles = {
+  usualRole: { select: roleColumns },
+  roles: { select: { role: { select: roleColumns } } },
 } satisfies Prisma.StaffMemberInclude;
 
-export type StaffMemberWithUsualRole = Prisma.StaffMemberGetPayload<{ include: typeof withUsualRole }>;
+export type StaffMemberWithRoles = Prisma.StaffMemberGetPayload<{ include: typeof withRoles }>;
 
 function active({ id, venueId }: StaffMemberKey) {
   return { id, venueId, archivedAt: null };
 }
 
 export function findActiveStaffMembers(db: DbClient, venueId: string) {
-  return db.staffMember.findMany({ where: { venueId, archivedAt: null }, include: withUsualRole });
+  return db.staffMember.findMany({ where: { venueId, archivedAt: null }, include: withRoles });
 }
 
 export function countActiveStaffMembers(db: DbClient, venueId: string) {
@@ -33,7 +36,7 @@ export function findStaffMember(db: DbClient, id: string) {
 }
 
 export function createStaffMember(db: DbClient, data: Prisma.StaffMemberUncheckedCreateInput) {
-  return db.staffMember.create({ data, include: withUsualRole });
+  return db.staffMember.create({ data, include: withRoles });
 }
 
 export function updateActiveStaffMember(
@@ -41,7 +44,7 @@ export function updateActiveStaffMember(
   key: StaffMemberKey,
   data: Prisma.StaffMemberUpdateInput,
 ) {
-  return db.staffMember.update({ where: active(key), data, include: withUsualRole });
+  return db.staffMember.update({ where: active(key), data, include: withRoles });
 }
 
 export async function setStaffLinkIfMissing(
@@ -88,7 +91,7 @@ export async function lockActiveStaffMemberUntilCommit(
 export async function findUsualRole(db: DbClient, staffMemberId: string) {
   const staffMember = await db.staffMember.findUnique({
     where: { id: staffMemberId },
-    select: { usualRole: { select: { id: true, name: true } } },
+    select: { usualRole: { select: roleColumns } },
   });
   return staffMember?.usualRole ?? null;
 }

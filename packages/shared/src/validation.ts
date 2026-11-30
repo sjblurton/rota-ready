@@ -8,6 +8,8 @@ export const validationMessage = {
   staffMemberNameTooLong: 'validation.staffMemberNameTooLong',
   roleNameTooLong: 'validation.roleNameTooLong',
   roleNameTaken: 'validation.roleNameTaken',
+  staffMemberNeedsARole: 'validation.staffMemberNeedsARole',
+  usualRoleNotTicked: 'validation.usualRoleNotTicked',
   invalidPhone: 'validation.invalidPhone',
   staffMemberEmailTaken: 'validation.staffMemberEmailTaken',
   shiftEndsBeforeStart: 'validation.shiftEndsBeforeStart',

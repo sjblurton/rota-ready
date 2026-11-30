@@ -159,6 +159,10 @@ type TextFieldProps = {
 
 Validation belongs to the form's Zod schema through React Hook Form (ADR-0007), so a field never sets `required`, `maxLength` or its own checks.
 
+Connect a native field (`Input`, `Textarea`, `NativeSelect`) with `register`, as above. Use `useController` only for a component that isn't a native field, such as shadcn's `Checkbox` or the `RolePicker` popover, or for a `NativeSelect` whose options depend on another field. `register` writes the value straight to the DOM, so setting a value before React has rendered its `<option>` leaves the select showing the wrong choice. The usual Role select in `staff-member-roles-form.tsx` is that case: its options are the ticked Roles.
+
+To focus a field when a form opens, call `useFocusOnMount(form.setFocus, 'name')` from `lib/use-focus-on-mount.ts`. For a field connected with `useController`, pass `field.ref` to the element so `setFocus` can reach it.
+
 If the same field is repeated across forms, wrap it so the wrapper makes the decisions.
 
 ```tsx

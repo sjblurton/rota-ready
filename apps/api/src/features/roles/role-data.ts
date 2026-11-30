@@ -10,6 +10,10 @@ export function findActiveRoles(db: DbClient, venueId: string) {
   return db.role.findMany({ where: { venueId, archivedAt: null }, select: roleColumns });
 }
 
+export function findActiveRolesAmong(db: DbClient, venueId: string, ids: string[]) {
+  return db.role.findMany({ where: { id: { in: ids }, venueId, archivedAt: null }, select: roleColumns });
+}
+
 export function findActiveRole(db: DbClient, venueId: string, id: string) {
   return db.role.findFirst({ where: activeRole(venueId, id), select: roleColumns });
 }
