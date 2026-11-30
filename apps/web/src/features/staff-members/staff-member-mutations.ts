@@ -2,8 +2,10 @@ import {
   apiErrorCode,
   staffMemberSchema,
   validationMessage,
-  type staffMemberDetailsSchema,
+  type StaffMember,
+  type StaffMemberContact,
   type StaffMemberDetails,
+  type StaffMemberRoles,
 } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormReturn } from 'react-hook-form';
@@ -16,20 +18,16 @@ import {
   updateStaffMembers,
 } from '@/features/staff-members/staff-member-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
-import { apiPatch, apiPost, hasErrorCode } from '@/lib/api';
+import { apiPatch, apiPost, apiPut, hasErrorCode } from '@/lib/api';
 
-type StaffMemberForm = UseFormReturn<
-  z.input<typeof staffMemberDetailsSchema>,
-  unknown,
-  StaffMemberDetails
->;
+type FormWithEmail = Pick<UseFormReturn<{ email: string }>, 'setError'>;
 
 interface UseStaffMemberFormMutationOptions {
-  form: StaffMemberForm;
+  form: FormWithEmail;
   onSuccess: () => void;
 }
 
-function useShowStaffMemberError(form: StaffMemberForm) {
+function useShowStaffMemberError(form: FormWithEmail) {
   const { t } = useTranslation();
   return (error: Error) => {
     if (hasErrorCode(error, apiErrorCode.staff_member_email_taken)) {
@@ -57,23 +55,49 @@ export function useAddStaffMember(
   });
 }
 
-export function useEditStaffMember(
+function useReplaceStaffMember(venueId: string) {
+  const queryClient = useQueryClient();
+  return (edited: StaffMember) =>
+    updateStaffMembers(queryClient, venueId, (current) =>
+      current.map((existing) => (existing.id === edited.id ? edited : existing)),
+    );
+}
+
+export function useEditStaffMemberContact(
   venueId: string,
   staffMemberId: string,
   { form, onSuccess }: UseStaffMemberFormMutationOptions,
 ) {
-  const queryClient = useQueryClient();
+  const replaceStaffMember = useReplaceStaffMember(venueId);
   const showError = useShowStaffMemberError(form);
   return useMutation({
-    mutationFn: (details: StaffMemberDetails) =>
-      apiPatch(staffMemberPath(venueId, staffMemberId), details, staffMemberSchema),
+    mutationFn: (contact: StaffMemberContact) =>
+      apiPatch(staffMemberPath(venueId, staffMemberId), contact, staffMemberSchema),
     onSuccess: (edited) => {
-      updateStaffMembers(queryClient, venueId, (current) =>
-        current.map((existing) => (existing.id === edited.id ? edited : existing)),
-      );
+      replaceStaffMember(edited);
       onSuccess();
     },
     onError: showError,
+  });
+}
+
+export function useSetStaffMemberRoles(
+  venueId: string,
+  staffMemberId: string,
+  { onSuccess }: { onSuccess: () => void },
+) {
+  const { t } = useTranslation();
+  const replaceStaffMember = useReplaceStaffMember(venueId);
+  return useMutation({
+    mutationFn: (roles: StaffMemberRoles) =>
+      apiPut(`${staffMemberPath(venueId, staffMemberId)}/roles`, roles, staffMemberSchema),
+    onSuccess: (edited) => {
+      replaceStaffMember(edited);
+      onSuccess();
+    },
+    onError: (error) => {
+      toast.error(apiErrorMessage(t, error));
+    },
   });
 }
 

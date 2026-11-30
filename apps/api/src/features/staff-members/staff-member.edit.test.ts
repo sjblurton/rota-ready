@@ -53,12 +53,13 @@ describe('/api/venues/:venueId/staff-members', () => {
     return role;
   }
 
-  function asRequest({ role, ...details }: { name: string; role: string; email: string; phone: string | null }) {
-    return { ...details, roleId: roleNamed(role).id };
+  function asContact({ name, email, phone }: { name: string; email: string; phone: string | null }) {
+    return { name, email, phone };
   }
 
   function asResponse({ role, ...details }: { name: string; role: string; email: string; phone: string | null }) {
-    return { ...details, usualRole: { id: roleNamed(role).id, name: role } };
+    const usualRole = { id: roleNamed(role).id, name: role };
+    return { ...details, usualRole, roles: [usualRole] };
   }
 
   function staffMembersPath(venue: { id: string }) {
@@ -82,7 +83,7 @@ describe('/api/venues/:venueId/staff-members', () => {
       const path = `/api/venues/${venue.id}${route.replace(':staffMemberId', staffMemberId)}`;
       return app.request(method, path, {
         ...(as && { as }),
-        body: { ...asRequest(ALEX), name: 'Taken Over' },
+        body: { ...asContact(ALEX), name: 'Taken Over' },
       });
     }
 
@@ -125,7 +126,7 @@ describe('/api/venues/:venueId/staff-members', () => {
   ] as const)('$method $route', ({ method, route }) => {
     function send(staffMemberId: string) {
       const path = `/api/venues/${ownVenue.id}${route.replace(':staffMemberId', staffMemberId)}`;
-      return app.request(method, path, { as: OWNER, body: asRequest(ALEX) });
+      return app.request(method, path, { as: OWNER, body: asContact(ALEX) });
     }
 
     describe("when the Owner sends another venue's Staff Member ID through their own venue's URL", () => {
@@ -195,14 +196,14 @@ describe('/api/venues/:venueId/staff-members', () => {
       staffMemberId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
     });
 
-    describe('when the Owner changes the Role and adds a phone number', () => {
-      const edited = { ...ALEX, role: 'Floor', phone: '+44 7700 900456' };
+    describe('when the Owner changes the name and adds a phone number', () => {
+      const edited = { ...ALEX, name: 'Alex Brown', phone: '+44 7700 900456' };
 
       beforeEach(async () => {
         response = await app.request(
           'PATCH',
           `${staffMembersPath(ownVenue)}/${staffMemberId}`,
-          { as: OWNER, body: asRequest(edited) },
+          { as: OWNER, body: asContact(edited) },
         );
       });
 
@@ -214,70 +215,30 @@ describe('/api/venues/:venueId/staff-members', () => {
         expect(await response.json()).toEqual({ id: staffMemberId, ...asResponse(edited) });
       });
 
-      it('stores the changes', async () => {
-        expect(
-          await app.db.staffMember.findUnique({
-            where: { id: staffMemberId },
-            select: { name: true, usualRole: { select: { name: true } }, email: true, phone: true },
-          }),
-        ).toEqual({ name: edited.name, usualRole: { name: edited.role }, email: edited.email, phone: edited.phone });
+      it('keeps the changes', async () => {
+        const list = await app.request('GET', staffMembersPath(ownVenue), { as: OWNER });
+        expect(await list.json()).toEqual([{ id: staffMemberId, ...asResponse(edited) }]);
       });
     });
 
-    describe('when the Owner changes the Role', () => {
+    describe('when the Staff Member works two Roles and the Owner edits their details', () => {
       beforeEach(async () => {
+        await app.db.staffMemberRole.create({ data: { staffMemberId, roleId: roleNamed('Floor').id } });
         response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
           as: OWNER,
-          body: asRequest({ ...ALEX, role: 'Floor' }),
+          body: { ...asContact({ ...ALEX, name: 'Alex Brown' }), roleId: roleNamed('Kitchen').id },
         });
       });
 
-      it('makes the new Role their usual Role and the only Role they can work', async () => {
-        expect(
-          await app.db.staffMember.findUnique({
-            where: { id: staffMemberId },
-            select: { usualRoleId: true, roles: { select: { roleId: true } } },
-          }),
-        ).toEqual({ usualRoleId: roleNamed('Floor').id, roles: [{ roleId: roleNamed('Floor').id }] });
-      });
-    });
-
-    describe('when the Owner keeps the Role and changes the name', () => {
-      beforeEach(async () => {
-        response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
-          as: OWNER,
-          body: asRequest({ ...ALEX, name: 'Alex Brown' }),
+      it('keeps their usual Role and both Roles they can work', async () => {
+        expect(await response.json()).toMatchObject({
+          name: 'Alex Brown',
+          usualRole: { id: roleNamed('Bar').id, name: 'Bar' },
+          roles: [
+            { id: roleNamed('Bar').id, name: 'Bar' },
+            { id: roleNamed('Floor').id, name: 'Floor' },
+          ],
         });
-      });
-
-      it('keeps their usual Role as the only Role they can work', async () => {
-        expect(
-          await app.db.staffMember.findUnique({
-            where: { id: staffMemberId },
-            select: { usualRoleId: true, roles: { select: { roleId: true } } },
-          }),
-        ).toEqual({ usualRoleId: roleNamed('Bar').id, roles: [{ roleId: roleNamed('Bar').id }] });
-      });
-    });
-
-    describe('when the Role belongs to another venue', () => {
-      beforeEach(async () => {
-        const otherRole = await createRole(app.db, otherVenue, 'Floor');
-        response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
-          as: OWNER,
-          body: { ...asRequest(ALEX), roleId: otherRole.id },
-        });
-      });
-
-      it('responds with 404 and the not_found code', async () => {
-        expect(response.status).toBe(404);
-        expect(await response.json()).toEqual({ code: 'not_found' });
-      });
-
-      it('leaves the Staff Member unchanged', async () => {
-        expect(
-          await app.db.staffMember.findUnique({ where: { id: staffMemberId }, select: { usualRole: { select: { name: true } } } }),
-        ).toEqual({ usualRole: { name: 'Bar' } });
       });
     });
 
@@ -287,7 +248,7 @@ describe('/api/venues/:venueId/staff-members', () => {
         response = await app.request(
           'PATCH',
           `${staffMembersPath(ownVenue)}/${staffMemberId}`,
-          { as: OWNER, body: { ...asRequest(ALEX), email: SAM.email } },
+          { as: OWNER, body: { ...asContact(ALEX), email: SAM.email } },
         );
       });
 
@@ -314,7 +275,7 @@ describe('/api/venues/:venueId/staff-members', () => {
         response = await app.request(
           'PATCH',
           `${staffMembersPath(ownVenue)}/${staffMemberId}`,
-          { as: OWNER, body: { ...asRequest(ALEX), email: 'Alex@Example.com' } },
+          { as: OWNER, body: { ...asContact(ALEX), email: 'Alex@Example.com' } },
         );
       });
 
@@ -332,7 +293,7 @@ describe('/api/venues/:venueId/staff-members', () => {
         response = await app.request(
           'PATCH',
           `${staffMembersPath(ownVenue)}/${staffMemberId}`,
-          { as: OWNER, body: { ...asRequest(ALEX), email: 'alex-at-example' } },
+          { as: OWNER, body: { ...asContact(ALEX), email: 'alex-at-example' } },
         );
       });
 
@@ -355,7 +316,7 @@ describe('/api/venues/:venueId/staff-members', () => {
         response = await app.request(
           'PATCH',
           `${staffMembersPath(ownVenue)}/${staffMemberId}`,
-          { as: OWNER, body: { ...asRequest(ALEX), email: '' } },
+          { as: OWNER, body: { ...asContact(ALEX), email: '' } },
         );
       });
 

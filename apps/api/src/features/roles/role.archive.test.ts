@@ -22,7 +22,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
   let ownVenue: { id: string };
   let otherVenue: { id: string };
   let bar: { id: string };
-  let sam: { id: string };
+  let sam: { id: string; usualRoleId: string };
 
   beforeEach(async () => {
     app = await startTestApp();
@@ -226,9 +226,9 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
 
       beforeEach(async () => {
         lock = await app.holdVenueLock(ownVenue.id);
-        const pending = app.request('PATCH', `/api/venues/${ownVenue.id}/staff-members/${sam.id}`, {
+        const pending = app.request('PUT', `/api/venues/${ownVenue.id}/staff-members/${sam.id}/roles`, {
           as: OWNER,
-          body: { name: 'Sam Jones', roleId: bar.id, email: 'sam@example.com', phone: '' },
+          body: { roleIds: [sam.usualRoleId, bar.id], usualRoleId: bar.id },
         });
         await lock.waitForBlockedRequest();
         await lock.commitAfter((tx) => tx.role.update({ where: { id: bar.id }, data: { archivedAt: new Date('2026-01-05T11:00:00.000Z') } }));

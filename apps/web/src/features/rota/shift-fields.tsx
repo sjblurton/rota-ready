@@ -44,7 +44,7 @@ export function ShiftFields({ venueId, weekStart, staffMembers, currentRole }: S
     useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const { errors } = formState;
   const staffMemberId = useWatch({ control, name: 'staffMemberId' });
-  const usualRole = staffMembers.find((staffMember) => staffMember.id === staffMemberId)?.usualRole;
+  const chosenStaffMember = staffMembers.find((staffMember) => staffMember.id === staffMemberId);
   const role = useController({ control, name: 'roleId' });
 
   function clearFormError() {
@@ -99,7 +99,7 @@ export function ShiftFields({ venueId, weekStart, staffMembers, currentRole }: S
           onChange={role.field.onChange}
           invalid={!!errors.roleId}
           describedBy={`${id}-role-error`}
-          {...(usualRole && { usualRole })}
+          {...(chosenStaffMember && { staffMember: chosenStaffMember })}
           {...(currentRole && { currentRole })}
         />
         <FieldError id={`${id}-role-error`} errors={[errors.roleId]} />

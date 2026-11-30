@@ -217,7 +217,14 @@ describe('/api/venues/:venueId/staff-members', () => {
 
         it('leaves the archived Staff Member out', async () => {
           expect(await response.json()).toEqual([
-            { id: expect.any(String), name: SAM.name, email: SAM.email, phone: SAM.phone, usualRole: { id: expect.any(String), name: SAM.role } },
+            {
+              id: expect.any(String),
+              name: SAM.name,
+              email: SAM.email,
+              phone: SAM.phone,
+              usualRole: { id: expect.any(String), name: SAM.role },
+              roles: [{ id: expect.any(String), name: SAM.role }],
+            },
           ]);
         });
       });

@@ -2,10 +2,12 @@ import {
   apiErrorCode,
   planAllows,
   type ApiErrorCode,
+  type StaffMemberContact,
   type StaffMemberDetails,
+  type StaffMemberRoles,
 } from '@rota-ready/shared';
 import type { Prisma, StaffMember, Venue } from '#src/generated/prisma/client.js';
-import { findActiveRole } from '#src/features/roles/role-data.js';
+import { findActiveRole, findActiveRolesAmong } from '#src/features/roles/role-data.js';
 import type { Clock } from '#src/lib/clock.js';
 import { isPrismaError, type Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
@@ -27,7 +29,7 @@ import {
   setStaffLinkIfMissing,
   updateActiveStaffMember,
   type StaffMemberKey,
-  type StaffMemberWithUsualRole,
+  type StaffMemberWithRoles,
 } from './staff-member-data.js';
 
 interface StaffMemberServiceDependencies {
@@ -37,7 +39,7 @@ interface StaffMemberServiceDependencies {
 }
 
 type StaffMemberResult<Code extends ApiErrorCode> =
-  | { ok: true; staffMember: StaffMemberWithUsualRole }
+  | { ok: true; staffMember: StaffMemberWithRoles }
   | Refused<Code>;
 
 export function createStaffMemberService({ db, clock, staffLinkKey }: StaffMemberServiceDependencies) {
@@ -115,22 +117,20 @@ export function createStaffMemberService({ db, clock, staffLinkKey }: StaffMembe
       }
     },
 
-    async edit(key: StaffMemberKey, details: StaffMemberDetails) {
-      const { roleId, ...contact } = details;
+    async editContact(key: StaffMemberKey, contact: StaffMemberContact) {
+      return update(key, async () => contact);
+    },
+
+    async setRoles(key: StaffMemberKey, { roleIds, usualRoleId }: StaffMemberRoles) {
       return update(key, async (tx) => {
         await lockVenueUntilCommit(tx, key.venueId);
-        const role = await findActiveRole(tx, key.venueId, roleId);
-        if (!role) return refuse(apiErrorCode.not_found);
+        const roles = await findActiveRolesAmong(tx, key.venueId, roleIds);
+        if (roles.length !== roleIds.length) return refuse(apiErrorCode.not_found);
         return {
-          ...contact,
-          usualRole: { connect: { id: role.id } },
+          usualRole: { connect: { id: usualRoleId } },
           roles: {
-            deleteMany: { roleId: { not: role.id } },
-            upsert: {
-              where: { staffMemberId_roleId: { staffMemberId: key.id, roleId: role.id } },
-              create: { roleId: role.id },
-              update: {},
-            },
+            deleteMany: { roleId: { notIn: roleIds } },
+            createMany: { data: roleIds.map((roleId) => ({ roleId })), skipDuplicates: true },
           },
         };
       });

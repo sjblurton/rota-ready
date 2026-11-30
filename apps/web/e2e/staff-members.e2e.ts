@@ -21,6 +21,18 @@ const staffMembers = [
   { name: 'Alex Smith', role: 'Bar', email: 'alex@example.com', phone: '' },
 ];
 
+async function textLeftInPlainEnglish(root: Locator): Promise<string[]> {
+  return root.evaluate((element) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const texts: string[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent?.trim();
+      if (text) texts.push(text);
+    }
+    return texts.filter((text) => !/^\[.*\]$/s.test(text));
+  });
+}
+
 test.describe.serial('Staff Members', () => {
   let page: Page;
   let owner: Owner;
@@ -80,6 +92,22 @@ test.describe.serial('Staff Members', () => {
 
   function staffRows() {
     return staffTable().getByRole('row').filter({ has: page.getByRole('cell') });
+  }
+
+  function staffRow(name: string) {
+    return staffRows().filter({ hasText: name });
+  }
+
+  function openRow() {
+    return staffTable().locator('section');
+  }
+
+  function sectionTrigger(title: 'Details' | 'Roles') {
+    return openRow().getByRole('button', { name: new RegExp(`^${title}`) });
+  }
+
+  async function roleId(name: string) {
+    return (await roleNamed(owner, venue.id, name)).id;
   }
 
   function staffForm(submitLabel: string) {
@@ -168,14 +196,92 @@ test.describe.serial('Staff Members', () => {
     );
   });
 
-  test('edits a Staff Member', async () => {
-    await page.getByRole('button', { name: 'Edit Sam Jones' }).click();
-    const editForm = staffForm('Save changes');
-    await chooseRole(editForm, 'Floor');
-    await editForm.getByRole('button', { name: 'Save changes' }).click();
-    await expect(
-      staffRows().filter({ hasText: 'Sam Jones' }),
-    ).toContainText('Floor');
+  test("shows each Staff Member's usual Role as a badge in the Roles column", async () => {
+    await expect(staffRow('Sam Jones').getByRole('cell').nth(1)).toHaveText('Kitchen (usual)');
+  });
+
+  test('opens Details from the Name cell with Name focused', async () => {
+    await staffRow('Sam Jones').getByRole('button', { name: "Edit Sam Jones's details" }).click();
+    await expect(sectionTrigger('Details')).toHaveAttribute('aria-expanded', 'true');
+    await expect(sectionTrigger('Roles')).toHaveAttribute('aria-expanded', 'false');
+    await expect(openRow().getByLabel('Name')).toBeFocused();
+  });
+
+  test('saves the details on their own and shows them in the Details header', async () => {
+    await openRow().getByLabel('Phone (optional)').fill('07700 900999');
+    await openRow().getByRole('button', { name: 'Save details' }).click();
+    await expect(sectionTrigger('Details')).toHaveAttribute('aria-expanded', 'false');
+    await expect(sectionTrigger('Details')).toContainText('sam@example.com · 07700 900999');
+    await expect(sectionTrigger('Details')).toBeFocused();
+  });
+
+  test('closes the row and returns focus to its Edit button', async () => {
+    await openRow().getByRole('button', { name: 'Close Sam Jones' }).click();
+    await expect(openRow()).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Edit Sam Jones', exact: true })).toBeFocused();
+  });
+
+  test('opens Roles from the Roles cell, with the Venue\'s Roles as checkboxes', async () => {
+    await staffRow('Sam Jones').getByRole('button', { name: "Edit Sam Jones's Roles" }).click();
+    await expect(sectionTrigger('Roles')).toHaveAttribute('aria-expanded', 'true');
+    await expect(sectionTrigger('Details')).toHaveAttribute('aria-expanded', 'false');
+    await expect(openRow().getByRole('checkbox')).toHaveCount(3);
+    await expect(openRow().getByRole('checkbox', { name: 'Kitchen' })).toBeChecked();
+    await expect(openRow().getByRole('checkbox', { name: 'Bar' })).toBeFocused();
+  });
+
+  test('asks for at least one Role when every Role is unticked', async () => {
+    await openRow().getByRole('checkbox', { name: 'Kitchen' }).click();
+    await openRow().getByRole('button', { name: 'Save Roles' }).click();
+    await expect(openRow().getByRole('checkbox', { name: 'Kitchen' })).toHaveAccessibleDescription(
+      'Tick at least one Role.',
+    );
+  });
+
+  test('gives Sam a second Role, keeping Kitchen as the usual Role', async () => {
+    await openRow().getByRole('checkbox', { name: 'Kitchen' }).click();
+    await openRow().getByRole('checkbox', { name: 'Floor' }).click();
+    await expect(openRow().getByLabel('Usual Role')).toHaveValue(await roleId('Kitchen'));
+    await openRow().getByRole('button', { name: 'Save Roles' }).click();
+    await expect(sectionTrigger('Roles')).toHaveAttribute('aria-expanded', 'false');
+    await expect(sectionTrigger('Roles')).toContainText('Kitchen (usual)Floor');
+  });
+
+  test("shows both of Sam's Roles in the table, usual Role first", async () => {
+    await openRow().getByRole('button', { name: 'Close Sam Jones' }).click();
+    await expect(staffRow('Sam Jones').getByRole('cell').nth(1)).toHaveText('Kitchen (usual)Floor');
+  });
+
+  test("keeps Sam's Roles after a reload", async () => {
+    await page.reload();
+    await expect(staffRow('Sam Jones').getByRole('cell').nth(1)).toHaveText('Kitchen (usual)Floor');
+  });
+
+  test("lists Sam's Roles first in the Shift form's Role picker, usual Role at the top", async () => {
+    await openRota(nextWeek);
+    await page.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
+    await page.getByRole('combobox', { name: 'Role', exact: true }).click();
+    await expect(page.getByRole('listbox').getByRole('option')).toHaveText(['Kitchen (usual)', 'Floor', 'Bar']);
+    await page.keyboard.press('Escape');
+    await page.getByRole('tab', { name: 'Staff' }).click();
+  });
+
+  test('opens, saves and closes a section with the keyboard alone', async () => {
+    await page.getByRole('button', { name: 'Edit Jo Bloggs', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(openRow().getByLabel('Name')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(openRow().getByLabel('Phone (optional)')).toBeFocused();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('07700 900111');
+    await page.keyboard.press('Enter');
+    await expect(sectionTrigger('Details')).toContainText('jo@example.com · 07700 900111');
+    await expect(sectionTrigger('Details')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Enter');
+    await expect(openRow()).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Edit Jo Bloggs', exact: true })).toBeFocused();
   });
 
   test('asks for confirmation before archiving a Staff Member', async () => {
@@ -296,5 +402,18 @@ test.describe.serial('Staff Members', () => {
     await expect(
       page.getByRole('heading', { name: "This Venue's Plan allows up to 15 Staff Members" }),
     ).toHaveCount(0);
+  });
+
+  test("shows an opened row as pseudo-text with ?lng=pseudo, apart from Sam's details and the Role names", async () => {
+    await page.goto(`/venues/${venue.id}/staff?lng=pseudo`);
+    const table = page.getByRole('table');
+    await table.getByRole('row').filter({ hasText: 'Sam Jones' }).getByRole('cell').nth(1).getByRole('button').click();
+    const opened = table.locator('section');
+    await expect(opened.getByRole('checkbox')).toHaveCount(3);
+    const enteredByTheOwner = ['Sam Jones', 'Bar', 'Floor', 'Kitchen'];
+    expect(await textLeftInPlainEnglish(table.getByRole('row').first())).toEqual([]);
+    expect(
+      (await textLeftInPlainEnglish(opened)).filter((text) => !enteredByTheOwner.includes(text)),
+    ).toEqual([]);
   });
 });

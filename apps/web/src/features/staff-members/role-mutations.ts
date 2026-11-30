@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import {
   addToRoles,
-  removeFromRoles,
+  removeRoleEverywhere,
   replaceRoleEverywhere,
   rolePath,
   rolesPath,
@@ -92,7 +92,7 @@ export function useArchiveRole(
     mutationFn: () => apiPost(`${rolePath(venueId, roleId)}/archive`, undefined, z.undefined()),
     onSuccess: () => {
       onSuccess();
-      removeFromRoles(queryClient, venueId, roleId);
+      removeRoleEverywhere(queryClient, venueId, roleId);
     },
     onError: (error) => {
       if (hasErrorCode(error, apiErrorCode.role_is_usual_role)) onUsualRole();

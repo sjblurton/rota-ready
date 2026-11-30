@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { roleSchema } from './role.js';
+import { ROLE_LIMIT, roleSchema } from './role.js';
 import { validationMessage } from './validation.js';
 
 export const STAFF_MEMBER_NAME_MAX_LENGTH = 100;
@@ -8,13 +8,12 @@ export const STAFF_MEMBER_PHONE_MAX_LENGTH = 30;
 
 const PHONE_NUMBER = /^\+?[\d\s()-]*\d[\d\s()-]*$/;
 
-export const staffMemberDetailsSchema = z.object({
+export const staffMemberContactSchema = z.object({
   name: z
     .string()
     .trim()
     .min(1, validationMessage.required)
     .max(STAFF_MEMBER_NAME_MAX_LENGTH, validationMessage.staffMemberNameTooLong),
-  roleId: z.uuid(validationMessage.required),
   email: z
     .string()
     .trim()
@@ -34,12 +33,35 @@ export const staffMemberDetailsSchema = z.object({
     .transform((phone) => phone || null),
 });
 
+export type StaffMemberContact = z.output<typeof staffMemberContactSchema>;
+
+export const staffMemberDetailsSchema = staffMemberContactSchema.extend({
+  roleId: z.uuid(validationMessage.required),
+});
+
 export type StaffMemberDetails = z.output<typeof staffMemberDetailsSchema>;
+
+export const staffMemberRolesSchema = z
+  .object({
+    roleIds: z
+      .array(z.uuid())
+      .min(1, validationMessage.staffMemberNeedsARole)
+      .max(ROLE_LIMIT)
+      .transform((roleIds) => [...new Set(roleIds)]),
+    usualRoleId: z.uuid(validationMessage.required),
+  })
+  .refine(({ roleIds, usualRoleId }) => roleIds.includes(usualRoleId), {
+    path: ['usualRoleId'],
+    message: validationMessage.usualRoleNotTicked,
+  });
+
+export type StaffMemberRoles = z.output<typeof staffMemberRolesSchema>;
 
 export const staffMemberSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   usualRole: roleSchema,
+  roles: z.array(roleSchema),
   email: z.string(),
   phone: z.string().nullable(),
 });

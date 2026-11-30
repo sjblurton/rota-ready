@@ -1,9 +1,11 @@
+import type { StaffMember } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
   createArchivedStaffMember,
   createUser,
   createVenueFor,
+  roleFor,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
@@ -39,7 +41,8 @@ describe('/api/venues/:venueId/staff-members', () => {
   afterEach(() => app.close());
 
   function withUsualRole({ role, ...details }: typeof ALEX | typeof SAM) {
-    return { ...details, usualRole: { id: expect.any(String), name: role } };
+    const usualRole = { id: expect.any(String), name: role };
+    return { ...details, usualRole, roles: [usualRole] };
   }
 
   function staffMembersPath(venue: { id: string }) {
@@ -127,6 +130,35 @@ describe('/api/venues/:venueId/staff-members', () => {
           { id: expect.any(String), ...withUsualRole(ALEX), name: 'alex smith' },
           { id: expect.any(String), ...withUsualRole(SAM) },
         ]);
+      });
+    });
+
+    describe('when a Staff Member works several Roles', () => {
+      let roles: Record<'bar' | 'floor' | 'pastry', { id: string; name: string }>;
+
+      beforeEach(async () => {
+        const sam = await createActiveStaffMember(app.db, ownVenue, { ...SAM, role: 'Pastry' });
+        roles = {
+          bar: await roleFor(app.db, ownVenue, 'Bar'),
+          floor: await roleFor(app.db, ownVenue, 'floor'),
+          pastry: await roleFor(app.db, ownVenue, 'Pastry'),
+        };
+        await app.db.staffMemberRole.createMany({
+          data: [roles.floor, roles.bar].map(({ id }) => ({ staffMemberId: sam.id, roleId: id })),
+        });
+        response = await app.request('GET', staffMembersPath(ownVenue), { as: OWNER });
+      });
+
+      it('returns every Role they can work, sorted by name ignoring case, and their usual Role', async () => {
+        const [sam] = (await response.json()) as StaffMember[];
+        expect(sam).toMatchObject({
+          usualRole: { id: roles.pastry.id, name: 'Pastry' },
+          roles: [
+            { id: roles.bar.id, name: 'Bar' },
+            { id: roles.floor.id, name: 'floor' },
+            { id: roles.pastry.id, name: 'Pastry' },
+          ],
+        });
       });
     });
 

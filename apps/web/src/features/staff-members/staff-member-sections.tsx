@@ -1,0 +1,99 @@
+import type { StaffMember } from '@rota-ready/shared';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import { Button } from '@/components/ui/button';
+import { StaffMemberDetailsForm } from '@/features/staff-members/staff-member-details-form';
+import { StaffMemberRoleBadges } from '@/features/staff-members/staff-member-role-badges';
+import { StaffMemberRolesForm } from '@/features/staff-members/staff-member-roles-form';
+
+export const staffMemberSection = { details: 'details', roles: 'roles' } as const;
+
+export type StaffMemberSection = (typeof staffMemberSection)[keyof typeof staffMemberSection];
+
+const triggerClassName = 'items-center gap-4 rounded-none px-4 py-3 hover:bg-muted/50 hover:no-underline';
+const contentClassName = 'border-t px-4 pt-4 pb-4';
+
+interface StaffMemberSectionsProps {
+  venueId: string;
+  staffMember: StaffMember;
+  openFirst: StaffMemberSection;
+  onClose: () => void;
+}
+
+function isSection(value: string): value is StaffMemberSection {
+  return Object.values<string>(staffMemberSection).includes(value);
+}
+
+export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }: StaffMemberSectionsProps) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState<StaffMemberSection | ''>(openFirst);
+  const detailsTrigger = useRef<HTMLButtonElement>(null);
+  const rolesTrigger = useRef<HTMLButtonElement>(null);
+
+  function collapseTo(trigger: HTMLButtonElement | null) {
+    setOpen('');
+    trigger?.focus();
+  }
+
+  return (
+    <section aria-label={staffMember.name} className="flex flex-col gap-2 py-2">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-base font-semibold">{staffMember.name}</h3>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={t('staff.sections.closeLabel', { name: staffMember.name })}
+          onClick={onClose}
+        >
+          {t('staff.sections.close')}
+        </Button>
+      </div>
+      <Accordion
+        type="single"
+        collapsible
+        value={open}
+        onValueChange={(value) => setOpen(isSection(value) ? value : '')}
+        className="rounded-md border"
+      >
+        <AccordionItem value={staffMemberSection.details}>
+          <AccordionTrigger ref={detailsTrigger} className={triggerClassName}>
+            <span className="w-24 shrink-0 font-semibold">{t('staff.sections.details')}</span>
+            <span className="min-w-0 flex-1 truncate font-normal text-muted-foreground">
+              {staffMember.phone
+                ? t('staff.sections.contactWithPhone', { email: staffMember.email, phone: staffMember.phone })
+                : staffMember.email}
+            </span>
+          </AccordionTrigger>
+          <AccordionContent className={contentClassName}>
+            <StaffMemberDetailsForm
+              venueId={venueId}
+              staffMember={staffMember}
+              onDone={() => collapseTo(detailsTrigger.current)}
+            />
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value={staffMemberSection.roles}>
+          <AccordionTrigger ref={rolesTrigger} className={triggerClassName}>
+            <span className="w-24 shrink-0 font-semibold">{t('staff.sections.roles')}</span>
+            <span className="min-w-0 flex-1 font-normal">
+              <StaffMemberRoleBadges staffMember={staffMember} />
+            </span>
+          </AccordionTrigger>
+          <AccordionContent className={contentClassName}>
+            <StaffMemberRolesForm
+              venueId={venueId}
+              staffMember={staffMember}
+              onDone={() => collapseTo(rolesTrigger.current)}
+            />
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    </section>
+  );
+}

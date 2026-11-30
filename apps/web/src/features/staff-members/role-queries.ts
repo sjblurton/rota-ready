@@ -26,8 +26,14 @@ export function addToRoles(queryClient: QueryClient, venueId: string, role: Role
   );
 }
 
-export function removeFromRoles(queryClient: QueryClient, venueId: string, roleId: string) {
+export function removeRoleEverywhere(queryClient: QueryClient, venueId: string, roleId: string) {
   queryClient.setQueryData(rolesQuery(venueId).queryKey, (current) => current?.filter((role) => role.id !== roleId));
+  queryClient.setQueryData(staffMembersQuery(venueId).queryKey, (current) =>
+    current?.map((staffMember) => ({
+      ...staffMember,
+      roles: staffMember.roles.filter((role) => role.id !== roleId),
+    })),
+  );
 }
 
 export function replaceRoleEverywhere(
@@ -43,9 +49,19 @@ export function replaceRoleEverywhere(
       .sort(byRoleName),
   );
   queryClient.setQueryData(staffMembersQuery(venueId).queryKey, (current) =>
-    current?.map((staffMember) =>
-      staffMember.usualRole.id === replacedId ? { ...staffMember, usualRole: replacement } : staffMember,
-    ),
+    current?.map((staffMember) => {
+      const worksReplaced = staffMember.roles.some((role) => role.id === replacedId);
+      return {
+        ...staffMember,
+        usualRole: staffMember.usualRole.id === replacedId ? replacement : staffMember.usualRole,
+        roles: worksReplaced
+          ? staffMember.roles
+              .filter((role) => role.id !== replacedId && role.id !== replacement.id)
+              .concat(replacement)
+              .sort(byRoleName)
+          : staffMember.roles,
+      };
+    }),
   );
   queryClient.setQueriesData<Rota>({ queryKey: allRotasKey(venueId) }, (rota) =>
     rota && {

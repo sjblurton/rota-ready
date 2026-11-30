@@ -60,7 +60,8 @@ describe('/api/venues/:venueId/staff-members', () => {
   }
 
   function asResponse({ role, ...details }: { name: string; role: string; email: string; phone: string | null }) {
-    return { ...details, usualRole: { id: roleNamed(role).id, name: role } };
+    const usualRole = { id: roleNamed(role).id, name: role };
+    return { ...details, usualRole, roles: [usualRole] };
   }
 
   function staffMembersPath(venue: { id: string }) {

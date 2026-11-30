@@ -1,23 +1,33 @@
 import {
   apiErrorCode,
+  byRoleName,
   byStaffMemberName,
   staffLinkSchema,
+  staffMemberContactSchema,
   staffMemberDetailsSchema,
+  staffMemberRolesSchema,
   staffMemberSchema,
 } from '@rota-ready/shared';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
 import type { VenueMemberLocals, VenueRequestHandler } from '#src/features/venues/require-venue-member.js';
-import type { StaffMemberKey, StaffMemberWithUsualRole } from './staff-member-data.js';
+import type { StaffMemberKey, StaffMemberWithRoles } from './staff-member-data.js';
 import type { StaffMemberService } from './staff-member-service.js';
 
 type StaffMemberRequestHandler = VenueRequestHandler<{ staffMemberId: string }>;
 
 const staffMemberIdSchema = z.uuid();
 
-function toStaffMember({ id, name, usualRole, email, phone }: StaffMemberWithUsualRole) {
-  return staffMemberSchema.parse({ id, name, usualRole, email, phone });
+function toStaffMember({ id, name, usualRole, roles, email, phone }: StaffMemberWithRoles) {
+  return staffMemberSchema.parse({
+    id,
+    name,
+    usualRole,
+    roles: roles.map(({ role }) => role).sort(byRoleName),
+    email,
+    phone,
+  });
 }
 
 function staffMemberKeyOrReject(
@@ -47,11 +57,21 @@ export function staffMemberController(staffMembers: StaffMemberService) {
   };
 
   const editStaffMember: StaffMemberRequestHandler = async (req, res) => {
-    const details = parseBody(staffMemberDetailsSchema, req.body, res);
-    if (!details) return;
+    const contact = parseBody(staffMemberContactSchema, req.body, res);
+    if (!contact) return;
     const key = staffMemberKeyOrReject(res, req.params.staffMemberId);
     if (!key) return;
-    const result = await staffMembers.edit(key, details);
+    const result = await staffMembers.editContact(key, contact);
+    if (!result.ok) return sendError(res, result.code);
+    res.json(toStaffMember(result.staffMember));
+  };
+
+  const setStaffMemberRoles: StaffMemberRequestHandler = async (req, res) => {
+    const roles = parseBody(staffMemberRolesSchema, req.body, res);
+    if (!roles) return;
+    const key = staffMemberKeyOrReject(res, req.params.staffMemberId);
+    if (!key) return;
+    const result = await staffMembers.setRoles(key, roles);
     if (!result.ok) return sendError(res, result.code);
     res.json(toStaffMember(result.staffMember));
   };
@@ -84,6 +104,7 @@ export function staffMemberController(staffMembers: StaffMemberService) {
     listStaffMembers,
     addStaffMember,
     editStaffMember,
+    setStaffMemberRoles,
     archiveStaffMember,
     getStaffLink,
     regenerateStaffLink,
