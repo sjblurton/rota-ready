@@ -22,6 +22,7 @@ apps/web/src/
 │   │   └── rename-venue-form.tsx
 │   ├── staff-members/     Staff Member, Role, Archive
 │   ├── opening-hours/     Opening Hours, and the usual week that shows them
+│   ├── special-days/      Special Day
 │   ├── rota/              Week, Rota, Shift, Overnight Shift, Draft, Published,
 │   │                      Publish, Copy Last Week, Changed Shift, Removed Shift,
 │   │                      Send Updates

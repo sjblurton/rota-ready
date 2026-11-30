@@ -18,6 +18,8 @@ export const apiErrorCodeSchema = z.enum([
   'role_name_taken',
   'role_limit_reached',
   'role_is_usual_role',
+  'special_day_taken',
+  'special_day_past',
   'ask_unavailable',
   'ask_failed',
   'ask_rate_limited',

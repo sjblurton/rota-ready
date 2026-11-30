@@ -21,6 +21,10 @@ export const validationMessage = {
   openingPeriodEmpty: 'validation.openingPeriodEmpty',
   openingPeriodsOverlap: 'validation.openingPeriodsOverlap',
   closeDownMinutes: 'validation.closeDownMinutes',
+  specialDayNoteTooLong: 'validation.specialDayNoteTooLong',
+  specialDayNeedsPeriod: 'validation.specialDayNeedsPeriod',
+  specialDayTaken: 'validation.specialDayTaken',
+  specialDayPast: 'validation.specialDayPast',
 } as const;
 
 export type ValidationMessageKey = (typeof validationMessage)[keyof typeof validationMessage];
