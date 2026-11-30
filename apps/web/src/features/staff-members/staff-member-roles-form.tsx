@@ -6,7 +6,7 @@ import {
 } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useController, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -43,7 +43,10 @@ export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemb
   const roleIds = useController({ control: form.control, name: 'roleIds' });
   const usualRoleId = useController({ control: form.control, name: 'usualRoleId' });
   const ticked = roles.filter((role) => roleIds.field.value.includes(role.id));
+  const firstCheckbox = useRef<HTMLButtonElement>(null);
   const setRoles = useSetStaffMemberRoles(venueId, staffMember.id, { onSuccess: onDone });
+
+  useEffect(() => firstCheckbox.current?.focus(), []);
 
   function toggle(roleId: string, checked: boolean) {
     const next = checked
@@ -66,7 +69,7 @@ export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemb
             <Field key={role.id} orientation="horizontal">
               <Checkbox
                 id={`${id}-${role.id}`}
-                autoFocus={index === 0}
+                ref={index === 0 ? firstCheckbox : undefined}
                 checked={roleIds.field.value.includes(role.id)}
                 aria-invalid={!!errors.roleIds}
                 aria-describedby={`${id}-roles-error`}
