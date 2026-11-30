@@ -1,7 +1,7 @@
 import { mergeRoleSchema, newRoleSchema, renameRoleSchema, ROLE_LIMIT, type Role } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useAddRole, useArchiveRole, useMergeRole, useRenameRole } from '@/features/staff-members/role-mutations';
 import { rolesQuery } from '@/features/staff-members/role-queries';
+import { useFocusOnMount } from '@/lib/use-focus-on-mount';
 
 export function ManageRolesDialog({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
@@ -128,9 +129,8 @@ function RenameRoleForm({ venueId, role, onDone }: RoleFormProps) {
   const form = useForm({ resolver: zodResolver(renameRoleSchema), defaultValues: { name: role.name } });
   const rename = useRenameRole(venueId, role.id, { form, onSuccess: onDone });
   const error = form.formState.errors.name;
-  const { setFocus } = form;
 
-  useEffect(() => setFocus('name', { shouldSelect: true }), [setFocus]);
+  useFocusOnMount(form.setFocus, 'name', { shouldSelect: true });
 
   return (
     <form noValidate className="flex flex-col gap-3" onSubmit={form.handleSubmit((request) => rename.mutate(request))}>
@@ -157,9 +157,8 @@ function MergeRoleForm({ venueId, role, others, onDone }: RoleFormProps & { othe
   const form = useForm({ resolver: zodResolver(mergeRoleSchema), defaultValues: { intoRoleId: '' } });
   const merge = useMergeRole(venueId, role.id, { onSuccess: onDone });
   const error = form.formState.errors.intoRoleId;
-  const { setFocus } = form;
 
-  useEffect(() => setFocus('intoRoleId'), [setFocus]);
+  useFocusOnMount(form.setFocus, 'intoRoleId');
 
   return (
     <form noValidate className="flex flex-col gap-3" onSubmit={form.handleSubmit((request) => merge.mutate(request))}>

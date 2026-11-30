@@ -6,7 +6,7 @@ import {
 } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useEffect, useId, useRef } from 'react';
+import { useId } from 'react';
 import { useController, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/componen
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { useSetStaffMemberRoles } from '@/features/staff-members/staff-member-mutations';
+import { useFocusOnMount } from '@/lib/use-focus-on-mount';
 
 interface StaffMemberRolesFormProps {
   venueId: string;
@@ -58,23 +59,19 @@ function useRoleChoice(venueId: string, staffMember: StaffMember) {
     ticked: roles.filter((role) => isTicked(role.id)),
     isTicked,
     tick,
+    roleIdsRef: roleIds.field.ref,
     usualRole: usualRole.field,
   };
-}
-
-function useFocusOnMount<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  useEffect(() => ref.current?.focus(), []);
-  return ref;
 }
 
 export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemberRolesFormProps) {
   const { t } = useTranslation();
   const id = useId();
-  const { form, roles, ticked, isTicked, tick, usualRole } = useRoleChoice(venueId, staffMember);
+  const { form, roles, ticked, isTicked, tick, roleIdsRef, usualRole } = useRoleChoice(venueId, staffMember);
   const { errors } = form.formState;
-  const firstCheckbox = useFocusOnMount<HTMLButtonElement>();
   const setRoles = useSetStaffMemberRoles(venueId, staffMember.id, { onSuccess: onDone });
+
+  useFocusOnMount(form.setFocus, 'roleIds');
 
   return (
     <form
@@ -89,7 +86,7 @@ export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemb
             <Field key={role.id} orientation="horizontal">
               <Checkbox
                 id={`${id}-${role.id}`}
-                ref={index === 0 ? firstCheckbox : undefined}
+                ref={index === 0 ? roleIdsRef : undefined}
                 checked={isTicked(role.id)}
                 aria-invalid={!!errors.roleIds}
                 aria-describedby={`${id}-roles-error`}

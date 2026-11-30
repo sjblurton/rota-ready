@@ -4,13 +4,13 @@ import {
   type StaffMemberContact,
 } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { StaffMemberContactFields } from '@/features/staff-members/staff-member-fields';
 import { useEditStaffMemberContact } from '@/features/staff-members/staff-member-mutations';
+import { useFocusOnMount } from '@/lib/use-focus-on-mount';
 
 interface StaffMemberDetailsFormProps {
   venueId: string;
@@ -28,10 +28,9 @@ export function StaffMemberDetailsForm({ venueId, staffMember, onDone }: StaffMe
       phone: staffMember.phone ?? '',
     },
   });
-  const { setFocus } = form;
   const edit = useEditStaffMemberContact(venueId, staffMember.id, { form, onSuccess: onDone });
 
-  useEffect(() => setFocus('name'), [setFocus]);
+  useFocusOnMount(form.setFocus, 'name');
 
   function onSubmit(contact: StaffMemberContact) {
     edit.mutate(contact);
