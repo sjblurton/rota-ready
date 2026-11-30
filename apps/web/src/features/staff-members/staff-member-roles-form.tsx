@@ -1,11 +1,12 @@
 import {
   staffMemberRolesSchema,
+  type Role,
   type StaffMember,
   type StaffMemberRoles,
 } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useEffect, useId, useRef } from 'react';
+import { useId } from 'react';
 import { useController, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -21,41 +22,43 @@ interface StaffMemberRolesFormProps {
   onDone: () => void;
 }
 
+function activeRoleIds(staffMember: StaffMember, activeRoles: Role[]) {
+  return staffMember.roles.map((role) => role.id).filter((roleId) => activeRoles.some(({ id }) => id === roleId));
+}
+
+function usualRoleAfterTicking(roleIds: string[], usualRoleId: string) {
+  if (roleIds.length === 1) return roleIds[0];
+  return roleIds.includes(usualRoleId) ? usualRoleId : '';
+}
+
 export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemberRolesFormProps) {
   const { t } = useTranslation();
   const id = useId();
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
-  const form = useForm({
+  const form = useForm<StaffMemberRoles>({
     resolver: zodResolver(staffMemberRolesSchema),
-    defaultValues: {
-      roleIds: staffMember.roles.map((role) => role.id).filter((roleId) => roles.some(({ id }) => id === roleId)),
-      usualRoleId: staffMember.usualRole.id,
-    },
+    defaultValues: { roleIds: activeRoleIds(staffMember, roles), usualRoleId: staffMember.usualRole.id },
   });
   const { errors } = form.formState;
   const roleIds = useController({ control: form.control, name: 'roleIds' });
   const usualRoleId = useController({ control: form.control, name: 'usualRoleId' });
   const ticked = roles.filter((role) => roleIds.field.value.includes(role.id));
-  const firstCheckbox = useRef<HTMLButtonElement>(null);
   const setRoles = useSetStaffMemberRoles(venueId, staffMember.id, { onSuccess: onDone });
-
-  useEffect(() => firstCheckbox.current?.focus(), []);
 
   function toggle(roleId: string, checked: boolean) {
     const next = checked
       ? [...roleIds.field.value, roleId]
       : roleIds.field.value.filter((tickedId) => tickedId !== roleId);
     roleIds.field.onChange(next);
-    if (next.length === 1) usualRoleId.field.onChange(next[0]);
-    else if (!next.includes(usualRoleId.field.value)) usualRoleId.field.onChange('');
-  }
-
-  function onSubmit(chosen: StaffMemberRoles) {
-    setRoles.mutate(chosen);
+    usualRoleId.field.onChange(usualRoleAfterTicking(next, usualRoleId.field.value));
   }
 
   return (
-    <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
+    <form
+      noValidate
+      className="flex flex-col gap-6"
+      onSubmit={form.handleSubmit((chosen) => setRoles.mutate(chosen))}
+    >
       <FieldSet className="gap-3" data-invalid={!!errors.roleIds}>
         <FieldLegend variant="label">{t('staff.roles.legend')}</FieldLegend>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -63,7 +66,7 @@ export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemb
             <Field key={role.id} orientation="horizontal">
               <Checkbox
                 id={`${id}-${role.id}`}
-                ref={index === 0 ? firstCheckbox : undefined}
+                autoFocus={index === 0}
                 checked={roleIds.field.value.includes(role.id)}
                 aria-invalid={!!errors.roleIds}
                 aria-describedby={`${id}-roles-error`}
