@@ -208,10 +208,8 @@ test.describe.serial('Until Close Shifts follow changes to Opening Hours', () =>
     await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
   }
 
-  async function goToPlannedWeek() {
+  async function returnToPlannedWeek() {
     await page.getByRole('tab', { name: 'Rota' }).click();
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await page.getByRole('link', { name: 'Next Week' }).click();
     await expect(page.getByRole('heading', { level: 2 })).toContainText(
       formatLocalDate(plannedWeek, { withYear: true }),
     );
@@ -268,7 +266,7 @@ test.describe.serial('Until Close Shifts follow changes to Opening Hours', () =>
   });
 
   test('shows the Shift ending at the new close on the Rota, without a Changed badge', async () => {
-    await goToPlannedWeek();
+    await returnToPlannedWeek();
     await expect(mondayCell()).toContainText('17:00–close');
     await expect(mondayCell()).toContainText('Pending');
     await expect(mondayCell()).not.toContainText('Changed');
@@ -287,7 +285,7 @@ test.describe.serial('Until Close Shifts follow changes to Opening Hours', () =>
   });
 
   test('marks the Shift as having no close time on the Rota', async () => {
-    await goToPlannedWeek();
+    await returnToPlannedWeek();
     await expect(mondayCell()).toContainText('17:00–close');
     await expect(mondayCell()).toContainText('No close time');
     await expect(mondayCell()).not.toContainText('Changed');
