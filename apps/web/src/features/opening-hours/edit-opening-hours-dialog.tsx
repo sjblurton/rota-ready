@@ -1,14 +1,12 @@
 import {
-  OPENING_PERIODS_PER_DAY_LIMIT,
   openingHoursFormSchema,
-  quarterHourTimes,
   WEEKDAYS,
   type OpeningHoursRequest,
   type Weekday,
 } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useState } from 'react';
-import { FormProvider, useController, useFieldArray, useForm, useFormContext } from 'react-hook-form';
+import { FormProvider, useController, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -23,14 +21,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Field, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
+import { OpeningPeriodsFields } from '@/features/opening-hours/opening-periods-fields';
 import { useSetOpeningHours } from '@/features/opening-hours/opening-hours-mutations';
 import { useOpeningDay } from '@/features/opening-hours/opening-hours-queries';
 
 type OpeningHoursForm = z.input<ReturnType<typeof openingHoursFormSchema>>;
-
-const times = quarterHourTimes();
 
 interface EditOpeningHoursDialogProps {
   venueId: string;
@@ -75,7 +71,7 @@ function EditOpeningHoursForm({
     resolver: zodResolver(openingHoursFormSchema(weekday)),
     defaultValues: { periods, copyTo: [] },
   });
-  const periodFields = useFieldArray({ control: form.control, name: 'periods' });
+  const closed = useWatch({ control: form.control, name: 'periods' }).length === 0;
   const save = useSetOpeningHours(venueId, { onSuccess: onDone });
 
   function onSubmit(request: OpeningHoursRequest) {
@@ -86,21 +82,8 @@ function EditOpeningHoursForm({
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
         <div className="flex flex-col gap-4">
-          {periodFields.fields.length === 0 && (
-            <p className="text-sm text-muted-foreground">{t('openingHours.closedEveryWeek')}</p>
-          )}
-          {periodFields.fields.map((field, index) => (
-            <OpeningPeriodFields key={field.id} index={index} onRemove={() => periodFields.remove(index)} />
-          ))}
-          <Button
-            type="button"
-            variant="outline"
-            className="self-start"
-            disabled={periodFields.fields.length >= OPENING_PERIODS_PER_DAY_LIMIT}
-            onClick={() => periodFields.append({ opensAt: '', closesAt: '' })}
-          >
-            {t('openingHours.edit.addPeriod')}
-          </Button>
+          {closed && <p className="text-sm text-muted-foreground">{t('openingHours.closedEveryWeek')}</p>}
+          <OpeningPeriodsFields />
         </div>
         <CopyToOtherDays weekday={weekday} />
         <DialogFooter>
@@ -115,63 +98,6 @@ function EditOpeningHoursForm({
         </DialogFooter>
       </form>
     </FormProvider>
-  );
-}
-
-const timeLabels = {
-  opensAt: 'openingHours.edit.opensAt',
-  closesAt: 'openingHours.edit.closesAt',
-} as const;
-
-function OpeningPeriodFields({ index, onRemove }: { index: number; onRemove: () => void }) {
-  const { t } = useTranslation();
-  const number = index + 1;
-
-  return (
-    <FieldSet className="gap-3 rounded-md border p-3">
-      <FieldLegend variant="label">{t('openingHours.edit.periodLegend', { number })}</FieldLegend>
-      <div className="grid grid-cols-[1fr_1fr_auto] items-start gap-3">
-        <OpeningTimeField index={index} name="opensAt" />
-        <OpeningTimeField index={index} name="closesAt" />
-        <Button
-          type="button"
-          variant="ghost"
-          className="mt-6"
-          aria-label={t('openingHours.edit.removePeriodLabel', { number })}
-          onClick={onRemove}
-        >
-          {t('openingHours.edit.removePeriod')}
-        </Button>
-      </div>
-    </FieldSet>
-  );
-}
-
-function OpeningTimeField({ index, name }: { index: number; name: keyof typeof timeLabels }) {
-  const { t } = useTranslation();
-  const id = useId();
-  const { register, formState } = useFormContext<OpeningHoursForm>();
-  const error = formState.errors.periods?.[index]?.[name];
-
-  return (
-    <Field data-invalid={!!error}>
-      <FieldLabel htmlFor={id}>{t(timeLabels[name])}</FieldLabel>
-      <NativeSelect
-        id={id}
-        className="w-full"
-        aria-invalid={!!error}
-        aria-describedby={`${id}-error`}
-        {...register(`periods.${index}.${name}`)}
-      >
-        <NativeSelectOption value="">{t('openingHours.edit.chooseTime')}</NativeSelectOption>
-        {times.map((time) => (
-          <NativeSelectOption key={time} value={time}>
-            {time}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
-      <FieldError id={`${id}-error`} errors={[error]} />
-    </Field>
   );
 }
 

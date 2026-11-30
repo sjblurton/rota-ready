@@ -9,6 +9,7 @@ import type { AskSettings } from '#src/features/rota/ask-settings.js';
 import { createAskService } from '#src/features/rota/ask-service.js';
 import { openingHoursRouter } from '#src/features/opening-hours/opening-hours-router.js';
 import { roleRouter } from '#src/features/roles/role-router.js';
+import { specialDayRouter } from '#src/features/special-days/special-day-router.js';
 import { rotaRouter } from '#src/features/rota/rota-router.js';
 import { staffMemberRouter } from '#src/features/staff-members/staff-member-router.js';
 import { withUser } from '#src/features/users/require-user.js';
@@ -42,6 +43,7 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   venue.patch('/', controller.updateVenue);
   venue.use('/roles', roleRouter({ db, clock }));
   venue.use('/opening-hours', openingHoursRouter({ db, clock }));
+  venue.use('/special-days', specialDayRouter({ db, clock }));
   venue.use('/staff-members', staffMemberRouter({ db, clock, staffLinkKey }));
   venue.use('/rotas', rotaRouter({ ...dependencies, asks }));
 

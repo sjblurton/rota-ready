@@ -7,6 +7,7 @@ import {
   STAFF_MEMBER_NAME_MAX_LENGTH,
   ROLE_NAME_MAX_LENGTH,
   ROLE_LIMIT,
+  SPECIAL_DAY_NOTE_MAX_LENGTH,
   VENUE_NAME_MAX_LENGTH,
 } from '@rota-ready/shared';
 import i18n, { type Resource } from 'i18next';
@@ -41,6 +42,7 @@ await i18n.use(initReactI18next).init({
       shiftNotesMaxLength: SHIFT_NOTES_MAX_LENGTH,
       askQuestionMaxLength: ASK_QUESTION_MAX_LENGTH,
       closeDownMaxMinutes: CLOSE_DOWN_MAX_MINUTES,
+      specialDayNoteMaxLength: SPECIAL_DAY_NOTE_MAX_LENGTH,
     },
   },
 });

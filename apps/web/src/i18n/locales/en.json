@@ -58,7 +58,11 @@
     "openingPeriodEmpty": "Closing must be at a different time from opening.",
     "openingPeriodsOverlap": "This period overlaps another one on this day.",
     "closeDownMinutes": "Enter whole minutes from 0 to {{closeDownMaxMinutes}}.",
-    "roleNameTaken": "This Venue already has a Role with that name."
+    "roleNameTaken": "This Venue already has a Role with that name.",
+    "specialDayNoteTooLong": "$t(validation.tooLong, {\"count\": {{specialDayNoteMaxLength}} })",
+    "specialDayNeedsPeriod": "Add at least one opening period, or choose Closed.",
+    "specialDayTaken": "This date already has a Special Day. Edit that one instead.",
+    "specialDayPast": "This date has passed. Past Special Days are kept as they were, so past Weeks still make sense."
   },
   "auth": {
     "email": "Email",
@@ -143,6 +147,32 @@
     "unit": "minutes after closing",
     "description": "Until Close Shifts end this long after the Venue closes, for cashing up and cleaning. It starts at 60 minutes to stay on the safe side: staff are entitled to 11 hours' rest between working days, so their next Shift is planned from when they really finish.",
     "submit": "Save Close-down Time"
+  },
+  "specialDays": {
+    "title": "Special Days",
+    "description": "Dates when the Venue is closed or has different hours, such as Christmas Day or a late private party. A Special Day wins over the usual week for its date.",
+    "empty": "No Special Days coming up.",
+    "closed": "Closed",
+    "openFor": "Open {{periods}}",
+    "add": "Add Special Day",
+    "edit": {
+      "button": "Edit",
+      "label": "Edit the Special Day on {{date}}"
+    },
+    "form": {
+      "addTitle": "Add a Special Day",
+      "editTitle": "Special Day on {{date}}",
+      "description": "Choose a date and whether the Venue is closed or open with its own hours that day.",
+      "date": "Date",
+      "note": "Note (optional)",
+      "notePlaceholder": "Christmas Day",
+      "hours": "Hours",
+      "closed": "Closed all day",
+      "open": "Open with its own hours",
+      "cancel": "Cancel",
+      "submit": "Save",
+      "remove": "Remove Special Day"
+    }
   },
   "rota": {
     "title": "Rota",
