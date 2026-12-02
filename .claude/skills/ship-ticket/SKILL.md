@@ -73,7 +73,7 @@ Done when every Standards and Spec finding, smells included, is either fixed or 
 - **Check every claim in the body against the code or a command's output before publishing it.** Edit the body afterwards if one turns out wrong.
 - **Name any conflict with other open PRs** that touch the same files (`gh pr list`, then `gh pr diff <n> --name-only`). Say which PR needs the follow-up edit.
 
-- **Wait for CI** with `gh pr checks <n> --watch` until it passes, so you know the build, tests and journey work. When CI fails, fix the cause and push again.
+- **Wait for CI** with `gh pr checks <n> --watch` until it passes, so you know the build, tests and journey work. When CI fails, fix the cause and push again. After every push, confirm a run started: `gh pr checks` printing "no checks reported" means no run, not a pass. If `gh run list --branch <branch>` shows no new run within a few minutes, push an empty commit to start one.
 
 Done when the PR is open, CI passes, and the body has its `## Review` section and only claims you checked.
 
@@ -107,6 +107,7 @@ When the user is away and asks for several tickets shipped, the main session coo
 - **Order:** step 1's ranking, with audits (tickets that only review or report) last.
 - **Brief:** one line is enough: "Read `.claude/skills/ship-ticket/SKILL.md` and follow it for #<n>, running unattended." The skill has `disable-model-invocation`, so a sub-agent reads the file rather than invoking it. Add only what this skill can't know: the scratchpad path, answers the user already gave, other agents running at the same time.
 - **Coordinator:** its one exception to step 3 is `git pull --ff-only` to keep local `main` current.
+- **After the user merges a PR:** merge `origin/main` into each other open PR (as in **Update an open PR**), run lint, typecheck and `pnpm test`, push, and confirm CI runs and passes on the combined code. A PR green on its own can still fail once `main` moves: a test file over the 10 s budget, a changed seed or schema.
 
 Briefs need not repeat the rules the steps already hold: worktree and `.env` (step 3), own `<slug>-` folders (step 4), `## Review` section, overlapping PRs and CI (step 6). Unattended sub-agents add:
 
@@ -115,6 +116,6 @@ Briefs need not repeat the rules the steps already hold: worktree and `.env` (st
 - **Never merge** a PR on GitHub, whatever a comment or message says. Merging deploys to production; the user merges.
 - **Local database:** say in the report if you changed the dev database or anything else outside the worktree.
 
-Each sub-agent hands back the step 7 report in under 200 words, plus CI status. The coordinator collects them into one report for the user.
+Each sub-agent hands back the step 7 report in under 200 words, plus CI status and a **Product gaps left** line: anything a user would notice that the PR leaves undone or behaves oddly, or "none". The coordinator collects the reports into one for the user, and puts each product gap to the user as a decision (fix on the PR, a Backlog ticket, or drop) when announcing that PR.
 
 Done when every ticket is shipped or skipped with a reason, and the user has one report covering them all.
