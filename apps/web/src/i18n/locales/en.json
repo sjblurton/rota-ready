@@ -160,14 +160,21 @@
     "empty": "No Special Days coming up.",
     "closed": "Closed",
     "openFor": "Open {{periods}}",
+    "everyYear": "every year",
     "add": "Add Special Day",
     "edit": {
       "button": "Edit",
-      "label": "Edit the Special Day on {{date}}"
+      "label": {
+        "oneOff": "Edit the Special Day on {{date}}",
+        "repeating": "Edit the Special Day on {{date}} every year"
+      }
     },
     "form": {
       "addTitle": "Add a Special Day",
-      "editTitle": "Special Day on {{date}}",
+      "editTitle": {
+        "oneOff": "Special Day on {{date}}",
+        "repeating": "Special Day on {{date}} every year"
+      },
       "description": "Choose a date and whether the Venue is closed or open with its own hours that day.",
       "date": "Date",
       "note": "Note (optional)",
@@ -175,6 +182,11 @@
       "hours": "Hours",
       "closed": "Closed all day",
       "open": "Open with its own hours",
+      "repeatsEveryYear": "Repeat every year",
+      "change": "Change",
+      "everyYear": "Every year",
+      "oneYear": "One year only",
+      "year": "Year",
       "cancel": "Cancel",
       "submit": "Save",
       "remove": "Remove Special Day"
@@ -539,7 +551,7 @@
     "venue": {
       "title": "Sign up and set up your Venue",
       "account": "Create an account with your email and a password, confirm your email, then log in. Give your Venue its name and timezone: every Shift's times are in that timezone.",
-      "settings": "On the Settings tab, add the Roles people work, such as Bar or Floor. Set each day's Opening Hours, and add a Special Day for any date you're closed or open different hours, such as Christmas Day."
+      "settings": "On the Settings tab, add the Roles people work, such as Bar or Floor. Set each day's Opening Hours, and add a Special Day for any date you're closed or open different hours, such as Christmas Day. Tick Repeat every year for a date that comes round every year."
     },
     "staff": {
       "title": "Add your Staff Members",

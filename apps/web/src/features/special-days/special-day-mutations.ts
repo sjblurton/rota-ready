@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import {
   putInSpecialDays,
+  refetchSpecialDays,
   removeFromSpecialDays,
   specialDayPath,
   specialDaysPath,
@@ -51,6 +52,7 @@ export function useAddSpecialDay(venueId: string, { form, onSuccess }: UseSpecia
     mutationFn: (request: SpecialDayRequest) => apiPost(specialDaysPath(venueId), request, specialDaySchema),
     onSuccess: (added) => {
       putInSpecialDays(queryClient, venueId, added);
+      void refetchSpecialDays(queryClient, venueId);
       forgetRotas(queryClient, venueId);
       onSuccess();
     },
@@ -70,6 +72,7 @@ export function useEditSpecialDay(
       apiPut(specialDayPath(venueId, specialDayId), request, specialDaySchema),
     onSuccess: (edited) => {
       putInSpecialDays(queryClient, venueId, edited);
+      void refetchSpecialDays(queryClient, venueId);
       forgetRotas(queryClient, venueId);
       onSuccess();
     },
