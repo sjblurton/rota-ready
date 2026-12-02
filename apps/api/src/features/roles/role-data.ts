@@ -1,6 +1,6 @@
 import type { DbClient } from '#src/lib/db.js';
 
-const roleColumns = { id: true, name: true } as const;
+const roleColumns = { id: true, name: true, departmentId: true } as const;
 
 function activeRole(venueId: string, id: string) {
   return { id, venueId, archivedAt: null };
@@ -33,12 +33,12 @@ export function countActiveRoles(db: DbClient, venueId: string) {
   return db.role.count({ where: { venueId, archivedAt: null } });
 }
 
-export function createRole(db: DbClient, venueId: string, name: string, nameKey: string) {
-  return db.role.create({ data: { venueId, name, nameKey }, select: roleColumns });
+export function createRole(db: DbClient, venueId: string, departmentId: string, name: string, nameKey: string) {
+  return db.role.create({ data: { venueId, departmentId, name, nameKey }, select: roleColumns });
 }
 
-export function restoreRole(db: DbClient, id: string, name: string) {
-  return db.role.update({ where: { id }, data: { name, archivedAt: null }, select: roleColumns });
+export function restoreRole(db: DbClient, id: string, departmentId: string, name: string) {
+  return db.role.update({ where: { id }, data: { name, departmentId, archivedAt: null }, select: roleColumns });
 }
 
 export function renameActiveRole(db: DbClient, venueId: string, id: string, name: string, nameKey: string) {

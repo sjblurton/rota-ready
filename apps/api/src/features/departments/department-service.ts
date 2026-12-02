@@ -1,0 +1,116 @@
+import {
+  apiErrorCode,
+  DEPARTMENT_LIMIT,
+  departmentNameKey,
+  type Department,
+  type NewDepartment,
+  type RenameDepartment,
+} from '@rota-ready/shared';
+import type { Prisma } from '#src/generated/prisma/client.js';
+import type { Db } from '#src/lib/db.js';
+import { refuse, type Refused } from '#src/lib/service-result.js';
+import { lockVenueUntilCommit } from '#src/features/venues/venue-data.js';
+import {
+  createDepartment,
+  findActiveDepartment,
+  findActiveDepartments,
+  isDepartmentNameTaken,
+  renameDepartment,
+} from './department-data.js';
+
+interface DepartmentKey {
+  id: string;
+  venueId: string;
+}
+
+type Saved = { ok: true; department: Department };
+
+type AddRefusal = 'invalid_request' | 'department_name_taken' | 'department_limit_reached';
+
+async function addNamed(
+  tx: Prisma.TransactionClient,
+  venueId: string,
+  name: string,
+): Promise<Saved | Refused<'department_name_taken'>> {
+  if (await isDepartmentNameTaken(tx, venueId, name)) {
+    return refuse(apiErrorCode.department_name_taken);
+  }
+  return { ok: true, department: await createDepartment(tx, venueId, name) };
+}
+
+async function renameUnlessTaken(
+  tx: Prisma.TransactionClient,
+  { id, venueId }: DepartmentKey,
+  name: string,
+): Promise<Saved | Refused<'department_name_taken'>> {
+  if (await isDepartmentNameTaken(tx, venueId, name, id)) {
+    return refuse(apiErrorCode.department_name_taken);
+  }
+  return { ok: true, department: await renameDepartment(tx, id, name) };
+}
+
+async function splitTheOnlyDepartment(
+  tx: Prisma.TransactionClient,
+  only: DepartmentKey,
+  { name, currentDepartmentName }: Required<NewDepartment>,
+): Promise<Saved | Refused<'department_name_taken'>> {
+  const namesClash = departmentNameKey(name) === departmentNameKey(currentDepartmentName);
+  if (
+    namesClash ||
+    (await isDepartmentNameTaken(tx, only.venueId, currentDepartmentName, only.id)) ||
+    (await isDepartmentNameTaken(tx, only.venueId, name, only.id))
+  ) {
+    return refuse(apiErrorCode.department_name_taken);
+  }
+  await renameDepartment(tx, only.id, currentDepartmentName);
+  return { ok: true, department: await createDepartment(tx, only.venueId, name) };
+}
+
+export function createDepartmentService({ db }: { db: Db }) {
+  function withVenueLocked<Result>(
+    venueId: string,
+    work: (tx: Prisma.TransactionClient) => Promise<Result>,
+  ): Promise<Result> {
+    return db.$transaction(async (tx) => {
+      await lockVenueUntilCommit(tx, venueId);
+      return work(tx);
+    });
+  }
+
+  return {
+    list(venueId: string): Promise<Department[]> {
+      return findActiveDepartments(db, venueId);
+    },
+
+    add(venueId: string, { name, currentDepartmentName }: NewDepartment): Promise<Saved | Refused<AddRefusal>> {
+      return withVenueLocked(venueId, async (tx) => {
+        const departments = await findActiveDepartments(tx, venueId);
+        if (departments.length >= DEPARTMENT_LIMIT) {
+          return refuse(apiErrorCode.department_limit_reached);
+        }
+        if (currentDepartmentName === undefined) {
+          return addNamed(tx, venueId, name);
+        }
+        const [only, ...others] = departments;
+        if (!only || others.length > 0) {
+          return refuse(apiErrorCode.invalid_request);
+        }
+        return splitTheOnlyDepartment(tx, { id: only.id, venueId }, { name, currentDepartmentName });
+      });
+    },
+
+    rename(
+      key: DepartmentKey,
+      { name }: RenameDepartment,
+    ): Promise<Saved | Refused<'not_found' | 'department_name_taken'>> {
+      return withVenueLocked(key.venueId, async (tx) => {
+        if (!(await findActiveDepartment(tx, key.venueId, key.id))) {
+          return refuse(apiErrorCode.not_found);
+        }
+        return renameUnlessTaken(tx, key, name);
+      });
+    },
+  };
+}
+
+export type DepartmentService = ReturnType<typeof createDepartmentService>;

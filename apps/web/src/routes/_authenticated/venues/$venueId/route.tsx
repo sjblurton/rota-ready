@@ -9,10 +9,15 @@ import {
 import { useTranslation } from 'react-i18next';
 import { PageLoadError } from '@/components/page-load-error';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { departmentsQuery } from '@/features/departments/department-queries';
 import { venueQuery } from '@/features/venues/venue-queries';
 
 export const Route = createFileRoute('/_authenticated/venues/$venueId')({
-  loader: ({ context, params }) => context.queryClient.query(venueQuery(params.venueId)),
+  loader: ({ context, params }) =>
+    Promise.all([
+      context.queryClient.query(venueQuery(params.venueId)),
+      context.queryClient.query(departmentsQuery(params.venueId)),
+    ]),
   errorComponent: VenueError,
   component: VenueLayout,
 });

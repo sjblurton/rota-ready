@@ -16,6 +16,8 @@ import {
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { departmentsQuery } from '@/features/departments/department-queries';
+import { rolesByDepartment } from '@/features/departments/roles-by-department';
 import { useAddRole, useArchiveRole, useMergeRole, useRenameRole } from '@/features/staff-members/role-mutations';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount';
@@ -51,6 +53,7 @@ type RoleEdit = { roleId: string; action: 'rename' | 'merge' | 'archive' };
 function RoleList({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const [editing, setEditing] = useState<RoleEdit | null>(null);
   const stopEditing = () => setEditing(null);
 
@@ -58,62 +61,105 @@ function RoleList({ venueId }: { venueId: string }) {
     return <p className="text-sm text-muted-foreground">{t('roles.card.empty')}</p>;
   }
 
-  return (
-    <ul aria-label={t('roles.card.title')} className="divide-y rounded-md border">
-      {roles.map((role) => {
-        const action = editing?.roleId === role.id ? editing.action : null;
-        return (
+  function roleRows(label: string, shown: Role[]) {
+    return (
+      <ul aria-label={label} className="divide-y rounded-md border">
+        {shown.map((role) => (
           <li key={role.id} className="px-3 py-2">
-            {action === 'rename' ? (
-              <RenameRoleForm venueId={venueId} role={role} onDone={stopEditing} />
-            ) : action === 'merge' ? (
-              <MergeRoleForm
-                venueId={venueId}
-                role={role}
-                others={roles.filter((other) => other.id !== role.id)}
-                onDone={stopEditing}
-              />
-            ) : action === 'archive' ? (
-              <ArchiveRoleConfirmation venueId={venueId} role={role} onDone={stopEditing} />
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-medium break-words">{role.name}</span>
-                <span className="flex gap-1">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    aria-label={t('roles.manage.renameLabel', { name: role.name })}
-                    onClick={() => setEditing({ roleId: role.id, action: 'rename' })}
-                  >
-                    {t('roles.manage.rename')}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    disabled={roles.length < 2}
-                    aria-label={t('roles.manage.mergeLabel', { name: role.name })}
-                    onClick={() => setEditing({ roleId: role.id, action: 'merge' })}
-                  >
-                    {t('roles.manage.merge')}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    aria-label={t('roles.manage.archiveLabel', { name: role.name })}
-                    onClick={() => setEditing({ roleId: role.id, action: 'archive' })}
-                  >
-                    {t('roles.manage.archive')}
-                  </Button>
-                </span>
-              </div>
-            )}
+            <RoleRow
+              venueId={venueId}
+              role={role}
+              roles={roles}
+              action={editing?.roleId === role.id ? editing.action : null}
+              onEdit={(action) => setEditing({ roleId: role.id, action })}
+              onDone={stopEditing}
+            />
           </li>
-        );
-      })}
-    </ul>
+        ))}
+      </ul>
+    );
+  }
+
+  if (departments.length < 2) return roleRows(t('roles.card.title'), roles);
+
+  return (
+    <div className="flex flex-col gap-4">
+      {rolesByDepartment(departments, roles)
+        .filter((group) => group.roles.length > 0)
+        .map(({ department, roles: departmentRoles }) => (
+          <section key={department.id} className="flex flex-col gap-2">
+            <h3 className="text-sm font-medium">{department.name}</h3>
+            {roleRows(t('roles.card.inDepartment', { department: department.name }), departmentRoles)}
+          </section>
+        ))}
+    </div>
+  );
+}
+
+function RoleRow({
+  venueId,
+  role,
+  roles,
+  action,
+  onEdit,
+  onDone,
+}: {
+  venueId: string;
+  role: Role;
+  roles: Role[];
+  action: RoleEdit['action'] | null;
+  onEdit: (action: RoleEdit['action']) => void;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+
+  if (action === 'rename') return <RenameRoleForm venueId={venueId} role={role} onDone={onDone} />;
+  if (action === 'merge') {
+    return (
+      <MergeRoleForm
+        venueId={venueId}
+        role={role}
+        others={roles.filter((other) => other.id !== role.id && other.departmentId === role.departmentId)}
+        onDone={onDone}
+      />
+    );
+  }
+  if (action === 'archive') return <ArchiveRoleConfirmation venueId={venueId} role={role} onDone={onDone} />;
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span className="font-medium break-words">{role.name}</span>
+      <span className="flex gap-1">
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          aria-label={t('roles.manage.renameLabel', { name: role.name })}
+          onClick={() => onEdit('rename')}
+        >
+          {t('roles.manage.rename')}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={!roles.some((other) => other.id !== role.id && other.departmentId === role.departmentId)}
+          aria-label={t('roles.manage.mergeLabel', { name: role.name })}
+          onClick={() => onEdit('merge')}
+        >
+          {t('roles.manage.merge')}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          aria-label={t('roles.manage.archiveLabel', { name: role.name })}
+          onClick={() => onEdit('archive')}
+        >
+          {t('roles.manage.archive')}
+        </Button>
+      </span>
+    </div>
   );
 }
 
@@ -230,30 +276,50 @@ function AddRoleForm({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
   const id = useId();
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
-  const form = useForm({ resolver: zodResolver(newRoleSchema), defaultValues: { name: '' } });
-  const add = useAddRole(venueId, { form, onSuccess: () => form.reset() });
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const [firstDepartment] = departments;
+  const picksDepartment = departments.length > 1;
+  const form = useForm({
+    resolver: zodResolver(newRoleSchema),
+    defaultValues: picksDepartment && firstDepartment ? { name: '', departmentId: firstDepartment.id } : { name: '' },
+  });
+  const add = useAddRole(venueId, { form, onSuccess: () => form.resetField('name') });
   const error = form.formState.errors.name;
   const full = roles.length >= ROLE_LIMIT;
 
   return (
     <form noValidate className="flex flex-col gap-2" onSubmit={form.handleSubmit((request) => add.mutate(request))}>
-      <Field data-invalid={!!error}>
-        <FieldLabel htmlFor={id}>{t('roles.manage.addLabel')}</FieldLabel>
-        <div className="flex gap-2">
-          <Input
-            id={id}
-            placeholder={t('roles.manage.addPlaceholder')}
-            aria-invalid={!!error}
-            aria-describedby={`${id}-error`}
-            disabled={full}
-            {...form.register('name')}
-          />
-          <Button type="submit" variant="outline" disabled={full || add.isPending}>
-            {t('roles.manage.addSubmit')}
-          </Button>
-        </div>
-        <FieldError id={`${id}-error`} errors={[error]} />
-      </Field>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        {picksDepartment && (
+          <Field className="sm:w-48 sm:flex-none">
+            <FieldLabel htmlFor={`${id}-department`}>{t('roles.manage.department')}</FieldLabel>
+            <NativeSelect id={`${id}-department`} className="w-full" disabled={full} {...form.register('departmentId')}>
+              {departments.map((department) => (
+                <NativeSelectOption key={department.id} value={department.id}>
+                  {department.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+        )}
+        <Field data-invalid={!!error}>
+          <FieldLabel htmlFor={id}>{t('roles.manage.addLabel')}</FieldLabel>
+          <div className="flex gap-2">
+            <Input
+              id={id}
+              placeholder={t('roles.manage.addPlaceholder')}
+              aria-invalid={!!error}
+              aria-describedby={`${id}-error`}
+              disabled={full}
+              {...form.register('name')}
+            />
+            <Button type="submit" variant="outline" disabled={full || add.isPending}>
+              {t('roles.manage.addSubmit')}
+            </Button>
+          </div>
+          <FieldError id={`${id}-error`} errors={[error]} />
+        </Field>
+      </div>
     </form>
   );
 }

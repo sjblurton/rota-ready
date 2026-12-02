@@ -1,6 +1,7 @@
 import { apiErrorCode, type CreateVenueRequest, type UpdateVenueRequest } from '@rota-ready/shared';
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
+import { t } from '#src/i18n/i18n.js';
 import { isPrismaError, type Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { moveUntilCloseShiftsToClose } from '#src/features/rota/shift-service.js';
@@ -19,7 +20,7 @@ export function createVenueService({ db, clock }: { db: Db; clock: Clock }) {
       details: CreateVenueRequest,
     ): Promise<{ ok: true; venue: Venue } | Refused<'venue_already_exists'>> {
       try {
-        return { ok: true, venue: await createVenueOwnedBy(db, userId, details) };
+        return { ok: true, venue: await createVenueOwnedBy(db, userId, details, t('departments.first')) };
       } catch (error) {
         if (isPrismaError(error, 'P2002')) return refuse(apiErrorCode.venue_already_exists);
         throw error;

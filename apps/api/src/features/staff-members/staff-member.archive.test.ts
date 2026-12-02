@@ -172,7 +172,7 @@ describe('/api/venues/:venueId/staff-members', () => {
   describe('POST /api/venues/:venueId/staff-members/:staffMemberId/archive', () => {
     let staffMemberId: string;
     let samId: string;
-    let rota: { id: string; venueId: string };
+    let rota: { id: string; venueId: string; departmentId: string };
 
     beforeEach(async () => {
       staffMemberId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
@@ -323,6 +323,7 @@ describe('/api/venues/:venueId/staff-members', () => {
             data: {
               venueId: rota.venueId,
               rotaId: rota.id,
+              departmentId: rota.departmentId,
               staffMemberId: staffMemberId,
               roleId: (await tx.staffMember.findUniqueOrThrow({ where: { id: staffMemberId } })).usualRoleId,
               startsAt: new Date('2026-11-19T09:00:00.000Z'),

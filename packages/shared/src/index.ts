@@ -5,6 +5,7 @@ export * from './user.js';
 export * from './validation.js';
 export * from './plan.js';
 export * from './venue.js';
+export * from './department.js';
 export * from './role.js';
 export * from './staff-member.js';
 export * from './week.js';

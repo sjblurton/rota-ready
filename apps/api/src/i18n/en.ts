@@ -1,4 +1,7 @@
 export const en = {
+  departments: {
+    first: 'Main',
+  },
   shiftTimes: {
     untilClose: '{{start}}–close',
   },

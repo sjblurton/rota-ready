@@ -34,7 +34,9 @@
     "askRateLimited": "You've asked a lot of questions recently. Please wait a while, then ask again.",
     "roleNameTaken": "This Venue already has a Role with that name.",
     "roleLimitReached": "This Venue has reached its limit of {{roleLimit}} Roles.",
-    "roleIsUsualRole": "This Role is someone's usual Role. Give them a different usual Role on the Staff tab, then archive it."
+    "roleIsUsualRole": "This Role is someone's usual Role. Give them a different usual Role on the Staff tab, then archive it.",
+    "departmentNameTaken": "This Venue already has a Department with that name.",
+    "departmentLimitReached": "This Venue has reached its limit of {{departmentLimit}} Departments."
   },
   "validation": {
     "required": "This field is required.",
@@ -45,6 +47,7 @@
     "venueNameTooLong": "$t(validation.tooLong, {\"count\": {{venueNameMaxLength}} })",
     "staffMemberNameTooLong": "$t(validation.tooLong, {\"count\": {{staffMemberNameMaxLength}} })",
     "roleNameTooLong": "$t(validation.tooLong, {\"count\": {{roleNameMaxLength}} })",
+    "departmentNameTooLong": "$t(validation.tooLong, {\"count\": {{departmentNameMaxLength}} })",
     "invalidPhone": "Enter a valid phone number.",
     "staffMemberEmailTaken": "Another Staff Member already uses this email.",
     "shiftEndsBeforeStart": "The end must be after the start.",
@@ -59,6 +62,7 @@
     "openingPeriodsOverlap": "This period overlaps another one on this day.",
     "closeDownMinutes": "Enter whole minutes from 0 to {{closeDownMaxMinutes}}.",
     "roleNameTaken": "This Venue already has a Role with that name.",
+    "departmentNameTaken": "This Venue already has a Department with that name.",
     "staffMemberNeedsARole": "Tick at least one Role.",
     "usualRoleNotTicked": "Choose a usual Role from the Roles ticked above.",
     "specialDayNoteTooLong": "$t(validation.tooLong, {\"count\": {{specialDayNoteMaxLength}} })",
@@ -364,7 +368,8 @@
       "search": "Find or add a Role",
       "empty": "No Roles match. Type a name to add it.",
       "add": "Add \"{{name}}\"",
-      "usual": "{{name}} (usual)"
+      "usual": "{{name}} (usual)",
+      "addToDepartment": "Add \"{{name}}\" to {{department}}"
     }
   },
   "endTimeOption": {
@@ -483,7 +488,9 @@
   "roles": {
     "card": {
       "title": "Roles",
-      "empty": "No Roles yet. Add the jobs at this Venue in Manage Roles."
+      "empty": "No Roles yet. Add the jobs at this Venue in Manage Roles.",
+      "inDepartment": "Roles in {{department}}",
+      "emptyDepartment": "No Roles in {{department}} yet."
     },
     "manage": {
       "button": "Manage Roles",
@@ -508,7 +515,31 @@
       "archiveSubmit": "Archive",
       "addLabel": "New Role",
       "addPlaceholder": "e.g. Barista",
-      "addSubmit": "Add Role"
+      "addSubmit": "Add Role",
+      "department": "Department"
+    }
+  },
+  "departments": {
+    "card": {
+      "title": "Departments",
+      "count": "{{count}} of {{limit}} Departments"
+    },
+    "add": {
+      "button": "Add a Department",
+      "title": "Add a Department",
+      "description": "Each Department has its own Rota each Week, such as Kitchen or Bar.",
+      "splitting": "You're splitting your Rota. What should the current one be called?",
+      "name": "Name of the new Department",
+      "namePlaceholder": "e.g. Bar",
+      "cancel": "Cancel",
+      "submit": "Add Department"
+    },
+    "rename": {
+      "button": "Rename",
+      "label": "Rename {{name}}",
+      "newName": "New name for {{name}}",
+      "cancel": "Cancel",
+      "save": "Save"
     }
   },
   "help": {
