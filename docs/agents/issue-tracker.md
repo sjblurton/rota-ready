@@ -20,6 +20,16 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 
 File issues only into the user's own repo. Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it. In a fork, `gh` can default to the upstream parent, so before the first `gh issue create` of a session, check the target with `gh repo view --json nameWithOwner` and confirm it with the user if it is not their repo.
 
+## Project board
+
+GitHub user project 2, "Rota Ready: future work" (sjblurton), a table grouped by Theme.
+
+- **Status:** Backlog (low priority, may move up) → Todo → In Progress → In Review (PR open) → Done (merged). Check a PR is still open before moving its ticket to In Review: the user often merges quickly.
+- **Theme:** every item gets one: Product, Engineering, Agent workflow, Paid version, matching the `future: product` / `future: engineering` / `future: agent workflow` / `future: paid` labels.
+- **Backlog rule:** a low-priority ticket goes to Backlog with its `future: …` label, not `needs-triage`.
+- **IDs**, so an update needs no lookup of the field list: project `PVT_kwHOA78wns4BtADO`; Status field `PVTSSF_lAHOA78wns4BtADOzhrLhrE` (Backlog `7bcae18b`, Todo `f75ad846`, In Progress `47fc9ee4`, In Review `92dccea6`, Done `98236657`); Theme field `PVTSSF_lAHOA78wns4BtADOzhrLhtw` (Product `880d3ffc`, Engineering `87f45b5a`, Agent workflow `ae32ca9e`, Paid version `8b42f649`).
+- **Add an item:** `gh project item-add 2 --owner sjblurton --url <issue url> --format json -q .id`, then `gh project item-edit --project-id <project> --id <item> --field-id <field> --single-select-option-id <option>` for Status and Theme.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
