@@ -170,14 +170,28 @@ test.describe.serial('Building the Rota', () => {
     await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
   });
 
+  test('lists End times from a quarter hour after the Start, running past midnight as the next day', async () => {
+    await openRota(plannedWeek);
+    await page.getByLabel('Start').selectOption('20:00');
+    const endTimes = page.getByLabel('End').getByRole('option');
+    await expect(endTimes.nth(1)).toHaveText('20:15 · 15 min');
+    await expect(endTimes.nth(16)).toHaveText('00:00 (next day) · 4 h');
+    await expect(endTimes.last()).toHaveText('19:45 (next day) · 23 h 45 min');
+  });
+
+  test('moves down the End times with the arrow keys, past midnight into the next day', async () => {
+    await page.getByLabel('End').selectOption({ label: '23:45 · 3 h 45 min' });
+    await page.getByLabel('End').press('ArrowDown');
+    await expect(page.getByLabel('End')).toHaveValue('00:00');
+  });
+
   test('adds an Overnight Shift two Weeks ahead and shows it on the day it starts, marked (+1)', async () => {
     const sunday = addDays(plannedWeek, 6);
     await openRota(plannedWeek);
     await page.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
     await page.getByLabel('Day').selectOption({ label: formatLocalDate(sunday) });
     await page.getByLabel('Start').selectOption('20:00');
-    await expect(page.getByLabel('End')).toHaveValue('20:00');
-    await page.getByLabel('End').selectOption('02:00');
+    await page.getByLabel('End').selectOption({ label: '02:00 (next day) · 6 h' });
     await page.getByRole('button', { name: 'Add Shift' }).click();
     await expect(rotaCell('Sam Jones', sunday)).toHaveText('20:00–02:00 (+1)');
   });

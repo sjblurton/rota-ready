@@ -28,7 +28,7 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     return page.getByRole('dialog');
   }
 
-  async function addPeriod(number: number, opensAt: string, closesAt: string) {
+  async function addPeriod(number: number, opensAt: string, closesAt: string | { label: string }) {
     await dialog().getByRole('button', { name: 'Add opening period' }).click();
     const period = dialog().getByRole('group', { name: `Opening period ${number}` });
     await period.getByLabel('Opens').selectOption(opensAt);
@@ -57,10 +57,23 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     await expect(page.getByText('Closed every week')).toHaveCount(7);
   });
 
+  test('lists Closes times from a quarter hour after Opens, running past midnight as the next day', async () => {
+    await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
+    await dialog().getByRole('button', { name: 'Add opening period' }).click();
+    const period = dialog().getByRole('group', { name: 'Opening period 1' });
+    await period.getByLabel('Opens').selectOption('18:00');
+    const closesTimes = period.getByLabel('Closes').getByRole('option');
+    await expect(closesTimes.nth(1)).toHaveText('18:15 · 15 min');
+    await expect(closesTimes.nth(24)).toHaveText('00:00 (next day) · 6 h');
+    await expect(closesTimes.last()).toHaveText('17:45 (next day) · 23 h 45 min');
+    await dialog().getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog()).toHaveCount(0);
+  });
+
   test("sets Monday's lunch and a dinner past midnight, and copies them to Tuesday", async () => {
     await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
     await addPeriod(1, '12:00', '15:00');
-    await addPeriod(2, '18:00', '01:00');
+    await addPeriod(2, '18:00', { label: '01:00 (next day) · 7 h' });
     await dialog().getByRole('checkbox', { name: 'Tuesday' }).click();
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);

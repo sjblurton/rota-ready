@@ -22,7 +22,7 @@ interface RotaGridProps {
 
 export function RotaGrid({ venueId, weekStart }: RotaGridProps) {
   const { t } = useTranslation();
-  const { status, shifts, removedShifts, staffMembers, timeZone } = useRotaWeek(
+  const { status, shifts, removedShifts, closedDates, staffMembers, timeZone } = useRotaWeek(
     venueId,
     weekStart,
   );
@@ -63,6 +63,9 @@ export function RotaGrid({ venueId, weekStart }: RotaGridProps) {
                     />
                     {shift.roleId !== staffMember.usualRole.id && (
                       <span className="text-xs font-medium">{shift.role}</span>
+                    )}
+                    {closedDates.includes(day) && (
+                      <Badge variant="outline">{t('rota.venueClosed')}</Badge>
                     )}
                     {shift.noCloseTime && (
                       <Badge variant="destructive">{t('rota.noCloseTime')}</Badge>

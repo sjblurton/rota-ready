@@ -27,9 +27,15 @@ export function shiftEndsAt(
   return sameDay.find((endsAt) => endsAt > startsAt) ?? nextDay;
 }
 
+interface ClosePeriod {
+  opensAt: string;
+  closesAt: string;
+}
+
 export interface VenueClose {
   timeZone: string;
-  periods: { weekday: number; opensAt: string; closesAt: string }[];
+  periods: (ClosePeriod & { weekday: number })[];
+  specialDays: { date: string; periods: ClosePeriod[] }[];
   closeDownMinutes: number;
 }
 
@@ -37,15 +43,19 @@ function isoWeekdayOf(localDate: string): number {
   return new Date(`${localDate}T12:00:00Z`).getUTCDay() || 7;
 }
 
-export function untilCloseEndsAt(
-  startsAt: Date,
-  { timeZone, periods, closeDownMinutes }: VenueClose,
-): Date | null {
+function openingPeriodsOn(localDate: string, { periods, specialDays }: VenueClose): ClosePeriod[] {
+  const specialDay = specialDays.find(({ date }) => date === localDate);
+  if (specialDay) return specialDay.periods;
+  return periods.filter(({ weekday }) => weekday === isoWeekdayOf(localDate));
+}
+
+export function untilCloseEndsAt(startsAt: Date, venueClose: VenueClose): Date | null {
+  const { timeZone, closeDownMinutes } = venueClose;
   const startDate = localDateOf(startsAt, timeZone);
   const periodEnds = [addDays(startDate, -1), startDate].flatMap((date) =>
-    periods
-      .filter(({ weekday }) => weekday === isoWeekdayOf(date))
-      .map(({ opensAt, closesAt }) => shiftEndsAt(date, opensAt, closesAt, timeZone)),
+    openingPeriodsOn(date, venueClose).map(({ opensAt, closesAt }) =>
+      shiftEndsAt(date, opensAt, closesAt, timeZone),
+    ),
   );
   const closesAt = periodEnds
     .filter((endsAt) => endsAt > startsAt)
@@ -73,11 +83,40 @@ export function shiftTimesIssue(startsAt: Date, endsAt: Date): ValidationMessage
   return null;
 }
 
+const QUARTER_HOURS_PER_DAY = (24 * 60) / QUARTER_HOUR_MINUTES;
+
+function quarterHourTime(quarterHour: number): string {
+  const minutes = (quarterHour % QUARTER_HOURS_PER_DAY) * QUARTER_HOUR_MINUTES;
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+}
+
 export function quarterHourTimes(): string[] {
-  return Array.from({ length: (24 * 60) / QUARTER_HOUR_MINUTES }, (_, index) => {
-    const minutes = index * QUARTER_HOUR_MINUTES;
-    const pad = (value: number) => String(value).padStart(2, '0');
-    return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+  return Array.from({ length: QUARTER_HOURS_PER_DAY }, (_, quarterHour) =>
+    quarterHourTime(quarterHour),
+  );
+}
+
+export interface EndTimeOption {
+  time: string;
+  nextDay: boolean;
+  lengthMinutes: number | null;
+}
+
+export function endTimeOptions(startTime: string): EndTimeOption[] {
+  const times = quarterHourTimes();
+  const startQuarterHour = times.indexOf(startTime);
+  if (startQuarterHour === -1) {
+    return times.map((time) => ({ time, nextDay: false, lengthMinutes: null }));
+  }
+  return Array.from({ length: QUARTER_HOURS_PER_DAY - 1 }, (_, index) => {
+    const quarterHoursOn = index + 1;
+    const quarterHour = startQuarterHour + quarterHoursOn;
+    return {
+      time: quarterHourTime(quarterHour),
+      nextDay: quarterHour >= QUARTER_HOURS_PER_DAY,
+      lengthMinutes: quarterHoursOn * QUARTER_HOUR_MINUTES,
+    };
   });
 }
 
@@ -264,6 +303,7 @@ export const rotaSchema = z.object({
   status: rotaStatusSchema,
   shifts: z.array(shiftSchema),
   removedShifts: z.array(rotaRemovedShiftSchema),
+  closedDates: z.array(z.string()),
 });
 
 export type Rota = z.infer<typeof rotaSchema>;

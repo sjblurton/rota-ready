@@ -35,6 +35,10 @@ COMMIT;
 
 All UI text through `t()`; dates through the shared format helpers in `packages/shared`. API errors return `{ code }`, never an English message.
 
+## Getting started page
+
+`/help` (`apps/web/src/features/help/getting-started-page.tsx`) walks a new Owner through their first week. When a change alters a screen or step it describes, or adds something a new Owner needs, update the page and `apps/web/e2e/getting-started.e2e.ts` in the same PR.
+
 ## Testing
 
 Every Vitest and Playwright test follows `.claude/skills/scenario-tests/SKILL.md`, including its *Rota Ready specifics* section (no fakes of our own system, a cross-venue 404 test for each venue route, real Postgres).

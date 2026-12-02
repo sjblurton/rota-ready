@@ -23,7 +23,7 @@ import {
 } from '#src/features/staff-members/staff-member-data.js';
 import { findActiveRole, findRole } from '#src/features/roles/role-data.js';
 import { findVenueCloseOf } from '#src/features/opening-hours/opening-hours-data.js';
-import { shareVenueUntilCommit } from '#src/features/venues/venue-data.js';
+import { lockVenueUntilCommit, shareVenueUntilCommit } from '#src/features/venues/venue-data.js';
 import { findOrCreateRota, lockRotaUntilCommit } from './rota-data.js';
 import {
   createShift,
@@ -135,6 +135,20 @@ export async function moveUntilCloseShiftsToClose(
     const endsAt = validCloseToEndAt(shift.startsAt, venueClose);
     if (endsAt && endsAt.getTime() !== shift.endsAt.getTime()) await moveShiftEnd(tx, shift.id, endsAt);
   }
+}
+
+export function changeHoursAndMoveUntilCloseShifts<Changed>(
+  db: Db,
+  venueId: string,
+  now: Date,
+  change: (tx: Prisma.TransactionClient) => Promise<Changed>,
+): Promise<Changed> {
+  return db.$transaction(async (tx) => {
+    await lockVenueUntilCommit(tx, venueId);
+    const changed = await change(tx);
+    await moveUntilCloseShiftsToClose(tx, venueId, now);
+    return changed;
+  });
 }
 
 export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {

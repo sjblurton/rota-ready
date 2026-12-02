@@ -1,0 +1,111 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openJourneyPage, screenshotStep } from './journey-page';
+import { createVenue, logIn, signUpOwner, type Owner } from './seed';
+
+const venueName = 'The Rose & Crown';
+const stepHeadings = [
+  'Sign up and set up your Venue',
+  'Add your Staff Members',
+  'Build the week',
+  'Publish',
+  'Responses',
+  'Changing a published Rota',
+  'Free and Pro',
+];
+
+async function textLeftInPlainEnglish(root: Locator): Promise<string[]> {
+  return root.evaluate((element) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const texts: string[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent?.trim();
+      if (text) texts.push(text);
+    }
+    return texts.filter((text) => !/^\[.*\]$/s.test(text));
+  });
+}
+
+test.describe.serial('The Getting started page', () => {
+  let page: Page;
+  let owner: Owner;
+
+  function stepHeadingsShown() {
+    return page.getByRole('main').getByRole('heading', { level: 2 }).filter({ hasNotText: 'Steps' });
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    page = await openJourneyPage(browser);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, browserName, testInfo);
+  });
+
+  test("opens from the landing page's header and shows the seven steps of a first week", async () => {
+    await page.goto('/');
+    await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
+    await expect(stepHeadingsShown()).toHaveText(stepHeadings);
+  });
+
+  test('offers a logged-out visitor Log in and Sign up', async () => {
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Sign up' })).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Log in' })).toBeVisible();
+  });
+
+  test('jumps to a step from the list of steps', async () => {
+    await page.getByRole('navigation', { name: 'Steps' }).getByRole('link', { name: 'Free and Pro' }).click();
+    await expect(page).toHaveURL(/\/help#plans$/);
+    await expect(page.getByRole('heading', { name: 'Free and Pro' })).toBeInViewport();
+  });
+
+  test('shows what Pro will add from the Free and Pro step', async () => {
+    await page.getByRole('main').getByRole('button', { name: 'Upgrade to Pro' }).click();
+    await expect(page.getByRole('dialog').getByRole('heading', { name: 'Upgrade to Pro' })).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('fits a phone screen without scrolling sideways', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/help');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
+    const scrollsSideways = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(scrollsSideways).toBe(false);
+  });
+
+  test('shows every string as pseudo-text with ?lng=pseudo', async () => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/help?lng=pseudo');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^\[.*\]$/);
+    expect(await textLeftInPlainEnglish(page.locator('body'))).toEqual([]);
+  });
+
+  test('opens from the logged-in header', async () => {
+    await logIn(page, owner, venueName);
+    await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
+  });
+
+  test('takes a logged-in Owner back to their Venue', async () => {
+    await page.getByRole('banner').getByRole('link', { name: 'Back to your Venue' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+  });
+
+  test('keeps Help, Pro and Log out in the logged-in header on a phone', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const header = page.getByRole('banner');
+    await expect(header.getByRole('link', { name: 'Help' })).toBeInViewport();
+    await expect(header.getByRole('button', { name: 'Upgrade to Pro' })).toBeInViewport();
+    await expect(header.getByRole('button', { name: 'Log out' })).toBeInViewport();
+  });
+});

@@ -117,7 +117,7 @@ export async function addShift(
   details: ShiftDetails,
 ) {
   const weekStart = weekStartOf(new Date(`${details.date}T12:00:00Z`), 'UTC');
-  const shift = shiftFormSchema({ timeZone: venue.timeZone, periods: [], closeDownMinutes: 0 }).parse({
+  const shift = shiftFormSchema({ timeZone: venue.timeZone, periods: [], specialDays: [], closeDownMinutes: 0 }).parse({
     roleId: '',
     notes: '',
     ...details,

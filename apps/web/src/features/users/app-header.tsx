@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { UpgradeToProDialog } from '@/features/plans/upgrade-to-pro-dialog';
@@ -16,6 +17,9 @@ export function AppHeader({ email, onLogOut }: AppHeaderProps) {
         <span className="shrink-0 font-medium">{t('app.name')}</span>
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <span className="truncate text-sm text-muted-foreground">{email}</span>
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/help">{t('help.link')}</Link>
+          </Button>
           <UpgradeToProDialog />
           <Button variant="outline" size="sm" onClick={onLogOut}>
             {t('auth.logOut')}

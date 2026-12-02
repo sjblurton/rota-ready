@@ -117,6 +117,59 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts with Until Close', (
     });
   });
 
+  describe("when Monday's Special Day closes at 21:00", () => {
+    beforeEach(async () => {
+      await app.request('POST', `${venuePath(ownVenue)}/special-days`, {
+        as: OWNER,
+        body: { date: WEEK_START, note: null, periods: [{ opensAt: '18:00', closesAt: '21:00' }] },
+      });
+      response = await addUntilCloseShift('2026-11-16T17:00:00.000Z');
+    });
+
+    it("ends 30 minutes after the Special Day's close, not Monday's Opening Hours", async () => {
+      expect([response.status, await response.json()]).toEqual([
+        201,
+        expect.objectContaining({ endsAt: '2026-11-16T21:30:00.000Z', untilClose: true }),
+      ]);
+    });
+  });
+
+  describe("when Monday's Special Day closes the Venue", () => {
+    beforeEach(async () => {
+      await app.request('POST', `${venuePath(ownVenue)}/special-days`, {
+        as: OWNER,
+        body: { date: WEEK_START, note: 'Deep clean', periods: [] },
+      });
+    });
+
+    describe('when the Owner adds an Until Close Shift that day', () => {
+      beforeEach(async () => {
+        response = await addUntilCloseShift('2026-11-16T17:00:00.000Z');
+      });
+
+      it('responds with 409 and the shift_no_close code', async () => {
+        expect([response.status, await response.json()]).toEqual([409, { code: 'shift_no_close' }]);
+      });
+    });
+
+    describe('when the Owner adds a Shift with set times that day', () => {
+      beforeEach(async () => {
+        response = await app.request('POST', shiftsPath(ownVenue), {
+          as: OWNER,
+          body: {
+            staffMemberId: sam.id,
+            startsAt: '2026-11-16T09:00:00.000Z',
+            endsAt: '2026-11-16T13:00:00.000Z',
+          },
+        });
+      });
+
+      it('responds with 201', () => {
+        expect(response.status).toBe(201);
+      });
+    });
+  });
+
   describe('when Sam already has a Shift from 23:00 on Monday', () => {
     beforeEach(async () => {
       const rota = await createRotaFor(app.db, ownVenue, WEEK_START);

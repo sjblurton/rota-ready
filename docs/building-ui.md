@@ -29,6 +29,7 @@ apps/web/src/
 │   │                      Send Updates
 │   ├── staff-links/       the Staff Link page, Shift Response, Decline Reason
 │   ├── plans/             Plan, Free, Pro and the landing page that shows them
+│   ├── help/              the Getting started page, a first week for a new Owner
 │   └── users/             logging in, signing up, the current User and the header
 ├── i18n/                  translations, shared by every feature
 ├── lib/                   infrastructure: the API client, Supabase, cn

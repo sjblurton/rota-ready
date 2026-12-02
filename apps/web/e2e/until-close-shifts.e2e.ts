@@ -291,3 +291,108 @@ test.describe.serial('Until Close Shifts follow changes to Opening Hours', () =>
     await expect(mondayCell()).not.toContainText('Changed');
   });
 });
+
+test.describe.serial('The Rota follows Special Days', () => {
+  let page: Page;
+  let owner: Owner;
+  let venueId: string;
+  let plannedWeek: string;
+
+  function mondayCell() {
+    return page
+      .getByRole('table', { name: 'Rota' })
+      .getByRole('row', { name: 'Sam Jones' })
+      .getByRole('cell')
+      .nth(1);
+  }
+
+  function dialog() {
+    return page.getByRole('dialog');
+  }
+
+  function editSamsShift() {
+    return page.getByRole('button', {
+      name: `Edit Sam Jones's Shift on ${formatLocalDate(plannedWeek)}, 17:00–close`,
+    });
+  }
+
+  async function returnToPlannedWeek() {
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await expect(page.getByRole('heading', { level: 2 })).toContainText(
+      formatLocalDate(plannedWeek, { withYear: true }),
+    );
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    venueId = venue.id;
+    const bar = await addRole(owner, venueId, 'Bar');
+    await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: bar.id, email: 'sam@example.com' });
+    await setOpeningHours(owner, venueId, {
+      weekdays: [MONDAY],
+      periods: [{ opensAt: '18:00', closesAt: '23:00' }],
+    });
+    await setCloseDownTime(owner, venueId, 30);
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, browserName, testInfo);
+  });
+
+  test('adds a 17:00–close Shift on Monday, ending at 23:30', async () => {
+    plannedWeek = addDays(await thisWeekShownTo(page, venueId), 14);
+    await page.goto(`/venues/${venueId}/rota/${plannedWeek}`);
+    const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add Shift' }) });
+    await form.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
+    await form.getByLabel('Start').selectOption('17:00');
+    await form.getByRole('checkbox', { name: 'Until close' }).click();
+    await expect(form).toContainText("Ends at 23:30: close plus 30 minutes' Close-down Time.");
+    await form.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(mondayCell()).toHaveText('17:00–close');
+  });
+
+  test('gives that Monday a Special Day closing at 21:00 on Settings', async () => {
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Add Special Day' }).click();
+    await dialog().getByLabel('Date').fill(plannedWeek);
+    await dialog().getByRole('radio', { name: 'Open with its own hours' }).click();
+    const period = dialog().getByRole('group', { name: 'Opening period 1' });
+    await period.getByLabel('Opens').selectOption('18:00');
+    await period.getByLabel('Closes').selectOption('21:00');
+    await dialog().getByRole('button', { name: 'Save' }).click();
+    await expect(dialog()).toHaveCount(0);
+  });
+
+  test("ends the Shift at the Special Day's close", async () => {
+    await returnToPlannedWeek();
+    await expect(mondayCell()).toHaveText('17:00–close');
+    await editSamsShift().click();
+    await expect(dialog()).toContainText("Ends at 21:30: close plus 30 minutes' Close-down Time.");
+    await dialog().getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  test('closes the Venue that Monday instead', async () => {
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page
+      .getByRole('button', { name: `Edit the Special Day on ${formatLocalDate(plannedWeek, { withYear: true })}` })
+      .click();
+    await dialog().getByRole('radio', { name: 'Closed all day' }).click();
+    await dialog().getByRole('button', { name: 'Save' }).click();
+    await expect(dialog()).toHaveCount(0);
+  });
+
+  test('keeps the Shift, marked Venue closed and No close time', async () => {
+    await returnToPlannedWeek();
+    await expect(mondayCell()).toContainText('17:00–close');
+    await expect(mondayCell()).toContainText('Venue closed');
+    await expect(mondayCell()).toContainText('No close time');
+  });
+});

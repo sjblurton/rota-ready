@@ -13,6 +13,7 @@ import {
   shiftTimesOneWeekLater,
   shiftUpdateKind,
   untilCloseEndsAt,
+  weekDays,
   type EmailStatus,
   type VenueClose,
 } from '@rota-ready/shared';
@@ -163,6 +164,14 @@ async function refuseUnlessEmptyDraft(tx: Prisma.TransactionClient, rotaId: stri
   return null;
 }
 
+function closedDatesIn(weekStart: string, { specialDays }: VenueClose): string[] {
+  const days = weekDays(weekStart);
+  return specialDays
+    .filter(({ date, periods }) => periods.length === 0 && days.includes(date))
+    .map(({ date }) => date)
+    .sort();
+}
+
 function copyOneWeekLater(shift: ShiftToCopy, rota: Rota, venueClose: VenueClose): ShiftCopy | null {
   const times = shiftTimesOneWeekLater(shift, venueClose.timeZone);
   const endsAt = shift.untilClose ? untilCloseEndsAt(times.startsAt, venueClose) : times.endsAt;
@@ -259,6 +268,7 @@ export function createRotaService({
           noCloseTime: isUntilCloseWithNoCloseTime(shift, venueClose, now),
         })),
         removedShifts: notified.filter(isRemovedShift),
+        closedDates: closedDatesIn(weekStart, venueClose),
       };
     },
 

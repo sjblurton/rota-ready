@@ -15,6 +15,7 @@ import { useId, type ChangeEvent } from 'react';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
+import { EndTimeOptions } from '@/components/end-time-options';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Field,
@@ -88,7 +89,7 @@ export function ShiftFields({ venueId, weekStart, staffMembers, currentRole }: S
         </NativeSelect>
         <FieldError id={`${id}-date-error`} errors={[errors.date]} />
       </Field>
-      <ShiftTimeField name="startTime" />
+      <ShiftStartField />
       <ShiftEndField venueId={venueId} />
       <Field data-invalid={!!errors.roleId}>
         <FieldLabel htmlFor={`${id}-role`}>{t('rota.shift.role')}</FieldLabel>
@@ -155,7 +156,7 @@ function ShiftEndField({ venueId }: { venueId: string }) {
           <FieldError id={`${id}-error`} errors={[error]} />
         </Field>
       ) : (
-        <ShiftTimeField name="endTime" />
+        <ShiftEndTimeField />
       )}
       <Field orientation="horizontal">
         <Checkbox
@@ -173,32 +174,27 @@ function ShiftEndField({ venueId }: { venueId: string }) {
   );
 }
 
-const timeLabels = {
-  startTime: 'rota.shift.startTime',
-  endTime: 'rota.shift.endTime',
-} as const;
-
-function ShiftTimeField({ name }: { name: keyof typeof timeLabels }) {
+function ShiftStartField() {
   const { t } = useTranslation();
   const id = useId();
   const { register, formState, clearErrors, getValues, setValue } =
     useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
-  const error = formState.errors[name];
+  const error = formState.errors.startTime;
 
   function onChange(event: ChangeEvent<HTMLSelectElement>) {
     clearErrors('root');
-    if (name === 'startTime' && !getValues('endTime')) setValue('endTime', event.target.value);
+    if (getValues('endTime') === event.target.value) setValue('endTime', '');
   }
 
   return (
     <Field data-invalid={!!error}>
-      <FieldLabel htmlFor={id}>{t(timeLabels[name])}</FieldLabel>
+      <FieldLabel htmlFor={id}>{t('rota.shift.startTime')}</FieldLabel>
       <NativeSelect
         id={id}
         className="w-full"
         aria-invalid={!!error}
         aria-describedby={`${id}-error`}
-        {...register(name, { onChange })}
+        {...register('startTime', { onChange })}
       >
         <NativeSelectOption value="">{t('rota.shift.chooseTime')}</NativeSelectOption>
         {times.map((time) => (
@@ -206,6 +202,38 @@ function ShiftTimeField({ name }: { name: keyof typeof timeLabels }) {
             {time}
           </NativeSelectOption>
         ))}
+      </NativeSelect>
+      <FieldError id={`${id}-error`} errors={[error]} />
+    </Field>
+  );
+}
+
+function ShiftEndTimeField() {
+  const { t } = useTranslation();
+  const id = useId();
+  const { control, clearErrors } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
+  const startTime = useWatch({ control, name: 'startTime' });
+  const endTime = useController({ control, name: 'endTime' });
+  const error = endTime.fieldState.error;
+
+  function onChange(event: ChangeEvent<HTMLSelectElement>) {
+    clearErrors('root');
+    endTime.field.onChange(event);
+  }
+
+  return (
+    <Field data-invalid={!!error}>
+      <FieldLabel htmlFor={id}>{t('rota.shift.endTime')}</FieldLabel>
+      <NativeSelect
+        id={id}
+        className="w-full"
+        aria-invalid={!!error}
+        aria-describedby={`${id}-error`}
+        {...endTime.field}
+        onChange={onChange}
+      >
+        <NativeSelectOption value="">{t('rota.shift.chooseTime')}</NativeSelectOption>
+        <EndTimeOptions startTime={startTime} />
       </NativeSelect>
       <FieldError id={`${id}-error`} errors={[error]} />
     </Field>
