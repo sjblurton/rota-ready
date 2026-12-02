@@ -60,7 +60,7 @@ export function AddSpecialDayDialog({ venueId }: { venueId: string }) {
           {t('specialDays.add')}
         </Button>
       </DialogTrigger>
-      <DialogContent showCloseButton={false}>
+      <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t('specialDays.form.addTitle')}</DialogTitle>
           <DialogDescription>{t('specialDays.form.description')}</DialogDescription>
@@ -105,7 +105,7 @@ export function EditSpecialDayDialog({ venueId, specialDay }: EditSpecialDayDial
           {t('specialDays.edit.button')}
         </Button>
       </DialogTrigger>
-      <DialogContent showCloseButton={false}>
+      <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t('specialDays.form.editTitle', { date })}</DialogTitle>
           <DialogDescription>{t('specialDays.form.description')}</DialogDescription>

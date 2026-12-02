@@ -49,7 +49,7 @@ export function EditOpeningHoursDialog({ venueId, weekday }: EditOpeningHoursDia
           {t('openingHours.edit.button')}
         </Button>
       </DialogTrigger>
-      <DialogContent showCloseButton={false}>
+      <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t('openingHours.edit.title', { weekday: weekdayName })}</DialogTitle>
           <DialogDescription>{t('openingHours.edit.description')}</DialogDescription>
