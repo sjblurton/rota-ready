@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { formatTime } from './date-time.js';
 import { notifiedBy } from './plan.js';
+import { specialDayOn, type SpecialDayRule } from './special-day-rule.js';
 import { optionalText, validationMessage, type ValidationMessageKey } from './validation.js';
 import { addDays, isLocalDate, isWeekStart, localDateOf, zonedTimeToUtc } from './week.js';
 
@@ -35,7 +36,7 @@ interface ClosePeriod {
 export interface VenueClose {
   timeZone: string;
   periods: (ClosePeriod & { weekday: number })[];
-  specialDays: { date: string; periods: ClosePeriod[] }[];
+  specialDays: SpecialDayRule[];
   closeDownMinutes: number;
 }
 
@@ -44,7 +45,7 @@ function isoWeekdayOf(localDate: string): number {
 }
 
 function openingPeriodsOn(localDate: string, { periods, specialDays }: VenueClose): ClosePeriod[] {
-  const specialDay = specialDays.find(({ date }) => date === localDate);
+  const specialDay = specialDayOn(localDate, specialDays);
   if (specialDay) return specialDay.periods;
   return periods.filter(({ weekday }) => weekday === isoWeekdayOf(localDate));
 }

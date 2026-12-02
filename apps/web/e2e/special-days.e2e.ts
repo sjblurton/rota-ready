@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { addDays, formatLocalDate, formatYearlyDate, weekStartOf, yearlyDateIn } from '@rota-ready/shared';
 import { openJourneyPage, screenshotStep } from './journey-page';
-import { createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
+import { addRole, addShift, addStaffMember, createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
 
 const venueName = 'The Rose & Crown';
 const timeZone = 'Europe/London';
@@ -12,6 +12,9 @@ test.describe.serial('Special Days on the Settings tab', () => {
   let partyDate: string;
   let closedDate: string;
   let laterDate: string;
+  let venueId: string;
+  let repeatDate: string;
+  let nextYearsDate: string;
 
   function dialog() {
     return page.getByRole('dialog');
@@ -25,6 +28,20 @@ test.describe.serial('Special Days on the Settings tab', () => {
     return formatLocalDate(date, { withYear: true });
   }
 
+  function yearAfter(date: string) {
+    return yearlyDateIn(date, Number(date.slice(0, 4)) + 1) ?? date;
+  }
+
+  function weekOf(date: string) {
+    return weekStartOf(new Date(`${date}T12:00:00Z`), 'UTC');
+  }
+
+  async function openWeekOf(date: string) {
+    await page.goto(`/venues/${venueId}/rota/${weekOf(date)}`);
+    await expect(page.getByRole('heading', { level: 2 })).toContainText(shown(weekOf(date)));
+    await expect(page.getByRole('cell', { name: /12:00–14:00/ })).toBeVisible();
+  }
+
   async function setPeriod(number: number, opensAt: string, closesAt: string) {
     const period = dialog().getByRole('group', { name: `Opening period ${number}` });
     await period.getByLabel('Opens').selectOption(opensAt);
@@ -34,12 +51,20 @@ test.describe.serial('Special Days on the Settings tab', () => {
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
+    venueId = venue.id;
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     const thisWeek = await thisWeekShownTo(page, venue.id);
     partyDate = addDays(thisWeek, 20);
     closedDate = addDays(thisWeek, 30);
     laterDate = addDays(thisWeek, 40);
+    repeatDate = [50, 51].map((days) => addDays(thisWeek, days)).find((date) => !date.endsWith('-02-29')) ?? laterDate;
+    nextYearsDate = yearAfter(repeatDate);
+    const bar = await addRole(owner, venue.id, 'Bar');
+    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: bar.id, email: 'sam@example.com' });
+    for (const date of [repeatDate, nextYearsDate]) {
+      await addShift(owner, venue, { staffMemberId: sam.id, date, startTime: '12:00', endTime: '14:00' });
+    }
   });
 
   test.afterAll(async () => {
@@ -120,5 +145,50 @@ test.describe.serial('Special Days on the Settings tab', () => {
     await dialog().getByRole('button', { name: 'Remove Special Day' }).click();
     await expect(dialog()).toHaveCount(0);
     await expect(specialDays()).toHaveText([`${shown(closedDate)}Christmas DayOpen 11:00–16:00Edit`]);
+  });
+
+  test('adds Christmas Day as closed, repeating every year, shown as every year', async () => {
+    await page.getByRole('button', { name: 'Add Special Day' }).click();
+    await dialog().getByLabel('Date').fill(repeatDate);
+    await dialog().getByLabel('Note (optional)').fill('Christmas Day');
+    await expect(dialog().getByRole('checkbox', { name: 'Repeat every year' })).not.toBeChecked();
+    await dialog().getByRole('checkbox', { name: 'Repeat every year' }).click();
+    await dialog().getByRole('button', { name: 'Save' }).click();
+    await expect(dialog()).toHaveCount(0);
+    await expect(specialDays().nth(1)).toHaveText(`${formatYearlyDate(repeatDate)}every yearChristmas DayClosedEdit`);
+  });
+
+  test('offers the coming years when changing one year only', async () => {
+    await page
+      .getByRole('button', { name: `Edit the Special Day on ${formatYearlyDate(repeatDate)} every year` })
+      .click();
+    await dialog().getByRole('radio', { name: 'One year only' }).click();
+    await expect(dialog().getByLabel('Year', { exact: true }).getByRole('option')).toHaveText(
+      [0, 1, 2, 3, 4].map((years) => String(Number(repeatDate.slice(0, 4)) + years)),
+    );
+    await expect(dialog().getByRole('checkbox', { name: 'Repeat every year' })).toHaveCount(0);
+  });
+
+  test("changes next year's only, to open 12:00–16:00", async () => {
+    await dialog().getByLabel('Year', { exact: true }).selectOption(nextYearsDate);
+    await dialog().getByRole('radio', { name: 'Open with its own hours' }).click();
+    await setPeriod(1, '12:00', '16:00');
+    await dialog().getByRole('button', { name: 'Save' }).click();
+    await expect(dialog()).toHaveCount(0);
+    await expect(specialDays()).toHaveText([
+      `${shown(closedDate)}Christmas DayOpen 11:00–16:00Edit`,
+      `${formatYearlyDate(repeatDate)}every yearChristmas DayClosedEdit`,
+      `${shown(nextYearsDate)}Christmas DayOpen 12:00–16:00Edit`,
+    ]);
+  });
+
+  test('marks the Venue closed on the Rota this year', async () => {
+    await openWeekOf(repeatDate);
+    await expect(page.getByText('Venue closed')).toBeVisible();
+  });
+
+  test('leaves the Venue open on the Rota next year', async () => {
+    await openWeekOf(nextYearsDate);
+    await expect(page.getByText('Venue closed')).toHaveCount(0);
   });
 });
