@@ -16,6 +16,7 @@ import {
   specialDayPath,
   specialDaysPath,
 } from '@/features/special-days/special-day-queries';
+import { forgetRotas } from '@/features/rota/rota-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiDelete, apiPost, apiPut, hasErrorCode } from '@/lib/api';
 
@@ -50,6 +51,7 @@ export function useAddSpecialDay(venueId: string, { form, onSuccess }: UseSpecia
     mutationFn: (request: SpecialDayRequest) => apiPost(specialDaysPath(venueId), request, specialDaySchema),
     onSuccess: (added) => {
       putInSpecialDays(queryClient, venueId, added);
+      forgetRotas(queryClient, venueId);
       onSuccess();
     },
     onError: showError,
@@ -68,6 +70,7 @@ export function useEditSpecialDay(
       apiPut(specialDayPath(venueId, specialDayId), request, specialDaySchema),
     onSuccess: (edited) => {
       putInSpecialDays(queryClient, venueId, edited);
+      forgetRotas(queryClient, venueId);
       onSuccess();
     },
     onError: showError,
@@ -81,6 +84,7 @@ export function useRemoveSpecialDay(venueId: string, specialDayId: string, { onS
     mutationFn: () => apiDelete(specialDayPath(venueId, specialDayId), z.undefined()),
     onSuccess: () => {
       removeFromSpecialDays(queryClient, venueId, specialDayId);
+      forgetRotas(queryClient, venueId);
       onSuccess();
     },
     onError: (error) => toast.error(apiErrorMessage(t, error)),

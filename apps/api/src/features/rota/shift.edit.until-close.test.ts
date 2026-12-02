@@ -90,6 +90,27 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId with Until
       });
     });
 
+    describe("when Monday's Special Day closes at 21:00 with 30 minutes to close down, and the Owner makes it Until Close", () => {
+      beforeEach(async () => {
+        await app.request('PATCH', venuePath(ownVenue), { as: OWNER, body: { closeDownMinutes: 30 } });
+        await app.request('POST', `${venuePath(ownVenue)}/special-days`, {
+          as: OWNER,
+          body: { date: WEEK_START, note: null, periods: [{ opensAt: '18:00', closesAt: '21:00' }] },
+        });
+        response = await app.request('PATCH', shiftPath(ownVenue, shift), {
+          as: OWNER,
+          body: { staffMemberId: sam.id, startsAt: '2026-11-16T18:00:00.000Z', untilClose: true },
+        });
+      });
+
+      it("ends it 30 minutes after the Special Day's close", async () => {
+        expect([response.status, await response.json()]).toEqual([
+          200,
+          expect.objectContaining({ endsAt: '2026-11-16T21:30:00.000Z', untilClose: true }),
+        ]);
+      });
+    });
+
     describe("when the Owner makes it Until Close starting at 23:30, after the day's last period", () => {
       beforeEach(async () => {
         response = await app.request('PATCH', shiftPath(ownVenue, shift), {

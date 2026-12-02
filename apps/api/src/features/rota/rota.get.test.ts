@@ -122,6 +122,7 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
         status: 'draft',
         shifts: [],
         removedShifts: [],
+        closedDates: [],
       });
     });
 
@@ -143,6 +144,28 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
       it('still stores only one Rota', async () => {
         expect(await app.db.rota.count()).toBe(1);
       });
+    });
+  });
+
+  describe('when the Week has a closed Special Day on Tuesday and one with its own hours on Friday', () => {
+    beforeEach(async () => {
+      await app.request('POST', `/api/venues/${ownVenue.id}/special-days`, {
+        as: OWNER,
+        body: { date: '2026-11-17', note: 'Deep clean', periods: [] },
+      });
+      await app.request('POST', `/api/venues/${ownVenue.id}/special-days`, {
+        as: OWNER,
+        body: { date: '2026-11-20', note: null, periods: [{ opensAt: '19:00', closesAt: '02:00' }] },
+      });
+      await app.request('POST', `/api/venues/${ownVenue.id}/special-days`, {
+        as: OWNER,
+        body: { date: '2026-11-24', note: 'Next week', periods: [] },
+      });
+      response = await app.request('GET', rotaPath(ownVenue, WEEK_START), { as: OWNER });
+    });
+
+    it('lists only Tuesday as a date the Venue is closed', async () => {
+      expect(await response.json()).toMatchObject({ closedDates: ['2026-11-17'] });
     });
   });
 

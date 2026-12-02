@@ -15,6 +15,7 @@ import { WeekLink } from '@/features/rota/week-link';
 import { rememberViewedWeek } from '@/features/rota/last-viewed-week';
 import { openingHoursQuery } from '@/features/opening-hours/opening-hours-queries';
 import { rotaQuery } from '@/features/rota/rota-queries';
+import { specialDaysQuery } from '@/features/special-days/special-day-queries';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/staff-member-queries';
 import { venueQuery } from '@/features/venues/venue-queries';
@@ -27,6 +28,7 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
       context.queryClient.query(staffMembersQuery(params.venueId)),
       context.queryClient.query(rolesQuery(params.venueId)),
       context.queryClient.query(openingHoursQuery(params.venueId)),
+      context.queryClient.query(specialDaysQuery(params.venueId)),
     ]);
     rememberViewedWeek(params.venueId, params.weekStart);
     return { thisWeekStart: weekStartOf(new Date(), venue.timeZone) };

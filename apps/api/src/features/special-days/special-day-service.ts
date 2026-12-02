@@ -1,7 +1,9 @@
 import { apiErrorCode, localDateOf, type SpecialDay, type SpecialDayRequest } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
+import type { Prisma } from '#src/generated/prisma/client.js';
 import { isPrismaError, type Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
+import { changeHoursAndMoveUntilCloseShifts } from '#src/features/rota/shift-service.js';
 import {
   createSpecialDay,
   deleteSpecialDay,
@@ -41,6 +43,13 @@ export function createSpecialDayService({ db, clock }: { db: Db; clock: Clock })
     return date < todayAt(venue);
   }
 
+  function changeHoursOf<Changed>(
+    venue: SpecialDayVenue,
+    change: (tx: Prisma.TransactionClient) => Promise<Changed>,
+  ): Promise<Changed> {
+    return changeHoursAndMoveUntilCloseShifts(db, venue.id, clock.now(), change);
+  }
+
   async function findUpcoming({ id, venue }: SpecialDayKey) {
     const specialDay = await findSpecialDay(db, venue.id, id);
     if (!specialDay) return refuse(apiErrorCode.not_found);
@@ -59,7 +68,8 @@ export function createSpecialDayService({ db, clock }: { db: Db; clock: Clock })
     ): Promise<SavedSpecialDay | Refused<'special_day_taken' | 'special_day_past'>> {
       if (hasPassed(request.date, venue)) return refuse(apiErrorCode.special_day_past);
       try {
-        return { ok: true, specialDay: await createSpecialDay(db, venue.id, request) };
+        const specialDay = await changeHoursOf(venue, (tx) => createSpecialDay(tx, venue.id, request));
+        return { ok: true, specialDay };
       } catch (error) {
         return refuseTaken(error);
       }
@@ -73,7 +83,8 @@ export function createSpecialDayService({ db, clock }: { db: Db; clock: Clock })
       if (!upcoming.ok) return upcoming;
       if (hasPassed(request.date, key.venue)) return refuse(apiErrorCode.special_day_past);
       try {
-        return { ok: true, specialDay: await replaceSpecialDay(db, key.id, request) };
+        const specialDay = await changeHoursOf(key.venue, (tx) => replaceSpecialDay(tx, key.id, request));
+        return { ok: true, specialDay };
       } catch (error) {
         return isPrismaError(error, 'P2002') ? refuseTaken(error) : refuseGone(error);
       }
@@ -83,7 +94,7 @@ export function createSpecialDayService({ db, clock }: { db: Db; clock: Clock })
       const upcoming = await findUpcoming(key);
       if (!upcoming.ok) return upcoming;
       try {
-        await deleteSpecialDay(db, key.id);
+        await changeHoursOf(key.venue, (tx) => deleteSpecialDay(tx, key.id));
         return { ok: true };
       } catch (error) {
         return refuseGone(error);

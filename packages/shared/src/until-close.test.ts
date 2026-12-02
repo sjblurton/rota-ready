@@ -3,6 +3,7 @@ import { shiftFormSchema, shiftRequestSchema, untilCloseEndsAt, type VenueClose 
 
 const LONDON = 'Europe/London';
 const WEDNESDAY = 3;
+const THURSDAY = 4;
 const SATURDAY = 6;
 const STAFF_MEMBER_ID = '6b3f1c2e-8d4a-4f5b-9c7e-1a2b3c4d5e6f';
 
@@ -12,6 +13,7 @@ describe('untilCloseEndsAt', () => {
   describe('when a Wednesday has lunch 12:00–15:00 and dinner 18:00–23:00 with 60 minutes to close down', () => {
     const venueClose: VenueClose = {
       timeZone: LONDON,
+      specialDays: [],
       closeDownMinutes: 60,
       periods: [
         { weekday: WEDNESDAY, opensAt: '12:00', closesAt: '15:00' },
@@ -63,6 +65,7 @@ describe('untilCloseEndsAt', () => {
   describe('when a Wednesday is open 18:00–02:00 with 30 minutes to close down', () => {
     const venueClose: VenueClose = {
       timeZone: LONDON,
+      specialDays: [],
       closeDownMinutes: 30,
       periods: [{ weekday: WEDNESDAY, opensAt: '18:00', closesAt: '02:00' }],
     };
@@ -88,6 +91,72 @@ describe('untilCloseEndsAt', () => {
     });
   });
 
+  describe('when a Wednesday is open 18:00–23:00 with 60 minutes to close down and has Special Days', () => {
+    const venueClose: VenueClose = {
+      timeZone: LONDON,
+      closeDownMinutes: 60,
+      periods: [
+        { weekday: WEDNESDAY, opensAt: '18:00', closesAt: '23:00' },
+        { weekday: THURSDAY, opensAt: '18:00', closesAt: '23:00' },
+      ],
+      specialDays: [
+        { date: '2026-07-15', periods: [{ opensAt: '18:00', closesAt: '21:00' }] },
+        { date: '2026-07-16', periods: [] },
+        { date: '2026-07-21', periods: [{ opensAt: '20:00', closesAt: '02:00' }] },
+      ],
+    };
+
+    describe('when the Shift starts at 17:00 on a Wednesday whose Special Day closes at 21:00', () => {
+      beforeEach(() => {
+        endsAt = untilCloseEndsAt(new Date('2026-07-15T16:00:00.000Z'), venueClose);
+      });
+
+      it("ends an hour after the Special Day's close, at 22:00", () => {
+        expect(endsAt?.toISOString()).toBe('2026-07-15T21:00:00.000Z');
+      });
+    });
+
+    describe('when the Shift starts at 17:00 on a Thursday whose Special Day closes the Venue', () => {
+      beforeEach(() => {
+        endsAt = untilCloseEndsAt(new Date('2026-07-16T16:00:00.000Z'), venueClose);
+      });
+
+      it('has no close to end at', () => {
+        expect(endsAt).toBeNull();
+      });
+    });
+
+    describe('when the Shift starts at 17:00 on a Tuesday, closed every week, whose Special Day opens 20:00–02:00', () => {
+      beforeEach(() => {
+        endsAt = untilCloseEndsAt(new Date('2026-07-21T16:00:00.000Z'), venueClose);
+      });
+
+      it('ends an hour after the Special Day closes, at 03:00 on Wednesday', () => {
+        expect(endsAt?.toISOString()).toBe('2026-07-22T02:00:00.000Z');
+      });
+    });
+
+    describe("when the Shift starts at 00:30 on Wednesday, inside Tuesday's Special Day", () => {
+      beforeEach(() => {
+        endsAt = untilCloseEndsAt(new Date('2026-07-21T23:30:00.000Z'), venueClose);
+      });
+
+      it("ends an hour after Tuesday's Special Day closes, at 03:00", () => {
+        expect(endsAt?.toISOString()).toBe('2026-07-22T02:00:00.000Z');
+      });
+    });
+
+    describe('when the Shift starts at 17:00 on the next Wednesday, with no Special Day', () => {
+      beforeEach(() => {
+        endsAt = untilCloseEndsAt(new Date('2026-07-22T16:00:00.000Z'), venueClose);
+      });
+
+      it("ends an hour after Wednesday's Opening Hours close, at midnight", () => {
+        expect(endsAt?.toISOString()).toBe('2026-07-22T23:00:00.000Z');
+      });
+    });
+  });
+
   describe.each([
     {
       change: 'go forward',
@@ -105,6 +174,7 @@ describe('untilCloseEndsAt', () => {
     beforeEach(() => {
       endsAt = untilCloseEndsAt(new Date(startsAt), {
         timeZone: LONDON,
+        specialDays: [],
         closeDownMinutes: 60,
         periods: [{ weekday: SATURDAY, opensAt: '18:00', closesAt: '02:00' }],
       });
@@ -119,6 +189,7 @@ describe('untilCloseEndsAt', () => {
 describe('shiftFormSchema with Until Close', () => {
   const venueClose: VenueClose = {
     timeZone: LONDON,
+    specialDays: [],
     closeDownMinutes: 60,
     periods: [{ weekday: WEDNESDAY, opensAt: '18:00', closesAt: '23:00' }],
   };

@@ -27,9 +27,15 @@ export function shiftEndsAt(
   return sameDay.find((endsAt) => endsAt > startsAt) ?? nextDay;
 }
 
+interface ClosePeriod {
+  opensAt: string;
+  closesAt: string;
+}
+
 export interface VenueClose {
   timeZone: string;
-  periods: { weekday: number; opensAt: string; closesAt: string }[];
+  periods: (ClosePeriod & { weekday: number })[];
+  specialDays: { date: string; periods: ClosePeriod[] }[];
   closeDownMinutes: number;
 }
 
@@ -37,15 +43,19 @@ function isoWeekdayOf(localDate: string): number {
   return new Date(`${localDate}T12:00:00Z`).getUTCDay() || 7;
 }
 
-export function untilCloseEndsAt(
-  startsAt: Date,
-  { timeZone, periods, closeDownMinutes }: VenueClose,
-): Date | null {
+function openingPeriodsOn(localDate: string, { periods, specialDays }: VenueClose): ClosePeriod[] {
+  const specialDay = specialDays.find(({ date }) => date === localDate);
+  if (specialDay) return specialDay.periods;
+  return periods.filter(({ weekday }) => weekday === isoWeekdayOf(localDate));
+}
+
+export function untilCloseEndsAt(startsAt: Date, venueClose: VenueClose): Date | null {
+  const { timeZone, closeDownMinutes } = venueClose;
   const startDate = localDateOf(startsAt, timeZone);
   const periodEnds = [addDays(startDate, -1), startDate].flatMap((date) =>
-    periods
-      .filter(({ weekday }) => weekday === isoWeekdayOf(date))
-      .map(({ opensAt, closesAt }) => shiftEndsAt(date, opensAt, closesAt, timeZone)),
+    openingPeriodsOn(date, venueClose).map(({ opensAt, closesAt }) =>
+      shiftEndsAt(date, opensAt, closesAt, timeZone),
+    ),
   );
   const closesAt = periodEnds
     .filter((endsAt) => endsAt > startsAt)
@@ -264,6 +274,7 @@ export const rotaSchema = z.object({
   status: rotaStatusSchema,
   shifts: z.array(shiftSchema),
   removedShifts: z.array(rotaRemovedShiftSchema),
+  closedDates: z.array(z.string()),
 });
 
 export type Rota = z.infer<typeof rotaSchema>;

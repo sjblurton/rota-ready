@@ -70,13 +70,14 @@ function toSendUpdatesResult(result: NotifyResult<StaffMemberToUpdate>) {
 
 export function rotaController(rotas: RotaService, clock: Clock) {
   async function rotaOf(venue: Venue, weekStart: string) {
-    const { rota, shifts, removedShifts } = await rotas.get(venue, weekStart);
+    const { rota, shifts, removedShifts, closedDates } = await rotas.get(venue, weekStart);
     const now = clock.now();
     return rotaSchema.parse({
       weekStart,
       status: rota.status,
       shifts: shifts.map(({ shift, noCloseTime }) => toShift(shift, rota.status, now, noCloseTime)),
       removedShifts: removedShifts.map(toRemovedShift),
+      closedDates,
     });
   }
 
