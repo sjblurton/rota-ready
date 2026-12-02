@@ -7,6 +7,7 @@ import {
   publishPath,
   refetchRota,
   sendUpdatesPath,
+  type RotaRef,
 } from '@/features/rota/rota-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPost, hasErrorCode } from '@/lib/api';
@@ -16,20 +17,19 @@ interface UsePublishRotaOptions {
 }
 
 export function usePublishRota(
-  venueId: string,
-  weekStart: string,
+  rotaRef: RotaRef,
   { onAlreadyPublished }: UsePublishRotaOptions,
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => apiPost(publishPath(venueId, weekStart), undefined, publishResultSchema),
+    mutationFn: () => apiPost(publishPath(rotaRef), undefined, publishResultSchema),
     onSuccess: () => {
-      markRotaPublished(queryClient, venueId, weekStart);
+      markRotaPublished(queryClient, rotaRef);
     },
     onError: (error) => {
       if (hasErrorCode(error, apiErrorCode.rota_already_published)) {
-        markRotaPublished(queryClient, venueId, weekStart);
+        markRotaPublished(queryClient, rotaRef);
         onAlreadyPublished();
       } else {
         toast.error(apiErrorMessage(t, error));
@@ -38,14 +38,14 @@ export function usePublishRota(
   });
 }
 
-export function useSendUpdates(venueId: string, weekStart: string) {
+export function useSendUpdates(rotaRef: RotaRef) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () =>
-      apiPost(sendUpdatesPath(venueId, weekStart), undefined, sendUpdatesResultSchema),
+      apiPost(sendUpdatesPath(rotaRef), undefined, sendUpdatesResultSchema),
     onSuccess: () => {
-      refetchRota(queryClient, venueId, weekStart);
+      refetchRota(queryClient, rotaRef);
     },
     onError: (error) => {
       toast.error(apiErrorMessage(t, error));

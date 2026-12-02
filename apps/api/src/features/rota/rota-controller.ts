@@ -4,15 +4,16 @@ import {
   notifiedBy,
   publishResultSchema,
   rotaSchema,
+  rotaStatusesSchema,
   sendUpdatesResultSchema,
   shiftUpdateKind,
   type ShownShiftTimes,
   type ShiftUpdate as ShiftUpdateResponse,
 } from '@rota-ready/shared';
-import type { Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import { sendError } from '#src/lib/http-errors.js';
 import type { VenueRequestHandler } from '#src/features/venues/require-venue-member.js';
+import type { DepartmentLocals, DepartmentRequestHandler } from '#src/features/departments/require-department.js';
 import type {
   NotifyResult,
   RotaService,
@@ -23,7 +24,7 @@ import type {
 } from './rota-service.js';
 import { toRemovedShift, toShift } from './shift-controller.js';
 
-export type RotaRequestHandler = VenueRequestHandler<{ weekStart: string }>;
+export type RotaRequestHandler = DepartmentRequestHandler<{ weekStart: string }>;
 
 function toStaffMemberToNotify({ staffMember: { id, name }, staffLinkToken }: StaffMemberToNotify) {
   return { staffMemberId: id, name, staffLinkToken };
@@ -69,8 +70,8 @@ function toSendUpdatesResult(result: NotifyResult<StaffMemberToUpdate>) {
 }
 
 export function rotaController(rotas: RotaService, clock: Clock) {
-  async function rotaOf(venue: Venue, weekStart: string) {
-    const { rota, shifts, removedShifts, closedDates } = await rotas.get(venue, weekStart);
+  async function rotaOf({ venue, department }: DepartmentLocals, weekStart: string) {
+    const { rota, shifts, removedShifts, closedDates } = await rotas.get(venue, department, weekStart);
     const now = clock.now();
     return rotaSchema.parse({
       weekStart,
@@ -81,32 +82,36 @@ export function rotaController(rotas: RotaService, clock: Clock) {
     });
   }
 
+  const getRotaStatuses: VenueRequestHandler<{ weekStart: string }> = async (req, res) => {
+    res.json(rotaStatusesSchema.parse(await rotas.statuses(res.locals.venue, req.params.weekStart)));
+  };
+
   const getRota: RotaRequestHandler = async (req, res) => {
-    res.json(await rotaOf(res.locals.venue, req.params.weekStart));
+    res.json(await rotaOf(res.locals, req.params.weekStart));
   };
 
   const copyLastWeek: RotaRequestHandler = async (req, res) => {
-    const result = await rotas.copyLastWeek(res.locals.venue, req.params.weekStart);
+    const result = await rotas.copyLastWeek(res.locals.venue, res.locals.department, req.params.weekStart);
     if (!result.ok) return sendError(res, result.code);
     res.json(
       copyLastWeekResultSchema.parse({
-        rota: await rotaOf(res.locals.venue, req.params.weekStart),
+        rota: await rotaOf(res.locals, req.params.weekStart),
         skippedShifts: result.skippedShifts,
       }),
     );
   };
 
   const publishRota: RotaRequestHandler = async (req, res) => {
-    const result = await rotas.publish(res.locals.venue, req.params.weekStart);
+    const result = await rotas.publish(res.locals.venue, res.locals.department, req.params.weekStart);
     if (!result.ok) return sendError(res, result.code);
     res.json(toPublishResult(result));
   };
 
   const sendUpdates: RotaRequestHandler = async (req, res) => {
-    const result = await rotas.sendUpdates(res.locals.venue, req.params.weekStart);
+    const result = await rotas.sendUpdates(res.locals.venue, res.locals.department, req.params.weekStart);
     if (!result.ok) return sendError(res, result.code);
     res.json(toSendUpdatesResult(result));
   };
 
-  return { getRota, publishRota, sendUpdates, copyLastWeek };
+  return { getRotaStatuses, getRota, publishRota, sendUpdates, copyLastWeek };
 }

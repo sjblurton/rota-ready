@@ -8,6 +8,7 @@ export const apiErrorCodeSchema = z.enum([
   'venue_already_exists',
   'staff_member_email_taken',
   'shift_overlaps',
+  'shift_overlaps_other_department',
   'shift_no_close',
   'rota_already_published',
   'rota_not_published',
@@ -32,8 +33,18 @@ export const apiErrorCode = apiErrorCodeSchema.enum;
 
 export type ApiErrorCode = z.infer<typeof apiErrorCodeSchema>;
 
+export const otherDepartmentShiftSchema = z.object({
+  department: z.string(),
+  startsAt: z.iso.datetime(),
+  endsAt: z.iso.datetime(),
+  untilClose: z.boolean(),
+});
+
+export type OtherDepartmentShift = z.infer<typeof otherDepartmentShiftSchema>;
+
 export const apiErrorResponseSchema = z.object({
   code: apiErrorCodeSchema,
+  otherDepartmentShift: otherDepartmentShiftSchema.optional(),
 });
 
 export type ApiErrorResponse = z.infer<typeof apiErrorResponseSchema>;

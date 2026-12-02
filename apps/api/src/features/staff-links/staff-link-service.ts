@@ -1,6 +1,5 @@
 import { apiErrorCode, type ShiftResponseRequest, type ShownShiftTimes } from '@rota-ready/shared';
 import { ShiftResponse } from '#src/generated/prisma/client.js';
-import type { ShiftWithRole } from '#src/features/rota/shift-data.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
@@ -13,7 +12,9 @@ import {
   findShift,
   findStaffMemberByTokenHash,
   publishedShiftExists,
+  type StaffLinkShift,
 } from './staff-link-data.js';
+import { hasSeveralActiveDepartments } from '#src/features/departments/department-data.js';
 import { notifiedTimesOf } from '#src/features/rota/shift-service.js';
 import { hashStaffLinkToken } from './staff-link-token.js';
 
@@ -31,6 +32,10 @@ export function createStaffLinkService({ db, clock }: { db: Db; clock: Clock }) 
 
     upcomingShifts(staffMember: LinkedStaffMember) {
       return findPublishedShiftsEndingAfter(db, staffMember.id, clock.now());
+    },
+
+    showsDepartments(staffMember: LinkedStaffMember) {
+      return hasSeveralActiveDepartments(db, staffMember.venueId);
     },
 
     async removedShifts(staffMember: LinkedStaffMember) {
@@ -56,7 +61,7 @@ export function createStaffLinkService({ db, clock }: { db: Db; clock: Clock }) 
       staffMember: LinkedStaffMember,
       shiftId: string,
       request: ShiftResponseRequest,
-    ): Promise<{ ok: true; shift: ShiftWithRole } | Refused<'not_found' | 'shift_started'>> {
+    ): Promise<{ ok: true; shift: StaffLinkShift } | Refused<'not_found' | 'shift_started'>> {
       const now = clock.now();
       const answered = await db.$transaction(async (tx) => {
         const updated = await answerPublishedShiftStartingAfter(

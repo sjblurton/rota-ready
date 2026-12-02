@@ -100,6 +100,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
           untilClose: false,
           roleId: expect.any(String),
           role: 'Floor',
+          departmentId: expect.any(String),
           notes: null,
           response: 'pending',
           declineReason: null,

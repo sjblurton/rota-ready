@@ -275,6 +275,7 @@ export const shiftSchema = z.object({
   untilClose: z.boolean(),
   roleId: z.uuid(),
   role: z.string(),
+  departmentId: z.uuid(),
   notes: z.string().nullable(),
   response: shiftResponseSchema,
   declineReason: z.string().nullable(),
@@ -308,6 +309,10 @@ export const rotaSchema = z.object({
 });
 
 export type Rota = z.infer<typeof rotaSchema>;
+
+export const rotaStatusesSchema = z.array(z.object({ departmentId: z.uuid(), status: rotaStatusSchema }));
+
+export type RotaStatuses = z.infer<typeof rotaStatusesSchema>;
 
 export const copyLastWeekResultSchema = z.object({
   rota: rotaSchema,

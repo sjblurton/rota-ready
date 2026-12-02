@@ -12,7 +12,7 @@ import { z } from 'zod';
 import type { Clock } from '#src/lib/clock.js';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
 import { shiftFields } from '#src/features/rota/shift-controller.js';
-import type { ShiftWithRole } from '#src/features/rota/shift-data.js';
+import type { StaffLinkShift } from './staff-link-data.js';
 import {
   isChangedPublishedShift,
   previousTimesShownWith,
@@ -26,10 +26,11 @@ function toIsoTimes({ startsAt, endsAt, untilClose }: ShownShiftTimes) {
 }
 
 export function staffLinkController(staffLinks: StaffLinkService, clock: Clock) {
-  function toStaffLinkShift(shift: ShiftWithRole) {
+  function toStaffLinkShift(shift: StaffLinkShift) {
     const previous = previousTimesShownWith(shift);
     return staffLinkShiftSchema.parse({
       ...shiftFields(shift, clock.now()),
+      department: shift.department.name,
       changed: isChangedPublishedShift(shift),
       previous: previous && toIsoTimes(previous),
     });
@@ -44,15 +45,17 @@ export function staffLinkController(staffLinks: StaffLinkService, clock: Clock) 
       const found = await staffLinks.staffMemberFor(req.params.token);
       if (!found.ok) return sendError(res, found.code);
       const { staffMember } = found;
-      const [shifts, removedShifts] = await Promise.all([
+      const [shifts, removedShifts, showsDepartments] = await Promise.all([
         staffLinks.upcomingShifts(staffMember),
         staffLinks.removedShifts(staffMember),
+        staffLinks.showsDepartments(staffMember),
       ]);
       res.json(
         staffLinkPageSchema.parse({
           firstName: firstNameOf(staffMember.name),
           venueName: staffMember.venue.name,
           timeZone: staffMember.venue.timeZone,
+          showsDepartments,
           shifts: shifts.map(toStaffLinkShift),
           removedShifts: removedShifts.map(toStaffLinkRemovedShift),
         }),

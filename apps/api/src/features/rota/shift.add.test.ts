@@ -151,6 +151,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
         untilClose: false,
         roleId: expect.any(String),
         role: 'Kitchen',
+        departmentId: expect.any(String),
         notes: null,
         response: 'pending',
         declineReason: null,

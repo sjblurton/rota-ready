@@ -1,14 +1,21 @@
-import { apiErrorCode, shiftRequestSchema, shiftSchema } from '@rota-ready/shared';
+import { apiErrorCode, shiftRequestSchema, shiftSchema, type ApiErrorCode } from '@rota-ready/shared';
+import type { Response } from 'express';
 import { z } from 'zod';
 import type { RotaStatus, Shift } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
-import type { VenueRequestHandler } from '#src/features/venues/require-venue-member.js';
+import type { Refused } from '#src/lib/service-result.js';
+import type { DepartmentRequestHandler } from '#src/features/departments/require-department.js';
 import type { RotaRequestHandler } from './rota-controller.js';
 import type { ShiftWithRole } from './shift-data.js';
-import { isChangedShift, notifiedTimesOf, type ShiftService } from './shift-service.js';
+import {
+  isChangedShift,
+  notifiedTimesOf,
+  type OverlapInOtherDepartment,
+  type ShiftService,
+} from './shift-service.js';
 
-type ShiftRequestHandler = VenueRequestHandler<{ weekStart: string; shiftId: string }>;
+type ShiftRequestHandler = DepartmentRequestHandler<{ weekStart: string; shiftId: string }>;
 
 const shiftIdSchema = z.uuid();
 
@@ -21,6 +28,7 @@ export function shiftFields(
     untilClose,
     roleId,
     role,
+    departmentId,
     notes,
     response,
     declineReason,
@@ -35,6 +43,7 @@ export function shiftFields(
     untilClose,
     roleId,
     role: role.name,
+    departmentId,
     notes,
     response,
     declineReason,
@@ -70,12 +79,20 @@ export function toRemovedShift(shift: Shift) {
   };
 }
 
+function sendShiftRefusal(res: Response, refused: Refused<ApiErrorCode> | OverlapInOtherDepartment) {
+  if (!('otherDepartmentShift' in refused)) return sendError(res, refused.code);
+  const { department, startsAt, endsAt, untilClose } = refused.otherDepartmentShift;
+  sendError(res, refused.code, {
+    otherDepartmentShift: { department, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), untilClose },
+  });
+}
+
 export function shiftController(shifts: ShiftService, clock: Clock) {
   const addShift: RotaRequestHandler = async (req, res) => {
     const request = parseBody(shiftRequestSchema, req.body, res);
     if (!request) return;
     const result = await shifts.add(res.locals.venue, req.params.weekStart, request);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) return sendShiftRefusal(res, result);
     res.status(201).json(toSavedShift(result.shift, result.rotaStatus, clock.now()));
   };
 
@@ -84,15 +101,16 @@ export function shiftController(shifts: ShiftService, clock: Clock) {
     if (!request) return;
     const id = shiftIdSchema.safeParse(req.params.shiftId);
     if (!id.success) return sendError(res, apiErrorCode.not_found);
-    const result = await shifts.edit(res.locals.venue, req.params.weekStart, id.data, request);
-    if (!result.ok) return sendError(res, result.code);
+    const { venue, department } = res.locals;
+    const result = await shifts.edit(venue, department, req.params.weekStart, id.data, request);
+    if (!result.ok) return sendShiftRefusal(res, result);
     res.json(toSavedShift(result.shift, result.rotaStatus, clock.now()));
   };
 
   const deleteShift: ShiftRequestHandler = async (req, res) => {
     const id = shiftIdSchema.safeParse(req.params.shiftId);
     if (!id.success) return sendError(res, apiErrorCode.not_found);
-    const result = await shifts.delete(res.locals.venue.id, req.params.weekStart, id.data);
+    const result = await shifts.delete(res.locals.department, req.params.weekStart, id.data);
     if (!result.ok) return sendError(res, result.code);
     res.status(204).end();
   };

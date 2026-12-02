@@ -112,11 +112,19 @@ export function createArchivedStaffMember(
   });
 }
 
-export async function createRotaFor(db: Db, venue: { id: string }, weekStart: string) {
+interface InDepartment {
+  department?: { id: string };
+}
+
+async function departmentIdOf(db: Db, venue: { id: string }, { department }: InDepartment) {
+  return department?.id ?? (await firstDepartmentOf(db, venue)).id;
+}
+
+export async function createRotaFor(db: Db, venue: { id: string }, weekStart: string, options: InDepartment = {}) {
   return db.rota.create({
     data: {
       venueId: venue.id,
-      departmentId: (await firstDepartmentOf(db, venue)).id,
+      departmentId: await departmentIdOf(db, venue, options),
       weekStart: new Date(`${weekStart}T00:00:00Z`),
     },
   });
@@ -157,11 +165,16 @@ export async function createShift(
   });
 }
 
-export async function createPublishedRotaFor(db: Db, venue: { id: string }, weekStart: string) {
+export async function createPublishedRotaFor(
+  db: Db,
+  venue: { id: string },
+  weekStart: string,
+  options: InDepartment = {},
+) {
   return db.rota.create({
     data: {
       venueId: venue.id,
-      departmentId: (await firstDepartmentOf(db, venue)).id,
+      departmentId: await departmentIdOf(db, venue, options),
       weekStart: new Date(`${weekStart}T00:00:00Z`),
       status: 'published',
       publishedAt: new Date(`${weekStart}T00:00:00Z`),

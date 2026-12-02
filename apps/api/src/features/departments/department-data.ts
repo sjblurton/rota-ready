@@ -24,6 +24,14 @@ export function findFirstActiveDepartment(db: DbClient, venueId: string) {
   });
 }
 
+export function findDepartmentOfVenue(db: DbClient, venueId: string, id: string) {
+  return db.department.findFirst({ where: { id, venueId }, select: { ...departmentColumns, venueId: true } });
+}
+
+export async function hasSeveralActiveDepartments(db: DbClient, venueId: string) {
+  return (await db.department.count({ where: { venueId, archivedAt: null }, take: 2 })) > 1;
+}
+
 export function findActiveDepartment(db: DbClient, venueId: string, id: string) {
   return db.department.findFirst({ where: activeDepartment(venueId, id), select: departmentColumns });
 }

@@ -22,6 +22,7 @@ function shift(
     untilClose,
     roleId: '0d9c4b7a-2e1f-4a3b-8c5d-6e7f8a9b0c1d',
     role: 'Bar',
+    departmentId: '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b',
     notes: null,
     response: 'pending',
     declineReason: null,

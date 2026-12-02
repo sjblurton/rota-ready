@@ -1,31 +1,33 @@
 import { shiftFormSchema, shiftSchema, type ShiftRequest } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { FieldError, FieldGroup } from '@/components/ui/field';
+import { departmentsQuery } from '@/features/departments/department-queries';
 import { useVenueClose } from '@/features/opening-hours/opening-hours-queries';
-import { addShiftToRota, shiftsPath, useRotaWeek } from '@/features/rota/rota-queries';
+import { addShiftToRota, shiftsPath, useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
 import { ShiftFields } from '@/features/rota/shift-fields';
 import { useShiftMutation } from '@/features/rota/shift-mutation';
 import { apiPost } from '@/lib/api';
 
 interface AddShiftFormProps {
-  venueId: string;
-  weekStart: string;
+  rotaRef: RotaRef;
 }
 
-export function AddShiftForm({ venueId, weekStart }: AddShiftFormProps) {
+export function AddShiftForm({ rotaRef }: AddShiftFormProps) {
   const { t } = useTranslation();
-  const { shifts, staffMembers } = useRotaWeek(venueId, weekStart);
-  const venueClose = useVenueClose(venueId);
+  const { shifts, staffMembers, timeZone } = useRotaWeek(rotaRef);
+  const venueClose = useVenueClose(rotaRef.venueId);
+  const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
   const queryClient = useQueryClient();
   const form = useForm({
     resolver: zodResolver(shiftFormSchema(venueClose, shifts)),
     defaultValues: {
       staffMemberId: '',
-      date: weekStart,
+      date: rotaRef.weekStart,
       startTime: '',
       endTime: '',
       untilClose: false,
@@ -35,9 +37,14 @@ export function AddShiftForm({ venueId, weekStart }: AddShiftFormProps) {
   });
   const add = useShiftMutation({
     form,
-    send: (request) => apiPost(shiftsPath(venueId, weekStart), request, shiftSchema),
+    timeZone,
+    send: (request) => apiPost(shiftsPath(rotaRef), request, shiftSchema),
     onSuccess: (shift) => {
-      addShiftToRota(queryClient, venueId, weekStart, shift);
+      addShiftToRota(queryClient, rotaRef, shift);
+      const otherDepartment = departments.find(
+        ({ id }) => id === shift.departmentId && id !== rotaRef.departmentId,
+      );
+      if (otherDepartment) toast(t('rota.addShift.addedToDepartment', { department: otherDepartment.name }));
       form.setFocus('staffMemberId');
     },
   });
@@ -50,7 +57,7 @@ export function AddShiftForm({ venueId, weekStart }: AddShiftFormProps) {
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
         <FieldGroup>
-          <ShiftFields venueId={venueId} weekStart={weekStart} staffMembers={staffMembers} />
+          <ShiftFields rotaRef={rotaRef} staffMembers={staffMembers} />
           <FieldError errors={[form.formState.errors.root]} />
         </FieldGroup>
         <Button type="submit" className="self-start" disabled={add.isPending}>

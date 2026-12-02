@@ -11,7 +11,7 @@ import { staffLinkPageQuery } from '@/features/staff-links/staff-link-queries';
 export function UpcomingShifts({ token }: { token: string }) {
   const { t } = useTranslation();
   const {
-    data: { shifts, timeZone },
+    data: { shifts, timeZone, showsDepartments },
   } = useSuspenseQuery(staffLinkPageQuery(token));
   const shiftTimes = useShiftTimesFormat(timeZone);
 
@@ -33,6 +33,11 @@ export function UpcomingShifts({ token }: { token: string }) {
                   <span className="font-medium">{day}</span>
                   <span className="tabular-nums">{times}</span>
                 </div>
+                {showsDepartments && (
+                  <p className="text-sm text-muted-foreground">
+                    {t('staffLink.page.departmentRole', { department: shift.department, role: shift.role })}
+                  </p>
+                )}
                 {previousTimes && (
                   <p className="text-right text-sm text-muted-foreground tabular-nums">
                     {t('staffLink.page.previousTimes', { times: previousTimes })}

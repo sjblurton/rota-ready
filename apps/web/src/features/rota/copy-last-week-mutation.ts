@@ -2,23 +2,23 @@ import { copyLastWeekResultSchema } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { copyLastWeekPath, refetchRota, rotaQuery } from '@/features/rota/rota-queries';
+import { copyLastWeekPath, refetchRota, rotaQuery, type RotaRef } from '@/features/rota/rota-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPost } from '@/lib/api';
 
-export function useCopyLastWeek(venueId: string, weekStart: string) {
+export function useCopyLastWeek(rotaRef: RotaRef) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () =>
-      apiPost(copyLastWeekPath(venueId, weekStart), undefined, copyLastWeekResultSchema),
+      apiPost(copyLastWeekPath(rotaRef), undefined, copyLastWeekResultSchema),
     onSuccess: ({ rota, skippedShifts }) => {
-      queryClient.setQueryData(rotaQuery(venueId, weekStart).queryKey, rota);
+      queryClient.setQueryData(rotaQuery(rotaRef).queryKey, rota);
       if (skippedShifts > 0) toast(t('rota.copyLastWeek.skipped', { count: skippedShifts }));
       else if (rota.shifts.length === 0) toast(t('rota.copyLastWeek.nothingToCopy'));
     },
     onError: (error) => {
-      refetchRota(queryClient, venueId, weekStart);
+      refetchRota(queryClient, rotaRef);
       toast.error(apiErrorMessage(t, error));
     },
   });

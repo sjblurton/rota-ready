@@ -38,11 +38,14 @@ import {
   findActiveStaffMembersOnRota,
   findOrCreateRota,
   findRota,
+  findRotasOfWeek,
   findStaffMembers,
   lockRotaUntilCommit,
   markShiftsOfRotaNotified,
   publishDraftRota,
+  type RotaDepartment,
 } from './rota-data.js';
+import { findActiveDepartments } from '#src/features/departments/department-data.js';
 import {
   findLiveAndNotifiedShiftsOfRota,
   createShifts,
@@ -155,6 +158,7 @@ type ShiftCopy = ShiftTimes & {
   notes: string | null;
   venueId: string;
   rotaId: string;
+  departmentId: string;
 };
 
 async function refuseUnlessEmptyDraft(tx: Prisma.TransactionClient, rotaId: string) {
@@ -182,6 +186,7 @@ function copyOneWeekLater(shift: ShiftToCopy, rota: Rota, venueClose: VenueClose
     notes: shift.notes,
     venueId: rota.venueId,
     rotaId: rota.id,
+    departmentId: rota.departmentId,
   };
 }
 
@@ -250,8 +255,19 @@ export function createRotaService({
   }
 
   return {
-    async get(venue: Venue, weekStart: string) {
-      const rota = await findOrCreateRota(db, venue.id, weekStart);
+    async statuses(venue: Venue, weekStart: string) {
+      const [departments, rotas] = await Promise.all([
+        findActiveDepartments(db, venue.id),
+        findRotasOfWeek(db, venue.id, weekStart),
+      ]);
+      return departments.map(({ id }) => ({
+        departmentId: id,
+        status: rotas.find(({ departmentId }) => departmentId === id)?.status ?? RotaStatus.draft,
+      }));
+    },
+
+    async get(venue: Venue, department: RotaDepartment, weekStart: string) {
+      const rota = await findOrCreateRota(db, department, weekStart);
       const [shifts, notified, venueClose] = await Promise.all([
         findShiftsOfRota(db, rota.id),
         findNotifiedShiftsOfRota(db, rota.id),
@@ -271,11 +287,12 @@ export function createRotaService({
 
     async publish(
       venue: Venue,
+      department: RotaDepartment,
       weekStart: string,
     ): Promise<
       ({ ok: true } & NotifyResult<StaffMemberToNotify>) | Refused<'rota_already_published'>
     > {
-      const rota = await findOrCreateRota(db, venue.id, weekStart);
+      const rota = await findOrCreateRota(db, department, weekStart);
       const published = await db.$transaction(async (tx) => {
         if (!(await publishDraftRota(tx, rota.id, clock.now()))) return false;
         await markShiftsOfRotaNotified(tx, rota.id);
@@ -302,17 +319,18 @@ export function createRotaService({
 
     async copyLastWeek(
       venue: Venue,
+      department: RotaDepartment,
       weekStart: string,
     ): Promise<
       { ok: true; skippedShifts: number } | Refused<'rota_already_published' | 'rota_has_shifts'>
     > {
-      const rota = await findOrCreateRota(db, venue.id, weekStart);
+      const rota = await findOrCreateRota(db, department, weekStart);
       return db.$transaction(async (tx) => {
-        await lockRotaUntilCommit(tx, venue.id, weekStart);
+        await lockRotaUntilCommit(tx, rota.id);
         const refused = await refuseUnlessEmptyDraft(tx, rota.id);
         if (refused) return refused;
 
-        const lastWeek = await findLiveShiftsOfActiveStaffInWeek(tx, venue.id, addDays(weekStart, -7));
+        const lastWeek = await findLiveShiftsOfActiveStaffInWeek(tx, department.id, addDays(weekStart, -7));
         const venueClose = await findVenueClose(tx, venue);
         const copies = lastWeek
           .map((shift) => copyOneWeekLater(shift, rota, venueClose))
@@ -326,14 +344,15 @@ export function createRotaService({
 
     async sendUpdates(
       venue: Venue,
+      department: RotaDepartment,
       weekStart: string,
     ): Promise<
       ({ ok: true } & NotifyResult<StaffMemberToUpdate>) | Refused<'rota_not_published'>
     > {
-      const rota = await findOrCreateRota(db, venue.id, weekStart);
+      const rota = await findOrCreateRota(db, department, weekStart);
       if (rota.status !== RotaStatus.published) return refuse(apiErrorCode.rota_not_published);
       const unsent = await db.$transaction(async (tx) => {
-        await lockRotaUntilCommit(tx, venue.id, weekStart);
+        await lockRotaUntilCommit(tx, rota.id);
         const shifts = (await findLiveAndNotifiedShiftsOfRota(tx, rota.id)).filter((shift) =>
           isChangedOrRemovedShift(shift, rota.status),
         );

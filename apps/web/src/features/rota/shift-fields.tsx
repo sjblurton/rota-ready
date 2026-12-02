@@ -11,6 +11,7 @@ import {
   type StaffMemberRole,
   type StaffMember,
 } from '@rota-ready/shared';
+import type { RotaRef } from '@/features/rota/rota-queries';
 import { useId, type ChangeEvent } from 'react';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -30,15 +31,15 @@ import { useVenueClose } from '@/features/opening-hours/opening-hours-queries';
 import { RolePicker } from '@/features/staff-members/role-picker';
 
 interface ShiftFieldsProps {
-  venueId: string;
-  weekStart: string;
+  rotaRef: RotaRef;
   staffMembers: StaffMember[];
   currentRole?: StaffMemberRole;
 }
 
 const times = quarterHourTimes();
 
-export function ShiftFields({ venueId, weekStart, staffMembers, currentRole }: ShiftFieldsProps) {
+export function ShiftFields({ rotaRef, staffMembers, currentRole }: ShiftFieldsProps) {
+  const { venueId, departmentId, weekStart } = rotaRef;
   const { t } = useTranslation();
   const id = useId();
   const { register, formState, clearErrors, control } =
@@ -95,6 +96,7 @@ export function ShiftFields({ venueId, weekStart, staffMembers, currentRole }: S
         <FieldLabel htmlFor={`${id}-role`}>{t('rota.shift.role')}</FieldLabel>
         <RolePicker
           venueId={venueId}
+          departmentInView={departmentId}
           id={`${id}-role`}
           roleId={role.field.value ?? ''}
           onChange={role.field.onChange}

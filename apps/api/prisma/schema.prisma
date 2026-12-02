@@ -105,7 +105,8 @@ model Rota {
   department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   shifts       Shift[]
 
-  @@unique([venueId, weekStart])
+  @@unique([departmentId, weekStart])
+  @@index([venueId, weekStart])
   @@index([departmentId])
   @@map("rotas")
 }
