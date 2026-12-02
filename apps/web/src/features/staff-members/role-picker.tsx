@@ -27,6 +27,7 @@ interface RolePickerProps {
   describedBy: string;
   staffMember?: Pick<StaffMember, 'usualRole' | 'roles'>;
   currentRole?: StaffMemberRole;
+  departmentInView?: string;
 }
 
 export function RolePicker({
@@ -38,6 +39,7 @@ export function RolePicker({
   describedBy,
   staffMember,
   currentRole,
+  departmentInView,
 }: RolePickerProps) {
   const { t } = useTranslation();
   const { data: activeRoles } = useSuspenseQuery(rolesQuery(venueId));
@@ -61,8 +63,13 @@ export function RolePicker({
     !roles.some((role) => roleNameKey(role.name) === typedKey);
 
   function listOrder(role: StaffMemberRole) {
-    if (role.id === usualRole?.id) return 0;
-    return staffMember?.roles.some(({ id }) => id === role.id) ? 1 : 2;
+    const afterDepartmentInView = isInDepartmentInView(role) ? 0 : 3;
+    if (role.id === usualRole?.id) return afterDepartmentInView;
+    return afterDepartmentInView + (staffMember?.roles.some(({ id }) => id === role.id) ? 1 : 2);
+  }
+
+  function isInDepartmentInView(role: StaffMemberRole) {
+    return departmentInView === undefined || activeRoles.some(({ id, departmentId }) => id === role.id && departmentId === departmentInView);
   }
 
   function nameOf(role: StaffMemberRole) {

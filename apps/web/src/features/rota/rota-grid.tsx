@@ -10,24 +10,20 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { EditShiftDialog } from '@/features/rota/edit-shift-dialog';
-import { useRotaWeek } from '@/features/rota/rota-queries';
+import { useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
 import { layOutShifts } from '@/features/rota/shift-layout';
 import { useShiftTimesFormat } from '@/features/rota/shift-times-format';
 import { ShiftResponseWithReason } from '@/features/staff-links/shift-response-badge';
 
 interface RotaGridProps {
-  venueId: string;
-  weekStart: string;
+  rotaRef: RotaRef;
 }
 
-export function RotaGrid({ venueId, weekStart }: RotaGridProps) {
+export function RotaGrid({ rotaRef }: RotaGridProps) {
   const { t } = useTranslation();
-  const { status, shifts, removedShifts, closedDates, staffMembers, timeZone } = useRotaWeek(
-    venueId,
-    weekStart,
-  );
+  const { status, shifts, removedShifts, closedDates, staffMembers, timeZone } = useRotaWeek(rotaRef);
   const showResponses = status === rotaStatus.published;
-  const days = weekDays(weekStart);
+  const days = weekDays(rotaRef.weekStart);
   const { options: shiftTimesFormat } = useShiftTimesFormat(timeZone);
   const shiftsIn = layOutShifts(shifts, shiftTimesFormat);
   const removedShiftsIn = layOutShifts(removedShifts, shiftTimesFormat);
@@ -56,8 +52,7 @@ export function RotaGrid({ venueId, weekStart }: RotaGridProps) {
                 {shiftsIn(staffMember.id, day).map(({ shift, times }) => (
                   <div key={shift.id} className="flex flex-col items-start gap-1">
                     <EditShiftDialog
-                      venueId={venueId}
-                      weekStart={weekStart}
+                      rotaRef={rotaRef}
                       shift={shift}
                       times={times}
                     />

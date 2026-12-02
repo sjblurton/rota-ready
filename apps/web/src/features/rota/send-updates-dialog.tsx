@@ -13,24 +13,23 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { useHasUnsentChanges, useRotaWeek } from '@/features/rota/rota-queries';
+import { useHasUnsentChanges, useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
 import { useSendUpdates } from '@/features/rota/notify-staff-mutations';
 import { NotifyResultList } from '@/features/rota/notify-result-list';
 
 interface SendUpdatesDialogProps {
-  venueId: string;
-  weekStart: string;
+  rotaRef: RotaRef;
 }
 
-export function SendUpdatesDialog({ venueId, weekStart }: SendUpdatesDialogProps) {
+export function SendUpdatesDialog({ rotaRef }: SendUpdatesDialogProps) {
   const { t } = useTranslation();
-  const hasUnsentChanges = useHasUnsentChanges(venueId, weekStart);
+  const hasUnsentChanges = useHasUnsentChanges(rotaRef);
   const [open, setOpen] = useState(false);
-  const sendUpdates = useSendUpdates(venueId, weekStart);
+  const sendUpdates = useSendUpdates(rotaRef);
   const result = sendUpdates.data;
   const notified = result && (result.notifiedBy === notifiedBy.rota_ready ? result.emails : result.staffMembers);
-  const { staffNotifiedBy } = useRotaWeek(venueId, weekStart);
-  const date = formatLocalDate(weekStart, { withYear: true });
+  const { staffNotifiedBy } = useRotaWeek(rotaRef);
+  const date = formatLocalDate(rotaRef.weekStart, { withYear: true });
 
   function confirm(event: MouseEvent) {
     event.preventDefault();
@@ -60,7 +59,7 @@ export function SendUpdatesDialog({ venueId, weekStart }: SendUpdatesDialogProps
                   : t(`rota.sendUpdates.notified.${result.notifiedBy}`)}
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <NotifyResultList venueId={venueId} weekStart={weekStart} result={result} />
+            <NotifyResultList rotaRef={rotaRef} result={result} />
             <AlertDialogFooter>
               <AlertDialogAction>{t('rota.sendUpdates.done')}</AlertDialogAction>
             </AlertDialogFooter>

@@ -10,6 +10,7 @@ const messageKeys = {
   venue_already_exists: 'errors.venueAlreadyExists',
   staff_member_email_taken: 'validation.staffMemberEmailTaken',
   shift_overlaps: 'validation.shiftOverlaps',
+  shift_overlaps_other_department: 'validation.shiftOverlaps',
   shift_no_close: 'validation.shiftNoClose',
   rota_already_published: 'errors.rotaAlreadyPublished',
   rota_not_published: 'errors.rotaNotPublished',

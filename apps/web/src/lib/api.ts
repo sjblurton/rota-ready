@@ -1,4 +1,10 @@
-import { apiErrorCode, apiErrorResponseSchema, type ApiErrorCode } from '@rota-ready/shared';
+import {
+  apiErrorCode,
+  apiErrorResponseSchema,
+  type ApiErrorCode,
+  type ApiErrorResponse,
+  type OtherDepartmentShift,
+} from '@rota-ready/shared';
 import type { z } from 'zod';
 import { accessToken, supabase } from './supabase';
 
@@ -7,12 +13,14 @@ const apiBaseUrl: string = import.meta.env.VITE_API_URL ?? '';
 export class ApiError extends Error {
   readonly status: number;
   readonly code: ApiErrorCode | undefined;
+  readonly otherDepartmentShift: OtherDepartmentShift | undefined;
 
-  constructor(status: number, code: ApiErrorCode | undefined) {
+  constructor(status: number, code: ApiErrorCode | undefined, otherDepartmentShift?: OtherDepartmentShift) {
     super(`API request failed with ${status}${code ? ` (${code})` : ''}`);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.otherDepartmentShift = otherDepartmentShift;
   }
 }
 
@@ -20,10 +28,10 @@ export function hasErrorCode(error: unknown, code: ApiErrorCode) {
   return error instanceof ApiError && error.code === code;
 }
 
-async function errorCodeOf(response: Response): Promise<ApiErrorCode | undefined> {
+async function errorBodyOf(response: Response): Promise<ApiErrorResponse | undefined> {
   const body: unknown = await response.json().catch(() => undefined);
   const parsed = apiErrorResponseSchema.safeParse(body);
-  return parsed.success ? parsed.data.code : undefined;
+  return parsed.success ? parsed.data : undefined;
 }
 
 async function endSessionAndReloadAtLogin(): Promise<never> {
@@ -46,9 +54,9 @@ async function apiFetch(method: Method, path: string, body?: unknown, signal?: A
   }
   const response = await fetch(`${apiBaseUrl}${path}`, init);
   if (!response.ok) {
-    const code = await errorCodeOf(response);
-    if (code === apiErrorCode.unauthorized) return endSessionAndReloadAtLogin();
-    throw new ApiError(response.status, code);
+    const body = await errorBodyOf(response);
+    if (body?.code === apiErrorCode.unauthorized) return endSessionAndReloadAtLogin();
+    throw new ApiError(response.status, body?.code, body?.otherDepartmentShift);
   }
   return response;
 }

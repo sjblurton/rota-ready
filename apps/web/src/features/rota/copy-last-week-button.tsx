@@ -3,17 +3,16 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useCopyLastWeek } from '@/features/rota/copy-last-week-mutation';
-import { rotaQuery } from '@/features/rota/rota-queries';
+import { rotaQuery, type RotaRef } from '@/features/rota/rota-queries';
 
 interface CopyLastWeekButtonProps {
-  venueId: string;
-  weekStart: string;
+  rotaRef: RotaRef;
 }
 
-export function CopyLastWeekButton({ venueId, weekStart }: CopyLastWeekButtonProps) {
+export function CopyLastWeekButton({ rotaRef }: CopyLastWeekButtonProps) {
   const { t } = useTranslation();
-  const { data: rota } = useSuspenseQuery(rotaQuery(venueId, weekStart));
-  const copyLastWeek = useCopyLastWeek(venueId, weekStart);
+  const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
+  const copyLastWeek = useCopyLastWeek(rotaRef);
 
   if (rota.status !== rotaSchema.shape.status.enum.draft || rota.shifts.length > 0) return null;
 

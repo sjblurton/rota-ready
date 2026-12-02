@@ -13,21 +13,20 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { useRotaWeek } from '@/features/rota/rota-queries';
+import { useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
 import { usePublishRota } from '@/features/rota/notify-staff-mutations';
 import { NotifyResultList } from '@/features/rota/notify-result-list';
 
 interface PublishRotaDialogProps {
-  venueId: string;
-  weekStart: string;
+  rotaRef: RotaRef;
 }
 
-export function PublishRotaDialog({ venueId, weekStart }: PublishRotaDialogProps) {
+export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
   const { t } = useTranslation();
-  const published = useRotaWeek(venueId, weekStart).status === rotaStatus.published;
+  const published = useRotaWeek(rotaRef).status === rotaStatus.published;
   const [open, setOpen] = useState(false);
-  const date = formatLocalDate(weekStart, { withYear: true });
-  const publish = usePublishRota(venueId, weekStart, { onAlreadyPublished: () => setOpen(false) });
+  const date = formatLocalDate(rotaRef.weekStart, { withYear: true });
+  const publish = usePublishRota(rotaRef, { onAlreadyPublished: () => setOpen(false) });
   const result = publish.data;
   const notified = result && (result.notifiedBy === notifiedBy.rota_ready ? result.emails : result.staffMembers);
 
@@ -56,7 +55,7 @@ export function PublishRotaDialog({ venueId, weekStart }: PublishRotaDialogProps
                   : t(`rota.publish.notified.${result.notifiedBy}`)}
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <NotifyResultList venueId={venueId} weekStart={weekStart} result={result} />
+            <NotifyResultList rotaRef={rotaRef} result={result} />
             <AlertDialogFooter>
               <AlertDialogAction>{t('rota.publish.done')}</AlertDialogAction>
             </AlertDialogFooter>

@@ -14,6 +14,8 @@ import {
   createDepartment,
   findActiveDepartment,
   findActiveDepartments,
+  findDepartmentOfVenue,
+  findFirstActiveDepartment,
   isDepartmentNameTaken,
   renameDepartment,
 } from './department-data.js';
@@ -78,6 +80,14 @@ export function createDepartmentService({ db }: { db: Db }) {
   }
 
   return {
+    departmentOf(venueId: string, id: string) {
+      return findDepartmentOfVenue(db, venueId, id);
+    },
+
+    async firstDepartmentOf(venueId: string) {
+      return { ...(await findFirstActiveDepartment(db, venueId)), venueId };
+    },
+
     list(venueId: string): Promise<Department[]> {
       return findActiveDepartments(db, venueId);
     },

@@ -9,25 +9,35 @@ import { createRotaService, type RotaServiceDependencies } from './rota-service.
 import { shiftController } from './shift-controller.js';
 import { createShiftService } from './shift-service.js';
 
-export function rotaRouter(
-  dependencies: RotaServiceDependencies & { asks: AskService; askSettings: AskSettings },
-): Router {
-  const { db, clock } = dependencies;
-  const rotas = rotaController(createRotaService(dependencies), clock);
-  const shifts = shiftController(createShiftService({ db, clock }), clock);
-  const asks = askController(dependencies.asks, dependencies.askSettings);
+function routerOfWeeks(): Router {
   const router = Router();
   router.param('weekStart', (_req, res, next, weekStart: string) => {
     if (!isWeekStart(weekStart)) return sendError(res, apiErrorCode.not_found);
     next();
   });
-  router.get('/:weekStart', rotas.getRota);
-  router.post('/:weekStart/shifts', shifts.addShift);
-  router.patch('/:weekStart/shifts/:shiftId', shifts.editShift);
-  router.delete('/:weekStart/shifts/:shiftId', shifts.deleteShift);
-  router.post('/:weekStart/publish', rotas.publishRota);
-  router.post('/:weekStart/send-updates', rotas.sendUpdates);
-  router.post('/:weekStart/copy-last-week', rotas.copyLastWeek);
-  router.post('/:weekStart/ask', asks.askAboutThisWeek);
   return router;
+}
+
+export function rotaRouters(
+  dependencies: RotaServiceDependencies & { asks: AskService; askSettings: AskSettings },
+): { weekOfVenue: Router; rotaOfDepartment: Router } {
+  const { db, clock } = dependencies;
+  const rotas = rotaController(createRotaService(dependencies), clock);
+  const shifts = shiftController(createShiftService({ db, clock }), clock);
+  const asks = askController(dependencies.asks, dependencies.askSettings);
+
+  const weekOfVenue = routerOfWeeks();
+  weekOfVenue.get('/:weekStart/statuses', rotas.getRotaStatuses);
+  weekOfVenue.post('/:weekStart/ask', asks.askAboutThisWeek);
+
+  const rotaOfDepartment = routerOfWeeks();
+  rotaOfDepartment.get('/:weekStart', rotas.getRota);
+  rotaOfDepartment.post('/:weekStart/shifts', shifts.addShift);
+  rotaOfDepartment.patch('/:weekStart/shifts/:shiftId', shifts.editShift);
+  rotaOfDepartment.delete('/:weekStart/shifts/:shiftId', shifts.deleteShift);
+  rotaOfDepartment.post('/:weekStart/publish', rotas.publishRota);
+  rotaOfDepartment.post('/:weekStart/send-updates', rotas.sendUpdates);
+  rotaOfDepartment.post('/:weekStart/copy-last-week', rotas.copyLastWeek);
+
+  return { weekOfVenue, rotaOfDepartment };
 }

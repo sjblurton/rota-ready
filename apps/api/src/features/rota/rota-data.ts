@@ -1,27 +1,34 @@
 import { RotaStatus, type Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
-import { findFirstActiveDepartment } from '#src/features/departments/department-data.js';
 
 export function weekStartDate(weekStart: string): Date {
   return new Date(`${weekStart}T00:00:00Z`);
 }
 
-export async function findOrCreateRota(db: DbClient, venueId: string, weekStart: string) {
-  const key = { venueId, weekStart: weekStartDate(weekStart) };
-  const department = await findFirstActiveDepartment(db, venueId);
-  await db.rota.createMany({ data: [{ ...key, departmentId: department.id }], skipDuplicates: true });
-  return db.rota.findUniqueOrThrow({ where: { venueId_weekStart: key } });
+export interface RotaDepartment {
+  id: string;
+  venueId: string;
 }
 
-export async function lockRotaUntilCommit(
-  tx: Prisma.TransactionClient,
-  venueId: string,
-  weekStart: string,
-) {
-  await tx.$queryRaw`
-    SELECT 1 FROM rotas
-    WHERE venue_id = ${venueId}::uuid AND week_start = ${weekStart}::date
-    FOR NO KEY UPDATE`;
+export async function findOrCreateRota(db: DbClient, department: RotaDepartment, weekStart: string) {
+  const key = { departmentId: department.id, weekStart: weekStartDate(weekStart) };
+  await db.rota.createMany({ data: [{ ...key, venueId: department.venueId }], skipDuplicates: true });
+  return db.rota.findUniqueOrThrow({ where: { departmentId_weekStart: key } });
+}
+
+export function findRotaOfWeek(db: DbClient, departmentId: string, weekStart: string) {
+  return db.rota.findUnique({ where: { departmentId_weekStart: { departmentId, weekStart: weekStartDate(weekStart) } } });
+}
+
+export async function lockRotaUntilCommit(tx: Prisma.TransactionClient, rotaId: string) {
+  await tx.$queryRaw`SELECT 1 FROM rotas WHERE id = ${rotaId}::uuid FOR NO KEY UPDATE`;
+}
+
+export function findRotasOfWeek(db: DbClient, venueId: string, weekStart: string) {
+  return db.rota.findMany({
+    where: { venueId, weekStart: weekStartDate(weekStart) },
+    select: { departmentId: true, status: true },
+  });
 }
 
 export function findRota(db: DbClient, rotaId: string) {

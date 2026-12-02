@@ -37,6 +37,7 @@ export function GettingStartedPage({ loggedIn }: { loggedIn: boolean }) {
           <p>{t('help.week.shifts')}</p>
           <p>{t('help.week.overnight')}</p>
           <p>{t('help.week.copy')}</p>
+          <p>{t('help.week.departments')}</p>
         </>
       ),
     },

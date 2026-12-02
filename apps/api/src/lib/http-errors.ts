@@ -10,6 +10,7 @@ const statusByCode = {
   venue_already_exists: 409,
   staff_member_email_taken: 409,
   shift_overlaps: 409,
+  shift_overlaps_other_department: 409,
   shift_no_close: 409,
   rota_already_published: 409,
   rota_not_published: 409,
@@ -30,8 +31,8 @@ const statusByCode = {
   internal_error: 500,
 } as const satisfies Record<ApiErrorCode, number>;
 
-export function sendError(res: Response, code: ApiErrorCode): void {
-  res.status(statusByCode[code]).json({ code } satisfies ApiErrorResponse);
+export function sendError(res: Response, code: ApiErrorCode, details: Omit<ApiErrorResponse, 'code'> = {}): void {
+  res.status(statusByCode[code]).json({ code, ...details } satisfies ApiErrorResponse);
 }
 
 export function parseBody<Schema extends z.ZodType>(

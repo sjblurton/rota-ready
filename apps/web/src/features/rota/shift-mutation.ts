@@ -1,5 +1,6 @@
 import {
   apiErrorCode,
+  formatDate,
   validationMessage,
   type Shift,
   type shiftFormSchema,
@@ -10,8 +11,9 @@ import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { z } from 'zod';
+import { useShiftTimesFormat } from '@/features/rota/shift-times-format';
 import { apiErrorMessage } from '@/i18n/api-error-message';
-import { hasErrorCode } from '@/lib/api';
+import { ApiError, hasErrorCode } from '@/lib/api';
 
 type ShiftForm = UseFormReturn<z.input<ReturnType<typeof shiftFormSchema>>, unknown, ShiftRequest>;
 
@@ -19,15 +21,26 @@ interface UseShiftMutationOptions {
   form: ShiftForm;
   send: (request: ShiftRequest) => Promise<Shift>;
   onSuccess: (shift: Shift) => void;
+  timeZone: string;
 }
 
-export function useShiftMutation({ form, send, onSuccess }: UseShiftMutationOptions) {
+export function useShiftMutation({ form, send, onSuccess, timeZone }: UseShiftMutationOptions) {
   const { t } = useTranslation();
+  const shiftTimes = useShiftTimesFormat(timeZone);
   return useMutation({
     mutationFn: send,
     onSuccess,
     onError: (error) => {
-      if (hasErrorCode(error, apiErrorCode.shift_overlaps)) {
+      if (error instanceof ApiError && error.otherDepartmentShift) {
+        const clash = error.otherDepartmentShift;
+        form.setError('root', {
+          message: t('validation.shiftOverlapsOtherDepartment', {
+            department: clash.department,
+            day: formatDate(new Date(clash.startsAt), { timeZone }),
+            times: shiftTimes.times(clash),
+          }),
+        });
+      } else if (hasErrorCode(error, apiErrorCode.shift_overlaps)) {
         form.setError('root', { message: validationMessage.shiftOverlaps });
       } else if (hasErrorCode(error, apiErrorCode.shift_no_close)) {
         form.setError('untilClose', { message: validationMessage.shiftNoClose });

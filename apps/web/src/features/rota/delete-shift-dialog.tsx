@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useDeleteShift } from '@/features/rota/delete-shift-mutation';
+import type { RotaRef } from '@/features/rota/rota-queries';
 
 export type ShiftSummary = {
   name: string | undefined;
@@ -21,15 +22,14 @@ export type ShiftSummary = {
 };
 
 interface DeleteShiftDialogProps {
-  venueId: string;
-  weekStart: string;
+  rotaRef: RotaRef;
   shiftId: string;
   summary: ShiftSummary;
 }
 
-export function DeleteShiftDialog({ venueId, weekStart, shiftId, summary }: DeleteShiftDialogProps) {
+export function DeleteShiftDialog({ rotaRef, shiftId, summary }: DeleteShiftDialogProps) {
   const { t } = useTranslation();
-  const remove = useDeleteShift(venueId, weekStart, shiftId);
+  const remove = useDeleteShift(rotaRef, shiftId);
 
   function confirm(event: MouseEvent) {
     event.preventDefault();

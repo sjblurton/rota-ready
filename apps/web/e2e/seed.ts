@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, request, type APIRequestContext, type APIResponse, type Page } from '@playwright/test';
 import {
+  departmentListSchema,
   roleListSchema,
   roleSchema,
   shiftFormSchema,
@@ -70,6 +71,15 @@ export async function createVenue(owner: Owner, details: { name: string; timeZon
 export async function addRole(owner: Owner, venueId: string, name: string) {
   return roleSchema.parse(
     await ok(await owner.api.post(`/api/venues/${venueId}/roles`, { data: { name } })),
+  );
+}
+
+export async function addRoleToDepartment(owner: Owner, venueId: string, name: string, departmentName: string) {
+  const departments = departmentListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/departments`)));
+  const department = departments.find((candidate) => candidate.name === departmentName);
+  if (!department) throw new Error(`The Venue has no ${departmentName} Department`);
+  return roleSchema.parse(
+    await ok(await owner.api.post(`/api/venues/${venueId}/roles`, { data: { name, departmentId: department.id } })),
   );
 }
 

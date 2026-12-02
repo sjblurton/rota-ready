@@ -91,7 +91,7 @@ export async function lockActiveStaffMemberUntilCommit(
 export async function findUsualRole(db: DbClient, staffMemberId: string) {
   const staffMember = await db.staffMember.findUnique({
     where: { id: staffMemberId },
-    select: { usualRole: { select: roleColumns } },
+    select: { usualRole: { select: { ...roleColumns, departmentId: true } } },
   });
   return staffMember?.usualRole ?? null;
 }

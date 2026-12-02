@@ -15,19 +15,18 @@ import {
   ItemGroup,
   ItemTitle,
 } from '@/components/ui/item';
-import { useRotaWeek } from '@/features/rota/rota-queries';
+import { useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
 import { useShiftTimesFormat } from '@/features/rota/shift-times-format';
 import { useCopyStaffLink } from '@/features/staff-links/copy-staff-link';
 
 interface StaffToNotifyListProps {
-  venueId: string;
-  weekStart: string;
+  rotaRef: RotaRef;
   staffMembers: (StaffMemberToNotify & Partial<Pick<StaffMemberToUpdate, 'updates'>>)[];
 }
 
-export function StaffToNotifyList({ venueId, weekStart, staffMembers }: StaffToNotifyListProps) {
+export function StaffToNotifyList({ rotaRef, staffMembers }: StaffToNotifyListProps) {
   const { t } = useTranslation();
-  const { timeZone } = useRotaWeek(venueId, weekStart);
+  const { timeZone } = useRotaWeek(rotaRef);
   const copyStaffLink = useCopyStaffLink();
   const shiftTimes = useShiftTimesFormat(timeZone);
 

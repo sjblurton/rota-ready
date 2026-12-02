@@ -11,6 +11,7 @@ export const staffLinkSchema = z.object({
 export type StaffLink = z.infer<typeof staffLinkSchema>;
 
 export const staffLinkShiftSchema = shiftSchema.omit({ staffMemberId: true, noCloseTime: true }).extend({
+  department: z.string(),
   previous: shiftTimesResponseSchema.nullable(),
 });
 
@@ -29,6 +30,7 @@ export const staffLinkPageSchema = z.object({
   firstName: z.string(),
   venueName: z.string(),
   timeZone: z.string(),
+  showsDepartments: z.boolean(),
   shifts: z.array(staffLinkShiftSchema),
   removedShifts: z.array(removedShiftSchema),
 });

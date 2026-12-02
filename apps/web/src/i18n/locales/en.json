@@ -54,6 +54,7 @@
     "shiftTooLong": "Shifts can be at most {{maxShiftHours}} hours.",
     "shiftQuarterHour": "Use a time on the hour, quarter past, half past or quarter to.",
     "shiftOverlaps": "This Staff Member already has a Shift at that time.",
+    "shiftOverlapsOtherDepartment": "This Staff Member already has a Shift in {{department}} at that time: {{day}}, {{times}}.",
     "shiftNoClose": "The Venue has no opening period ending after this start, so there's no close to end at. Choose an end time instead.",
     "declineReasonTooLong": "$t(validation.tooLong, {\"count\": {{declineReasonMaxLength}} })",
     "shiftNotesTooLong": "$t(validation.tooLong, {\"count\": {{shiftNotesMaxLength}} })",
@@ -186,6 +187,7 @@
     "previousWeek": "Previous Week",
     "today": "Today",
     "nextWeek": "Next Week",
+    "departmentTabs": "Departments",
     "goToThisWeek": "Go to this Week",
     "staffMember": "Staff Member",
     "noStaff": "Add Staff Members to start building the Rota.",
@@ -206,7 +208,8 @@
     },
     "addShift": {
       "title": "Add a Shift",
-      "submit": "Add Shift"
+      "submit": "Add Shift",
+      "addedToDepartment": "Added to {{department}}'s Rota."
     },
     "editShift": {
       "label": "Edit {{name}}'s Shift on {{day}}, {{times}}",
@@ -415,7 +418,8 @@
       "invalidTitle": "This link isn't valid",
       "invalidDescription": "Ask your manager for a new link.",
       "previousTimes": "was {{times}}",
-      "changed": "Changed"
+      "changed": "Changed",
+      "departmentRole": "{{department}} · {{role}}"
     }
   },
   "landing": {
@@ -550,7 +554,8 @@
       "title": "Build the week",
       "shifts": "On the Rota tab, Add a Shift gives a Staff Member a day, a start, an end and a Role. Select a Shift on the Rota to edit or delete it.",
       "overnight": "A Shift that ends after midnight is an Overnight Shift, such as 20:00–02:00 (+1). Tick Until close to end a Shift when the Venue closes, plus its Close-down Time. If your Opening Hours change before it starts, it moves with them.",
-      "copy": "For the next Week, Copy Last Week fills an empty Week with last Week's Shifts, moved forward seven days."
+      "copy": "For the next Week, Copy Last Week fills an empty Week with last Week's Shifts, moved forward seven days.",
+      "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, add a Department for each on the Settings tab. The Rota then has a tab for each Department, with its own Draft or Published badge, Publish, Copy Last Week and Send Updates. A Staff Member who works in two Departments sees all their Shifts on one Staff Link."
     },
     "publish": {
       "title": "Publish",
