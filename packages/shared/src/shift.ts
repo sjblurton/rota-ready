@@ -73,11 +73,40 @@ export function shiftTimesIssue(startsAt: Date, endsAt: Date): ValidationMessage
   return null;
 }
 
+const QUARTER_HOURS_PER_DAY = (24 * 60) / QUARTER_HOUR_MINUTES;
+
+function quarterHourTime(quarterHour: number): string {
+  const minutes = (quarterHour % QUARTER_HOURS_PER_DAY) * QUARTER_HOUR_MINUTES;
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+}
+
 export function quarterHourTimes(): string[] {
-  return Array.from({ length: (24 * 60) / QUARTER_HOUR_MINUTES }, (_, index) => {
-    const minutes = index * QUARTER_HOUR_MINUTES;
-    const pad = (value: number) => String(value).padStart(2, '0');
-    return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+  return Array.from({ length: QUARTER_HOURS_PER_DAY }, (_, quarterHour) =>
+    quarterHourTime(quarterHour),
+  );
+}
+
+export interface EndTimeOption {
+  time: string;
+  nextDay: boolean;
+  lengthMinutes: number | null;
+}
+
+export function endTimeOptions(startTime: string): EndTimeOption[] {
+  const times = quarterHourTimes();
+  const startQuarterHour = times.indexOf(startTime);
+  if (startQuarterHour === -1) {
+    return times.map((time) => ({ time, nextDay: false, lengthMinutes: null }));
+  }
+  return Array.from({ length: QUARTER_HOURS_PER_DAY - 1 }, (_, index) => {
+    const quarterHoursOn = index + 1;
+    const quarterHour = startQuarterHour + quarterHoursOn;
+    return {
+      time: quarterHourTime(quarterHour),
+      nextDay: quarterHour >= QUARTER_HOURS_PER_DAY,
+      lengthMinutes: quarterHoursOn * QUARTER_HOUR_MINUTES,
+    };
   });
 }
 

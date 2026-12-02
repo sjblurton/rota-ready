@@ -354,6 +354,13 @@
       "usual": "{{name}} (usual)"
     }
   },
+  "endTimeOption": {
+    "sameDay": "{{time}} · {{length}}",
+    "nextDay": "{{time}} (next day) · {{length}}",
+    "minutes": "{{minutes}} min",
+    "hours": "{{hours}} h",
+    "hoursAndMinutes": "{{hours}} h {{minutes}} min"
+  },
   "shiftTimes": {
     "untilClose": "{{start}}–close"
   },

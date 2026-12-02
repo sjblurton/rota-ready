@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  endTimeOptions,
   quarterHourTimes,
+  type EndTimeOption,
   rotaSchema,
   shiftEndsAt,
   shiftFormSchema,
@@ -565,5 +567,58 @@ describe('quarterHourTimes', () => {
 
   it('uses the 24-hour clock, ending at 23:45', () => {
     expect([times[52], times.at(-1)]).toEqual(['13:00', '23:45']);
+  });
+});
+
+describe('endTimeOptions', () => {
+  let times: EndTimeOption[];
+
+  describe('when the start is 18:00', () => {
+    beforeEach(() => {
+      times = endTimeOptions('18:00');
+    });
+
+    it('starts a quarter hour after the start, 15 minutes long', () => {
+      expect(times[0]).toEqual({ time: '18:15', nextDay: false, lengthMinutes: 15 });
+    });
+
+    it('runs to 23:45 on the same day', () => {
+      expect(times[22]).toEqual({ time: '23:45', nextDay: false, lengthMinutes: 345 });
+    });
+
+    it('carries on from 00:00 as the next day', () => {
+      expect(times[23]).toEqual({ time: '00:00', nextDay: true, lengthMinutes: 360 });
+    });
+
+    it('ends at 17:45 the next day, leaving out the start itself', () => {
+      expect([times.length, times.at(-1)]).toEqual([
+        95,
+        { time: '17:45', nextDay: true, lengthMinutes: 1425 },
+      ]);
+    });
+  });
+
+  describe('when the start is 23:45', () => {
+    beforeEach(() => {
+      times = endTimeOptions('23:45');
+    });
+
+    it('starts at 00:00 the next day', () => {
+      expect(times[0]).toEqual({ time: '00:00', nextDay: true, lengthMinutes: 15 });
+    });
+  });
+
+  describe('when no start is chosen yet', () => {
+    beforeEach(() => {
+      times = endTimeOptions('');
+    });
+
+    it('lists the whole day from midnight, with no length or next day', () => {
+      expect([times.length, times[0], times.at(-1)]).toEqual([
+        96,
+        { time: '00:00', nextDay: false, lengthMinutes: null },
+        { time: '23:45', nextDay: false, lengthMinutes: null },
+      ]);
+    });
   });
 });
