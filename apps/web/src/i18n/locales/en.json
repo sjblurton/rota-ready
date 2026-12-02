@@ -188,6 +188,7 @@
     "changed": "Changed",
     "removed": "Removed",
     "noCloseTime": "No close time",
+    "venueClosed": "Venue closed",
     "shift": {
       "chooseStaffMember": "Choose a Staff Member",
       "chooseTime": "Choose a time",

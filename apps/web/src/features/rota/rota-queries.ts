@@ -32,6 +32,7 @@ export function useRotaWeek(venueId: string, weekStart: string) {
     status: rota.status,
     shifts: rota.shifts,
     removedShifts: rota.removedShifts,
+    closedDates: rota.closedDates,
     staffMembers,
     timeZone: venue.timeZone,
     staffNotifiedBy: planAllows[venue.plan].staffNotifiedBy,

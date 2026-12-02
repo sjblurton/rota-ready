@@ -60,6 +60,41 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week with Until C
     });
   });
 
+  describe("when last Monday had an Until Close Shift, and this Monday's Special Day closes at 21:00", () => {
+    beforeEach(async () => {
+      const lastWeek = await createRotaFor(app.db, ownVenue, LAST_WEEK);
+      await createShift(app.db, lastWeek, sam, {
+        startsAt: '2026-11-16T17:00:00.000Z',
+        endsAt: '2026-11-16T23:00:00.000Z',
+        untilClose: true,
+      });
+      await app.request('PUT', `/api/venues/${ownVenue.id}/opening-hours`, {
+        as: OWNER,
+        body: { weekdays: [MONDAY], periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
+      });
+      await app.request('POST', `/api/venues/${ownVenue.id}/special-days`, {
+        as: OWNER,
+        body: { date: THIS_WEEK, note: null, periods: [{ opensAt: '18:00', closesAt: '21:00' }] },
+      });
+      const response = await app.request(
+        'POST',
+        `/api/venues/${ownVenue.id}/rotas/${THIS_WEEK}/copy-last-week`,
+        { as: OWNER },
+      );
+      result = (await response.json()) as CopyResult;
+    });
+
+    it("copies it as Until Close, ending an hour after the Special Day's close", () => {
+      expect(result.rota.shifts).toEqual([
+        expect.objectContaining({
+          startsAt: '2026-11-23T17:00:00.000Z',
+          endsAt: '2026-11-23T22:00:00.000Z',
+          untilClose: true,
+        }),
+      ]);
+    });
+  });
+
   describe('when last Monday had an Until Close Shift and Monday now has no Opening Hours', () => {
     beforeEach(async () => {
       const lastWeek = await createRotaFor(app.db, ownVenue, LAST_WEEK);

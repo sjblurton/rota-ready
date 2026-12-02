@@ -1,5 +1,6 @@
 import type { OpeningPeriod, VenueClose, Weekday } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
+import { findSpecialDayCloses } from '#src/features/special-days/special-day-data.js';
 
 const TIME_OF_DAY_EPOCH = '1970-01-01T';
 
@@ -31,6 +32,7 @@ export async function findVenueClose(
   return {
     timeZone: venue.timeZone,
     periods: await findOpeningPeriods(db, venue.id),
+    specialDays: await findSpecialDayCloses(db, venue.id),
     closeDownMinutes: venue.closeDownMinutes,
   };
 }

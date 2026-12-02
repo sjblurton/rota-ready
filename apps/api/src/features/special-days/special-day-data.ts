@@ -1,4 +1,4 @@
-import { byOpeningTime, type SpecialDay, type SpecialDayRequest } from '@rota-ready/shared';
+import { byOpeningTime, type SpecialDay, type SpecialDayRequest, type VenueClose } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 import { timeOfDay, wallClockTime } from '#src/features/opening-hours/opening-hours-data.js';
 
@@ -44,9 +44,27 @@ export async function findSpecialDaysFrom(db: DbClient, venueId: string, fromDat
   return rows.map(specialDayOf);
 }
 
+export async function findSpecialDayCloses(db: DbClient, venueId: string): Promise<VenueClose['specialDays']> {
+  const rows = await db.specialDay.findMany({ where: { venueId }, select: specialDayColumns });
+  return rows.map(specialDayOf).map(({ date, periods }) => ({ date, periods }));
+}
+
 export async function findSpecialDay(db: DbClient, venueId: string, id: string): Promise<SpecialDay | null> {
   const row = await db.specialDay.findFirst({ where: { id, venueId }, select: specialDayColumns });
   return row && specialDayOf(row);
+}
+
+export async function isSpecialDayDateTaken(
+  db: DbClient,
+  venueId: string,
+  date: string,
+  exceptId?: string,
+): Promise<boolean> {
+  const row = await db.specialDay.findFirst({
+    where: { venueId, date: localDateColumn(date), NOT: exceptId ? { id: exceptId } : {} },
+    select: { id: true },
+  });
+  return row !== null;
 }
 
 export async function createSpecialDay(
