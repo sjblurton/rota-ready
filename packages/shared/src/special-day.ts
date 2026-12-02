@@ -20,6 +20,7 @@ export const specialDayRequestSchema = z.object({
   date: specialDayDateSchema,
   note: specialDayNoteSchema,
   periods: openingPeriodsSchema,
+  repeatsEveryYear: z.boolean().default(false),
 });
 
 export type SpecialDayRequest = z.output<typeof specialDayRequestSchema>;
@@ -28,6 +29,7 @@ export const specialDayFormSchema = z
   .object({
     date: specialDayDateSchema,
     note: specialDayNoteSchema,
+    repeatsEveryYear: z.boolean(),
   })
   .and(
     z.discriminatedUnion('hours', [
@@ -45,6 +47,7 @@ export const specialDayFormSchema = z
       date: form.date,
       note: form.note,
       periods: form.hours === specialDayHours.open ? form.periods : [],
+      repeatsEveryYear: form.repeatsEveryYear,
     }),
   );
 
@@ -55,6 +58,7 @@ export const specialDaySchema = z.object({
   date: z.string(),
   note: z.string().nullable(),
   periods: z.array(z.object({ opensAt: z.string(), closesAt: z.string() })),
+  repeatsEveryYear: z.boolean(),
 });
 
 export type SpecialDay = z.infer<typeof specialDaySchema>;

@@ -1,9 +1,10 @@
-import { formatLocalDate, type SpecialDay } from '@rota-ready/shared';
+import type { SpecialDay } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AddSpecialDayDialog, EditSpecialDayDialog } from '@/features/special-days/special-day-dialog';
+import { shownDateOf } from '@/features/special-days/special-day-shown-date';
 import { specialDaysQuery } from '@/features/special-days/special-day-queries';
 
 export function SpecialDaysCard({ venueId }: { venueId: string }) {
@@ -42,7 +43,8 @@ function SpecialDayRow({ venueId, specialDay }: { venueId: string; specialDay: S
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
       <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <span className="font-medium">{formatLocalDate(specialDay.date, { withYear: true })}</span>
+        <span className="font-medium">{shownDateOf(specialDay)}</span>
+        {specialDay.repeatsEveryYear && <span className="text-muted-foreground">{t('specialDays.everyYear')}</span>}
         {specialDay.note && <span className="break-words text-muted-foreground">{specialDay.note}</span>}
       </span>
       <span className="flex items-center gap-2">

@@ -28,6 +28,10 @@ export function putInSpecialDays(queryClient: QueryClient, venueId: string, save
   );
 }
 
+export function refetchSpecialDays(queryClient: QueryClient, venueId: string) {
+  return queryClient.refetchQueries({ queryKey: specialDaysQuery(venueId).queryKey, exact: true });
+}
+
 export function removeFromSpecialDays(queryClient: QueryClient, venueId: string, specialDayId: string) {
   queryClient.setQueryData(specialDaysQuery(venueId).queryKey, (current) =>
     current?.filter((specialDay) => specialDay.id !== specialDayId),

@@ -74,12 +74,25 @@ export function formatPreviousShiftTimes(
   return sameDay ? times : `${formatDate(previous.startsAt, options)}, ${times}`;
 }
 
+function formatLocalDateWith(localDate: string, options: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat(DEFAULT_LOCALE, { timeZone: 'UTC', ...options }).format(
+    new Date(`${localDate}T12:00:00Z`),
+  );
+}
+
 export function formatLocalDate(localDate: string, { withYear = false } = {}): string {
-  return new Intl.DateTimeFormat(DEFAULT_LOCALE, {
-    timeZone: 'UTC',
+  return formatLocalDateWith(localDate, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
     ...(withYear && { year: 'numeric' }),
-  }).format(new Date(`${localDate}T12:00:00Z`));
+  });
+}
+
+export function formatYearlyDate(localDate: string): string {
+  return formatLocalDateWith(localDate, { day: 'numeric', month: 'short' });
+}
+
+export function formatYear(localDate: string): string {
+  return formatLocalDateWith(localDate, { year: 'numeric' });
 }
