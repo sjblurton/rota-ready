@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/card';
 import { PlanFeatureList } from '@/features/plans/plan-feature-list';
 import { ProPlanCard } from '@/features/plans/pro-plan-card';
+import { PublicHeader } from '@/features/users/public-header';
 
 export function LandingPage() {
   const { t } = useTranslation();
@@ -29,19 +30,7 @@ export function LandingPage() {
 
   return (
     <>
-      <header className="border-b">
-        <div className="mx-auto flex max-w-app items-center justify-between gap-4 px-6 py-3 sm:px-10">
-          <span className="font-medium">{t('app.name')}</span>
-          <nav className="flex items-center gap-2">
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/login">{t('landing.logIn')}</Link>
-            </Button>
-            <Button asChild size="sm">
-              <Link to="/signup">{t('landing.signUp')}</Link>
-            </Button>
-          </nav>
-        </div>
-      </header>
+      <PublicHeader loggedIn={false} />
       <main className="mx-auto flex max-w-app flex-col gap-16 px-6 py-12 sm:px-10 sm:py-20">
         <section className="flex max-w-2xl flex-col items-start gap-6">
           <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
