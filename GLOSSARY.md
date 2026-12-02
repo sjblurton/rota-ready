@@ -8,6 +8,10 @@ Weekly staff scheduling for UK bars and restaurants: an owner builds a week of s
 A single bar or restaurant, with its own timezone, staff and rotas. The boundary nothing crosses: every other thing belongs to exactly one Venue.
 _Avoid_: Business, site, location, tenant (in UI copy)
 
+**Department**:
+An area of a Venue that has its own Rota each Week, such as Kitchen, Bar or Floor. Each Role belongs to exactly one Department, and each Department has its own Opening Hours and Close-down Time. Every Venue has at least one Department, "Main" until the Owner renames it; while a Venue has only one, nobody sees Departments at all. Staff Members belong to the Venue, not a Department, and work in any Department whose Roles they work.
+_Avoid_: Section (a kitchen section is closer to a Role), team, area, Rota (when you mean the Department)
+
 **User**:
 A person with a login, keyed by their Supabase user ID. A User becomes a Venue Member when linked to a Venue; until then they can't see any Venue's data.
 _Avoid_: Account, login (as a noun)
@@ -21,7 +25,7 @@ A Venue Member whose Member Role is `owner`.
 _Avoid_: Manager (a different Member Role), boss
 
 **Manager**:
-A Venue Member whose Member Role is `manager`, on Pro. A Manager runs the Venue's Rotas and Staff Members, but not its Plan, billing, text costs or Venue Members, which stay with the Owner.
+A Venue Member whose Member Role is `manager`, on Pro. A Manager runs the Rotas of the one or more Departments the Owner gives them, and the Venue's Staff Members, but not its Plan, billing, text costs, Departments or Venue Members, which stay with the Owner.
 _Avoid_: Admin, supervisor
 
 **Staff Member**:
@@ -31,10 +35,11 @@ _Avoid_: Employee, worker, user, team member
 **Archive**:
 What the Owner does when a Staff Member stops working at the Venue. The Owner can archive someone only once none of their Shifts is still to come, so no Shift is left with a person who has gone. An archived Staff Member drops off the staff list and future Rotas, and their email address is removed, so the same person can be added again later.
 The Owner also archives a Role the Venue no longer uses. It can be archived only once it's nobody's usual Role. An archived Role can't be picked for new Shifts or cover needs, comes off the Roles Staff Members can work, and stays on the Shifts that already have it.
+The Owner archives a Department once none of its Shifts is still to come and none of its Roles is still in use. A Venue's last Department can't be archived.
 _Avoid_: Delete, remove, deactivate
 
 **Role**:
-A job at a Venue, from the Venue's own list, e.g. Bar, Floor, Pastry, Sous Chef. A Shift is for one Role. A Staff Member can work one or more Roles, one of which is their usual Role. Not to be confused with Member Role.
+A job at a Venue, from the Venue's own list, e.g. Bar, Floor, Pastry, Sous Chef. Each Role belongs to one Department. A Shift is for one Role. A Staff Member can work one or more Roles, one of which is their usual Role. Not to be confused with Member Role.
 _Avoid_: Position, job title, Member Role
 
 **Member Role**:
@@ -52,11 +57,15 @@ Monday 00:00 to Sunday 23:59 in the Venue's timezone.
 _Avoid_: Period, cycle
 
 **Rota**:
-All of a Venue's Shifts for one Week. It is either Draft or Published.
+All of one Department's Shifts for one Week, and the Staff Members listed on it. It is either Draft or Published, on its own: one Department can Publish while another is still a Draft.
 _Avoid_: Schedule, roster, timetable
 
+**Rota Row**:
+A Staff Member listed on a Rota, with or without Shifts on it yet. Giving someone a Shift lists them; removing them from a Rota removes their Shifts on it. A Week's Rota starts with the previous Week's Rota Rows; a new Department's first Rota starts with none.
+_Avoid_: Line, entry, team
+
 **Shift**:
-One Staff Member working one continuous stretch of time at a Venue. A Shift belongs to the day and Week in which it starts, in the Venue's timezone.
+One Staff Member working one continuous stretch of time at a Venue, in one Department. A Shift belongs to the day and Week in which it starts, in the Venue's timezone, and stays in the Department it was made in even if its Role moves to another. A Staff Member's Shifts never overlap, whichever Departments they're in.
 _Avoid_: Slot, booking, session
 
 **Overnight Shift**:
@@ -64,19 +73,19 @@ A Shift that ends on a later calendar day than it starts, e.g. 20:00–02:00 (+1
 _Avoid_: Late shift, split shift
 
 **Until Close**:
-A Shift that ends when the Venue closes instead of at a set time, shown as "18:00–close". Close is the end of the opening period the Shift runs into, plus the Venue's Close-down Time. When the Venue's hours change, an Until Close Shift that hasn't started moves with them.
+A Shift that ends when its Department closes instead of at a set time, shown as "18:00–close". Close is the end of the Department's opening period the Shift runs into, plus the Department's Close-down Time. When those hours change, an Until Close Shift that hasn't started moves with them.
 _Avoid_: Open-ended shift, finish
 
 **Close-down Time**:
-How long after closing the staff on an Until Close Shift are counted as working, set by the Owner (60 minutes unless changed). It's a planning estimate that keeps hours and rest between Shifts from being undercounted, not a record of when anyone finished.
+How long after closing the staff on an Until Close Shift are counted as working, set for each Department (60 minutes unless changed). It's a planning estimate that keeps hours and rest between Shifts from being undercounted, not a record of when anyone finished.
 _Avoid_: Clean-down, overrun
 
 **Opening Hours**:
-When a Venue serves customers, set for each weekday as one or more opening periods, such as lunch and dinner. A period that runs past midnight belongs to the day it starts. A weekday with no periods is closed. Staff often work outside Opening Hours, for prep and close-down.
+When a Department serves customers, set for each weekday as one or more opening periods, such as lunch and dinner; the kitchen can close at 22:00 while the bar runs to 01:00. A period that runs past midnight belongs to the day it starts. A weekday with no periods is closed. Staff often work outside Opening Hours, for prep and close-down.
 _Avoid_: Trading hours, staffed hours
 
 **Special Day**:
-One date whose hours differ from the Venue's Opening Hours: either closed, like Christmas Day, or open with its own periods, like a late private party. It wins over the Opening Hours for that date. A Special Day can repeat every year: on the same Bank Holiday if it was made from one (so Easter Monday follows Easter), otherwise on the same date.
+One date whose hours differ from the usual Opening Hours: either closed, like Christmas Day, or open with its own periods, like a late private party. It belongs to the Venue and wins over every Department's Opening Hours for that date. A Special Day can repeat every year: on the same Bank Holiday if it was made from one (so Easter Monday follows Easter), otherwise on the same date.
 _Avoid_: Exception, closure, holiday
 
 **Bank Holiday**:
@@ -84,7 +93,7 @@ A UK public holiday in the Venue's part of the UK: England and Wales, Scotland, 
 _Avoid_: Public holiday
 
 **Shift Need**:
-One Shift a Venue wants filled each week: a weekday, a Role, its times (or Until Close) and how many people, e.g. "Friday, Bar, 18:00–close, 2". A Shift on the Rota counts towards a Shift Need when it's the same Role on the same day at about the same times. Without Shift Needs, the pattern of recent Weeks says what's wanted.
+One Shift a Department wants filled each week: a weekday, a Role, its times (or Until Close) and how many people, e.g. "Friday, Bar, 18:00–close, 2". A Shift on the Rota counts towards a Shift Need when it's the same Role on the same day at about the same times. Without Shift Needs, the pattern of recent Weeks says what's wanted.
 _Avoid_: Cover requirement, slot, template
 
 **Draft**:
@@ -96,7 +105,7 @@ A Rota whose Shifts staff can see and respond to. A Published Rota can still be 
 _Avoid_: Live, sent, final
 
 **Publish**:
-Making a Draft Rota Published and notifying each Staff Member with Shifts that Week of their Staff Link: on Free the Owner tells them, on Pro Rota Ready does.
+Making a Department's Draft Rota Published and notifying each Staff Member with Shifts on it of their Staff Link: on Free the Owner tells them, on Pro Rota Ready does.
 _Avoid_: Send, release
 
 **Suggested Shift**:
@@ -104,16 +113,16 @@ A Shift the AI added to a Draft that the Owner hasn't yet edited or Published. E
 _Avoid_: AI Shift, draft Shift, proposed Shift
 
 **Copy Last Week**:
-Filling an empty Draft Rota with the previous Week's Shifts, moved forward by seven days.
+Filling an empty Draft Rota with the same Department's previous Week's Rota Rows and Shifts, moved forward by seven days. A Shift that would overlap one the Staff Member already has, in any Department, is left out.
 
 **Ask about this week**:
-An Owner's question about the Week on screen, answered from that Week's Rota by an AI model as the answer is written. It only reads the Rota, never changes it, and each question stands alone. Only on Preview for now.
+An Owner's question about the Week on screen, answered from that Week's Rotas in every Department they can see by an AI model as the answer is written. It only reads the Rota, never changes it, and each question stands alone. Only on Preview for now.
 _Avoid_: Chat, assistant, AI (as a noun)
 
 ## Staff responses
 
 **Staff Link**:
-A Staff Member's private, stable URL showing their own upcoming Shifts in Published Rotas. One live Staff Link per Staff Member; regenerating it revokes the old one.
+A Staff Member's private, stable URL showing their own upcoming Shifts in Published Rotas, from every Department, in one list. One live Staff Link per Staff Member; regenerating it revokes the old one.
 _Avoid_: Magic link, invite, login link
 
 **Shift Response**:
@@ -146,7 +155,7 @@ What a Venue can use in Rota Ready: one of a fixed set, Free, Pro and Preview to
 _Avoid_: Tier, package, Subscription (that's how a Plan is paid for)
 
 **Free**:
-The Plan that costs nothing: one Venue and up to 15 Staff Members who aren't archived. A Venue with more keeps them all but can't add another. Rota Ready sends Staff Members nothing; the Owner shares each Staff Link.
+The Plan that costs nothing: one Venue, any number of Departments, and up to 15 Staff Members who aren't archived, each counted once whatever Departments they work in. A Venue with more keeps them all but can't add another. Rota Ready sends Staff Members nothing; the Owner shares each Staff Link.
 _Avoid_: Basic, trial
 
 **Pro**:
