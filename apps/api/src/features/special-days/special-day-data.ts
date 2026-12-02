@@ -54,6 +54,19 @@ export async function findSpecialDay(db: DbClient, venueId: string, id: string):
   return row && specialDayOf(row);
 }
 
+export async function isSpecialDayDateTaken(
+  db: DbClient,
+  venueId: string,
+  date: string,
+  exceptId?: string,
+): Promise<boolean> {
+  const row = await db.specialDay.findFirst({
+    where: { venueId, date: localDateColumn(date), NOT: exceptId ? { id: exceptId } : {} },
+    select: { id: true },
+  });
+  return row !== null;
+}
+
 export async function createSpecialDay(
   db: DbClient,
   venueId: string,
