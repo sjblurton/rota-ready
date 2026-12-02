@@ -20,6 +20,8 @@ const messageKeys = {
   role_name_taken: 'errors.roleNameTaken',
   role_limit_reached: 'errors.roleLimitReached',
   role_is_usual_role: 'errors.roleIsUsualRole',
+  department_name_taken: 'errors.departmentNameTaken',
+  department_limit_reached: 'errors.departmentLimitReached',
   special_day_taken: 'validation.specialDayTaken',
   special_day_past: 'validation.specialDayPast',
   ask_unavailable: 'errors.askUnavailable',

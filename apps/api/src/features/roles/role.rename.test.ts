@@ -20,7 +20,7 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
   let response: Response;
   let ownVenue: { id: string };
   let otherVenue: { id: string };
-  let bar: { id: string };
+  let bar: { id: string; departmentId: string };
 
   beforeEach(async () => {
     app = await startTestApp();
@@ -128,7 +128,7 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
       });
 
       it('responds with 200 and the Role, trimmed', async () => {
-        expect([response.status, await response.json()]).toEqual([200, { id: bar.id, name: 'Bar staff' }]);
+        expect([response.status, await response.json()]).toEqual([200, { id: bar.id, name: 'Bar staff', departmentId: bar.departmentId }]);
       });
 
       it("changes the Staff Member's usual Role", async () => {
@@ -152,7 +152,7 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
     });
 
     it('responds with 200 and the new spelling', async () => {
-      expect([response.status, await response.json()]).toEqual([200, { id: bar.id, name: 'BAR' }]);
+      expect([response.status, await response.json()]).toEqual([200, { id: bar.id, name: 'BAR', departmentId: bar.departmentId }]);
     });
   });
 

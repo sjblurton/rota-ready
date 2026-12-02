@@ -10,7 +10,7 @@ export const roleNameSchema = z
   .min(1, validationMessage.required)
   .max(ROLE_NAME_MAX_LENGTH, validationMessage.roleNameTooLong);
 
-export const newRoleSchema = z.object({ name: roleNameSchema });
+export const newRoleSchema = z.object({ name: roleNameSchema, departmentId: z.uuid().exactOptional() });
 
 export type NewRole = z.output<typeof newRoleSchema>;
 
@@ -25,9 +25,14 @@ export type MergeRole = z.output<typeof mergeRoleSchema>;
 export const roleSchema = z.object({
   id: z.uuid(),
   name: z.string(),
+  departmentId: z.uuid(),
 });
 
 export type Role = z.infer<typeof roleSchema>;
+
+export const staffMemberRoleSchema = roleSchema.pick({ id: true, name: true });
+
+export type StaffMemberRole = z.infer<typeof staffMemberRoleSchema>;
 
 export const roleListSchema = z.array(roleSchema);
 

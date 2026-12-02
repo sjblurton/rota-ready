@@ -121,8 +121,22 @@ export function moveShiftEnd(db: DbClient, id: string, endsAt: Date) {
   return db.shift.update({ where: { id }, data: { endsAt } });
 }
 
-export function createShifts(db: DbClient, data: Prisma.ShiftCreateManyInput[]) {
-  return db.shift.createMany({ data });
+async function departmentsOfRoles(db: DbClient, roleIds: string[]) {
+  const roles = await db.role.findMany({ where: { id: { in: roleIds } }, select: { id: true, departmentId: true } });
+  return new Map(roles.map(({ id, departmentId }) => [id, departmentId]));
+}
+
+function inItsRolesDepartment<Shift extends { roleId: string }>(departments: Map<string, string>, shift: Shift) {
+  const departmentId = departments.get(shift.roleId);
+  if (!departmentId) throw new Error(`Role ${shift.roleId} not found`);
+  return { ...shift, departmentId };
+}
+
+type ShiftWithoutDepartment<Input> = Omit<Input, 'departmentId'>;
+
+export async function createShifts(db: DbClient, data: ShiftWithoutDepartment<Prisma.ShiftCreateManyInput>[]) {
+  const departments = await departmentsOfRoles(db, data.map(({ roleId }) => roleId));
+  return db.shift.createMany({ data: data.map((shift) => inItsRolesDepartment(departments, shift)) });
 }
 
 export async function hasLiveShifts(db: DbClient, rotaId: string) {
@@ -150,8 +164,9 @@ export async function hasOverlappingShift(
   return overlapping !== null;
 }
 
-export function createShift(db: DbClient, data: Prisma.ShiftUncheckedCreateInput) {
-  return db.shift.create({ data, include: withShiftRole });
+export async function createShift(db: DbClient, data: ShiftWithoutDepartment<Prisma.ShiftUncheckedCreateInput>) {
+  const departments = await departmentsOfRoles(db, [data.roleId]);
+  return db.shift.create({ data: inItsRolesDepartment(departments, data), include: withShiftRole });
 }
 
 export function updateLiveShift(

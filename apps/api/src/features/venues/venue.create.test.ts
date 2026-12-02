@@ -124,6 +124,12 @@ describe('/api/venues', () => {
           await app.db.venueMember.findMany({ select: { userId: true, role: true } }),
         ).toEqual([{ userId: OWNER.id, role: 'owner' }]);
       });
+
+      it('starts the Venue with one Department, Main', async () => {
+        const { id } = (await response.json()) as { id: string };
+        const departments = await app.request('GET', `/api/venues/${id}/departments`, { as: OWNER });
+        expect(await departments.json()).toEqual([{ id: expect.any(String), name: 'Main' }]);
+      });
     });
 
     describe('when the User already owns a Venue', () => {

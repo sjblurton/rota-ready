@@ -8,7 +8,7 @@ import {
   weekDays,
   zonedTimeToUtc,
   type shiftFormSchema,
-  type Role,
+  type StaffMemberRole,
   type StaffMember,
 } from '@rota-ready/shared';
 import { useId, type ChangeEvent } from 'react';
@@ -32,7 +32,7 @@ interface ShiftFieldsProps {
   venueId: string;
   weekStart: string;
   staffMembers: StaffMember[];
-  currentRole?: Role;
+  currentRole?: StaffMemberRole;
 }
 
 const times = quarterHourTimes();

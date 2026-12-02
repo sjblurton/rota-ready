@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createRole, createUser, createVenueFor } from '#test/seed.js';
+import { createDepartment, createRole, createUser, createVenueFor, firstDepartmentOf } from '#test/seed.js';
 import { startTestApp, type TestApp, type VenueLock } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -63,18 +63,63 @@ describe('/api/venues/:venueId/roles', () => {
   });
 
   describe('POST /api/venues/:venueId/roles', () => {
-    describe('when the Owner adds a Role', () => {
+    describe('when the Owner adds a Role without a Department', () => {
+      let first: { id: string };
+
       beforeEach(async () => {
+        first = await firstDepartmentOf(app.db, ownVenue);
+        await createDepartment(app.db, ownVenue, 'Bar');
         response = await app.request('POST', rolesPath(ownVenue), { as: OWNER, body: { name: '  Pastry ' } });
       });
 
-      it('responds with 201 and the Role, trimmed', async () => {
+      it("responds with 201 and the Role, trimmed, in the Venue's first Department", async () => {
         expect(response.status).toBe(201);
-        expect(await response.json()).toEqual({ id: expect.any(String), name: 'Pastry' });
+        expect(await response.json()).toEqual({ id: expect.any(String), name: 'Pastry', departmentId: first.id });
       });
 
       it("adds it to the venue's list", async () => {
         expect(await roleNamesIn(ownVenue)).toEqual(['Pastry']);
+      });
+    });
+
+    describe('when the Owner adds a Role to another Department', () => {
+      let bar: { id: string };
+
+      beforeEach(async () => {
+        bar = await createDepartment(app.db, ownVenue, 'Bar');
+        response = await app.request('POST', rolesPath(ownVenue), {
+          as: OWNER,
+          body: { name: 'Barista', departmentId: bar.id },
+        });
+      });
+
+      it('responds with 201 and the Role in that Department', async () => {
+        expect([response.status, await response.json()]).toEqual([
+          201,
+          { id: expect.any(String), name: 'Barista', departmentId: bar.id },
+        ]);
+      });
+    });
+
+    describe.each([
+      { scenario: "another venue's Department", department: (app: TestApp) => firstDepartmentOf(app.db, otherVenue) },
+      {
+        scenario: 'an archived Department',
+        department: (app: TestApp) =>
+          createDepartment(app.db, ownVenue, 'Terrace', { archivedAt: new Date('2026-01-01T00:00:00.000Z') }),
+      },
+    ])('when the Owner adds a Role to $scenario', ({ department }) => {
+      beforeEach(async () => {
+        const { id } = await department(app);
+        response = await app.request('POST', rolesPath(ownVenue), { as: OWNER, body: { name: 'Barista', departmentId: id } });
+      });
+
+      it('responds with 404 and the not_found code', async () => {
+        expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
+      });
+
+      it('adds no Role', async () => {
+        expect(await roleNamesIn(ownVenue)).toEqual([]);
       });
     });
 
@@ -133,8 +178,15 @@ describe('/api/venues/:venueId/roles', () => {
           lock = await app.holdVenueLock(ownVenue.id);
           const pending = app.request('POST', rolesPath(ownVenue), { as: OWNER, body: { name: 'Barista' } });
           await lock.waitForBlockedRequest();
-          await lock.commitAfter((tx) =>
-            tx.role.create({ data: { venueId: ownVenue.id, name: 'Pastry', nameKey: 'pastry' } }),
+          await lock.commitAfter(async (tx) =>
+            tx.role.create({
+              data: {
+                venueId: ownVenue.id,
+                departmentId: (await tx.department.findFirstOrThrow({ where: { venueId: ownVenue.id } })).id,
+                name: 'Pastry',
+                nameKey: 'pastry',
+              },
+            }),
           );
           response = await pending;
         });

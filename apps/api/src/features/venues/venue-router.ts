@@ -7,6 +7,7 @@ import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
 import type { AskSettings } from '#src/features/rota/ask-settings.js';
 import { createAskService } from '#src/features/rota/ask-service.js';
+import { departmentRouter } from '#src/features/departments/department-router.js';
 import { openingHoursRouter } from '#src/features/opening-hours/opening-hours-router.js';
 import { roleRouter } from '#src/features/roles/role-router.js';
 import { specialDayRouter } from '#src/features/special-days/special-day-router.js';
@@ -41,6 +42,7 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   const venue = Router();
   venue.get('/', controller.getVenue);
   venue.patch('/', controller.updateVenue);
+  venue.use('/departments', departmentRouter({ db }));
   venue.use('/roles', roleRouter({ db, clock }));
   venue.use('/opening-hours', openingHoursRouter({ db, clock }));
   venue.use('/special-days', specialDayRouter({ db, clock }));

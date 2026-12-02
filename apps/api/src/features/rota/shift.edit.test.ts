@@ -42,7 +42,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
   let otherVenue: { id: string };
   let sam: { id: string; usualRoleId: string };
   let jo: { id: string };
-  let rota: { id: string; venueId: string };
+  let rota: { id: string; venueId: string; departmentId: string };
   let shift: { id: string };
 
   beforeEach(async () => {
@@ -650,6 +650,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
             data: {
               venueId: rota.venueId,
               rotaId: rota.id,
+              departmentId: rota.departmentId,
               staffMemberId: sam.id,
               roleId: sam.usualRoleId,
               startsAt: new Date('2026-11-17T12:00:00.000Z'),

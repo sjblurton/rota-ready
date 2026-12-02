@@ -3,6 +3,8 @@ import { RotaStatus, ShiftResponse } from '#src/generated/prisma/client.js';
 import {
   createActiveStaffMember,
   createArchivedStaffMember,
+  createDepartment,
+  createRole,
   createRotaFor,
   createShift,
   createUser,
@@ -320,7 +322,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
 
   describe("when the Owner copies last Week while another request holds Sam's row lock", () => {
     let jo: { id: string };
-    let thisWeek: { id: string; venueId: string };
+    let thisWeek: { id: string; venueId: string; departmentId: string };
     let lock: StaffMemberLock;
     let pending: Promise<Response>;
 
@@ -372,6 +374,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
             data: {
               venueId: thisWeek.venueId,
               rotaId: thisWeek.id,
+              departmentId: thisWeek.departmentId,
               staffMemberId: sam.id,
               roleId: sam.usualRoleId,
               startsAt: new Date('2026-11-23T12:00:00.000Z'),
@@ -394,6 +397,24 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
           }),
         ).toEqual([{ startsAt: new Date('2026-11-23T12:00:00.000Z') }]);
       });
+    });
+  });
+
+  describe("when last Week has a Shift for a Role in another Department", () => {
+    let drinks: { id: string };
+
+    beforeEach(async () => {
+      drinks = await createDepartment(app.db, ownVenue, 'Drinks');
+      await createRole(app.db, ownVenue, 'Bar', { department: drinks });
+      const lastWeek = await createRotaFor(app.db, ownVenue, LAST_WEEK);
+      await createShift(app.db, lastWeek, sam, { ...LAST_MONDAY_9_TO_5, role: 'Bar' });
+      await app.request('POST', copyPath(ownVenue), { as: OWNER });
+    });
+
+    it("stores the copy in its Role's Department", async () => {
+      expect(
+        await app.db.shift.findMany({ where: inWeek(THIS_WEEK), select: { departmentId: true } }),
+      ).toEqual([{ departmentId: drinks.id }]);
     });
   });
 

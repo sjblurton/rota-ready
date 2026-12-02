@@ -1,0 +1,104 @@
+import { DEPARTMENT_LIMIT, newDepartmentSchema, type Department } from '@rota-ready/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { useId, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { useAddDepartment } from '@/features/departments/department-mutations';
+import { departmentsQuery } from '@/features/departments/department-queries';
+import { useFocusOnMount } from '@/lib/use-focus-on-mount';
+
+export function AddDepartmentDialog({ venueId }: { venueId: string }) {
+  const { t } = useTranslation();
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const [open, setOpen] = useState(false);
+  const [onlyDepartment] = departments.length === 1 ? departments : [];
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="outline" disabled={departments.length >= DEPARTMENT_LIMIT}>
+          {t('departments.add.button')}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('departments.add.title')}</DialogTitle>
+          <DialogDescription>{t('departments.add.description')}</DialogDescription>
+        </DialogHeader>
+        <AddDepartmentForm venueId={venueId} onlyDepartment={onlyDepartment} onDone={() => setOpen(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AddDepartmentForm({
+  venueId,
+  onlyDepartment,
+  onDone,
+}: {
+  venueId: string;
+  onlyDepartment: Department | undefined;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  const form = useForm({
+    resolver: zodResolver(newDepartmentSchema),
+    defaultValues: onlyDepartment ? { name: '', currentDepartmentName: onlyDepartment.name } : { name: '' },
+  });
+  const add = useAddDepartment(venueId, { form, onSuccess: onDone });
+  const { errors } = form.formState;
+
+  useFocusOnMount(form.setFocus, onlyDepartment ? 'currentDepartmentName' : 'name', { shouldSelect: true });
+
+  return (
+    <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit((request) => add.mutate(request))}>
+      <FieldGroup>
+        {onlyDepartment && (
+          <Field data-invalid={!!errors.currentDepartmentName}>
+            <FieldLabel htmlFor={`${id}-current`}>{t('departments.add.splitting')}</FieldLabel>
+            <Input
+              id={`${id}-current`}
+              aria-invalid={!!errors.currentDepartmentName}
+              aria-describedby={`${id}-current-error`}
+              {...form.register('currentDepartmentName')}
+            />
+            <FieldError id={`${id}-current-error`} errors={[errors.currentDepartmentName]} />
+          </Field>
+        )}
+        <Field data-invalid={!!errors.name}>
+          <FieldLabel htmlFor={`${id}-name`}>{t('departments.add.name')}</FieldLabel>
+          <Input
+            id={`${id}-name`}
+            placeholder={t('departments.add.namePlaceholder')}
+            aria-invalid={!!errors.name}
+            aria-describedby={`${id}-name-error`}
+            {...form.register('name')}
+          />
+          <FieldError id={`${id}-name-error`} errors={[errors.name]} />
+        </Field>
+      </FieldGroup>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onDone}>
+          {t('departments.add.cancel')}
+        </Button>
+        <Button type="submit" disabled={add.isPending}>
+          {t('departments.add.submit')}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}

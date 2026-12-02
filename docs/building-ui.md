@@ -20,6 +20,7 @@ apps/web/src/
 │   │   ├── venue-name-field.tsx
 │   │   ├── create-venue-form.tsx
 │   │   └── rename-venue-form.tsx
+│   ├── departments/       Department, and the Roles grouped under each
 │   ├── staff-members/     Staff Member, Role, Archive
 │   ├── opening-hours/     Opening Hours, and the usual week that shows them
 │   ├── special-days/      Special Day

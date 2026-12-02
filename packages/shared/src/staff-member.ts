@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ROLE_LIMIT, roleSchema } from './role.js';
+import { ROLE_LIMIT, staffMemberRoleSchema } from './role.js';
 import { validationMessage } from './validation.js';
 
 export const STAFF_MEMBER_NAME_MAX_LENGTH = 100;
@@ -60,8 +60,8 @@ export type StaffMemberRoles = z.output<typeof staffMemberRolesSchema>;
 export const staffMemberSchema = z.object({
   id: z.uuid(),
   name: z.string(),
-  usualRole: roleSchema,
-  roles: z.array(roleSchema),
+  usualRole: staffMemberRoleSchema,
+  roles: z.array(staffMemberRoleSchema),
   email: z.string(),
   phone: z.string().nullable(),
 });

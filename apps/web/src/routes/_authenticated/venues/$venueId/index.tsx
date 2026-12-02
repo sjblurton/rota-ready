@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PageLoadError } from '@/components/page-load-error';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DepartmentsCard } from '@/features/departments/departments-card';
 import { openingHoursQuery } from '@/features/opening-hours/opening-hours-queries';
 import { UsualWeekCard } from '@/features/opening-hours/usual-week-card';
 import { specialDaysQuery } from '@/features/special-days/special-day-queries';
@@ -28,16 +29,19 @@ function VenueSettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>{t('venue.rename.title')}</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <RenameVenueForm venueId={venueId} />
-          </CardContent>
-        </Card>
+        <div className="flex flex-col gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>{t('venue.rename.title')}</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <RenameVenueForm venueId={venueId} />
+            </CardContent>
+          </Card>
+          <DepartmentsCard venueId={venueId} />
+        </div>
         <div className="lg:col-span-2">
           <RolesCard venueId={venueId} />
         </div>

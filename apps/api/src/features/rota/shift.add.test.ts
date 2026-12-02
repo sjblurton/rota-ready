@@ -8,6 +8,7 @@ import {
   createUser,
   createVenueFor,
   createRole,
+  createDepartment,
 } from '#test/seed.js';
 import { startTestApp, type StaffMemberLock, type TestApp } from '#test/test-app.js';
 
@@ -248,6 +249,28 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
           select: { role: { select: { name: true } } },
         }),
       ).toEqual([{ role: { name: 'Kitchen' } }]);
+    });
+  });
+
+  describe('when the Owner adds a Shift with a Role in another Department', () => {
+    let drinks: { id: string };
+
+    beforeEach(async () => {
+      drinks = await createDepartment(app.db, ownVenue, 'Drinks');
+      const bar = await createRole(app.db, ownVenue, 'Bar', { department: drinks });
+      response = await app.request('POST', shiftsPath(ownVenue, WEEK_START), {
+        as: OWNER,
+        body: {
+          staffMemberId: sam.id,
+          startsAt: '2026-11-17T17:00:00.000Z',
+          endsAt: '2026-11-17T23:00:00.000Z',
+          roleId: bar.id,
+        },
+      });
+    });
+
+    it("stores the Shift in its Role's Department", async () => {
+      expect(await app.db.shift.findFirst({ select: { departmentId: true } })).toEqual({ departmentId: drinks.id });
     });
   });
 
@@ -595,7 +618,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
   });
 
   describe("when a Shift is added for Sam while another request holds Sam's row lock", () => {
-    let rota: { id: string; venueId: string };
+    let rota: { id: string; venueId: string; departmentId: string };
     let lock: StaffMemberLock;
     let pending: Promise<Response>;
 
@@ -620,6 +643,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
             data: {
               venueId: rota.venueId,
               rotaId: rota.id,
+              departmentId: rota.departmentId,
               staffMemberId: sam.id,
               roleId: sam.usualRoleId,
               startsAt: new Date('2026-11-16T12:00:00.000Z'),

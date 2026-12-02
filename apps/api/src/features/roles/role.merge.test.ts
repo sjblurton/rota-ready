@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
+  createDepartment,
   createRole,
   createRotaFor,
   createShift,
@@ -21,7 +22,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/merge', () => {
   let response: Response;
   let ownVenue: { id: string };
   let otherVenue: { id: string };
-  let bar: { id: string };
+  let bar: { id: string; departmentId: string };
   let barStaff: { id: string };
 
   beforeEach(async () => {
@@ -142,6 +143,22 @@ describe('POST /api/venues/:venueId/roles/:roleId/merge', () => {
     });
   });
 
+  describe('when the Role to merge into is in another Department', () => {
+    beforeEach(async () => {
+      const drinks = await createDepartment(app.db, ownVenue, 'Drinks');
+      const barista = await createRole(app.db, ownVenue, 'Barista', { department: drinks });
+      response = await app.request('POST', mergePath(ownVenue, bar), { as: OWNER, body: { intoRoleId: barista.id } });
+    });
+
+    it('responds with 400 and the invalid_request code', async () => {
+      expect([response.status, await response.json()]).toEqual([400, { code: 'invalid_request' }]);
+    });
+
+    it('keeps the Role', async () => {
+      expect(await roleNamesIn(ownVenue)).toEqual(['Bar', 'Bar staff', 'Barista']);
+    });
+  });
+
   describe('when no Role to merge into is sent', () => {
     beforeEach(async () => {
       response = await app.request('POST', mergePath(ownVenue, barStaff), { as: OWNER, body: { intoRoleId: '' } });
@@ -183,12 +200,12 @@ describe('POST /api/venues/:venueId/roles/:roleId/merge', () => {
       });
 
       it('responds with 200 and the Role kept', async () => {
-        expect([response.status, await response.json()]).toEqual([200, { id: bar.id, name: 'Bar' }]);
+        expect([response.status, await response.json()]).toEqual([200, { id: bar.id, name: 'Bar', departmentId: bar.departmentId }]);
       });
 
       it('removes the merged Role', async () => {
         const roles = await app.request('GET', `/api/venues/${ownVenue.id}/roles`, { as: OWNER });
-        expect(await roles.json()).toEqual([{ id: bar.id, name: 'Bar' }]);
+        expect(await roles.json()).toEqual([{ id: bar.id, name: 'Bar', departmentId: bar.departmentId }]);
       });
 
       it('moves the usual Role of everyone who had it', async () => {
