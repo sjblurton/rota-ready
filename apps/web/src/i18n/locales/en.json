@@ -490,5 +490,51 @@
       "addPlaceholder": "e.g. Barista",
       "addSubmit": "Add Role"
     }
+  },
+  "help": {
+    "link": "Help",
+    "title": "Getting started",
+    "intro": "Your first week with Rota Ready, one step at a time.",
+    "contents": "Steps",
+    "backToVenue": "Back to your Venue",
+    "venue": {
+      "title": "Sign up and set up your Venue",
+      "account": "Create an account with your email and a password, confirm your email, then log in. Give your Venue its name and timezone: every Shift's times are in that timezone.",
+      "settings": "On the Settings tab, add the Roles people work, such as Bar or Floor. Set each day's Opening Hours, and add a Special Day for any date you're closed or open different hours, such as Christmas Day."
+    },
+    "staff": {
+      "title": "Add your Staff Members",
+      "add": "On the Staff tab, add each Staff Member with their name, email and the Roles they can work, one of them their usual Role. Staff Members never log in, so they don't need an account.",
+      "archive": "Free allows up to {{staffMemberLimit}} Staff Members. When someone leaves, archive them once none of their Shifts is still to come. They drop off the staff list and future Rotas, which makes room for someone new."
+    },
+    "week": {
+      "title": "Build the week",
+      "shifts": "On the Rota tab, Add a Shift gives a Staff Member a day, a start, an end and a Role. Select a Shift on the Rota to edit or delete it.",
+      "overnight": "A Shift that ends after midnight is an Overnight Shift, such as 20:00–02:00 (+1). Tick Until close to end a Shift when the Venue closes, plus its Close-down Time. If your Opening Hours change before it starts, it moves with them.",
+      "copy": "For the next Week, Copy Last Week fills an empty Week with last Week's Shifts, moved forward seven days."
+    },
+    "publish": {
+      "title": "Publish",
+      "draft": "Until you Publish, the Rota is a Draft and Staff Members can't see it. Publishing puts each Staff Member's Shifts on their Staff Link, a private page they open on their phone with no app or login. You can still change Shifts afterwards.",
+      "staffLinks": "On Free, you tell your staff yourself. After you Publish, copy each Staff Link from the list and send it to that Staff Member, for example on WhatsApp. A Staff Link stays the same until you regenerate it on the Staff tab, so they can keep it for every Week."
+    },
+    "responses": {
+      "title": "Responses",
+      "intro": "Each Shift on the Rota shows its Staff Member's Shift Response:",
+      "pending": "Pending: they haven't answered yet.",
+      "confirmed": "Confirmed: they'll work it.",
+      "declined": "Declined: they can't work it. Select the badge to read their Decline Reason, if they gave one.",
+      "noReply": "No Reply: the Shift has started and they never answered."
+    },
+    "changes": {
+      "title": "Changing a published Rota",
+      "changed": "Change a Shift's day, times or Staff Member after you Publish and it shows as Changed, and its Shift Response goes back to Pending. A Shift you delete or give to someone else shows as Removed. Changing only the notes or the Role doesn't count.",
+      "sendUpdates": "When you're done, use Send Updates. It lists only the Staff Members affected, what changed for each and their Staff Link, so you tell just those people."
+    },
+    "plans": {
+      "title": "Free and Pro",
+      "free": "Free costs nothing: one Venue, up to {{staffMemberLimit}} Staff Members, weekly Rotas, Publish, Copy Last Week and Send Updates. You send each Staff Link yourself.",
+      "pro": "Pro is coming soon. Rota Ready will email each Staff Member their Staff Link and what changed, send a Reminder the day before each Shift, and remove the Staff Member limit."
+    }
   }
 }
