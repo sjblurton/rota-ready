@@ -1,5 +1,6 @@
 import { RotaStatus, type Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
+import { findFirstActiveDepartment } from '#src/features/departments/department-data.js';
 
 export function weekStartDate(weekStart: string): Date {
   return new Date(`${weekStart}T00:00:00Z`);
@@ -7,7 +8,8 @@ export function weekStartDate(weekStart: string): Date {
 
 export async function findOrCreateRota(db: DbClient, venueId: string, weekStart: string) {
   const key = { venueId, weekStart: weekStartDate(weekStart) };
-  await db.rota.createMany({ data: [key], skipDuplicates: true });
+  const department = await findFirstActiveDepartment(db, venueId);
+  await db.rota.createMany({ data: [{ ...key, departmentId: department.id }], skipDuplicates: true });
   return db.rota.findUniqueOrThrow({ where: { venueId_weekStart: key } });
 }
 

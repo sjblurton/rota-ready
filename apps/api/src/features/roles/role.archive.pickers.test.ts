@@ -18,7 +18,7 @@ describe('picking a Role after it is archived', () => {
   let app: TestApp;
   let response: Response;
   let venue: { id: string };
-  let bar: { id: string };
+  let bar: { id: string; departmentId: string };
   let sam: { id: string };
   let barShift: { id: string };
 
@@ -130,7 +130,7 @@ describe('picking a Role after it is archived', () => {
     });
 
     it('responds with 201 and brings the archived Role back under the new spelling', async () => {
-      expect([response.status, await response.json()]).toEqual([201, { id: bar.id, name: 'BAR' }]);
+      expect([response.status, await response.json()]).toEqual([201, { id: bar.id, name: 'BAR', departmentId: bar.departmentId }]);
     });
 
     it('lists it again', async () => {

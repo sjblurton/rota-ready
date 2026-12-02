@@ -12,6 +12,7 @@ import type { Clock } from '#src/lib/clock.js';
 import { isPrismaError, type Db, type DbClient } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { lockVenueUntilCommit } from '#src/features/venues/venue-data.js';
+import { findActiveDepartment, findFirstActiveDepartment } from '#src/features/departments/department-data.js';
 import {
   archiveRole,
   countActiveRoles,
@@ -34,13 +35,20 @@ export interface RoleKey {
 async function createOrRestoreRole(
   db: DbClient,
   venueId: string,
+  departmentId: string,
   name: string,
 ): Promise<{ ok: true; role: Role } | Refused<'role_name_taken'>> {
   const nameKey = roleNameKey(name);
   const existing = await findRoleNamed(db, venueId, nameKey);
-  if (!existing) return { ok: true, role: await createRole(db, venueId, name, nameKey) };
+  if (!existing) return { ok: true, role: await createRole(db, venueId, departmentId, name, nameKey) };
   if (!existing.archivedAt) return refuse(apiErrorCode.role_name_taken);
-  return { ok: true, role: await restoreRole(db, existing.id, name) };
+  return { ok: true, role: await restoreRole(db, existing.id, departmentId, name) };
+}
+
+function findDepartmentForNewRole(db: DbClient, venueId: string, departmentId: string | undefined) {
+  return departmentId === undefined
+    ? findFirstActiveDepartment(db, venueId)
+    : findActiveDepartment(db, venueId, departmentId);
 }
 
 export function createRoleService({ db, clock }: { db: Db; clock: Clock }) {
@@ -51,13 +59,15 @@ export function createRoleService({ db, clock }: { db: Db; clock: Clock }) {
 
     async add(
       venueId: string,
-      { name }: NewRole,
-    ): Promise<{ ok: true; role: Role } | Refused<'role_name_taken' | 'role_limit_reached'>> {
+      { name, departmentId }: NewRole,
+    ): Promise<{ ok: true; role: Role } | Refused<'not_found' | 'role_name_taken' | 'role_limit_reached'>> {
       try {
         return await db.$transaction(async (tx) => {
           await lockVenueUntilCommit(tx, venueId);
+          const department = await findDepartmentForNewRole(tx, venueId, departmentId);
+          if (!department) return refuse(apiErrorCode.not_found);
           if ((await countActiveRoles(tx, venueId)) >= ROLE_LIMIT) return refuse(apiErrorCode.role_limit_reached);
-          return createOrRestoreRole(tx, venueId, name);
+          return createOrRestoreRole(tx, venueId, department.id, name);
         });
       } catch (error) {
         if (isPrismaError(error, 'P2002')) return refuse(apiErrorCode.role_name_taken);
@@ -88,6 +98,7 @@ export function createRoleService({ db, clock }: { db: Db; clock: Clock }) {
         const merged = await findActiveRole(tx, venueId, id);
         const kept = await findActiveRole(tx, venueId, intoRoleId);
         if (!merged || !kept) return refuse(apiErrorCode.not_found);
+        if (merged.departmentId !== kept.departmentId) return refuse(apiErrorCode.invalid_request);
         await moveRoleAssignments(tx, venueId, merged.id, kept.id);
         await deleteRole(tx, merged.id);
         return { ok: true, role: kept };

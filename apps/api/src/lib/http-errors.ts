@@ -20,6 +20,8 @@ const statusByCode = {
   role_name_taken: 409,
   role_limit_reached: 409,
   role_is_usual_role: 409,
+  department_name_taken: 409,
+  department_limit_reached: 409,
   special_day_taken: 409,
   special_day_past: 409,
   ask_failed: 502,

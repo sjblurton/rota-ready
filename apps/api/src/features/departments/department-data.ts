@@ -1,0 +1,52 @@
+import { departmentNameKey } from '@rota-ready/shared';
+import type { DbClient } from '#src/lib/db.js';
+
+const departmentColumns = { id: true, name: true } as const;
+const firstDepartmentFirst = [{ createdAt: 'asc' }, { id: 'asc' }] as const;
+
+function activeDepartment(venueId: string, id: string) {
+  return { id, venueId, archivedAt: null };
+}
+
+export function findActiveDepartments(db: DbClient, venueId: string) {
+  return db.department.findMany({
+    where: { venueId, archivedAt: null },
+    orderBy: [...firstDepartmentFirst],
+    select: departmentColumns,
+  });
+}
+
+export function findFirstActiveDepartment(db: DbClient, venueId: string) {
+  return db.department.findFirstOrThrow({
+    where: { venueId, archivedAt: null },
+    orderBy: [...firstDepartmentFirst],
+    select: departmentColumns,
+  });
+}
+
+export function findActiveDepartment(db: DbClient, venueId: string, id: string) {
+  return db.department.findFirst({ where: activeDepartment(venueId, id), select: departmentColumns });
+}
+
+export async function isDepartmentNameTaken(db: DbClient, venueId: string, name: string, exceptId?: string) {
+  const department = await db.department.findFirst({
+    where: { venueId, nameKey: departmentNameKey(name), NOT: exceptId ? { id: exceptId } : {} },
+    select: { id: true },
+  });
+  return department !== null;
+}
+
+export function createDepartment(db: DbClient, venueId: string, name: string) {
+  return db.department.create({
+    data: { venueId, name, nameKey: departmentNameKey(name) },
+    select: departmentColumns,
+  });
+}
+
+export function renameDepartment(db: DbClient, id: string, name: string) {
+  return db.department.update({
+    where: { id },
+    data: { name, nameKey: departmentNameKey(name) },
+    select: departmentColumns,
+  });
+}

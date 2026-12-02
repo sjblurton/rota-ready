@@ -1,4 +1,4 @@
-import { roleNameKey, ROLE_NAME_MAX_LENGTH, type Role, type StaffMember } from '@rota-ready/shared';
+import { roleNameKey, ROLE_NAME_MAX_LENGTH, type StaffMember, type StaffMemberRole } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Check, ChevronsUpDown, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -13,6 +13,7 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { departmentsQuery } from '@/features/departments/department-queries';
 import { useAddRole } from '@/features/staff-members/role-mutations';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { cn } from '@/lib/utils';
@@ -25,7 +26,7 @@ interface RolePickerProps {
   invalid: boolean;
   describedBy: string;
   staffMember?: Pick<StaffMember, 'usualRole' | 'roles'>;
-  currentRole?: Role;
+  currentRole?: StaffMemberRole;
 }
 
 export function RolePicker({
@@ -40,7 +41,8 @@ export function RolePicker({
 }: RolePickerProps) {
   const { t } = useTranslation();
   const { data: activeRoles } = useSuspenseQuery(rolesQuery(venueId));
-  const roles =
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const roles: StaffMemberRole[] =
     currentRole && !activeRoles.some((role) => role.id === currentRole.id)
       ? [...activeRoles, currentRole]
       : activeRoles;
@@ -58,12 +60,12 @@ export function RolePicker({
     typed.length <= ROLE_NAME_MAX_LENGTH &&
     !roles.some((role) => roleNameKey(role.name) === typedKey);
 
-  function listOrder(role: Role) {
+  function listOrder(role: StaffMemberRole) {
     if (role.id === usualRole?.id) return 0;
     return staffMember?.roles.some(({ id }) => id === role.id) ? 1 : 2;
   }
 
-  function nameOf(role: Role) {
+  function nameOf(role: StaffMemberRole) {
     return role.id === usualRole?.id ? t('staff.rolePicker.usual', { name: role.name }) : role.name;
   }
 
@@ -111,16 +113,29 @@ export function RolePicker({
                   {nameOf(role)}
                 </CommandItem>
               ))}
-              {canAdd && (
-                <CommandItem
-                  value={`add ${typed}`}
-                  disabled={addRole.isPending}
-                  onSelect={() => addRole.mutate({ name: typed })}
-                >
-                  <Plus aria-hidden="true" />
-                  {t('staff.rolePicker.add', { name: typed })}
-                </CommandItem>
-              )}
+              {canAdd &&
+                (departments.length > 1 ? (
+                  departments.map((department) => (
+                    <CommandItem
+                      key={department.id}
+                      value={`add ${typed} to ${department.id}`}
+                      disabled={addRole.isPending}
+                      onSelect={() => addRole.mutate({ name: typed, departmentId: department.id })}
+                    >
+                      <Plus aria-hidden="true" />
+                      {t('staff.rolePicker.addToDepartment', { name: typed, department: department.name })}
+                    </CommandItem>
+                  ))
+                ) : (
+                  <CommandItem
+                    value={`add ${typed}`}
+                    disabled={addRole.isPending}
+                    onSelect={() => addRole.mutate({ name: typed })}
+                  >
+                    <Plus aria-hidden="true" />
+                    {t('staff.rolePicker.add', { name: typed })}
+                  </CommandItem>
+                ))}
             </CommandGroup>
           </CommandList>
         </Command>

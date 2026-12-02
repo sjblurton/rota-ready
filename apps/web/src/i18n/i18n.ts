@@ -1,6 +1,8 @@
 import {
   ASK_QUESTION_MAX_LENGTH,
   CLOSE_DOWN_MAX_MINUTES,
+  DEPARTMENT_LIMIT,
+  DEPARTMENT_NAME_MAX_LENGTH,
   DECLINE_REASON_MAX_LENGTH,
   MAX_SHIFT_HOURS,
   SHIFT_NOTES_MAX_LENGTH,
@@ -38,6 +40,8 @@ await i18n.use(initReactI18next).init({
       staffMemberNameMaxLength: STAFF_MEMBER_NAME_MAX_LENGTH,
       roleNameMaxLength: ROLE_NAME_MAX_LENGTH,
       roleLimit: ROLE_LIMIT,
+      departmentNameMaxLength: DEPARTMENT_NAME_MAX_LENGTH,
+      departmentLimit: DEPARTMENT_LIMIT,
       declineReasonMaxLength: DECLINE_REASON_MAX_LENGTH,
       shiftNotesMaxLength: SHIFT_NOTES_MAX_LENGTH,
       askQuestionMaxLength: ASK_QUESTION_MAX_LENGTH,

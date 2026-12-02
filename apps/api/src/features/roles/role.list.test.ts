@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createRole, createUser, createVenueFor } from '#test/seed.js';
+import { createDepartment, createRole, createUser, createVenueFor, firstDepartmentOf } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -62,18 +62,23 @@ describe('/api/venues/:venueId/roles', () => {
   });
 
   describe('GET /api/venues/:venueId/roles', () => {
-    describe('when the venue has Roles and another venue has its own', () => {
+    describe('when the venue has Roles in two Departments and another venue has its own', () => {
+      let kitchen: { id: string };
+      let drinks: { id: string };
+
       beforeEach(async () => {
-        await createRole(app.db, ownVenue, 'kitchen porter');
-        await createRole(app.db, ownVenue, 'Bar');
+        kitchen = await firstDepartmentOf(app.db, ownVenue);
+        drinks = await createDepartment(app.db, ownVenue, 'Drinks');
+        await createRole(app.db, ownVenue, 'kitchen porter', { department: kitchen });
+        await createRole(app.db, ownVenue, 'Bar', { department: drinks });
         await createRole(app.db, otherVenue, 'Floor');
         response = await app.request('GET', rolesPath(ownVenue), { as: OWNER });
       });
 
-      it("returns only the venue's Roles, sorted by name ignoring case", async () => {
+      it("returns only the venue's Roles with their Departments, sorted by name ignoring case", async () => {
         expect(await response.json()).toEqual([
-          { id: expect.any(String), name: 'Bar' },
-          { id: expect.any(String), name: 'kitchen porter' },
+          { id: expect.any(String), name: 'Bar', departmentId: drinks.id },
+          { id: expect.any(String), name: 'kitchen porter', departmentId: kitchen.id },
         ]);
       });
     });

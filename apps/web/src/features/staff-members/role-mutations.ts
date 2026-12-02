@@ -8,7 +8,7 @@ import {
   type Role,
 } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { UseFormReturn } from 'react-hook-form';
+import type { UseFormSetError } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -22,7 +22,9 @@ import {
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPatch, apiPost, hasErrorCode } from '@/lib/api';
 
-type RoleNameForm = UseFormReturn<{ name: string }, unknown, { name: string }>;
+interface RoleNameForm {
+  setError: UseFormSetError<{ name: string }>;
+}
 
 function useShowRoleError(form?: RoleNameForm) {
   const { t } = useTranslation();
