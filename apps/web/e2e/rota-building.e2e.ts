@@ -12,6 +12,8 @@ test.describe.serial('Building the Rota', () => {
   let thisWeek: string;
   let plannedWeek: string;
   let nextWeek: string;
+  let venueId: string;
+  let kitchenRoleId: string;
 
   function weekHeading(weekStart: string) {
     return page.getByRole('heading', {
@@ -68,7 +70,8 @@ test.describe.serial('Building the Rota', () => {
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
-    await addRole(owner, venue.id, 'Kitchen');
+    venueId = venue.id;
+    kitchenRoleId = (await addRole(owner, venue.id, 'Kitchen')).id;
     const floor = await addRole(owner, venue.id, 'Floor');
     const bar = await addRole(owner, venue.id, 'Bar');
     await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
@@ -86,7 +89,7 @@ test.describe.serial('Building the Rota', () => {
     await screenshotStep(page, browserName, testInfo);
   });
 
-  test("opens this Week's Draft Rota with nobody on it yet", async () => {
+  test("opens this Week's Draft Rota listing everyone who works one of its Roles", async () => {
     await page.getByRole('tab', { name: 'Rota' }).click();
     await page.waitForURL(rotaWeekUrl);
     thisWeek = page.url().slice(-10);
@@ -94,18 +97,21 @@ test.describe.serial('Building the Rota', () => {
     nextWeek = addDays(plannedWeek, 7);
     await expect(weekHeading(thisWeek)).toBeVisible();
     await expect(page.getByRole('tabpanel').getByText('Draft', { exact: true })).toBeVisible();
-    await expect(page.getByText('Nobody is on this Rota yet.', { exact: false })).toBeVisible();
-  });
-
-  test('lists Sam and Alex on the Rota with Add row', async () => {
-    for (const name of ['Sam Jones', 'Alex Smith']) {
-      await page.getByLabel('Add a row').selectOption({ label: name });
-      await page.getByRole('button', { name: 'Add row' }).click();
-      await expect(rotaGrid().getByRole('row', { name })).toBeVisible();
-    }
     await expect(
       rotaGrid().getByRole('row').filter({ has: page.getByRole('cell') }),
     ).toHaveText([/Alex Smith/, /Sam Jones/]);
+    await expect(page.getByLabel('Add a row')).toHaveCount(0);
+  });
+
+  test('lists Jo, who joined after this Week started, with Add row', async () => {
+    await addStaffMember(owner, venueId, { name: 'Jo Bloggs', roleId: kitchenRoleId, email: 'jo@example.com' });
+    await page.reload();
+    await expect(rotaGrid().getByRole('row', { name: 'Jo Bloggs' })).toHaveCount(0);
+    await page.getByLabel('Add a row').selectOption({ label: 'Jo Bloggs' });
+    await page.getByRole('button', { name: 'Add row' }).click();
+    await expect(
+      rotaGrid().getByRole('row').filter({ has: page.getByRole('cell') }),
+    ).toHaveText([/Alex Smith/, /Jo Bloggs/, /Sam Jones/]);
     await expect(page.getByLabel('Add a row')).toHaveCount(0);
   });
 
@@ -114,7 +120,7 @@ test.describe.serial('Building the Rota', () => {
     await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
     await expect(
       rotaGrid().getByRole('row').filter({ has: page.getByRole('cell') }),
-    ).toHaveText([/Alex Smith/, /Sam Jones/]);
+    ).toHaveText([/Alex Smith/, /Jo Bloggs/, /Sam Jones/]);
     await page.getByRole('link', { name: 'Previous Week' }).click();
     await expect(weekHeading(thisWeek)).toBeVisible();
   });
