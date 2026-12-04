@@ -1,4 +1,5 @@
 import { createTransport } from 'nodemailer';
+import type { Logger } from 'pino';
 
 const SMTP_TIMEOUT_MS = 10_000;
 
@@ -8,11 +9,19 @@ export interface Email {
   text: string;
 }
 
+export type EmailResult = { ok: true } | { ok: false };
+
 export interface EmailSender {
-  send(email: Email): Promise<void>;
+  send(email: Email): Promise<EmailResult>;
 }
 
-export function smtpEmailSender({ url, from }: { url: string; from: string }): EmailSender {
+interface SmtpSettings {
+  url: string;
+  from: string;
+  logger: Logger;
+}
+
+export function smtpEmailSender({ url, from, logger }: SmtpSettings): EmailSender {
   const transport = createTransport({
     url,
     connectionTimeout: SMTP_TIMEOUT_MS,
@@ -21,7 +30,13 @@ export function smtpEmailSender({ url, from }: { url: string; from: string }): E
   });
   return {
     async send(email) {
-      await transport.sendMail({ from, ...email });
+      try {
+        await transport.sendMail({ from, ...email });
+        return { ok: true };
+      } catch (error) {
+        logger.warn({ err: error }, 'SMTP send failed');
+        return { ok: false };
+      }
     },
   };
 }

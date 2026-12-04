@@ -7,10 +7,11 @@ import {
   createVenueFor,
   roleFor,
 } from '#test/seed.js';
-import { startTestApp, type TestApp } from '#test/test-app.js';
+import { startTestApp, type StaffMemberLock, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
+const JO = { name: 'Jo Bloggs', role: 'Kitchen', email: 'jo@example.com', phone: null };
 
 function staffLinkPath(venue: { id: string }, staffMember: { id: string }) {
   return `/api/venues/${venue.id}/staff-members/${staffMember.id}/staff-link`;
@@ -116,6 +117,37 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/staff-link', () 
           expect(await response.json()).toEqual({ token });
         });
       });
+    });
+  });
+
+  describe('when another tab stores a Staff Link while the Owner opens one', () => {
+    let lock: StaffMemberLock;
+    let otherTabToken: string;
+
+    beforeEach(async () => {
+      const added = await app.request('POST', `/api/venues/${venue.id}/staff-members`, {
+        as: OWNER,
+        body: { name: JO.name, email: JO.email, phone: JO.phone, roleId: (await roleFor(app.db, venue, JO.role)).id },
+      });
+      const jo = (await added.json()) as { id: string };
+      const joLink = await app.request('GET', staffLinkPath(venue, jo), { as: OWNER });
+      ({ token: otherTabToken } = (await joLink.json()) as { token: string });
+      const storedLink = { staffLinkTokenHash: true, staffLinkTokenCiphertext: true } as const;
+      const otherTabColumns = await app.db.staffMember.findUniqueOrThrow({ where: { id: jo.id }, select: storedLink });
+      await app.db.staffMember.update({
+        where: { id: jo.id },
+        data: { staffLinkTokenHash: null, staffLinkTokenCiphertext: null },
+      });
+      const sam = await createActiveStaffMember(app.db, venue, SAM);
+      lock = await app.holdStaffMemberLock(sam.id);
+      const pending = app.request('GET', staffLinkPath(venue, sam), { as: OWNER });
+      await lock.waitForBlockedRequest();
+      await lock.commitAfter((tx) => tx.staffMember.update({ where: { id: sam.id }, data: otherTabColumns }));
+      response = await pending;
+    });
+
+    it("responds with 200 and the other tab's token", async () => {
+      expect([response.status, await response.json()]).toEqual([200, { token: otherTabToken }]);
     });
   });
 

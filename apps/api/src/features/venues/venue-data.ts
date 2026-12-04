@@ -24,6 +24,10 @@ export function findVenuesOfUser(db: DbClient, userId: string) {
   });
 }
 
+export async function isMemberOfAVenue(db: DbClient, userId: string) {
+  return (await db.venueMember.count({ where: { userId } })) > 0;
+}
+
 export function updateVenue(db: DbClient, venueId: string, changes: UpdateVenueRequest) {
   return db.venue.update({ where: { id: venueId }, data: changes });
 }

@@ -7,7 +7,7 @@ import {
   createUser,
   createVenueFor,
 } from '#test/seed.js';
-import { startTestApp, type TestApp } from '#test/test-app.js';
+import { startTestApp, type TestApp, type VenueLock } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'other@example.com' };
@@ -163,6 +163,30 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
     });
 
     it('responds with 409 and the role_name_taken code', async () => {
+      expect([response.status, await response.json()]).toEqual([409, { code: 'role_name_taken' }]);
+    });
+
+    it('keeps both names', async () => {
+      expect(await roleNamesIn(ownVenue)).toEqual(['Bar', 'Floor']);
+    });
+  });
+
+  describe('when another tab adds a Role with the name while the Owner waits', () => {
+    let lock: VenueLock;
+
+    beforeEach(async () => {
+      lock = await app.holdVenueLock(ownVenue.id);
+      const pending = app.request('PATCH', rolePath(ownVenue, bar), { as: OWNER, body: { name: 'Floor' } });
+      await lock.waitForBlockedRequest();
+      await lock.commitAfter((tx) =>
+        tx.role.create({
+          data: { venueId: ownVenue.id, departmentId: bar.departmentId, name: 'Floor', nameKey: 'floor' },
+        }),
+      );
+      response = await pending;
+    });
+
+    it('refuses the Owner with 409 and the role_name_taken code', async () => {
       expect([response.status, await response.json()]).toEqual([409, { code: 'role_name_taken' }]);
     });
 

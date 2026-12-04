@@ -59,7 +59,7 @@ createApp({
   authConfig: supabaseAuthConfig(supabaseUrl),
   logger,
   staffLinkKey: parseStaffLinkKey(staffLinkKey),
-  emailSender: smtpEmailSender({ url: smtpUrl, from: emailFrom }),
+  emailSender: smtpEmailSender({ url: smtpUrl, from: emailFrom, logger }),
   webUrl,
   answerModel,
   askSettings: {

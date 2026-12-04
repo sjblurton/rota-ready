@@ -2,29 +2,32 @@ import { apiErrorCode, type CreateVenueRequest, type UpdateVenueRequest } from '
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import { t } from '#src/i18n/i18n.js';
-import { isPrismaError, type Db } from '#src/lib/db.js';
+import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { moveUntilCloseShiftsToClose } from '#src/features/rota/shift-service.js';
+import { lockUserUntilCommit } from '#src/features/users/user-data.js';
 import {
   createVenueOwnedBy,
   findVenueMembership,
   findVenuesOfUser,
+  isMemberOfAVenue,
   lockVenueUntilCommit,
   updateVenue,
 } from './venue-data.js';
 
 export function createVenueService({ db, clock }: { db: Db; clock: Clock }) {
   return {
-    async create(
+    create(
       userId: string,
       details: CreateVenueRequest,
     ): Promise<{ ok: true; venue: Venue } | Refused<'venue_already_exists'>> {
-      try {
-        return { ok: true, venue: await createVenueOwnedBy(db, userId, details, t('departments.first')) };
-      } catch (error) {
-        if (isPrismaError(error, 'P2002')) return refuse(apiErrorCode.venue_already_exists);
-        throw error;
-      }
+      return db.$transaction(async (tx) => {
+        await lockUserUntilCommit(tx, userId);
+        if (await isMemberOfAVenue(tx, userId)) {
+          return refuse(apiErrorCode.venue_already_exists);
+        }
+        return { ok: true, venue: await createVenueOwnedBy(tx, userId, details, t('departments.first')) };
+      });
     },
 
     listFor(userId: string) {

@@ -226,15 +226,14 @@ export function createRotaService({
     if (!staffMember.email || staffMember.archivedAt) {
       return { staffMember, status: emailStatusSchema.enum.no_email };
     }
-    try {
-      const token = await staffMembers.staffLinkTokenOf(staffMember);
-      const email = compose(new URL(`/s/${token}`, webUrl).href);
-      await emailSender.send({ to: staffMember.email, ...email });
-      return { staffMember, status: emailStatusSchema.enum.sent };
-    } catch (error) {
-      logger.warn({ err: error, staffMemberId: staffMember.id }, 'Staff Link email failed');
+    const token = await staffMembers.staffLinkTokenOf(staffMember);
+    const email = compose(new URL(`/s/${token}`, webUrl).href);
+    const sent = await emailSender.send({ to: staffMember.email, ...email });
+    if (!sent.ok) {
+      logger.warn({ staffMemberId: staffMember.id }, 'Staff Link email failed');
       return { staffMember, status: emailStatusSchema.enum.failed };
     }
+    return { staffMember, status: emailStatusSchema.enum.sent };
   }
 
   function emailDetails(venue: Venue, weekStart: string, staffMember: StaffMember) {

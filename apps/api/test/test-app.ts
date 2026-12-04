@@ -38,6 +38,7 @@ interface RequestOptions {
 export type TestApp = Awaited<ReturnType<typeof startTestApp>>;
 export type StaffMemberLock = Awaited<ReturnType<TestApp['holdStaffMemberLock']>>;
 export type VenueLock = Awaited<ReturnType<TestApp['holdVenueLock']>>;
+export type UserLock = Awaited<ReturnType<TestApp['holdUserLock']>>;
 type CompetingChange = (tx: Prisma.TransactionClient) => Promise<unknown>;
 
 function createEmailOutbox() {
@@ -45,8 +46,9 @@ function createEmailOutbox() {
   const failingAddresses = new Set<string>();
   const sender: EmailSender = {
     async send(email) {
-      if (failingAddresses.has(email.to)) throw new Error(`SMTP refused ${email.to}`);
+      if (failingAddresses.has(email.to)) return { ok: false };
       sent.push(email);
+      return { ok: true };
     },
   };
   return {
@@ -230,6 +232,13 @@ export async function startTestApp({
     );
   }
 
+  function holdUserLock(userId: string) {
+    return holdRowLock(
+      'User',
+      (tx) => tx.$queryRaw`SELECT 1 FROM users WHERE id = ${userId}::uuid FOR NO KEY UPDATE`,
+    );
+  }
+
   async function close() {
     await Promise.all([...unfinishedLocks].map((rollBack) => rollBack()));
     await new Promise<void>((resolve, reject) =>
@@ -256,6 +265,7 @@ export async function startTestApp({
     request,
     holdStaffMemberLock,
     holdVenueLock,
+    holdUserLock,
     signToken,
     signTokenWithAnotherKey,
     signExpiredToken,

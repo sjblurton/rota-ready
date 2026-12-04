@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createUser, createVenueFor } from '#test/seed.js';
-import { startTestApp, type TestApp } from '#test/test-app.js';
+import { startTestApp, type TestApp, type UserLock } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = {
@@ -153,6 +153,37 @@ describe('/api/venues', () => {
         expect(await app.db.venue.findMany({ select: { name: true } })).toEqual([
           { name: 'The Crown' },
         ]);
+      });
+    });
+
+    describe('when another tab creates a Venue for the User while this one waits', () => {
+      let lock: UserLock;
+
+      beforeEach(async () => {
+        lock = await app.holdUserLock(OWNER.id);
+        const pending = app.request('POST', '/api/venues', {
+          as: OWNER,
+          body: { name: 'The Anchor', timeZone: 'Europe/London' },
+        });
+        await lock.waitForBlockedRequest();
+        await lock.commitAfter((tx) =>
+          tx.venue.create({
+            data: {
+              name: 'The Crown',
+              timeZone: 'Europe/London',
+              members: { create: { userId: OWNER.id, role: 'owner' } },
+            },
+          }),
+        );
+        response = await pending;
+      });
+
+      it('refuses the second with 409 and the venue_already_exists code', async () => {
+        expect([response.status, await response.json()]).toEqual([409, { code: 'venue_already_exists' }]);
+      });
+
+      it('keeps only the first Venue', async () => {
+        expect(await app.db.venue.findMany({ select: { name: true } })).toEqual([{ name: 'The Crown' }]);
       });
     });
 
