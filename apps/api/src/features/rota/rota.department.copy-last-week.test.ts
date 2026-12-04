@@ -88,4 +88,20 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
       });
     });
   });
+
+  describe("when Alex's Bar Role from last Week is archived and their usual Role is in Kitchen", () => {
+    beforeEach(async () => {
+      const cook = await createRole(app.db, venue, 'Cook', { department: kitchen });
+      await app.db.staffMember.updateMany({ where: { name: ALEX.name }, data: { usualRoleId: cook.id } });
+      await app.db.role.updateMany({ where: { departmentId: bar.id }, data: { archivedAt: new Date('2026-11-19') } });
+      response = await app.request('POST', `${rotaPath(venue, bar)}/copy-last-week`, { as: OWNER });
+    });
+
+    it("leaves the Shift out of Bar's Rota rather than give it a Kitchen Role", async () => {
+      expect((await response.json()) as CopyResult).toEqual({
+        rota: expect.objectContaining({ shifts: [] }),
+        skippedShifts: 1,
+      });
+    });
+  });
 });

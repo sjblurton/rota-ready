@@ -44,12 +44,12 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   const venue = Router();
   venue.get('/', controller.getVenue);
   venue.patch('/', controller.updateVenue);
-  venue.use('/departments', departmentRouter({ db }));
+  venue.use('/departments', departmentRouter({ db, clock }));
   venue.use('/roles', roleRouter({ db, clock }));
   venue.use('/opening-hours', openingHoursRouter({ db, clock }));
   venue.use('/special-days', specialDayRouter({ db, clock }));
   venue.use('/staff-members', staffMemberRouter({ db, clock, staffLinkKey }));
-  const departments = createDepartmentService({ db });
+  const departments = createDepartmentService({ db, clock });
   const { weekOfVenue, rotaOfDepartment } = rotaRouters({ ...dependencies, asks });
   venue.use('/departments/:departmentId/rotas', requireDepartmentOfVenue(departments), rotaOfDepartment);
   venue.use('/rotas', weekOfVenue);
