@@ -41,8 +41,8 @@ export function restoreRole(db: DbClient, id: string, departmentId: string, name
   return db.role.update({ where: { id }, data: { name, departmentId, archivedAt: null }, select: roleColumns });
 }
 
-export function renameActiveRole(db: DbClient, venueId: string, id: string, name: string, nameKey: string) {
-  return db.role.update({ where: activeRole(venueId, id), data: { name, nameKey }, select: roleColumns });
+export function renameRole(db: DbClient, id: string, name: string, nameKey: string) {
+  return db.role.update({ where: { id }, data: { name, nameKey }, select: roleColumns });
 }
 
 export async function moveRoleAssignments(db: DbClient, venueId: string, fromId: string, intoId: string) {

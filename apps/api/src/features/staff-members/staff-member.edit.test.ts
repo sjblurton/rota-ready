@@ -7,7 +7,7 @@ import {
   createUser,
   createVenueFor,
 } from '#test/seed.js';
-import { startTestApp, type TestApp } from '#test/test-app.js';
+import { startTestApp, type TestApp, type VenueLock } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = {
@@ -266,6 +266,35 @@ describe('/api/venues/:venueId/staff-members', () => {
             where: { id: staffMemberId },
             select: { email: true },
           }),
+        ).toEqual({ email: ALEX.email });
+      });
+    });
+
+    describe('when another tab gives Sam the same new email while the Owner waits', () => {
+      const NEW_EMAIL = 'jo@example.com';
+      let lock: VenueLock;
+      let samId: string;
+
+      beforeEach(async () => {
+        samId = (await createActiveStaffMember(app.db, ownVenue, SAM)).id;
+        lock = await app.holdVenueLock(ownVenue.id);
+        const pending = app.request(
+          'PATCH',
+          `${staffMembersPath(ownVenue)}/${staffMemberId}`,
+          { as: OWNER, body: { ...asContact(ALEX), email: NEW_EMAIL } },
+        );
+        await lock.waitForBlockedRequest();
+        await lock.commitAfter((tx) => tx.staffMember.update({ where: { id: samId }, data: { email: NEW_EMAIL } }));
+        response = await pending;
+      });
+
+      it('refuses the Owner with 409 and the staff_member_email_taken code', async () => {
+        expect([response.status, await response.json()]).toEqual([409, { code: 'staff_member_email_taken' }]);
+      });
+
+      it('keeps the old email', async () => {
+        expect(
+          await app.db.staffMember.findUnique({ where: { id: staffMemberId }, select: { email: true } }),
         ).toEqual({ email: ALEX.email });
       });
     });

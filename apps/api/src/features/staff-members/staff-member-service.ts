@@ -9,7 +9,7 @@ import {
 import type { Prisma, StaffMember, Venue } from '#src/generated/prisma/client.js';
 import { findActiveRole, findActiveRolesAmong } from '#src/features/roles/role-data.js';
 import type { Clock } from '#src/lib/clock.js';
-import { isPrismaError, type Db } from '#src/lib/db.js';
+import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import {
   decryptStaffLinkToken,
@@ -25,6 +25,7 @@ import {
   findActiveStaffMembers,
   findStaffMember,
   hasShiftEndingAfter,
+  isEmailTaken,
   lockActiveStaffMemberUntilCommit,
   setStaffLinkIfMissing,
   updateActiveStaffMember,
@@ -54,21 +55,23 @@ export function createStaffMemberService({ db, clock, staffLinkKey }: StaffMembe
     };
   }
 
-  async function update(
+  function withStaffMemberLocked<Code extends ApiErrorCode>(
     key: StaffMemberKey,
-    data: (tx: Prisma.TransactionClient) => Promise<Prisma.StaffMemberUpdateInput | Refused<'not_found'>>,
-  ): Promise<StaffMemberResult<'not_found' | 'staff_member_email_taken'>> {
-    try {
-      return await db.$transaction(async (tx) => {
-        const columns = await data(tx);
-        if ('ok' in columns) return columns;
-        return { ok: true, staffMember: await updateActiveStaffMember(tx, key, columns) };
-      });
-    } catch (error) {
-      if (isPrismaError(error, 'P2025')) return refuse(apiErrorCode.not_found);
-      if (isPrismaError(error, 'P2002')) return refuse(apiErrorCode.staff_member_email_taken);
-      throw error;
-    }
+    work: (tx: Prisma.TransactionClient) => Promise<StaffMemberResult<Code>>,
+  ): Promise<StaffMemberResult<Code | 'not_found'>> {
+    return db.$transaction(async (tx) => {
+      await lockVenueUntilCommit(tx, key.venueId);
+      if (!(await lockActiveStaffMemberUntilCommit(tx, key))) return refuse(apiErrorCode.not_found);
+      return work(tx);
+    });
+  }
+
+  async function saveStaffMember(
+    tx: Prisma.TransactionClient,
+    key: StaffMemberKey,
+    columns: Prisma.StaffMemberUpdateInput,
+  ): Promise<{ ok: true; staffMember: StaffMemberWithRoles }> {
+    return { ok: true, staffMember: await updateActiveStaffMember(tx, key, columns) };
   }
 
   async function staffLinkTokenOf(staffMember: StaffMember): Promise<string> {
@@ -94,45 +97,47 @@ export function createStaffMemberService({ db, clock, staffLinkKey }: StaffMembe
       StaffMemberResult<'not_found' | 'staff_member_email_taken' | 'staff_member_limit_reached'>
     > {
       const { roleId, ...contact } = details;
-      try {
-        return await db.$transaction(async (tx) => {
-          await lockVenueUntilCommit(tx, venue.id);
-          const role = await findActiveRole(tx, venue.id, roleId);
-          if (!role) return refuse(apiErrorCode.not_found);
-          if ((await countActiveStaffMembers(tx, venue.id)) >= planAllows[venue.plan].staffMemberLimit) {
-            return refuse(apiErrorCode.staff_member_limit_reached);
-          }
-          const staffMember = await createStaffMember(tx, {
-            ...contact,
-            usualRoleId: role.id,
-            ...newStaffLinkColumns().columns,
-            venueId: venue.id,
-            roles: { create: { roleId: role.id } },
-          });
-          return { ok: true, staffMember };
+      return db.$transaction(async (tx) => {
+        await lockVenueUntilCommit(tx, venue.id);
+        const role = await findActiveRole(tx, venue.id, roleId);
+        if (!role) return refuse(apiErrorCode.not_found);
+        if ((await countActiveStaffMembers(tx, venue.id)) >= planAllows[venue.plan].staffMemberLimit) {
+          return refuse(apiErrorCode.staff_member_limit_reached);
+        }
+        if (await isEmailTaken(tx, venue.id, contact.email)) {
+          return refuse(apiErrorCode.staff_member_email_taken);
+        }
+        const staffMember = await createStaffMember(tx, {
+          ...contact,
+          usualRoleId: role.id,
+          ...newStaffLinkColumns().columns,
+          venueId: venue.id,
+          roles: { create: { roleId: role.id } },
         });
-      } catch (error) {
-        if (isPrismaError(error, 'P2002')) return refuse(apiErrorCode.staff_member_email_taken);
-        throw error;
-      }
+        return { ok: true, staffMember };
+      });
     },
 
-    async editContact(key: StaffMemberKey, contact: StaffMemberContact) {
-      return update(key, async () => contact);
+    editContact(key: StaffMemberKey, contact: StaffMemberContact) {
+      return withStaffMemberLocked(key, async (tx) => {
+        if (await isEmailTaken(tx, key.venueId, contact.email, key.id)) {
+          return refuse(apiErrorCode.staff_member_email_taken);
+        }
+        return saveStaffMember(tx, key, contact);
+      });
     },
 
-    async setRoles(key: StaffMemberKey, { roleIds, usualRoleId }: StaffMemberRoles) {
-      return update(key, async (tx) => {
-        await lockVenueUntilCommit(tx, key.venueId);
+    setRoles(key: StaffMemberKey, { roleIds, usualRoleId }: StaffMemberRoles) {
+      return withStaffMemberLocked(key, async (tx) => {
         const roles = await findActiveRolesAmong(tx, key.venueId, roleIds);
         if (roles.length !== roleIds.length) return refuse(apiErrorCode.not_found);
-        return {
+        return saveStaffMember(tx, key, {
           usualRole: { connect: { id: usualRoleId } },
           roles: {
             deleteMany: { roleId: { notIn: roleIds } },
             createMany: { data: roleIds.map((roleId) => ({ roleId })), skipDuplicates: true },
           },
-        };
+        });
       });
     },
 
@@ -156,12 +161,13 @@ export function createStaffMemberService({ db, clock, staffLinkKey }: StaffMembe
       return { ok: true, token: await staffLinkTokenOf(staffMember) };
     },
 
-    async regenerateStaffLink(
-      key: StaffMemberKey,
-    ): Promise<{ ok: true; token: string } | Refused<'not_found' | 'staff_member_email_taken'>> {
+    regenerateStaffLink(key: StaffMemberKey): Promise<{ ok: true; token: string } | Refused<'not_found'>> {
       const { token, columns } = newStaffLinkColumns();
-      const result = await update(key, async () => columns);
-      return result.ok ? { ok: true, token } : result;
+      return db.$transaction(async (tx) => {
+        if (!(await lockActiveStaffMemberUntilCommit(tx, key))) return refuse(apiErrorCode.not_found);
+        await updateActiveStaffMember(tx, key, columns);
+        return { ok: true, token };
+      });
     },
   };
 }

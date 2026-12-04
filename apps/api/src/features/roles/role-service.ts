@@ -9,7 +9,7 @@ import {
   type Role,
 } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
-import { isPrismaError, type Db, type DbClient } from '#src/lib/db.js';
+import type { Db, DbClient } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { lockVenueUntilCommit } from '#src/features/venues/venue-data.js';
 import { findActiveDepartment, findFirstActiveDepartment } from '#src/features/departments/department-data.js';
@@ -23,7 +23,7 @@ import {
   findRoleNamed,
   isUsualRoleOfActiveStaff,
   moveRoleAssignments,
-  renameActiveRole,
+  renameRole,
   restoreRole,
 } from './role-data.js';
 
@@ -45,6 +45,18 @@ async function createOrRestoreRole(
   return { ok: true, role: await restoreRole(db, existing.id, departmentId, name) };
 }
 
+async function renameUnlessTaken(
+  db: DbClient,
+  venueId: string,
+  id: string,
+  name: string,
+): Promise<{ ok: true; role: Role } | Refused<'role_name_taken'>> {
+  const nameKey = roleNameKey(name);
+  const holder = await findRoleNamed(db, venueId, nameKey);
+  if (holder && holder.id !== id) return refuse(apiErrorCode.role_name_taken);
+  return { ok: true, role: await renameRole(db, id, name, nameKey) };
+}
+
 function findDepartmentForNewRole(db: DbClient, venueId: string, departmentId: string | undefined) {
   return departmentId === undefined
     ? findFirstActiveDepartment(db, venueId)
@@ -57,35 +69,29 @@ export function createRoleService({ db, clock }: { db: Db; clock: Clock }) {
       return (await findActiveRoles(db, venueId)).sort(byRoleName);
     },
 
-    async add(
+    add(
       venueId: string,
       { name, departmentId }: NewRole,
     ): Promise<{ ok: true; role: Role } | Refused<'not_found' | 'role_name_taken' | 'role_limit_reached'>> {
-      try {
-        return await db.$transaction(async (tx) => {
-          await lockVenueUntilCommit(tx, venueId);
-          const department = await findDepartmentForNewRole(tx, venueId, departmentId);
-          if (!department) return refuse(apiErrorCode.not_found);
-          if ((await countActiveRoles(tx, venueId)) >= ROLE_LIMIT) return refuse(apiErrorCode.role_limit_reached);
-          return createOrRestoreRole(tx, venueId, department.id, name);
-        });
-      } catch (error) {
-        if (isPrismaError(error, 'P2002')) return refuse(apiErrorCode.role_name_taken);
-        throw error;
-      }
+      return db.$transaction(async (tx) => {
+        await lockVenueUntilCommit(tx, venueId);
+        const department = await findDepartmentForNewRole(tx, venueId, departmentId);
+        if (!department) return refuse(apiErrorCode.not_found);
+        if ((await countActiveRoles(tx, venueId)) >= ROLE_LIMIT) return refuse(apiErrorCode.role_limit_reached);
+        return createOrRestoreRole(tx, venueId, department.id, name);
+      });
     },
 
-    async rename(
+    rename(
       { id, venueId }: RoleKey,
       { name }: RenameRole,
     ): Promise<{ ok: true; role: Role } | Refused<'not_found' | 'role_name_taken'>> {
-      try {
-        return { ok: true, role: await renameActiveRole(db, venueId, id, name, roleNameKey(name)) };
-      } catch (error) {
-        if (isPrismaError(error, 'P2025')) return refuse(apiErrorCode.not_found);
-        if (isPrismaError(error, 'P2002')) return refuse(apiErrorCode.role_name_taken);
-        throw error;
-      }
+      return db.$transaction(async (tx) => {
+        await lockVenueUntilCommit(tx, venueId);
+        const role = await findActiveRole(tx, venueId, id);
+        if (!role) return refuse(apiErrorCode.not_found);
+        return renameUnlessTaken(tx, venueId, role.id, name);
+      });
     },
 
     async merge(

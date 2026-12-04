@@ -39,6 +39,14 @@ export function createStaffMember(db: DbClient, data: Prisma.StaffMemberUnchecke
   return db.staffMember.create({ data, include: withRoles });
 }
 
+export async function isEmailTaken(db: DbClient, venueId: string, email: string, exceptId?: string) {
+  const holder = await db.staffMember.findFirst({
+    where: { venueId, email, NOT: exceptId ? { id: exceptId } : {} },
+    select: { id: true },
+  });
+  return holder !== null;
+}
+
 export function updateActiveStaffMember(
   db: DbClient,
   key: StaffMemberKey,

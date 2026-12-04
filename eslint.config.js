@@ -101,6 +101,22 @@ const codeStyle = {
         };
       },
     },
+    'no-try-in-services': {
+      meta: {
+        type: 'problem',
+        messages: {
+          tryInService:
+            "Services don't catch: lock, check, then write, and let outside calls report their own failure (ADR-0010).",
+        },
+      },
+      create(context) {
+        return {
+          TryStatement(node) {
+            context.report({ node, messageId: 'tryInService' });
+          },
+        };
+      },
+    },
   },
 };
 
@@ -180,7 +196,9 @@ export default defineConfig([
   },
   {
     files: ['apps/api/src/features/**/*-service.ts'],
+    plugins: { 'code-style': codeStyle },
     rules: {
+      'code-style/no-try-in-services': 'error',
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {
