@@ -120,10 +120,10 @@ describe('/api/venues/:venueId/departments/:departmentId/rotas/:weekStart', () =
       response = await app.request('GET', rotaPath(ownVenue, ownDepartment), { as: OWNER });
     });
 
-    it('responds with 200 and an empty Draft', async () => {
+    it('responds with 200 and a Draft listing Sam, who works one of its Roles', async () => {
       expect([response.status, await response.json()]).toEqual([
         200,
-        { weekStart: WEEK_START, status: 'draft', rows: [], shifts: [], removedShifts: [], closedDates: [] },
+        { weekStart: WEEK_START, status: 'draft', rows: [{ staffMemberId: sam.id }], shifts: [], removedShifts: [], closedDates: [] },
       ]);
     });
   });

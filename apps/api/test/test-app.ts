@@ -221,7 +221,7 @@ export async function startTestApp({
   function holdStaffMemberLock(staffMemberId: string) {
     return holdRowLock(
       'Staff Member',
-      (tx) => tx.$queryRaw`SELECT 1 FROM staff_members WHERE id = ${staffMemberId}::uuid FOR UPDATE`,
+      (tx) => tx.$queryRaw`SELECT 1 FROM staff_members WHERE id = ${staffMemberId}::uuid FOR NO KEY UPDATE`,
     );
   }
 

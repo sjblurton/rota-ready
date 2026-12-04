@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
+  createArchivedStaffMember,
   createDepartment,
+  createRole,
   createRotaFor,
   createShift,
   createUser,
@@ -17,6 +19,8 @@ const THIS_WEEK = '2026-11-16';
 const NEXT_WEEK = '2026-11-23';
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
 const JO = { name: 'Jo Bloggs', role: 'Chef', email: 'jo@example.com', phone: null };
+const PAT = { name: 'Pat Pour', role: 'Bartender', email: 'pat@example.com', phone: null };
+const LEE = { name: 'Lee Left', role: 'Chef', phone: null };
 const ALEX = { name: 'Alex Smith', role: 'Chef', email: 'alex@example.com', phone: null };
 const LAST_MONDAY_9_TO_5 = { startsAt: '2026-11-09T09:00:00.000Z', endsAt: '2026-11-09T17:00:00.000Z' };
 const MONDAY_9_TO_5 = { startsAt: '2026-11-16T09:00:00.000Z', endsAt: '2026-11-16T17:00:00.000Z' };
@@ -53,9 +57,38 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
 
   afterEach(() => app.close());
 
-  describe("when the Department's first Week is opened", () => {
-    it('has no rows', async () => {
-      expect(await rowsOf(kitchen, THIS_WEEK)).toEqual([]);
+  describe('when the Venue also has Pat, who works only a Bar Role, and Lee, a Chef who has left', () => {
+    let bar: { id: string };
+    let pat: { id: string };
+
+    beforeEach(async () => {
+      bar = await createDepartment(app.db, venue, 'Bar');
+      await createRole(app.db, venue, 'Bartender', { department: bar });
+      pat = await createActiveStaffMember(app.db, venue, PAT);
+      await createArchivedStaffMember(app.db, venue, LEE);
+    });
+
+    describe('when Sam also works a second Kitchen Role and the Kitchen\'s first Week is opened', () => {
+      beforeEach(async () => {
+        const porter = await createRole(app.db, venue, 'Porter', { department: kitchen });
+        await app.db.staffMemberRole.create({ data: { staffMemberId: sam.id, roleId: porter.id } });
+      });
+
+      it('lists Sam once', async () => {
+        expect((await rowsOf(kitchen, THIS_WEEK)).sort()).toEqual([sam.id, jo.id].sort());
+      });
+    });
+
+    describe("when the Kitchen's first Week is opened", () => {
+      it("starts with everyone who works one of the Kitchen's Roles and hasn't left", async () => {
+        expect((await rowsOf(kitchen, THIS_WEEK)).sort()).toEqual([sam.id, jo.id].sort());
+      });
+    });
+
+    describe("when the Bar's first Week is opened", () => {
+      it("starts with only Pat, who works the Bar's Role", async () => {
+        expect(await rowsOf(bar, THIS_WEEK)).toEqual([pat.id]);
+      });
     });
   });
 
@@ -107,13 +140,17 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
       });
     });
 
-    describe('when a Week before last Week is opened for the first time', () => {
-      it('has no rows', async () => {
-        expect(await rowsOf(kitchen, TWO_WEEKS_AGO)).toEqual([]);
+    describe('when Jo stops working the Chef Role and a Week before last Week is opened for the first time', () => {
+      beforeEach(async () => {
+        await app.db.staffMemberRole.deleteMany({ where: { staffMemberId: jo.id } });
+      });
+
+      it("starts with everyone who works one of the Kitchen's Roles, as no earlier Week has rows", async () => {
+        expect(await rowsOf(kitchen, TWO_WEEKS_AGO)).toEqual([sam.id]);
       });
     });
 
-    describe('when a new Department opens this Week', () => {
+    describe('when a new Department with no Staff Members in its Roles opens this Week', () => {
       let bar: { id: string };
 
       beforeEach(async () => {
@@ -126,22 +163,24 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
     });
   });
 
-  describe('when this Week was opened before last Week listed anyone', () => {
+  describe('when this Week was opened before last Week listed Alex', () => {
     beforeEach(async () => {
       await rowsOf(kitchen, THIS_WEEK);
+      const alex = await createActiveStaffMember(app.db, venue, ALEX);
       const lastWeek = await createRotaFor(app.db, venue, LAST_WEEK);
-      await app.db.rotaRow.create({ data: { rotaId: lastWeek.id, staffMemberId: jo.id } });
+      await app.db.rotaRow.create({ data: { rotaId: lastWeek.id, staffMemberId: alex.id } });
     });
 
     it('keeps the rows it started with', async () => {
-      expect(await rowsOf(kitchen, THIS_WEEK)).toEqual([]);
+      expect((await rowsOf(kitchen, THIS_WEEK)).sort()).toEqual([sam.id, jo.id].sort());
     });
   });
 
-  describe('when the Owner gives Sam a Shift this Week', () => {
+  describe('when last Week listed nobody and the Owner gives Sam a Shift this Week', () => {
     let shift: { id: string };
 
     beforeEach(async () => {
+      await createRotaFor(app.db, venue, LAST_WEEK);
       const response = await app.request('POST', `${rotaPath(kitchen, THIS_WEEK)}/shifts`, {
         as: OWNER,
         body: { staffMemberId: sam.id, ...MONDAY_9_TO_5 },
