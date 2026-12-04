@@ -1,8 +1,10 @@
-import { OPENING_PERIODS_PER_DAY_LIMIT, quarterHourTimes } from '@rota-ready/shared';
+import { endTimeOptions, OPENING_PERIODS_PER_DAY_LIMIT, quarterHourTimes } from '@rota-ready/shared';
+import { TriangleAlertIcon } from 'lucide-react';
 import { useId, type ChangeEvent } from 'react';
 import { useController, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { EndTimeOptions } from '@/components/end-time-options';
+import { EndTimeOptions, lengthLabel } from '@/components/end-time-options';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
@@ -12,6 +14,7 @@ interface OpeningPeriodsForm {
 }
 
 const times = quarterHourTimes();
+const LONG_PERIOD_MINUTES = 16 * 60;
 
 export function OpeningPeriodsFields() {
   const { t } = useTranslation();
@@ -56,6 +59,7 @@ function OpeningPeriodFields({ index, onRemove }: { index: number; onRemove: () 
           {t('openingHours.edit.removePeriod')}
         </Button>
       </div>
+      <LongPeriodWarning index={index} />
     </FieldSet>
   );
 }
@@ -117,5 +121,29 @@ function ClosesAtField({ index }: { index: number }) {
       </NativeSelect>
       <FieldError id={`${id}-error`} errors={[error]} />
     </Field>
+  );
+}
+
+function LongPeriodWarning({ index }: { index: number }) {
+  const { t } = useTranslation();
+  const { control } = useFormContext<OpeningPeriodsForm>();
+  const [opensAt, closesAt] = useWatch({
+    control,
+    name: [`periods.${index}.opensAt`, `periods.${index}.closesAt`],
+  });
+  const close = endTimeOptions(opensAt).find((option) => option.time === closesAt);
+  if (!close?.lengthMinutes || close.lengthMinutes <= LONG_PERIOD_MINUTES) return null;
+
+  const values = { length: lengthLabel(t, close.lengthMinutes), time: close.time };
+
+  return (
+    <Alert role="status">
+      <TriangleAlertIcon />
+      <AlertDescription>
+        {close.nextDay
+          ? t('openingHours.edit.longPeriod.nextDay', values)
+          : t('openingHours.edit.longPeriod.sameDay', values)}
+      </AlertDescription>
+    </Alert>
   );
 }
