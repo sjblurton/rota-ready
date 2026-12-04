@@ -75,6 +75,10 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByText(/Each new Week starts with last Week's rows and no Shifts/)).toBeVisible();
   });
 
+  test('explains the Department filter on the Staff tab in the Build the week step', async () => {
+    await expect(page.getByText(/the Department filter shows just the people who work in one/)).toBeInViewport();
+  });
+
   test('shows what Pro will add from the Free and Pro step', async () => {
     await page.getByRole('main').getByRole('button', { name: 'Upgrade to Pro' }).click();
     await expect(page.getByRole('dialog').getByRole('heading', { name: 'Upgrade to Pro' })).toBeVisible();

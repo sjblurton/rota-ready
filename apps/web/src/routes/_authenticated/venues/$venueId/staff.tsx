@@ -7,6 +7,7 @@ import { StaffMemberLimitCard } from '@/features/staff-members/staff-member-limi
 import { StaffTable } from '@/features/staff-members/staff-table';
 import { PageLoadError } from '@/components/page-load-error';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { departmentsQuery } from '@/features/departments/department-queries';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/staff-member-queries';
 import { venueQuery } from '@/features/venues/venue-queries';
@@ -16,6 +17,7 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/staff')({
     Promise.all([
       context.queryClient.query(staffMembersQuery(params.venueId)),
       context.queryClient.query(rolesQuery(params.venueId)),
+      context.queryClient.query(departmentsQuery(params.venueId)),
     ]),
   errorComponent: PageLoadError,
   component: StaffPage,

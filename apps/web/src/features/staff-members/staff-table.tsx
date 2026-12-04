@@ -1,8 +1,10 @@
-import type { StaffMember } from '@rota-ready/shared';
+import type { Role, StaffMember } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import {
   Table,
   TableBody,
@@ -11,7 +13,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { departmentsQuery } from '@/features/departments/department-queries';
 import { StaffLinkDialog } from '@/features/staff-links/staff-link-dialog';
+import { rolesQuery } from '@/features/staff-members/role-queries';
 import { ArchiveStaffMemberDialog } from '@/features/staff-members/archive-staff-member-dialog';
 import { StaffMemberRoleBadges } from '@/features/staff-members/staff-member-role-badges';
 import {
@@ -58,7 +62,7 @@ function StaffRow({ venueId, staffMember, focusEdit, onOpen }: StaffRowProps) {
           className="h-auto min-h-12 w-full justify-start rounded-none p-2 font-normal"
           onClick={() => onOpen(staffMemberSection.roles)}
         >
-          <StaffMemberRoleBadges staffMember={staffMember} />
+          <StaffMemberRoleBadges venueId={venueId} staffMember={staffMember} />
         </Button>
       </TableCell>
       <TableCell>
@@ -83,12 +87,68 @@ function StaffRow({ venueId, staffMember, focusEdit, onOpen }: StaffRowProps) {
 export function StaffTable({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
   const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(venueId));
-  const [opened, setOpened] = useState<{ id: string; section: StaffMemberSection } | null>(null);
-  const [closedId, setClosedId] = useState<string | null>(null);
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
+  const [departmentId, setDepartmentId] = useState('');
 
   if (staffMembers.length === 0) {
     return <p className="text-sm text-muted-foreground">{t('staff.empty')}</p>;
   }
+
+  const department = departments.find((candidate) => candidate.id === departmentId);
+  const shown = department
+    ? staffMembers.filter((staffMember) => worksInDepartment(staffMember, department.id, roles))
+    : staffMembers;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {departments.length > 1 && (
+        <DepartmentFilter venueId={venueId} departmentId={department?.id ?? ''} onChange={setDepartmentId} />
+      )}
+      {department && shown.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t('staff.filter.empty', { department: department.name })}</p>
+      ) : (
+        <StaffMembersTable venueId={venueId} staffMembers={shown} />
+      )}
+    </div>
+  );
+}
+
+function worksInDepartment(staffMember: StaffMember, departmentId: string, roles: Role[]): boolean {
+  const departmentIdOf = new Map(roles.map((role) => [role.id, role.departmentId]));
+  return staffMember.roles.some((role) => departmentIdOf.get(role.id) === departmentId);
+}
+
+interface DepartmentFilterProps {
+  venueId: string;
+  departmentId: string;
+  onChange: (departmentId: string) => void;
+}
+
+function DepartmentFilter({ venueId, departmentId, onChange }: DepartmentFilterProps) {
+  const { t } = useTranslation();
+  const id = useId();
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+
+  return (
+    <Field className="sm:w-56">
+      <FieldLabel htmlFor={id}>{t('staff.filter.label')}</FieldLabel>
+      <NativeSelect id={id} className="w-full" value={departmentId} onChange={(event) => onChange(event.target.value)}>
+        <NativeSelectOption value="">{t('staff.filter.all')}</NativeSelectOption>
+        {departments.map((department) => (
+          <NativeSelectOption key={department.id} value={department.id}>
+            {department.name}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </Field>
+  );
+}
+
+function StaffMembersTable({ venueId, staffMembers }: { venueId: string; staffMembers: StaffMember[] }) {
+  const { t } = useTranslation();
+  const [opened, setOpened] = useState<{ id: string; section: StaffMemberSection } | null>(null);
+  const [closedId, setClosedId] = useState<string | null>(null);
 
   return (
     <Table aria-label={t('staff.title')}>

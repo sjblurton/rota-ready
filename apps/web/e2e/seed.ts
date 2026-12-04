@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, request, type APIRequestContext, type APIResponse, type Page } from '@playwright/test';
 import {
   departmentListSchema,
+  departmentSchema,
   roleListSchema,
   roleSchema,
   shiftFormSchema,
@@ -74,6 +75,14 @@ export async function addRole(owner: Owner, venueId: string, name: string) {
   );
 }
 
+export async function addDepartment(
+  owner: Owner,
+  venueId: string,
+  details: { name: string; currentDepartmentName?: string },
+) {
+  return departmentSchema.parse(await ok(await owner.api.post(`/api/venues/${venueId}/departments`, { data: details })));
+}
+
 export async function addRoleToDepartment(owner: Owner, venueId: string, name: string, departmentName: string) {
   const departments = departmentListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/departments`)));
   const department = departments.find((candidate) => candidate.name === departmentName);
@@ -90,6 +99,17 @@ export async function addStaffMember(
 ) {
   return staffMemberSchema.parse(
     await ok(await owner.api.post(`/api/venues/${venueId}/staff-members`, { data: details })),
+  );
+}
+
+export async function setStaffMemberRoles(
+  owner: Owner,
+  venueId: string,
+  staffMemberId: string,
+  roles: { roleIds: string[]; usualRoleId: string },
+) {
+  return staffMemberSchema.parse(
+    await ok(await owner.api.put(`/api/venues/${venueId}/staff-members/${staffMemberId}/roles`, { data: roles })),
   );
 }
 

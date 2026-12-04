@@ -361,7 +361,8 @@
       "legend": "Roles they can work",
       "usualRole": "Usual Role",
       "chooseUsualRole": "Choose a usual Role",
-      "submit": "Save Roles"
+      "submit": "Save Roles",
+      "department": "{{department}}:"
     },
     "archive": {
       "button": "Archive",
@@ -378,6 +379,11 @@
       "add": "Add \"{{name}}\"",
       "usual": "{{name}} (usual)",
       "addToDepartment": "Add \"{{name}}\" to {{department}}"
+    },
+    "filter": {
+      "label": "Department",
+      "all": "All Departments",
+      "empty": "No Staff Members work in {{department}} yet."
     }
   },
   "endTimeOption": {
@@ -572,7 +578,7 @@
       "shifts": "On the Rota tab, Add a Shift gives a Staff Member a day, a start, an end and a Role, and lists them on the Rota. Add row, under the grid, lists someone who works one of the Rota's Roles before they have any Shifts. Select a Shift on the Rota to edit or delete it.",
       "overnight": "A Shift that ends after midnight is an Overnight Shift, such as 20:00–02:00 (+1). Tick Until close to end a Shift when the Venue closes, plus its Close-down Time. If your Opening Hours change before it starts, it moves with them.",
       "copy": "Each new Week starts with last Week's rows and no Shifts. Copy Last Week fills an empty Week with last Week's Shifts too, moved forward seven days.",
-      "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, add a Department for each on the Settings tab. The Rota then has a tab for each Department, with its own Draft or Published badge, Publish, Copy Last Week and Send Updates. A Staff Member who works in two Departments sees all their Shifts on one Staff Link."
+      "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, add a Department for each on the Settings tab. The Rota then has a tab for each Department, with its own Draft or Published badge, Publish, Copy Last Week and Send Updates. On the Staff tab, each Staff Member's Roles are grouped by Department, and the Department filter shows just the people who work in one. A Staff Member who works in two Departments sees all their Shifts on one Staff Link."
     },
     "publish": {
       "title": "Publish",
