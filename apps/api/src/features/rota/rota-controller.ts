@@ -3,6 +3,7 @@ import {
   copyLastWeekResultSchema,
   notifiedBy,
   publishResultSchema,
+  rotaRowSchema,
   rotaSchema,
   rotaStatusesSchema,
   sendUpdatesResultSchema,
@@ -11,7 +12,7 @@ import {
   type ShiftUpdate as ShiftUpdateResponse,
 } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
-import { sendError } from '#src/lib/http-errors.js';
+import { parseBody, sendError } from '#src/lib/http-errors.js';
 import type { VenueRequestHandler } from '#src/features/venues/require-venue-member.js';
 import type { DepartmentLocals, DepartmentRequestHandler } from '#src/features/departments/require-department.js';
 import type {
@@ -71,11 +72,12 @@ function toSendUpdatesResult(result: NotifyResult<StaffMemberToUpdate>) {
 
 export function rotaController(rotas: RotaService, clock: Clock) {
   async function rotaOf({ venue, department }: DepartmentLocals, weekStart: string) {
-    const { rota, shifts, removedShifts, closedDates } = await rotas.get(venue, department, weekStart);
+    const { rota, rows, shifts, removedShifts, closedDates } = await rotas.get(venue, department, weekStart);
     const now = clock.now();
     return rotaSchema.parse({
       weekStart,
       status: rota.status,
+      rows: rows.map((staffMemberId) => ({ staffMemberId })),
       shifts: shifts.map(({ shift, noCloseTime }) => toShift(shift, rota.status, now, noCloseTime)),
       removedShifts: removedShifts.map(toRemovedShift),
       closedDates,
@@ -101,6 +103,15 @@ export function rotaController(rotas: RotaService, clock: Clock) {
     );
   };
 
+  const addRow: RotaRequestHandler = async (req, res) => {
+    const row = parseBody(rotaRowSchema, req.body, res);
+    if (!row) return;
+    const { venue, department } = res.locals;
+    const result = await rotas.addRow(venue, department, req.params.weekStart, row.staffMemberId);
+    if (!result.ok) return sendError(res, result.code);
+    res.status(201).json(row);
+  };
+
   const publishRota: RotaRequestHandler = async (req, res) => {
     const result = await rotas.publish(res.locals.venue, res.locals.department, req.params.weekStart);
     if (!result.ok) return sendError(res, result.code);
@@ -113,5 +124,5 @@ export function rotaController(rotas: RotaService, clock: Clock) {
     res.json(toSendUpdatesResult(result));
   };
 
-  return { getRotaStatuses, getRota, publishRota, sendUpdates, copyLastWeek };
+  return { getRotaStatuses, getRota, addRow, publishRota, sendUpdates, copyLastWeek };
 }

@@ -300,9 +300,14 @@ export const rotaStatusSchema = z.enum(['draft', 'published']);
 
 export const rotaStatus = rotaStatusSchema.enum;
 
+export const rotaRowSchema = z.object({ staffMemberId: z.uuid(validationMessage.required) });
+
+export type RotaRow = z.infer<typeof rotaRowSchema>;
+
 export const rotaSchema = z.object({
   weekStart: z.string().refine(isWeekStart),
   status: rotaStatusSchema,
+  rows: z.array(rotaRowSchema),
   shifts: z.array(shiftSchema),
   removedShifts: z.array(rotaRemovedShiftSchema),
   closedDates: z.array(z.string()),
