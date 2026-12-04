@@ -1,4 +1,11 @@
-import { apiErrorCode, mergeRoleSchema, newRoleSchema, renameRoleSchema, roleSchema } from '@rota-ready/shared';
+import {
+  apiErrorCode,
+  mergeRoleSchema,
+  moveRoleSchema,
+  newRoleSchema,
+  renameRoleSchema,
+  roleSchema,
+} from '@rota-ready/shared';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
@@ -52,6 +59,16 @@ export function roleController(roles: RoleService) {
     res.json(roleSchema.parse(result.role));
   };
 
+  const moveRole: RoleRequestHandler = async (req, res) => {
+    const key = roleKeyOrReject(res, req.params.roleId);
+    if (!key) return;
+    const request = parseBody(moveRoleSchema, req.body, res);
+    if (!request) return;
+    const result = await roles.move(key, request);
+    if (!result.ok) return sendError(res, result.code);
+    res.json(roleSchema.parse(result.role));
+  };
+
   const archiveRole: RoleRequestHandler = async (req, res) => {
     const key = roleKeyOrReject(res, req.params.roleId);
     if (!key) return;
@@ -60,5 +77,5 @@ export function roleController(roles: RoleService) {
     res.status(204).end();
   };
 
-  return { listRoles, addRole, renameRole, mergeRole, archiveRole };
+  return { listRoles, addRole, renameRole, mergeRole, moveRole, archiveRole };
 }

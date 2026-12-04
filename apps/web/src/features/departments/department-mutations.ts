@@ -9,10 +9,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormSetError } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { z } from 'zod';
 import {
   addToDepartments,
   departmentPath,
   departmentsPath,
+  removeDepartment,
   replaceDepartment,
 } from '@/features/departments/department-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
@@ -64,5 +66,35 @@ export function useRenameDepartment(
       onSuccess();
     },
     onError: showError,
+  });
+}
+
+const archiveRefusals = [
+  apiErrorCode.department_is_last,
+  apiErrorCode.department_has_roles,
+  apiErrorCode.department_has_upcoming_shifts,
+] as const;
+
+function isArchiveRefusal(error: Error) {
+  return archiveRefusals.some((refusal) => hasErrorCode(error, refusal));
+}
+
+export function useArchiveDepartment(
+  venueId: string,
+  departmentId: string,
+  { onSuccess, onRefused }: { onSuccess: () => void; onRefused: (refusal: Error) => void },
+) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost(`${departmentPath(venueId, departmentId)}/archive`, undefined, z.undefined()),
+    onSuccess: () => {
+      onSuccess();
+      removeDepartment(queryClient, venueId, departmentId);
+    },
+    onError: (error) => {
+      if (isArchiveRefusal(error)) onRefused(error);
+      else toast.error(apiErrorMessage(t, error));
+    },
   });
 }

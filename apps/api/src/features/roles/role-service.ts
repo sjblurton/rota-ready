@@ -4,6 +4,7 @@ import {
   ROLE_LIMIT,
   roleNameKey,
   type MergeRole,
+  type MoveRole,
   type NewRole,
   type RenameRole,
   type Role,
@@ -23,6 +24,7 @@ import {
   findRoleNamed,
   isUsualRoleOfActiveStaff,
   moveRoleAssignments,
+  moveRoleToDepartment,
   renameRole,
   restoreRole,
 } from './role-data.js';
@@ -108,6 +110,16 @@ export function createRoleService({ db, clock }: { db: Db; clock: Clock }) {
         await moveRoleAssignments(tx, venueId, merged.id, kept.id);
         await deleteRole(tx, merged.id);
         return { ok: true, role: kept };
+      });
+    },
+
+    move({ id, venueId }: RoleKey, { departmentId }: MoveRole): Promise<{ ok: true; role: Role } | Refused<'not_found'>> {
+      return db.$transaction(async (tx) => {
+        await lockVenueUntilCommit(tx, venueId);
+        const role = await findActiveRole(tx, venueId, id);
+        const department = await findActiveDepartment(tx, venueId, departmentId);
+        if (!role || !department) return refuse(apiErrorCode.not_found);
+        return { ok: true, role: await moveRoleToDepartment(tx, role.id, department.id) };
       });
     },
 

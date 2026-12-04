@@ -36,7 +36,10 @@
     "roleLimitReached": "This Venue has reached its limit of {{roleLimit}} Roles.",
     "roleIsUsualRole": "This Role is someone's usual Role. Give them a different usual Role on the Staff tab, then archive it.",
     "departmentNameTaken": "This Venue already has a Department with that name.",
-    "departmentLimitReached": "This Venue has reached its limit of {{departmentLimit}} Departments."
+    "departmentLimitReached": "This Venue has reached its limit of {{departmentLimit}} Departments.",
+    "departmentIsLast": "A Venue always has at least one Department, so its last one can't be archived.",
+    "departmentHasRoles": "This Department still has Roles. Move each one to another Department or archive it in Manage Roles, then archive the Department.",
+    "departmentHasUpcomingShifts": "This Department has Shifts still to come. Delete them or wait until they've ended, then archive it."
   },
   "validation": {
     "required": "This field is required.",
@@ -535,7 +538,13 @@
       "addLabel": "New Role",
       "addPlaceholder": "e.g. Barista",
       "addSubmit": "Add Role",
-      "department": "Department"
+      "department": "Department",
+      "move": "Move…",
+      "moveLabel": "Move {{name}} to another Department",
+      "moveTo": "Move {{name}} to",
+      "moveHint": "Shifts already made with {{name}} stay on their Rota. New Shifts with {{name}} go on the Rota of the Department you choose.",
+      "chooseDepartment": "Choose a Department",
+      "moveSubmit": "Move"
     }
   },
   "departments": {
@@ -559,6 +568,14 @@
       "newName": "New name for {{name}}",
       "cancel": "Cancel",
       "save": "Save"
+    },
+    "archive": {
+      "button": "Archive",
+      "label": "Archive {{name}}",
+      "title": "Archive {{name}}?",
+      "hint": "Its tab leaves the Rota page. Its past Rotas and their Shifts are kept.",
+      "cancel": "Cancel",
+      "submit": "Archive"
     }
   },
   "help": {

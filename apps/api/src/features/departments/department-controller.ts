@@ -30,5 +30,13 @@ export function departmentController(departments: DepartmentService) {
     res.json(departmentSchema.parse(result.department));
   };
 
-  return { listDepartments, addDepartment, renameDepartment };
+  const archiveDepartment: VenueRequestHandler<{ departmentId: string }> = async (req, res) => {
+    const id = departmentIdSchema.safeParse(req.params.departmentId);
+    if (!id.success) return sendError(res, apiErrorCode.not_found);
+    const result = await departments.archive({ id: id.data, venueId: res.locals.venue.id });
+    if (!result.ok) return sendError(res, result.code);
+    res.status(204).end();
+  };
+
+  return { listDepartments, addDepartment, renameDepartment, archiveDepartment };
 }

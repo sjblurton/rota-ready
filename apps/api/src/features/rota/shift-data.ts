@@ -93,7 +93,10 @@ export function findLiveShiftsOfActiveStaffInWeek(db: DbClient, departmentId: st
       rota: { weekStart: weekStartDate(weekStart) },
       staffMember: { archivedAt: null },
     },
-    include: { role: { select: { archivedAt: true } }, staffMember: { select: { usualRoleId: true } } },
+    include: {
+      role: { select: { id: true, archivedAt: true, departmentId: true } },
+      staffMember: { select: { usualRole: { select: { id: true, departmentId: true } } } },
+    },
     orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
   });
 }

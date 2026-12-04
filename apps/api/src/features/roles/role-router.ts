@@ -11,6 +11,7 @@ export function roleRouter({ db, clock }: { db: Db; clock: Clock }): Router {
   router.post('/', controller.addRole);
   router.patch('/:roleId', controller.renameRole);
   router.post('/:roleId/merge', controller.mergeRole);
+  router.post('/:roleId/move', controller.moveRole);
   router.post('/:roleId/archive', controller.archiveRole);
   return router;
 }
