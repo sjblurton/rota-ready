@@ -120,6 +120,7 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
       expect(await response.json()).toEqual({
         weekStart: WEEK_START,
         status: 'draft',
+        rows: [],
         shifts: [],
         removedShifts: [],
         closedDates: [],

@@ -7,6 +7,7 @@ import { RotaGrid } from '@/features/rota/rota-grid';
 import { RotaLoadError } from '@/features/rota/rota-load-error';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { departmentsQuery } from '@/features/departments/department-queries';
+import { AddRowForm } from '@/features/rota/add-row-form';
 import { AddShiftForm } from '@/features/rota/add-shift-form';
 import { AskAboutThisWeekPanel } from '@/features/rota/ask-about-this-week-panel';
 import { CopyLastWeekButton } from '@/features/rota/copy-last-week-button';
@@ -92,12 +93,13 @@ function RotaPage() {
           <CopyLastWeekButton rotaRef={rotaRef} />
         </div>
         <Card>
-          <CardContent>
-            {staffMembers.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t('rota.noStaff')}</p>
-            ) : (
-              <RotaGrid rotaRef={rotaRef} />
+          <CardContent className="flex flex-col gap-4">
+            {staffMembers.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.noStaff')}</p>}
+            {staffMembers.length > 0 && rota.rows.length === 0 && (
+              <p className="text-sm text-muted-foreground">{t('rota.noRows')}</p>
             )}
+            {rota.rows.length > 0 && <RotaGrid rotaRef={rotaRef} />}
+            <AddRowForm key={rotaKey} rotaRef={rotaRef} />
           </CardContent>
         </Card>
         {staffMembers.length > 0 && (

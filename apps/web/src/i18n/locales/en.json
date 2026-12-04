@@ -207,10 +207,15 @@
     "goToThisWeek": "Go to this Week",
     "staffMember": "Staff Member",
     "noStaff": "Add Staff Members to start building the Rota.",
+    "noRows": "Nobody is on this Rota yet. Add a row below, or give someone a Shift.",
     "changed": "Changed",
     "removed": "Removed",
     "noCloseTime": "No close time",
     "venueClosed": "Venue closed",
+    "addRow": {
+      "label": "Add a row",
+      "submit": "Add row"
+    },
     "shift": {
       "chooseStaffMember": "Choose a Staff Member",
       "chooseTime": "Choose a time",
@@ -574,9 +579,9 @@
     },
     "week": {
       "title": "Build the week",
-      "shifts": "On the Rota tab, Add a Shift gives a Staff Member a day, a start, an end and a Role. Select a Shift on the Rota to edit or delete it.",
+      "shifts": "On the Rota tab, Add a Shift gives a Staff Member a day, a start, an end and a Role, and lists them on the Rota. Add row, under the grid, lists someone who works one of the Rota's Roles before they have any Shifts. Select a Shift on the Rota to edit or delete it.",
       "overnight": "A Shift that ends after midnight is an Overnight Shift, such as 20:00–02:00 (+1). Tick Until close to end a Shift when the Venue closes, plus its Close-down Time. If your Opening Hours change before it starts, it moves with them.",
-      "copy": "For the next Week, Copy Last Week fills an empty Week with last Week's Shifts, moved forward seven days.",
+      "copy": "Each new Week starts with last Week's rows and no Shifts. Copy Last Week fills an empty Week with last Week's Shifts too, moved forward seven days.",
       "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, add a Department for each on the Settings tab. The Rota then has a tab for each Department, with its own Draft or Published badge, Publish, Copy Last Week and Send Updates. On the Staff tab, each Staff Member's Roles are grouped by Department, and the Department filter shows just the people who work in one. A Staff Member who works in two Departments sees all their Shifts on one Staff Link."
     },
     "publish": {
