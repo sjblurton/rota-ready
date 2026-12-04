@@ -147,6 +147,10 @@
       "addPeriod": "Add opening period",
       "removePeriod": "Remove",
       "removePeriodLabel": "Remove opening period {{number}}",
+      "longPeriod": {
+        "nextDay": "Open {{length}}, closing {{time}} the next day.",
+        "sameDay": "Open {{length}}, closing {{time}}."
+      },
       "copyTo": "Copy to other days",
       "cancel": "Cancel",
       "submit": "Save"

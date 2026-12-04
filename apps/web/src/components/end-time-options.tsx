@@ -5,7 +5,7 @@ import { NativeSelectOption } from '@/components/ui/native-select';
 
 const MINUTES_PER_HOUR = 60;
 
-function lengthLabel(t: TFunction, lengthMinutes: number): string {
+export function lengthLabel(t: TFunction, lengthMinutes: number): string {
   const hours = Math.floor(lengthMinutes / MINUTES_PER_HOUR);
   const minutes = lengthMinutes % MINUTES_PER_HOUR;
   if (hours === 0) return t('endTimeOption.minutes', { minutes });
