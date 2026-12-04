@@ -27,7 +27,9 @@ export function requireDepartmentOfVenue(
     if (!departmentId.success) return sendError(res, apiErrorCode.not_found);
     const department = await departments.departmentOf(res.locals.venue.id, departmentId.data);
     if (!department) return sendError(res, apiErrorCode.not_found);
-    res.locals.department = department;
+    const { archivedAt, ...readable } = department;
+    if (archivedAt && req.method !== 'GET') return sendError(res, apiErrorCode.not_found);
+    res.locals.department = readable;
     next();
   };
 }

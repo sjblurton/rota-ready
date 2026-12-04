@@ -3,6 +3,7 @@ import {
   roleSchema,
   validationMessage,
   type MergeRole,
+  type MoveRole,
   type NewRole,
   type RenameRole,
   type Role,
@@ -77,6 +78,19 @@ export function useMergeRole(venueId: string, roleId: string, { onSuccess }: { o
     mutationFn: (request: MergeRole) => apiPost(`${rolePath(venueId, roleId)}/merge`, request, roleSchema),
     onSuccess: (kept) => {
       replaceRoleEverywhere(queryClient, venueId, roleId, kept);
+      onSuccess();
+    },
+    onError: showError,
+  });
+}
+
+export function useMoveRole(venueId: string, roleId: string, { onSuccess }: { onSuccess: () => void }) {
+  const queryClient = useQueryClient();
+  const showError = useShowRoleError();
+  return useMutation({
+    mutationFn: (request: MoveRole) => apiPost(`${rolePath(venueId, roleId)}/move`, request, roleSchema),
+    onSuccess: (moved) => {
+      replaceRoleEverywhere(queryClient, venueId, roleId, moved);
       onSuccess();
     },
     onError: showError,

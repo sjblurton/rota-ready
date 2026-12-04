@@ -45,6 +45,10 @@ export function renameRole(db: DbClient, id: string, name: string, nameKey: stri
   return db.role.update({ where: { id }, data: { name, nameKey }, select: roleColumns });
 }
 
+export function moveRoleToDepartment(db: DbClient, id: string, departmentId: string) {
+  return db.role.update({ where: { id }, data: { departmentId }, select: roleColumns });
+}
+
 export async function moveRoleAssignments(db: DbClient, venueId: string, fromId: string, intoId: string) {
   await db.shift.updateMany({ where: { venueId, roleId: fromId }, data: { roleId: intoId } });
   await db.staffMember.updateMany({ where: { venueId, usualRoleId: fromId }, data: { usualRoleId: intoId } });

@@ -9,15 +9,19 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/componen
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { AddDepartmentDialog } from '@/features/departments/add-department-dialog';
-import { useRenameDepartment } from '@/features/departments/department-mutations';
+import {
+  useArchiveDepartment,
+  useRenameDepartment,
+} from '@/features/departments/department-mutations';
 import { departmentsQuery } from '@/features/departments/department-queries';
+import { apiErrorMessage } from '@/i18n/api-error-message';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount';
 
 export function DepartmentsCard({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  const stopRenaming = () => setRenamingId(null);
+  const [editing, setEditing] = useState<DepartmentEdit | null>(null);
+  const stopEditing = () => setEditing(null);
 
   return (
     <Card>
@@ -34,22 +38,13 @@ export function DepartmentsCard({ venueId }: { venueId: string }) {
           <ul aria-label={t('departments.card.title')} className="divide-y rounded-md border">
             {departments.map((department) => (
               <li key={department.id} className="px-3 py-2">
-                {renamingId === department.id ? (
-                  <RenameDepartmentForm venueId={venueId} department={department} onDone={stopRenaming} />
-                ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium break-words">{department.name}</span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      aria-label={t('departments.rename.label', { name: department.name })}
-                      onClick={() => setRenamingId(department.id)}
-                    >
-                      {t('departments.rename.button')}
-                    </Button>
-                  </div>
-                )}
+                <DepartmentRow
+                  venueId={venueId}
+                  department={department}
+                  action={editing?.departmentId === department.id ? editing.action : null}
+                  onEdit={(action) => setEditing({ departmentId: department.id, action })}
+                  onDone={stopEditing}
+                />
               </li>
             ))}
           </ul>
@@ -59,6 +54,91 @@ export function DepartmentsCard({ venueId }: { venueId: string }) {
         </CardContent>
       )}
     </Card>
+  );
+}
+
+type DepartmentEdit = { departmentId: string; action: 'rename' | 'archive' };
+
+function DepartmentRow({
+  venueId,
+  department,
+  action,
+  onEdit,
+  onDone,
+}: {
+  venueId: string;
+  department: Department;
+  action: DepartmentEdit['action'] | null;
+  onEdit: (action: DepartmentEdit['action']) => void;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+
+  if (action === 'rename') return <RenameDepartmentForm venueId={venueId} department={department} onDone={onDone} />;
+  if (action === 'archive') {
+    return <ArchiveDepartmentConfirmation venueId={venueId} department={department} onDone={onDone} />;
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span className="font-medium break-words">{department.name}</span>
+      <span className="flex gap-1">
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          aria-label={t('departments.rename.label', { name: department.name })}
+          onClick={() => onEdit('rename')}
+        >
+          {t('departments.rename.button')}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          aria-label={t('departments.archive.label', { name: department.name })}
+          onClick={() => onEdit('archive')}
+        >
+          {t('departments.archive.button')}
+        </Button>
+      </span>
+    </div>
+  );
+}
+
+function ArchiveDepartmentConfirmation({
+  venueId,
+  department,
+  onDone,
+}: {
+  venueId: string;
+  department: Department;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const [refusal, setRefusal] = useState<Error | null>(null);
+  const archive = useArchiveDepartment(venueId, department.id, { onSuccess: onDone, onRefused: setRefusal });
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm">
+        <span className="font-medium">{t('departments.archive.title', { name: department.name })}</span>{' '}
+        <span className="text-muted-foreground">{t('departments.archive.hint')}</span>
+      </p>
+      {refusal && (
+        <p role="alert" className="text-sm text-destructive">
+          {apiErrorMessage(t, refusal)}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onDone}>
+          {t('departments.archive.cancel')}
+        </Button>
+        <Button type="button" variant="destructive" disabled={archive.isPending} onClick={() => archive.mutate()}>
+          {t('departments.archive.submit')}
+        </Button>
+      </div>
+    </div>
   );
 }
 

@@ -7,15 +7,20 @@ import {
   type RenameDepartment,
 } from '@rota-ready/shared';
 import type { Prisma } from '#src/generated/prisma/client.js';
+import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { lockVenueUntilCommit } from '#src/features/venues/venue-data.js';
 import {
+  archiveDepartment,
   createDepartment,
   findActiveDepartment,
   findActiveDepartments,
   findDepartmentOfVenue,
   findFirstActiveDepartment,
+  hasActiveRoles,
+  hasSeveralActiveDepartments,
+  hasShiftEndingAfter,
   isDepartmentNameTaken,
   renameDepartment,
 } from './department-data.js';
@@ -28,6 +33,20 @@ interface DepartmentKey {
 type Saved = { ok: true; department: Department };
 
 type AddRefusal = 'invalid_request' | 'department_name_taken' | 'department_limit_reached';
+
+type ArchiveRefusal = 'not_found' | 'department_is_last' | 'department_has_roles' | 'department_has_upcoming_shifts';
+
+async function archiveRefusal(
+  tx: Prisma.TransactionClient,
+  { id, venueId }: DepartmentKey,
+  now: Date,
+): Promise<Refused<ArchiveRefusal> | null> {
+  if (!(await findActiveDepartment(tx, venueId, id))) return refuse(apiErrorCode.not_found);
+  if (!(await hasSeveralActiveDepartments(tx, venueId))) return refuse(apiErrorCode.department_is_last);
+  if (await hasActiveRoles(tx, id)) return refuse(apiErrorCode.department_has_roles);
+  if (await hasShiftEndingAfter(tx, id, now)) return refuse(apiErrorCode.department_has_upcoming_shifts);
+  return null;
+}
 
 async function addNamed(
   tx: Prisma.TransactionClient,
@@ -68,7 +87,7 @@ async function splitTheOnlyDepartment(
   return { ok: true, department: await createDepartment(tx, only.venueId, name) };
 }
 
-export function createDepartmentService({ db }: { db: Db }) {
+export function createDepartmentService({ db, clock }: { db: Db; clock: Clock }) {
   function withVenueLocked<Result>(
     venueId: string,
     work: (tx: Prisma.TransactionClient) => Promise<Result>,
@@ -118,6 +137,16 @@ export function createDepartmentService({ db }: { db: Db }) {
           return refuse(apiErrorCode.not_found);
         }
         return renameUnlessTaken(tx, key, name);
+      });
+    },
+
+    archive(key: DepartmentKey): Promise<{ ok: true } | Refused<ArchiveRefusal>> {
+      const now = clock.now();
+      return withVenueLocked(key.venueId, async (tx) => {
+        const refused = await archiveRefusal(tx, key, now);
+        if (refused) return refused;
+        await archiveDepartment(tx, key.id, now);
+        return { ok: true };
       });
     },
   };

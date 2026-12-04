@@ -37,3 +37,9 @@ export function replaceDepartment(queryClient: QueryClient, venueId: string, ren
     current?.map((department) => (department.id === renamed.id ? renamed : department)),
   );
 }
+
+export function removeDepartment(queryClient: QueryClient, venueId: string, departmentId: string) {
+  queryClient.setQueryData(departmentsQuery(venueId).queryKey, (current) =>
+    current?.filter((department) => department.id !== departmentId),
+  );
+}
