@@ -86,7 +86,7 @@ test.describe.serial('Building the Rota', () => {
     await screenshotStep(page, browserName, testInfo);
   });
 
-  test("opens this Week's Draft Rota with a row per active Staff Member", async () => {
+  test("opens this Week's Draft Rota with nobody on it yet", async () => {
     await page.getByRole('tab', { name: 'Rota' }).click();
     await page.waitForURL(rotaWeekUrl);
     thisWeek = page.url().slice(-10);
@@ -94,9 +94,29 @@ test.describe.serial('Building the Rota', () => {
     nextWeek = addDays(plannedWeek, 7);
     await expect(weekHeading(thisWeek)).toBeVisible();
     await expect(page.getByRole('tabpanel').getByText('Draft', { exact: true })).toBeVisible();
+    await expect(page.getByText('Nobody is on this Rota yet.', { exact: false })).toBeVisible();
+  });
+
+  test('lists Sam and Alex on the Rota with Add row', async () => {
+    for (const name of ['Sam Jones', 'Alex Smith']) {
+      await page.getByLabel('Add a row').selectOption({ label: name });
+      await page.getByRole('button', { name: 'Add row' }).click();
+      await expect(rotaGrid().getByRole('row', { name })).toBeVisible();
+    }
     await expect(
       rotaGrid().getByRole('row').filter({ has: page.getByRole('cell') }),
     ).toHaveText([/Alex Smith/, /Sam Jones/]);
+    await expect(page.getByLabel('Add a row')).toHaveCount(0);
+  });
+
+  test('starts next Week with the same rows', async () => {
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
+    await expect(
+      rotaGrid().getByRole('row').filter({ has: page.getByRole('cell') }),
+    ).toHaveText([/Alex Smith/, /Sam Jones/]);
+    await page.getByRole('link', { name: 'Previous Week' }).click();
+    await expect(weekHeading(thisWeek)).toBeVisible();
   });
 
   test('shows Monday to Sunday as the Rota columns', async () => {
@@ -157,6 +177,7 @@ test.describe.serial('Building the Rota', () => {
     const otherOwner = await signUpOwner(baseURL);
     await createVenue(otherOwner, { name: 'The Swan', timeZone: 'Europe/London' });
     await page.getByRole('button', { name: 'Log out' }).click();
+    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
     await logIn(page, otherOwner, 'The Swan');
     await otherOwner.api.dispose();
     await page.getByRole('tab', { name: 'Rota' }).click();
@@ -165,6 +186,7 @@ test.describe.serial('Building the Rota', () => {
 
   test("keeps each Venue's Week apart", async () => {
     await page.getByRole('button', { name: 'Log out' }).click();
+    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
     await logIn(page, owner, venueName);
     await page.getByRole('tab', { name: 'Rota' }).click();
     await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();

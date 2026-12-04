@@ -10,10 +10,53 @@ export interface RotaDepartment {
   venueId: string;
 }
 
-export async function findOrCreateRota(db: DbClient, department: RotaDepartment, weekStart: string) {
-  const key = { departmentId: department.id, weekStart: weekStartDate(weekStart) };
-  await db.rota.createMany({ data: [{ ...key, venueId: department.venueId }], skipDuplicates: true });
-  return db.rota.findUniqueOrThrow({ where: { departmentId_weekStart: key } });
+export async function findOrStartRota(db: DbClient, department: RotaDepartment, weekStart: string) {
+  await db.$executeRaw`
+    WITH created AS (
+      INSERT INTO rotas (id, venue_id, department_id, week_start)
+      VALUES (gen_random_uuid(), ${department.venueId}::uuid, ${department.id}::uuid, ${weekStart}::date)
+      ON CONFLICT (department_id, week_start) DO NOTHING
+      RETURNING id
+    ),
+    latest_earlier AS (
+      SELECT id FROM rotas
+      WHERE department_id = ${department.id}::uuid AND week_start < ${weekStart}::date
+      ORDER BY week_start DESC
+      LIMIT 1
+    )
+    INSERT INTO rota_rows (rota_id, staff_member_id)
+    SELECT created.id, rota_rows.staff_member_id
+    FROM created
+    CROSS JOIN latest_earlier
+    JOIN rota_rows ON rota_rows.rota_id = latest_earlier.id
+    JOIN staff_members ON staff_members.id = rota_rows.staff_member_id AND staff_members.archived_at IS NULL`;
+  return db.rota.findUniqueOrThrow({
+    where: { departmentId_weekStart: { departmentId: department.id, weekStart: weekStartDate(weekStart) } },
+  });
+}
+
+async function staffMemberIdsOfRows(db: DbClient, where: Prisma.RotaRowWhereInput) {
+  const rows = await db.rotaRow.findMany({
+    where,
+    orderBy: [{ createdAt: 'asc' }, { staffMemberId: 'asc' }],
+    select: { staffMemberId: true },
+  });
+  return rows.map(({ staffMemberId }) => staffMemberId);
+}
+
+export function findRowsOfRota(db: DbClient, rotaId: string) {
+  return staffMemberIdsOfRows(db, { rotaId });
+}
+
+export function findRowsOfWeek(db: DbClient, departmentId: string, weekStart: string) {
+  return staffMemberIdsOfRows(db, { rota: { departmentId, weekStart: weekStartDate(weekStart) } });
+}
+
+export function addRotaRows(db: DbClient, rotaId: string, staffMemberIds: Iterable<string>) {
+  return db.rotaRow.createMany({
+    data: [...new Set(staffMemberIds)].map((staffMemberId) => ({ rotaId, staffMemberId })),
+    skipDuplicates: true,
+  });
 }
 
 export function findRotaOfWeek(db: DbClient, departmentId: string, weekStart: string) {

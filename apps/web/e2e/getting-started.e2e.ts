@@ -71,6 +71,10 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByText(/The Rota then has a tab for each Department/)).toBeInViewport();
   });
 
+  test("explains that a new Week starts with last Week's rows", async () => {
+    await expect(page.getByText(/Each new Week starts with last Week's rows and no Shifts/)).toBeVisible();
+  });
+
   test('shows what Pro will add from the Free and Pro step', async () => {
     await page.getByRole('main').getByRole('button', { name: 'Upgrade to Pro' }).click();
     await expect(page.getByRole('dialog').getByRole('heading', { name: 'Upgrade to Pro' })).toBeVisible();

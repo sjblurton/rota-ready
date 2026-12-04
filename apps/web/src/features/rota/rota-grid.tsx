@@ -21,7 +21,7 @@ interface RotaGridProps {
 
 export function RotaGrid({ rotaRef }: RotaGridProps) {
   const { t } = useTranslation();
-  const { status, shifts, removedShifts, closedDates, staffMembers, timeZone } = useRotaWeek(rotaRef);
+  const { status, shifts, removedShifts, closedDates, staffMembersOnRota, timeZone } = useRotaWeek(rotaRef);
   const showResponses = status === rotaStatus.published;
   const days = weekDays(rotaRef.weekStart);
   const { options: shiftTimesFormat } = useShiftTimesFormat(timeZone);
@@ -39,7 +39,7 @@ export function RotaGrid({ rotaRef }: RotaGridProps) {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {staffMembers.map((staffMember) => (
+        {staffMembersOnRota.map((staffMember) => (
           <TableRow key={staffMember.id}>
             <TableCell className="align-top">
               <div className="flex flex-col">
