@@ -304,6 +304,10 @@ export const rotaRowSchema = z.object({ staffMemberId: z.uuid(validationMessage.
 
 export type RotaRow = z.infer<typeof rotaRowSchema>;
 
+export const newRotaRowSchema = rotaRowSchema.extend({ roleId: z.uuid(validationMessage.required).optional() });
+
+export type NewRotaRow = z.infer<typeof newRotaRowSchema>;
+
 export const rotaSchema = z.object({
   weekStart: z.string().refine(isWeekStart),
   status: rotaStatusSchema,

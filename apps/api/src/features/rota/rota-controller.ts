@@ -1,6 +1,7 @@
 import {
   byStaffMemberName,
   copyLastWeekResultSchema,
+  newRotaRowSchema,
   notifiedBy,
   publishResultSchema,
   rotaRowSchema,
@@ -104,12 +105,12 @@ export function rotaController(rotas: RotaService, clock: Clock) {
   };
 
   const addRow: RotaRequestHandler = async (req, res) => {
-    const row = parseBody(rotaRowSchema, req.body, res);
+    const row = parseBody(newRotaRowSchema, req.body, res);
     if (!row) return;
     const { venue, department } = res.locals;
-    const result = await rotas.addRow(venue, department, req.params.weekStart, row.staffMemberId);
+    const result = await rotas.addRow(venue, department, req.params.weekStart, row);
     if (!result.ok) return sendError(res, result.code);
-    res.status(201).json(row);
+    res.status(201).json(rotaRowSchema.parse(row));
   };
 
   const publishRota: RotaRequestHandler = async (req, res) => {

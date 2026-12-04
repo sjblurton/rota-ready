@@ -28,6 +28,7 @@ interface RolePickerProps {
   staffMember?: Pick<StaffMember, 'usualRole' | 'roles'>;
   currentRole?: StaffMemberRole;
   departmentInView?: string;
+  onlyDepartment?: string;
 }
 
 export function RolePicker({
@@ -40,9 +41,13 @@ export function RolePicker({
   staffMember,
   currentRole,
   departmentInView,
+  onlyDepartment,
 }: RolePickerProps) {
   const { t } = useTranslation();
-  const { data: activeRoles } = useSuspenseQuery(rolesQuery(venueId));
+  const { data: venueRoles } = useSuspenseQuery(rolesQuery(venueId));
+  const activeRoles = onlyDepartment
+    ? venueRoles.filter(({ departmentId }) => departmentId === onlyDepartment)
+    : venueRoles;
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const roles: StaffMemberRole[] =
     currentRole && !activeRoles.some((role) => role.id === currentRole.id)
@@ -60,7 +65,7 @@ export function RolePicker({
   const canAdd =
     typed.length > 0 &&
     typed.length <= ROLE_NAME_MAX_LENGTH &&
-    !roles.some((role) => roleNameKey(role.name) === typedKey);
+    ![...roles, ...venueRoles].some((role) => roleNameKey(role.name) === typedKey);
 
   function listOrder(role: StaffMemberRole) {
     const afterDepartmentInView = isInDepartmentInView(role) ? 0 : 3;
@@ -121,7 +126,21 @@ export function RolePicker({
                 </CommandItem>
               ))}
               {canAdd &&
-                (departments.length > 1 ? (
+                (onlyDepartment ? (
+                  <CommandItem
+                    value={`add ${typed} to ${onlyDepartment}`}
+                    disabled={addRole.isPending}
+                    onSelect={() => addRole.mutate({ name: typed, departmentId: onlyDepartment })}
+                  >
+                    <Plus aria-hidden="true" />
+                    {departments.length > 1
+                      ? t('staff.rolePicker.addToDepartment', {
+                          name: typed,
+                          department: departments.find(({ id }) => id === onlyDepartment)?.name,
+                        })
+                      : t('staff.rolePicker.add', { name: typed })}
+                  </CommandItem>
+                ) : departments.length > 1 ? (
                   departments.map((department) => (
                     <CommandItem
                       key={department.id}

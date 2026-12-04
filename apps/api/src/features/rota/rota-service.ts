@@ -16,6 +16,7 @@ import {
   untilCloseEndsAt,
   weekDays,
   type EmailStatus,
+  type NewRotaRow,
   type VenueClose,
 } from '@rota-ready/shared';
 import type { Logger } from 'pino';
@@ -69,9 +70,11 @@ import {
   notifiedTimesOf,
 } from './shift-service.js';
 import {
+  addStaffMemberRole,
   lockActiveStaffMemberUntilCommit,
   lockActiveStaffMembersUntilCommit,
 } from '#src/features/staff-members/staff-member-data.js';
+import { findActiveRole } from '#src/features/roles/role-data.js';
 
 export interface RotaServiceDependencies {
   db: Db;
@@ -357,14 +360,18 @@ export function createRotaService({
       venue: Venue,
       department: RotaDepartment,
       weekStart: string,
-      staffMemberId: string,
+      { staffMemberId, roleId }: NewRotaRow,
     ): Promise<{ ok: true } | Refused<'not_found'>> {
       return db.$transaction(async (tx) => {
         if (!(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
           return refuse(apiErrorCode.not_found);
         }
+        if (roleId && (await findActiveRole(tx, venue.id, roleId))?.departmentId !== department.id) {
+          return refuse(apiErrorCode.not_found);
+        }
         const rota = await findOrStartRota(tx, department, weekStart);
         await addRotaRows(tx, rota.id, [staffMemberId]);
+        if (roleId) await addStaffMemberRole(tx, staffMemberId, roleId);
         return { ok: true as const };
       });
     },

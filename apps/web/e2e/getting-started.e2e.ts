@@ -75,6 +75,10 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByText(/Each new Week starts with last Week's rows and no Shifts/)).toBeVisible();
   });
 
+  test('explains that Add row can bring in anyone at the Venue, or a new Staff Member', async () => {
+    await expect(page.getByText(/anyone else at the Venue \(they're given one of the Rota's Roles/)).toBeVisible();
+  });
+
   test('explains the Department filter on the Staff tab in the Build the week step', async () => {
     await expect(page.getByText(/the Department filter shows just the people who work in one/)).toBeInViewport();
   });

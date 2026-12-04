@@ -67,6 +67,10 @@ export async function setStaffLinkIfMissing(
   return count === 1;
 }
 
+export function addStaffMemberRole(db: DbClient, staffMemberId: string, roleId: string) {
+  return db.staffMemberRole.createMany({ data: [{ staffMemberId, roleId }], skipDuplicates: true });
+}
+
 export async function hasShiftEndingAfter(db: DbClient, staffMemberId: string, instant: Date) {
   const shift = await db.shift.findFirst({ where: { staffMemberId, deletedAt: null, endsAt: { gt: instant } } });
   return shift !== null;

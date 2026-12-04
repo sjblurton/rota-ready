@@ -1,4 +1,10 @@
-import { byStaffMemberName, staffMemberListSchema, type StaffMember } from '@rota-ready/shared';
+import {
+  byRoleName,
+  byStaffMemberName,
+  staffMemberListSchema,
+  type StaffMember,
+  type StaffMemberRole,
+} from '@rota-ready/shared';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
 
@@ -25,5 +31,20 @@ export function updateStaffMembers(
 ) {
   queryClient.setQueryData(staffMembersQuery(venueId).queryKey, (current = []) =>
     update(current).sort(byStaffMemberName),
+  );
+}
+
+export function addRoleToStaffMember(
+  queryClient: QueryClient,
+  venueId: string,
+  staffMemberId: string,
+  role: StaffMemberRole,
+) {
+  updateStaffMembers(queryClient, venueId, (current) =>
+    current.map((staffMember) =>
+      staffMember.id === staffMemberId && !staffMember.roles.some(({ id }) => id === role.id)
+        ? { ...staffMember, roles: [...staffMember.roles, role].sort(byRoleName) }
+        : staffMember,
+    ),
   );
 }
