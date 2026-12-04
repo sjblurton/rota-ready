@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
   createArchivedStaffMember,
+  createRotaFor,
   createUser,
   createVenueFor,
   firstDepartmentOf,
@@ -10,6 +11,7 @@ import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'other@example.com' };
+const LAST_WEEK = '2026-11-09';
 const WEEK_START = '2026-11-16';
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
 const PAT = { name: 'Pat Other', role: 'Bartender', email: 'pat@example.com', phone: null };
@@ -44,6 +46,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
     otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
     kitchen = await firstDepartmentOf(app.db, venue);
     sam = await createActiveStaffMember(app.db, venue, SAM);
+    await createRotaFor(app.db, venue, LAST_WEEK);
   });
 
   afterEach(() => app.close());
@@ -87,7 +90,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
     });
 
     it('stores no Rota for the Week', async () => {
-      expect(await app.db.rota.count({ where: { departmentId: kitchen.id } })).toBe(0);
+      expect(await app.db.rota.count({ where: { departmentId: kitchen.id, weekStart: new Date(`${WEEK_START}T00:00:00Z`) } })).toBe(0);
     });
 
     it('lists nobody on the Rota', async () => {

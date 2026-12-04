@@ -85,7 +85,7 @@ export async function lockActiveStaffMembersUntilCommit(
     SELECT id FROM staff_members
     WHERE id = ANY(${ids}::uuid[]) AND venue_id = ${venueId}::uuid AND archived_at IS NULL
     ORDER BY id
-    FOR UPDATE`;
+    FOR NO KEY UPDATE`;
   return new Set(rows.map(({ id }) => id));
 }
 
@@ -96,7 +96,7 @@ export async function lockActiveStaffMemberUntilCommit(
   const rows = await tx.$queryRaw<unknown[]>`
     SELECT 1 FROM staff_members
     WHERE id = ${id}::uuid AND venue_id = ${venueId}::uuid AND archived_at IS NULL
-    FOR UPDATE`;
+    FOR NO KEY UPDATE`;
   return rows.length === 1;
 }
 

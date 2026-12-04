@@ -23,13 +23,23 @@ export async function findOrStartRota(db: DbClient, department: RotaDepartment, 
       WHERE department_id = ${department.id}::uuid AND week_start < ${weekStart}::date
       ORDER BY week_start DESC
       LIMIT 1
+    ),
+    carried_over AS (
+      SELECT rota_rows.staff_member_id
+      FROM latest_earlier
+      JOIN rota_rows ON rota_rows.rota_id = latest_earlier.id
+    ),
+    working_the_departments_roles AS (
+      SELECT staff_member_roles.staff_member_id
+      FROM staff_member_roles
+      JOIN roles ON roles.id = staff_member_roles.role_id
+      WHERE roles.department_id = ${department.id}::uuid AND NOT EXISTS (SELECT 1 FROM latest_earlier)
     )
     INSERT INTO rota_rows (rota_id, staff_member_id)
-    SELECT created.id, rota_rows.staff_member_id
+    SELECT created.id, starting.staff_member_id
     FROM created
-    CROSS JOIN latest_earlier
-    JOIN rota_rows ON rota_rows.rota_id = latest_earlier.id
-    JOIN staff_members ON staff_members.id = rota_rows.staff_member_id AND staff_members.archived_at IS NULL`;
+    CROSS JOIN (SELECT * FROM carried_over UNION SELECT * FROM working_the_departments_roles) starting
+    JOIN staff_members ON staff_members.id = starting.staff_member_id AND staff_members.archived_at IS NULL`;
   return db.rota.findUniqueOrThrow({
     where: { departmentId_weekStart: { departmentId: department.id, weekStart: weekStartDate(weekStart) } },
   });
