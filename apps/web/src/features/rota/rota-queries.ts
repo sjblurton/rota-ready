@@ -1,4 +1,11 @@
-import { planAllows, rotaSchema, rotaStatusesSchema, rotaStatus, type Shift } from '@rota-ready/shared';
+import {
+  planAllows,
+  rotaSchema,
+  rotaStatusesSchema,
+  rotaStatus,
+  type Rota,
+  type Shift,
+} from '@rota-ready/shared';
 import { queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
 import { staffMembersQuery } from '@/features/staff-members/staff-member-queries';
 import { venueQuery } from '@/features/venues/venue-queries';
@@ -42,8 +49,10 @@ export function useRotaWeek(rotaRef: RotaRef) {
   const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
   const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(rotaRef.venueId));
   const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
+  const onRota = new Set(rota.rows.map(({ staffMemberId }) => staffMemberId));
   return {
     status: rota.status,
+    staffMembersOnRota: staffMembers.filter(({ id }) => onRota.has(id)),
     shifts: rota.shifts,
     removedShifts: rota.removedShifts,
     closedDates: rota.closedDates,
@@ -61,13 +70,26 @@ export function shiftsPath(rotaRef: RotaRef) {
   return `${rotaPath(rotaRef)}/shifts`;
 }
 
+export function rowsPath(rotaRef: RotaRef) {
+  return `${rotaPath(rotaRef)}/rows`;
+}
+
+function withRow(rota: Rota, staffMemberId: string): Rota {
+  if (rota.rows.some((row) => row.staffMemberId === staffMemberId)) return rota;
+  return { ...rota, rows: [...rota.rows, { staffMemberId }] };
+}
+
+export function addRowToRota(queryClient: QueryClient, rotaRef: RotaRef, staffMemberId: string) {
+  queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) => rota && withRow(rota, staffMemberId));
+}
+
 export function addShiftToRota(queryClient: QueryClient, rotaRef: RotaRef, shift: Shift) {
   if (shift.departmentId !== rotaRef.departmentId) {
     queryClient.removeQueries({ queryKey: rotaQuery({ ...rotaRef, departmentId: shift.departmentId }).queryKey });
     return;
   }
   queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) =>
-    rota && { ...rota, shifts: [...rota.shifts, shift] },
+    rota && { ...withRow(rota, shift.staffMemberId), shifts: [...rota.shifts, shift] },
   );
 }
 
@@ -78,7 +100,7 @@ export function shiftPath(rotaRef: RotaRef, shiftId: string) {
 export function replaceShiftInRota(queryClient: QueryClient, rotaRef: RotaRef, shift: Shift) {
   queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) =>
     rota && {
-      ...rota,
+      ...withRow(rota, shift.staffMemberId),
       shifts: rota.shifts.map((existing) => (existing.id === shift.id ? shift : existing)),
     },
   );

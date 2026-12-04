@@ -151,6 +151,7 @@ export async function createShift(
   }: { startsAt: string; endsAt: string; role?: string; untilClose?: boolean },
 ) {
   const { id: roleId, departmentId } = await shiftRole(db, rota.venueId, staffMember.id, role);
+  await db.rotaRow.createMany({ data: [{ rotaId: rota.id, staffMemberId: staffMember.id }], skipDuplicates: true });
   return db.shift.create({
     data: {
       venueId: rota.venueId,

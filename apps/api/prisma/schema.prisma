@@ -81,6 +81,7 @@ model StaffMember {
   shiftRemovals            ShiftRemoval[]
   usualRole                Role              @relation("StaffMemberUsualRole", fields: [usualRoleId], references: [id], onDelete: Restrict)
   roles                    StaffMemberRole[]
+  rotaRows                 RotaRow[]
 
   @@unique([venueId, email])
   @@map("staff_members")
@@ -104,11 +105,24 @@ model Rota {
   venue        Venue      @relation(fields: [venueId], references: [id], onDelete: Cascade)
   department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   shifts       Shift[]
+  rows         RotaRow[]
 
   @@unique([departmentId, weekStart])
   @@index([venueId, weekStart])
   @@index([departmentId])
   @@map("rotas")
+}
+
+model RotaRow {
+  rotaId        String      @map("rota_id") @db.Uuid
+  staffMemberId String      @map("staff_member_id") @db.Uuid
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  rota          Rota        @relation(fields: [rotaId], references: [id], onDelete: Cascade)
+  staffMember   StaffMember @relation(fields: [staffMemberId], references: [id], onDelete: Cascade)
+
+  @@id([rotaId, staffMemberId])
+  @@index([staffMemberId])
+  @@map("rota_rows")
 }
 
 enum ShiftResponse {

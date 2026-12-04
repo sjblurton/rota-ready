@@ -24,7 +24,13 @@ import {
 import { findActiveRole, findRole } from '#src/features/roles/role-data.js';
 import { findVenueCloseOf } from '#src/features/opening-hours/opening-hours-data.js';
 import { lockVenueUntilCommit, shareVenueUntilCommit } from '#src/features/venues/venue-data.js';
-import { findOrCreateRota, findRotaOfWeek, lockRotaUntilCommit, type RotaDepartment } from './rota-data.js';
+import {
+  addRotaRows,
+  findOrStartRota,
+  findRotaOfWeek,
+  lockRotaUntilCommit,
+  type RotaDepartment,
+} from './rota-data.js';
 import {
   createShift,
   hardDeleteShift,
@@ -237,7 +243,8 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
         const resolved = await lockAndResolveRole(tx, venue.id, times, request.roleId);
         if (!resolved.ok) return resolved;
         const { role } = resolved;
-        const rota = await findOrCreateRota(tx, { id: role.departmentId, venueId: venue.id }, weekStart);
+        const rota = await findOrStartRota(tx, { id: role.departmentId, venueId: venue.id }, weekStart);
+        await addRotaRows(tx, rota.id, [times.staffMemberId]);
         return {
           ok: true,
           rotaStatus: rota.status,
@@ -275,6 +282,7 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
           : {};
         const resolved = await lockAndResolveRole(tx, venue.id, times, request.roleId, existing);
         if (!resolved.ok) return resolved;
+        await addRotaRows(tx, existing.rotaId, [times.staffMemberId]);
         return {
           ok: true,
           rotaStatus: existing.rota.status,

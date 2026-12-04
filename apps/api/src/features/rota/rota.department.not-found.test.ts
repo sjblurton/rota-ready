@@ -20,6 +20,7 @@ type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
 const routes: [string, Method, (shift: { id: string }) => string][] = [
   ['GET the Rota', 'GET', () => ''],
+  ['POST a row', 'POST', () => '/rows'],
   ['POST a Shift', 'POST', () => '/shifts'],
   ['PATCH a Shift', 'PATCH', (shift) => `/shifts/${shift.id}`],
   ['DELETE a Shift', 'DELETE', (shift) => `/shifts/${shift.id}`],
@@ -74,6 +75,10 @@ describe('/api/venues/:venueId/departments/:departmentId/rotas/:weekStart', () =
         { id: theirShift.id },
       ]);
     });
+
+    it("lists none of the Owner's Staff Members on any Rota", async () => {
+      expect(await app.db.rotaRow.count({ where: { staffMemberId: sam.id } })).toBe(0);
+    });
   });
 
   describe.each(routes)("when a member of another Venue sends %s for the Owner's Department", (_name, method, path) => {
@@ -118,7 +123,7 @@ describe('/api/venues/:venueId/departments/:departmentId/rotas/:weekStart', () =
     it('responds with 200 and an empty Draft', async () => {
       expect([response.status, await response.json()]).toEqual([
         200,
-        { weekStart: WEEK_START, status: 'draft', shifts: [], removedShifts: [], closedDates: [] },
+        { weekStart: WEEK_START, status: 'draft', rows: [], shifts: [], removedShifts: [], closedDates: [] },
       ]);
     });
   });

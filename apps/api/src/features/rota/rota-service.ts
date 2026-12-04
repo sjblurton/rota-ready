@@ -35,8 +35,11 @@ import { t } from '#src/i18n/i18n.js';
 import { createStaffMemberService } from '#src/features/staff-members/staff-member-service.js';
 import { findVenueClose } from '#src/features/opening-hours/opening-hours-data.js';
 import {
+  addRotaRows,
   findActiveStaffMembersOnRota,
-  findOrCreateRota,
+  findOrStartRota,
+  findRowsOfRota,
+  findRowsOfWeek,
   findRota,
   findRotasOfWeek,
   findStaffMembers,
@@ -65,7 +68,10 @@ import {
   isUntilCloseWithNoCloseTime,
   notifiedTimesOf,
 } from './shift-service.js';
-import { lockActiveStaffMembersUntilCommit } from '#src/features/staff-members/staff-member-data.js';
+import {
+  lockActiveStaffMemberUntilCommit,
+  lockActiveStaffMembersUntilCommit,
+} from '#src/features/staff-members/staff-member-data.js';
 
 export interface RotaServiceDependencies {
   db: Db;
@@ -268,8 +274,9 @@ export function createRotaService({
     },
 
     async get(venue: Venue, department: RotaDepartment, weekStart: string) {
-      const rota = await findOrCreateRota(db, department, weekStart);
-      const [shifts, notified, venueClose] = await Promise.all([
+      const rota = await findOrStartRota(db, department, weekStart);
+      const [rows, shifts, notified, venueClose] = await Promise.all([
+        findRowsOfRota(db, rota.id),
         findShiftsOfRota(db, rota.id),
         findNotifiedShiftsOfRota(db, rota.id),
         findVenueClose(db, venue),
@@ -277,6 +284,7 @@ export function createRotaService({
       const now = clock.now();
       return {
         rota,
+        rows,
         shifts: shifts.map((shift) => ({
           shift,
           noCloseTime: isUntilCloseWithNoCloseTime(shift, venueClose, now),
@@ -293,7 +301,7 @@ export function createRotaService({
     ): Promise<
       ({ ok: true } & NotifyResult<StaffMemberToNotify>) | Refused<'rota_already_published'>
     > {
-      const rota = await findOrCreateRota(db, department, weekStart);
+      const rota = await findOrStartRota(db, department, weekStart);
       const published = await db.$transaction(async (tx) => {
         if (!(await publishDraftRota(tx, rota.id, clock.now()))) return false;
         await markShiftsOfRotaNotified(tx, rota.id);
@@ -325,21 +333,41 @@ export function createRotaService({
     ): Promise<
       { ok: true; skippedShifts: number } | Refused<'rota_already_published' | 'rota_has_shifts'>
     > {
-      const rota = await findOrCreateRota(db, department, weekStart);
+      const rota = await findOrStartRota(db, department, weekStart);
       return db.$transaction(async (tx) => {
         await lockRotaUntilCommit(tx, rota.id);
         const refused = await refuseUnlessEmptyDraft(tx, rota.id);
         if (refused) return refused;
 
-        const lastWeek = await findLiveShiftsOfActiveStaffInWeek(tx, department.id, addDays(weekStart, -7));
+        const lastWeekStart = addDays(weekStart, -7);
+        const lastWeek = await findLiveShiftsOfActiveStaffInWeek(tx, department.id, lastWeekStart);
+        const lastWeekRows = await findRowsOfWeek(tx, department.id, lastWeekStart);
+        const activeOnLastWeek = await lockActiveStaffMembersUntilCommit(tx, venue.id, lastWeekRows);
         const venueClose = await findVenueClose(tx, venue);
         const copies = lastWeek
           .map((shift) => copyOneWeekLater(shift, rota, venueClose))
           .filter(fitsInOneShift);
         const toCreate = await withoutClashes(tx, venue.id, copies);
+        await addRotaRows(tx, rota.id, [...activeOnLastWeek, ...toCreate.map(({ staffMemberId }) => staffMemberId)]);
         await createShifts(tx, toCreate);
 
         return { ok: true as const, skippedShifts: lastWeek.length - toCreate.length };
+      });
+    },
+
+    async addRow(
+      venue: Venue,
+      department: RotaDepartment,
+      weekStart: string,
+      staffMemberId: string,
+    ): Promise<{ ok: true } | Refused<'not_found'>> {
+      return db.$transaction(async (tx) => {
+        if (!(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
+          return refuse(apiErrorCode.not_found);
+        }
+        const rota = await findOrStartRota(tx, department, weekStart);
+        await addRotaRows(tx, rota.id, [staffMemberId]);
+        return { ok: true as const };
       });
     },
 
@@ -350,7 +378,7 @@ export function createRotaService({
     ): Promise<
       ({ ok: true } & NotifyResult<StaffMemberToUpdate>) | Refused<'rota_not_published'>
     > {
-      const rota = await findOrCreateRota(db, department, weekStart);
+      const rota = await findOrStartRota(db, department, weekStart);
       if (rota.status !== RotaStatus.published) return refuse(apiErrorCode.rota_not_published);
       const unsent = await db.$transaction(async (tx) => {
         await lockRotaUntilCommit(tx, rota.id);
