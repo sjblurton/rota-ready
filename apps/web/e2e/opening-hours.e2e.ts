@@ -102,6 +102,27 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     await expect(openingDay('Tuesday').getByRole('listitem')).toHaveText(['12:00–15:00', '18:00–01:00']);
   });
 
+  test('warns under a period over 16 hours with its length and next-day close', async () => {
+    await page.getByRole('button', { name: "Edit Wednesday's Opening Hours" }).click();
+    await addPeriod(1, '10:00', { label: '02:00 (next day) · 16 h' });
+    const period = dialog().getByRole('group', { name: 'Opening period 1' });
+    await expect(period.getByRole('status')).toHaveCount(0);
+    await period.getByLabel('Closes').selectOption({ label: '02:15 (next day) · 16 h 15 min' });
+    await expect(period).toContainText('Open 16 h 15 min, closing 02:15 the next day.');
+    await period.getByLabel('Opens').selectOption('06:00');
+    await period.getByLabel('Closes').selectOption({ label: '23:00 · 17 h' });
+    await expect(period).toContainText('Open 17 h, closing 23:00.');
+    await period.getByLabel('Opens').selectOption('12:00');
+    await period.getByLabel('Closes').selectOption({ label: '11:00 (next day) · 23 h' });
+    await expect(period).toContainText('Open 23 h, closing 11:00 the next day.');
+  });
+
+  test('still saves the 23-hour period', async () => {
+    await dialog().getByRole('button', { name: 'Save' }).click();
+    await expect(dialog()).toHaveCount(0);
+    await expect(openingDay('Wednesday').getByRole('listitem')).toHaveText(['12:00–11:00']);
+  });
+
   test('starts Close-down Time at 60 minutes, with why', async () => {
     await expect(page.getByLabel('Close-down Time')).toHaveValue('60');
     await expect(page.getByText("staff are entitled to 11 hours' rest between working days")).toBeVisible();
