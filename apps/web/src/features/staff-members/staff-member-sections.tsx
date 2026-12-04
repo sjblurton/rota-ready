@@ -82,7 +82,7 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
           <AccordionTrigger ref={rolesTrigger} className={triggerClassName}>
             <span className="w-24 shrink-0 font-semibold">{t('staff.sections.roles')}</span>
             <span className="min-w-0 flex-1 font-normal">
-              <StaffMemberRoleBadges staffMember={staffMember} />
+              <StaffMemberRoleBadges venueId={venueId} staffMember={staffMember} />
             </span>
           </AccordionTrigger>
           <AccordionContent className={contentClassName}>
