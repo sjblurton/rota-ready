@@ -1,4 +1,12 @@
-import { mergeRoleSchema, newRoleSchema, renameRoleSchema, ROLE_LIMIT, type Role } from '@rota-ready/shared';
+import {
+  mergeRoleSchema,
+  moveRoleSchema,
+  newRoleSchema,
+  renameRoleSchema,
+  ROLE_LIMIT,
+  type Department,
+  type Role,
+} from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
@@ -18,7 +26,13 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { departmentsQuery } from '@/features/departments/department-queries';
 import { rolesByDepartment } from '@/features/departments/roles-by-department';
-import { useAddRole, useArchiveRole, useMergeRole, useRenameRole } from '@/features/staff-members/role-mutations';
+import {
+  useAddRole,
+  useArchiveRole,
+  useMergeRole,
+  useMoveRole,
+  useRenameRole,
+} from '@/features/staff-members/role-mutations';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount';
 
@@ -48,7 +62,7 @@ export function ManageRolesDialog({ venueId }: { venueId: string }) {
   );
 }
 
-type RoleEdit = { roleId: string; action: 'rename' | 'merge' | 'archive' };
+type RoleEdit = { roleId: string; action: 'rename' | 'merge' | 'move' | 'archive' };
 
 function RoleList({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
@@ -70,6 +84,7 @@ function RoleList({ venueId }: { venueId: string }) {
               venueId={venueId}
               role={role}
               roles={roles}
+              departments={departments}
               action={editing?.roleId === role.id ? editing.action : null}
               onEdit={(action) => setEditing({ roleId: role.id, action })}
               onDone={stopEditing}
@@ -100,6 +115,7 @@ function RoleRow({
   venueId,
   role,
   roles,
+  departments,
   action,
   onEdit,
   onDone,
@@ -107,6 +123,7 @@ function RoleRow({
   venueId: string;
   role: Role;
   roles: Role[];
+  departments: Department[];
   action: RoleEdit['action'] | null;
   onEdit: (action: RoleEdit['action']) => void;
   onDone: () => void;
@@ -120,6 +137,16 @@ function RoleRow({
         venueId={venueId}
         role={role}
         others={roles.filter((other) => other.id !== role.id && other.departmentId === role.departmentId)}
+        onDone={onDone}
+      />
+    );
+  }
+  if (action === 'move') {
+    return (
+      <MoveRoleForm
+        venueId={venueId}
+        role={role}
+        others={departments.filter((department) => department.id !== role.departmentId)}
         onDone={onDone}
       />
     );
@@ -149,6 +176,17 @@ function RoleRow({
         >
           {t('roles.manage.merge')}
         </Button>
+        {departments.length > 1 && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            aria-label={t('roles.manage.moveLabel', { name: role.name })}
+            onClick={() => onEdit('move')}
+          >
+            {t('roles.manage.move')}
+          </Button>
+        )}
         <Button
           type="button"
           size="sm"
@@ -235,6 +273,50 @@ function MergeRoleForm({ venueId, role, others, onDone }: RoleFormProps & { othe
         </Button>
         <Button type="submit" disabled={merge.isPending}>
           {t('roles.manage.mergeSubmit')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function MoveRoleForm({ venueId, role, others, onDone }: RoleFormProps & { others: Department[] }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const form = useForm({ resolver: zodResolver(moveRoleSchema), defaultValues: { departmentId: '' } });
+  const move = useMoveRole(venueId, role.id, { onSuccess: onDone });
+  const error = form.formState.errors.departmentId;
+
+  useFocusOnMount(form.setFocus, 'departmentId');
+
+  return (
+    <form noValidate className="flex flex-col gap-3" onSubmit={form.handleSubmit((request) => move.mutate(request))}>
+      <Field data-invalid={!!error}>
+        <FieldLabel htmlFor={id}>{t('roles.manage.moveTo', { name: role.name })}</FieldLabel>
+        <NativeSelect
+          id={id}
+          className="w-full"
+          aria-invalid={!!error}
+          aria-describedby={`${id}-hint ${id}-error`}
+          {...form.register('departmentId')}
+        >
+          <NativeSelectOption value="">{t('roles.manage.chooseDepartment')}</NativeSelectOption>
+          {others.map((department) => (
+            <NativeSelectOption key={department.id} value={department.id}>
+              {department.name}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+          {t('roles.manage.moveHint', { name: role.name })}
+        </p>
+        <FieldError id={`${id}-error`} errors={[error]} />
+      </Field>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onDone}>
+          {t('roles.manage.cancel')}
+        </Button>
+        <Button type="submit" disabled={move.isPending}>
+          {t('roles.manage.moveSubmit')}
         </Button>
       </div>
     </form>

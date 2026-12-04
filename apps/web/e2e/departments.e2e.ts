@@ -5,7 +5,7 @@ import { addRole, addStaffMember, createVenue, logIn, signUpOwner, type Owner } 
 const venueName = 'The Lamb & Flag';
 const timeZone = 'Europe/London';
 
-test.describe.serial('Adding and renaming Departments on the Settings tab', () => {
+test.describe.serial('Adding, renaming and archiving Departments on the Settings tab', () => {
   let page: Page;
   let owner: Owner;
 
@@ -76,7 +76,7 @@ test.describe.serial('Adding and renaming Departments on the Settings tab', () =
 
   test('adds Barista to Bar in Manage Roles', async () => {
     await page.getByRole('button', { name: 'Manage Roles' }).click();
-    await dialog().getByLabel('Department').selectOption({ label: 'Bar' });
+    await dialog().getByLabel('Department', { exact: true }).selectOption({ label: 'Bar' });
     await dialog().getByLabel('New Role').fill('Barista');
     await dialog().getByRole('button', { name: 'Add Role' }).click();
     await expect(dialog().getByRole('list', { name: 'Roles in Bar' }).getByRole('listitem')).toHaveText([/^Barista/]);
@@ -116,5 +116,50 @@ test.describe.serial('Adding and renaming Departments on the Settings tab', () =
     await page.reload();
     await expect(departmentRows()).toHaveText([/^Kitchen/, /^Bar & Terrace/]);
     await expect(roleBadges('Roles in Bar & Terrace')).toHaveText(['Barista', 'Runner']);
+  });
+
+  test('moves Runner from Bar & Terrace to Kitchen in Manage Roles', async () => {
+    await page.getByRole('button', { name: 'Manage Roles' }).click();
+    await dialog().getByRole('button', { name: 'Move Runner to another Department' }).click();
+    await dialog().getByLabel('Move Runner to').selectOption({ label: 'Kitchen' });
+    await dialog().getByRole('button', { name: 'Move', exact: true }).click();
+    await expect(dialog().getByRole('list', { name: 'Roles in Kitchen' }).getByRole('listitem')).toHaveText([
+      /^Bartender/,
+      /^Chef/,
+      /^Runner/,
+    ]);
+    await expect(dialog().getByRole('list', { name: 'Roles in Bar & Terrace' }).getByRole('listitem')).toHaveText([
+      /^Barista/,
+    ]);
+  });
+
+  test('refuses to archive Bar & Terrace while Barista is still in it', async () => {
+    await dialog().getByRole('button', { name: 'Close' }).click();
+    const departments = page.getByRole('list', { name: 'Departments' });
+    await departments.getByRole('button', { name: 'Archive Bar & Terrace' }).click();
+    await departments.getByRole('button', { name: 'Archive', exact: true }).click();
+    await expect(departments.getByRole('alert')).toHaveText(
+      'This Department still has Roles. Move each one to another Department or archive it in Manage Roles, then archive the Department.',
+    );
+  });
+
+  test('archives Bar & Terrace once Barista is archived, and hides Departments again', async () => {
+    await page.getByRole('list', { name: 'Departments' }).getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Manage Roles' }).click();
+    await dialog().getByRole('button', { name: 'Archive Barista' }).click();
+    await dialog().getByRole('button', { name: 'Archive', exact: true }).click();
+    await dialog().getByRole('button', { name: 'Close' }).click();
+    const departments = page.getByRole('list', { name: 'Departments' });
+    await departments.getByRole('button', { name: 'Archive Bar & Terrace' }).click();
+    await departments.getByRole('button', { name: 'Archive', exact: true }).click();
+    await expect(page.getByRole('list', { name: 'Departments' })).toHaveCount(0);
+    await expect(roleBadges('Roles')).toHaveText(['Bartender', 'Chef', 'Runner']);
+  });
+
+  test('shows the Rota without Department tabs', async () => {
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await page.waitForURL(/\/rota\/\d{4}-\d{2}-\d{2}$/);
+    await expect(page.getByRole('button', { name: 'Add Shift' })).toBeVisible();
+    await expect(page.getByRole('tablist', { name: 'Departments' })).toHaveCount(0);
   });
 });

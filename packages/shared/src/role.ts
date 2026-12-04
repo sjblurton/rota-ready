@@ -22,6 +22,10 @@ export const mergeRoleSchema = z.object({ intoRoleId: z.uuid(validationMessage.r
 
 export type MergeRole = z.output<typeof mergeRoleSchema>;
 
+export const moveRoleSchema = z.object({ departmentId: z.uuid(validationMessage.required) });
+
+export type MoveRole = z.output<typeof moveRoleSchema>;
+
 export const roleSchema = z.object({
   id: z.uuid(),
   name: z.string(),

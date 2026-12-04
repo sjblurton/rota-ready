@@ -183,6 +183,8 @@ function closedDatesIn(weekStart: string, { specialDays }: VenueClose): string[]
 }
 
 function copyOneWeekLater(shift: ShiftToCopy, rota: Rota, venueClose: VenueClose): ShiftCopy | null {
+  const role = shift.role.archivedAt ? shift.staffMember.usualRole : shift.role;
+  if (role.departmentId !== rota.departmentId) return null;
   const times = shiftTimesOneWeekLater(shift, venueClose.timeZone);
   const endsAt = shift.untilClose ? untilCloseEndsAt(times.startsAt, venueClose) : times.endsAt;
   if (!endsAt) return null;
@@ -191,7 +193,7 @@ function copyOneWeekLater(shift: ShiftToCopy, rota: Rota, venueClose: VenueClose
     startsAt: times.startsAt,
     endsAt,
     untilClose: shift.untilClose,
-    roleId: shift.role.archivedAt ? shift.staffMember.usualRoleId : shift.roleId,
+    roleId: role.id,
     notes: shift.notes,
     venueId: rota.venueId,
     rotaId: rota.id,
