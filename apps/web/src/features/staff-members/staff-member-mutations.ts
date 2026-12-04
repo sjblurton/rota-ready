@@ -40,7 +40,7 @@ function useShowStaffMemberError(form: FormWithEmail) {
 
 export function useAddStaffMember(
   venueId: string,
-  { form, onSuccess }: UseStaffMemberFormMutationOptions,
+  { form, onSuccess }: { form: FormWithEmail; onSuccess: (added: StaffMember) => void },
 ) {
   const queryClient = useQueryClient();
   const showError = useShowStaffMemberError(form);
@@ -49,7 +49,7 @@ export function useAddStaffMember(
       apiPost(staffMembersPath(venueId), details, staffMemberSchema),
     onSuccess: (added) => {
       updateStaffMembers(queryClient, venueId, (current) => [...current, added]);
-      onSuccess();
+      onSuccess(added);
     },
     onError: showError,
   });

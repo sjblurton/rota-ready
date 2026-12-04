@@ -51,7 +51,7 @@ export function StaffMemberContactFields() {
   );
 }
 
-export function NewStaffMemberFields({ venueId }: { venueId: string }) {
+export function NewStaffMemberFields({ venueId, departmentId }: { venueId: string; departmentId?: string }) {
   const { t } = useTranslation();
   const id = useId();
   const { formState, control } = useFormContext<z.input<typeof staffMemberDetailsSchema>>();
@@ -70,6 +70,7 @@ export function NewStaffMemberFields({ venueId }: { venueId: string }) {
           onChange={role.field.onChange}
           invalid={!!errors.roleId}
           describedBy={`${id}-role-error`}
+          {...(departmentId && { onlyDepartment: departmentId })}
         />
         <FieldError id={`${id}-role-error`} errors={[errors.roleId]} />
       </Field>
