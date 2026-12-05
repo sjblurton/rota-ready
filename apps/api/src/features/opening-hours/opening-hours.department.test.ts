@@ -140,7 +140,7 @@ describe('/api/venues/:venueId/departments/:departmentId/opening-hours', () => {
     });
   });
 
-  describe("when the web app from before Department hours sets the Venue's Monday", () => {
+  describe('when a request sets hours on the Venue itself', () => {
     beforeEach(async () => {
       response = await app.request('PUT', venueHoursPath(ownVenue), {
         as: OWNER,
@@ -148,16 +148,15 @@ describe('/api/venues/:venueId/departments/:departmentId/opening-hours', () => {
       });
     });
 
-    it("sets the first Department's hours", async () => {
-      expect(await mondayAt(departmentHoursPath(ownVenue, kitchen))).toEqual([ALL_DAY]);
+    it('responds with 404 and the not_found code', async () => {
+      expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
     });
 
-    it('leaves the other Department closed', async () => {
-      expect(await mondayAt(departmentHoursPath(ownVenue, bar))).toEqual([]);
-    });
-
-    it('reads them back from the Venue', async () => {
-      expect(await mondayAt(venueHoursPath(ownVenue))).toEqual([ALL_DAY]);
+    it("leaves every Department's hours unchanged", async () => {
+      expect([
+        await mondayAt(departmentHoursPath(ownVenue, kitchen)),
+        await mondayAt(departmentHoursPath(ownVenue, bar)),
+      ]).toEqual([[], []]);
     });
   });
 });

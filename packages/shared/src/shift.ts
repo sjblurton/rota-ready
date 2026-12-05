@@ -33,7 +33,7 @@ interface ClosePeriod {
   closesAt: string;
 }
 
-export interface VenueClose {
+export interface DepartmentClose {
   timeZone: string;
   periods: (ClosePeriod & { weekday: number })[];
   specialDays: SpecialDayRule[];
@@ -44,17 +44,17 @@ function isoWeekdayOf(localDate: string): number {
   return new Date(`${localDate}T12:00:00Z`).getUTCDay() || 7;
 }
 
-function openingPeriodsOn(localDate: string, { periods, specialDays }: VenueClose): ClosePeriod[] {
+function openingPeriodsOn(localDate: string, { periods, specialDays }: DepartmentClose): ClosePeriod[] {
   const specialDay = specialDayOn(localDate, specialDays);
   if (specialDay) return specialDay.periods;
   return periods.filter(({ weekday }) => weekday === isoWeekdayOf(localDate));
 }
 
-export function untilCloseEndsAt(startsAt: Date, venueClose: VenueClose): Date | null {
-  const { timeZone, closeDownMinutes } = venueClose;
+export function untilCloseEndsAt(startsAt: Date, departmentClose: DepartmentClose): Date | null {
+  const { timeZone, closeDownMinutes } = departmentClose;
   const startDate = localDateOf(startsAt, timeZone);
   const periodEnds = [addDays(startDate, -1), startDate].flatMap((date) =>
-    openingPeriodsOn(date, venueClose).map(({ opensAt, closesAt }) =>
+    openingPeriodsOn(date, departmentClose).map(({ opensAt, closesAt }) =>
       shiftEndsAt(date, opensAt, closesAt, timeZone),
     ),
   );
@@ -182,11 +182,15 @@ export const shiftRequestSchema = z.union([
 
 export type ShiftRequest = z.output<typeof shiftRequestSchema>;
 
+export interface ShiftDepartmentChoice {
+  staffMemberId: string;
+  roleId: string | null;
+}
+
 export function shiftFormSchema(
-  venueClose: VenueClose,
+  closeOfShiftDepartment: (choice: ShiftDepartmentChoice) => DepartmentClose,
   existingShifts: Pick<Shift, 'staffMemberId' | 'startsAt' | 'endsAt'>[] = [],
 ) {
-  const { timeZone } = venueClose;
   return z
     .object({
       staffMemberId: z.uuid(validationMessage.required),
@@ -204,9 +208,11 @@ export function shiftFormSchema(
       }
     })
     .transform(({ staffMemberId, date, startTime, endTime, untilClose, roleId, notes }, context) => {
+      const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId });
+      const { timeZone } = departmentClose;
       const startsAt = zonedTimeToUtc(date, startTime, timeZone);
       const endsAt = untilClose
-        ? untilCloseEndsAt(startsAt, venueClose)
+        ? untilCloseEndsAt(startsAt, departmentClose)
         : shiftEndsAt(date, startTime, endTime, timeZone);
       if (!endsAt) {
         context.addIssue({

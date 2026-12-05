@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createActiveStaffMember, createUser, createVenueFor } from '#test/seed.js';
+import { createActiveStaffMember, createUser, createVenueFor, firstDepartmentPath } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -52,7 +52,7 @@ describe('Special Days that repeat every year, on the Rota', () => {
     await createUser(app.db, OWNER);
     venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London', closeDownMinutes: 60 });
     sam = await createActiveStaffMember(app.db, venue, SAM);
-    await app.request('PUT', venuePath('/opening-hours'), {
+    await app.request('PUT', `${await firstDepartmentPath(app.db, venue)}/opening-hours`, {
       as: OWNER,
       body: { weekdays: EVERY_DAY, periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
     });

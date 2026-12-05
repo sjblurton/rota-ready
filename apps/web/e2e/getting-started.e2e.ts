@@ -91,6 +91,10 @@ test.describe.serial('The Getting started page', () => {
     ).toBeVisible();
   });
 
+  test("explains that an Until close Shift ends at its own Department's close", async () => {
+    await expect(page.getByText(/An Until close Shift ends when its own Department closes/)).toBeVisible();
+  });
+
   test('explains the Department filter on the Staff tab in the Build the week step', async () => {
     await expect(page.getByText(/the Department filter shows just the people who work in one/)).toBeInViewport();
   });

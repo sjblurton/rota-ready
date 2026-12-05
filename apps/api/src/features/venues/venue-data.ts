@@ -42,12 +42,8 @@ export async function isMemberOfAVenue(db: DbClient, userId: string) {
   return (await db.venueMember.count({ where: { userId } })) > 0;
 }
 
-export async function renameVenue(db: DbClient, venueId: string, name: string) {
-  await db.venue.update({ where: { id: venueId }, data: { name } });
-}
-
-export function findVenueWithCloseDown(db: DbClient, venueId: string) {
-  return db.venue.findUniqueOrThrow({ where: { id: venueId }, include: withFirstDepartmentCloseDown });
+export function renameVenue(db: DbClient, venueId: string, name: string) {
+  return db.venue.update({ where: { id: venueId }, data: { name }, include: withFirstDepartmentCloseDown });
 }
 
 export function findVenueMembership(db: DbClient, userId: string, venueId: string) {
@@ -55,6 +51,10 @@ export function findVenueMembership(db: DbClient, userId: string, venueId: strin
     where: { userId_venueId: { userId, venueId } },
     include: { venue: { include: withFirstDepartmentCloseDown } },
   });
+}
+
+export function findVenue(db: DbClient, venueId: string) {
+  return db.venue.findUniqueOrThrow({ where: { id: venueId } });
 }
 
 export async function lockVenueUntilCommit(tx: Prisma.TransactionClient, venueId: string) {

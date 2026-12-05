@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createActiveStaffMember, createUser, createVenueFor } from '#test/seed.js';
+import { createActiveStaffMember, createUser, createVenueFor, firstDepartmentPath } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -15,7 +15,7 @@ interface RotaShift {
   changed: boolean;
 }
 
-describe("PATCH /api/venues/:venueId with the Close-down Time of Until Close Shifts on the Rota", () => {
+describe("PATCH /api/venues/:venueId/departments/:departmentId with the Close-down Time of Until Close Shifts on the Rota", () => {
   let app: TestApp;
   let response: Response;
   let venue: { id: string };
@@ -48,7 +48,7 @@ describe("PATCH /api/venues/:venueId with the Close-down Time of Until Close Shi
       closeDownMinutes: 60,
     });
     const sam = await createActiveStaffMember(app.db, venue, SAM);
-    await app.request('PUT', venuePath('/opening-hours'), {
+    await app.request('PUT', `${await firstDepartmentPath(app.db, venue)}/opening-hours`, {
       as: OWNER,
       body: { weekdays: [MONDAY], periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
     });
@@ -72,7 +72,7 @@ describe("PATCH /api/venues/:venueId with the Close-down Time of Until Close Shi
     beforeEach(async () => {
       await createUser(app.db, OTHER_OWNER);
       await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-      response = await app.request('PATCH', venuePath(), { as: OTHER_OWNER, body: { closeDownMinutes: 30 } });
+      response = await app.request('PATCH', await firstDepartmentPath(app.db, venue), { as: OTHER_OWNER, body: { closeDownMinutes: 30 } });
     });
 
     it('responds with 404', () => {
@@ -86,7 +86,7 @@ describe("PATCH /api/venues/:venueId with the Close-down Time of Until Close Shi
 
   describe('when the Owner sets it to 30 minutes', () => {
     beforeEach(async () => {
-      await app.request('PATCH', venuePath(), { as: OWNER, body: { closeDownMinutes: 30 } });
+      await app.request('PATCH', await firstDepartmentPath(app.db, venue), { as: OWNER, body: { closeDownMinutes: 30 } });
     });
 
     it("ends next Week's Shift 30 minutes after closing, without making it a Changed Shift", async () => {

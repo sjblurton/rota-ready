@@ -76,7 +76,7 @@ export function createSpecialDayService({ db, clock }: { db: Db; clock: Clock })
     venue: SpecialDayVenue,
     change: (tx: Prisma.TransactionClient) => Promise<Changed>,
   ): Promise<Changed> {
-    return changeHoursAndMoveUntilCloseShifts(db, venue.id, clock.now(), change);
+    return changeHoursAndMoveUntilCloseShifts(db, { venueId: venue.id }, clock.now(), change);
   }
 
   async function findUpcoming(tx: Prisma.TransactionClient, { id, venue }: SpecialDayKey) {

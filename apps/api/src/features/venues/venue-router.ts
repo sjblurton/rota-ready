@@ -35,7 +35,7 @@ interface VenueRouterDependencies {
 export function venueRouter(dependencies: VenueRouterDependencies): Router {
   const { db, clock, authConfig, staffLinkKey, answerModel, askSettings } = dependencies;
   const asks = createAskService({ db, answerModel, clock, askSettings });
-  const venues = createVenueService({ db, clock });
+  const venues = createVenueService({ db });
   const controller = venueController(venues, asks.isAvailableFor);
   const router = Router();
   router.post('/', withUser(authConfig, db, controller.createVenue));
@@ -45,11 +45,13 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   venue.get('/', controller.getVenue);
   venue.patch('/', controller.updateVenue);
   const departments = createDepartmentService({ db, clock });
-  const openingHours = openingHoursRouter({ db, clock });
-  venue.use('/departments/:departmentId/opening-hours', requireDepartmentOfVenue(departments), openingHours);
+  venue.use(
+    '/departments/:departmentId/opening-hours',
+    requireDepartmentOfVenue(departments),
+    openingHoursRouter({ db, clock }),
+  );
   venue.use('/departments', departmentRouter({ db, clock }));
   venue.use('/roles', roleRouter({ db, clock }));
-  venue.use('/opening-hours', withFirstDepartment(departments), openingHours);
   venue.use('/special-days', specialDayRouter({ db, clock }));
   venue.use('/staff-members', staffMemberRouter({ db, clock, staffLinkKey }));
   const { weekOfVenue, rotaOfDepartment } = rotaRouters({ ...dependencies, asks });

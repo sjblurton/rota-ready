@@ -2,10 +2,10 @@ import {
   DEFAULT_CLOSE_DOWN_MINUTES,
   openingHoursSchema,
   type OpeningHours,
-  type VenueClose,
+  type DepartmentClose,
   type Weekday,
 } from '@rota-ready/shared';
-import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
+import { queryOptions, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { departmentPath, departmentsQuery } from '@/features/departments/department-queries';
 import { specialDaysQuery } from '@/features/special-days/special-day-queries';
 import { venueQuery } from '@/features/venues/venue-queries';
@@ -33,20 +33,25 @@ export function useOpeningDay(department: DepartmentRef, weekday: Weekday): Open
   return data.days.find((day) => day.weekday === weekday) ?? { weekday, periods: [] };
 }
 
-export function useVenueClose(venueId: string): VenueClose {
+export function useDepartmentCloses(venueId: string): (departmentId: string) => DepartmentClose {
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
-  const [first] = departments;
-  const { data: openingHours } = useSuspenseQuery(
-    openingHoursQuery({ venueId, departmentId: first?.id ?? '' }),
-  );
+  const openingHours = useSuspenseQueries({ queries: openingHoursOfEveryDepartment(venueId, departments) });
   const { data: venue } = useSuspenseQuery(venueQuery(venueId));
   const { data: specialDays } = useSuspenseQuery(specialDaysQuery(venueId));
-  return {
-    timeZone: venue.timeZone,
-    closeDownMinutes: first?.closeDownMinutes ?? DEFAULT_CLOSE_DOWN_MINUTES,
-    periods: openingHours.days.flatMap(({ weekday, periods }) =>
-      periods.map((period) => ({ weekday, ...period })),
-    ),
-    specialDays,
+  const departmentHours = new Map(
+    departments.map((department, index) => [department.id, { department, days: openingHours[index]?.data.days ?? [] }]),
+  );
+  return (departmentId) => {
+    const hours = departmentHours.get(departmentId);
+    return {
+      timeZone: venue.timeZone,
+      closeDownMinutes: hours?.department.closeDownMinutes ?? DEFAULT_CLOSE_DOWN_MINUTES,
+      periods: (hours?.days ?? []).flatMap(({ weekday, periods }) => periods.map((period) => ({ weekday, ...period }))),
+      specialDays,
+    };
   };
+}
+
+export function openingHoursOfEveryDepartment(venueId: string, departments: { id: string }[]) {
+  return departments.map(({ id }) => openingHoursQuery({ venueId, departmentId: id }));
 }

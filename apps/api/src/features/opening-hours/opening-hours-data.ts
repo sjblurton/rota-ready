@@ -1,7 +1,8 @@
-import type { OpeningPeriod, VenueClose, Weekday } from '@rota-ready/shared';
+import type { OpeningPeriod, DepartmentClose, Weekday } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 import { findSpecialDayCloses } from '#src/features/special-days/special-day-data.js';
-import { findFirstActiveDepartment, type DepartmentKey } from '#src/features/departments/department-data.js';
+import type { DepartmentKey } from '#src/features/departments/department-data.js';
+import { findVenue } from '#src/features/venues/venue-data.js';
 
 const TIME_OF_DAY_EPOCH = '1970-01-01T';
 
@@ -26,22 +27,25 @@ export async function findOpeningPeriods(db: DbClient, departmentId: string) {
   }));
 }
 
-export async function findVenueClose(
+export async function findDepartmentClose(
   db: DbClient,
   venue: { id: string; timeZone: string },
-): Promise<VenueClose> {
-  const department = await findFirstActiveDepartment(db, venue.id);
+  departmentId: string,
+): Promise<DepartmentClose> {
+  const { closeDownMinutes } = await db.department.findUniqueOrThrow({
+    where: { id: departmentId, venueId: venue.id },
+    select: { closeDownMinutes: true },
+  });
   return {
     timeZone: venue.timeZone,
-    periods: await findOpeningPeriods(db, department.id),
+    periods: await findOpeningPeriods(db, departmentId),
     specialDays: await findSpecialDayCloses(db, venue.id),
-    closeDownMinutes: department.closeDownMinutes,
+    closeDownMinutes,
   };
 }
 
-export async function findVenueCloseOf(db: DbClient, venueId: string): Promise<VenueClose> {
-  const venue = await db.venue.findUniqueOrThrow({ where: { id: venueId } });
-  return findVenueClose(db, venue);
+export async function findDepartmentCloseOf(db: DbClient, { id, venueId }: DepartmentKey): Promise<DepartmentClose> {
+  return findDepartmentClose(db, await findVenue(db, venueId), id);
 }
 
 export async function copyOpeningPeriods(db: DbClient, fromDepartmentId: string, to: DepartmentKey) {

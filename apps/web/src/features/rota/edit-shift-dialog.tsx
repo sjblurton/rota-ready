@@ -23,7 +23,6 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { FieldError, FieldGroup } from '@/components/ui/field';
-import { useVenueClose } from '@/features/opening-hours/opening-hours-queries';
 import { DeleteShiftDialog, type ShiftSummary } from '@/features/rota/delete-shift-dialog';
 import {
   refetchRota,
@@ -32,6 +31,7 @@ import {
   useRotaWeek,
   type RotaRef,
 } from '@/features/rota/rota-queries';
+import { useCloseOfRotaDepartment } from '@/features/rota/shift-department-close';
 import { ShiftFields } from '@/features/rota/shift-fields';
 import { useShiftMutation } from '@/features/rota/shift-mutation';
 import { apiPatch } from '@/lib/api';
@@ -91,12 +91,12 @@ function EditShiftForm({
 }) {
   const { t } = useTranslation();
   const { shifts, staffMembers, timeZone } = useRotaWeek(rotaRef);
-  const venueClose = useVenueClose(rotaRef.venueId);
+  const closeOfShiftDepartment = useCloseOfRotaDepartment(rotaRef);
   const queryClient = useQueryClient();
   const otherShifts = shifts.filter((other) => other.id !== shift.id);
   const usualRoleId = staffMembers.find(({ id }) => id === shift.staffMemberId)?.usualRole.id;
   const form = useForm({
-    resolver: zodResolver(shiftFormSchema(venueClose, otherShifts)),
+    resolver: zodResolver(shiftFormSchema(closeOfShiftDepartment, otherShifts)),
     defaultValues: shiftFormValues(shift, timeZone, usualRoleId),
   });
   const edit = useShiftMutation({
@@ -121,6 +121,7 @@ function EditShiftForm({
           <ShiftFields
             rotaRef={rotaRef}
             staffMembers={staffMembers}
+            closeOfShiftDepartment={closeOfShiftDepartment}
             currentRole={{ id: shift.roleId, name: shift.role }}
           />
           <FieldError errors={[form.formState.errors.root]} />

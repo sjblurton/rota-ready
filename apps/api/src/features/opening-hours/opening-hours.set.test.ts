@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createUser, createVenueFor } from '#test/seed.js';
+import { createUser, createVenueFor, firstDepartmentPath } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -11,7 +11,7 @@ const LUNCH = { opensAt: '12:00', closesAt: '15:00' };
 const DINNER_PAST_MIDNIGHT = { opensAt: '18:00', closesAt: '01:00' };
 const ALL_DAY = { opensAt: '11:00', closesAt: '23:00' };
 
-describe('PUT /api/venues/:venueId/opening-hours', () => {
+describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
@@ -27,16 +27,16 @@ describe('PUT /api/venues/:venueId/opening-hours', () => {
 
   afterEach(() => app.close());
 
-  function openingHoursPath(venue: { id: string }) {
-    return `/api/venues/${venue.id}/opening-hours`;
+  async function openingHoursPath(venue: { id: string }) {
+    return `${await firstDepartmentPath(app.db, venue)}/opening-hours`;
   }
 
-  function setOpeningHours(venue: { id: string }, body: object, as = OWNER) {
-    return app.request('PUT', openingHoursPath(venue), { as, body });
+  async function setOpeningHours(venue: { id: string }, body: object, as = OWNER) {
+    return app.request('PUT', await openingHoursPath(venue), { as, body });
   }
 
   async function periodsOn(venue: { id: string }, weekday: number, as = OWNER) {
-    const openingHours = (await (await app.request('GET', openingHoursPath(venue), { as })).json()) as {
+    const openingHours = (await (await app.request('GET', await openingHoursPath(venue), { as })).json()) as {
       days: { weekday: number; periods: unknown[] }[];
     };
     return openingHours.days.find((day) => day.weekday === weekday)?.periods;
@@ -44,7 +44,7 @@ describe('PUT /api/venues/:venueId/opening-hours', () => {
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('PUT', openingHoursPath(ownVenue), {
+      response = await app.request('PUT', await openingHoursPath(ownVenue), {
         body: { weekdays: [MONDAY], periods: [LUNCH] },
       });
     });

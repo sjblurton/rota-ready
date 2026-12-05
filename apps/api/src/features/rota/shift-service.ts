@@ -4,7 +4,7 @@ import {
   untilCloseEndsAt,
   weekStartOf,
   type ShiftRequest,
-  type VenueClose,
+  type DepartmentClose,
 } from '@rota-ready/shared';
 import {
   RotaStatus,
@@ -17,13 +17,13 @@ import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import {
-  findActiveStaffMember,
   findUsualRole,
   lockActiveStaffMemberUntilCommit,
 } from '#src/features/staff-members/staff-member-data.js';
 import { findActiveRole, findRole } from '#src/features/roles/role-data.js';
-import { findVenueCloseOf } from '#src/features/opening-hours/opening-hours-data.js';
-import { lockVenueUntilCommit, shareVenueUntilCommit } from '#src/features/venues/venue-data.js';
+import { findDepartmentClose, findDepartmentCloseOf } from '#src/features/opening-hours/opening-hours-data.js';
+import type { DepartmentKey } from '#src/features/departments/department-data.js';
+import { findVenue, lockVenueUntilCommit, shareVenueUntilCommit } from '#src/features/venues/venue-data.js';
 import {
   addRotaRows,
   findOrStartRota,
@@ -37,6 +37,7 @@ import {
   softDeleteShift,
   findShiftInWeek,
   findUntilCloseShiftsStartingAfter,
+  type HoursOwner,
   findOverlappingShift,
   moveShiftEnd,
   updateLiveShift,
@@ -137,42 +138,46 @@ export async function deleteShift(tx: Prisma.TransactionClient, shift: Shift, no
   else await hardDeleteShift(tx, shift.id);
 }
 
-function validCloseToEndAt(startsAt: Date, venueClose: VenueClose): Date | null {
-  const endsAt = untilCloseEndsAt(startsAt, venueClose);
+function validCloseToEndAt(startsAt: Date, departmentClose: DepartmentClose): Date | null {
+  const endsAt = untilCloseEndsAt(startsAt, departmentClose);
   return endsAt && shiftTimesIssue(startsAt, endsAt) === null ? endsAt : null;
 }
 
 export function isUntilCloseWithNoCloseTime(
   { untilClose, startsAt }: Pick<Shift, 'untilClose' | 'startsAt'>,
-  venueClose: VenueClose,
+  departmentClose: DepartmentClose,
   now: Date,
 ) {
-  return untilClose && startsAt > now && validCloseToEndAt(startsAt, venueClose) === null;
+  return untilClose && startsAt > now && validCloseToEndAt(startsAt, departmentClose) === null;
 }
 
 export async function moveUntilCloseShiftsToClose(
   tx: Prisma.TransactionClient,
-  venueId: string,
+  hoursOwner: HoursOwner,
   now: Date,
 ) {
-  const venueClose = await findVenueCloseOf(tx, venueId);
-  const upcoming = await findUntilCloseShiftsStartingAfter(tx, venueId, now);
+  const venue = await findVenue(tx, hoursOwner.venueId);
+  const upcoming = await findUntilCloseShiftsStartingAfter(tx, hoursOwner, now);
+  const closes = new Map<string, DepartmentClose>();
   for (const shift of upcoming) {
-    const endsAt = validCloseToEndAt(shift.startsAt, venueClose);
+    const departmentClose =
+      closes.get(shift.departmentId) ?? (await findDepartmentClose(tx, venue, shift.departmentId));
+    closes.set(shift.departmentId, departmentClose);
+    const endsAt = validCloseToEndAt(shift.startsAt, departmentClose);
     if (endsAt && endsAt.getTime() !== shift.endsAt.getTime()) await moveShiftEnd(tx, shift.id, endsAt);
   }
 }
 
 export function changeHoursAndMoveUntilCloseShifts<Changed>(
   db: Db,
-  venueId: string,
+  hoursOwner: HoursOwner,
   now: Date,
   change: (tx: Prisma.TransactionClient) => Promise<Changed>,
 ): Promise<Changed> {
   return db.$transaction(async (tx) => {
-    await lockVenueUntilCommit(tx, venueId);
+    await lockVenueUntilCommit(tx, hoursOwner.venueId);
     const changed = await change(tx);
-    await moveUntilCloseShiftsToClose(tx, venueId, now);
+    await moveUntilCloseShiftsToClose(tx, hoursOwner, now);
     return changed;
   });
 }
@@ -180,34 +185,30 @@ export function changeHoursAndMoveUntilCloseShifts<Changed>(
 export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
   async function resolveEnd(
     tx: Prisma.TransactionClient,
-    venueId: string,
+    department: DepartmentKey,
     startsAt: Date,
     request: ShiftRequest,
   ) {
     if (!request.untilClose) return new Date(request.endsAt);
-    await shareVenueUntilCommit(tx, venueId);
-    return untilCloseEndsAt(startsAt, await findVenueCloseOf(tx, venueId));
+    await shareVenueUntilCommit(tx, department.venueId);
+    return untilCloseEndsAt(startsAt, await findDepartmentCloseOf(tx, department));
   }
 
   async function resolveTimes(
     tx: Prisma.TransactionClient,
-    venue: Venue,
-    weekStart: string,
+    department: DepartmentKey,
+    startsAt: Date,
     request: ShiftRequest,
-  ): Promise<
-    { ok: true; times: ShiftTimes } | Refused<'not_found' | 'invalid_request' | 'shift_no_close'>
-  > {
-    const startsAt = new Date(request.startsAt);
-    if (weekStartOf(startsAt, venue.timeZone) !== weekStart) return refuse(apiErrorCode.invalid_request);
-    const staffMember = await findActiveStaffMember(tx, {
-      id: request.staffMemberId,
-      venueId: venue.id,
-    });
-    if (!staffMember) return refuse(apiErrorCode.not_found);
-    const endsAt = await resolveEnd(tx, venue.id, startsAt, request);
+  ): Promise<{ ok: true; times: ShiftTimes } | Refused<'invalid_request' | 'shift_no_close'>> {
+    const endsAt = await resolveEnd(tx, department, startsAt, request);
     if (!endsAt) return refuse(apiErrorCode.shift_no_close);
     if (shiftTimesIssue(startsAt, endsAt)) return refuse(apiErrorCode.invalid_request);
-    return { ok: true, times: { staffMemberId: staffMember.id, startsAt, endsAt } };
+    return { ok: true, times: { staffMemberId: request.staffMemberId, startsAt, endsAt } };
+  }
+
+  function startInWeek(venue: Venue, weekStart: string, request: ShiftRequest): Date | null {
+    const startsAt = new Date(request.startsAt);
+    return weekStartOf(startsAt, venue.timeZone) === weekStart ? startsAt : null;
   }
 
   async function findRoleForShift(
@@ -222,33 +223,44 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
     return findActiveRole(tx, venueId, roleId);
   }
 
-  async function lockAndResolveRole(
+  async function lockStaffMemberAndFindRole(
     tx: Prisma.TransactionClient,
     venueId: string,
-    times: ShiftTimes,
-    roleId: string | null,
+    request: ShiftRequest,
+    roleTheShiftHas?: string,
+  ) {
+    if (!(await lockActiveStaffMemberUntilCommit(tx, { id: request.staffMemberId, venueId }))) return null;
+    return findRoleForShift(tx, venueId, request.staffMemberId, request.roleId, roleTheShiftHas);
+  }
+
+  async function checkShift(
+    tx: Prisma.TransactionClient,
+    venue: Venue,
+    weekStart: string,
+    request: ShiftRequest,
     existing?: { id: string; roleId: string; departmentId: string },
   ) {
-    if (!(await lockActiveStaffMemberUntilCommit(tx, { id: times.staffMemberId, venueId }))) {
-      return refuse(apiErrorCode.not_found);
-    }
-    const role = await findRoleForShift(tx, venueId, times.staffMemberId, roleId, existing?.roleId);
+    const startsAt = startInWeek(venue, weekStart, request);
+    if (!startsAt) return refuse(apiErrorCode.invalid_request);
+    const role = await lockStaffMemberAndFindRole(tx, venue.id, request, existing?.roleId);
     if (!role) return refuse(apiErrorCode.not_found);
+    const departmentId = existing?.departmentId ?? role.departmentId;
+    const resolvedTimes = await resolveTimes(tx, { id: departmentId, venueId: venue.id }, startsAt, request);
+    if (!resolvedTimes.ok) return resolvedTimes;
+    const { times } = resolvedTimes;
     const overlapping = await findOverlappingShift(tx, times, existing?.id);
-    if (overlapping) return refuseOverlap(overlapping, existing?.departmentId ?? role.departmentId);
-    return { ok: true as const, role };
+    if (overlapping) return refuseOverlap(overlapping, departmentId);
+    return { ok: true as const, role, times };
   }
 
   return {
     async add(venue: Venue, weekStart: string, request: ShiftRequest): Promise<ShiftResult> {
       return db.$transaction(async (tx): Promise<ShiftResult> => {
-        const resolvedTimes = await resolveTimes(tx, venue, weekStart, request);
-        if (!resolvedTimes.ok) return resolvedTimes;
-        const { times } = resolvedTimes;
-        const resolved = await lockAndResolveRole(tx, venue.id, times, request.roleId);
-        if (!resolved.ok) return resolved;
-        const { role } = resolved;
-        const rota = await findOrStartRota(tx, { id: role.departmentId, venueId: venue.id }, weekStart);
+        const checked = await checkShift(tx, venue, weekStart, request);
+        if (!checked.ok) return checked;
+        const { role, times } = checked;
+        const department = { id: role.departmentId, venueId: venue.id };
+        const rota = await findOrStartRota(tx, department, weekStart);
         await addRotaRows(tx, rota.id, [times.staffMemberId]);
         return {
           ok: true,
@@ -279,14 +291,12 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
         await lockRotaUntilCommit(tx, rota.id);
         const existing = await findShiftInWeek(tx, { id: shiftId, departmentId: department.id, weekStart });
         if (!existing) return refuse(apiErrorCode.not_found);
-        const resolvedTimes = await resolveTimes(tx, venue, weekStart, request);
-        if (!resolvedTimes.ok) return resolvedTimes;
-        const { times } = resolvedTimes;
+        const checked = await checkShift(tx, venue, weekStart, request, existing);
+        if (!checked.ok) return checked;
+        const { role, times } = checked;
         const resetResponse = detailsChanged(existing, { ...times, untilClose: request.untilClose })
           ? { response: ShiftResponse.pending, declineReason: null, respondedAt: null }
           : {};
-        const resolved = await lockAndResolveRole(tx, venue.id, times, request.roleId, existing);
-        if (!resolved.ok) return resolved;
         await addRotaRows(tx, existing.rotaId, [times.staffMemberId]);
         return {
           ok: true,
@@ -294,7 +304,7 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
           shift: await updateLiveShift(tx, existing.id, {
             ...times,
             untilClose: request.untilClose,
-            roleId: resolved.role.id,
+            roleId: role.id,
             notes: request.notes,
             ...resetResponse,
           }),

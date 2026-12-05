@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createActiveStaffMember, createRole, createUser, createVenueFor } from '#test/seed.js';
+import { createActiveStaffMember, createRole, createUser, createVenueFor, firstDepartmentPath } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -40,8 +40,8 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
     });
   }
 
-  function setMondayHours(closesAt: string) {
-    return app.request('PUT', `/api/venues/${venue.id}/opening-hours`, {
+  async function setMondayHours(closesAt: string) {
+    return app.request('PUT', `${await firstDepartmentPath(app.db, venue)}/opening-hours`, {
       as: OWNER,
       body: { weekdays: [MONDAY], periods: [{ opensAt: '18:00', closesAt }] },
     });

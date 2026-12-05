@@ -114,9 +114,11 @@ export function findLiveShiftsOfStaffBetween(
   });
 }
 
-export function findUntilCloseShiftsStartingAfter(db: DbClient, venueId: string, after: Date) {
+export type HoursOwner = { venueId: string } | { venueId: string; departmentId: string };
+
+export function findUntilCloseShiftsStartingAfter(db: DbClient, hoursOwner: HoursOwner, after: Date) {
   return db.shift.findMany({
-    where: { venueId, untilClose: true, deletedAt: null, startsAt: { gt: after } },
+    where: { ...hoursOwner, untilClose: true, deletedAt: null, startsAt: { gt: after } },
   });
 }
 

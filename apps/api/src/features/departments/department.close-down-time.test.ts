@@ -10,7 +10,6 @@ describe("PATCH /api/venues/:venueId/departments/:departmentId with a Close-down
   let response: Response;
   let ownVenue: { id: string };
   let otherVenue: { id: string };
-  let kitchen: { id: string };
   let bar: { id: string };
   let otherMain: { id: string };
 
@@ -20,7 +19,6 @@ describe("PATCH /api/venues/:venueId/departments/:departmentId with a Close-down
     await createUser(app.db, OTHER_OWNER);
     ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Kitchen', closeDownMinutes: 60 });
     otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Main', closeDownMinutes: 60 });
-    kitchen = await firstDepartmentOf(app.db, ownVenue);
     bar = await createDepartment(app.db, ownVenue, 'Bar', { closeDownMinutes: 60 });
     otherMain = await firstDepartmentOf(app.db, otherVenue);
   });
@@ -37,13 +35,6 @@ describe("PATCH /api/venues/:venueId/departments/:departmentId with a Close-down
       closeDownMinutes: number;
     }[];
     return Object.fromEntries(departments.map(({ name, closeDownMinutes }) => [name, closeDownMinutes]));
-  }
-
-  async function venueCloseDownOf(venue: { id: string }) {
-    const body = (await (await app.request('GET', `/api/venues/${venue.id}`, { as: OWNER })).json()) as {
-      closeDownMinutes: number;
-    };
-    return body.closeDownMinutes;
   }
 
   describe('when a member of another venue changes it', () => {
@@ -83,23 +74,17 @@ describe("PATCH /api/venues/:venueId/departments/:departmentId with a Close-down
     });
   });
 
-  describe("when the Owner gives the Kitchen, the first Department, 45 minutes", () => {
+  describe('when a request sets a Close-down Time on the Venue itself', () => {
     beforeEach(async () => {
-      await app.request('PATCH', departmentPath(ownVenue, kitchen), { as: OWNER, body: { closeDownMinutes: 45 } });
+      response = await app.request('PATCH', `/api/venues/${ownVenue.id}`, { as: OWNER, body: { closeDownMinutes: 20 } });
     });
 
-    it("shows it as the Venue's Close-down Time to the web app from before Department hours", async () => {
-      expect(await venueCloseDownOf(ownVenue)).toBe(45);
-    });
-  });
-
-  describe("when the web app from before Department hours changes the Venue's Close-down Time", () => {
-    beforeEach(async () => {
-      await app.request('PATCH', `/api/venues/${ownVenue.id}`, { as: OWNER, body: { closeDownMinutes: 20 } });
+    it('responds with 400 and the invalid_request code', async () => {
+      expect([response.status, await response.json()]).toEqual([400, { code: 'invalid_request' }]);
     });
 
-    it('changes the first Department only', async () => {
-      expect(await closeDownOf(ownVenue)).toEqual({ Kitchen: 20, Bar: 60 });
+    it("leaves every Department's Close-down Time unchanged", async () => {
+      expect(await closeDownOf(ownVenue)).toEqual({ Kitchen: 60, Bar: 60 });
     });
   });
 

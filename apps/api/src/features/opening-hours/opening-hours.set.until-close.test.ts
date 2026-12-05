@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createActiveStaffMember, createUser, createVenueFor } from '#test/seed.js';
+import { createActiveStaffMember, createUser, createVenueFor, firstDepartmentPath } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -41,8 +41,8 @@ describe('PUT /api/venues/:venueId/opening-hours with Until Close Shifts on the 
     return (await added.json()) as { id: string };
   }
 
-  function setOpeningHours(body: object, as = OWNER) {
-    return app.request('PUT', venuePath('/opening-hours'), { as, body });
+  async function setOpeningHours(body: object, as = OWNER) {
+    return app.request('PUT', `${await firstDepartmentPath(app.db, venue)}/opening-hours`, { as, body });
   }
 
   async function shiftOnRota(weekStart: string, shift: { id: string }) {

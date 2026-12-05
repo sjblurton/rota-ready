@@ -7,8 +7,8 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { FieldError, FieldGroup } from '@/components/ui/field';
 import { departmentsQuery } from '@/features/departments/department-queries';
-import { useVenueClose } from '@/features/opening-hours/opening-hours-queries';
 import { addShiftToRota, shiftsPath, useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
+import { useCloseOfNewShiftDepartment } from '@/features/rota/shift-department-close';
 import { ShiftFields } from '@/features/rota/shift-fields';
 import { useShiftMutation } from '@/features/rota/shift-mutation';
 import { apiPost } from '@/lib/api';
@@ -20,11 +20,11 @@ interface AddShiftFormProps {
 export function AddShiftForm({ rotaRef }: AddShiftFormProps) {
   const { t } = useTranslation();
   const { shifts, staffMembers, timeZone } = useRotaWeek(rotaRef);
-  const venueClose = useVenueClose(rotaRef.venueId);
+  const closeOfShiftDepartment = useCloseOfNewShiftDepartment(rotaRef, staffMembers);
   const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
   const queryClient = useQueryClient();
   const form = useForm({
-    resolver: zodResolver(shiftFormSchema(venueClose, shifts)),
+    resolver: zodResolver(shiftFormSchema(closeOfShiftDepartment, shifts)),
     defaultValues: {
       staffMemberId: '',
       date: rotaRef.weekStart,
@@ -57,7 +57,7 @@ export function AddShiftForm({ rotaRef }: AddShiftFormProps) {
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
         <FieldGroup>
-          <ShiftFields rotaRef={rotaRef} staffMembers={staffMembers} />
+          <ShiftFields rotaRef={rotaRef} staffMembers={staffMembers} closeOfShiftDepartment={closeOfShiftDepartment} />
           <FieldError errors={[form.formState.errors.root]} />
         </FieldGroup>
         <Button type="submit" className="self-start" disabled={add.isPending}>

@@ -131,6 +131,21 @@ export async function setCloseDownTime(owner: Owner, venueId: string, closeDownM
   await ok(await owner.api.patch(await firstDepartmentPath(owner, venueId), { data: { closeDownMinutes } }));
 }
 
+export async function setDepartmentHours(
+  owner: Owner,
+  venueId: string,
+  departmentName: string,
+  hours: { weekdays: number[]; periods: { opensAt: string; closesAt: string }[]; closeDownMinutes: number },
+) {
+  const departments = departmentListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/departments`)));
+  const department = departments.find((candidate) => candidate.name === departmentName);
+  if (!department) throw new Error(`The Venue has no ${departmentName} Department`);
+  const path = `/api/venues/${venueId}/departments/${department.id}`;
+  const { closeDownMinutes, ...openingHours } = hours;
+  await ok(await owner.api.put(`${path}/opening-hours`, { data: openingHours }));
+  await ok(await owner.api.patch(path, { data: { closeDownMinutes } }));
+}
+
 export async function roleNamed(owner: Owner, venueId: string, name: string) {
   const roles = roleListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/roles`)));
   const role = roles.find((candidate) => candidate.name === name);
@@ -153,7 +168,7 @@ export async function addShift(
   details: ShiftDetails,
 ) {
   const weekStart = weekStartOf(new Date(`${details.date}T12:00:00Z`), 'UTC');
-  const shift = shiftFormSchema({ timeZone: venue.timeZone, periods: [], specialDays: [], closeDownMinutes: 0 }).parse({
+  const shift = shiftFormSchema(() => ({ timeZone: venue.timeZone, periods: [], specialDays: [], closeDownMinutes: 0 })).parse({
     roleId: '',
     notes: '',
     ...details,
