@@ -1,5 +1,8 @@
 import {
+  closedBy,
+  closedDayOn,
   formatTime,
+  hasShiftStarted,
   isLocalDate,
   quarterHourTimes,
   untilCloseEndsAt,
@@ -13,9 +16,11 @@ import {
   type shiftFormSchema,
   type StaffMember,
   type StaffMemberRole,
+  weekdaySchema,
 } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { TriangleAlert } from 'lucide-react';
 import { useId, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useController, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -140,7 +145,49 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
         />
         <FieldError id={`${id}-notes-error`} errors={[errors.notes]} />
       </Field>
+      <ShiftNotices closeOfShiftDepartment={closeOfShiftDepartment} />
     </div>
+  );
+}
+
+function ShiftNotices({ closeOfShiftDepartment }: { closeOfShiftDepartment: CloseOfShiftDepartment }) {
+  const { t } = useTranslation();
+  const [openedAt] = useState(() => new Date());
+  const { control } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
+  const [date, startTime, staffMemberId, roleId] = useWatch({
+    control,
+    name: ['date', 'startTime', 'staffMemberId', 'roleId'],
+  });
+  const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
+  const usualWeekClosedNotice = (weekdays: string, department: string | null) =>
+    department === null
+      ? t('rota.shiftNotice.closedUsualWeek', { weekdays })
+      : t('rota.shiftNotice.departmentClosedUsualWeek', { weekdays, department });
+  const closedDay = isLocalDate(date) ? closedDayOn(date, departmentClose) : null;
+  const started = hasShiftStarted({ date, startTime }, departmentClose.timeZone, openedAt);
+  const notices = [
+    closedDay?.closedBy === closedBy.usualWeek &&
+      usualWeekClosedNotice(
+        t(`rota.shiftNotice.weekdays.${weekdaySchema.parse(closedDay.weekday)}`),
+        departmentClose.departmentNameIfSeveral,
+      ),
+    closedDay?.closedBy === closedBy.specialDay && t('rota.shiftNotice.closedSpecialDay'),
+    started && t('rota.shiftNotice.started'),
+  ].filter((notice) => notice !== false);
+  if (notices.length === 0) return null;
+
+  return (
+    <ul className="flex flex-col gap-2 sm:col-span-2">
+      {notices.map((notice) => (
+        <li
+          key={notice}
+          className="flex items-start gap-2 rounded-md border border-warning-border bg-warning px-3 py-2 text-sm text-warning-foreground"
+        >
+          <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {notice}
+        </li>
+      ))}
+    </ul>
   );
 }
 

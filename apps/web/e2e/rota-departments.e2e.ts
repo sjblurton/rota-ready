@@ -207,6 +207,14 @@ test.describe.serial('A Rota for each Department', () => {
     await shiftDialog().getByRole('button', { name: 'Cancel' }).click();
   });
 
+  test('names the Department in the closed-day warning, as the Venue has more than one', async () => {
+    await openSamsDay(addDays(nextWeek, 6));
+    await expect(shiftDialog().getByRole('listitem')).toHaveText([
+      'The Kitchen is closed on Sundays in the usual week. You can still save this Shift.',
+    ]);
+    await shiftDialog().getByRole('button', { name: 'Cancel' }).click();
+  });
+
   test("offers only Chef, Sam's one Role in Kitchen, when editing Sam's Kitchen Shift", async () => {
     await departmentTabs().getByRole('tab', { name: /^Kitchen/ }).click();
     await page.getByRole('button', { name: /^Edit Sam Jones's Shift/ }).click();

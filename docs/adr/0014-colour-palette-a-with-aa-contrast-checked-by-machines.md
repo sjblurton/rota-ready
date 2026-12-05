@@ -6,7 +6,9 @@ The UI was monochrome shadcn, so today, past days, closed days, Unavailable, war
 
 **Light mode only, for now.** The Owner decided on 2026-12-05 to leave dark mode for later. There are no `.dark` values for these tokens and no dark-mode switch. The prototype holds a dark set if it is wanted.
 
-**Meaning never depends on colour alone.** Every state these colours mark must also have a label, an icon or a pattern: "Today" on the day heading, a lock and "Closed" on a closed day, "Unavailable" with its icon. Nothing uses the colours yet; #258 and #202 apply them. Someone who can't tell rose from amber, or who prints the Rota in black and white, loses nothing. The colours only make the state quicker to see.
+**Meaning never depends on colour alone.** Every state these colours mark must also have a label or an icon: "Today" on the day heading, a lock and "Closed" on a closed day, "Unavailable" with its icon. Nothing uses the colours yet; #258 and #202 apply them. Someone who can't tell rose from amber, or who prints the Rota in black and white, loses nothing. The colours only make the state quicker to see.
+
+**Tints are flat colours, with no pattern or gradient.** A closed day is the `closed` tint across its whole column, heading and cells, with a lock and "Closed" in the heading as the signal that isn't colour. #258 first tried a diagonal hatch on closed days. It broke at every cell border, so the lines didn't meet, and axe can't work out text contrast over a background image: it reports "needs review", not a violation, so text on the hatch went unchecked. With a flat tint, axe's `color-contrast` rule checks every cell.
 
 **Every pair meets WCAG AA, and machines check it.**
 

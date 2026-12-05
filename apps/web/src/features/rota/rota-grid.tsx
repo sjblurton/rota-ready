@@ -1,5 +1,6 @@
-import { formatLocalDate, rotaStatus, weekDays, type StaffMember } from '@rota-ready/shared';
+import { rotaStatus, type StaffMember } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import {
   Table,
@@ -12,6 +13,7 @@ import {
 import { AddShiftDialog } from '@/features/rota/add-shift-dialog';
 import { EditShiftDialog } from '@/features/rota/edit-shift-dialog';
 import { RemoveFromRotaButton } from '@/features/rota/remove-from-rota-button';
+import { RotaDayHead, rotaDayCellClassName, rotaDaysOf } from '@/features/rota/rota-days';
 import { useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
 import { layOutShifts } from '@/features/rota/shift-layout';
 import { useShiftTimesFormat } from '@/features/rota/shift-times-format';
@@ -19,15 +21,16 @@ import { ShiftResponseWithReason } from '@/features/staff-links/shift-response-b
 
 interface RotaGridProps {
   rotaRef: RotaRef;
-  weekEnded: boolean;
+  today: string;
 }
 
-export function RotaGrid({ rotaRef, weekEnded }: RotaGridProps) {
+export function RotaGrid({ rotaRef, today }: RotaGridProps) {
   const { t } = useTranslation();
   const { status, shifts, removedShifts, closedDates, staffMembersOnRota, staffMembersRemovedFromRota, timeZone } =
     useRotaWeek(rotaRef);
   const showResponses = status === rotaStatus.published;
-  const days = weekDays(rotaRef.weekStart);
+  const days = rotaDaysOf(rotaRef.weekStart, today, closedDates);
+  const weekEnded = days.every(({ isPast }) => isPast);
   const { options: shiftTimesFormat } = useShiftTimesFormat(timeZone);
   const shiftsIn = layOutShifts(shifts, shiftTimesFormat);
   const removedShiftsIn = layOutShifts(removedShifts, shiftTimesFormat);
@@ -43,7 +46,7 @@ export function RotaGrid({ rotaRef, weekEnded }: RotaGridProps) {
         <TableRow>
           <TableHead>{t('rota.staffMember')}</TableHead>
           {days.map((day) => (
-            <TableHead key={day}>{formatLocalDate(day)}</TableHead>
+            <RotaDayHead key={day.date} day={day} />
           ))}
         </TableRow>
       </TableHeader>
@@ -63,9 +66,9 @@ export function RotaGrid({ rotaRef, weekEnded }: RotaGridProps) {
               </div>
             </TableCell>
             {days.map((day) => (
-              <TableCell key={day} className="h-px align-top">
+              <TableCell key={day.date} className={cn('h-px align-top', rotaDayCellClassName(day))}>
                 <div className="flex h-full min-w-24 flex-col items-start gap-1">
-                {shiftsIn(staffMember.id, day).map(({ shift, times }) => (
+                {shiftsIn(staffMember.id, day.date).map(({ shift, times }) => (
                   <div key={shift.id} className="flex flex-col items-start gap-1">
                     <EditShiftDialog
                       rotaRef={rotaRef}
@@ -75,7 +78,7 @@ export function RotaGrid({ rotaRef, weekEnded }: RotaGridProps) {
                     {shift.roleId !== staffMember.usualRole.id && (
                       <span className="text-xs font-medium">{shift.role}</span>
                     )}
-                    {closedDates.includes(day) && (
+                    {day.isClosed && (
                       <Badge variant="outline">{t('rota.venueClosed')}</Badge>
                     )}
                     {shift.noCloseTime && (
@@ -100,14 +103,14 @@ export function RotaGrid({ rotaRef, weekEnded }: RotaGridProps) {
                     )}
                   </div>
                 ))}
-                {removedShiftsIn(staffMember.id, day).map(({ shift, times }) => (
+                {removedShiftsIn(staffMember.id, day.date).map(({ shift, times }) => (
                   <div key={shift.id} className="flex flex-col items-start gap-1">
                     <span className="text-sm text-muted-foreground line-through">{times}</span>
                     <Badge variant="secondary">{t('rota.removed')}</Badge>
                   </div>
                 ))}
                 {!removedFromRota.has(staffMember.id) && (
-                  <AddShiftDialog rotaRef={rotaRef} staffMember={staffMember} day={day} />
+                  <AddShiftDialog rotaRef={rotaRef} staffMember={staffMember} day={day.date} />
                 )}
                 </div>
               </TableCell>

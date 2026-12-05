@@ -123,7 +123,7 @@ test.describe.serial('Building the Rota', () => {
   test('shows Monday to Sunday as the Rota columns', async () => {
     await expect(rotaGrid().getByRole('columnheader')).toHaveText([
       'Staff Member',
-      ...[0, 1, 2, 3, 4, 5, 6].map((day) => formatLocalDate(addDays(thisWeek, day))),
+      ...[0, 1, 2, 3, 4, 5, 6].map((day) => new RegExp(`^${formatLocalDate(addDays(thisWeek, day))}`)),
     ]);
   });
 

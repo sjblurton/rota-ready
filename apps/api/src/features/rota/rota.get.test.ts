@@ -5,6 +5,7 @@ import {
   createShift,
   createUser,
   createVenueFor,
+  firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
@@ -167,6 +168,24 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
 
     it('lists only Tuesday as a date the Venue is closed', async () => {
       expect(await response.json()).toMatchObject({ closedDates: ['2026-11-17'] });
+    });
+  });
+
+  describe('when the Opening Hours open Tuesday to Saturday and a Special Day opens Sunday', () => {
+    beforeEach(async () => {
+      await app.request('PUT', `${await firstDepartmentPath(app.db, ownVenue)}/opening-hours`, {
+        as: OWNER,
+        body: { weekdays: [2, 3, 4, 5, 6], periods: [{ opensAt: '12:00', closesAt: '23:00' }] },
+      });
+      await app.request('POST', `/api/venues/${ownVenue.id}/special-days`, {
+        as: OWNER,
+        body: { date: '2026-11-22', note: 'Christmas market', periods: [{ opensAt: '10:00', closesAt: '16:00' }] },
+      });
+      response = await app.request('GET', rotaPath(ownVenue, WEEK_START), { as: OWNER });
+    });
+
+    it('lists only Monday as a date the Venue is closed', async () => {
+      expect(await response.json()).toMatchObject({ closedDates: ['2026-11-16'] });
     });
   });
 

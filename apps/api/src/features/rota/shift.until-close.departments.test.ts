@@ -1,3 +1,4 @@
+import { weekDays } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
@@ -173,10 +174,10 @@ describe('Until Close Shifts in a Venue whose Departments close at different tim
         });
       });
 
-      it('marks Monday closed on every Department’s Rota', async () => {
+      it('marks Monday closed on every Department’s Rota, as well as the days with no Opening Hours', async () => {
         expect([(await rotaOf(kitchen)).closedDates, (await rotaOf(bar)).closedDates]).toEqual([
-          [THIS_MONDAY],
-          [THIS_MONDAY],
+          weekDays(THIS_MONDAY),
+          weekDays(THIS_MONDAY),
         ]);
       });
 
