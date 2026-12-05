@@ -128,6 +128,10 @@ export function createShifts(db: DbClient, data: Prisma.ShiftCreateManyInput[]) 
   return db.shift.createMany({ data });
 }
 
+export function findLiveShiftsOfStaffMemberOnRota(db: DbClient, rotaId: string, staffMemberId: string) {
+  return db.shift.findMany({ where: { rotaId, staffMemberId, deletedAt: null } });
+}
+
 export async function hasLiveShifts(db: DbClient, rotaId: string) {
   return (await db.shift.count({ where: { rotaId, deletedAt: null } })) > 0;
 }

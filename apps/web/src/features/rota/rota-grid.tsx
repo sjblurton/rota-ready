@@ -1,4 +1,4 @@
-import { formatLocalDate, rotaStatus, weekDays } from '@rota-ready/shared';
+import { formatLocalDate, rotaStatus, weekDays, type StaffMember } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -10,6 +10,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { EditShiftDialog } from '@/features/rota/edit-shift-dialog';
+import { RemoveFromRotaButton } from '@/features/rota/remove-from-rota-button';
 import { useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
 import { layOutShifts } from '@/features/rota/shift-layout';
 import { useShiftTimesFormat } from '@/features/rota/shift-times-format';
@@ -17,16 +18,23 @@ import { ShiftResponseWithReason } from '@/features/staff-links/shift-response-b
 
 interface RotaGridProps {
   rotaRef: RotaRef;
+  weekEnded: boolean;
 }
 
-export function RotaGrid({ rotaRef }: RotaGridProps) {
+export function RotaGrid({ rotaRef, weekEnded }: RotaGridProps) {
   const { t } = useTranslation();
-  const { status, shifts, removedShifts, closedDates, staffMembersOnRota, timeZone } = useRotaWeek(rotaRef);
+  const { status, shifts, removedShifts, closedDates, staffMembersOnRota, staffMembersRemovedFromRota, timeZone } =
+    useRotaWeek(rotaRef);
   const showResponses = status === rotaStatus.published;
   const days = weekDays(rotaRef.weekStart);
   const { options: shiftTimesFormat } = useShiftTimesFormat(timeZone);
   const shiftsIn = layOutShifts(shifts, shiftTimesFormat);
   const removedShiftsIn = layOutShifts(removedShifts, shiftTimesFormat);
+  const removedFromRota = new Set(staffMembersRemovedFromRota.map(({ id }) => id));
+  const hasStartedShift = (staffMember: StaffMember) =>
+    shifts.some(({ staffMemberId, started }) => staffMemberId === staffMember.id && started);
+  const canRemove = (staffMember: StaffMember) =>
+    !removedFromRota.has(staffMember.id) && !weekEnded && !hasStartedShift(staffMember);
 
   return (
     <Table aria-label={t('rota.title')}>
@@ -39,12 +47,18 @@ export function RotaGrid({ rotaRef }: RotaGridProps) {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {staffMembersOnRota.map((staffMember) => (
+        {[...staffMembersOnRota, ...staffMembersRemovedFromRota].map((staffMember) => (
           <TableRow key={staffMember.id}>
             <TableCell className="align-top">
-              <div className="flex flex-col">
-                <span className="font-medium">{staffMember.name}</span>
+              <div className="flex flex-col items-start gap-1">
+                <span className={removedFromRota.has(staffMember.id) ? 'font-medium text-muted-foreground line-through' : 'font-medium'}>
+                  {staffMember.name}
+                </span>
                 <span className="text-xs text-muted-foreground">{staffMember.usualRole.name}</span>
+                {removedFromRota.has(staffMember.id) && (
+                  <Badge variant="secondary">{t('rota.removeRow.removedFromRota')}</Badge>
+                )}
+                {canRemove(staffMember) && <RemoveFromRotaButton rotaRef={rotaRef} staffMember={staffMember} />}
               </div>
             </TableCell>
             {days.map((day) => (

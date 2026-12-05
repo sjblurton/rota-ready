@@ -15,6 +15,7 @@ import {
   specialDayOn,
   untilCloseEndsAt,
   weekDays,
+  weekStartOf,
   type EmailStatus,
   type NewRotaRow,
   type VenueClose,
@@ -37,13 +38,16 @@ import { createStaffMemberService } from '#src/features/staff-members/staff-memb
 import { findVenueClose } from '#src/features/opening-hours/opening-hours-data.js';
 import {
   addRotaRows,
+  deleteRotaRow,
   findActiveStaffMembersOnRota,
   findOrStartRota,
   findRowsOfRota,
   findRowsOfWeek,
   findRota,
+  findRotaOfWeek,
   findRotasOfWeek,
   findStaffMembers,
+  hasRotaRow,
   lockRotaUntilCommit,
   markShiftsOfRotaNotified,
   publishDraftRota,
@@ -55,6 +59,7 @@ import {
   createShifts,
   findLiveShiftsOfActiveStaffInWeek,
   findLiveShiftsOfStaffBetween,
+  findLiveShiftsOfStaffMemberOnRota,
   findShiftsOfRota,
   hasLiveShifts,
   findNotifiedShiftsOfRota,
@@ -64,6 +69,7 @@ import {
   type ShiftToCopy,
 } from './shift-data.js';
 import {
+  deleteShift,
   isChangedOrRemovedShift,
   isRemovedShift,
   isUntilCloseWithNoCloseTime,
@@ -374,6 +380,30 @@ export function createRotaService({
         const rota = await findOrStartRota(tx, department, weekStart);
         await addRotaRows(tx, rota.id, [staffMemberId]);
         if (roleId) await addStaffMemberRole(tx, staffMemberId, roleId);
+        return { ok: true as const };
+      });
+    },
+
+    async removeRow(
+      venue: Venue,
+      department: RotaDepartment,
+      weekStart: string,
+      staffMemberId: string,
+    ): Promise<{ ok: true } | Refused<'not_found' | 'rota_week_ended' | 'rota_row_shift_started'>> {
+      const rota = await findRotaOfWeek(db, department.id, weekStart);
+      if (!rota) return refuse(apiErrorCode.not_found);
+      return db.$transaction(async (tx) => {
+        await lockRotaUntilCommit(tx, rota.id);
+        if (!(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
+          return refuse(apiErrorCode.not_found);
+        }
+        if (!(await hasRotaRow(tx, rota.id, staffMemberId))) return refuse(apiErrorCode.not_found);
+        const now = clock.now();
+        if (weekStart < weekStartOf(now, venue.timeZone)) return refuse(apiErrorCode.rota_week_ended);
+        const shifts = await findLiveShiftsOfStaffMemberOnRota(tx, rota.id, staffMemberId);
+        if (shifts.some(({ startsAt }) => startsAt <= now)) return refuse(apiErrorCode.rota_row_shift_started);
+        for (const shift of shifts) await deleteShift(tx, shift, now);
+        await deleteRotaRow(tx, rota.id, staffMemberId);
         return { ok: true as const };
       });
     },

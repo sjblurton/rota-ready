@@ -1,4 +1,6 @@
+import { z } from 'zod';
 import {
+  apiErrorCode,
   byStaffMemberName,
   copyLastWeekResultSchema,
   newRotaRowSchema,
@@ -27,6 +29,10 @@ import type {
 import { toRemovedShift, toShift } from './shift-controller.js';
 
 export type RotaRequestHandler = DepartmentRequestHandler<{ weekStart: string }>;
+
+type RowRequestHandler = DepartmentRequestHandler<{ weekStart: string; staffMemberId: string }>;
+
+const staffMemberIdSchema = z.uuid();
 
 function toStaffMemberToNotify({ staffMember: { id, name }, staffLinkToken }: StaffMemberToNotify) {
   return { staffMemberId: id, name, staffLinkToken };
@@ -113,6 +119,15 @@ export function rotaController(rotas: RotaService, clock: Clock) {
     res.status(201).json(rotaRowSchema.parse(row));
   };
 
+  const removeRow: RowRequestHandler = async (req, res) => {
+    const staffMemberId = staffMemberIdSchema.safeParse(req.params.staffMemberId);
+    if (!staffMemberId.success) return sendError(res, apiErrorCode.not_found);
+    const { venue, department } = res.locals;
+    const result = await rotas.removeRow(venue, department, req.params.weekStart, staffMemberId.data);
+    if (!result.ok) return sendError(res, result.code);
+    res.status(204).end();
+  };
+
   const publishRota: RotaRequestHandler = async (req, res) => {
     const result = await rotas.publish(res.locals.venue, res.locals.department, req.params.weekStart);
     if (!result.ok) return sendError(res, result.code);
@@ -125,5 +140,5 @@ export function rotaController(rotas: RotaService, clock: Clock) {
     res.json(toSendUpdatesResult(result));
   };
 
-  return { getRotaStatuses, getRota, addRow, publishRota, sendUpdates, copyLastWeek };
+  return { getRotaStatuses, getRota, addRow, removeRow, publishRota, sendUpdates, copyLastWeek };
 }

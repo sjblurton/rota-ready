@@ -50,9 +50,11 @@ export function useRotaWeek(rotaRef: RotaRef) {
   const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(rotaRef.venueId));
   const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
   const onRota = new Set(rota.rows.map(({ staffMemberId }) => staffMemberId));
+  const withRemovedShifts = new Set(rota.removedShifts.map(({ staffMemberId }) => staffMemberId));
   return {
     status: rota.status,
     staffMembersOnRota: staffMembers.filter(({ id }) => onRota.has(id)),
+    staffMembersRemovedFromRota: staffMembers.filter(({ id }) => !onRota.has(id) && withRemovedShifts.has(id)),
     shifts: rota.shifts,
     removedShifts: rota.removedShifts,
     closedDates: rota.closedDates,
@@ -72,6 +74,24 @@ export function shiftsPath(rotaRef: RotaRef) {
 
 export function rowsPath(rotaRef: RotaRef) {
   return `${rotaPath(rotaRef)}/rows`;
+}
+
+export function rowPath(rotaRef: RotaRef, staffMemberId: string) {
+  return `${rowsPath(rotaRef)}/${staffMemberId}`;
+}
+
+export function hasGridRows(rota: Rota) {
+  return rota.rows.length > 0 || rota.removedShifts.length > 0;
+}
+
+export function removeRowFromRota(queryClient: QueryClient, rotaRef: RotaRef, staffMemberId: string) {
+  queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) =>
+    rota && {
+      ...rota,
+      rows: rota.rows.filter((row) => row.staffMemberId !== staffMemberId),
+      shifts: rota.shifts.filter((shift) => shift.staffMemberId !== staffMemberId),
+    },
+  );
 }
 
 function withRow(rota: Rota, staffMemberId: string): Rota {

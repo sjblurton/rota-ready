@@ -81,6 +81,10 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByText(/anyone else at the Venue \(they're given one of the Rota's Roles/)).toBeVisible();
   });
 
+  test('explains that Remove takes someone off the Week, but not once the Week has ended or their Shift has started', async () => {
+    await expect(page.getByText(/Remove, under a name, takes that person off this Week's Rota with their Shifts on it/)).toBeVisible();
+  });
+
   test('explains that each Department has its own Opening Hours and Close-down Time, copied when it is added', async () => {
     await expect(
       page.getByText(/Each Department has its own Opening Hours and Close-down Time under its tab in A usual week/),

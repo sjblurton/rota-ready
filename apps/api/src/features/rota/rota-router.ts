@@ -33,6 +33,7 @@ export function rotaRouters(
   const rotaOfDepartment = routerOfWeeks();
   rotaOfDepartment.get('/:weekStart', rotas.getRota);
   rotaOfDepartment.post('/:weekStart/rows', rotas.addRow);
+  rotaOfDepartment.delete('/:weekStart/rows/:staffMemberId', rotas.removeRow);
   rotaOfDepartment.post('/:weekStart/shifts', shifts.addShift);
   rotaOfDepartment.patch('/:weekStart/shifts/:shiftId', shifts.editShift);
   rotaOfDepartment.delete('/:weekStart/shifts/:shiftId', shifts.deleteShift);
