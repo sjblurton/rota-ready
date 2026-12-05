@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-interface UnavailableDatePickerProps {
+interface DatePickerProps {
   id: string;
   labelId: string;
   ref: Ref<HTMLButtonElement>;
@@ -27,7 +27,7 @@ function localDateOfPicked(date: Date): string {
   return format(date, 'yyyy-MM-dd');
 }
 
-export function UnavailableDatePicker({
+export function DatePicker({
   id,
   labelId,
   ref,
@@ -36,7 +36,7 @@ export function UnavailableDatePicker({
   notBefore,
   invalid,
   describedBy,
-}: UnavailableDatePickerProps) {
+}: DatePickerProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const selected = value ? dateOf(value) : undefined;
@@ -59,7 +59,7 @@ export function UnavailableDatePicker({
           {value ? (
             formatLocalDate(value, { withYear: true })
           ) : (
-            <span className="text-muted-foreground">{t('unavailableDates.pickDate')}</span>
+            <span className="text-muted-foreground">{t('datePicker.pickDate')}</span>
           )}
         </Button>
       </PopoverTrigger>

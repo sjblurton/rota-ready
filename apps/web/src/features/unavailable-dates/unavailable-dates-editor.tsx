@@ -9,12 +9,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useId } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DatePicker } from '@/components/date-picker';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useAddUnavailableDate, useRemoveUnavailableDate } from '@/features/unavailable-dates/unavailable-date-mutations';
 import { useUnavailableDatesOf } from '@/features/unavailable-dates/unavailable-date-queries';
-import { UnavailableDatePicker } from '@/features/unavailable-dates/unavailable-date-picker';
 import { useUnavailableDateText } from '@/features/unavailable-dates/unavailable-date-text';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount';
 
@@ -102,7 +102,7 @@ function AddUnavailableDateForm({ venueId, staffMember }: UnavailableDatesEditor
             control={form.control}
             name="firstDate"
             render={({ field }) => (
-              <UnavailableDatePicker
+              <DatePicker
                 id={`${id}-first`}
                 labelId={`${id}-first-label`}
                 ref={field.ref}
@@ -127,7 +127,7 @@ function AddUnavailableDateForm({ venueId, staffMember }: UnavailableDatesEditor
             control={form.control}
             name="lastDate"
             render={({ field }) => (
-              <UnavailableDatePicker
+              <DatePicker
                 id={`${id}-last`}
                 labelId={`${id}-last-label`}
                 ref={field.ref}
