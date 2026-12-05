@@ -4,9 +4,7 @@ set -euo pipefail
 
 base_ref=${1:-origin/main}
 source "$(dirname "$0")/migration-changes.sh"
-find_migration_changes "$base_ref"
-
-if [ $((${#new_migrations[@]} + ${#edited_migrations[@]})) -eq 0 ]; then
+if ! has_migration_changes "$base_ref"; then
   echo "No new or changed migrations, so nothing to check against $base_ref's API."
   exit 0
 fi

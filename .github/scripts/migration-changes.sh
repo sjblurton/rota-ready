@@ -25,3 +25,8 @@ find_migration_changes() {
   done <<<"$untracked"
   return 0
 }
+
+has_migration_changes() {
+  find_migration_changes "$1"
+  [ $((${#new_migrations[@]} + ${#edited_migrations[@]})) -gt 0 ]
+}
