@@ -209,3 +209,24 @@ Use the first option that works. Each one costs more at upgrade time than the on
 5. **Change the component's existing code.** Avoid this.
 
 Options 4 and 5 change generated shadcn code, which the CLI overwrites when a component is re-added or upgraded. CI fails a pull request that edits an existing file in `components/ui/`, so take option 4 or 5 only with the user's agreement. A pull request that upgrades components with the CLI carries the `shadcn-upgrade` label, which skips that check.
+
+## Colour
+
+The theme has six state colours (ADR-0014). Each has three tokens: `--x` for the background tint, `--x-foreground` for text and icons on it, and `--x-border` for borders, stripes and rings. Use them through Tailwind classes, such as `bg-today text-today-foreground border-today-border`.
+
+| Token | Use it for |
+|---|---|
+| `today` | Today on the Rota, and today's weekday in a usual week |
+| `past` | Days before today, and Shifts that have started |
+| `closed` | A closed day: outside Opening Hours, or a closed Special Day |
+| `unavailable` | A Staff Member's Unavailable dates |
+| `warning` | Something to check before Publishing, such as a Shift on an Unavailable date |
+| `success` | A good outcome, such as a confirmed Shift |
+
+Errors and destructive actions keep shadcn's `destructive` token.
+
+- **Never colour alone.** Every state also shows a label, an icon or a pattern, so it reads the same to someone who can't tell the colours apart, or on a black-and-white printout.
+- **Text on a tint uses its own foreground**, `text-x-foreground` on `bg-x`, never `text-muted-foreground` or another state's colour.
+- **Don't use Tailwind's palette classes** (`bg-blue-100`) in product code. If no token fits, add one to `index.css` with all three parts.
+- **Changing a token:** `apps/web/src/theme-contrast.test.ts` fails if text drops below 4.5:1 on its tint, or a border below 3:1 on its tint or the page. The `accessibility` journey runs axe on the main screens.
+- **Light mode only.** The tokens are in `:root` only; dark mode will be decided later. When it is, add the `.dark` values and list `.dark` in the contrast test's token sets.

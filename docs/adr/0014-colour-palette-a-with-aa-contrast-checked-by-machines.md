@@ -1,0 +1,25 @@
+# Six state colours from palette A, never alone, and every pair checked for WCAG AA
+
+The UI was monochrome shadcn, so today, past days, closed days, Unavailable, warnings and confirmations all looked alike. The Owner chose **palette A** from the prototype in #257 (PR #343): soft tints of familiar hues, quiet enough to sit beside the monochrome theme (#347).
+
+**Six semantic colours, three tokens each.** `today` (blue), `past` (neutral grey), `closed` (warm stone), `unavailable` (rose), `warning` (amber) and `success` (emerald). Each has `--x` for the background tint, `--x-foreground` for text and icons on it, and `--x-border` for borders, stripes and rings, following shadcn's naming. They live in `:root` in `apps/web/src/index.css` and reach Tailwind through `@theme inline`, so classes read `bg-today text-today-foreground border-today-border`. The values are Tailwind's own palette colours (for example `blue-100`, `blue-900`, `blue-600` for today), written out as `oklch()` like the rest of the theme.
+
+**Light mode only, for now.** The Owner decided on 2026-12-05 to leave dark mode for later. There are no `.dark` values for these tokens and no dark-mode switch. The prototype holds a dark set if it is wanted.
+
+**Meaning never depends on colour alone.** Every state these colours mark must also have a label, an icon or a pattern: "Today" on the day heading, a lock and "Closed" on a closed day, "Unavailable" with its icon. Nothing uses the colours yet; #258 and #202 apply them. Someone who can't tell rose from amber, or who prints the Rota in black and white, loses nothing. The colours only make the state quicker to see.
+
+**Every pair meets WCAG AA, and machines check it.**
+
+- Text and icons (`--x-foreground` on `--x`) reach at least 4.5:1.
+- Borders (`--x-border`) reach at least 3:1 on their own tint and on the page `--background`, the non-text contrast minimum.
+- `apps/web/src/theme-contrast.test.ts` reads the tokens from `index.css`, works out each ratio, and fails when an edit breaks one. A dark set is checked by adding `.dark` to its list of token sets.
+- The `accessibility` journey runs axe's WCAG 2 A and AA rules, `color-contrast` included, on the Rota, the Staff tab, Settings and `/help`, and fails on any serious or critical violation.
+
+The first axe run found shadcn's destructive badge and button text (`text-destructive` on `bg-destructive/10`) at 4:1, so `--destructive` moved from Tailwind's `red-600` to `red-700`.
+
+## Considered Options
+
+- **Palette B (teal today, violet Unavailable) or C (solid indigo today):** both passed AA. The Owner preferred A's familiar hues: blue today as in most calendars, rose for Unavailable.
+- **Use Tailwind's palette classes directly (`bg-blue-100`):** no new tokens, but every screen would decide again which blue means today, and a later change of palette would mean editing every screen. Rejected for named tokens.
+- **Reference Tailwind's variables (`var(--color-blue-100)`) in the tokens:** shorter, but the contrast test would have to resolve Tailwind's palette as well as `index.css`. Rejected for literal `oklch()` values.
+- **Check contrast by hand in review:** nothing to build, but a token edit that breaks AA would pass review unnoticed. Rejected for the test and the scan.
