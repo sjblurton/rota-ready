@@ -14,6 +14,7 @@ export * from './opening-hours.js';
 export * from './special-day.js';
 export * from './special-day-rule.js';
 export * from './shift-need.js';
+export * from './shift-need-match.js';
 export * from './unavailable-date.js';
 export * from './staff-link.js';
 export * from './ask.js';

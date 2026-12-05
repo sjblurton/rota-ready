@@ -25,6 +25,18 @@ async function roleRefusal(
   return null;
 }
 
+export async function shiftNeedRolesRefusal(
+  db: DbClient,
+  department: DepartmentKey,
+  roleIds: string[],
+): Promise<Refused<'not_found' | 'invalid_request'> | null> {
+  for (const roleId of new Set(roleIds)) {
+    const refused = await roleRefusal(db, department, roleId);
+    if (refused) return refused;
+  }
+  return null;
+}
+
 export function createShiftNeedService({ db }: { db: Db }) {
   return {
     list(department: DepartmentKey): Promise<ShiftNeed[]> {

@@ -1,14 +1,15 @@
 import {
-  openingHoursFormSchema,
+  shiftNeedFieldsOf,
+  usualDayFormSchema,
   WEEKDAYS,
-  type OpeningHoursRequest,
+  type UsualDayForm,
+  type UsualDayRequest,
   type Weekday,
 } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useState } from 'react';
 import { FormProvider, useController, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -21,12 +22,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Field, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { OpeningPeriodsFields } from '@/features/opening-hours/opening-periods-fields';
 import { useSetOpeningHours } from '@/features/opening-hours/opening-hours-mutations';
 import { useOpeningDay, type DepartmentRef } from '@/features/opening-hours/opening-hours-queries';
-
-type OpeningHoursForm = z.input<ReturnType<typeof openingHoursFormSchema>>;
+import { DayShiftNeedsFields } from '@/features/shift-needs/day-shift-needs-fields';
+import { useShiftNeedsOn } from '@/features/shift-needs/shift-need-queries';
 
 interface EditOpeningHoursDialogProps {
   department: DepartmentRef;
@@ -67,14 +68,15 @@ function EditOpeningHoursForm({
 }: EditOpeningHoursDialogProps & { onDone: () => void }) {
   const { t } = useTranslation();
   const { periods } = useOpeningDay(department, weekday);
-  const form = useForm<OpeningHoursForm, unknown, OpeningHoursRequest>({
-    resolver: zodResolver(openingHoursFormSchema(weekday)),
-    defaultValues: { periods, copyTo: [] },
+  const shiftNeeds = useShiftNeedsOn(department, weekday);
+  const form = useForm<UsualDayForm, unknown, UsualDayRequest>({
+    resolver: zodResolver(usualDayFormSchema(weekday)),
+    defaultValues: { periods, shiftNeeds: shiftNeeds.map(shiftNeedFieldsOf), copyTo: [] },
   });
   const closed = useWatch({ control: form.control, name: 'periods' }).length === 0;
   const save = useSetOpeningHours(department, { onSuccess: onDone });
 
-  function onSubmit(request: OpeningHoursRequest) {
+  function onSubmit(request: UsualDayRequest) {
     save.mutate(request);
   }
 
@@ -85,6 +87,7 @@ function EditOpeningHoursForm({
           {closed && <p className="text-sm text-muted-foreground">{t('openingHours.closedEveryWeek')}</p>}
           <OpeningPeriodsFields />
         </div>
+        <DayShiftNeedsFields department={department} />
         <CopyToOtherDays weekday={weekday} />
         <DialogFooter>
           <DialogClose asChild>
@@ -104,7 +107,7 @@ function EditOpeningHoursForm({
 function CopyToOtherDays({ weekday }: { weekday: Weekday }) {
   const { t } = useTranslation();
   const id = useId();
-  const { control } = useFormContext<OpeningHoursForm>();
+  const { control } = useFormContext<UsualDayForm>();
   const copyTo = useController({ control, name: 'copyTo' });
   const chosen = copyTo.field.value;
 
@@ -115,6 +118,7 @@ function CopyToOtherDays({ weekday }: { weekday: Weekday }) {
   return (
     <FieldSet className="gap-3">
       <FieldLegend variant="label">{t('openingHours.edit.copyTo')}</FieldLegend>
+      <FieldDescription>{t('openingHours.edit.copyToDescription')}</FieldDescription>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {WEEKDAYS.filter((other) => other !== weekday).map((other) => (
           <Field key={other} orientation="horizontal">
