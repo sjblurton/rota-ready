@@ -12,3 +12,4 @@ for result in "$@"; do
   echo "::error::A check job ended '$result'"
   exit 1
 done
+
