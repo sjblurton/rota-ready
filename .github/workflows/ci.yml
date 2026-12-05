@@ -170,9 +170,15 @@ jobs:
       - name: Install Playwright's Chromium and its system libraries
         run: pnpm --filter @rota-ready/web exec playwright install --with-deps chromium
 
-      - name: Run this shard of the Playwright journey against the real stack
+      - name: Build the API and web app as production does, pointed at this shard's local Supabase
+        run: pnpm build
+        env:
+          VITE_PSEUDO_LOCALE: 'true'
+
+      - name: Run this shard of the Playwright journey against the builds and the real stack
         run: pnpm --filter @rota-ready/web e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
+          E2E_BUILDS: 'true'
           E2E_SCREENSHOTS: ${{ github.workspace }}/journey-screenshots
 
       - name: Hand this shard's screenshots to the job that merges them

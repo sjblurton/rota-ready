@@ -24,7 +24,7 @@ const resources: Resource = { en: { translation: en } };
 let lng = 'en';
 
 if (
-  import.meta.env.DEV &&
+  (import.meta.env.DEV || import.meta.env.VITE_PSEUDO_LOCALE === 'true') &&
   new URLSearchParams(globalThis.location?.search).get('lng') === 'pseudo'
 ) {
   resources.pseudo = { translation: pseudoLocalise(en) };

@@ -171,7 +171,7 @@ pnpm dev                     # web on http://localhost:5173, API on http://local
 
 Vite reads a `.env.production` only for `pnpm build`, never for `pnpm dev`. The `sign-up-and-venue` journey fails if the browser calls any `*.supabase.co` host.
 
-Open http://localhost:5173 and you'll see the landing page. Choose **Start free** or **Sign up** to create an account (local sign-ups need no email confirmation). Your email address appears in the header, and the page shows **API ok · DB ok**, fetched live from the API. Run `pnpm db:stop` and it switches to **API ok · DB down** within a few seconds; stop the API and it shows **API unreachable**. Open http://localhost:5173/?lng=pseudo to see every string as pseudo-text (dev builds only), so any untranslated text stands out.
+Open http://localhost:5173 and you'll see the landing page. Choose **Start free** or **Sign up** to create an account (local sign-ups need no email confirmation). Your email address appears in the header, and the page shows **API ok · DB ok**, fetched live from the API. Run `pnpm db:stop` and it switches to **API ok · DB down** within a few seconds; stop the API and it shows **API unreachable**. Open http://localhost:5173/?lng=pseudo to see every string as pseudo-text (dev builds, and builds made with `VITE_PSEUDO_LOCALE=true`), so any untranslated text stands out.
 
 Every email sent locally lands in the local Supabase inbox (Mailpit) at http://127.0.0.1:54324, while `pnpm db:start` is running: Supabase Auth's and the app's, such as the Staff Link email from Publish on a Pro Venue. Local sign-up sends no Auth email, as in production, because email confirmation is off. Venues are on Free unless you set `venues.plan` to `pro` in the database, and Free sends no emails.
 
@@ -179,7 +179,7 @@ Every email sent locally lands in the local Supabase inbox (Mailpit) at http://1
 | --- | --- |
 | `pnpm test` | Unit and integration tests (Vitest) in every package. Needs `.env` and the local Supabase stack running (`pnpm db:start`). |
 | `pnpm test:coverage` | The same tests with V8 coverage, written to each package's `coverage/`. It counts every source file, including ones no test loads. |
-| `pnpm --filter @rota-ready/web e2e` | The Playwright journey against the real stack. Starts the API and web dev servers itself (or reuses running ones); needs the local Supabase stack. First run: `pnpm --filter @rota-ready/web exec playwright install chromium`. |
+| `pnpm --filter @rota-ready/web e2e` | The Playwright journey against the real stack. Starts the API and web dev servers itself (or reuses running ones; with `E2E_BUILDS=true`, the production builds instead, as CI does); needs the local Supabase stack. First run: `pnpm --filter @rota-ready/web exec playwright install chromium`. |
 | `pnpm --filter @rota-ready/web e2e:isolated` | The same journey on its own servers and its own database (see below), so it never tests dev servers already running from another branch or changes the dev database. Add `E2E_SCREENSHOTS=<dir>` to either command to save a screenshot after every step. |
 | `pnpm lint` | ESLint, including the React Compiler rules, with warnings treated as errors |
 | `pnpm typecheck` | TypeScript in every package |
@@ -196,6 +196,8 @@ When the journey starts its own API (`e2e:isolated`, and `e2e` in CI), it create
 `e2e:isolated` also asks the OS for three free ports for the API, the web server and the Anthropic stub, so two worktrees can run it at the same time; on an 8-core machine add `--workers=2` to each so the two runs don't starve each other into timeouts. A run that is killed leaves its database behind; the next run drops any run database older than an hour that nothing is connected to. `e2e` keeps the dev ports (API `:3000`, web `:5173`) and, outside CI, reuses dev servers that are already running, with the dev database.
 
 CI splits the journey into shards (`--shard=<i>/<n>`, with the count in `ci.yml`'s `e2e` matrix), each a job with its own Supabase stack. Each shard writes a Playwright blob report. On a PR, the `e2e-report` job merges them into one `journey-report.json` for the CI report's slow journey files and one `journey-screenshots` artifact, and when a shard fails it uploads one merged HTML report. The required check fails if any shard fails. To reproduce one shard locally, add `--shard=1/2` to `e2e:isolated`.
+
+In CI each shard runs the journey against the production builds rather than the dev servers: it runs `pnpm build` with this shard's local Supabase settings, then sets `E2E_BUILDS=true`, so Playwright starts the API from `apps/api/dist/server.mjs` (`pnpm --filter @rota-ready/api start`) and serves `apps/web/dist` with `vite preview`, which proxies `/api` as the dev server does. The CI build also sets `VITE_PSEUDO_LOCALE=true` so the pseudo-locale steps still run; production builds leave it unset, so the pseudo-locale stays out of the production bundle. To run the same way locally, run `VITE_PSEUDO_LOCALE=true pnpm build`, then add `E2E_BUILDS=true` to `e2e:isolated`. Build again after every change, since the journey serves whatever `dist` holds, and move any `.env.production` aside first: `pnpm build` reads it, so the build would call hosted Supabase and the `sign-up-and-venue` journey would fail.
 
 ### Production
 
