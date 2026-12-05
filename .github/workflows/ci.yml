@@ -89,16 +89,17 @@ jobs:
       - name: Keep each test file inside its time budget
         run: pnpm test:file-times
 
-      - name: Gather the coverage summaries under their package paths
+      - name: Gather the coverage summaries and test reports under their package paths
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         run: |
           mkdir -p coverage-summaries
           for file in apps/api apps/web packages/shared; do
             [ -f "$file/coverage/coverage-summary.json" ] && cp --parents "$file/coverage/coverage-summary.json" coverage-summaries/
+            [ -f "$file/test-report.json" ] && cp --parents "$file/test-report.json" coverage-summaries/
           done
           true
 
-      - name: Hand the coverage to the job that writes the CI report
+      - name: Hand the coverage and test times to the job that writes the CI report
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:

@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import process from 'node:process';
+import { FAIL_SECONDS, WARN_SECONDS, readTestFileTimes, slowestFirst, testReportFiles } from './test-file-times.mjs';
 
 const [baseRef, outputFile] = process.argv.slice(2);
 const { SCREENSHOTS_URL, HEAD_SHA, RUN_URL } = process.env;
@@ -50,12 +51,32 @@ for (const { summary } of summaries) {
   }
 }
 
+function slowTestFileLines() {
+  const reports = testReportFiles.map((reportFile) => readTestFileTimes(repoRoot, reportFile));
+  if (reports.every((times) => !times)) {
+    return ["The tests didn't report their times on this run, so slow files can't be listed."];
+  }
+  const slow = slowestFirst(reports.flatMap((times) => times ?? [])).filter(({ seconds }) => seconds > WARN_SECONDS);
+  if (slow.length === 0) return [`No test file took over ${WARN_SECONDS} s.`];
+  return [
+    `Over the ${WARN_SECONDS} s budget. Split each one by area (\`.claude/skills/scenario-tests/SKILL.md\`) before it reaches ${FAIL_SECONDS} s, where CI fails.`,
+    '',
+    '| File | Time |',
+    '|---|---|',
+    ...slow.map(({ file, seconds }) => `| \`${file}\` | ${seconds.toFixed(1)} s${seconds > FAIL_SECONDS ? ' (fails CI)' : ''} |`),
+  ];
+}
+
 const lines = ['<!-- ci-report -->', '## CI report', ''];
 
 lines.push(
   SCREENSHOTS_URL
     ? `**Journey screenshots:** [journey-screenshots](${SCREENSHOTS_URL})`
     : '**Journey screenshots:** none were uploaded on this run.',
+  '',
+  '### Slow test files',
+  '',
+  ...slowTestFileLines(),
   '',
   '### Coverage',
   '',
@@ -98,6 +119,6 @@ if (summaries.every(({ summary }) => !summary)) {
 const footer = [HEAD_SHA && `commit ${HEAD_SHA.slice(0, 7)}`, RUN_URL && `[run](${RUN_URL})`]
   .filter(Boolean)
   .join(', ');
-lines.push('', `<sub>For information only: nothing here fails the build.${footer ? ` From ${footer}.` : ''}</sub>`, '');
+lines.push('', `<sub>Coverage is for information only. A test file over ${FAIL_SECONDS} s fails the build.${footer ? ` From ${footer}.` : ''}</sub>`, '');
 
 writeFileSync(outputFile, lines.join('\n'));
