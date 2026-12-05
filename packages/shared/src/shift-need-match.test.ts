@@ -1,0 +1,284 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { DepartmentClose } from './shift.js';
+import type { ShiftNeed } from './shift-need.js';
+import { matchShiftNeeds, shiftNeedsOn, type MatchedShiftNeed, type ShiftNeedOnDate } from './shift-need-match.js';
+
+const LONDON = 'Europe/London';
+const FRIDAY = 5;
+const FRIDAY_DATE = '2026-07-17';
+const SATURDAY_DATE = '2026-07-18';
+const BAR = '0b6f1c2e-8d4a-4f5b-9c7e-1a2b3c4d5e6f';
+const FLOOR = '1c7a2d3f-9e5b-4a6c-8d7f-2b3c4d5e6f70';
+
+const fridayOpenUntil23: DepartmentClose = {
+  timeZone: LONDON,
+  specialDays: [],
+  closeDownMinutes: 30,
+  periods: [{ weekday: FRIDAY, opensAt: '12:00', closesAt: '23:00' }],
+};
+
+function shiftNeed(id: string, startTime: string, endTime: string | null, headcount = 1): ShiftNeed {
+  return { id, weekday: FRIDAY, roleId: BAR, startTime, endTime, headcount };
+}
+
+function shift(id: string, startsAt: string, endsAt: string, { roleId = BAR, untilClose = false } = {}) {
+  return { id, roleId, startsAt, endsAt, untilClose };
+}
+
+function shiftIdsOf(matched: MatchedShiftNeed[]) {
+  return matched.map(({ shiftNeed, shiftIds }) => ({ shiftNeedId: shiftNeed.id, shiftIds }));
+}
+
+describe('matchShiftNeeds', () => {
+  let matched: MatchedShiftNeed[];
+
+  describe('when Friday needs one Bar person from 18:00 to 23:00', () => {
+    const evening = shiftNeed('evening', '18:00', '23:00');
+
+    describe.each([
+      { case: 'at the same times', startsAt: '2026-07-17T17:00:00.000Z', endsAt: '2026-07-17T22:00:00.000Z' },
+      { case: 'an hour early', startsAt: '2026-07-17T16:00:00.000Z', endsAt: '2026-07-17T21:00:00.000Z' },
+      { case: 'an hour late, ending at midnight', startsAt: '2026-07-17T18:00:00.000Z', endsAt: '2026-07-17T23:00:00.000Z' },
+    ])('when a Bar Shift runs $case', ({ startsAt, endsAt }) => {
+      beforeEach(() => {
+        matched = matchShiftNeeds([FRIDAY_DATE], [evening], [shift('a', startsAt, endsAt)], fridayOpenUntil23);
+      });
+
+      it('counts the Shift towards the Shift Need', () => {
+        expect(shiftIdsOf(matched)).toEqual([{ shiftNeedId: 'evening', shiftIds: ['a'] }]);
+      });
+    });
+
+    describe.each([
+      { case: 'starts 75 minutes early', startsAt: '2026-07-17T15:45:00.000Z', endsAt: '2026-07-17T22:00:00.000Z' },
+      { case: 'ends 75 minutes early', startsAt: '2026-07-17T17:00:00.000Z', endsAt: '2026-07-17T20:45:00.000Z' },
+      { case: 'starts on Saturday at the same times', startsAt: '2026-07-18T17:00:00.000Z', endsAt: '2026-07-18T22:00:00.000Z' },
+      {
+        case: 'is a Floor Shift at the same times',
+        startsAt: '2026-07-17T17:00:00.000Z',
+        endsAt: '2026-07-17T22:00:00.000Z',
+        roleId: FLOOR,
+      },
+    ])('when the only Shift $case', ({ startsAt, endsAt, roleId }) => {
+      beforeEach(() => {
+        matched = matchShiftNeeds(
+          [FRIDAY_DATE, SATURDAY_DATE],
+          [evening],
+          [shift('a', startsAt, endsAt, { roleId: roleId ?? BAR })],
+          fridayOpenUntil23,
+        );
+      });
+
+      it('leaves the Shift Need unfilled', () => {
+        expect(shiftIdsOf(matched)).toEqual([{ shiftNeedId: 'evening', shiftIds: [] }]);
+      });
+    });
+  });
+
+  describe('when Friday needs one Bar person from 18:00 until close, which is 23:00 plus 30 minutes', () => {
+    const untilClose = shiftNeed('until-close', '18:00', null);
+
+    describe('when the Shift is Until Close too, ending far from that close', () => {
+      beforeEach(() => {
+        const farEnd = shift('a', '2026-07-17T17:00:00.000Z', '2026-07-18T01:00:00.000Z', { untilClose: true });
+        matched = matchShiftNeeds([FRIDAY_DATE], [untilClose], [farEnd], fridayOpenUntil23);
+      });
+
+      it('counts the Shift towards the Shift Need', () => {
+        expect(shiftIdsOf(matched)).toEqual([{ shiftNeedId: 'until-close', shiftIds: ['a'] }]);
+      });
+    });
+
+    describe('when the Shift ends at 00:30, an hour after that close', () => {
+      beforeEach(() => {
+        const set = shift('a', '2026-07-17T17:00:00.000Z', '2026-07-17T23:30:00.000Z');
+        matched = matchShiftNeeds([FRIDAY_DATE], [untilClose], [set], fridayOpenUntil23);
+      });
+
+      it('counts the Shift towards the Shift Need', () => {
+        expect(shiftIdsOf(matched)).toEqual([{ shiftNeedId: 'until-close', shiftIds: ['a'] }]);
+      });
+    });
+
+    describe('when the Shift ends at 22:15, 75 minutes before that close', () => {
+      beforeEach(() => {
+        const early = shift('a', '2026-07-17T17:00:00.000Z', '2026-07-17T21:15:00.000Z');
+        matched = matchShiftNeeds([FRIDAY_DATE], [untilClose], [early], fridayOpenUntil23);
+      });
+
+      it('leaves the Shift Need unfilled', () => {
+        expect(shiftIdsOf(matched)).toEqual([{ shiftNeedId: 'until-close', shiftIds: [] }]);
+      });
+    });
+  });
+
+  describe('when Friday has no opening hours and needs one Bar person from 18:00 until close', () => {
+    beforeEach(() => {
+      const set = shift('a', '2026-07-17T17:00:00.000Z', '2026-07-17T22:00:00.000Z');
+      matched = matchShiftNeeds([FRIDAY_DATE], [shiftNeed('until-close', '18:00', null)], [set], {
+        ...fridayOpenUntil23,
+        periods: [],
+      });
+    });
+
+    it('counts no Shift with a set end towards it', () => {
+      expect(shiftIdsOf(matched)).toEqual([{ shiftNeedId: 'until-close', shiftIds: [] }]);
+    });
+  });
+
+  describe('when two Bar Shift Needs start half an hour apart and one Shift fits both', () => {
+    beforeEach(() => {
+      matched = matchShiftNeeds(
+        [FRIDAY_DATE],
+        [shiftNeed('early', '18:00', '23:00'), shiftNeed('late', '18:30', '23:00')],
+        [shift('a', '2026-07-17T17:30:00.000Z', '2026-07-17T22:00:00.000Z')],
+        fridayOpenUntil23,
+      );
+    });
+
+    it('counts the Shift once, towards the closer Shift Need', () => {
+      expect(shiftIdsOf(matched)).toEqual([
+        { shiftNeedId: 'early', shiftIds: [] },
+        { shiftNeedId: 'late', shiftIds: ['a'] },
+      ]);
+    });
+  });
+
+  describe('when a Shift Need for two people has three matching Shifts', () => {
+    beforeEach(() => {
+      matched = matchShiftNeeds(
+        [FRIDAY_DATE],
+        [shiftNeed('evening', '18:00', '23:00', 2)],
+        [
+          shift('a', '2026-07-17T17:00:00.000Z', '2026-07-17T22:00:00.000Z'),
+          shift('b', '2026-07-17T17:00:00.000Z', '2026-07-17T22:00:00.000Z'),
+          shift('c', '2026-07-17T17:00:00.000Z', '2026-07-17T22:00:00.000Z'),
+        ],
+        fridayOpenUntil23,
+      );
+    });
+
+    it('counts only two of them', () => {
+      expect(shiftIdsOf(matched)).toEqual([{ shiftNeedId: 'evening', shiftIds: ['a', 'b'] }]);
+    });
+  });
+
+  describe('when the first Shift is closer to the Shift Need that is the only one the second Shift fits', () => {
+    beforeEach(() => {
+      matched = matchShiftNeeds(
+        [FRIDAY_DATE],
+        [shiftNeed('from-17', '17:00', '23:00'), shiftNeed('from-18:15', '18:15', '23:00')],
+        [
+          shift('from-18', '2026-07-17T17:00:00.000Z', '2026-07-17T22:00:00.000Z'),
+          shift('from-19', '2026-07-17T18:00:00.000Z', '2026-07-17T22:00:00.000Z'),
+        ],
+        fridayOpenUntil23,
+      );
+    });
+
+    it('fills both Shift Needs', () => {
+      expect(shiftIdsOf(matched)).toEqual([
+        { shiftNeedId: 'from-17', shiftIds: ['from-18'] },
+        { shiftNeedId: 'from-18:15', shiftIds: ['from-19'] },
+      ]);
+    });
+  });
+
+  describe('when Friday is a closed Special Day', () => {
+    beforeEach(() => {
+      matched = matchShiftNeeds(
+        [FRIDAY_DATE],
+        [shiftNeed('evening', '18:00', '23:00')],
+        [shift('a', '2026-07-17T17:00:00.000Z', '2026-07-17T22:00:00.000Z')],
+        { ...fridayOpenUntil23, specialDays: [{ date: FRIDAY_DATE, periods: [] }] },
+      );
+    });
+
+    it('has no Shift Needs to fill', () => {
+      expect(matched).toEqual([]);
+    });
+  });
+
+  describe('when Friday is a Special Day open until 01:00 and a Shift ends at 01:30 instead of Until Close', () => {
+    beforeEach(() => {
+      matched = matchShiftNeeds(
+        [FRIDAY_DATE],
+        [shiftNeed('until-close', '18:00', null)],
+        [shift('a', '2026-07-17T17:00:00.000Z', '2026-07-18T00:30:00.000Z')],
+        {
+          ...fridayOpenUntil23,
+          specialDays: [{ date: FRIDAY_DATE, periods: [{ opensAt: '12:00', closesAt: '01:00' }] }],
+        },
+      );
+    });
+
+    it("counts the Shift, matching that day's close", () => {
+      expect(shiftIdsOf(matched)).toEqual([{ shiftNeedId: 'until-close', shiftIds: ['a'] }]);
+    });
+  });
+});
+
+describe('shiftNeedsOn', () => {
+  const needs = [shiftNeed('evening', '18:00', '23:00'), shiftNeed('until-close', '18:00', null)];
+  let onDate: ShiftNeedOnDate[];
+
+  function timesOf(shiftNeedsOnDate: ShiftNeedOnDate[]) {
+    return shiftNeedsOnDate.map(({ shiftNeed: { id }, startsAt, endsAt }) => ({
+      id,
+      startsAt: startsAt.toISOString(),
+      endsAt: endsAt?.toISOString() ?? null,
+    }));
+  }
+
+  describe('when Friday is a usual Friday', () => {
+    beforeEach(() => {
+      onDate = shiftNeedsOn(FRIDAY_DATE, needs, fridayOpenUntil23);
+    });
+
+    it("gives Friday's Shift Needs, Until Close ending at the usual close plus close-down", () => {
+      expect(timesOf(onDate)).toEqual([
+        { id: 'evening', startsAt: '2026-07-17T17:00:00.000Z', endsAt: '2026-07-17T22:00:00.000Z' },
+        { id: 'until-close', startsAt: '2026-07-17T17:00:00.000Z', endsAt: '2026-07-17T22:30:00.000Z' },
+      ]);
+    });
+  });
+
+  describe('when the date is a Saturday', () => {
+    beforeEach(() => {
+      onDate = shiftNeedsOn(SATURDAY_DATE, needs, fridayOpenUntil23);
+    });
+
+    it('gives no Shift Needs', () => {
+      expect(onDate).toEqual([]);
+    });
+  });
+
+  describe('when Friday is a closed Special Day', () => {
+    beforeEach(() => {
+      onDate = shiftNeedsOn(FRIDAY_DATE, needs, {
+        ...fridayOpenUntil23,
+        specialDays: [{ date: FRIDAY_DATE, periods: [] }],
+      });
+    });
+
+    it('gives no Shift Needs', () => {
+      expect(onDate).toEqual([]);
+    });
+  });
+
+  describe('when Friday is a Special Day open until 01:00', () => {
+    beforeEach(() => {
+      onDate = shiftNeedsOn(FRIDAY_DATE, needs, {
+        ...fridayOpenUntil23,
+        specialDays: [{ date: FRIDAY_DATE, periods: [{ opensAt: '12:00', closesAt: '01:00' }] }],
+      });
+    });
+
+    it("still gives Friday's Shift Needs, Until Close ending at that day's close plus close-down", () => {
+      expect(timesOf(onDate)).toEqual([
+        { id: 'evening', startsAt: '2026-07-17T17:00:00.000Z', endsAt: '2026-07-17T22:00:00.000Z' },
+        { id: 'until-close', startsAt: '2026-07-17T17:00:00.000Z', endsAt: '2026-07-18T00:30:00.000Z' },
+      ]);
+    });
+  });
+});

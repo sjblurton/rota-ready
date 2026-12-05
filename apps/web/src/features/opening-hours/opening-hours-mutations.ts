@@ -1,4 +1,4 @@
-import { openingHoursSchema, type OpeningHoursRequest } from '@rota-ready/shared';
+import { openingHoursSchema, type UsualDayRequest } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -8,6 +8,7 @@ import {
   type DepartmentRef,
 } from '@/features/opening-hours/opening-hours-queries';
 import { forgetRotas } from '@/features/rota/rota-queries';
+import { reloadShiftNeeds } from '@/features/shift-needs/shift-need-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPut } from '@/lib/api';
 
@@ -15,11 +16,12 @@ export function useSetOpeningHours(department: DepartmentRef, { onSuccess }: { o
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (request: OpeningHoursRequest) =>
+    mutationFn: (request: UsualDayRequest) =>
       apiPut(openingHoursPath(department), request, openingHoursSchema),
-    onSuccess: (openingHours) => {
+    onSuccess: async (openingHours) => {
       queryClient.setQueryData(openingHoursQuery(department).queryKey, openingHours);
       forgetRotas(queryClient, department.venueId);
+      await reloadShiftNeeds(queryClient, department);
       onSuccess();
     },
     onError: (error) => toast.error(apiErrorMessage(t, error)),
