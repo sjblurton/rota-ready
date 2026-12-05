@@ -38,7 +38,7 @@ function unavailableDateKeyOrReject(
 
 export function unavailableDateController(unavailableDates: UnavailableDateService) {
   const listUnavailableDates: VenueRequestHandler<object> = async (_req, res) => {
-    const list = await unavailableDates.list(res.locals.venue);
+    const list = await unavailableDates.list(res.locals.venue.id);
     res.json(list.map((unavailableDate) => unavailableDateSchema.parse(unavailableDate)));
   };
 
@@ -47,7 +47,7 @@ export function unavailableDateController(unavailableDates: UnavailableDateServi
     if (!request) return;
     const staffMemberKey = staffMemberKeyOrReject(res, req.params.staffMemberId);
     if (!staffMemberKey) return;
-    const result = await unavailableDates.add(res.locals.venue, staffMemberKey, request);
+    const result = await unavailableDates.add(staffMemberKey, request);
     if (!result.ok) return sendError(res, result.code);
     res.status(201).json(unavailableDateSchema.parse(result.unavailableDate));
   };

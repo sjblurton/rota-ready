@@ -34,13 +34,9 @@ function unavailableDateOf({ id, staffMemberId, firstDate, lastDate, note }: Una
   };
 }
 
-export async function findUnavailableDatesEndingFrom(
-  db: DbClient,
-  venueId: string,
-  fromDate: string,
-): Promise<UnavailableDate[]> {
+export async function findUnavailableDatesOfVenue(db: DbClient, venueId: string): Promise<UnavailableDate[]> {
   const rows = await db.unavailableDate.findMany({
-    where: { lastDate: { gte: localDateColumn(fromDate) }, staffMember: { venueId, archivedAt: null } },
+    where: { staffMember: { venueId, archivedAt: null } },
     select: unavailableDateColumns,
   });
   return rows.map(unavailableDateOf);

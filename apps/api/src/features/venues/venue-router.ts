@@ -54,7 +54,7 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   venue.use('/departments', departmentRouter({ db, clock }));
   venue.use('/roles', roleRouter({ db, clock }));
   venue.use('/special-days', specialDayRouter({ db, clock }));
-  const unavailableDates = unavailableDateRouters({ db, clock });
+  const unavailableDates = unavailableDateRouters({ db });
   venue.use('/unavailable-dates', unavailableDates.ofVenue);
   venue.use('/staff-members/:staffMemberId/unavailable-dates', unavailableDates.ofStaffMember);
   venue.use('/staff-members', staffMemberRouter({ db, clock, staffLinkKey }));

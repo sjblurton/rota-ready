@@ -2,7 +2,7 @@ import type { StaffMember } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { useUnavailableDatesOf } from '@/features/unavailable-dates/unavailable-date-queries';
+import { useNotEndedUnavailableDatesOf } from '@/features/unavailable-dates/unavailable-date-queries';
 import { useUnavailableDateText } from '@/features/unavailable-dates/unavailable-date-text';
 
 interface UnavailableDatesSummaryProps {
@@ -12,7 +12,7 @@ interface UnavailableDatesSummaryProps {
 
 export function UnavailableDatesSummary({ venueId, staffMember }: UnavailableDatesSummaryProps) {
   const { t } = useTranslation();
-  const unavailableDates = useUnavailableDatesOf(venueId, staffMember.id);
+  const unavailableDates = useNotEndedUnavailableDatesOf(venueId, staffMember.id);
   const { datesOf } = useUnavailableDateText();
 
   if (unavailableDates.length === 0) {
@@ -27,7 +27,7 @@ export function UnavailableDatesCellButton({
   onEdit,
 }: UnavailableDatesSummaryProps & { onEdit: () => void }) {
   const { t } = useTranslation();
-  const unavailableDates = useUnavailableDatesOf(venueId, staffMember.id);
+  const unavailableDates = useNotEndedUnavailableDatesOf(venueId, staffMember.id);
   const { withNoteOf } = useUnavailableDateText();
 
   const button = (

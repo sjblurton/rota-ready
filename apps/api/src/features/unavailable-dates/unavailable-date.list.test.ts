@@ -6,7 +6,6 @@ const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@exampl
 const OTHER_OWNER = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'other@example.com' };
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
 const JO = { name: 'Jo Bloggs', role: 'Bar', email: 'jo@example.com', phone: null };
-const NOW = '2026-03-02T12:00:00.000Z';
 
 type Venue = { id: string };
 type StaffMember = { id: string };
@@ -63,21 +62,20 @@ describe('GET /api/venues/:venueId/unavailable-dates', () => {
     });
   });
 
-  describe('when the Owner has added dates for Sam and Jo, and time has moved on', () => {
+  describe('when the Owner has added dates for Sam and Jo, including one that has ended', () => {
     beforeEach(async () => {
-      app.setClock('2026-02-20T12:00:00.000Z');
       await addUnavailableDate(ownVenue, sam, { firstDate: '2026-08-04', lastDate: '2026-08-10', note: 'Spain' });
       await addUnavailableDate(ownVenue, jo, { firstDate: '2026-02-27', lastDate: '2026-03-03' });
       await addUnavailableDate(ownVenue, sam, { firstDate: '2026-02-25', lastDate: '2026-03-01' });
       await addUnavailableDate(ownVenue, jo, { firstDate: '2026-04-01' });
-      app.setClock(NOW);
       response = await app.request('GET', unavailableDatesPath(ownVenue), { as: OWNER });
     });
 
-    it('lists the ones that have not ended, earliest first, leaving out the one that ended yesterday', async () => {
+    it('lists them all, earliest first, including the one that ended yesterday', async () => {
       expect([response.status, await response.json()]).toEqual([
         200,
         [
+          { id: expect.any(String), staffMemberId: sam.id, firstDate: '2026-02-25', lastDate: '2026-03-01', note: null },
           { id: expect.any(String), staffMemberId: jo.id, firstDate: '2026-02-27', lastDate: '2026-03-03', note: null },
           { id: expect.any(String), staffMemberId: jo.id, firstDate: '2026-04-01', lastDate: '2026-04-01', note: null },
           { id: expect.any(String), staffMemberId: sam.id, firstDate: '2026-08-04', lastDate: '2026-08-10', note: 'Spain' },
@@ -88,7 +86,6 @@ describe('GET /api/venues/:venueId/unavailable-dates', () => {
 
   describe('when another venue has dates and one of the Owner\'s Staff Members is archived', () => {
     beforeEach(async () => {
-      app.setClock(NOW);
       const anchorSam = await createActiveStaffMember(app.db, otherVenue, SAM);
       await addUnavailableDate(otherVenue, anchorSam, { firstDate: '2026-08-04' }, OTHER_OWNER);
       await addUnavailableDate(ownVenue, jo, { firstDate: '2026-08-04' });

@@ -1,13 +1,5 @@
-import {
-  apiErrorCode,
-  unavailableDateSchema,
-  validationMessage,
-  type UnavailableDate,
-  type UnavailableDateForm,
-  type UnavailableDateRequest,
-} from '@rota-ready/shared';
+import { unavailableDateSchema, type UnavailableDate, type UnavailableDateRequest } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -17,14 +9,12 @@ import {
   staffMemberUnavailableDatesPath,
 } from '@/features/unavailable-dates/unavailable-date-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
-import { apiDelete, apiPost, hasErrorCode } from '@/lib/api';
-
-type UnavailableDateFormReturn = UseFormReturn<UnavailableDateForm, unknown, UnavailableDateRequest>;
+import { apiDelete, apiPost } from '@/lib/api';
 
 export function useAddUnavailableDate(
   venueId: string,
   staffMemberId: string,
-  { form, onSuccess }: { form: UnavailableDateFormReturn; onSuccess: () => void },
+  { onSuccess }: { onSuccess: () => void },
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -35,13 +25,7 @@ export function useAddUnavailableDate(
       putInUnavailableDates(queryClient, venueId, added);
       onSuccess();
     },
-    onError: (error) => {
-      if (hasErrorCode(error, apiErrorCode.unavailable_date_past)) {
-        form.setError('firstDate', { message: validationMessage.unavailableDatePast });
-      } else {
-        toast.error(apiErrorMessage(t, error));
-      }
-    },
+    onError: (error) => toast.error(apiErrorMessage(t, error)),
   });
 }
 

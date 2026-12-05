@@ -7,13 +7,14 @@ import {
 } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useAddUnavailableDate, useRemoveUnavailableDate } from '@/features/unavailable-dates/unavailable-date-mutations';
 import { useUnavailableDatesOf } from '@/features/unavailable-dates/unavailable-date-queries';
+import { UnavailableDatePicker } from '@/features/unavailable-dates/unavailable-date-picker';
 import { useUnavailableDateText } from '@/features/unavailable-dates/unavailable-date-text';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount';
 
@@ -81,7 +82,8 @@ function AddUnavailableDateForm({ venueId, staffMember }: UnavailableDatesEditor
     defaultValues: blankForm,
   });
   const { errors } = form.formState;
-  const add = useAddUnavailableDate(venueId, staffMember.id, { form, onSuccess: () => form.reset(blankForm, { keepFieldsRef: true }) });
+  const firstDate = useWatch({ control: form.control, name: 'firstDate' });
+  const add = useAddUnavailableDate(venueId, staffMember.id, { onSuccess: () => form.reset(blankForm, { keepFieldsRef: true }) });
 
   useFocusOnMount(form.setFocus, 'firstDate');
 
@@ -93,24 +95,49 @@ function AddUnavailableDateForm({ venueId, staffMember }: UnavailableDatesEditor
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field data-invalid={!!errors.firstDate}>
-          <FieldLabel htmlFor={`${id}-first`}>{t('unavailableDates.firstDate')}</FieldLabel>
-          <Input
-            id={`${id}-first`}
-            type="date"
-            aria-invalid={!!errors.firstDate}
-            aria-describedby={`${id}-first-error`}
-            {...form.register('firstDate')}
+          <FieldLabel id={`${id}-first-label`} htmlFor={`${id}-first`}>
+            {t('unavailableDates.firstDate')}
+          </FieldLabel>
+          <Controller
+            control={form.control}
+            name="firstDate"
+            render={({ field }) => (
+              <UnavailableDatePicker
+                id={`${id}-first`}
+                labelId={`${id}-first-label`}
+                ref={field.ref}
+                value={field.value}
+                invalid={!!errors.firstDate}
+                describedBy={`${id}-first-error`}
+                onChange={(firstDate) => {
+                  field.onChange(firstDate);
+                  const lastDate = form.getValues('lastDate');
+                  if (lastDate && lastDate < firstDate) form.setValue('lastDate', '');
+                }}
+              />
+            )}
           />
           <FieldError id={`${id}-first-error`} errors={[errors.firstDate]} />
         </Field>
         <Field data-invalid={!!errors.lastDate}>
-          <FieldLabel htmlFor={`${id}-last`}>{t('unavailableDates.lastDate')}</FieldLabel>
-          <Input
-            id={`${id}-last`}
-            type="date"
-            aria-invalid={!!errors.lastDate}
-            aria-describedby={`${id}-last-error`}
-            {...form.register('lastDate')}
+          <FieldLabel id={`${id}-last-label`} htmlFor={`${id}-last`}>
+            {t('unavailableDates.lastDate')}
+          </FieldLabel>
+          <Controller
+            control={form.control}
+            name="lastDate"
+            render={({ field }) => (
+              <UnavailableDatePicker
+                id={`${id}-last`}
+                labelId={`${id}-last-label`}
+                ref={field.ref}
+                value={field.value ?? ''}
+                notBefore={firstDate}
+                invalid={!!errors.lastDate}
+                describedBy={`${id}-last-error`}
+                onChange={field.onChange}
+              />
+            )}
           />
           <FieldError id={`${id}-last-error`} errors={[errors.lastDate]} />
         </Field>

@@ -4,12 +4,11 @@ import { startTestApp, type StaffMemberLock, type TestApp } from '#test/test-app
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'other@example.com' };
-const AUCKLAND_OWNER = { id: '4b8e2c1a-9d3f-4e5a-8b7c-6d5e4f3a2b1c', email: 'kiwi@example.com' };
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
 const JO = { name: 'Jo Bloggs', role: 'Kitchen', email: 'jo@example.com', phone: null };
 const NOW = '2026-03-02T12:00:00.000Z';
-const TODAY = '2026-03-02';
-const YESTERDAY = '2026-03-01';
+const LAST_MONTH_START = '2026-02-09';
+const LAST_MONTH_END = '2026-02-13';
 const HOLIDAY_START = '2026-08-04';
 const HOLIDAY_END = '2026-08-10';
 const NOTE_MAX_LENGTH = 100;
@@ -140,39 +139,16 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
     });
   });
 
-  describe('when the Owner adds a range that started yesterday and ends today', () => {
+  describe('when the Owner adds a range that ended last month', () => {
     beforeEach(async () => {
-      response = await addUnavailableDate(ownVenue, sam, { firstDate: YESTERDAY, lastDate: TODAY });
+      response = await addUnavailableDate(ownVenue, sam, { firstDate: LAST_MONTH_START, lastDate: LAST_MONTH_END });
     });
 
-    it('responds with 201', () => {
-      expect(response.status).toBe(201);
-    });
-  });
-
-  describe('when the Owner adds a range that ended yesterday', () => {
-    beforeEach(async () => {
-      response = await addUnavailableDate(ownVenue, sam, { firstDate: '2026-02-20', lastDate: YESTERDAY });
-    });
-
-    it('responds with 409 and the unavailable_date_past code', async () => {
-      expect([response.status, await response.json()]).toEqual([409, { code: 'unavailable_date_past' }]);
-    });
-  });
-
-  describe('when it is already tomorrow in the Venue but still today in UTC', () => {
-    let aucklandVenue: Venue;
-    let kiri: StaffMember;
-
-    beforeEach(async () => {
-      await createUser(app.db, AUCKLAND_OWNER);
-      aucklandVenue = await createVenueFor(app.db, AUCKLAND_OWNER, { name: 'The Kiwi', timeZone: 'Pacific/Auckland' });
-      kiri = await createActiveStaffMember(app.db, aucklandVenue, { ...JO, email: 'kiri@example.com' });
-      response = await addUnavailableDate(aucklandVenue, kiri, { firstDate: TODAY }, AUCKLAND_OWNER);
-    });
-
-    it('refuses the UTC date as past, because the Venue has moved on to the next day', async () => {
-      expect([response.status, await response.json()]).toEqual([409, { code: 'unavailable_date_past' }]);
+    it('responds with 201 and the range', async () => {
+      expect([response.status, await response.json()]).toEqual([
+        201,
+        { id: expect.any(String), staffMemberId: sam.id, firstDate: LAST_MONTH_START, lastDate: LAST_MONTH_END, note: null },
+      ]);
     });
   });
 
