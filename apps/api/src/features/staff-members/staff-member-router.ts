@@ -17,6 +17,8 @@ export function staffMemberRouter(dependencies: StaffMemberRouterDependencies): 
   router.post('/', controller.addStaffMember);
   router.patch('/:staffMemberId', controller.editStaffMember);
   router.put('/:staffMemberId/roles', controller.setStaffMemberRoles);
+  router.put('/:staffMemberId/hours', controller.setStaffMemberHours);
+  router.put('/:staffMemberId/note', controller.setStaffMemberNote);
   router.post('/:staffMemberId/archive', controller.archiveStaffMember);
   router.get('/:staffMemberId/staff-link', controller.getStaffLink);
   router.post('/:staffMemberId/staff-link/regenerate', controller.regenerateStaffLink);

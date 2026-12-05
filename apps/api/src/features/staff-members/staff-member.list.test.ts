@@ -42,7 +42,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
   function withUsualRole({ role, ...details }: typeof ALEX | typeof SAM) {
     const usualRole = { id: expect.any(String), name: role };
-    return { ...details, usualRole, roles: [usualRole] };
+    return { ...details, usualRole, roles: [usualRole], targetHours: null, maximumHours: null, note: null };
   }
 
   function staffMembersPath(venue: { id: string }) {

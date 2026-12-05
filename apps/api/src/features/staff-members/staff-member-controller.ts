@@ -5,6 +5,8 @@ import {
   staffLinkSchema,
   staffMemberContactSchema,
   staffMemberDetailsSchema,
+  staffMemberHoursSchema,
+  staffMemberNoteSchema,
   staffMemberRolesSchema,
   staffMemberSchema,
 } from '@rota-ready/shared';
@@ -14,12 +16,14 @@ import { parseBody, sendError } from '#src/lib/http-errors.js';
 import type { VenueMemberLocals, VenueRequestHandler } from '#src/features/venues/require-venue-member.js';
 import type { StaffMemberKey, StaffMemberWithRoles } from './staff-member-data.js';
 import type { StaffMemberService } from './staff-member-service.js';
+import { hoursFromMinutes } from './weekly-hours.js';
 
 type StaffMemberRequestHandler = VenueRequestHandler<{ staffMemberId: string }>;
 
 const staffMemberIdSchema = z.uuid();
 
-function toStaffMember({ id, name, usualRole, roles, email, phone }: StaffMemberWithRoles) {
+function toStaffMember(staffMember: StaffMemberWithRoles) {
+  const { id, name, usualRole, roles, email, phone, targetMinutes, maximumMinutes, note } = staffMember;
   return staffMemberSchema.parse({
     id,
     name,
@@ -27,6 +31,9 @@ function toStaffMember({ id, name, usualRole, roles, email, phone }: StaffMember
     roles: roles.map(({ role }) => role).sort(byRoleName),
     email,
     phone,
+    targetHours: hoursFromMinutes(targetMinutes),
+    maximumHours: hoursFromMinutes(maximumMinutes),
+    note,
   });
 }
 
@@ -76,6 +83,26 @@ export function staffMemberController(staffMembers: StaffMemberService) {
     res.json(toStaffMember(result.staffMember));
   };
 
+  const setStaffMemberHours: StaffMemberRequestHandler = async (req, res) => {
+    const hours = parseBody(staffMemberHoursSchema, req.body, res);
+    if (!hours) return;
+    const key = staffMemberKeyOrReject(res, req.params.staffMemberId);
+    if (!key) return;
+    const result = await staffMembers.setHours(key, hours);
+    if (!result.ok) return sendError(res, result.code);
+    res.json(toStaffMember(result.staffMember));
+  };
+
+  const setStaffMemberNote: StaffMemberRequestHandler = async (req, res) => {
+    const note = parseBody(staffMemberNoteSchema, req.body, res);
+    if (!note) return;
+    const key = staffMemberKeyOrReject(res, req.params.staffMemberId);
+    if (!key) return;
+    const result = await staffMembers.setNote(key, note);
+    if (!result.ok) return sendError(res, result.code);
+    res.json(toStaffMember(result.staffMember));
+  };
+
   const archiveStaffMember: StaffMemberRequestHandler = async (req, res) => {
     const key = staffMemberKeyOrReject(res, req.params.staffMemberId);
     if (!key) return;
@@ -105,6 +132,8 @@ export function staffMemberController(staffMembers: StaffMemberService) {
     addStaffMember,
     editStaffMember,
     setStaffMemberRoles,
+    setStaffMemberHours,
+    setStaffMemberNote,
     archiveStaffMember,
     getStaffLink,
     regenerateStaffLink,

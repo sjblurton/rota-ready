@@ -74,7 +74,10 @@
     "specialDayNoteTooLong": "$t(validation.tooLong, {\"count\": {{specialDayNoteMaxLength}} })",
     "specialDayNeedsPeriod": "Add at least one opening period, or choose Closed.",
     "specialDayTaken": "This date already has a Special Day. Edit that one instead.",
-    "specialDayPast": "This date has passed. Past Special Days are kept as they were, so past Weeks still make sense."
+    "specialDayPast": "This date has passed. Past Special Days are kept as they were, so past Weeks still make sense.",
+    "weeklyHours": "Enter hours from 0.25 to {{weeklyHoursMax}}, in quarter hours.",
+    "targetHoursOverMaximum": "Target Hours can't be more than Maximum Hours.",
+    "staffMemberNoteTooLong": "$t(validation.tooLong, {\"count\": {{staffMemberNoteMaxLength}} })"
   },
   "auth": {
     "email": "Email",
@@ -387,7 +390,8 @@
       "button": "Edit",
       "label": "Edit {{name}}",
       "detailsLabel": "Edit {{name}}'s details",
-      "rolesLabel": "Edit {{name}}'s Roles"
+      "rolesLabel": "Edit {{name}}'s Roles",
+      "hoursLabel": "Edit {{name}}'s hours"
     },
     "sections": {
       "details": "Details",
@@ -395,7 +399,9 @@
       "contactWithPhone": "{{email}} · {{phone}}",
       "cancel": "Cancel",
       "close": "Close",
-      "closeLabel": "Close {{name}}"
+      "closeLabel": "Close {{name}}",
+      "hours": "Hours",
+      "note": "Note"
     },
     "details": {
       "submit": "Save details"
@@ -429,6 +435,28 @@
       "label": "Department",
       "all": "All Departments",
       "empty": "No Staff Members work in {{department}} yet."
+    },
+    "hours": {
+      "heading": "Hours",
+      "targetAndMaximum": "{{target, number}} target · {{maximum, number}} max",
+      "targetOnly": "{{target, number}} target",
+      "maximumOnly": "{{maximum, number}} max",
+      "none": "Not set",
+      "explainer": "Per Week, Monday to Sunday, counted from the start to the end of each Shift. Leave a box empty for none.",
+      "target": "Target Hours (optional)",
+      "targetDescription": "What the AI aims for. It won't add Shifts just to reach it.",
+      "maximum": "Maximum Hours (optional)",
+      "maximumDescription": "The AI never goes over this.",
+      "submit": "Save hours"
+    },
+    "note": {
+      "none": "No note",
+      "label": "Note for the AI (optional)",
+      "aiCopy": "Sent to the AI when it drafts a Rota. They never see it. Keep health and personal details out.",
+      "under18": "Rota Ready doesn't check the extra limits for under-18s, so check their Shifts yourself.",
+      "placeholder": "Prefers not to close two nights running",
+      "count": "{{length}} / {{max}}",
+      "submit": "Save note"
     }
   },
   "endTimeOption": {
@@ -632,7 +660,8 @@
     "staff": {
       "title": "Add your Staff Members",
       "add": "On the Staff tab, add each Staff Member with their name, email and the Roles they can work, one of them their usual Role. Staff Members never log in, so they don't need an account.",
-      "archive": "Free allows up to {{staffMemberLimit}} Staff Members. When someone leaves, archive them once none of their Shifts is still to come. They drop off the staff list and future Rotas, which makes room for someone new."
+      "archive": "Free allows up to {{staffMemberLimit}} Staff Members. When someone leaves, archive them once none of their Shifts is still to come. They drop off the staff list and future Rotas, which makes room for someone new.",
+      "hoursAndNote": "Open someone's Hours to set the Target Hours and Maximum Hours they work each Week, and their Note for anything the AI should know when it drafts a Rota, such as \"prefers not to close two nights running\". Both are optional, and they never see either."
     },
     "week": {
       "title": "Build the week",
