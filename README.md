@@ -165,11 +165,16 @@ cp .env.example .env         # values match the local Supabase stack
 pnpm db:start                # local Supabase (Postgres + Auth) in Docker; first run downloads images
 pnpm db:migrate              # apply Prisma migrations to the local database
 pnpm dev                     # web on http://localhost:5173, API on http://localhost:3000
+pnpm dev:seed                # or: seed a busy Venue for dev@seeded.com, then start pnpm dev
 ```
 
 `pnpm dev` runs entirely on the local Supabase stack in Docker: the API's Postgres, Supabase Auth for sign-up and log-in, and the Mailpit inbox for email. The hosted Supabase project is only for the deployed app, and its values live in Render (see **Production**), never in `.env`. A fresh clone needs no hosted credentials, because `.env.example` holds the Supabase CLI's public local defaults.
 
 Vite reads a `.env.production` only for `pnpm build`, never for `pnpm dev`. The `sign-up-and-venue` journey fails if the browser calls any `*.supabase.co` host.
+
+**A busy Venue to sign into.** `pnpm dev:seed` rebuilds The Red Lion for `dev@seeded.com`, password `seeded`, then starts `pnpm dev`; `pnpm db:seed` does the same without starting the app, and plain `pnpm dev` never touches data. The Venue has a Kitchen (closed on Mondays) and a Bar, each with its own Opening Hours, Close-down Time and Roles, and 12 Staff Members, one Archived and one Unavailable this Week. Its Weeks are dated from today: last Week Published with every Shift answered, this Week Published with Confirmed, Declined and unanswered Shifts plus a Changed and a Removed one, next Week Published and unanswered, and the Week after a Draft with a Special Day. The seed lives in `apps/api/src/dev-seed/`, so each branch seeds its own version: switch branches and run it again to see what that branch changed.
+
+The seed refuses to run unless `DATABASE_URL` and `SUPABASE_URL` point at this machine. It applies any new migrations, then deletes `dev@seeded.com`'s Venue and builds it again through the app's own services, leaving every other User and Venue alone. If it fails because another branch left the database ahead of this one, `pnpm db:reset` clears everything, then run `pnpm db:seed` again. When a branch needs a state the shared Venue can't hold at the same time, such as an empty Venue, it adds a ticket seed, `apps/api/src/dev-seed/tickets/<issue>.ts` exporting `seedVenue`: `pnpm dev:seed <issue>` also builds that Venue for `<issue>@seeded.com`, password `seeded`, clearing only that User's Venue first.
 
 Open http://localhost:5173 and you'll see the landing page. Choose **Start free** or **Sign up** to create an account (local sign-ups need no email confirmation). Your email address appears in the header, and the page shows **API ok · DB ok**, fetched live from the API. Run `pnpm db:stop` and it switches to **API ok · DB down** within a few seconds; stop the API and it shows **API unreachable**. Open http://localhost:5173/?lng=pseudo to see every string as pseudo-text (dev builds, and builds made with `VITE_PSEUDO_LOCALE=true`), so any untranslated text stands out.
 
@@ -186,6 +191,7 @@ Every email sent locally lands in the local Supabase inbox (Mailpit) at http://1
 | `pnpm build` | Production builds of the web app and the API |
 | `pnpm --filter @rota-ready/api start` | Runs the built API (after `pnpm build`) |
 | `pnpm db:stop` | Stops the local Supabase stack |
+| `pnpm db:seed [<issue>]` | Rebuilds the busy Venue for `dev@seeded.com` (and a ticket seed's Venue for `<issue>@seeded.com`), password `seeded`, without starting the app. `pnpm dev:seed [<issue>]` does the same, then starts `pnpm dev`. Local databases only. |
 | `pnpm db:reset` | Wipes the local database, including Users and logins, and re-applies the Prisma migrations. Use it when a migration you'd already applied has changed. |
 | `pnpm --filter @rota-ready/api db:migration --name <name>` | Creates a new migration from changes to `apps/api/prisma/schema.prisma` |
 

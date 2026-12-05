@@ -1,0 +1,167 @@
+import type {
+  ApiErrorCode,
+  CreateVenueRequest,
+  NewDepartment,
+  NewRole,
+  OpeningHoursRequest,
+  ShiftRequest,
+  ShiftResponseRequest,
+  SpecialDayRequest,
+  StaffMemberDetails,
+  StaffMemberRoles,
+  UnavailableDateRequest,
+  UpdateDepartment,
+} from '@rota-ready/shared';
+import { pino } from 'pino';
+import type { Shift, StaffMember, Venue } from '#src/generated/prisma/client.js';
+import type { Db } from '#src/lib/db.js';
+import type { Refused } from '#src/lib/service-result.js';
+import { createDepartmentService } from '#src/features/departments/department-service.js';
+import { createOpeningHoursService } from '#src/features/opening-hours/opening-hours-service.js';
+import { createRoleService } from '#src/features/roles/role-service.js';
+import { createRotaService } from '#src/features/rota/rota-service.js';
+import { createShiftService } from '#src/features/rota/shift-service.js';
+import { createSpecialDayService } from '#src/features/special-days/special-day-service.js';
+import { createStaffLinkService } from '#src/features/staff-links/staff-link-service.js';
+import { createStaffMemberService } from '#src/features/staff-members/staff-member-service.js';
+import { createUnavailableDateService } from '#src/features/unavailable-dates/unavailable-date-service.js';
+import { createUserService } from '#src/features/users/user-service.js';
+import { createVenueService } from '#src/features/venues/venue-service.js';
+
+export interface SeedOwner {
+  id: string;
+  email: string;
+}
+
+export interface SeedDepartment {
+  id: string;
+  venueId: string;
+  name: string;
+}
+
+class SeedRefusedError extends Error {
+  constructor(step: string, code: ApiErrorCode) {
+    super(`The app refused to ${step}: ${code}`);
+  }
+}
+
+function succeeded<Result extends { ok: true } | Refused<ApiErrorCode>>(
+  step: string,
+  result: Result,
+): Extract<Result, { ok: true }> {
+  if (!result.ok) throw new SeedRefusedError(step, result.code);
+  return result as Extract<Result, { ok: true }>;
+}
+
+function departmentOf(shift: Shift) {
+  return { id: shift.departmentId, venueId: shift.venueId };
+}
+
+export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffer }) {
+  let now = new Date(0);
+  const clock = { now: () => now };
+  const venues = createVenueService({ db });
+  const users = createUserService({ db });
+  const departments = createDepartmentService({ db, clock });
+  const openingHours = createOpeningHoursService({ db, clock });
+  const roles = createRoleService({ db, clock });
+  const staffMembers = createStaffMemberService({ db, clock, staffLinkKey });
+  const unavailableDates = createUnavailableDateService({ db });
+  const specialDays = createSpecialDayService({ db, clock });
+  const shifts = createShiftService({ db, clock });
+  const staffLinks = createStaffLinkService({ db, clock });
+  const rotas = createRotaService({
+    db,
+    clock,
+    staffLinkKey,
+    emailSender: { send: async () => ({ ok: true }) },
+    webUrl: 'http://localhost:5173',
+    logger: pino({ enabled: false }),
+  });
+
+  return {
+    setClock(instant: Date) {
+      now = instant;
+    },
+
+    async createVenue(owner: SeedOwner, details: CreateVenueRequest) {
+      await users.recordSignIn({ userId: owner.id, email: owner.email });
+      return succeeded('create the Venue', await venues.create(owner.id, details)).venue;
+    },
+
+    async firstDepartmentOf(venue: Venue): Promise<SeedDepartment> {
+      return departments.firstDepartmentOf(venue.id);
+    },
+
+    async addDepartment(venue: Venue, department: NewDepartment): Promise<SeedDepartment> {
+      const added = succeeded(`add ${department.name}`, await departments.add(venue.id, department));
+      return { ...added.department, venueId: venue.id };
+    },
+
+    async updateDepartment(department: SeedDepartment, changes: UpdateDepartment) {
+      succeeded(`update ${department.name}`, await departments.update(department, changes));
+    },
+
+    setOpeningHours(department: SeedDepartment, hours: OpeningHoursRequest) {
+      return openingHours.set(department, hours);
+    },
+
+    async addRole(venue: Venue, role: NewRole) {
+      return succeeded(`add the ${role.name} Role`, await roles.add(venue.id, role)).role;
+    },
+
+    async addStaffMember(venue: Venue, details: StaffMemberDetails) {
+      return succeeded(`add ${details.name}`, await staffMembers.add(venue, details)).staffMember;
+    },
+
+    async setRoles(staffMember: StaffMember, staffMemberRoles: StaffMemberRoles) {
+      succeeded(`set ${staffMember.name}'s Roles`, await staffMembers.setRoles(staffMember, staffMemberRoles));
+    },
+
+    async archive(staffMember: StaffMember) {
+      succeeded(`archive ${staffMember.name}`, await staffMembers.archive(staffMember));
+    },
+
+    async addUnavailableDate(staffMember: StaffMember, request: UnavailableDateRequest) {
+      succeeded(`add ${staffMember.name}'s Unavailable Date`, await unavailableDates.add(staffMember, request));
+    },
+
+    async addSpecialDay(venue: Venue, request: SpecialDayRequest) {
+      succeeded(`add the Special Day on ${request.date}`, await specialDays.add(venue, request));
+    },
+
+    async addShift(venue: Venue, weekStart: string, request: ShiftRequest) {
+      return succeeded(`add a Shift starting ${request.startsAt}`, await shifts.add(venue, weekStart, request)).shift;
+    },
+
+    async editShift(venue: Venue, weekStart: string, shift: Shift, request: ShiftRequest) {
+      succeeded(
+        `edit the Shift ${shift.id}`,
+        await shifts.edit(venue, departmentOf(shift), weekStart, shift.id, request),
+      );
+    },
+
+    async deleteShift(weekStart: string, shift: Shift) {
+      succeeded(`delete the Shift ${shift.id}`, await shifts.delete(departmentOf(shift), weekStart, shift.id));
+    },
+
+    async publish(venue: Venue, department: SeedDepartment, weekStart: string) {
+      succeeded(`publish ${department.name}'s Week of ${weekStart}`, await rotas.publish(venue, department, weekStart));
+    },
+
+    async copyLastWeek(venue: Venue, department: SeedDepartment, weekStart: string) {
+      succeeded(`copy last Week into ${weekStart}`, await rotas.copyLastWeek(venue, department, weekStart));
+    },
+
+    async respond(shift: Shift, request: ShiftResponseRequest) {
+      const key = { id: shift.staffMemberId, venueId: shift.venueId };
+      const { token } = succeeded('find the Staff Link', await staffMembers.staffLink(key));
+      const { staffMember } = succeeded('open the Staff Link', await staffLinks.staffMemberFor(token));
+      succeeded(`answer the Shift ${shift.id}`, await staffLinks.respond(staffMember, shift.id, request));
+    },
+  };
+}
+
+export type Seeder = ReturnType<typeof createSeeder>;
+
+export type VenueSeed = (seeder: Seeder, owner: SeedOwner, today: string) => Promise<void>;
