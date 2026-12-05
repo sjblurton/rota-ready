@@ -53,3 +53,4 @@ A ticket or PRD that plans a decision says "a new ADR", not "ADR-0013": the numb
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
 > _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+
