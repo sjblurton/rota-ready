@@ -167,9 +167,13 @@ pnpm db:migrate              # apply Prisma migrations to the local database
 pnpm dev                     # web on http://localhost:5173, API on http://localhost:3000
 ```
 
+`pnpm dev` runs entirely on the local Supabase stack in Docker: the API's Postgres, Supabase Auth for sign-up and log-in, and the Mailpit inbox for email. The hosted Supabase project is only for the deployed app, and its values live in Render (see **Production**), never in `.env`. A fresh clone needs no hosted credentials, because `.env.example` holds the Supabase CLI's public local defaults.
+
+Vite reads a `.env.production` only for `pnpm build`, never for `pnpm dev`. The `sign-up-and-venue` journey fails if the browser calls any `*.supabase.co` host.
+
 Open http://localhost:5173 and you'll see the landing page. Choose **Start free** or **Sign up** to create an account (local sign-ups need no email confirmation). Your email address appears in the header, and the page shows **API ok · DB ok**, fetched live from the API. Run `pnpm db:stop` and it switches to **API ok · DB down** within a few seconds; stop the API and it shows **API unreachable**. Open http://localhost:5173/?lng=pseudo to see every string as pseudo-text (dev builds only), so any untranslated text stands out.
 
-Every email the app sends locally, such as the Staff Link email from Publish on a Pro Venue, lands in the local Supabase inbox (Mailpit) at http://127.0.0.1:54324, while `pnpm db:start` is running. Venues are on Free unless you set `venues.plan` to `pro` in the database, and Free sends no emails.
+Every email sent locally lands in the local Supabase inbox (Mailpit) at http://127.0.0.1:54324, while `pnpm db:start` is running: Supabase Auth's and the app's, such as the Staff Link email from Publish on a Pro Venue. Local sign-up sends no Auth email, as in production, because email confirmation is off. Venues are on Free unless you set `venues.plan` to `pro` in the database, and Free sends no emails.
 
 | Command | What it does |
 | --- | --- |
