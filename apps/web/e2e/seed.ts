@@ -3,6 +3,7 @@ import { expect, request, type APIRequestContext, type APIResponse, type Page } 
 import {
   departmentListSchema,
   departmentSchema,
+  formatLocalDate,
   roleListSchema,
   roleSchema,
   shiftFormSchema,
@@ -221,5 +222,9 @@ export async function logIn(page: Page, owner: Owner, venueName: string) {
 export async function thisWeekShownTo(page: Page, venueId: string) {
   await page.goto(`/venues/${venueId}/rota`);
   await page.waitForURL(/\/rota\/\d{4}-\d{2}-\d{2}$/);
-  return page.url().slice(-10);
+  const thisWeek = page.url().slice(-10);
+  await expect(
+    page.getByRole('heading', { name: `Week of ${formatLocalDate(thisWeek, { withYear: true })}` }),
+  ).toBeVisible();
+  return thisWeek;
 }

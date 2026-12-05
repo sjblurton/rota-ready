@@ -45,6 +45,7 @@ test.describe.serial('Add row brings in anyone at the Venue', () => {
   async function openBar() {
     await departmentTabs().getByRole('tab', { name: /^Bar/ }).click();
     await page.waitForURL(new RegExp(`/rota/${nextWeek}\\?department=`));
+    await expect(departmentTabs().getByRole('tab', { name: /^Bar/ })).toHaveAttribute('aria-selected', 'true');
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
