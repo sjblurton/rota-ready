@@ -1,17 +1,15 @@
 import {
   formatTime,
-  formatLocalDate,
   isLocalDate,
   quarterHourTimes,
   untilCloseEndsAt,
   wallClockTimeSchema,
-  weekDays,
   zonedTimeToUtc,
   type shiftFormSchema,
   type StaffMemberRole,
-  type StaffMember,
 } from '@rota-ready/shared';
-import type { RotaRef } from '@/features/rota/rota-queries';
+import { useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, type ChangeEvent } from 'react';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -28,86 +26,62 @@ import {
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import type { CloseOfShiftDepartment } from '@/features/rota/shift-department-close';
-import { RolePicker } from '@/features/staff-members/role-picker';
+import { shiftRoleChoices } from '@/features/rota/shift-roles';
+import { rolesQuery } from '@/features/staff-members/role-queries';
 
 interface ShiftFieldsProps {
   rotaRef: RotaRef;
-  staffMembers: StaffMember[];
   closeOfShiftDepartment: CloseOfShiftDepartment;
   currentRole?: StaffMemberRole;
 }
 
 const times = quarterHourTimes();
 
-export function ShiftFields({ rotaRef, staffMembers, closeOfShiftDepartment, currentRole }: ShiftFieldsProps) {
-  const { venueId, departmentId, weekStart } = rotaRef;
+export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: ShiftFieldsProps) {
+  const { venueId, departmentId } = rotaRef;
   const { t } = useTranslation();
   const id = useId();
-  const { register, formState, clearErrors, control } =
+  const { staffMembers } = useRotaWeek(rotaRef);
+  const { data: venueRoles } = useSuspenseQuery(rolesQuery(venueId));
+  const { register, formState, control } =
     useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const { errors } = formState;
   const staffMemberId = useWatch({ control, name: 'staffMemberId' });
   const chosenStaffMember = staffMembers.find((staffMember) => staffMember.id === staffMemberId);
-  const role = useController({ control, name: 'roleId' });
+  const theirRoles = chosenStaffMember ? shiftRoleChoices(chosenStaffMember, venueRoles, departmentId) : [];
+  const isTheShiftsOwnPerson = staffMemberId === formState.defaultValues?.staffMemberId;
+  const roles =
+    currentRole && isTheShiftsOwnPerson && !theirRoles.some(({ id: roleId }) => roleId === currentRole.id)
+      ? [...theirRoles, currentRole]
+      : theirRoles;
 
-  function clearFormError() {
-    clearErrors('root');
+  function nameOf(role: StaffMemberRole) {
+    return role.id === chosenStaffMember?.usualRole.id
+      ? t('staff.rolePicker.usual', { name: role.name })
+      : role.name;
   }
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field data-invalid={!!errors.staffMemberId}>
-        <FieldLabel htmlFor={`${id}-staffMember`}>{t('rota.staffMember')}</FieldLabel>
+      <Field data-invalid={!!errors.roleId} className="sm:col-span-2">
+        <FieldLabel htmlFor={`${id}-role`}>{t('rota.shift.role')}</FieldLabel>
         <NativeSelect
-          id={`${id}-staffMember`}
+          id={`${id}-role`}
           className="w-full"
-          aria-invalid={!!errors.staffMemberId}
-          aria-describedby={`${id}-staffMember-error`}
-          {...register('staffMemberId', { onChange: clearFormError })}
+          aria-invalid={!!errors.roleId}
+          aria-describedby={`${id}-role-error`}
+          {...register('roleId')}
         >
-          <NativeSelectOption value="">{t('rota.shift.chooseStaffMember')}</NativeSelectOption>
-          {staffMembers.map((staffMember) => (
-            <NativeSelectOption key={staffMember.id} value={staffMember.id}>
-              {staffMember.name}
+          {roles.map((role) => (
+            <NativeSelectOption key={role.id} value={role.id}>
+              {nameOf(role)}
             </NativeSelectOption>
           ))}
         </NativeSelect>
-        <FieldError id={`${id}-staffMember-error`} errors={[errors.staffMemberId]} />
-      </Field>
-      <Field data-invalid={!!errors.date}>
-        <FieldLabel htmlFor={`${id}-date`}>{t('rota.shift.day')}</FieldLabel>
-        <NativeSelect
-          id={`${id}-date`}
-          className="w-full"
-          aria-invalid={!!errors.date}
-          aria-describedby={`${id}-date-error`}
-          {...register('date', { onChange: clearFormError })}
-        >
-          {weekDays(weekStart).map((day) => (
-            <NativeSelectOption key={day} value={day}>
-              {formatLocalDate(day)}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        <FieldError id={`${id}-date-error`} errors={[errors.date]} />
+        <FieldError id={`${id}-role-error`} errors={[errors.roleId]} />
       </Field>
       <ShiftStartField />
       <ShiftEndField closeOfShiftDepartment={closeOfShiftDepartment} />
-      <Field data-invalid={!!errors.roleId}>
-        <FieldLabel htmlFor={`${id}-role`}>{t('rota.shift.role')}</FieldLabel>
-        <RolePicker
-          venueId={venueId}
-          departmentInView={departmentId}
-          id={`${id}-role`}
-          roleId={role.field.value ?? ''}
-          onChange={role.field.onChange}
-          invalid={!!errors.roleId}
-          describedBy={`${id}-role-error`}
-          {...(chosenStaffMember && { staffMember: chosenStaffMember })}
-          {...(currentRole && { currentRole })}
-        />
-        <FieldError id={`${id}-role-error`} errors={[errors.roleId]} />
-      </Field>
       <Field data-invalid={!!errors.notes} className="sm:col-span-2">
         <FieldLabel htmlFor={`${id}-notes`}>{t('rota.shift.notes')}</FieldLabel>
         <Textarea

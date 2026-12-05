@@ -88,11 +88,11 @@ test.describe.serial('Staff Link responses', () => {
 
   test('Publishes next Week with a Wednesday Shift for Sam', async () => {
     await openRota(nextWeek);
-    await page.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
-    await page.getByLabel('Day').selectOption({ label: formatLocalDate(addDays(nextWeek, 2)) });
-    await page.getByLabel('Start').selectOption('12:00');
-    await page.getByLabel('End').selectOption('18:00');
-    await page.getByRole('button', { name: 'Add Shift' }).click();
+    await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(addDays(nextWeek, 2))}` }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
+    await dialog.getByLabel('Start').selectOption('12:00');
+    await dialog.getByLabel('End').selectOption('18:00');
+    await dialog.getByRole('button', { name: 'Add Shift' }).click();
     await expect(rotaCell('Sam Jones', addDays(nextWeek, 2), nextWeek)).toHaveText('12:00–18:00');
     await page.getByRole('button', { name: 'Publish' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();

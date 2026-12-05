@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { AddShiftDialog } from '@/features/rota/add-shift-dialog';
 import { EditShiftDialog } from '@/features/rota/edit-shift-dialog';
 import { RemoveFromRotaButton } from '@/features/rota/remove-from-rota-button';
 import { useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
@@ -62,7 +63,8 @@ export function RotaGrid({ rotaRef, weekEnded }: RotaGridProps) {
               </div>
             </TableCell>
             {days.map((day) => (
-              <TableCell key={day} className="align-top">
+              <TableCell key={day} className="h-px align-top">
+                <div className="flex h-full min-w-24 flex-col items-start gap-1">
                 {shiftsIn(staffMember.id, day).map(({ shift, times }) => (
                   <div key={shift.id} className="flex flex-col items-start gap-1">
                     <EditShiftDialog
@@ -104,6 +106,10 @@ export function RotaGrid({ rotaRef, weekEnded }: RotaGridProps) {
                     <Badge variant="secondary">{t('rota.removed')}</Badge>
                   </div>
                 ))}
+                {!removedFromRota.has(staffMember.id) && (
+                  <AddShiftDialog rotaRef={rotaRef} staffMember={staffMember} day={day} />
+                )}
+                </div>
               </TableCell>
             ))}
           </TableRow>

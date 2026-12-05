@@ -81,6 +81,12 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByText(/anyone else at the Venue \(they're given one of the Rota's Roles/)).toBeVisible();
   });
 
+  test('explains that a Shift is added with the + in a day on the Rota, with one of the Roles they work there', async () => {
+    await expect(
+      page.getByText(/select the \+ in their row on a day to give them a Shift: a start, an end and one of the Roles they work in that Department/),
+    ).toBeVisible();
+  });
+
   test('explains that Remove takes someone off the Week, but not once the Week has ended or their Shift has started', async () => {
     await expect(page.getByText(/Remove, under a name, takes that person off this Week's Rota with their Shifts on it/)).toBeVisible();
   });
