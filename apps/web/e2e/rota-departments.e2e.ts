@@ -28,21 +28,20 @@ test.describe.serial('A Rota for each Department', () => {
     return page.getByRole('tablist', { name: 'Departments' });
   }
 
-  function addShiftForm() {
-    return page.locator('form').filter({ has: page.getByRole('button', { name: 'Add Shift' }) });
+  function shiftDialog() {
+    return page.getByRole('dialog');
   }
 
-  async function addSamsShift(day: string, role?: string) {
-    const form = addShiftForm();
-    await form.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
-    await form.getByLabel('Day').selectOption({ label: formatLocalDate(day) });
-    await form.getByLabel('Start').selectOption('09:00');
-    await form.getByLabel('End').selectOption('17:00');
-    if (role) {
-      await form.getByRole('combobox', { name: 'Role', exact: true }).click();
-      await page.getByRole('option', { name: role, exact: true }).click();
-    }
-    await form.getByRole('button', { name: 'Add Shift' }).click();
+  async function openSamsDay(day: string) {
+    await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(day)}` }).click();
+  }
+
+  async function addSamsShift(day: string) {
+    await openSamsDay(day);
+    await shiftDialog().getByLabel('Start').selectOption('09:00');
+    await shiftDialog().getByLabel('End').selectOption('17:00');
+    await shiftDialog().getByRole('button', { name: 'Add Shift' }).click();
+    await expect(shiftDialog()).toHaveCount(0);
   }
 
   async function openSamsStaffLink() {
@@ -107,14 +106,21 @@ test.describe.serial('A Rota for each Department', () => {
     await expect(page.getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toHaveCount(0);
   });
 
-  test("lists Bar's Roles first in the Shift form's Role picker", async () => {
-    await addShiftForm().getByRole('combobox', { name: 'Role', exact: true }).click();
-    await expect(page.getByRole('listbox').getByRole('option').first()).toHaveText('Bartender');
-    await page.keyboard.press('Escape');
+  test('puts Sam, a Chef in Kitchen, on Bar with Add row as a Bartender', async () => {
+    await page.getByLabel('Add a row').selectOption({ label: 'Show everyone at the Venue' });
+    await page.getByLabel('Add a row').selectOption({ label: 'Sam Jones (Chef)' });
+    await page.getByRole('button', { name: 'Add row' }).click();
+    await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' })).toBeVisible();
+  });
+
+  test("offers only Bartender, Sam's one Role in Bar, for Sam's Tuesday Shift there", async () => {
+    await openSamsDay(addDays(nextWeek, 1));
+    await expect(shiftDialog().getByLabel('Role', { exact: true }).getByRole('option')).toHaveText(['Bartender']);
+    await shiftDialog().getByRole('button', { name: 'Cancel' }).click();
   });
 
   test("adds Sam's Tuesday Bartender Shift to Bar", async () => {
-    await addSamsShift(addDays(nextWeek, 1), 'Bartender');
+    await addSamsShift(addDays(nextWeek, 1));
     await expect(page.getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toHaveCount(1);
   });
 
@@ -131,21 +137,27 @@ test.describe.serial('A Rota for each Department', () => {
       closeDownMinutes: 30,
     });
     await page.reload();
-    const form = addShiftForm();
-    await form.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
-    await form.getByLabel('Day').selectOption({ label: formatLocalDate(addDays(nextWeek, 2)) });
-    await form.getByLabel('Start').selectOption('18:00');
-    await form.getByRole('checkbox', { name: 'Until close' }).click();
-    await form.getByRole('combobox', { name: 'Role', exact: true }).click();
-    await page.getByRole('option', { name: 'Bartender', exact: true }).click();
-    await expect(form).toContainText("Ends at 01:30: close plus 30 minutes' Close-down Time.");
-    await form.getByRole('combobox', { name: 'Role', exact: true }).click();
-    await page.getByRole('option', { name: /^Chef/ }).click();
-    await expect(form).toContainText("Ends at 23:00: close plus 60 minutes' Close-down Time.");
+    await openSamsDay(addDays(nextWeek, 2));
+    await shiftDialog().getByLabel('Start').selectOption('18:00');
+    await shiftDialog().getByRole('checkbox', { name: 'Until close' }).click();
+    await expect(shiftDialog()).toContainText("Ends at 01:30: close plus 30 minutes' Close-down Time.");
+    await shiftDialog().getByRole('button', { name: 'Cancel' }).click();
+    await departmentTabs().getByRole('tab', { name: /^Kitchen/ }).click();
+    await openSamsDay(addDays(nextWeek, 2));
+    await shiftDialog().getByLabel('Start').selectOption('18:00');
+    await shiftDialog().getByRole('checkbox', { name: 'Until close' }).click();
+    await expect(shiftDialog()).toContainText("Ends at 23:00: close plus 60 minutes' Close-down Time.");
+    await shiftDialog().getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  test("offers only Chef, Sam's one Role in Kitchen, when editing Sam's Kitchen Shift", async () => {
+    await departmentTabs().getByRole('tab', { name: /^Kitchen/ }).click();
+    await page.getByRole('button', { name: /^Edit Sam Jones's Shift/ }).click();
+    await expect(shiftDialog().getByLabel('Role', { exact: true }).getByRole('option')).toHaveText(['Chef (usual)']);
+    await shiftDialog().getByRole('button', { name: 'Cancel' }).click();
   });
 
   test('Publishes Kitchen while Bar stays a Draft', async () => {
-    await departmentTabs().getByRole('tab', { name: /^Kitchen/ }).click();
     await page.getByRole('button', { name: 'Publish' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();

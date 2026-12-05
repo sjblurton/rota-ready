@@ -162,7 +162,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(dialog).toBeHidden();
     await expect(rotaCell('Sam Jones', thursday, nextWeek)).toHaveText('18:00–23:00Removed');
     await expect(rotaCell('Jo Bloggs', thursday, nextWeek)).toHaveText(
-      '18:00–23:00KitchenOpen up at 17:45PendingChanged',
+      '18:00–23:00Open up at 17:45PendingChanged',
     );
   });
 
@@ -246,7 +246,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(rotaCell('Sam Jones', wednesday, nextWeek)).toHaveText('13:00–18:00Pending');
     await expect(rotaCell('Sam Jones', thursday, nextWeek)).toHaveText('');
     await expect(rotaCell('Jo Bloggs', thursday, nextWeek)).toHaveText(
-      '18:00–23:00KitchenOpen up at 17:45Pending',
+      '18:00–23:00Open up at 17:45Pending',
     );
     await expect(page.getByRole('button', { name: 'Send Updates' })).toHaveCount(0);
   });
