@@ -7,6 +7,7 @@ import {
   addStaffMember,
   createVenue,
   logIn,
+  setStaffMemberRoles,
   signUpOwner,
   thisWeekShownTo,
   type Owner,
@@ -77,6 +78,7 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
     const barista = await addRole(owner, venue.id, 'Barista');
     const door = await addRole(owner, venue.id, 'Door');
     const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: kitchen.id, email: 'sam@example.com' });
+    await setStaffMemberRoles(owner, venue.id, sam.id, { roleIds: [kitchen.id, door.id], usualRoleId: kitchen.id });
     await addStaffMember(owner, venue.id, { name: 'Jo Bloggs', roleId: bar.id, email: 'jo@example.com' });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
@@ -219,19 +221,18 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
     await expect(wednesdayCell('Sam Jones')).toHaveText('18:00–23:00Door');
   });
 
-  test('leaves Door out of the Role picker for a new Shift', async () => {
+  test("leaves Door out of the Roles for Sam's new Shift, though Sam works it", async () => {
     await openRota(plannedWeek);
-    const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add Shift' }) });
-    await form.getByRole('combobox', { name: 'Role', exact: true }).click();
-    await expect(page.getByRole('listbox').getByRole('option')).toHaveText(['Bar staff', 'Kitchen']);
-    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(addDays(plannedWeek, 3))}` }).click();
+    await expect(dialog().getByLabel('Role', { exact: true }).getByRole('option')).toHaveText(['Kitchen (usual)']);
+    await dialog().getByRole('button', { name: 'Cancel' }).click();
   });
 
   test("still shows Door as the Role of Sam's planned Door Shift", async () => {
     await page
       .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(addDays(plannedWeek, 2))}, 18:00–23:00` })
       .click();
-    await expect(dialog().getByRole('combobox', { name: 'Role', exact: true })).toHaveText('Door');
+    await expect(dialog().getByLabel('Role', { exact: true }).locator('option:checked')).toHaveText('Door');
     await dialog().getByRole('button', { name: 'Cancel' }).click();
   });
 

@@ -36,8 +36,12 @@ test.describe.serial('Until Close Shifts', () => {
       .nth(1 + (new Date(day).getTime() - new Date(plannedWeek).getTime()) / 86_400_000);
   }
 
-  function addShiftForm() {
-    return page.locator('form').filter({ has: page.getByRole('button', { name: 'Add Shift' }) });
+  function addShiftDialog() {
+    return page.getByRole('dialog', { name: 'Add a Shift' });
+  }
+
+  function addSamsShiftButton(day: string) {
+    return page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(day)}` });
   }
 
   function dialog() {
@@ -94,8 +98,8 @@ test.describe.serial('Until Close Shifts', () => {
   test('shows when an Until Close Shift will end before it is added', async () => {
     plannedWeek = addDays(await thisWeekShownTo(page, venueId), 14);
     await page.goto(`/venues/${venueId}/rota/${plannedWeek}`);
-    const form = addShiftForm();
-    await form.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
+    await addSamsShiftButton(plannedWeek).click();
+    const form = addShiftDialog();
     await form.getByLabel('Start').selectOption('17:00');
     await form.getByRole('checkbox', { name: 'Until close' }).click();
     await expect(form.getByLabel('End')).toHaveCount(0);
@@ -103,17 +107,20 @@ test.describe.serial('Until Close Shifts', () => {
   });
 
   test('adds it and shows it in the grid as 17:00–close', async () => {
-    await addShiftForm().getByRole('button', { name: 'Add Shift' }).click();
+    await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
     await expect(rotaCell('Sam Jones', plannedWeek)).toHaveText('17:00–close');
   });
 
   test("refuses an Until Close Shift that starts after the day's last period", async () => {
-    const form = addShiftForm();
-    await form.getByLabel('Day').selectOption({ label: formatLocalDate(addDays(plannedWeek, 1)) });
+    await addSamsShiftButton(addDays(plannedWeek, 1)).click();
+    const form = addShiftDialog();
+    await form.getByLabel('Start').selectOption('17:00');
+    await form.getByRole('checkbox', { name: 'Until close' }).click();
     await form.getByRole('button', { name: 'Add Shift' }).click();
     await expect(form.getByRole('checkbox', { name: 'Until close' })).toHaveAccessibleDescription(
       "The Venue has no opening period ending after this start, so there's no close to end at. Choose an end time instead.",
     );
+    await form.getByRole('button', { name: 'Cancel' }).click();
     await expect(rotaCell('Sam Jones', addDays(plannedWeek, 1))).toHaveText('');
   });
 
@@ -245,8 +252,8 @@ test.describe.serial('Until Close Shifts follow changes to Opening Hours', () =>
   test('adds a 17:00–close Shift on a published Week, ending at 23:30', async () => {
     plannedWeek = addDays(await thisWeekShownTo(page, venueId), 14);
     await page.goto(`/venues/${venueId}/rota/${plannedWeek}`);
-    const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add Shift' }) });
-    await form.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
+    await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(plannedWeek)}` }).click();
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
     await form.getByLabel('Start').selectOption('17:00');
     await form.getByRole('checkbox', { name: 'Until close' }).click();
     await form.getByRole('button', { name: 'Add Shift' }).click();
@@ -350,8 +357,8 @@ test.describe.serial('The Rota follows Special Days', () => {
   test('adds a 17:00–close Shift on Monday, ending at 23:30', async () => {
     plannedWeek = addDays(await thisWeekShownTo(page, venueId), 14);
     await page.goto(`/venues/${venueId}/rota/${plannedWeek}`);
-    const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add Shift' }) });
-    await form.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
+    await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(plannedWeek)}` }).click();
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
     await form.getByLabel('Start').selectOption('17:00');
     await form.getByRole('checkbox', { name: 'Until close' }).click();
     await expect(form).toContainText("Ends at 23:30: close plus 30 minutes' Close-down Time.");

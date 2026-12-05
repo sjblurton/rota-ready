@@ -164,10 +164,9 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
     await expect(roleBadges('Roles in Bar & Terrace')).toHaveText(['Barista']);
   });
 
-  test('offers to add a Role on the fly to either Department from the Shift form', async () => {
-    await page.getByRole('tab', { name: 'Rota' }).click();
-    await page.waitForURL(/\/rota\/\d{4}-\d{2}-\d{2}$/);
-    const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add Shift' }) });
+  test('offers to add a Role on the fly to either Department from the Add staff member form', async () => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add staff member' }) });
     await form.getByRole('combobox', { name: 'Role', exact: true }).click();
     await page.getByRole('combobox', { name: 'Find or add a Role' }).fill('Runner');
     await expect(page.getByRole('listbox').getByRole('option')).toHaveText([
@@ -178,7 +177,7 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
 
   test('adds Runner to Bar & Terrace and picks it', async () => {
     await page.getByRole('option', { name: 'Add "Runner" to Bar & Terrace' }).click();
-    const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add Shift' }) });
+    const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add staff member' }) });
     await expect(form.getByRole('combobox', { name: 'Role', exact: true })).toHaveText('Runner');
   });
 
@@ -230,7 +229,7 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
   test('shows the Rota without Department tabs', async () => {
     await page.getByRole('tab', { name: 'Rota' }).click();
     await page.waitForURL(/\/rota\/\d{4}-\d{2}-\d{2}$/);
-    await expect(page.getByRole('button', { name: 'Add Shift' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
     await expect(page.getByRole('tablist', { name: 'Departments' })).toHaveCount(0);
   });
 });

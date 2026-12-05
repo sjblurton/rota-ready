@@ -5,10 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { RotaGrid } from '@/features/rota/rota-grid';
 import { RotaLoadError } from '@/features/rota/rota-load-error';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { departmentsQuery } from '@/features/departments/department-queries';
 import { AddRowForm } from '@/features/rota/add-row-form';
-import { AddShiftForm } from '@/features/rota/add-shift-form';
 import { AskAboutThisWeekPanel } from '@/features/rota/ask-about-this-week-panel';
 import { CopyLastWeekButton } from '@/features/rota/copy-last-week-button';
 import { DepartmentTabs } from '@/features/rota/department-tabs';
@@ -102,18 +101,6 @@ function RotaPage() {
             <AddRowForm key={rotaKey} rotaRef={rotaRef} />
           </CardContent>
         </Card>
-        {staffMembers.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <h3>{t('rota.addShift.title')}</h3>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <AddShiftForm key={rotaKey} rotaRef={rotaRef} />
-            </CardContent>
-          </Card>
-        )}
       </DepartmentTabs>
       <AskAboutThisWeekPanel key={weekStart} venueId={venueId} weekStart={weekStart} />
     </div>
