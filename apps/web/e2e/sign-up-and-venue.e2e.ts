@@ -8,6 +8,7 @@ const renamedVenue = 'The Rose & Crown';
 
 test.describe.serial('Sign-up and the Venue', () => {
   let page: Page;
+  const hostedSupabaseRequests: string[] = [];
 
   function toast() {
     return page.locator('[data-sonner-toast]');
@@ -26,6 +27,10 @@ test.describe.serial('Sign-up and the Venue', () => {
 
   test.beforeAll(async ({ browser }) => {
     page = await openJourneyPage(browser);
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.hostname.endsWith('.supabase.co')) hostedSupabaseRequests.push(url.origin);
+    });
   });
 
   test.afterAll(async () => {
@@ -173,5 +178,9 @@ test.describe.serial('Sign-up and the Venue', () => {
     await expect(page.locator('form').getByRole('alert')).toHaveCount(0);
     await page.unroute('**/api/venues/*');
     await dismissToasts();
+  });
+
+  test('calls no hosted Supabase host at any step, from sign-up to renaming the Venue', () => {
+    expect(hostedSupabaseRequests).toEqual([]);
   });
 });
