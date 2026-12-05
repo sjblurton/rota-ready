@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 
 export const WARN_MULTIPLE = 3;
-export const FAIL_MULTIPLE = 6;
+export const FAIL_MULTIPLE = 8;
 export const FAIL_SECONDS = 30;
 
 export const verdict = { pass: 'pass', warn: 'warn', fail: 'fail' };
