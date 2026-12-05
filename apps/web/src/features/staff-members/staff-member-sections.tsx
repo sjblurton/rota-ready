@@ -9,6 +9,9 @@ import {
 } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { StaffMemberDetailsForm } from '@/features/staff-members/staff-member-details-form';
+import { StaffMemberHoursForm } from '@/features/staff-members/staff-member-hours-form';
+import { StaffMemberHoursSummary } from '@/features/staff-members/staff-member-hours-summary';
+import { StaffMemberNoteForm } from '@/features/staff-members/staff-member-note-form';
 import { StaffMemberRoleBadges } from '@/features/staff-members/staff-member-role-badges';
 import { StaffMemberRolesForm } from '@/features/staff-members/staff-member-roles-form';
 import { UnavailableDatesEditor } from '@/features/unavailable-dates/unavailable-dates-editor';
@@ -17,6 +20,8 @@ import { UnavailableDatesSummary } from '@/features/unavailable-dates/unavailabl
 export const staffMemberSection = {
   details: 'details',
   roles: 'roles',
+  hours: 'hours',
+  note: 'note',
   unavailable: 'unavailable',
 } as const;
 
@@ -41,6 +46,8 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
   const [open, setOpen] = useState<StaffMemberSection | ''>(openFirst);
   const detailsTrigger = useRef<HTMLButtonElement>(null);
   const rolesTrigger = useRef<HTMLButtonElement>(null);
+  const hoursTrigger = useRef<HTMLButtonElement>(null);
+  const noteTrigger = useRef<HTMLButtonElement>(null);
 
   function collapseTo(trigger: HTMLButtonElement | null) {
     setOpen('');
@@ -96,6 +103,36 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
               venueId={venueId}
               staffMember={staffMember}
               onDone={() => collapseTo(rolesTrigger.current)}
+            />
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value={staffMemberSection.hours}>
+          <AccordionTrigger ref={hoursTrigger} className={triggerClassName}>
+            <span className="w-24 shrink-0 font-semibold">{t('staff.sections.hours')}</span>
+            <span className="min-w-0 flex-1 truncate font-normal">
+              <StaffMemberHoursSummary staffMember={staffMember} />
+            </span>
+          </AccordionTrigger>
+          <AccordionContent className={contentClassName}>
+            <StaffMemberHoursForm
+              venueId={venueId}
+              staffMember={staffMember}
+              onDone={() => collapseTo(hoursTrigger.current)}
+            />
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value={staffMemberSection.note}>
+          <AccordionTrigger ref={noteTrigger} className={triggerClassName}>
+            <span className="w-24 shrink-0 font-semibold">{t('staff.sections.note')}</span>
+            <span className="min-w-0 flex-1 truncate font-normal text-muted-foreground">
+              {staffMember.note ?? t('staff.note.none')}
+            </span>
+          </AccordionTrigger>
+          <AccordionContent className={contentClassName}>
+            <StaffMemberNoteForm
+              venueId={venueId}
+              staffMember={staffMember}
+              onDone={() => collapseTo(noteTrigger.current)}
             />
           </AccordionContent>
         </AccordionItem>

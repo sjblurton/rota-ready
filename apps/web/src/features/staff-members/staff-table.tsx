@@ -17,6 +17,7 @@ import { departmentsQuery } from '@/features/departments/department-queries';
 import { StaffLinkDialog } from '@/features/staff-links/staff-link-dialog';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { ArchiveStaffMemberDialog } from '@/features/staff-members/archive-staff-member-dialog';
+import { StaffMemberHoursSummary } from '@/features/staff-members/staff-member-hours-summary';
 import { StaffMemberRoleBadges } from '@/features/staff-members/staff-member-role-badges';
 import {
   StaffMemberSections,
@@ -26,7 +27,7 @@ import {
 import { staffMembersQuery } from '@/features/staff-members/staff-member-queries';
 import { UnavailableDatesCellButton } from '@/features/unavailable-dates/unavailable-dates-summary';
 
-const COLUMNS = 4;
+const COLUMNS = 5;
 
 interface StaffRowProps {
   venueId: string;
@@ -64,6 +65,16 @@ function StaffRow({ venueId, staffMember, focusEdit, onOpen }: StaffRowProps) {
           onClick={() => onOpen(staffMemberSection.roles)}
         >
           <StaffMemberRoleBadges venueId={venueId} staffMember={staffMember} />
+        </Button>
+      </TableCell>
+      <TableCell className="p-0">
+        <Button
+          variant="ghost"
+          aria-label={t('staff.edit.hoursLabel', { name: staffMember.name })}
+          className="h-auto min-h-12 w-full justify-start rounded-none p-2 font-normal"
+          onClick={() => onOpen(staffMemberSection.hours)}
+        >
+          <StaffMemberHoursSummary staffMember={staffMember} />
         </Button>
       </TableCell>
       <TableCell className="p-0">
@@ -164,6 +175,7 @@ function StaffMembersTable({ venueId, staffMembers }: { venueId: string; staffMe
         <TableRow>
           <TableHead>{t('staff.name')}</TableHead>
           <TableHead>{t('staff.roles.heading')}</TableHead>
+          <TableHead>{t('staff.hours.heading')}</TableHead>
           <TableHead>{t('unavailableDates.heading')}</TableHead>
           <TableHead>
             <span className="sr-only">{t('staff.actions')}</span>
