@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { addDays, daysBetween, formatLocalDate, weekStartOf, yearlyDateIn } from '@rota-ready/shared';
 import { answerGovUkWith, type StubBankHoliday } from './gov-uk-stub';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import { addRole, addShift, addStaffMember, createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
@@ -18,7 +18,23 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
   }
 
   function shown({ title, date }: StubBankHoliday) {
-    return `${formatLocalDate(date, { withYear: true })}${title}`;
+    return `${formatLocalDate(date, { withYear: true })}${title}Make it a Special Day`;
+  }
+
+  function dialog() {
+    return page.getByRole('dialog');
+  }
+
+  function weekOf(date: string) {
+    return weekStartOf(new Date(`${date}T12:00:00Z`), 'UTC');
+  }
+
+  function rotaCell(date: string) {
+    return page
+      .getByRole('table')
+      .getByRole('row', { name: 'Sam Jones' })
+      .getByRole('cell')
+      .nth(1 + daysBetween(weekOf(date), date));
   }
 
   function bankHolidays() {
@@ -39,6 +55,10 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
   const earlyMay = () => holiday('Early May bank holiday', 21);
   const summer = () => holiday('Summer bank holiday', 45);
   const christmas = () => holiday('Christmas Day', 100);
+  const easter = () => holiday('Easter Monday', 16);
+  const nextEaster = () => holiday('Easter Monday', 16 + 364);
+  const sameDateNextYearOrDayAfterNextEaster = () =>
+    yearlyDateIn(easter().date, Number(easter().date.slice(0, 4)) + 1) ?? addDays(nextEaster().date, 1);
 
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
@@ -49,12 +69,14 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     thisWeek = await thisWeekShownTo(page, venue.id);
     await answerGovUkWith({
       englandAndWales: [lastEaster(), spring(), earlyMay(), summer(), christmas()],
-      scotland: [stAndrews(), spring(), summer(), christmas()],
+      scotland: [stAndrews(), spring(), easter(), summer(), christmas(), nextEaster()],
       northernIreland: [spring(), summer(), christmas()],
     });
     const bar = await addRole(owner, venue.id, 'Bar');
     const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: bar.id, email: 'sam@example.com' });
-    await addShift(owner, venue, { staffMemberId: sam.id, date: stAndrews().date, startTime: '12:00', endTime: '14:00' });
+    for (const date of [stAndrews().date, nextEaster().date, sameDateNextYearOrDayAfterNextEaster()]) {
+      await addShift(owner, venue, { staffMemberId: sam.id, date, startTime: '12:00', endTime: '14:00' });
+    }
   });
 
   test.afterAll(async () => {
@@ -79,7 +101,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
   test("shows Scotland's once the Owner chooses Scotland", async () => {
     await bankHolidaysSection().getByLabel('Part of the UK').selectOption('Scotland');
     await bankHolidaysSection().getByRole('button', { name: 'Save' }).click();
-    await expect(bankHolidays()).toHaveText([shown(stAndrews()), shown(spring()), shown(summer())]);
+    await expect(bankHolidays()).toHaveText([shown(stAndrews()), shown(spring()), shown(easter())]);
   });
 
   test('keeps Scotland after a reload', async () => {
@@ -112,5 +134,33 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
     await expect(page.getByRole('heading', { name: `Week of ${formatLocalDate(thisWeek, { withYear: true })}` })).toBeVisible();
     await expect(bankHolidaysThisWeek()).toHaveCount(0);
+  });
+
+  test('makes Easter Monday a Special Day that repeats on Easter Monday every year', async ({
+    browserName,
+  }, testInfo) => {
+    const date = formatLocalDate(easter().date, { withYear: true });
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: `Make it a Special Day: Easter Monday, ${date}` }).click();
+    await expect(dialog().getByRole('heading', { name: 'Make Easter Monday a Special Day' })).toBeVisible();
+    await expect(dialog().getByLabel('Date', { exact: true })).toHaveText(date);
+    await expect(dialog().getByLabel('Note (optional)')).toHaveValue('Easter Monday');
+    await expect(dialog().getByRole('radio', { name: 'Closed all day' })).toBeChecked();
+    await expect(dialog().getByRole('checkbox', { name: 'Repeat every year on Easter Monday, wherever it falls' })).toBeChecked();
+    await screenshotCloseUp(dialog(), 'make-it-a-special-day', browserName, testInfo);
+    await dialog().getByRole('button', { name: 'Save' }).click();
+    await expect(dialog()).toHaveCount(0);
+    await expect(page.getByRole('list', { name: 'Special Days' }).getByRole('listitem')).toHaveText([
+      `${date}every year on Easter MondayEaster MondayClosedEdit`,
+    ]);
+  });
+
+  test("closes next year's Easter Monday on the Rota, but not the same date next year", async ({
+    browserName,
+  }, testInfo) => {
+    await page.goto(`/venues/${venueId}/rota/${weekOf(nextEaster().date)}`);
+    await expect(rotaCell(nextEaster().date)).toHaveText('12:00–14:00Venue closed');
+    await expect(rotaCell(sameDateNextYearOrDayAfterNextEaster())).toHaveText('12:00–14:00');
+    await screenshotCloseUp(page.getByRole('table'), 'next-easter', browserName, testInfo);
   });
 });

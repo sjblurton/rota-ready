@@ -262,6 +262,7 @@ async function seedDraftWeek(seeder: Seeder, { venue, departments }: World, week
     note: 'Quiz night',
     periods: [{ opensAt: '12:00', closesAt: '00:00' }],
     repeatsEveryYear: false,
+    followsBankHoliday: false,
   });
   for (const department of departments) await seeder.copyLastWeek(venue, department, weekStart);
 }
