@@ -1,3 +1,4 @@
+import { weekDays } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createActiveStaffMember, createUser, createVenueFor, firstDepartmentPath } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
@@ -197,8 +198,8 @@ describe('Special Days with Until Close Shifts on the Rota', () => {
       });
     });
 
-    it('lists next Monday as a date the Venue is closed', async () => {
-      expect((await rotaOf(NEXT_WEEK)).closedDates).toEqual([NEXT_MONDAY]);
+    it('lists next Monday as closed, as well as the days with no Opening Hours', async () => {
+      expect((await rotaOf(NEXT_WEEK)).closedDates).toEqual(weekDays(NEXT_MONDAY));
     });
   });
 });

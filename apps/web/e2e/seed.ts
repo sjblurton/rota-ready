@@ -128,6 +128,10 @@ export async function setOpeningHours(
   await ok(await owner.api.put(`${await firstDepartmentPath(owner, venueId)}/opening-hours`, { data: openingHours }));
 }
 
+export async function addClosedSpecialDay(owner: Owner, venueId: string, date: string) {
+  await ok(await owner.api.post(`/api/venues/${venueId}/special-days`, { data: { date, note: null, periods: [] } }));
+}
+
 export async function setCloseDownTime(owner: Owner, venueId: string, closeDownMinutes: number) {
   await ok(await owner.api.patch(await firstDepartmentPath(owner, venueId), { data: { closeDownMinutes } }));
 }

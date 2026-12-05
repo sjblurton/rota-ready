@@ -157,6 +157,25 @@
     --sidebar-ring: oklch(0.556 0 0);
 }
 
+@utility day-past {
+    background-color: var(--past);
+    color: var(--past-foreground);
+    --muted-foreground: var(--past-foreground);
+    --secondary: var(--background);
+}
+
+@utility day-closed {
+    background-color: var(--closed);
+    background-image: repeating-linear-gradient(
+        135deg,
+        transparent 0 7px,
+        color-mix(in oklch, var(--closed-border) 35%, transparent) 7px 9px
+    );
+    color: var(--closed-foreground);
+    --muted-foreground: var(--closed-foreground);
+    --secondary: var(--background);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

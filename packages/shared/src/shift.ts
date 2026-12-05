@@ -50,6 +50,30 @@ function openingPeriodsOn(localDate: string, { periods, specialDays }: Departmen
   return periods.filter(({ weekday }) => weekday === isoWeekdayOf(localDate));
 }
 
+export const closedBy = { specialDay: 'specialDay', usualWeek: 'usualWeek' } as const;
+
+export type ClosedDay =
+  | { closedBy: typeof closedBy.specialDay }
+  | { closedBy: typeof closedBy.usualWeek; weekday: number };
+
+export function closedDayOn(localDate: string, departmentClose: DepartmentClose): ClosedDay | null {
+  const specialDay = specialDayOn(localDate, departmentClose.specialDays);
+  if (specialDay) return specialDay.periods.length === 0 ? { closedBy: closedBy.specialDay } : null;
+  const hasOpeningHours = departmentClose.periods.length > 0;
+  const weekday = isoWeekdayOf(localDate);
+  const opensThatWeekday = departmentClose.periods.some((period) => period.weekday === weekday);
+  return hasOpeningHours && !opensThatWeekday ? { closedBy: closedBy.usualWeek, weekday } : null;
+}
+
+export function hasShiftStarted(
+  { date, startTime }: { date: string; startTime: string },
+  timeZone: string,
+  now: Date,
+): boolean {
+  if (!isLocalDate(date) || !WALL_CLOCK_TIME.test(startTime)) return false;
+  return zonedTimeToUtc(date, startTime, timeZone) <= now;
+}
+
 export function untilCloseEndsAt(startsAt: Date, departmentClose: DepartmentClose): Date | null {
   const { timeZone, closeDownMinutes } = departmentClose;
   const startDate = localDateOf(startsAt, timeZone);

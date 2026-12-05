@@ -32,6 +32,8 @@ test.describe.serial('Accessibility of the main screens', () => {
   let page: Page;
   let owner: Owner;
   let venue: Venue;
+  let thisWeek: string;
+  let lastWeek: string;
   let plannedWeek: string;
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -40,7 +42,9 @@ test.describe.serial('Accessibility of the main screens', () => {
     context = await browser.newContext();
     page = await context.newPage();
     await logIn(page, owner, venueName);
-    plannedWeek = addDays(await thisWeekShownTo(page, venue.id), 14);
+    thisWeek = await thisWeekShownTo(page, venue.id);
+    lastWeek = addDays(thisWeek, -7);
+    plannedWeek = addDays(thisWeek, 14);
     await setOpeningHours(owner, venue.id, {
       weekdays: [1, 2, 3, 4, 5, 6],
       periods: [{ opensAt: '11:00', closesAt: '23:00' }],
@@ -74,6 +78,27 @@ test.describe.serial('Accessibility of the main screens', () => {
       startTime: '12:00',
       endTime: '18:00',
     });
+    await addShift(owner, venue, {
+      staffMemberId: jo.id,
+      date: addDays(plannedWeek, 6),
+      startTime: '10:00',
+      endTime: '14:00',
+      notes: 'Stock take',
+    });
+    await addShift(owner, venue, {
+      staffMemberId: jo.id,
+      date: lastWeek,
+      startTime: '10:00',
+      endTime: '14:00',
+      notes: 'Deep clean',
+    });
+    await addShift(owner, venue, {
+      staffMemberId: jo.id,
+      date: addDays(thisWeek, 6),
+      startTime: '10:00',
+      endTime: '14:00',
+      notes: 'Deliveries',
+    });
   });
 
   test.afterAll(async () => {
@@ -91,6 +116,18 @@ test.describe.serial('Accessibility of the main screens', () => {
       page.getByRole('heading', { name: `Week of ${formatLocalDate(plannedWeek, { withYear: true })}` }),
     ).toBeVisible();
     await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Jo Bloggs' })).toBeVisible();
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("last Week's Rota, with every day marked Past, has no serious or critical axe violations", async () => {
+    await page.goto(`/venues/${venue.id}/rota/${lastWeek}`);
+    await expect(page.getByRole('table', { name: 'Rota' }).getByText('Deep clean')).toBeVisible();
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("this Week's Rota, with Today marked, has no serious or critical axe violations", async () => {
+    await page.goto(`/venues/${venue.id}/rota/${thisWeek}`);
+    await expect(page.getByRole('table', { name: 'Rota' }).getByText('Deliveries')).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });
 

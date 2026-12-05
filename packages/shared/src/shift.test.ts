@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  closedDayOn,
   endTimeOptions,
+  hasShiftStarted,
+  type ClosedDay,
+  type DepartmentClose,
   quarterHourTimes,
   type EndTimeOption,
   rotaSchema,
@@ -619,6 +623,97 @@ describe('endTimeOptions', () => {
         { time: '00:00', nextDay: false, lengthMinutes: null },
         { time: '23:45', nextDay: false, lengthMinutes: null },
       ]);
+    });
+  });
+});
+
+describe('closedDayOn', () => {
+  const TUESDAY = '2026-12-08';
+  const SUNDAY = '2026-12-13';
+  const tuesdayToSaturday = [2, 3, 4, 5, 6].map((weekday) => ({ weekday, opensAt: '12:00', closesAt: '23:00' }));
+  let departmentClose: DepartmentClose;
+  let closedDay: ClosedDay | null;
+
+  describe('when the Department opens Tuesday to Saturday', () => {
+    beforeEach(() => {
+      departmentClose = { timeZone: LONDON, closeDownMinutes: 30, periods: tuesdayToSaturday, specialDays: [] };
+    });
+
+    describe('when the day is a Sunday', () => {
+      beforeEach(() => {
+        closedDay = closedDayOn(SUNDAY, departmentClose);
+      });
+
+      it('is closed by the usual week, on Sundays', () => {
+        expect(closedDay).toEqual({ closedBy: 'usualWeek', weekday: 7 });
+      });
+    });
+
+    describe('when the day is a Tuesday', () => {
+      beforeEach(() => {
+        closedDay = closedDayOn(TUESDAY, departmentClose);
+      });
+
+      it('is open', () => {
+        expect(closedDay).toBeNull();
+      });
+    });
+
+    describe('when the Tuesday is a closed Special Day', () => {
+      beforeEach(() => {
+        departmentClose = { ...departmentClose, specialDays: [{ date: TUESDAY, periods: [] }] };
+        closedDay = closedDayOn(TUESDAY, departmentClose);
+      });
+
+      it('is closed by the Special Day', () => {
+        expect(closedDay).toEqual({ closedBy: 'specialDay' });
+      });
+    });
+
+    describe('when the Sunday is a Special Day with its own hours', () => {
+      beforeEach(() => {
+        departmentClose = {
+          ...departmentClose,
+          specialDays: [{ date: SUNDAY, periods: [{ opensAt: '12:00', closesAt: '16:00' }] }],
+        };
+        closedDay = closedDayOn(SUNDAY, departmentClose);
+      });
+
+      it('is open', () => {
+        expect(closedDay).toBeNull();
+      });
+    });
+  });
+
+  describe('when the Department has no Opening Hours set yet', () => {
+    beforeEach(() => {
+      departmentClose = { timeZone: LONDON, closeDownMinutes: 30, periods: [], specialDays: [] };
+      closedDay = closedDayOn(SUNDAY, departmentClose);
+    });
+
+    it('counts no weekday as closed', () => {
+      expect(closedDay).toBeNull();
+    });
+  });
+});
+
+describe('hasShiftStarted', () => {
+  const now = new Date('2026-07-15T12:00:00Z');
+  let started: boolean;
+
+  describe.each([
+    { scenario: "it starts on today's morning", date: '2026-07-15', startTime: '09:00', expected: true },
+    { scenario: 'it starts at this very minute', date: '2026-07-15', startTime: '13:00', expected: true },
+    { scenario: "it starts on today's evening", date: '2026-07-15', startTime: '18:00', expected: false },
+    { scenario: 'it started yesterday evening', date: '2026-07-14', startTime: '23:00', expected: true },
+    { scenario: 'no start time is chosen yet', date: '2026-07-14', startTime: '', expected: false },
+  ])('when $scenario, at 13:00 in London', ({ date, startTime, expected }) => {
+    beforeEach(() => {
+      started = hasShiftStarted({ date, startTime }, LONDON, now);
+    });
+
+    it(`returns ${expected}`, () => {
+      expect(started).toBe(expected);
     });
   });
 });
