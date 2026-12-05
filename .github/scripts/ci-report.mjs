@@ -2,7 +2,15 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import process from 'node:process';
-import { FAIL_SECONDS, WARN_SECONDS, readTestFileTimes, slowestFirst, testReportFiles } from './test-file-times.mjs';
+import {
+  FAIL_MULTIPLE,
+  FAIL_SECONDS,
+  WARN_MULTIPLE,
+  judgeTestFileTimes,
+  readTestFileTimes,
+  testReportFiles,
+  verdict,
+} from './test-file-times.mjs';
 
 const [baseRef, outputFile] = process.argv.slice(2);
 const { SCREENSHOTS_URL, HEAD_SHA, RUN_URL } = process.env;
@@ -56,14 +64,19 @@ function slowTestFileLines() {
   if (reports.every((times) => !times)) {
     return ["The tests didn't report their times on this run, so slow files can't be listed."];
   }
-  const slow = slowestFirst(reports.flatMap((times) => times ?? [])).filter(({ seconds }) => seconds > WARN_SECONDS);
-  if (slow.length === 0) return [`No test file took over ${WARN_SECONDS} s.`];
+  const { medianSeconds, files } = judgeTestFileTimes(reports.flatMap((times) => times ?? []));
+  const slow = files.filter((judged) => judged.verdict !== verdict.pass);
+  const median = `${medianSeconds.toFixed(1)} s`;
+  if (slow.length === 0) return [`No test file took over ${WARN_MULTIPLE}× the median file time (${median}).`];
   return [
-    `Over the ${WARN_SECONDS} s budget. Split each one by area (\`.claude/skills/scenario-tests/SKILL.md\`) before it reaches ${FAIL_SECONDS} s, where CI fails.`,
+    `Over ${WARN_MULTIPLE}× the median file time (${median}). Split each one by area (\`.claude/skills/scenario-tests/SKILL.md\`) before it reaches ${FAIL_MULTIPLE}× or ${FAIL_SECONDS} s, where CI fails.`,
     '',
-    '| File | Time |',
-    '|---|---|',
-    ...slow.map(({ file, seconds }) => `| \`${file}\` | ${seconds.toFixed(1)} s${seconds > FAIL_SECONDS ? ' (fails CI)' : ''} |`),
+    '| File | Time | Multiple of the median |',
+    '|---|---|---|',
+    ...slow.map(
+      (judged) =>
+        `| \`${judged.file}\` | ${judged.seconds.toFixed(1)} s | ${judged.multiple.toFixed(1)}×${judged.verdict === verdict.fail ? ' (fails CI)' : ''} |`,
+    ),
   ];
 }
 
@@ -119,6 +132,6 @@ if (summaries.every(({ summary }) => !summary)) {
 const footer = [HEAD_SHA && `commit ${HEAD_SHA.slice(0, 7)}`, RUN_URL && `[run](${RUN_URL})`]
   .filter(Boolean)
   .join(', ');
-lines.push('', `<sub>Coverage is for information only. A test file over ${FAIL_SECONDS} s fails the build.${footer ? ` From ${footer}.` : ''}</sub>`, '');
+lines.push('', `<sub>Coverage is for information only. A test file over ${FAIL_MULTIPLE}× the median file time, or over ${FAIL_SECONDS} s, fails the build.${footer ? ` From ${footer}.` : ''}</sub>`, '');
 
 writeFileSync(outputFile, lines.join('\n'));

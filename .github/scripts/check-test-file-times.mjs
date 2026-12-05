@@ -1,5 +1,13 @@
 import process from 'node:process';
-import { FAIL_SECONDS, WARN_SECONDS, readTestFileTimes, slowestFirst, testReportFiles } from './test-file-times.mjs';
+import {
+  FAIL_MULTIPLE,
+  FAIL_SECONDS,
+  WARN_MULTIPLE,
+  judgeTestFileTimes,
+  readTestFileTimes,
+  testReportFiles,
+  verdict,
+} from './test-file-times.mjs';
 
 const SPLIT_ADVICE = 'Split it by area, as .claude/skills/scenario-tests/SKILL.md describes.';
 const repoRoot = process.cwd();
@@ -16,21 +24,32 @@ function readOrFlagMissing(reportFile) {
   return [];
 }
 
-const times = slowestFirst(testReportFiles.flatMap(readOrFlagMissing));
+function describeTime({ seconds, multiple }) {
+  return `${seconds.toFixed(1)} s, ${multiple.toFixed(1)}× the run's median of ${medianSeconds.toFixed(1)} s`;
+}
 
-for (const { file, seconds } of times) {
-  const took = `${file} took ${seconds.toFixed(1)} s`;
-  if (seconds > FAIL_SECONDS) {
-    print(`::error file=${file}::${took}, over the ${FAIL_SECONDS} s limit. ${SPLIT_ADVICE}`);
+function failReason({ multiple }) {
+  if (multiple > FAIL_MULTIPLE) return `over the ${FAIL_MULTIPLE}× limit`;
+  return `over the ${FAIL_SECONDS} s limit that holds however slow the runner is`;
+}
+
+const { medianSeconds, files } = judgeTestFileTimes(testReportFiles.flatMap(readOrFlagMissing));
+
+for (const judged of files) {
+  const took = `${judged.file} took ${describeTime(judged)}`;
+  if (judged.verdict === verdict.fail) {
+    print(`::error file=${judged.file}::${took}, ${failReason(judged)}. ${SPLIT_ADVICE}`);
     process.exitCode = 1;
-  } else if (seconds > WARN_SECONDS) {
-    print(`::warning file=${file}::${took}, over the ${WARN_SECONDS} s budget, and CI fails at ${FAIL_SECONDS} s. ${SPLIT_ADVICE}`);
+  } else if (judged.verdict === verdict.warn) {
+    print(
+      `::warning file=${judged.file}::${took}, over the ${WARN_MULTIPLE}× budget, and CI fails at ${FAIL_MULTIPLE}×. ${SPLIT_ADVICE}`,
+    );
   }
 }
 
-const slowest = times[0];
+const slowest = files[0];
 if (slowest) {
   print(
-    `Checked ${times.length} test files: warn over ${WARN_SECONDS} s, fail over ${FAIL_SECONDS} s. Slowest: ${slowest.file} at ${slowest.seconds.toFixed(1)} s.`,
+    `Checked ${files.length} test files against their median of ${medianSeconds.toFixed(1)} s: warn over ${WARN_MULTIPLE}×, fail over ${FAIL_MULTIPLE}× or ${FAIL_SECONDS} s. Slowest: ${slowest.file} at ${slowest.seconds.toFixed(1)} s, ${slowest.multiple.toFixed(1)}×.`,
   );
 }
