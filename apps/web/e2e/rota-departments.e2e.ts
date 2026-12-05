@@ -32,6 +32,14 @@ test.describe.serial('A Rota for each Department', () => {
     return page.getByRole('dialog');
   }
 
+  function addShiftDialog() {
+    return page.getByRole('dialog', { name: 'Add a Shift' });
+  }
+
+  function newRoleDialog() {
+    return page.getByRole('dialog', { name: 'New Role in Bar' });
+  }
+
   async function openSamsDay(day: string) {
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(day)}` }).click();
   }
@@ -116,13 +124,60 @@ test.describe.serial('A Rota for each Department', () => {
 
   test("offers only Bartender, Sam's one Role in Bar, for Sam's Tuesday Shift there", async () => {
     await openSamsDay(addDays(nextWeek, 1));
-    await expect(shiftDialog().getByLabel('Role', { exact: true }).getByRole('option')).toHaveText(['Bartender']);
+    await expect(shiftDialog().getByLabel('Role', { exact: true }).getByRole('option')).toHaveText(['Bartender', 'New Role…']);
     await shiftDialog().getByRole('button', { name: 'Cancel' }).click();
   });
 
   test("adds Sam's Tuesday Bartender Shift to Bar", async () => {
     await addSamsShift(addDays(nextWeek, 1));
     await expect(page.getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toHaveCount(1);
+  });
+
+  test('refuses a New Role from the Shift dialog with the name of an existing one, and adds nothing', async () => {
+    await openSamsDay(addDays(nextWeek, 3));
+    await expect(addShiftDialog()).toBeVisible();
+    await addShiftDialog().getByLabel('Role', { exact: true }).selectOption({ label: 'New Role…' });
+    await expect(newRoleDialog()).toContainText('Sam Jones will work it, and this Shift will use it.');
+    await newRoleDialog().getByLabel('Name').fill('bartender');
+    await newRoleDialog().getByRole('button', { name: 'Add Role' }).click();
+    await expect(newRoleDialog().getByLabel('Name')).toHaveAccessibleDescription(
+      'This Venue already has a Role with that name.',
+    );
+    await newRoleDialog().getByRole('button', { name: 'Cancel' }).click();
+    await expect(newRoleDialog()).toHaveCount(0);
+    const role = addShiftDialog().getByLabel('Role', { exact: true });
+    await expect(role.getByRole('option')).toHaveText(['Bartender', 'New Role…']);
+    await expect(role.locator('option:checked')).toHaveText('Bartender');
+  });
+
+  test("creates Runner in Bar from the Shift dialog, gives it to Sam and adds Sam's Thursday Shift as a Runner", async () => {
+    const role = addShiftDialog().getByLabel('Role', { exact: true });
+    await role.selectOption({ label: 'New Role…' });
+    await newRoleDialog().getByLabel('Name').fill('Runner');
+    await newRoleDialog().getByRole('button', { name: 'Add Role' }).click();
+    await expect(newRoleDialog()).toHaveCount(0);
+    await expect(role.locator('option:checked')).toHaveText('Runner');
+    await expect(role.getByRole('option')).toHaveText(['Bartender', 'Runner', 'New Role…']);
+    await addShiftDialog().getByLabel('Start').selectOption('09:00');
+    await addShiftDialog().getByLabel('End').selectOption('17:00');
+    await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
+    await expect(addShiftDialog()).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(addDays(nextWeek, 3))}, 09:00–17:00` }),
+    ).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Rota' })).toContainText('Runner');
+  });
+
+  test("offers Runner as one of Sam's Roles in Bar after a reload", async () => {
+    await page.reload();
+    await openSamsDay(addDays(nextWeek, 4));
+    await expect(addShiftDialog().getByLabel('Role', { exact: true }).getByRole('option')).toHaveText([
+      'Bartender',
+      'Runner',
+      'New Role…',
+    ]);
+    await addShiftDialog().getByRole('button', { name: 'Cancel' }).click();
+    await expect(addShiftDialog()).toHaveCount(0);
   });
 
   test("previews an Until close Shift ending at its own Department's close", async () => {
@@ -155,7 +210,7 @@ test.describe.serial('A Rota for each Department', () => {
   test("offers only Chef, Sam's one Role in Kitchen, when editing Sam's Kitchen Shift", async () => {
     await departmentTabs().getByRole('tab', { name: /^Kitchen/ }).click();
     await page.getByRole('button', { name: /^Edit Sam Jones's Shift/ }).click();
-    await expect(shiftDialog().getByLabel('Role', { exact: true }).getByRole('option')).toHaveText(['Chef (usual)']);
+    await expect(shiftDialog().getByLabel('Role', { exact: true }).getByRole('option')).toHaveText(['Chef (usual)', 'New Role…']);
     await shiftDialog().getByRole('button', { name: 'Cancel' }).click();
   });
 

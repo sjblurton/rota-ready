@@ -373,7 +373,7 @@ test.describe.serial('Building the Rota', () => {
     await openRota(nextWeek);
     await addShiftButton('Sam Jones', thursday).click();
     const role = addShiftDialog().getByLabel('Role', { exact: true });
-    await expect(role.getByRole('option')).toHaveText(['Floor (usual)', 'Bar', 'Kitchen']);
+    await expect(role.getByRole('option')).toHaveText(['Floor (usual)', 'Bar', 'Kitchen', 'New Role…']);
     await addShiftDialog().getByLabel('Start').selectOption('18:00');
     await addShiftDialog().getByLabel('End').selectOption('23:00');
     await role.selectOption({ label: 'Bar' });
