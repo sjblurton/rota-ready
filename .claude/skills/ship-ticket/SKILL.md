@@ -89,7 +89,7 @@ Done when the worktree and shots folder are gone and the report covers each of t
 
 ## Update an open PR
 
-For merging `main` into an open PR, fixing conflicts or answering review comments. Set up as in step 3 with the first line below in place of its `git worktree add -b` (a detached worktree works even when the user has the branch checked out), then merge:
+For merging `main` into an open PR, fixing conflicts or answering review comments. When the user reports something missing or broken in the browser and the comment doesn't say where, ask which screen and which steps before anyone starts on it. Set up as in step 3 with the first line below in place of its `git worktree add -b` (a detached worktree works even when the user has the branch checked out), then merge:
 
 ```bash
 git worktree add --detach <scratchpad>/<slug>-wt origin/<branch>
