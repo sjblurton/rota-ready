@@ -95,6 +95,11 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByText(/or New Role… to create one there and give it to them/)).toBeVisible();
   });
 
+  test('explains the Today, past and closed day markers, and that those days still take Shifts', async () => {
+    await expect(page.getByText(/The Rota marks Today, past days and closed days, with a key above the grid/)).toBeVisible();
+    await expect(page.getByText(/the Shift form warns when the Venue is closed that day, or when the Shift has already started/)).toBeVisible();
+  });
+
   test('explains that Remove takes someone off the Week, but not once the Week has ended or their Shift has started', async () => {
     await expect(page.getByText(/Remove, under a name, takes that person off this Week's Rota with their Shifts on it/)).toBeVisible();
   });

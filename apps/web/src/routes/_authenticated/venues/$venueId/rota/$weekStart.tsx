@@ -1,8 +1,9 @@
-import { addDays, formatLocalDate, weekStartOf } from '@rota-ready/shared';
+import { addDays, formatLocalDate, localDateOf, weekStartOf } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { RotaDayKey } from '@/features/rota/rota-days';
 import { RotaGrid } from '@/features/rota/rota-grid';
 import { RotaLoadError } from '@/features/rota/rota-load-error';
 import { Card, CardContent } from '@/components/ui/card';
@@ -47,7 +48,8 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
       context.queryClient.query(specialDaysQuery(venueId)),
     ]);
     rememberViewedWeek(venueId, weekStart);
-    return { thisWeekStart: weekStartOf(new Date(), venue.timeZone), rotaRef };
+    const now = new Date();
+    return { thisWeekStart: weekStartOf(now, venue.timeZone), today: localDateOf(now, venue.timeZone), rotaRef };
   },
   errorComponent: RotaLoadError,
   component: RotaPage,
@@ -57,7 +59,7 @@ function RotaPage() {
   const { t } = useTranslation();
   const { venueId, weekStart } = Route.useParams();
   const { department } = Route.useSearch();
-  const { thisWeekStart, rotaRef } = Route.useLoaderData();
+  const { thisWeekStart, today, rotaRef } = Route.useLoaderData();
   const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
   const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(venueId));
   const rotaKey = `${rotaRef.departmentId}-${weekStart}`;
@@ -97,7 +99,8 @@ function RotaPage() {
             {staffMembers.length > 0 && !hasGridRows(rota) && (
               <p className="text-sm text-muted-foreground">{t('rota.noRows')}</p>
             )}
-            {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} weekEnded={weekStart < thisWeekStart} />}
+            {hasGridRows(rota) && <RotaDayKey />}
+            {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} />}
             <AddRowForm key={rotaKey} rotaRef={rotaRef} />
           </CardContent>
         </Card>

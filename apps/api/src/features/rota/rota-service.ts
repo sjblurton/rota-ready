@@ -12,7 +12,7 @@ import {
   shiftTimesIssue,
   shiftTimesOneWeekLater,
   shiftUpdateKind,
-  specialDayOn,
+  closedDayOn,
   untilCloseEndsAt,
   weekDays,
   weekStartOf,
@@ -184,8 +184,8 @@ async function refuseUnlessEmptyDraft(tx: Prisma.TransactionClient, rotaId: stri
   return null;
 }
 
-function closedDatesIn(weekStart: string, { specialDays }: DepartmentClose): string[] {
-  return weekDays(weekStart).filter((day) => specialDayOn(day, specialDays)?.periods.length === 0);
+function closedDatesIn(weekStart: string, departmentClose: DepartmentClose): string[] {
+  return weekDays(weekStart).filter((day) => closedDayOn(day, departmentClose) !== null);
 }
 
 function copyOneWeekLater(shift: ShiftToCopy, rota: Rota, departmentClose: DepartmentClose): ShiftCopy | null {

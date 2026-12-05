@@ -225,7 +225,8 @@ The theme has six state colours (ADR-0014). Each has three tokens: `--x` for the
 
 Errors and destructive actions keep shadcn's `destructive` token.
 
-- **Never colour alone.** Every state also shows a label, an icon or a pattern, so it reads the same to someone who can't tell the colours apart, or on a black-and-white printout.
+- **Never colour alone.** Every state also shows a label or an icon, so it reads the same to someone who can't tell the colours apart, or on a black-and-white printout.
+- **Tints are flat.** Use `bg-x`, never a hatch, stripes or a gradient behind cells or text. A pattern breaks at each cell border, and axe skips text contrast over a background image, so the `accessibility` journey would no longer check it. A state that marks a column, such as a closed day, tints the heading and every cell of the column, and its heading carries the label and icon.
 - **Text on a tint uses its own foreground**, `text-x-foreground` on `bg-x`, never `text-muted-foreground` or another state's colour.
 - **Don't use Tailwind's palette classes** (`bg-blue-100`) in product code. If no token fits, add one to `index.css` with all three parts.
 - **Changing a token:** `apps/web/src/theme-contrast.test.ts` fails if text drops below 4.5:1 on its tint, or a border below 3:1 on its tint or the page. The `accessibility` journey runs axe on the main screens.
