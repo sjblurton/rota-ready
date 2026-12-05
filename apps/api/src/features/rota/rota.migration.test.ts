@@ -4,6 +4,8 @@ import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const MIGRATIONS = new URL('../../../prisma/migrations/', import.meta.url);
+const SECURITY_BASELINE_MIGRATION = '20261117000000_security_baseline';
+const SECURITY_BASELINE_LOCK = 20261117;
 const ROTAS_PER_DEPARTMENT_MIGRATION = '20261202140000_rotas_per_department';
 const VENUE = '11111111-1111-4111-8111-111111111111';
 const BAR = '33333333-3333-4333-8333-333333333333';
@@ -48,6 +50,15 @@ async function runMigrations(client: pg.Client, names: string[]) {
   }
 }
 
+async function runMigrationsFromScratch(client: pg.Client, names: string[]) {
+  await withClient(databaseUrl('postgres'), async (admin) => {
+    await admin.query('SELECT pg_advisory_lock($1)', [SECURITY_BASELINE_LOCK]);
+    await client.query(readFileSync(new URL('../../../test/supabase-public-defaults.sql', import.meta.url), 'utf8'));
+    await runMigrations(client, names.filter((name) => name <= SECURITY_BASELINE_MIGRATION));
+  });
+  await runMigrations(client, names.filter((name) => name > SECURITY_BASELINE_MIGRATION));
+}
+
 async function seedBarShiftOnMainsRota(client: pg.Client) {
   await client.query(`INSERT INTO venues (id, name, time_zone) VALUES ($1, 'The Crown', 'Europe/London')`, [VENUE]);
   const { rows } = await client.query<{ id: string }>('SELECT id FROM departments WHERE venue_id = $1', [VENUE]);
@@ -89,8 +100,7 @@ describe('the Rotas per Department migration', () => {
     await withClient(databaseUrl('postgres'), (admin) => admin.query(`CREATE DATABASE ${database}`));
     client = new pg.Client({ connectionString: databaseUrl(database) });
     await client.connect();
-    await client.query(readFileSync(new URL('../../../test/supabase-public-defaults.sql', import.meta.url), 'utf8'));
-    await runMigrations(client, migrationNames.filter((name) => name < ROTAS_PER_DEPARTMENT_MIGRATION));
+    await runMigrationsFromScratch(client, migrationNames.filter((name) => name < ROTAS_PER_DEPARTMENT_MIGRATION));
   });
 
   afterEach(async () => {
@@ -192,8 +202,7 @@ describe('the Rota Rows migration', () => {
     await withClient(databaseUrl('postgres'), (admin) => admin.query(`CREATE DATABASE ${database}`));
     client = new pg.Client({ connectionString: databaseUrl(database) });
     await client.connect();
-    await client.query(readFileSync(new URL('../../../test/supabase-public-defaults.sql', import.meta.url), 'utf8'));
-    await runMigrations(client, migrationNames.filter((name) => name < ROTA_ROWS_MIGRATION));
+    await runMigrationsFromScratch(client, migrationNames.filter((name) => name < ROTA_ROWS_MIGRATION));
     main = await seedVenueWithPastAndFutureRotas(client);
   });
 

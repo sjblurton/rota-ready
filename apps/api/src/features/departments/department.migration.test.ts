@@ -4,6 +4,8 @@ import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const MIGRATIONS = new URL('../../../prisma/migrations/', import.meta.url);
+const SECURITY_BASELINE_MIGRATION = '20261117000000_security_baseline';
+const SECURITY_BASELINE_LOCK = 20261117;
 const FIRST_DEPARTMENTS_MIGRATION = '20261202120000_departments';
 const VENUE = '11111111-1111-4111-8111-111111111111';
 const OTHER_VENUE = '22222222-2222-4222-8222-222222222222';
@@ -40,6 +42,15 @@ async function runMigrations(client: pg.Client, names: string[]) {
   for (const name of names) {
     await client.query(readFileSync(new URL(`${name}/migration.sql`, MIGRATIONS), 'utf8'));
   }
+}
+
+async function runMigrationsFromScratch(client: pg.Client, names: string[]) {
+  await withClient(databaseUrl('postgres'), async (admin) => {
+    await admin.query('SELECT pg_advisory_lock($1)', [SECURITY_BASELINE_LOCK]);
+    await client.query(readFileSync(new URL('../../../test/supabase-public-defaults.sql', import.meta.url), 'utf8'));
+    await runMigrations(client, names.filter((name) => name <= SECURITY_BASELINE_MIGRATION));
+  });
+  await runMigrations(client, names.filter((name) => name > SECURITY_BASELINE_MIGRATION));
 }
 
 async function seedVenueWithRotasShiftsAndArchivedRoles(client: pg.Client) {
@@ -81,8 +92,7 @@ describe('the Departments migrations', () => {
     await withClient(databaseUrl('postgres'), (admin) => admin.query(`CREATE DATABASE ${database}`));
     client = new pg.Client({ connectionString: databaseUrl(database) });
     await client.connect();
-    await client.query(readFileSync(new URL('../../../test/supabase-public-defaults.sql', import.meta.url), 'utf8'));
-    await runMigrations(client, migrationsBefore);
+    await runMigrationsFromScratch(client, migrationsBefore);
   });
 
   afterEach(async () => {
@@ -139,7 +149,8 @@ describe('the Departments migrations', () => {
     it('makes the Department required on Roles, Rotas and Shifts', async () => {
       const { rows } = await client.query<{ table_name: string; is_nullable: string }>(
         `SELECT table_name, is_nullable FROM information_schema.columns
-         WHERE column_name = 'department_id' AND table_schema = 'public' ORDER BY table_name`,
+         WHERE column_name = 'department_id' AND table_schema = 'public'
+           AND table_name IN ('roles', 'rotas', 'shifts') ORDER BY table_name`,
       );
       expect(rows).toEqual([
         { table_name: 'roles', is_nullable: 'NO' },
