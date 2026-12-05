@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate, formatYearlyDate, weekStartOf, yearlyDateIn } from '@rota-ready/shared';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { openJourneyPage, pickDate, screenshotStep } from './journey-page';
 import { addRole, addShift, addStaffMember, createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
 
 const venueName = 'The Rose & Crown';
@@ -84,7 +84,8 @@ test.describe.serial('Special Days on the Settings tab', () => {
 
   test('adds a closed Special Day with a note', async () => {
     await page.getByRole('button', { name: 'Add Special Day' }).click();
-    await dialog().getByLabel('Date').fill(closedDate);
+    await pickDate(dialog().getByLabel('Date'), closedDate);
+    await expect(dialog().getByLabel('Date')).toHaveText(shown(closedDate));
     await dialog().getByLabel('Note (optional)').fill('Christmas Day');
     await expect(dialog().getByRole('radio', { name: 'Closed all day' })).toBeChecked();
     await dialog().getByRole('button', { name: 'Save' }).click();
@@ -94,7 +95,7 @@ test.describe.serial('Special Days on the Settings tab', () => {
 
   test('adds a Special Day open past midnight, listed in date order', async () => {
     await page.getByRole('button', { name: 'Add Special Day' }).click();
-    await dialog().getByLabel('Date').fill(partyDate);
+    await pickDate(dialog().getByLabel('Date'), partyDate);
     await dialog().getByRole('radio', { name: 'Open with its own hours' }).click();
     await setPeriod(1, '19:00', '02:00');
     await dialog().getByRole('button', { name: 'Save' }).click();
@@ -107,7 +108,7 @@ test.describe.serial('Special Days on the Settings tab', () => {
 
   test('refuses a second Special Day on the same date, under the date', async () => {
     await page.getByRole('button', { name: 'Add Special Day' }).click();
-    await dialog().getByLabel('Date').fill(closedDate);
+    await pickDate(dialog().getByLabel('Date'), closedDate);
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog().getByText('This date already has a Special Day. Edit that one instead.')).toBeVisible();
     await dialog().getByRole('button', { name: 'Cancel' }).click();
@@ -116,7 +117,7 @@ test.describe.serial('Special Days on the Settings tab', () => {
 
   test('asks for an opening period when a day is open with none', async () => {
     await page.getByRole('button', { name: 'Add Special Day' }).click();
-    await dialog().getByLabel('Date').fill(laterDate);
+    await pickDate(dialog().getByLabel('Date'), laterDate);
     await dialog().getByRole('radio', { name: 'Open with its own hours' }).click();
     await dialog().getByRole('button', { name: 'Remove opening period 1' }).click();
     await dialog().getByRole('button', { name: 'Save' }).click();
@@ -127,7 +128,7 @@ test.describe.serial('Special Days on the Settings tab', () => {
 
   test('opens the closed day for 11:00–16:00 instead', async () => {
     await page.getByRole('button', { name: `Edit the Special Day on ${shown(closedDate)}` }).click();
-    await expect(dialog().getByLabel('Date')).toHaveValue(closedDate);
+    await expect(dialog().getByLabel('Date')).toHaveText(shown(closedDate));
     await dialog().getByRole('radio', { name: 'Open with its own hours' }).click();
     await setPeriod(1, '11:00', '16:00');
     await dialog().getByRole('button', { name: 'Save' }).click();
@@ -149,7 +150,7 @@ test.describe.serial('Special Days on the Settings tab', () => {
 
   test('adds Christmas Day as closed, repeating every year, shown as every year', async () => {
     await page.getByRole('button', { name: 'Add Special Day' }).click();
-    await dialog().getByLabel('Date').fill(repeatDate);
+    await pickDate(dialog().getByLabel('Date'), repeatDate);
     await dialog().getByLabel('Note (optional)').fill('Christmas Day');
     await expect(dialog().getByRole('checkbox', { name: 'Repeat every year' })).not.toBeChecked();
     await dialog().getByRole('checkbox', { name: 'Repeat every year' }).click();

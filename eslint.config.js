@@ -101,6 +101,30 @@ const codeStyle = {
         };
       },
     },
+    'no-native-date-input': {
+      meta: {
+        type: 'problem',
+        messages: {
+          nativeDateInput:
+            "A native date or time input shows the browser's own format, not the shared format helpers. Pick a date with the date picker (components/date-picker.tsx), and a time with a NativeSelect of times.",
+        },
+      },
+      create(context) {
+        const nativeDateTypes = new Set(['date', 'time', 'datetime-local']);
+        const inputElements = new Set(['input', 'Input']);
+        const literalOf = (value) => (value?.type === 'JSXExpressionContainer' ? value.expression : value);
+        return {
+          'JSXOpeningElement > JSXAttribute'(node) {
+            const value = literalOf(node.value);
+            const isNativeDateType = value?.type === 'Literal' && nativeDateTypes.has(value.value);
+            const isInput = inputElements.has(node.parent.name.name);
+            if (isInput && node.name.name === 'type' && isNativeDateType) {
+              context.report({ node, messageId: 'nativeDateInput' });
+            }
+          },
+        };
+      },
+    },
     'no-try-in-services': {
       meta: {
         type: 'problem',
@@ -274,8 +298,9 @@ export default defineConfig([
   {
     files: ['apps/web/src/**/*.tsx'],
     ignores: ['apps/web/src/components/ui/**'],
-    plugins: { i18next },
+    plugins: { i18next, 'code-style': codeStyle },
     rules: {
+      'code-style/no-native-date-input': 'error',
       'i18next/no-literal-string': [
         'error',
         {

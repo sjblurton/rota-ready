@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { calendarOf, dayLabelOf, openJourneyPage, pickDate, screenshotStep } from './journey-page';
 import {
   addRole,
   addStaffMember,
@@ -40,30 +40,7 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
   }
 
   function calendar() {
-    return page.getByRole('dialog');
-  }
-
-  function dayLabelOf(localDate: string) {
-    const date = new Date(`${localDate}T12:00:00Z`);
-    const part = (options: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options }).format(date);
-    return new RegExp(`${part({ weekday: 'long' })}, ${part({ day: 'numeric' })} ${part({ month: 'long' })} ${part({ year: 'numeric' })}`);
-  }
-
-  async function showMonthOf(localDate: string) {
-    const shown = new Date(`1 ${await calendar().getByRole('grid').getAttribute('aria-label')} UTC`);
-    const target = new Date(`${localDate}T00:00:00Z`);
-    const months =
-      (target.getUTCFullYear() - shown.getUTCFullYear()) * 12 + target.getUTCMonth() - shown.getUTCMonth();
-    const step = calendar().getByRole('button', { name: months > 0 ? /next month/i : /previous month/i });
-    for (let i = 0; i < Math.abs(months); i++) await step.click();
-  }
-
-  async function pickDate(label: string, localDate: string) {
-    await samsSection().getByLabel(label).click();
-    await showMonthOf(localDate);
-    await calendar().getByRole('button', { name: dayLabelOf(localDate) }).click();
-    await expect(calendar()).toHaveCount(0);
+    return calendarOf(page);
   }
 
   function tooltipBox() {
@@ -109,7 +86,7 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
   });
 
   test('shows the chosen first date in the local format', async () => {
-    await pickDate('First date', holidayStart);
+    await pickDate(samsSection().getByLabel('First date'), holidayStart);
     await expect(samsSection().getByLabel('First date')).toHaveText(formatLocalDate(holidayStart, { withYear: true }));
   });
 
@@ -122,7 +99,7 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
   });
 
   test('adds a holiday with a note, and clears the form for the next one', async () => {
-    await pickDate('Last date (optional)', holidayEnd);
+    await pickDate(samsSection().getByLabel('Last date (optional)'), holidayEnd);
     await samsSection().getByLabel('Note (optional)').fill(note);
     await samsSection().getByRole('button', { name: 'Add dates' }).click();
     await expect(samsList().getByRole('listitem')).toHaveText([`${holiday}${note}Remove`]);
@@ -130,7 +107,7 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
   });
 
   test('adds a single day without a note', async () => {
-    await pickDate('First date', dentist);
+    await pickDate(samsSection().getByLabel('First date'), dentist);
     await samsSection().getByRole('button', { name: 'Add dates' }).click();
     await expect(samsList().getByRole('listitem')).toHaveText([
       `${holiday}${note}Remove`,
@@ -139,7 +116,7 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
   });
 
   test('adds a day that has already passed, and lists it first', async () => {
-    await pickDate('First date', lastMonday);
+    await pickDate(samsSection().getByLabel('First date'), lastMonday);
     await samsSection().getByRole('button', { name: 'Add dates' }).click();
     await expect(samsList().getByRole('listitem')).toHaveText([
       `${formatLocalDate(lastMonday)}Remove`,

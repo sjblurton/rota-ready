@@ -10,8 +10,9 @@ import {
 } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useState } from 'react';
-import { FormProvider, useController, useForm, useFormContext, useWatch } from 'react-hook-form';
+import { Controller, FormProvider, useController, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DatePicker } from '@/components/date-picker';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -279,18 +280,28 @@ function NoteField() {
 function DateField() {
   const { t } = useTranslation();
   const id = useId();
-  const { register, formState } = useFormContext<SpecialDayForm>();
+  const { control, formState } = useFormContext<SpecialDayForm>();
   const { errors } = formState;
 
   return (
     <Field data-invalid={!!errors.date}>
-      <FieldLabel htmlFor={`${id}-date`}>{t('specialDays.form.date')}</FieldLabel>
-      <Input
-        id={`${id}-date`}
-        type="date"
-        aria-invalid={!!errors.date}
-        aria-describedby={`${id}-date-error`}
-        {...register('date')}
+      <FieldLabel id={`${id}-date-label`} htmlFor={`${id}-date`}>
+        {t('specialDays.form.date')}
+      </FieldLabel>
+      <Controller
+        control={control}
+        name="date"
+        render={({ field }) => (
+          <DatePicker
+            id={`${id}-date`}
+            labelId={`${id}-date-label`}
+            ref={field.ref}
+            value={field.value}
+            invalid={!!errors.date}
+            describedBy={`${id}-date-error`}
+            onChange={field.onChange}
+          />
+        )}
       />
       <FieldError id={`${id}-date-error`} errors={[errors.date]} />
     </Field>
