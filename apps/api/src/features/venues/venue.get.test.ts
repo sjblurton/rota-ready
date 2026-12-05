@@ -122,6 +122,7 @@ describe('/api/venues', () => {
             timeZone: 'Europe/London',
             plan: 'free',
             canAskAboutThisWeek: false,
+            canDraftRota: false,
           });
         });
       });
@@ -136,8 +137,8 @@ describe('/api/venues', () => {
           expect(await response.json()).toMatchObject({ id: ownVenueId, plan: 'pro' });
         });
 
-        it('says the Owner cannot ask about this week on Pro', async () => {
-          expect(await response.json()).toMatchObject({ canAskAboutThisWeek: false });
+        it('says the Owner cannot ask about this week or draft with AI on Pro', async () => {
+          expect(await response.json()).toMatchObject({ canAskAboutThisWeek: false, canDraftRota: false });
         });
       });
 
@@ -154,8 +155,8 @@ describe('/api/venues', () => {
           ]);
         });
 
-        it('says the Owner can ask about this week', async () => {
-          expect(await response.json()).toMatchObject({ canAskAboutThisWeek: true });
+        it('says the Owner can ask about this week and draft with AI', async () => {
+          expect(await response.json()).toMatchObject({ canAskAboutThisWeek: true, canDraftRota: true });
         });
       });
 
@@ -214,7 +215,7 @@ describe('GET /api/venues/:venueId with no Anthropic API key', () => {
 
   afterEach(() => app.close());
 
-  it('says the Owner cannot ask about this week, even on Preview', async () => {
-    expect(await response.json()).toMatchObject({ plan: 'preview', canAskAboutThisWeek: false });
+  it('says the Owner cannot ask about this week or draft with AI, even on Preview', async () => {
+    expect(await response.json()).toMatchObject({ plan: 'preview', canAskAboutThisWeek: false, canDraftRota: false });
   });
 });

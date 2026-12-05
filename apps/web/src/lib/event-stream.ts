@@ -1,3 +1,5 @@
+import type { z } from 'zod';
+
 export interface EventStreamMessage {
   event: string;
   data: string;
@@ -28,4 +30,19 @@ export function createEventStreamParser() {
       return frames.map(messageOf).filter((message) => message !== undefined);
     },
   };
+}
+
+function parsedData(data: string): unknown {
+  try {
+    return JSON.parse(data);
+  } catch {
+    return undefined;
+  }
+}
+
+export function typedEventsFrom<Schema extends z.ZodType>(schema: Schema, messages: EventStreamMessage[]): z.output<Schema>[] {
+  return messages.flatMap(({ event, data }) => {
+    const parsed = schema.safeParse({ event, data: parsedData(data) });
+    return parsed.success ? [parsed.data] : [];
+  });
 }

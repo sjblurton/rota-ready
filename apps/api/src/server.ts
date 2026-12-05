@@ -6,6 +6,7 @@ import {
   anthropicAnswerModel,
   DEFAULT_ASK_MAX_TOKENS,
   DEFAULT_ASK_MODEL,
+  DEFAULT_DRAFT_MODEL,
 } from '#src/lib/answer-model.js';
 import { supabaseAuthConfig } from '#src/lib/auth.js';
 import { createDb } from '#src/lib/db.js';
@@ -43,6 +44,7 @@ const answerModel = anthropicApiKey
       apiKey: anthropicApiKey,
       model: process.env.ASK_MODEL ?? DEFAULT_ASK_MODEL,
       maxTokens: askMaxTokens,
+      draftModel: process.env.DRAFT_MODEL ?? DEFAULT_DRAFT_MODEL,
       baseURL: process.env.ANTHROPIC_BASE_URL,
     })
   : null;

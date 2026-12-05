@@ -16,3 +16,4 @@ export * from './special-day-rule.js';
 export * from './unavailable-date.js';
 export * from './staff-link.js';
 export * from './ask.js';
+export * from './draft.js';
