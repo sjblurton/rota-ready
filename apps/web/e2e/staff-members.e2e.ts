@@ -129,9 +129,7 @@ test.describe.serial('Staff Members', () => {
     venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
-    const thisWeek = await thisWeekShownTo(page, venue.id);
-    await expect(weekHeading(thisWeek)).toBeVisible();
-    nextWeek = addDays(thisWeek, 21);
+    nextWeek = addDays(await thisWeekShownTo(page, venue.id), 21);
     await page.goto(`/venues/${venue.id}`);
   });
 

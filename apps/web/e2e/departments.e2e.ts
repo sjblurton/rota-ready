@@ -183,6 +183,7 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
 
   test('keeps the Departments and their Roles after a reload', async () => {
     await page.getByRole('tab', { name: 'Settings' }).click();
+    await expect(departmentRows()).toHaveText([/^Kitchen/, /^Bar & Terrace/]);
     await page.reload();
     await expect(departmentRows()).toHaveText([/^Kitchen/, /^Bar & Terrace/]);
     await expect(roleBadges('Roles in Bar & Terrace')).toHaveText(['Barista', 'Runner']);

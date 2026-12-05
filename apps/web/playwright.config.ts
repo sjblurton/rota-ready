@@ -51,6 +51,7 @@ export default defineConfig({
   ...(reuseExistingServer ? {} : { globalTeardown: './e2e/global-teardown.ts' }),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  failOnFlakyTests: !!process.env.CI,
   ...(process.env.CI ? { workers: 4 } : {}),
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {

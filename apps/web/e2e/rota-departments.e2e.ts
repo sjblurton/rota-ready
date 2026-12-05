@@ -111,6 +111,7 @@ test.describe.serial('A Rota for each Department', () => {
   test("opens Bar's tab on the same Week, with the Department in the URL and no Shifts yet", async () => {
     await departmentTabs().getByRole('tab', { name: /^Bar/ }).click();
     await page.waitForURL(new RegExp(`/rota/${nextWeek}\\?department=`));
+    await expect(departmentTabs().getByRole('tab', { name: /^Bar/ })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toHaveCount(0);
   });
 
@@ -198,6 +199,7 @@ test.describe.serial('A Rota for each Department', () => {
     await expect(shiftDialog()).toContainText("Ends at 01:30: close plus 30 minutes' Close-down Time.");
     await shiftDialog().getByRole('button', { name: 'Cancel' }).click();
     await departmentTabs().getByRole('tab', { name: /^Kitchen/ }).click();
+    await expect(departmentTabs().getByRole('tab', { name: /^Kitchen/ })).toHaveAttribute('aria-selected', 'true');
     await openSamsDay(addDays(nextWeek, 2));
     await shiftDialog().getByLabel('Start').selectOption('18:00');
     await shiftDialog().getByRole('checkbox', { name: 'Until close' }).click();
@@ -229,6 +231,7 @@ test.describe.serial('A Rota for each Department', () => {
 
   test("Publishes Bar too, and Sam's Staff Link lists both Shifts with their Departments", async () => {
     await departmentTabs().getByRole('tab', { name: /^Bar/ }).click();
+    await expect(departmentTabs().getByRole('tab', { name: /^Bar/ })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('button', { name: 'Publish' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
