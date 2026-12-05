@@ -1,0 +1,99 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { openJourneyPage, screenshotStep } from './journey-page';
+import { addRole, addStaffMember, createVenue, logIn, signUpOwner, staffLinkOf, type Owner } from './seed';
+
+const venueName = 'The Plough';
+const note = 'Prefers not to close two nights running. Training Jo on the bar.';
+
+test.describe.serial("A Staff Member's hours and note", () => {
+  let page: Page;
+  let owner: Owner;
+  let samsStaffLink: string;
+  let privateWindow: BrowserContext;
+
+  function samsHours() {
+    return page.getByRole('button', { name: "Edit Sam Jones's hours" });
+  }
+
+  function samsSections() {
+    return page.getByRole('region', { name: 'Sam Jones' });
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    const chef = await addRole(owner, venue.id, 'Chef');
+    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });
+    samsStaffLink = await staffLinkOf(owner, venue.id, sam.id);
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+  });
+
+  test.afterAll(async () => {
+    await privateWindow.close();
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, browserName, testInfo);
+  });
+
+  test('shows Hours as not set in the staff table', async () => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(page.getByRole('columnheader', { name: 'Hours' })).toBeVisible();
+    await expect(samsHours()).toHaveText('Not set');
+  });
+
+  test('refuses a Target above the Maximum', async () => {
+    await samsHours().click();
+    await page.getByLabel('Target Hours (optional)').fill('45');
+    await page.getByLabel('Maximum Hours (optional)').fill('40');
+    await page.getByRole('button', { name: 'Save hours' }).click();
+    await expect(page.getByLabel('Target Hours (optional)')).toHaveAccessibleDescription(
+      /Target Hours can't be more than Maximum Hours\./,
+    );
+  });
+
+  test('saves a Target and a Maximum, shown in the Hours section', async () => {
+    await page.getByLabel('Target Hours (optional)').fill('30');
+    await page.getByRole('button', { name: 'Save hours' }).click();
+    await expect(samsSections().getByRole('button', { name: /^Hours/ })).toHaveText('Hours30 target · 40 max');
+  });
+
+  test('clears the Target and keeps the Maximum', async () => {
+    await samsSections().getByRole('button', { name: /^Hours/ }).click();
+    await page.getByLabel('Target Hours (optional)').clear();
+    await page.getByRole('button', { name: 'Save hours' }).click();
+    await expect(samsSections().getByRole('button', { name: /^Hours/ })).toHaveText('Hours40 max');
+  });
+
+  test('shows the note copy about the AI and under-18s, and counts the characters', async () => {
+    await samsSections().getByRole('button', { name: /^Note/ }).click();
+    const noteBox = page.getByLabel('Note for the AI (optional)');
+    await expect(noteBox).toHaveAccessibleDescription(
+      /Sent to the AI when it drafts a Rota\. They never see it\. Keep health and personal details out\./,
+    );
+    await expect(samsSections().getByText("Rota Ready doesn't check the extra limits for under-18s")).toBeVisible();
+    await noteBox.fill(note);
+    await expect(samsSections().getByText(`${note.length} / 500`)).toBeVisible();
+  });
+
+  test('saves the note', async () => {
+    await page.getByRole('button', { name: 'Save note' }).click();
+    await expect(samsSections().getByRole('button', { name: /^Note/ })).toHaveText(`Note${note}`);
+  });
+
+  test('shows the Maximum in the staff table after closing Sam', async () => {
+    await page.getByRole('button', { name: 'Close Sam Jones' }).click();
+    await expect(samsHours()).toHaveText('40 max');
+  });
+
+  test("never shows the note on Sam's Staff Link", async ({ browser }) => {
+    privateWindow = await browser.newContext();
+    const staffLinkPage = await privateWindow.newPage();
+    await staffLinkPage.goto(samsStaffLink);
+    await expect(staffLinkPage.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
+    await expect(staffLinkPage.getByText('close two nights')).toHaveCount(0);
+  });
+});

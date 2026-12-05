@@ -4,6 +4,8 @@ import {
   type ApiErrorCode,
   type StaffMemberContact,
   type StaffMemberDetails,
+  type StaffMemberHours,
+  type StaffMemberNote,
   type StaffMemberRoles,
 } from '@rota-ready/shared';
 import type { Prisma, StaffMember, Venue } from '#src/generated/prisma/client.js';
@@ -32,6 +34,7 @@ import {
   type StaffMemberKey,
   type StaffMemberWithRoles,
 } from './staff-member-data.js';
+import { minutesFromHours } from './weekly-hours.js';
 
 interface StaffMemberServiceDependencies {
   db: Db;
@@ -139,6 +142,19 @@ export function createStaffMemberService({ db, clock, staffLinkKey }: StaffMembe
           },
         });
       });
+    },
+
+    setHours(key: StaffMemberKey, { targetHours, maximumHours }: StaffMemberHours) {
+      return withStaffMemberLocked(key, (tx) =>
+        saveStaffMember(tx, key, {
+          targetMinutes: minutesFromHours(targetHours),
+          maximumMinutes: minutesFromHours(maximumHours),
+        }),
+      );
+    },
+
+    setNote(key: StaffMemberKey, { note }: StaffMemberNote) {
+      return withStaffMemberLocked(key, (tx) => saveStaffMember(tx, key, { note }));
     },
 
     async archive(

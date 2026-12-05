@@ -77,6 +77,10 @@ test.describe.serial('The Getting started page', () => {
     ).toBeVisible();
   });
 
+  test("explains a Staff Member's optional Target and Maximum Hours and their Note for the AI", async () => {
+    await expect(page.getByText(/set the Target Hours and Maximum Hours they work each Week, and their Note for anything the AI/)).toBeVisible();
+  });
+
   test('explains that Add row can bring in anyone at the Venue, or a new Staff Member', async () => {
     await expect(page.getByText(/anyone else at the Venue \(they're given one of the Rota's Roles/)).toBeVisible();
   });

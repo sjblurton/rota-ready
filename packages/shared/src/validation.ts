@@ -29,6 +29,9 @@ export const validationMessage = {
   specialDayNeedsPeriod: 'validation.specialDayNeedsPeriod',
   specialDayTaken: 'validation.specialDayTaken',
   specialDayPast: 'validation.specialDayPast',
+  weeklyHours: 'validation.weeklyHours',
+  targetHoursOverMaximum: 'validation.targetHoursOverMaximum',
+  staffMemberNoteTooLong: 'validation.staffMemberNoteTooLong',
 } as const;
 
 export type ValidationMessageKey = (typeof validationMessage)[keyof typeof validationMessage];
