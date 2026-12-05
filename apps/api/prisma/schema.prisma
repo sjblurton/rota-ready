@@ -69,6 +69,9 @@ model StaffMember {
   usualRoleId              String            @map("usual_role_id") @db.Uuid
   email                    String?
   phone                    String?
+  targetMinutes            Int?              @map("target_minutes")
+  maximumMinutes           Int?              @map("maximum_minutes")
+  note                     String?
   archivedAt               DateTime?         @map("archived_at") @db.Timestamptz
   staffLinkTokenHash       String?           @unique @map("staff_link_token_hash")
   staffLinkTokenCiphertext String?           @map("staff_link_token_ciphertext")
