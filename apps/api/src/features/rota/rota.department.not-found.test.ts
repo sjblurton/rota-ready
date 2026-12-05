@@ -18,9 +18,10 @@ const MONDAY_9_TO_5 = { startsAt: '2026-11-16T09:00:00.000Z', endsAt: '2026-11-1
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
-const routes: [string, Method, (shift: { id: string }) => string][] = [
+const routes: [string, Method, (shift: { id: string; staffMemberId: string }) => string][] = [
   ['GET the Rota', 'GET', () => ''],
   ['POST a row', 'POST', () => '/rows'],
+  ['DELETE a row', 'DELETE', (shift) => `/rows/${shift.staffMemberId}`],
   ['POST a Shift', 'POST', () => '/shifts'],
   ['PATCH a Shift', 'PATCH', (shift) => `/shifts/${shift.id}`],
   ['DELETE a Shift', 'DELETE', (shift) => `/shifts/${shift.id}`],
@@ -40,7 +41,7 @@ describe('/api/venues/:venueId/departments/:departmentId/rotas/:weekStart', () =
   let ownDepartment: { id: string };
   let theirDepartment: { id: string };
   let sam: { id: string };
-  let theirShift: { id: string };
+  let theirShift: { id: string; staffMemberId: string };
 
   beforeEach(async () => {
     app = await startTestApp();

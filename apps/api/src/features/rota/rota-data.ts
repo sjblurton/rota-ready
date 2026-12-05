@@ -69,6 +69,14 @@ export function addRotaRows(db: DbClient, rotaId: string, staffMemberIds: Iterab
   });
 }
 
+export async function hasRotaRow(db: DbClient, rotaId: string, staffMemberId: string) {
+  return (await db.rotaRow.count({ where: { rotaId, staffMemberId } })) === 1;
+}
+
+export function deleteRotaRow(db: DbClient, rotaId: string, staffMemberId: string) {
+  return db.rotaRow.delete({ where: { rotaId_staffMemberId: { rotaId, staffMemberId } } });
+}
+
 export function findRotaOfWeek(db: DbClient, departmentId: string, weekStart: string) {
   return db.rota.findUnique({ where: { departmentId_weekStart: { departmentId, weekStart: weekStartDate(weekStart) } } });
 }

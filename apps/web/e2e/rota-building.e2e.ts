@@ -368,7 +368,7 @@ test.describe.serial('Building the Rota', () => {
     );
     await expect(
       rotaGrid().getByRole('row', { name: 'Sam Jones' }).getByRole('cell').first(),
-    ).toHaveText('Sam JonesFloor');
+    ).toHaveText('Sam JonesFloorRemove');
   });
 
   test('edits the Role and notes and shows the change on the grid', async () => {

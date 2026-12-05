@@ -132,6 +132,11 @@ export function previousTimesShownWith(shift: Shift) {
   return { startsAt: previousStartsAt, endsAt: previousEndsAt, untilClose: previousUntilClose };
 }
 
+export async function deleteShift(tx: Prisma.TransactionClient, shift: Shift, now: Date) {
+  if (notifiedTimesOf(shift)) await softDeleteShift(tx, shift.id, now);
+  else await hardDeleteShift(tx, shift.id);
+}
+
 function validCloseToEndAt(startsAt: Date, venueClose: VenueClose): Date | null {
   const endsAt = untilCloseEndsAt(startsAt, venueClose);
   return endsAt && shiftTimesIssue(startsAt, endsAt) === null ? endsAt : null;
@@ -308,8 +313,7 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
         await lockRotaUntilCommit(tx, rota.id);
         const shift = await findShiftInWeek(tx, { id: shiftId, departmentId: department.id, weekStart });
         if (!shift) return refuse(apiErrorCode.not_found);
-        if (notifiedTimesOf(shift)) await softDeleteShift(tx, shift.id, clock.now());
-        else await hardDeleteShift(tx, shift.id);
+        await deleteShift(tx, shift, clock.now());
         return { ok: true as const };
       });
     },

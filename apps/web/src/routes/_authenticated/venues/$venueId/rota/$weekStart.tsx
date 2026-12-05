@@ -18,7 +18,7 @@ import { SendUpdatesDialog } from '@/features/rota/send-updates-dialog';
 import { WeekLink } from '@/features/rota/week-link';
 import { rememberViewedWeek } from '@/features/rota/last-viewed-week';
 import { openingHoursQuery } from '@/features/opening-hours/opening-hours-queries';
-import { rotaQuery, rotaStatusesQuery } from '@/features/rota/rota-queries';
+import { hasGridRows, rotaQuery, rotaStatusesQuery } from '@/features/rota/rota-queries';
 import { specialDaysQuery } from '@/features/special-days/special-day-queries';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/staff-member-queries';
@@ -95,10 +95,10 @@ function RotaPage() {
         <Card>
           <CardContent className="flex flex-col gap-4">
             {staffMembers.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.noStaff')}</p>}
-            {staffMembers.length > 0 && rota.rows.length === 0 && (
+            {staffMembers.length > 0 && !hasGridRows(rota) && (
               <p className="text-sm text-muted-foreground">{t('rota.noRows')}</p>
             )}
-            {rota.rows.length > 0 && <RotaGrid rotaRef={rotaRef} />}
+            {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} weekEnded={weekStart < thisWeekStart} />}
             <AddRowForm key={rotaKey} rotaRef={rotaRef} />
           </CardContent>
         </Card>

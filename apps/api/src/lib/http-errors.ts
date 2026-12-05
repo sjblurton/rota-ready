@@ -15,6 +15,8 @@ const statusByCode = {
   rota_already_published: 409,
   rota_not_published: 409,
   rota_has_shifts: 409,
+  rota_week_ended: 409,
+  rota_row_shift_started: 409,
   shift_started: 409,
   staff_member_has_upcoming_shifts: 409,
   staff_member_limit_reached: 409,
