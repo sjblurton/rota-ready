@@ -12,9 +12,16 @@ runs:
       shell: bash
       run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
 
-    - name: Start local Supabase (Postgres and Auth)
+    - name: Start local Supabase (Postgres and Auth), retrying once if a port is busy
       shell: bash
-      run: pnpm exec supabase start -x studio,postgres-meta
+      run: |
+        start() { pnpm exec supabase start -x studio,postgres-meta; }
+        if start; then exit 0; fi
+        echo "::warning::supabase start failed; listing what holds ports 54320-54329, then retrying once"
+        sudo ss -ltnp | grep -E ':5432[0-9]\b' || echo "Nothing is listening on 54320-54329"
+        pnpm exec supabase stop --no-backup || true
+        sleep 5
+        start
 
     - name: Export the local Supabase settings
       shell: bash
