@@ -110,12 +110,14 @@ test.describe.serial('Accessibility of the main screens', () => {
     await screenshotStep(page, browserName, testInfo);
   });
 
-  test('the Rota has no serious or critical axe violations', async () => {
+  test('the Rota, with a Shift on its closed Sunday, has no serious or critical axe violations', async () => {
     await page.goto(`/venues/${venue.id}/rota/${plannedWeek}`);
     await expect(
       page.getByRole('heading', { name: `Week of ${formatLocalDate(plannedWeek, { withYear: true })}` }),
     ).toBeVisible();
     await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Jo Bloggs' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: `${formatLocalDate(addDays(plannedWeek, 6))} Closed` })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Rota' }).getByText('Stock take')).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });
 

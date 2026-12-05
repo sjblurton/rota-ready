@@ -166,11 +166,6 @@
 
 @utility day-closed {
     background-color: var(--closed);
-    background-image: repeating-linear-gradient(
-        135deg,
-        transparent 0 7px,
-        color-mix(in oklch, var(--closed-border) 35%, transparent) 7px 9px
-    );
     color: var(--closed-foreground);
     --muted-foreground: var(--closed-foreground);
     --secondary: var(--background);

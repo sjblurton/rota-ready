@@ -159,13 +159,18 @@ function ShiftNotices({ closeOfShiftDepartment }: { closeOfShiftDepartment: Clos
     name: ['date', 'startTime', 'staffMemberId', 'roleId'],
   });
   const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
+  const usualWeekClosedNotice = (weekdays: string, department: string | null) =>
+    department === null
+      ? t('rota.shiftNotice.closedUsualWeek', { weekdays })
+      : t('rota.shiftNotice.departmentClosedUsualWeek', { weekdays, department });
   const closedDay = isLocalDate(date) ? closedDayOn(date, departmentClose) : null;
   const started = hasShiftStarted({ date, startTime }, departmentClose.timeZone, openedAt);
   const notices = [
     closedDay?.closedBy === closedBy.usualWeek &&
-      t('rota.shiftNotice.closedUsualWeek', {
-        weekdays: t(`rota.shiftNotice.weekdays.${weekdaySchema.parse(closedDay.weekday)}`),
-      }),
+      usualWeekClosedNotice(
+        t(`rota.shiftNotice.weekdays.${weekdaySchema.parse(closedDay.weekday)}`),
+        departmentClose.departmentNameIfSeveral,
+      ),
     closedDay?.closedBy === closedBy.specialDay && t('rota.shiftNotice.closedSpecialDay'),
     started && t('rota.shiftNotice.started'),
   ].filter((notice) => notice !== false);

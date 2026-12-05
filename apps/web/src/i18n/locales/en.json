@@ -255,6 +255,7 @@
     },
     "shiftNotice": {
       "closedUsualWeek": "Closed on {{weekdays}} in the usual week. You can still save this Shift.",
+      "departmentClosedUsualWeek": "The {{department}} is closed on {{weekdays}} in the usual week. You can still save this Shift.",
       "closedSpecialDay": "Closed that day for a Special Day. You can still save this Shift.",
       "started": "This Shift has already started. You can still save it.",
       "weekdays": {
