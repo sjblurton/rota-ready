@@ -10,4 +10,6 @@ journey-report.json
 
 # Playwright
 playwright-report/
+blob-report/
+all-blob-reports/
 test-results/

@@ -195,6 +195,8 @@ When the journey starts its own API (`e2e:isolated`, and `e2e` in CI), it create
 
 `e2e:isolated` also asks the OS for three free ports for the API, the web server and the Anthropic stub, so two worktrees can run it at the same time; on an 8-core machine add `--workers=2` to each so the two runs don't starve each other into timeouts. A run that is killed leaves its database behind; the next run drops any run database older than an hour that nothing is connected to. `e2e` keeps the dev ports (API `:3000`, web `:5173`) and, outside CI, reuses dev servers that are already running, with the dev database.
 
+CI splits the journey into shards (`--shard=<i>/<n>`, with the count in `ci.yml`'s `e2e` matrix), each a job with its own Supabase stack. Each shard writes a Playwright blob report. On a PR, the `e2e-report` job merges them into one `journey-report.json` for the CI report's slow journey files and one `journey-screenshots` artifact, and when a shard fails it uploads one merged HTML report. The required check fails if any shard fails. To reproduce one shard locally, add `--shard=1/2` to `e2e:isolated`.
+
 ### Production
 
 **Live:** https://rota-ready.onrender.com. The API sleeps after 15 minutes without traffic, so the first request after a quiet spell takes about a minute.

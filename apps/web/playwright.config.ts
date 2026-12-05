@@ -53,9 +53,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   failOnFlakyTests: !!process.env.CI,
   ...(process.env.CI ? { workers: 4 } : {}),
-  reporter: process.env.CI
-    ? [['github'], ['html', { open: 'never' }], ['json', { outputFile: 'journey-report.json' }]]
-    : 'list',
+  reporter: process.env.CI ? [['github'], ['blob']] : 'list',
   use: {
     baseURL: `http://localhost:${webPort}`,
     trace: 'retain-on-failure',

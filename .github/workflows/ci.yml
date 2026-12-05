@@ -139,12 +139,14 @@ jobs:
         run: pnpm test:migrations "origin/${{ github.base_ref }}"
 
   e2e:
-    name: Playwright journey
+    name: Playwright journey (shard ${{ matrix.shard }} of ${{ strategy.job-total }})
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
-    outputs:
-      screenshots-url: ${{ steps.screenshots.outputs.artifact-url }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
 
@@ -168,20 +170,65 @@ jobs:
       - name: Install Playwright's Chromium and its system libraries
         run: pnpm --filter @rota-ready/web exec playwright install --with-deps chromium
 
-      - name: Run the Playwright journey against the real stack
-        run: pnpm --filter @rota-ready/web e2e
+      - name: Run this shard of the Playwright journey against the real stack
+        run: pnpm --filter @rota-ready/web e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           E2E_SCREENSHOTS: ${{ github.workspace }}/journey-screenshots
 
-      - name: Upload a screenshot of every journey step
-        id: screenshots
+      - name: Hand this shard's screenshots to the job that merges them
         if: always() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: journey-screenshots
+          name: journey-screenshots-${{ matrix.shard }}
           path: journey-screenshots/
           if-no-files-found: ignore
+          retention-days: 1
+
+      - name: Hand this shard's blob report to the job that merges them
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: apps/web/blob-report/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  e2e-report:
+    name: Merge the journey shards' reports
+    needs: e2e
+    if: ${{ !cancelled() && needs.e2e.result != 'skipped' && (github.event_name == 'pull_request' || needs.e2e.result == 'failure') }}
+    runs-on: ubuntu-latest
+    outputs:
+      screenshots-url: ${{ steps.screenshots.outputs.artifact-url }}
+    steps:
+      - name: Merge every shard's screenshots into one artifact
+        id: screenshots
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/upload-artifact/merge@v4
+        with:
+          name: journey-screenshots
+          pattern: journey-screenshots-*
+          delete-merged: true
           retention-days: 14
+
+      - uses: actions/checkout@v4
+
+      - uses: jdx/mise-action@v2
+
+      - run: pnpm install --frozen-lockfile
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: blob-report-*
+          path: apps/web/all-blob-reports
+          merge-multiple: true
+
+      - name: Merge the shards' blob reports into one HTML report and one JSON report
+        if: hashFiles('apps/web/all-blob-reports/*') != ''
+        run: pnpm --filter @rota-ready/web exec playwright merge-reports --reporter html,json all-blob-reports
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: journey-report.json
 
       - name: Hand the journey's file times to the job that writes the CI report
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
@@ -193,7 +240,7 @@ jobs:
           retention-days: 1
 
       - name: Upload the Playwright report
-        if: failure()
+        if: ${{ !cancelled() && needs.e2e.result == 'failure' }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
@@ -216,7 +263,7 @@ jobs:
 
   report:
     name: Post the CI report
-    needs: [changes, test, e2e]
+    needs: [changes, test, e2e-report]
     if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     permissions:
@@ -243,7 +290,7 @@ jobs:
         continue-on-error: true
         run: node .github/scripts/ci-report.mjs "origin/${{ github.base_ref }}" ci-report.md
         env:
-          SCREENSHOTS_URL: ${{ needs.e2e.outputs.screenshots-url }}
+          SCREENSHOTS_URL: ${{ needs.e2e-report.outputs.screenshots-url }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
