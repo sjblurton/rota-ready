@@ -1,5 +1,4 @@
 import { apiErrorCode, type CreateVenueRequest, type UpdateVenueRequest } from '@rota-ready/shared';
-import type { Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import { t } from '#src/i18n/i18n.js';
 import type { Db } from '#src/lib/db.js';
@@ -12,15 +11,18 @@ import {
   findVenuesOfUser,
   isMemberOfAVenue,
   lockVenueUntilCommit,
-  updateVenue,
+  findVenueWithCloseDown,
+  renameVenue,
+  type VenueWithCloseDown,
 } from './venue-data.js';
+import { findFirstActiveDepartment, updateDepartment } from '#src/features/departments/department-data.js';
 
 export function createVenueService({ db, clock }: { db: Db; clock: Clock }) {
   return {
     create(
       userId: string,
       details: CreateVenueRequest,
-    ): Promise<{ ok: true; venue: Venue } | Refused<'venue_already_exists'>> {
+    ): Promise<{ ok: true; venue: VenueWithCloseDown } | Refused<'venue_already_exists'>> {
       return db.$transaction(async (tx) => {
         await lockUserUntilCommit(tx, userId);
         if (await isMemberOfAVenue(tx, userId)) {
@@ -34,14 +36,16 @@ export function createVenueService({ db, clock }: { db: Db; clock: Clock }) {
       return findVenuesOfUser(db, userId);
     },
 
-    update(venueId: string, changes: UpdateVenueRequest) {
+    update(venueId: string, { name, closeDownMinutes }: UpdateVenueRequest) {
       return db.$transaction(async (tx) => {
         await lockVenueUntilCommit(tx, venueId);
-        const venue = await updateVenue(tx, venueId, changes);
-        if (changes.closeDownMinutes !== undefined) {
+        if (closeDownMinutes !== undefined) {
+          const first = await findFirstActiveDepartment(tx, venueId);
+          await updateDepartment(tx, first.id, { closeDownMinutes });
           await moveUntilCloseShiftsToClose(tx, venueId, clock.now());
         }
-        return venue;
+        if (name !== undefined) await renameVenue(tx, venueId, name);
+        return findVenueWithCloseDown(tx, venueId);
       });
     },
 

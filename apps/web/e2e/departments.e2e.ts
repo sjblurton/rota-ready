@@ -1,6 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openJourneyPage, screenshotStep } from './journey-page';
-import { addRole, addStaffMember, createVenue, logIn, signUpOwner, type Owner } from './seed';
+import {
+  addRole,
+  addStaffMember,
+  createVenue,
+  logIn,
+  setCloseDownTime,
+  setOpeningHours,
+  signUpOwner,
+  type Owner,
+} from './seed';
 
 const venueName = 'The Lamb & Flag';
 const timeZone = 'Europe/London';
@@ -17,6 +26,18 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
     return page.getByRole('list', { name: 'Departments' }).getByRole('listitem');
   }
 
+  function usualWeekTab(name: string) {
+    return page.getByRole('tablist', { name: 'Departments' }).getByRole('tab', { name, exact: true });
+  }
+
+  function usualWeekOf(name: string) {
+    return page.getByRole('tabpanel', { name, exact: true });
+  }
+
+  function mondayIn(name: string) {
+    return usualWeekOf(name).getByRole('listitem', { name: 'Monday', exact: true }).getByRole('listitem');
+  }
+
   function roleBadges(listName: string) {
     return page.getByRole('tabpanel').getByRole('list', { name: listName, exact: true }).getByRole('listitem');
   }
@@ -27,6 +48,8 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
     const chef = await addRole(owner, venue.id, 'Chef');
     await addRole(owner, venue.id, 'Bartender');
     await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });
+    await setOpeningHours(owner, venue.id, { weekdays: [1], periods: [{ opensAt: '12:00', closesAt: '22:00' }] });
+    await setCloseDownTime(owner, venue.id, 30);
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
   });
@@ -67,6 +90,54 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
     await expect(dialog()).toHaveCount(0);
     await expect(departmentRows()).toHaveText([/^Kitchen/, /^Bar/]);
     await expect(page.getByText('2 of 20 Departments')).toBeVisible();
+  });
+
+  test("shows a usual week for each Department, the Bar starting with the Kitchen's hours", async () => {
+    await expect(usualWeekTab('Kitchen')).toHaveAttribute('aria-selected', 'true');
+    await usualWeekTab('Bar').click();
+    await expect(mondayIn('Bar')).toHaveText(['12:00–22:00']);
+    await expect(usualWeekOf('Bar').getByLabel('Close-down Time')).toHaveValue('30');
+  });
+
+  test("gives the Bar its own Monday and Close-down Time, leaving the Kitchen's", async () => {
+    await usualWeekOf('Bar').getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
+    const period = dialog().getByRole('group', { name: 'Opening period 1' });
+    await period.getByLabel('Opens').selectOption('17:00');
+    await period.getByLabel('Closes').selectOption({ label: '01:00 (next day) · 8 h' });
+    await dialog().getByRole('button', { name: 'Save' }).click();
+    await expect(dialog()).toHaveCount(0);
+    await usualWeekOf('Bar').getByLabel('Close-down Time').fill('15');
+    const saved = page.waitForResponse((response) => response.request().method() === 'PATCH');
+    await usualWeekOf('Bar').getByRole('button', { name: 'Save Close-down Time' }).click();
+    await saved;
+    await expect(mondayIn('Bar')).toHaveText(['17:00–01:00']);
+    await usualWeekTab('Kitchen').click();
+    await expect(mondayIn('Kitchen')).toHaveText(['12:00–22:00']);
+    await expect(usualWeekOf('Kitchen').getByLabel('Close-down Time')).toHaveValue('30');
+  });
+
+  test('asks which Department a third Department copies its hours from, the first by default', async () => {
+    await page.getByRole('button', { name: 'Add a Department' }).click();
+    await expect(
+      dialog().getByLabel('Copy Opening Hours and Close-down Time from').locator('option:checked'),
+    ).toHaveText('Kitchen');
+  });
+
+  test("adds Terrace with the Bar's hours and Close-down Time", async () => {
+    await dialog().getByLabel('Name of the new Department').fill('Terrace');
+    await dialog().getByLabel('Copy Opening Hours and Close-down Time from').selectOption({ label: 'Bar' });
+    await dialog().getByRole('button', { name: 'Add Department' }).click();
+    await expect(dialog()).toHaveCount(0);
+    await usualWeekTab('Terrace').click();
+    await expect(mondayIn('Terrace')).toHaveText(['17:00–01:00']);
+    await expect(usualWeekOf('Terrace').getByLabel('Close-down Time')).toHaveValue('15');
+  });
+
+  test('archives Terrace, leaving Kitchen and Bar', async () => {
+    const departments = page.getByRole('list', { name: 'Departments' });
+    await departments.getByRole('button', { name: 'Archive Terrace' }).click();
+    await departments.getByRole('button', { name: 'Archive', exact: true }).click();
+    await expect(departmentRows()).toHaveText([/^Kitchen/, /^Bar/]);
   });
 
   test('groups the Roles by Department, with Bar still empty', async () => {

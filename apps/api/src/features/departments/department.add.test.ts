@@ -71,7 +71,7 @@ describe('POST /api/venues/:venueId/departments', () => {
       });
 
       it('responds with 201 and the new Department, trimmed', async () => {
-        expect([response.status, await response.json()]).toEqual([201, { id: expect.any(String), name: 'Bar' }]);
+        expect([response.status, await response.json()]).toEqual([201, { id: expect.any(String), name: 'Bar', closeDownMinutes: expect.any(Number) }]);
       });
 
       it('renames the first Department', async () => {

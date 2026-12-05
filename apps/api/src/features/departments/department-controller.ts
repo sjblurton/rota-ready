@@ -1,4 +1,4 @@
-import { apiErrorCode, departmentSchema, newDepartmentSchema, renameDepartmentSchema } from '@rota-ready/shared';
+import { apiErrorCode, departmentSchema, newDepartmentSchema, updateDepartmentSchema } from '@rota-ready/shared';
 import { z } from 'zod';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
 import type { VenueRequestHandler } from '#src/features/venues/require-venue-member.js';
@@ -20,12 +20,12 @@ export function departmentController(departments: DepartmentService) {
     res.status(201).json(departmentSchema.parse(result.department));
   };
 
-  const renameDepartment: VenueRequestHandler<{ departmentId: string }> = async (req, res) => {
+  const updateDepartment: VenueRequestHandler<{ departmentId: string }> = async (req, res) => {
     const id = departmentIdSchema.safeParse(req.params.departmentId);
     if (!id.success) return sendError(res, apiErrorCode.not_found);
-    const request = parseBody(renameDepartmentSchema, req.body, res);
+    const request = parseBody(updateDepartmentSchema, req.body, res);
     if (!request) return;
-    const result = await departments.rename({ id: id.data, venueId: res.locals.venue.id }, request);
+    const result = await departments.update({ id: id.data, venueId: res.locals.venue.id }, request);
     if (!result.ok) return sendError(res, result.code);
     res.json(departmentSchema.parse(result.department));
   };
@@ -38,5 +38,5 @@ export function departmentController(departments: DepartmentService) {
     res.status(204).end();
   };
 
-  return { listDepartments, addDepartment, renameDepartment, archiveDepartment };
+  return { listDepartments, addDepartment, updateDepartment, archiveDepartment };
 }

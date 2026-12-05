@@ -14,8 +14,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useAddDepartment } from '@/features/departments/department-mutations';
 import { departmentsQuery } from '@/features/departments/department-queries';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount';
@@ -24,7 +25,6 @@ export function AddDepartmentDialog({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const [open, setOpen] = useState(false);
-  const [onlyDepartment] = departments.length === 1 ? departments : [];
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -38,7 +38,7 @@ export function AddDepartmentDialog({ venueId }: { venueId: string }) {
           <DialogTitle>{t('departments.add.title')}</DialogTitle>
           <DialogDescription>{t('departments.add.description')}</DialogDescription>
         </DialogHeader>
-        <AddDepartmentForm venueId={venueId} onlyDepartment={onlyDepartment} onDone={() => setOpen(false)} />
+        <AddDepartmentForm venueId={venueId} departments={departments} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -46,18 +46,22 @@ export function AddDepartmentDialog({ venueId }: { venueId: string }) {
 
 function AddDepartmentForm({
   venueId,
-  onlyDepartment,
+  departments,
   onDone,
 }: {
   venueId: string;
-  onlyDepartment: Department | undefined;
+  departments: Department[];
   onDone: () => void;
 }) {
   const { t } = useTranslation();
   const id = useId();
+  const [onlyDepartment] = departments.length === 1 ? departments : [];
+  const [first] = departments;
   const form = useForm({
     resolver: zodResolver(newDepartmentSchema),
-    defaultValues: onlyDepartment ? { name: '', currentDepartmentName: onlyDepartment.name } : { name: '' },
+    defaultValues: onlyDepartment
+      ? { name: '', currentDepartmentName: onlyDepartment.name }
+      : { name: '', ...(first && { copyHoursFrom: first.id }) },
   });
   const add = useAddDepartment(venueId, { form, onSuccess: onDone });
   const { errors } = form.formState;
@@ -89,7 +93,22 @@ function AddDepartmentForm({
             {...form.register('name')}
           />
           <FieldError id={`${id}-name-error`} errors={[errors.name]} />
+          {onlyDepartment && (
+            <FieldDescription>{t('departments.add.copiesCurrentHours')}</FieldDescription>
+          )}
         </Field>
+        {!onlyDepartment && (
+          <Field>
+            <FieldLabel htmlFor={`${id}-copy`}>{t('departments.add.copyHoursFrom')}</FieldLabel>
+            <NativeSelect id={`${id}-copy`} className="w-full" {...form.register('copyHoursFrom')}>
+              {departments.map((department) => (
+                <NativeSelectOption key={department.id} value={department.id}>
+                  {department.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+        )}
       </FieldGroup>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>

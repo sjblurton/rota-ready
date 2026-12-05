@@ -24,16 +24,16 @@ import {
 import { Field, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { OpeningPeriodsFields } from '@/features/opening-hours/opening-periods-fields';
 import { useSetOpeningHours } from '@/features/opening-hours/opening-hours-mutations';
-import { useOpeningDay } from '@/features/opening-hours/opening-hours-queries';
+import { useOpeningDay, type DepartmentRef } from '@/features/opening-hours/opening-hours-queries';
 
 type OpeningHoursForm = z.input<ReturnType<typeof openingHoursFormSchema>>;
 
 interface EditOpeningHoursDialogProps {
-  venueId: string;
+  department: DepartmentRef;
   weekday: Weekday;
 }
 
-export function EditOpeningHoursDialog({ venueId, weekday }: EditOpeningHoursDialogProps) {
+export function EditOpeningHoursDialog({ department, weekday }: EditOpeningHoursDialogProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const weekdayName = t(`openingHours.weekday.${weekday}`);
@@ -54,25 +54,25 @@ export function EditOpeningHoursDialog({ venueId, weekday }: EditOpeningHoursDia
           <DialogTitle>{t('openingHours.edit.title', { weekday: weekdayName })}</DialogTitle>
           <DialogDescription>{t('openingHours.edit.description')}</DialogDescription>
         </DialogHeader>
-        <EditOpeningHoursForm venueId={venueId} weekday={weekday} onDone={() => setOpen(false)} />
+        <EditOpeningHoursForm department={department} weekday={weekday} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );
 }
 
 function EditOpeningHoursForm({
-  venueId,
+  department,
   weekday,
   onDone,
 }: EditOpeningHoursDialogProps & { onDone: () => void }) {
   const { t } = useTranslation();
-  const { periods } = useOpeningDay(venueId, weekday);
+  const { periods } = useOpeningDay(department, weekday);
   const form = useForm<OpeningHoursForm, unknown, OpeningHoursRequest>({
     resolver: zodResolver(openingHoursFormSchema(weekday)),
     defaultValues: { periods, copyTo: [] },
   });
   const closed = useWatch({ control: form.control, name: 'periods' }).length === 0;
-  const save = useSetOpeningHours(venueId, { onSuccess: onDone });
+  const save = useSetOpeningHours(department, { onSuccess: onDone });
 
   function onSubmit(request: OpeningHoursRequest) {
     save.mutate(request);

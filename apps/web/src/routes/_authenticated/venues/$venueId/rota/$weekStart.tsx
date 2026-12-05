@@ -44,7 +44,7 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
       context.queryClient.query(rotaStatusesQuery(venueId, weekStart)),
       context.queryClient.query(staffMembersQuery(venueId)),
       context.queryClient.query(rolesQuery(venueId)),
-      context.queryClient.query(openingHoursQuery(venueId)),
+      context.queryClient.query(openingHoursQuery({ venueId, departmentId: departments[0]?.id ?? '' })),
       context.queryClient.query(specialDaysQuery(venueId)),
     ]);
     rememberViewedWeek(venueId, weekStart);

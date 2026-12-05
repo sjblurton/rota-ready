@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { closeDownMinutesSchema } from './venue.js';
 import { validationMessage } from './validation.js';
 
 export const DEPARTMENT_NAME_MAX_LENGTH = 50;
@@ -13,6 +14,7 @@ export const departmentNameSchema = z
 export const newDepartmentSchema = z.object({
   name: departmentNameSchema,
   currentDepartmentName: departmentNameSchema.exactOptional(),
+  copyHoursFrom: z.uuid().exactOptional(),
 });
 
 export type NewDepartment = z.output<typeof newDepartmentSchema>;
@@ -21,9 +23,19 @@ export const renameDepartmentSchema = z.object({ name: departmentNameSchema });
 
 export type RenameDepartment = z.output<typeof renameDepartmentSchema>;
 
+export const updateDepartmentSchema = z
+  .object({
+    name: departmentNameSchema.exactOptional(),
+    closeDownMinutes: closeDownMinutesSchema.exactOptional(),
+  })
+  .refine(({ name, closeDownMinutes }) => name !== undefined || closeDownMinutes !== undefined);
+
+export type UpdateDepartment = z.output<typeof updateDepartmentSchema>;
+
 export const departmentSchema = z.object({
   id: z.uuid(),
   name: z.string(),
+  closeDownMinutes: z.number().int(),
 });
 
 export type Department = z.infer<typeof departmentSchema>;

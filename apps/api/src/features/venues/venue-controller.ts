@@ -1,10 +1,12 @@
 import {
   createVenueRequestSchema,
+  DEFAULT_CLOSE_DOWN_MINUTES,
   updateVenueRequestSchema,
   venueSchema,
 } from '@rota-ready/shared';
 import type { Request, Response } from 'express';
-import type { Plan, User, Venue } from '#src/generated/prisma/client.js';
+import type { Plan, User } from '#src/generated/prisma/client.js';
+import type { VenueWithCloseDown } from './venue-data.js';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
 import type { VenueRequestHandler } from './require-venue-member.js';
 import type { VenueService } from './venue-service.js';
@@ -13,14 +15,14 @@ export function venueController(
   venues: VenueService,
   canAskAboutThisWeek: (venue: { plan: Plan }) => boolean,
 ) {
-  function toVenue({ id, name, timeZone, plan, closeDownMinutes }: Venue) {
+  function toVenue({ id, name, timeZone, plan, departments: [first] }: VenueWithCloseDown) {
     return venueSchema.parse({
       id,
       name,
       timeZone,
       plan,
       canAskAboutThisWeek: canAskAboutThisWeek({ plan }),
-      closeDownMinutes,
+      closeDownMinutes: first?.closeDownMinutes ?? DEFAULT_CLOSE_DOWN_MINUTES,
     });
   }
 

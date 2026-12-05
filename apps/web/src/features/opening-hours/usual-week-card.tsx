@@ -1,14 +1,22 @@
-import { WEEKDAYS, type Weekday } from '@rota-ready/shared';
+import { WEEKDAYS, type Department, type Weekday } from '@rota-ready/shared';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
+import { departmentsQuery } from '@/features/departments/department-queries';
+import { CloseDownTimeForm } from '@/features/opening-hours/close-down-time-form';
 import { EditOpeningHoursDialog } from '@/features/opening-hours/edit-opening-hours-dialog';
 import { openingHoursBarSegments } from '@/features/opening-hours/opening-hours-bar';
-import { useOpeningDay } from '@/features/opening-hours/opening-hours-queries';
-import { CloseDownTimeForm } from '@/features/venues/close-down-time-form';
+import { useOpeningDay, type DepartmentRef } from '@/features/opening-hours/opening-hours-queries';
 
 export function UsualWeekCard({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const [chosenId, setChosenId] = useState<string>();
+  const [first] = departments;
+  const shown = departments.find(({ id }) => id === chosenId) ?? first;
 
   return (
     <Card>
@@ -16,23 +24,52 @@ export function UsualWeekCard({ venueId }: { venueId: string }) {
         <CardTitle>
           <h2>{t('openingHours.usualWeek.title')}</h2>
         </CardTitle>
-        <CardDescription>{t('openingHours.usualWeek.description')}</CardDescription>
+        <CardDescription>
+          {t(departments.length > 1 ? 'openingHours.usualWeek.departmentsDescription' : 'openingHours.usualWeek.description')}
+        </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
-          {WEEKDAYS.map((weekday) => (
-            <OpeningDayColumn key={weekday} venueId={venueId} weekday={weekday} />
-          ))}
-        </ol>
-        <CloseDownTimeForm venueId={venueId} />
+      <CardContent>
+        {departments.length > 1 && shown ? (
+          <Tabs value={shown.id} onValueChange={setChosenId}>
+            <TabsList aria-label={t('openingHours.usualWeek.departmentTabs')} className="h-auto flex-wrap">
+              {departments.map((department) => (
+                <TabsTrigger key={department.id} value={department.id}>
+                  {department.name}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {departments.map((department) => (
+              <TabsContent key={department.id} value={department.id} className="pt-2">
+                <DepartmentUsualWeek venueId={venueId} department={department} />
+              </TabsContent>
+            ))}
+          </Tabs>
+        ) : (
+          first && <DepartmentUsualWeek venueId={venueId} department={first} />
+        )}
       </CardContent>
     </Card>
   );
 }
 
-function OpeningDayColumn({ venueId, weekday }: { venueId: string; weekday: Weekday }) {
+function DepartmentUsualWeek({ venueId, department }: { venueId: string; department: Department }) {
+  const departmentRef = { venueId, departmentId: department.id };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
+        {WEEKDAYS.map((weekday) => (
+          <OpeningDayColumn key={weekday} department={departmentRef} weekday={weekday} />
+        ))}
+      </ol>
+      <CloseDownTimeForm key={department.id} venueId={venueId} department={department} />
+    </div>
+  );
+}
+
+function OpeningDayColumn({ department, weekday }: { department: DepartmentRef; weekday: Weekday }) {
   const { t } = useTranslation();
-  const { periods } = useOpeningDay(venueId, weekday);
+  const { periods } = useOpeningDay(department, weekday);
   const closed = periods.length === 0;
 
   return (
@@ -45,7 +82,7 @@ function OpeningDayColumn({ venueId, weekday }: { venueId: string; weekday: Week
     >
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h3 className="font-semibold break-words">{t(`openingHours.weekday.${weekday}`)}</h3>
-        <EditOpeningHoursDialog venueId={venueId} weekday={weekday} />
+        <EditOpeningHoursDialog department={department} weekday={weekday} />
       </div>
       <div aria-hidden className="relative h-3 overflow-hidden rounded-sm bg-muted">
         {openingHoursBarSegments(periods).map(({ leftPercent, widthPercent }) => (
