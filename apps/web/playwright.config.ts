@@ -7,6 +7,7 @@ const envFile = new URL('../../.env', import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const isolated = process.env.E2E_ISOLATED === 'true';
+const againstBuilds = process.env.E2E_BUILDS === 'true';
 const reuseExistingServer = !process.env.CI && !isolated;
 
 function listenOnFreePort() {
@@ -45,6 +46,11 @@ const apiPort = isolated ? Number(process.env.E2E_API_PORT) : 3000;
 const webPort = isolated ? Number(process.env.E2E_WEB_PORT) : 5173;
 const anthropicStubPort = isolated ? Number(process.env.E2E_ANTHROPIC_STUB_PORT) : 3001;
 
+const apiCommand = againstBuilds
+  ? 'pnpm --filter @rota-ready/api start'
+  : 'pnpm --filter @rota-ready/api dev';
+const webCommand = againstBuilds ? 'vite preview' : 'vite';
+
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.e2e.ts',
@@ -67,9 +73,7 @@ export default defineConfig({
       reuseExistingServer,
     },
     {
-      command: reuseExistingServer
-        ? 'pnpm --filter @rota-ready/api dev'
-        : 'node e2e/run-database.ts && pnpm --filter @rota-ready/api dev',
+      command: reuseExistingServer ? apiCommand : `node e2e/run-database.ts && ${apiCommand}`,
       url: `http://localhost:${apiPort}/api/health`,
       env: {
         PORT: String(apiPort),
@@ -80,7 +84,7 @@ export default defineConfig({
       reuseExistingServer,
     },
     {
-      command: `pnpm --filter @rota-ready/web exec vite --port ${webPort} --strictPort`,
+      command: `pnpm --filter @rota-ready/web exec ${webCommand} --port ${webPort} --strictPort`,
       url: `http://localhost:${webPort}`,
       env: { API_PROXY_TARGET: `http://localhost:${apiPort}` },
       reuseExistingServer,
