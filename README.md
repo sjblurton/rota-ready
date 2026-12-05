@@ -73,7 +73,7 @@ flowchart LR
 - **Nothing fakes the API.** No MSW or mocked API client in the web app. The only test doubles sit at outside boundaries (email outbox, clock, JWT signing key).
 - **Cross-venue 404 tests.** For every venue-scoped route, a member of venue A asks for venue B's data and must get a 404.
 - **A Playwright journey that grew with each slice.** The whole owner-and-staff journey runs in CI against the real stack.
-- **Screenshots of every journey step.** CI attaches them to each PR as a `journey-screenshots` download, so a reviewer can see each screen without running the app. A "CI report" comment on the PR links them, with test coverage for every source file and for the files the PR changed. Coverage is information only and never fails the build.
+- **Screenshots of every journey step.** CI attaches them to each PR as a `journey-screenshots` download, so a reviewer can see each screen without running the app. A "CI report" comment on the PR links them, with test coverage for every source file and for the files the PR changed, and the test files and journey files that run slowest against their run's median (a slow journey file only warns; a test file far over its median fails CI). Coverage is information only and never fails the build.
 
 ### Lessons from the first attempt
 
