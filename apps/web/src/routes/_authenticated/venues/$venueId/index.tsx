@@ -6,6 +6,7 @@ import { departmentsQuery } from '@/features/departments/department-queries';
 import { DepartmentsCard } from '@/features/departments/departments-card';
 import { openingHoursQuery } from '@/features/opening-hours/opening-hours-queries';
 import { UsualWeekCard } from '@/features/opening-hours/usual-week-card';
+import { shiftNeedsQuery } from '@/features/shift-needs/shift-need-queries';
 import { specialDaysQuery } from '@/features/special-days/special-day-queries';
 import { SpecialDaysCard } from '@/features/special-days/special-days-card';
 import { rolesQuery } from '@/features/staff-members/role-queries';
@@ -20,7 +21,10 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/')({
       context.queryClient.query(specialDaysQuery(venueId)),
     ]);
     await Promise.all(
-      departments.map(({ id }) => context.queryClient.query(openingHoursQuery({ venueId, departmentId: id }))),
+      departments.flatMap(({ id }) => [
+        context.queryClient.query(openingHoursQuery({ venueId, departmentId: id })),
+        context.queryClient.query(shiftNeedsQuery({ venueId, departmentId: id })),
+      ]),
     );
   },
   errorComponent: PageLoadError,

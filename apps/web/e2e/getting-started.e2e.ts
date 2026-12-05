@@ -114,6 +114,11 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByText(/An Until close Shift ends when its own Department closes/)).toBeVisible();
   });
 
+  test('explains adding, changing and removing Shift Needs on A usual week', async () => {
+    await expect(page.getByText(/Under a day in A usual week, select \+ Shift Need and choose a Role/)).toBeVisible();
+    await expect(page.getByText(/Select a Shift Need to change or remove it/)).toBeVisible();
+  });
+
   test('explains adding Unavailable dates on the Staff tab', async () => {
     await expect(page.getByText(/open the Unavailable section for them and add the dates/)).toBeVisible();
   });

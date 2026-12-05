@@ -34,6 +34,7 @@ export const validationMessage = {
   weeklyHours: 'validation.weeklyHours',
   targetHoursOverMaximum: 'validation.targetHoursOverMaximum',
   staffMemberNoteTooLong: 'validation.staffMemberNoteTooLong',
+  shiftNeedHeadcount: 'validation.shiftNeedHeadcount',
 } as const;
 
 export type ValidationMessageKey = (typeof validationMessage)[keyof typeof validationMessage];

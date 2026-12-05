@@ -79,7 +79,8 @@
     "specialDayPast": "This date has passed. Past Special Days are kept as they were, so past Weeks still make sense.",
     "weeklyHours": "Enter hours from 0.25 to {{weeklyHoursMax}}, in quarter hours.",
     "targetHoursOverMaximum": "Target Hours can't be more than Maximum Hours.",
-    "staffMemberNoteTooLong": "$t(validation.tooLong, {\"count\": {{staffMemberNoteMaxLength}} })"
+    "staffMemberNoteTooLong": "$t(validation.tooLong, {\"count\": {{staffMemberNoteMaxLength}} })",
+    "shiftNeedHeadcount": "Enter a whole number of people from 1 to {{shiftNeedHeadcountLimit}}."
   },
   "auth": {
     "email": "Email",
@@ -170,6 +171,37 @@
     "unit": "minutes after closing",
     "description": "Until Close Shifts end this long after closing, for cashing up and cleaning. It starts at 60 minutes to stay on the safe side: staff are entitled to 11 hours' rest between working days, so their next Shift is planned from when they really finish.",
     "submit": "Save Close-down Time"
+  },
+  "shiftNeeds": {
+    "title": "Shift Needs",
+    "card": {
+      "times": "{{startTime}}–{{endTime}}",
+      "untilClose": "{{startTime}}–close",
+      "headcount": "×{{count}}"
+    },
+    "add": {
+      "button": "Shift Need",
+      "label": "Add a Shift Need on {{weekday}}",
+      "title": "Add a Shift Need on {{weekday}}"
+    },
+    "edit": {
+      "label_one": "Edit Shift Need: {{role}}, {{times}}, {{count}} person",
+      "label_other": "Edit Shift Need: {{role}}, {{times}}, {{count}} people",
+      "title": "{{weekday}}'s Shift Need",
+      "remove": "Remove"
+    },
+    "form": {
+      "description": "A Shift the Department wants filled every week on this day, such as Bar, 18:00 until close, 2 people.",
+      "role": "Role",
+      "startTime": "Start",
+      "endTime": "End",
+      "chooseTime": "Choose a time",
+      "untilClose": "Until close",
+      "headcount": "How many people",
+      "noRoles": "This Department has no Roles yet. Add one under Roles first, then come back to add its Shift Needs.",
+      "cancel": "Cancel",
+      "save": "Save"
+    }
   },
   "specialDays": {
     "title": "Special Days",
@@ -703,7 +735,8 @@
     "venue": {
       "title": "Sign up and set up your Venue",
       "account": "Create an account with your email and a password, confirm your email, then log in. Give your Venue its name and timezone: every Shift's times are in that timezone.",
-      "settings": "On the Settings tab, add the Roles people work, such as Bar or Floor. Set each day's Opening Hours, and add a Special Day for any date you're closed or open different hours, such as Christmas Day. Tick Repeat every year for a date that comes round every year."
+      "settings": "On the Settings tab, add the Roles people work, such as Bar or Floor. Set each day's Opening Hours, and add a Special Day for any date you're closed or open different hours, such as Christmas Day. Tick Repeat every year for a date that comes round every year.",
+      "shiftNeeds": "Shift Needs are optional: the Shifts you want filled every week. Under a day in A usual week, select + Shift Need and choose a Role, a start, an end or Until close, and how many people, such as Bar, 18:00 until close, 2 people. Select a Shift Need to change or remove it. With Departments, each Department's tab shows the Shift Needs for its Roles."
     },
     "staff": {
       "title": "Add your Staff Members",
