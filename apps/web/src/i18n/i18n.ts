@@ -11,6 +11,7 @@ import {
   ROLE_LIMIT,
   SPECIAL_DAY_NOTE_MAX_LENGTH,
   STAFF_MEMBER_NOTE_MAX_LENGTH,
+  UNAVAILABLE_DATE_NOTE_MAX_LENGTH,
   VENUE_NAME_MAX_LENGTH,
   WEEKLY_HOURS_MAX,
 } from '@rota-ready/shared';
@@ -51,6 +52,7 @@ await i18n.use(initReactI18next).init({
       specialDayNoteMaxLength: SPECIAL_DAY_NOTE_MAX_LENGTH,
       staffMemberNoteMaxLength: STAFF_MEMBER_NOTE_MAX_LENGTH,
       weeklyHoursMax: WEEKLY_HOURS_MAX,
+      unavailableDateNoteMaxLength: UNAVAILABLE_DATE_NOTE_MAX_LENGTH,
     },
   },
 });

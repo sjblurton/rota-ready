@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { departmentsQuery } from '@/features/departments/department-queries';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/staff-member-queries';
+import { unavailableDatesQuery } from '@/features/unavailable-dates/unavailable-date-queries';
 import { venueQuery } from '@/features/venues/venue-queries';
 
 export const Route = createFileRoute('/_authenticated/venues/$venueId/staff')({
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/staff')({
       context.queryClient.query(staffMembersQuery(params.venueId)),
       context.queryClient.query(rolesQuery(params.venueId)),
       context.queryClient.query(departmentsQuery(params.venueId)),
+      context.queryClient.query(unavailableDatesQuery(params.venueId)),
     ]),
   errorComponent: PageLoadError,
   component: StaffPage,

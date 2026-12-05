@@ -15,6 +15,7 @@ import { rotaRouters } from '#src/features/rota/rota-router.js';
 import { requireDepartmentOfVenue, withFirstDepartment } from '#src/features/departments/require-department.js';
 import { createDepartmentService } from '#src/features/departments/department-service.js';
 import { staffMemberRouter } from '#src/features/staff-members/staff-member-router.js';
+import { unavailableDateRouters } from '#src/features/unavailable-dates/unavailable-date-router.js';
 import { withUser } from '#src/features/users/require-user.js';
 import { requireVenueMember } from './require-venue-member.js';
 import { venueController } from './venue-controller.js';
@@ -53,6 +54,9 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   venue.use('/departments', departmentRouter({ db, clock }));
   venue.use('/roles', roleRouter({ db, clock }));
   venue.use('/special-days', specialDayRouter({ db, clock }));
+  const unavailableDates = unavailableDateRouters({ db });
+  venue.use('/unavailable-dates', unavailableDates.ofVenue);
+  venue.use('/staff-members/:staffMemberId/unavailable-dates', unavailableDates.ofStaffMember);
   venue.use('/staff-members', staffMemberRouter({ db, clock, staffLinkKey }));
   const { weekOfVenue, rotaOfDepartment } = rotaRouters({ ...dependencies, asks });
   venue.use('/departments/:departmentId/rotas', requireDepartmentOfVenue(departments), rotaOfDepartment);

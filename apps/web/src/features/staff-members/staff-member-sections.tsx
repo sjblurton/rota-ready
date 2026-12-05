@@ -14,8 +14,16 @@ import { StaffMemberHoursSummary } from '@/features/staff-members/staff-member-h
 import { StaffMemberNoteForm } from '@/features/staff-members/staff-member-note-form';
 import { StaffMemberRoleBadges } from '@/features/staff-members/staff-member-role-badges';
 import { StaffMemberRolesForm } from '@/features/staff-members/staff-member-roles-form';
+import { UnavailableDatesEditor } from '@/features/unavailable-dates/unavailable-dates-editor';
+import { UnavailableDatesSummary } from '@/features/unavailable-dates/unavailable-dates-summary';
 
-export const staffMemberSection = { details: 'details', roles: 'roles', hours: 'hours', note: 'note' } as const;
+export const staffMemberSection = {
+  details: 'details',
+  roles: 'roles',
+  hours: 'hours',
+  note: 'note',
+  unavailable: 'unavailable',
+} as const;
 
 export type StaffMemberSection = (typeof staffMemberSection)[keyof typeof staffMemberSection];
 
@@ -126,6 +134,17 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
               staffMember={staffMember}
               onDone={() => collapseTo(noteTrigger.current)}
             />
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value={staffMemberSection.unavailable}>
+          <AccordionTrigger className={triggerClassName}>
+            <span className="w-24 shrink-0 font-semibold">{t('unavailableDates.heading')}</span>
+            <span className="min-w-0 flex-1 truncate font-normal">
+              <UnavailableDatesSummary venueId={venueId} staffMember={staffMember} />
+            </span>
+          </AccordionTrigger>
+          <AccordionContent className={`${contentClassName} h-auto`}>
+            <UnavailableDatesEditor venueId={venueId} staffMember={staffMember} />
           </AccordionContent>
         </AccordionItem>
       </Accordion>
