@@ -7,6 +7,7 @@ import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
 import type { AskSettings } from '#src/features/rota/ask-settings.js';
 import { createAskService } from '#src/features/rota/ask-service.js';
+import { createDraftService } from '#src/features/rota/draft-service.js';
 import { departmentRouter } from '#src/features/departments/department-router.js';
 import { openingHoursRouter } from '#src/features/opening-hours/opening-hours-router.js';
 import { roleRouter } from '#src/features/roles/role-router.js';
@@ -37,7 +38,11 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   const { db, clock, authConfig, staffLinkKey, answerModel, askSettings } = dependencies;
   const asks = createAskService({ db, answerModel, clock, askSettings });
   const venues = createVenueService({ db });
-  const controller = venueController(venues, asks.isAvailableFor);
+  const drafts = createDraftService({ db, answerModel, clock });
+  const controller = venueController(venues, {
+    canAskAboutThisWeek: asks.isAvailableFor,
+    canDraftRota: drafts.isAvailableFor,
+  });
   const router = Router();
   router.post('/', withUser(authConfig, db, controller.createVenue));
   router.get('/', withUser(authConfig, db, controller.listVenues));
@@ -58,7 +63,7 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   venue.use('/unavailable-dates', unavailableDates.ofVenue);
   venue.use('/staff-members/:staffMemberId/unavailable-dates', unavailableDates.ofStaffMember);
   venue.use('/staff-members', staffMemberRouter({ db, clock, staffLinkKey }));
-  const { weekOfVenue, rotaOfDepartment } = rotaRouters({ ...dependencies, asks });
+  const { weekOfVenue, rotaOfDepartment } = rotaRouters({ ...dependencies, asks, drafts });
   venue.use('/departments/:departmentId/rotas', requireDepartmentOfVenue(departments), rotaOfDepartment);
   venue.use('/rotas', weekOfVenue);
   venue.use('/rotas', withFirstDepartment(departments), rotaOfDepartment);

@@ -24,6 +24,7 @@ export const validationMessage = {
   unavailableDateNoteTooLong: 'validation.unavailableDateNoteTooLong',
   unavailableLastDateBeforeFirst: 'validation.unavailableLastDateBeforeFirst',
   questionTooLong: 'validation.questionTooLong',
+  instructionsTooLong: 'validation.instructionsTooLong',
   openingPeriodEmpty: 'validation.openingPeriodEmpty',
   openingPeriodsOverlap: 'validation.openingPeriodsOverlap',
   closeDownMinutes: 'validation.closeDownMinutes',

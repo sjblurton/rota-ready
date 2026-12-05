@@ -33,6 +33,8 @@ const statusByCode = {
   ask_failed: 502,
   ask_rate_limited: 429,
   ask_unavailable: 503,
+  draft_unavailable: 503,
+  draft_failed: 502,
   internal_error: 500,
 } as const satisfies Record<ApiErrorCode, number>;
 

@@ -2,8 +2,19 @@ import { createServer, type ServerResponse } from 'node:http';
 
 export const STUB_ANSWER_CHUNKS = ['Sam Jones ', 'works the most hours ', 'this Week.'];
 
+export const STUB_DRAFT_SHIFT = { days: 3, startTime: '09:00', endTime: '17:00' };
+
+export const STUB_FAIL_ONCE_AFTER_ONE_SHIFT = 'Stub: fail once after one Shift';
+
 const CHUNK_DELAY_MS = 700;
 const port = Number(process.env.ANTHROPIC_STUB_PORT ?? 3001);
+const promptsAlreadyFailed = new Set<string>();
+
+interface StubRequest {
+  model?: string;
+  tools?: { name: string }[];
+  messages: { role: string; content: string | { type: string }[] }[];
+}
 
 function send(res: ServerResponse, event: string, data: object) {
   res.write(`event: ${event}\ndata: ${JSON.stringify({ type: event, ...data })}\n\n`);
@@ -13,43 +24,109 @@ function pause() {
   return new Promise((resolve) => setTimeout(resolve, CHUNK_DELAY_MS));
 }
 
-async function streamAnswer(res: ServerResponse) {
+function startMessage(res: ServerResponse, model: string) {
   res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
   send(res, 'message_start', {
     message: {
       id: 'msg_stub',
       type: 'message',
       role: 'assistant',
-      model: 'claude-haiku-5-5',
+      model,
       content: [],
       stop_reason: null,
       stop_sequence: null,
       usage: { input_tokens: 1, output_tokens: 1 },
     },
   });
-  send(res, 'content_block_start', { index: 0, content_block: { type: 'text', text: '' } });
-  for (const text of STUB_ANSWER_CHUNKS) {
-    await pause();
-    if (res.destroyed) return;
-    send(res, 'content_block_delta', { index: 0, delta: { type: 'text_delta', text } });
-  }
-  send(res, 'content_block_stop', { index: 0 });
+}
+
+function endMessage(res: ServerResponse, stopReason: string, outputTokens: number) {
   send(res, 'message_delta', {
-    delta: { stop_reason: 'end_turn', stop_sequence: null },
-    usage: { output_tokens: STUB_ANSWER_CHUNKS.length },
+    delta: { stop_reason: stopReason, stop_sequence: null },
+    usage: { output_tokens: outputTokens },
   });
   send(res, 'message_stop', {});
   res.end();
 }
 
+async function streamText(res: ServerResponse, model: string, chunks: string[]) {
+  startMessage(res, model);
+  send(res, 'content_block_start', { index: 0, content_block: { type: 'text', text: '' } });
+  for (const text of chunks) {
+    await pause();
+    if (res.destroyed) return;
+    send(res, 'content_block_delta', { index: 0, delta: { type: 'text_delta', text } });
+  }
+  send(res, 'content_block_stop', { index: 0 });
+  endMessage(res, 'end_turn', chunks.length);
+}
+
+function shiftsToPropose(prompt: string) {
+  const [, staffKey, role] = /^- (s\d+): [^;]+; can work: ([^,\n]+)/m.exec(prompt) ?? [];
+  if (!staffKey || !role) return [];
+  const days = [...prompt.matchAll(/^- \w+ \d+ \w+ \((\d{4}-\d{2}-\d{2})\)$/gm)].map(([, date]) => date);
+  return days.slice(0, STUB_DRAFT_SHIFT.days).map((date) => ({
+    staff_member: staffKey,
+    date,
+    start: STUB_DRAFT_SHIFT.startTime,
+    end: STUB_DRAFT_SHIFT.endTime,
+    role,
+  }));
+}
+
+function failsAfterOneShift(prompt: string) {
+  const [instructions = ''] = /<instructions>[\s\S]*<\/instructions>/.exec(prompt) ?? [];
+  if (!instructions.includes(STUB_FAIL_ONCE_AFTER_ONE_SHIFT) || promptsAlreadyFailed.has(instructions)) return false;
+  promptsAlreadyFailed.add(instructions);
+  return true;
+}
+
+function failMidStream(res: ServerResponse) {
+  res.write(`event: error\ndata: ${JSON.stringify({ type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } })}\n\n`);
+  res.end();
+}
+
+async function streamShiftProposals(res: ServerResponse, model: string, toolName: string, prompt: string) {
+  const proposals = shiftsToPropose(prompt);
+  const failAfterOne = failsAfterOneShift(prompt);
+  startMessage(res, model);
+  for (const [index, input] of proposals.entries()) {
+    if (failAfterOne && index === 1) return failMidStream(res);
+    await pause();
+    if (res.destroyed) return;
+    send(res, 'content_block_start', {
+      index,
+      content_block: { type: 'tool_use', id: `toolu_stub_${index}`, name: toolName, input: {} },
+    });
+    send(res, 'content_block_delta', { index, delta: { type: 'input_json_delta', partial_json: JSON.stringify(input) } });
+    send(res, 'content_block_stop', { index });
+  }
+  endMessage(res, 'tool_use', proposals.length);
+}
+
+function isReplyToToolCalls({ messages }: StubRequest) {
+  const last = messages.at(-1)?.content;
+  return Array.isArray(last) && last.some(({ type }) => type === 'tool_result');
+}
+
+function respond(res: ServerResponse, body: StubRequest) {
+  const model = body.model ?? 'claude-haiku-5-5';
+  const tool = body.tools?.[0];
+  if (!tool) return streamText(res, model, STUB_ANSWER_CHUNKS);
+  if (isReplyToToolCalls(body)) return streamText(res, model, ['Drafted the Week.']);
+  const prompt = body.messages[0]?.content;
+  return streamShiftProposals(res, model, tool.name, typeof prompt === 'string' ? prompt : '');
+}
+
 if (import.meta.main) {
   createServer((req, res) => {
     if (req.method === 'GET' && req.url === '/health') return res.end('ok');
-    if (req.method !== 'POST' || req.url !== '/v1/messages') {
+    if (req.method !== 'POST' || !req.url?.startsWith('/v1/messages')) {
       res.writeHead(404).end();
       return;
     }
-    req.resume();
-    req.on('end', () => void streamAnswer(res));
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk: Buffer) => chunks.push(chunk));
+    req.on('end', () => void respond(res, JSON.parse(Buffer.concat(chunks).toString()) as StubRequest));
   }).listen(port);
 }

@@ -1,0 +1,38 @@
+import { z } from 'zod';
+import { apiErrorCodeSchema } from './api-error.js';
+import { roleNameSchema } from './role.js';
+import { shiftSchema, wallClockTimeSchema } from './shift.js';
+import { optionalText, validationMessage } from './validation.js';
+import { isLocalDate } from './week.js';
+
+export const DRAFT_INSTRUCTIONS_MAX_LENGTH = 1_000;
+
+export const draftRequestSchema = z.object({
+  instructions: optionalText(DRAFT_INSTRUCTIONS_MAX_LENGTH, validationMessage.instructionsTooLong),
+});
+
+export type DraftRequest = z.output<typeof draftRequestSchema>;
+
+export const draftEventNameSchema = z.enum(['shift', 'done', 'error']);
+
+export const draftEventName = draftEventNameSchema.enum;
+
+export const draftEventSchema = z.discriminatedUnion('event', [
+  z.object({ event: z.literal(draftEventName.shift), data: shiftSchema }),
+  z.object({ event: z.literal(draftEventName.done), data: z.object({}) }),
+  z.object({ event: z.literal(draftEventName.error), data: z.object({ code: apiErrorCodeSchema }) }),
+]);
+
+export type DraftEvent = z.infer<typeof draftEventSchema>;
+
+export const UNTIL_CLOSE_END = 'close';
+
+export const shiftProposalSchema = z.strictObject({
+  staff_member: z.string().regex(/^s[1-9]\d*$/),
+  date: z.string().refine(isLocalDate),
+  start: wallClockTimeSchema,
+  end: z.union([z.literal(UNTIL_CLOSE_END), wallClockTimeSchema]),
+  role: roleNameSchema,
+});
+
+export type ShiftProposal = z.output<typeof shiftProposalSchema>;

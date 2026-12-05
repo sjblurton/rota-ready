@@ -34,6 +34,8 @@
     "askUnavailable": "Ask about this week isn't available right now. Please try again later.",
     "askFailed": "The answer stopped because something went wrong. Please try asking again.",
     "askRateLimited": "You've asked a lot of questions recently. Please wait a while, then ask again.",
+    "draftUnavailable": "Draft with AI isn't available right now. Please try again later.",
+    "draftFailed": "The draft stopped because something went wrong. The Shifts already added are kept. Please try again.",
     "roleNameTaken": "This Venue already has a Role with that name.",
     "roleLimitReached": "This Venue has reached its limit of {{roleLimit}} Roles.",
     "roleIsUsualRole": "This Role is someone's usual Role. Give them a different usual Role on the Staff tab, then archive it.",
@@ -66,6 +68,7 @@
     "unavailableLastDateBeforeFirst": "The last date can't be before the first.",
     "shiftNotesTooLong": "$t(validation.tooLong, {\"count\": {{shiftNotesMaxLength}} })",
     "questionTooLong": "$t(validation.tooLong, {\"count\": {{askQuestionMaxLength}} })",
+    "instructionsTooLong": "$t(validation.tooLong, {\"count\": {{draftInstructionsMaxLength}} })",
     "openingPeriodEmpty": "Closing must be at a different time from opening.",
     "openingPeriodsOverlap": "This period overlaps another one on this day.",
     "closeDownMinutes": "Enter whole minutes from 0 to {{closeDownMaxMinutes}}.",
@@ -413,6 +416,23 @@
       "stop": "Stop",
       "stopped": "Stopped",
       "retry": "Retry"
+    },
+    "draft": {
+      "button": "Draft with AI",
+      "title": "Draft with AI",
+      "description": "The AI adds Shifts to this Week's Draft one by one, around the Shifts already on it. It never changes or deletes a Shift, and never Publishes. Check every Shift it adds before you Publish.",
+      "instructions": "Instructions for this Week (optional)",
+      "instructionsHint": "For example: \"Sam is off on Saturday\". These aren't saved.",
+      "submit": "Draft",
+      "stop": "Stop",
+      "retry": "Retry",
+      "reading": "Reading your Rota…",
+      "added_one": "1 Shift added",
+      "added_other": "{{count}} Shifts added",
+      "finished_one": "Finished: 1 Shift added",
+      "finished_other": "Finished: {{count}} Shifts added",
+      "stopped_one": "Stopped: 1 Shift added",
+      "stopped_other": "Stopped: {{count}} Shifts added"
     }
   },
   "staff": {
