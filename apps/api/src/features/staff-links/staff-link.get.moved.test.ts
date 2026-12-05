@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
-  createActiveStaffMember,
   createRotaFor,
   createShift,
   createUser,
@@ -11,7 +10,6 @@ import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
-const JO = { name: 'Jo Bloggs', role: 'Floor', email: 'jo@example.com', phone: null };
 
 describe('GET /api/staff-links/:token', () => {
   let app: TestApp;
@@ -47,9 +45,7 @@ describe('GET /api/staff-links/:token', () => {
       endsAt: '2026-11-20T23:00:00.000Z',
       untilClose: false,
     };
-    let jo: { id: string };
     let thursday: { id: string };
-    let friday: { id: string };
 
     function shiftPath(shift: { id: string }) {
       return `/api/venues/${venue.id}/rotas/2026-11-16/shifts/${shift.id}`;
@@ -81,115 +77,11 @@ describe('GET /api/staff-links/:token', () => {
     }
 
     beforeEach(async () => {
-      jo = await createActiveStaffMember(app.db, venue, JO);
       const draft = await createRotaFor(app.db, venue, '2026-11-16');
       thursday = await createShift(app.db, draft, sam, THURSDAY_9_TO_5);
-      friday = await createShift(app.db, draft, sam, FRIDAY_6_TO_11);
+      await createShift(app.db, draft, sam, FRIDAY_6_TO_11);
       await app.request('POST', `/api/venues/${venue.id}/rotas/2026-11-16/publish`, { as: OWNER });
       app.setClock('2026-11-18T12:00:00.000Z');
-    });
-
-    describe('when the Owner reassigns the Thursday Shift to Jo', () => {
-      beforeEach(async () => {
-        await app.request('PATCH', shiftPath(thursday), {
-          as: OWNER,
-          body: { staffMemberId: jo.id, ...THURSDAY_9_TO_5 },
-        });
-      });
-
-      it("shows it to Sam as a Removed Shift, with the times Sam was notified of", async () => {
-        expect((await staffLinkPageOf(sam)).removedShifts).toEqual([
-          { id: thursday.id, ...THURSDAY_9_TO_5 },
-        ]);
-      });
-
-      it("leaves it out of Sam's upcoming Shifts", async () => {
-        expect((await staffLinkPageOf(sam)).shifts.map(({ id }) => id)).toEqual([friday.id]);
-      });
-
-      it("shows it to Jo as Pending", async () => {
-        expect((await staffLinkPageOf(jo)).shifts).toMatchObject([
-          { id: thursday.id, response: 'pending' },
-        ]);
-      });
-
-      it('shows Jo no Removed Shifts', async () => {
-        expect((await staffLinkPageOf(jo)).removedShifts).toEqual([]);
-      });
-
-      describe('when the Owner sends updates', () => {
-        beforeEach(sendUpdates);
-
-        it('still shows it to Sam as a Removed Shift, with the times Sam was notified of', async () => {
-          expect((await staffLinkPageOf(sam)).removedShifts).toEqual([
-            { id: thursday.id, ...THURSDAY_9_TO_5 },
-          ]);
-        });
-
-        it('shows it to Jo with no earlier times, since Jo was never notified of them', async () => {
-          expect(await previousOf(jo, thursday)).toBeNull();
-        });
-
-        describe('when the Owner moves it an hour later for Jo and sends another update', () => {
-          beforeEach(async () => {
-            await app.request('PATCH', shiftPath(thursday), {
-              as: OWNER,
-              body: {
-                staffMemberId: jo.id,
-                startsAt: '2026-11-19T10:00:00.000Z',
-                endsAt: '2026-11-19T18:00:00.000Z',
-              },
-            });
-            await sendUpdates();
-          });
-
-          it('still shows it to Sam as a Removed Shift, with the times Sam was notified of', async () => {
-            expect((await staffLinkPageOf(sam)).removedShifts).toEqual([
-              { id: thursday.id, ...THURSDAY_9_TO_5 },
-            ]);
-          });
-        });
-
-        describe('when the Owner deletes it and sends another update', () => {
-          beforeEach(async () => {
-            await app.request('DELETE', shiftPath(thursday), { as: OWNER });
-            await sendUpdates();
-          });
-
-          it('shows it to both Sam and Jo as a Removed Shift', async () => {
-            expect([
-              (await staffLinkPageOf(sam)).removedShifts,
-              (await staffLinkPageOf(jo)).removedShifts,
-            ]).toEqual([
-              [{ id: thursday.id, ...THURSDAY_9_TO_5 }],
-              [{ id: thursday.id, ...THURSDAY_9_TO_5 }],
-            ]);
-          });
-        });
-
-        describe('when the clock reaches the time the Thursday Shift starts', () => {
-          beforeEach(() => {
-            app.setClock(THURSDAY_9_TO_5.startsAt);
-          });
-
-          it('no longer shows Sam the Removed Shift', async () => {
-            expect((await staffLinkPageOf(sam)).removedShifts).toEqual([]);
-          });
-        });
-      });
-
-      describe('when the Owner gives it back to Sam', () => {
-        beforeEach(async () => {
-          await app.request('PATCH', shiftPath(thursday), {
-            as: OWNER,
-            body: { staffMemberId: sam.id, ...THURSDAY_9_TO_5 },
-          });
-        });
-
-        it('no longer shows Sam a Removed Shift', async () => {
-          expect((await staffLinkPageOf(sam)).removedShifts).toEqual([]);
-        });
-      });
     });
 
     describe('when the Owner moves the Thursday Shift an hour later for Sam', () => {
@@ -258,52 +150,6 @@ describe('GET /api/staff-links/:token', () => {
           it('shows Sam no earlier times until that update is sent', async () => {
             expect(await previousOf(sam, thursday)).toBeNull();
           });
-        });
-      });
-    });
-
-    describe('when the Owner deletes the Friday Shift', () => {
-      beforeEach(async () => {
-        await app.request('DELETE', shiftPath(friday), { as: OWNER });
-      });
-
-      it('shows it to Sam as a Removed Shift', async () => {
-        expect((await staffLinkPageOf(sam)).removedShifts).toEqual([
-          { id: friday.id, ...FRIDAY_6_TO_11 },
-        ]);
-      });
-
-      it("leaves it out of Sam's upcoming Shifts", async () => {
-        expect((await staffLinkPageOf(sam)).shifts.map(({ id }) => id)).toEqual([thursday.id]);
-      });
-
-      describe('when the Owner sends updates', () => {
-        beforeEach(sendUpdates);
-
-        it('still shows it to Sam as a Removed Shift', async () => {
-          expect((await staffLinkPageOf(sam)).removedShifts).toEqual([
-            { id: friday.id, ...FRIDAY_6_TO_11 },
-          ]);
-        });
-
-        describe('when the clock reaches the time the Friday Shift would have started', () => {
-          beforeEach(() => {
-            app.setClock(FRIDAY_6_TO_11.startsAt);
-          });
-
-          it('no longer shows Sam the Removed Shift', async () => {
-            expect((await staffLinkPageOf(sam)).removedShifts).toEqual([]);
-          });
-        });
-      });
-
-      describe('when the clock reaches the time the Friday Shift would have started', () => {
-        beforeEach(() => {
-          app.setClock(FRIDAY_6_TO_11.startsAt);
-        });
-
-        it('no longer shows Sam the Removed Shift', async () => {
-          expect((await staffLinkPageOf(sam)).removedShifts).toEqual([]);
         });
       });
     });
