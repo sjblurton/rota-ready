@@ -7,6 +7,7 @@ const MIGRATIONS = new URL('../../../prisma/migrations/', import.meta.url);
 const SECURITY_BASELINE_MIGRATION = '20261117000000_security_baseline';
 const SECURITY_BASELINE_LOCK = 20261117;
 const DEPARTMENT_HOURS_MIGRATION = '20261205120000_department_opening_hours';
+const VALIDATE_DEPARTMENT_HOURS_MIGRATION = '20261205120100_validate_department_opening_hours';
 const VENUE = '11111111-1111-4111-8111-111111111111';
 const OTHER_VENUE = '22222222-2222-4222-8222-222222222222';
 const KITCHEN = '33333333-3333-4333-8333-333333333333';
@@ -18,7 +19,7 @@ const migrationNames = readdirSync(MIGRATIONS, { withFileTypes: true })
   .map(({ name }) => name)
   .sort();
 const migrationsBefore = migrationNames.filter((name) => name < DEPARTMENT_HOURS_MIGRATION);
-const hoursMigrations = migrationNames.filter((name) => name >= DEPARTMENT_HOURS_MIGRATION);
+const hoursMigrations = [DEPARTMENT_HOURS_MIGRATION, VALIDATE_DEPARTMENT_HOURS_MIGRATION];
 
 function databaseUrl(database: string) {
   const url = new URL(process.env.DATABASE_URL ?? '');
