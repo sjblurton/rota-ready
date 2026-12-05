@@ -1,0 +1,114 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { addDays, formatLocalDate, type Venue } from '@rota-ready/shared';
+import { screenshotStep } from './journey-page';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  createVenue,
+  logIn,
+  publishWeek,
+  respondAsStaffMember,
+  setOpeningHours,
+  signUpOwner,
+  staffLinkOf,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Rose & Crown';
+const wcagAaTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+async function seriousViolations(page: Page, { except = [] }: { except?: string[] } = {}) {
+  const { violations } = await new AxeBuilder({ page }).withTags(wcagAaTags).disableRules(except).analyze();
+  return violations
+    .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
+    .map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+}
+
+test.describe.serial('Accessibility of the main screens', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let owner: Owner;
+  let venue: Venue;
+  let plannedWeek: string;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    context = await browser.newContext();
+    page = await context.newPage();
+    await logIn(page, owner, venueName);
+    plannedWeek = addDays(await thisWeekShownTo(page, venue.id), 14);
+    await setOpeningHours(owner, venue.id, {
+      weekdays: [1, 2, 3, 4, 5, 6],
+      periods: [{ opensAt: '11:00', closesAt: '23:00' }],
+    });
+    const floor = await addRole(owner, venue.id, 'Floor');
+    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
+    const jo = await addStaffMember(owner, venue.id, { name: 'Jo Bloggs', roleId: floor.id, email: 'jo@example.com' });
+    const samsShift = await addShift(owner, venue, {
+      staffMemberId: sam.id,
+      date: addDays(plannedWeek, 1),
+      startTime: '12:00',
+      endTime: '18:00',
+    });
+    const josShift = await addShift(owner, venue, {
+      staffMemberId: jo.id,
+      date: addDays(plannedWeek, 2),
+      startTime: '17:00',
+      endTime: '23:00',
+    });
+    await publishWeek(owner, venue.id, plannedWeek);
+    await respondAsStaffMember(owner, await staffLinkOf(owner, venue.id, sam.id), samsShift.id, {
+      response: 'confirmed',
+    });
+    await respondAsStaffMember(owner, await staffLinkOf(owner, venue.id, jo.id), josShift.id, {
+      response: 'declined',
+      declineReason: 'Dentist appointment',
+    });
+    await addShift(owner, venue, {
+      staffMemberId: sam.id,
+      date: addDays(plannedWeek, 4),
+      startTime: '12:00',
+      endTime: '18:00',
+    });
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+    await owner.api.dispose();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, browserName, testInfo);
+  });
+
+  test('the Rota has no serious or critical axe violations', async () => {
+    await page.goto(`/venues/${venue.id}/rota/${plannedWeek}`);
+    await expect(
+      page.getByRole('heading', { name: `Week of ${formatLocalDate(plannedWeek, { withYear: true })}` }),
+    ).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Jo Bloggs' })).toBeVisible();
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("the Staff tab has no serious or critical axe violations, apart from its cell buttons' names (#352)", async () => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(page.getByRole('table', { name: 'Staff' }).getByText('Sam Jones')).toBeVisible();
+    expect(await seriousViolations(page, { except: ['label-content-name-mismatch'] })).toEqual([]);
+  });
+
+  test('Settings has no serious or critical axe violations', async () => {
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await expect(page.getByRole('heading', { name: 'Roles' })).toBeVisible();
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test('the Getting started page has no serious or critical axe violations', async () => {
+    await page.goto('/help');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+});
