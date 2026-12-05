@@ -6,7 +6,10 @@ import {
   FAIL_MULTIPLE,
   FAIL_SECONDS,
   WARN_MULTIPLE,
+  isOverWarnMultiple,
   judgeTestFileTimes,
+  multiplesOfMedian,
+  readJourneyFileTimes,
   readTestFileTimes,
   testReportFiles,
   verdict,
@@ -59,6 +62,17 @@ for (const { summary } of summaries) {
   }
 }
 
+function slowFileTable(fileHeading, slow) {
+  return [
+    `| ${fileHeading} | Time | Multiple of the median |`,
+    '|---|---|---|',
+    ...slow.map(
+      ({ file, seconds, multiple, failsCi }) =>
+        `| \`${file}\` | ${seconds.toFixed(1)} s | ${multiple.toFixed(1)}×${failsCi ? ' (fails CI)' : ''} |`,
+    ),
+  ];
+}
+
 function slowTestFileLines() {
   const reports = testReportFiles.map((reportFile) => readTestFileTimes(repoRoot, reportFile));
   if (reports.every((times) => !times)) {
@@ -71,12 +85,24 @@ function slowTestFileLines() {
   return [
     `Over ${WARN_MULTIPLE}× the median file time (${median}). Split each one by area (\`.claude/skills/scenario-tests/SKILL.md\`) before it reaches ${FAIL_MULTIPLE}× or ${FAIL_SECONDS} s, where CI fails.`,
     '',
-    '| File | Time | Multiple of the median |',
-    '|---|---|---|',
-    ...slow.map(
-      (judged) =>
-        `| \`${judged.file}\` | ${judged.seconds.toFixed(1)} s | ${judged.multiple.toFixed(1)}×${judged.verdict === verdict.fail ? ' (fails CI)' : ''} |`,
+    ...slowFileTable(
+      'File',
+      slow.map((judged) => ({ ...judged, failsCi: judged.verdict === verdict.fail })),
     ),
+  ];
+}
+
+function slowJourneyFileLines() {
+  const times = readJourneyFileTimes(repoRoot);
+  if (!times?.length) return ["The journey didn't report its times on this run, so slow journey files can't be listed."];
+  const { medianSeconds, files } = multiplesOfMedian(times);
+  const slow = files.filter(isOverWarnMultiple);
+  const median = `${medianSeconds.toFixed(1)} s`;
+  if (slow.length === 0) return [`No journey file took over ${WARN_MULTIPLE}× the median journey file time (${median}).`];
+  return [
+    `Over ${WARN_MULTIPLE}× the median journey file time (${median}). This only warns. Split each one by area, or move rule variants into API tests (\`.claude/skills/scenario-tests/SKILL.md\`, **Playwright, where it fits**).`,
+    '',
+    ...slowFileTable('Journey file', slow),
   ];
 }
 
@@ -90,6 +116,10 @@ lines.push(
   '### Slow test files',
   '',
   ...slowTestFileLines(),
+  '',
+  '### Slow journey files',
+  '',
+  ...slowJourneyFileLines(),
   '',
   '### Coverage',
   '',

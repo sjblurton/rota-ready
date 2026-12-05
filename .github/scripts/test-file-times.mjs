@@ -9,6 +9,9 @@ export const verdict = { pass: 'pass', warn: 'warn', fail: 'fail' };
 
 export const testReportFiles = ['apps/api', 'apps/web', 'packages/shared'].map((dir) => `${dir}/test-report.json`);
 
+const journeyReportFile = 'apps/web/journey-report.json';
+const journeyDir = 'apps/web/e2e';
+
 export function readTestFileTimes(repoRoot, reportFile) {
   const path = resolve(repoRoot, reportFile);
   if (!existsSync(path)) return undefined;
@@ -18,25 +21,48 @@ export function readTestFileTimes(repoRoot, reportFile) {
   }));
 }
 
+function suiteSeconds(suite) {
+  const ownSeconds = (suite.specs ?? [])
+    .flatMap(({ tests }) => tests)
+    .map(({ results }) => results.at(-1))
+    .reduce((total, lastAttempt) => total + (lastAttempt?.duration ?? 0) / 1000, 0);
+  return (suite.suites ?? []).reduce((total, child) => total + suiteSeconds(child), ownSeconds);
+}
+
+export function readJourneyFileTimes(repoRoot) {
+  const path = resolve(repoRoot, journeyReportFile);
+  if (!existsSync(path)) return undefined;
+  return JSON.parse(readFileSync(path, 'utf8')).suites.map((suite) => ({
+    file: `${journeyDir}/${suite.file}`,
+    seconds: suiteSeconds(suite),
+  }));
+}
+
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
+export function isOverWarnMultiple({ multiple }) {
+  return multiple > WARN_MULTIPLE;
+}
+
 function verdictFor({ seconds, multiple }) {
   if (multiple > FAIL_MULTIPLE || seconds > FAIL_SECONDS) return verdict.fail;
-  if (multiple > WARN_MULTIPLE) return verdict.warn;
+  if (isOverWarnMultiple({ multiple })) return verdict.warn;
   return verdict.pass;
 }
 
-export function judgeTestFileTimes(times) {
+export function multiplesOfMedian(times) {
   const medianSeconds = times.length > 0 ? median(times.map(({ seconds }) => seconds)) : 0;
   const files = times
-    .map(({ file, seconds }) => {
-      const multiple = medianSeconds > 0 ? seconds / medianSeconds : 0;
-      return { file, seconds, multiple, verdict: verdictFor({ seconds, multiple }) };
-    })
+    .map(({ file, seconds }) => ({ file, seconds, multiple: medianSeconds > 0 ? seconds / medianSeconds : 0 }))
     .sort((a, b) => b.seconds - a.seconds);
   return { medianSeconds, files };
+}
+
+export function judgeTestFileTimes(times) {
+  const { medianSeconds, files } = multiplesOfMedian(times);
+  return { medianSeconds, files: files.map((timed) => ({ ...timed, verdict: verdictFor(timed) })) };
 }

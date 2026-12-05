@@ -183,6 +183,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Hand the journey's file times to the job that writes the CI report
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: journey-times
+          path: apps/web/journey-report.json
+          if-no-files-found: ignore
+          retention-days: 1
+
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -223,6 +232,12 @@ jobs:
         continue-on-error: true
         with:
           name: coverage
+
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: journey-times
+          path: apps/web
 
       - name: Write the CI report
         continue-on-error: true
