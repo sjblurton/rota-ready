@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate, weekDays, type Venue } from '@rota-ready/shared';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addClosedSpecialDay,
   addRole,
@@ -131,11 +131,14 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
     await expect(rotaCell(lastWeek, lastWeek)).toHaveText('09:00–18:00');
   });
 
-  test('marks no day Today or Past two Weeks ahead, and marks Closed the closed Special Day and Sunday', async () => {
+  test('marks no day Today or Past two Weeks ahead, and marks Closed the closed Special Day and Sunday', async ({
+    browserName,
+  }, testInfo) => {
     await openWeek(plannedWeek);
     await expect(dayHeaders()).toHaveText(
       weekDays(plannedWeek).map((day, index) => `${formatLocalDate(day)}${[2, 6].includes(index) ? 'Closed' : ''}`),
     );
+    await screenshotCloseUp(rotaGrid(), 'rota', browserName, testInfo);
   });
 
   test('warns that the Venue is closed on Sundays when adding a Shift that day', async () => {

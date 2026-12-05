@@ -53,11 +53,15 @@ Done when `pnpm typecheck` passes in the worktree.
 
 Read the ticket, its parent spec (#1), and every ADR and glossary term it touches. Follow `AGENTS.md` and `.claude/skills/scenario-tests/SKILL.md`. Write each test so it fails without the change. For any test that could pass by accident, prove it: break the code, watch the test go red, then restore the code.
 
-- **Test databases:** each API test run creates and drops its own databases, so two checkouts can run `pnpm test` at once.
+- **Test databases:** each API test run creates and drops its own databases, so two checkouts never share test data.
 - **The journey:** run it with `pnpm --filter @rota-ready/web e2e:isolated`. Other worktrees can run it at the same time: it picks its own free ports and its own database migrated from this worktree, so it never tests the user's dev servers on `:3000` and `:5173` or changes the dev database (the README's *Getting started* section explains how). Never apply a branch's migrations to the dev database by hand.
 - **Look at the screens:** run the journey once with `E2E_SCREENSHOTS=<scratchpad>/<slug>-shots`, which saves a full-page screenshot after every step, named `<journey>-<line>-chromium-<step title>.png`. Other agents share the scratchpad, so delete only inside your own `<slug>-wt` and `<slug>-shots` folders. Read the screenshots of every step that shows a screen the ticket changed. Fix anything a person would notice in the browser: squashed or overflowing layout, missing labels or empty states, defaults that make them do extra work.
+- **Close-ups:** a full-page screenshot shrinks a misaligned stripe to a few pixels, so take a close-up of each component the ticket changed. In the journey step that shows it, call `screenshotCloseUp(<locator>, '<name>', browserName, testInfo)` from `e2e/journey-page.ts` at the moment it shows, such as an open Date Picker mid-step or the Rota grid with a closed day. It saves the element alone as `<journey>-<line>-chromium-<step title>-close-up-<name>.png` and does nothing without `E2E_SCREENSHOTS`, so keep the call. Read each close-up and check that:
+  - edges and patterns line up across cells and rows
+  - every piece of text shows in full, clear of other elements
+  - its colours follow the Colour section of `docs/building-ui.md`
 
-Done when every acceptance criterion in the ticket is met, the changed screens look right in their screenshots, and lint, typecheck, `pnpm test`, build and the journey all pass.
+Done when every acceptance criterion in the ticket is met, every changed screen and close-up passes the checks above, and lint, typecheck, `pnpm test`, build and the journey all pass.
 
 ## 5. Review and fix
 
@@ -96,7 +100,7 @@ git worktree add --detach <scratchpad>/<slug>-wt origin/<branch>
 git -C <scratchpad>/<slug>-wt merge --no-edit origin/main
 ```
 
-Fix conflicts, address each review comment, and run the checks from step 4. Then `git push origin HEAD:<branch>`, wait for CI as in step 6, reply to each review comment with what changed, and remove the worktree. Tell the user their local copy of the branch is behind if they have it checked out.
+Fix conflicts, address each review comment, and run the checks from step 4. When another sub-agent is building at the same time, run only the test and journey files the change affects and leave the full suite to CI: two full runs at once time out the API migration tests. Then `git push origin HEAD:<branch>`, wait for CI as in step 6, reply to each review comment with what changed, and remove the worktree. Tell the user their local copy of the branch is behind if they have it checked out.
 
 Done when CI passes on the pushed commit, every review comment has a reply, the worktree is gone, and the user knows whether their local branch is behind.
 
@@ -106,7 +110,7 @@ When the user is away and asks for several tickets shipped, the main session coo
 
 - **Order:** step 1's ranking, with audits (tickets that only review or report) last.
 - **Brief:** one line is enough: "Read `.claude/skills/ship-ticket/SKILL.md` and follow it for #<n>, running unattended." The skill has `disable-model-invocation`, so a sub-agent reads the file rather than invoking it. Add only what this skill can't know: the scratchpad path, answers the user already gave, other agents running at the same time.
-- **Coordinator:** its one exception to step 3 is `git pull --ff-only` to keep local `main` current. It watches each handed-back PR's CI in the background (`gh pr checks <n> --watch`) and sends a failure back to that PR's sub-agent.
+- **Coordinator:** its one exception to step 3 is `git pull --ff-only` to keep local `main` current. It watches each handed-back PR's CI in the background (`gh pr checks <n> --watch`) and sends a failure back to that PR's sub-agent. It sends the stderr of its `gh pr checks`, `gh pr view` and `gh api` commands to `/dev/null` (`2>/dev/null`), which keeps gh's ten-line "gh event listen" hint out of its context.
 - **After the user merges a PR:** first watch `main`'s run for the merge (`gh run list --branch main -L1`, then `gh run watch <id>`). Red `main` means the deploy was skipped: fixing it comes before anything else. Then merge `origin/main` into each other open PR (as in **Update an open PR**), run lint, typecheck and `pnpm test`, push, and confirm CI runs and passes on the combined code. A PR green on its own can still fail once `main` moves: a test file over its time limit, a changed seed or schema. A file the CI report lists under **Slow test files** only warns: leave it, and raise no split ticket for it. Split only a file that fails CI.
 
 Briefs need not repeat the rules the steps already hold: worktree and `.env` (step 3), own `<slug>-` folders (step 4), `## Review` section, overlapping PRs and CI (step 6). Unattended sub-agents add:
