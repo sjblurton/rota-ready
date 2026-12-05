@@ -201,6 +201,8 @@ When the journey starts its own API (`e2e:isolated`, and `e2e` in CI), it create
 
 Merging to `main` runs CI, then the `deploy` job: it applies Prisma migrations to the production database, deploys the API at that exact commit and waits until it's live, then does the same for the web app. The job fails if a Render deploy fails ([ADR-0006](docs/adr/0006-hosting-on-render-with-migrations-from-github-actions.md)). Each layer goes live before the one above it, so every migration must work with the API that's already running, and every API change with the web app that's already running.
 
+A change to docs only (every file a `*.md`, or under `docs/` or `.claude/` and not a script ESLint lints) skips lint, typecheck, build, the tests, the journey and the deploy: the required `Lint, typecheck, test, build, e2e` check still runs and passes in seconds, because `.github/scripts/ci-gate.sh` counts a skipped job as passing only when `.github/scripts/docs-only.sh` found the change was docs only. On `main` it compares with the commit production last deployed, so a docs-only push after a failed or skipped deploy still deploys the code waiting behind it.
+
 Secrets live in the hosts' secret stores, never in the repo:
 
 | Where | Name | What it is |

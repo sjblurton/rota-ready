@@ -14,8 +14,36 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Look for a docs-only change
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      docs_only: ${{ steps.docs.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find the commit production last deployed
+        id: deployed
+        if: github.event_name == 'push'
+        run: echo "sha=$(.github/scripts/last-deployed-sha.sh "$GITHUB_REPOSITORY")" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Compare with the base branch, or on main with what production runs
+        id: docs
+        run: .github/scripts/docs-only.sh "$BASE" >> "$GITHUB_OUTPUT"
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || steps.deployed.outputs.sha }}
+
   static:
     name: Lint, typecheck, build
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -40,6 +68,8 @@ jobs:
 
   test:
     name: Unit and API tests
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -79,6 +109,8 @@ jobs:
 
   migrations:
     name: Base branch's API tests against new migrations
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -107,6 +139,8 @@ jobs:
 
   e2e:
     name: Playwright journey
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     outputs:
       screenshots-url: ${{ steps.screenshots.outputs.artifact-url }}
@@ -158,23 +192,22 @@ jobs:
 
   checks:
     name: Lint, typecheck, test, build, e2e
-    needs: [static, test, migrations, e2e]
+    needs: [changes, static, test, migrations, e2e]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
-      - name: Pass only when every check job passed
+      - uses: actions/checkout@v4
+
+      - name: Pass when every check job passed, or was skipped for a docs-only change
+        run: .github/scripts/ci-gate.sh "$DOCS_ONLY" $RESULTS
         env:
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "Check jobs: $RESULTS"
-          for result in $RESULTS; do
-            [ "$result" = success ] || exit 1
-          done
 
   report:
     name: Post the CI report
-    needs: [test, e2e]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    needs: [changes, test, e2e]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -220,8 +253,8 @@ jobs:
 
   deploy:
     name: Migrate and deploy to production
-    needs: checks
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [changes, checks]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     environment:
       name: production
