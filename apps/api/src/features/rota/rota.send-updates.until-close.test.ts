@@ -1,6 +1,6 @@
 import { plan, type SendUpdatesResult } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createActiveStaffMember, createUser, createVenueFor, moveVenueToPro } from '#test/seed.js';
+import { createActiveStaffMember, createUser, createVenueFor, moveVenueToPro, firstDepartmentPath } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -55,7 +55,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates with Until Clo
     });
     sam = await createActiveStaffMember(app.db, venue, SAM);
     jo = await createActiveStaffMember(app.db, venue, JO);
-    await app.request('PUT', `/api/venues/${venue.id}/opening-hours`, {
+    await app.request('PUT', `${await firstDepartmentPath(app.db, venue)}/opening-hours`, {
       as: OWNER,
       body: { weekdays: [MONDAY, TUESDAY], periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
     });

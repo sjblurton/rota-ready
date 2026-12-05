@@ -45,6 +45,10 @@ export function firstDepartmentOf(db: Db, venue: { id: string }) {
   });
 }
 
+export async function firstDepartmentPath(db: Db, venue: { id: string }) {
+  return `/api/venues/${venue.id}/departments/${(await firstDepartmentOf(db, venue)).id}`;
+}
+
 export function createDepartment(
   db: Db,
   venue: { id: string },

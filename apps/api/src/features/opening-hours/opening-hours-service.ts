@@ -24,7 +24,8 @@ export function createOpeningHoursService({ db, clock }: { db: Db; clock: Clock 
     },
 
     set(department: DepartmentKey, { weekdays, periods }: OpeningHoursRequest): Promise<OpeningHours> {
-      return changeHoursAndMoveUntilCloseShifts(db, department.venueId, clock.now(), async (tx) => {
+      const hoursOwner = { venueId: department.venueId, departmentId: department.id };
+      return changeHoursAndMoveUntilCloseShifts(db, hoursOwner, clock.now(), async (tx) => {
         await replaceOpeningPeriods(tx, department, weekdays, periods);
         return openingHoursOf(tx, department.id);
       });

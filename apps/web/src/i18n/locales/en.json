@@ -163,7 +163,7 @@
   "closeDownTime": {
     "label": "Close-down Time",
     "unit": "minutes after closing",
-    "description": "Until Close Shifts end this long after the Venue closes, for cashing up and cleaning. It starts at 60 minutes to stay on the safe side: staff are entitled to 11 hours' rest between working days, so their next Shift is planned from when they really finish.",
+    "description": "Until Close Shifts end this long after closing, for cashing up and cleaning. It starts at 60 minutes to stay on the safe side: staff are entitled to 11 hours' rest between working days, so their next Shift is planned from when they really finish.",
     "submit": "Save Close-down Time"
   },
   "specialDays": {
@@ -626,9 +626,9 @@
     "week": {
       "title": "Build the week",
       "shifts": "On the Rota tab, Add a Shift gives a Staff Member a day, a start, an end and a Role, and lists them on the Rota. Add row, under the grid, lists someone before they have any Shifts: someone who works one of the Rota's Roles, anyone else at the Venue (they're given one of the Rota's Roles and keep their usual Role), or a new Staff Member. Select a Shift on the Rota to edit or delete it. Remove, under a name, takes that person off this Week's Rota with their Shifts on it, so next Week starts without them; a Week that has ended, or someone whose Shift has started, stays as it is.",
-      "overnight": "A Shift that ends after midnight is an Overnight Shift, such as 20:00–02:00 (+1). Tick Until close to end a Shift when the Venue closes, plus its Close-down Time. If your Opening Hours change before it starts, it moves with them.",
+      "overnight": "A Shift that ends after midnight is an Overnight Shift, such as 20:00–02:00 (+1). Tick Until close to end a Shift at closing time, plus its Close-down Time. If your Opening Hours change before it starts, it moves with them.",
       "copy": "Each new Week starts with last Week's rows and no Shifts, and a Department's first Week with everyone who works one of its Roles. Copy Last Week fills an empty Week with last Week's Shifts too, moved forward seven days.",
-      "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, add a Department for each on the Settings tab. Each Department has its own Opening Hours and Close-down Time under its tab in A usual week, and a new Department starts with a copy of the one you choose. The Rota then has a tab for each Department, with its own Draft or Published badge, Publish, Copy Last Week and Send Updates. On the Staff tab, each Staff Member's Roles are grouped by Department, and the Department filter shows just the people who work in one. A Staff Member who works in two Departments sees all their Shifts on one Staff Link."
+      "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, add a Department for each on the Settings tab. Each Department has its own Opening Hours and Close-down Time under its tab in A usual week, and a new Department starts with a copy of the one you choose. An Until close Shift ends when its own Department closes, so a Bar Shift can run later than a Kitchen one. The Rota then has a tab for each Department, with its own Draft or Published badge, Publish, Copy Last Week and Send Updates. On the Staff tab, each Staff Member's Roles are grouped by Department, and the Department filter shows just the people who work in one. A Staff Member who works in two Departments sees all their Shifts on one Staff Link."
     },
     "publish": {
       "title": "Publish",

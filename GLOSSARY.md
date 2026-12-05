@@ -137,7 +137,7 @@ How a Shift shows once it has started while its Shift Response is still Pending.
 _Avoid_: Missed, expired, no-show (it says nothing about whether they turned up)
 
 **Changed Shift**:
-A Shift in a Published Rota whose date, time or Staff Member has been changed since the affected staff were last notified, by the Owner on Free or by Rota Ready on Pro. Switching a Shift to or from Until Close counts as a change of time; an Until Close Shift's end moving with the Venue's close does not, because staff still see "until close". A change of this kind resets the Shift Response to Pending; changing notes or Role does not.
+A Shift in a Published Rota whose date, time or Staff Member has been changed since the affected staff were last notified, by the Owner on Free or by Rota Ready on Pro. Switching a Shift to or from Until Close counts as a change of time; an Until Close Shift's end moving with its Department's close does not, because staff still see "until close". A change of this kind resets the Shift Response to Pending; changing notes or Role does not.
 _Avoid_: Edited shift, dirty shift
 
 **Removed Shift**:

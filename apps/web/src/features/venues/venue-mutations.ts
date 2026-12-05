@@ -1,7 +1,7 @@
 import {
   venueSchema,
   type CreateVenueRequest,
-  type UpdateVenueRequest,
+  type RenameVenueRequest,
   type Venue,
 } from '@rota-ready/shared';
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
@@ -36,11 +36,11 @@ function storeUpdatedVenue(queryClient: QueryClient, updated: Venue) {
   );
 }
 
-export function useUpdateVenue(venueId: string) {
+export function useRenameVenue(venueId: string) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (request: UpdateVenueRequest) => apiPatch(`/api/venues/${venueId}`, request, venueSchema),
+    mutationFn: (request: RenameVenueRequest) => apiPatch(`/api/venues/${venueId}`, request, venueSchema),
     onSuccess: (updated) => {
       storeUpdatedVenue(queryClient, updated);
     },

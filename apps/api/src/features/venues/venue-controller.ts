@@ -1,7 +1,7 @@
 import {
   createVenueRequestSchema,
   DEFAULT_CLOSE_DOWN_MINUTES,
-  updateVenueRequestSchema,
+  renameVenueRequestSchema,
   venueSchema,
 } from '@rota-ready/shared';
 import type { Request, Response } from 'express';
@@ -44,9 +44,9 @@ export function venueController(
   };
 
   const updateVenue: VenueRequestHandler = async (req, res) => {
-    const body = parseBody(updateVenueRequestSchema, req.body, res);
+    const body = parseBody(renameVenueRequestSchema, req.body, res);
     if (!body) return;
-    res.json(toVenue(await venues.update(res.locals.venue.id, body)));
+    res.json(toVenue(await venues.rename(res.locals.venue.id, body)));
   };
 
   return { createVenue, listVenues, getVenue, updateVenue };

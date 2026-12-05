@@ -17,7 +17,7 @@ import { PublishRotaDialog } from '@/features/rota/publish-rota-dialog';
 import { SendUpdatesDialog } from '@/features/rota/send-updates-dialog';
 import { WeekLink } from '@/features/rota/week-link';
 import { rememberViewedWeek } from '@/features/rota/last-viewed-week';
-import { openingHoursQuery } from '@/features/opening-hours/opening-hours-queries';
+import { openingHoursOfEveryDepartment } from '@/features/opening-hours/opening-hours-queries';
 import { hasGridRows, rotaQuery, rotaStatusesQuery } from '@/features/rota/rota-queries';
 import { specialDaysQuery } from '@/features/special-days/special-day-queries';
 import { rolesQuery } from '@/features/staff-members/role-queries';
@@ -44,7 +44,7 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
       context.queryClient.query(rotaStatusesQuery(venueId, weekStart)),
       context.queryClient.query(staffMembersQuery(venueId)),
       context.queryClient.query(rolesQuery(venueId)),
-      context.queryClient.query(openingHoursQuery({ venueId, departmentId: departments[0]?.id ?? '' })),
+      ...openingHoursOfEveryDepartment(venueId, departments).map((query) => context.queryClient.query(query)),
       context.queryClient.query(specialDaysQuery(venueId)),
     ]);
     rememberViewedWeek(venueId, weekStart);

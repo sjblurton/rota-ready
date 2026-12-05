@@ -7,6 +7,7 @@ import {
   addStaffMember,
   createVenue,
   logIn,
+  setDepartmentHours,
   signUpOwner,
   staffLinkOf,
   thisWeekShownTo,
@@ -115,6 +116,32 @@ test.describe.serial('A Rota for each Department', () => {
   test("adds Sam's Tuesday Bartender Shift to Bar", async () => {
     await addSamsShift(addDays(nextWeek, 1), 'Bartender');
     await expect(page.getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toHaveCount(1);
+  });
+
+  test("previews an Until close Shift ending at its own Department's close", async () => {
+    const wednesday = { weekdays: [3] };
+    await setDepartmentHours(owner, venueId, 'Kitchen', {
+      ...wednesday,
+      periods: [{ opensAt: '12:00', closesAt: '22:00' }],
+      closeDownMinutes: 60,
+    });
+    await setDepartmentHours(owner, venueId, 'Bar', {
+      ...wednesday,
+      periods: [{ opensAt: '17:00', closesAt: '01:00' }],
+      closeDownMinutes: 30,
+    });
+    await page.reload();
+    const form = addShiftForm();
+    await form.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
+    await form.getByLabel('Day').selectOption({ label: formatLocalDate(addDays(nextWeek, 2)) });
+    await form.getByLabel('Start').selectOption('18:00');
+    await form.getByRole('checkbox', { name: 'Until close' }).click();
+    await form.getByRole('combobox', { name: 'Role', exact: true }).click();
+    await page.getByRole('option', { name: 'Bartender', exact: true }).click();
+    await expect(form).toContainText("Ends at 01:30: close plus 30 minutes' Close-down Time.");
+    await form.getByRole('combobox', { name: 'Role', exact: true }).click();
+    await page.getByRole('option', { name: /^Chef/ }).click();
+    await expect(form).toContainText("Ends at 23:00: close plus 60 minutes' Close-down Time.");
   });
 
   test('Publishes Kitchen while Bar stays a Draft', async () => {

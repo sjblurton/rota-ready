@@ -168,7 +168,9 @@ export function createDepartmentService({ db, clock }: { db: Db; clock: Clock })
         const refused = await updateRefusal(tx, key, changes);
         if (refused) return refused;
         const department = await updateDepartment(tx, key.id, changes);
-        if (changes.closeDownMinutes !== undefined) await moveUntilCloseShiftsToClose(tx, key.venueId, now);
+        if (changes.closeDownMinutes !== undefined) {
+          await moveUntilCloseShiftsToClose(tx, { venueId: key.venueId, departmentId: key.id }, now);
+        }
         return { ok: true, department };
       });
     },
@@ -179,7 +181,6 @@ export function createDepartmentService({ db, clock }: { db: Db; clock: Clock })
         const refused = await archiveRefusal(tx, key, now);
         if (refused) return refused;
         await archiveDepartment(tx, key.id, now);
-        await moveUntilCloseShiftsToClose(tx, key.venueId, now);
         return { ok: true };
       });
     },

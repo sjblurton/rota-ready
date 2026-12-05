@@ -18,7 +18,7 @@ import {
   weekStartOf,
   type EmailStatus,
   type NewRotaRow,
-  type VenueClose,
+  type DepartmentClose,
 } from '@rota-ready/shared';
 import type { Logger } from 'pino';
 import {
@@ -35,7 +35,7 @@ import type { EmailSender } from '#src/lib/email-sender.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { t } from '#src/i18n/i18n.js';
 import { createStaffMemberService } from '#src/features/staff-members/staff-member-service.js';
-import { findVenueClose } from '#src/features/opening-hours/opening-hours-data.js';
+import { findDepartmentClose } from '#src/features/opening-hours/opening-hours-data.js';
 import {
   addRotaRows,
   deleteRotaRow,
@@ -184,15 +184,15 @@ async function refuseUnlessEmptyDraft(tx: Prisma.TransactionClient, rotaId: stri
   return null;
 }
 
-function closedDatesIn(weekStart: string, { specialDays }: VenueClose): string[] {
+function closedDatesIn(weekStart: string, { specialDays }: DepartmentClose): string[] {
   return weekDays(weekStart).filter((day) => specialDayOn(day, specialDays)?.periods.length === 0);
 }
 
-function copyOneWeekLater(shift: ShiftToCopy, rota: Rota, venueClose: VenueClose): ShiftCopy | null {
+function copyOneWeekLater(shift: ShiftToCopy, rota: Rota, departmentClose: DepartmentClose): ShiftCopy | null {
   const role = shift.role.archivedAt ? shift.staffMember.usualRole : shift.role;
   if (role.departmentId !== rota.departmentId) return null;
-  const times = shiftTimesOneWeekLater(shift, venueClose.timeZone);
-  const endsAt = shift.untilClose ? untilCloseEndsAt(times.startsAt, venueClose) : times.endsAt;
+  const times = shiftTimesOneWeekLater(shift, departmentClose.timeZone);
+  const endsAt = shift.untilClose ? untilCloseEndsAt(times.startsAt, departmentClose) : times.endsAt;
   if (!endsAt) return null;
   return {
     staffMemberId: shift.staffMemberId,
@@ -284,11 +284,11 @@ export function createRotaService({
 
     async get(venue: Venue, department: RotaDepartment, weekStart: string) {
       const rota = await findOrStartRota(db, department, weekStart);
-      const [rows, shifts, notified, venueClose] = await Promise.all([
+      const [rows, shifts, notified, departmentClose] = await Promise.all([
         findRowsOfRota(db, rota.id),
         findShiftsOfRota(db, rota.id),
         findNotifiedShiftsOfRota(db, rota.id),
-        findVenueClose(db, venue),
+        findDepartmentClose(db, venue, department.id),
       ]);
       const now = clock.now();
       return {
@@ -296,10 +296,10 @@ export function createRotaService({
         rows,
         shifts: shifts.map((shift) => ({
           shift,
-          noCloseTime: isUntilCloseWithNoCloseTime(shift, venueClose, now),
+          noCloseTime: isUntilCloseWithNoCloseTime(shift, departmentClose, now),
         })),
         removedShifts: notified.filter(isRemovedShift),
-        closedDates: closedDatesIn(weekStart, venueClose),
+        closedDates: closedDatesIn(weekStart, departmentClose),
       };
     },
 
@@ -352,9 +352,9 @@ export function createRotaService({
         const lastWeek = await findLiveShiftsOfActiveStaffInWeek(tx, department.id, lastWeekStart);
         const lastWeekRows = await findRowsOfWeek(tx, department.id, lastWeekStart);
         const activeOnLastWeek = await lockActiveStaffMembersUntilCommit(tx, venue.id, lastWeekRows);
-        const venueClose = await findVenueClose(tx, venue);
+        const departmentClose = await findDepartmentClose(tx, venue, department.id);
         const copies = lastWeek
-          .map((shift) => copyOneWeekLater(shift, rota, venueClose))
+          .map((shift) => copyOneWeekLater(shift, rota, departmentClose))
           .filter(fitsInOneShift);
         const toCreate = await withoutClashes(tx, venue.id, copies);
         await addRotaRows(tx, rota.id, [...activeOnLastWeek, ...toCreate.map(({ staffMemberId }) => staffMemberId)]);

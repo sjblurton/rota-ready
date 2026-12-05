@@ -27,18 +27,19 @@ import {
 } from '@/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
-import { useVenueClose } from '@/features/opening-hours/opening-hours-queries';
+import type { CloseOfShiftDepartment } from '@/features/rota/shift-department-close';
 import { RolePicker } from '@/features/staff-members/role-picker';
 
 interface ShiftFieldsProps {
   rotaRef: RotaRef;
   staffMembers: StaffMember[];
+  closeOfShiftDepartment: CloseOfShiftDepartment;
   currentRole?: StaffMemberRole;
 }
 
 const times = quarterHourTimes();
 
-export function ShiftFields({ rotaRef, staffMembers, currentRole }: ShiftFieldsProps) {
+export function ShiftFields({ rotaRef, staffMembers, closeOfShiftDepartment, currentRole }: ShiftFieldsProps) {
   const { venueId, departmentId, weekStart } = rotaRef;
   const { t } = useTranslation();
   const id = useId();
@@ -91,7 +92,7 @@ export function ShiftFields({ rotaRef, staffMembers, currentRole }: ShiftFieldsP
         <FieldError id={`${id}-date-error`} errors={[errors.date]} />
       </Field>
       <ShiftStartField />
-      <ShiftEndField venueId={venueId} />
+      <ShiftEndField closeOfShiftDepartment={closeOfShiftDepartment} />
       <Field data-invalid={!!errors.roleId}>
         <FieldLabel htmlFor={`${id}-role`}>{t('rota.shift.role')}</FieldLabel>
         <RolePicker
@@ -121,20 +122,23 @@ export function ShiftFields({ rotaRef, staffMembers, currentRole }: ShiftFieldsP
   );
 }
 
-function ShiftEndField({ venueId }: { venueId: string }) {
+function ShiftEndField({ closeOfShiftDepartment }: { closeOfShiftDepartment: CloseOfShiftDepartment }) {
   const { t } = useTranslation();
   const id = useId();
-  const venueClose = useVenueClose(venueId);
   const { control, formState, clearErrors } =
     useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const untilClose = useController({ control, name: 'untilClose' });
-  const [date, startTime] = useWatch({ control, name: ['date', 'startTime'] });
+  const [date, startTime, staffMemberId, roleId] = useWatch({
+    control,
+    name: ['date', 'startTime', 'staffMemberId', 'roleId'],
+  });
+  const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
   const error = formState.errors.untilClose;
   const startsAt =
     isLocalDate(date) && wallClockTimeSchema.safeParse(startTime).success
-      ? zonedTimeToUtc(date, startTime, venueClose.timeZone)
+      ? zonedTimeToUtc(date, startTime, departmentClose.timeZone)
       : null;
-  const closesAt = startsAt && untilCloseEndsAt(startsAt, venueClose);
+  const closesAt = startsAt && untilCloseEndsAt(startsAt, departmentClose);
 
   function onCheckedChange(checked: boolean | 'indeterminate') {
     clearErrors('root');
@@ -150,8 +154,8 @@ function ShiftEndField({ venueId }: { venueId: string }) {
           {closesAt && !error && (
             <FieldDescription>
               {t('rota.shift.endsAtClose', {
-                time: formatTime(closesAt, { timeZone: venueClose.timeZone }),
-                closeDownMinutes: venueClose.closeDownMinutes,
+                time: formatTime(closesAt, { timeZone: departmentClose.timeZone }),
+                closeDownMinutes: departmentClose.closeDownMinutes,
               })}
             </FieldDescription>
           )}

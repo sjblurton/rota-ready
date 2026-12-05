@@ -36,7 +36,7 @@ export const venueSchema = z.object({
   timeZone: z.string(),
   plan: planSchema,
   canAskAboutThisWeek: z.boolean(),
-  closeDownMinutes: z.number().int(),
+  closeDownMinutes: z.number().int().optional(),
 });
 
 export type Venue = z.infer<typeof venueSchema>;
@@ -67,12 +67,3 @@ export const closeDownTimeRequestSchema = z.object({
 });
 
 export type CloseDownTimeRequest = z.output<typeof closeDownTimeRequestSchema>;
-
-export const updateVenueRequestSchema = z
-  .object({
-    name: venueNameSchema.exactOptional(),
-    closeDownMinutes: closeDownMinutesSchema.exactOptional(),
-  })
-  .refine(({ name, closeDownMinutes }) => name !== undefined || closeDownMinutes !== undefined);
-
-export type UpdateVenueRequest = z.output<typeof updateVenueRequestSchema>;

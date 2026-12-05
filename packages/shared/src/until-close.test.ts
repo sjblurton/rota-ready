@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { shiftFormSchema, shiftRequestSchema, untilCloseEndsAt, type VenueClose } from './shift.js';
+import { shiftFormSchema, shiftRequestSchema, untilCloseEndsAt, type DepartmentClose } from './shift.js';
 
 const LONDON = 'Europe/London';
 const WEDNESDAY = 3;
@@ -11,7 +11,7 @@ describe('untilCloseEndsAt', () => {
   let endsAt: Date | null;
 
   describe('when a Wednesday has lunch 12:00–15:00 and dinner 18:00–23:00 with 60 minutes to close down', () => {
-    const venueClose: VenueClose = {
+    const departmentClose: DepartmentClose = {
       timeZone: LONDON,
       specialDays: [],
       closeDownMinutes: 60,
@@ -23,7 +23,7 @@ describe('untilCloseEndsAt', () => {
 
     describe('when the Shift starts at 17:00, between the two periods', () => {
       beforeEach(() => {
-        endsAt = untilCloseEndsAt(new Date('2026-07-15T16:00:00.000Z'), venueClose);
+        endsAt = untilCloseEndsAt(new Date('2026-07-15T16:00:00.000Z'), departmentClose);
       });
 
       it('ends an hour after dinner closes, at midnight', () => {
@@ -33,7 +33,7 @@ describe('untilCloseEndsAt', () => {
 
     describe('when the Shift starts at 10:00, before lunch', () => {
       beforeEach(() => {
-        endsAt = untilCloseEndsAt(new Date('2026-07-15T09:00:00.000Z'), venueClose);
+        endsAt = untilCloseEndsAt(new Date('2026-07-15T09:00:00.000Z'), departmentClose);
       });
 
       it('ends an hour after lunch closes, at 16:00', () => {
@@ -43,7 +43,7 @@ describe('untilCloseEndsAt', () => {
 
     describe('when the Shift starts at 23:30, after the last period', () => {
       beforeEach(() => {
-        endsAt = untilCloseEndsAt(new Date('2026-07-15T22:30:00.000Z'), venueClose);
+        endsAt = untilCloseEndsAt(new Date('2026-07-15T22:30:00.000Z'), departmentClose);
       });
 
       it('has no close to end at', () => {
@@ -53,7 +53,7 @@ describe('untilCloseEndsAt', () => {
 
     describe('when the Shift is on Thursday, which has no periods', () => {
       beforeEach(() => {
-        endsAt = untilCloseEndsAt(new Date('2026-07-16T16:00:00.000Z'), venueClose);
+        endsAt = untilCloseEndsAt(new Date('2026-07-16T16:00:00.000Z'), departmentClose);
       });
 
       it('has no close to end at', () => {
@@ -63,7 +63,7 @@ describe('untilCloseEndsAt', () => {
   });
 
   describe('when a Wednesday is open 18:00–02:00 with 30 minutes to close down', () => {
-    const venueClose: VenueClose = {
+    const departmentClose: DepartmentClose = {
       timeZone: LONDON,
       specialDays: [],
       closeDownMinutes: 30,
@@ -72,7 +72,7 @@ describe('untilCloseEndsAt', () => {
 
     describe('when the Shift starts at 19:00 on Wednesday', () => {
       beforeEach(() => {
-        endsAt = untilCloseEndsAt(new Date('2026-07-15T18:00:00.000Z'), venueClose);
+        endsAt = untilCloseEndsAt(new Date('2026-07-15T18:00:00.000Z'), departmentClose);
       });
 
       it('ends at 02:30 on Thursday', () => {
@@ -82,7 +82,7 @@ describe('untilCloseEndsAt', () => {
 
     describe("when the Shift starts at 00:30 on Thursday, inside Wednesday's period", () => {
       beforeEach(() => {
-        endsAt = untilCloseEndsAt(new Date('2026-07-15T23:30:00.000Z'), venueClose);
+        endsAt = untilCloseEndsAt(new Date('2026-07-15T23:30:00.000Z'), departmentClose);
       });
 
       it("ends after Wednesday's period, at 02:30", () => {
@@ -92,7 +92,7 @@ describe('untilCloseEndsAt', () => {
   });
 
   describe('when a Wednesday is open 18:00–23:00 with 60 minutes to close down and has Special Days', () => {
-    const venueClose: VenueClose = {
+    const departmentClose: DepartmentClose = {
       timeZone: LONDON,
       closeDownMinutes: 60,
       periods: [
@@ -108,7 +108,7 @@ describe('untilCloseEndsAt', () => {
 
     describe('when the Shift starts at 17:00 on a Wednesday whose Special Day closes at 21:00', () => {
       beforeEach(() => {
-        endsAt = untilCloseEndsAt(new Date('2026-07-15T16:00:00.000Z'), venueClose);
+        endsAt = untilCloseEndsAt(new Date('2026-07-15T16:00:00.000Z'), departmentClose);
       });
 
       it("ends an hour after the Special Day's close, at 22:00", () => {
@@ -118,7 +118,7 @@ describe('untilCloseEndsAt', () => {
 
     describe('when the Shift starts at 17:00 on a Thursday whose Special Day closes the Venue', () => {
       beforeEach(() => {
-        endsAt = untilCloseEndsAt(new Date('2026-07-16T16:00:00.000Z'), venueClose);
+        endsAt = untilCloseEndsAt(new Date('2026-07-16T16:00:00.000Z'), departmentClose);
       });
 
       it('has no close to end at', () => {
@@ -128,7 +128,7 @@ describe('untilCloseEndsAt', () => {
 
     describe('when the Shift starts at 17:00 on a Tuesday, closed every week, whose Special Day opens 20:00–02:00', () => {
       beforeEach(() => {
-        endsAt = untilCloseEndsAt(new Date('2026-07-21T16:00:00.000Z'), venueClose);
+        endsAt = untilCloseEndsAt(new Date('2026-07-21T16:00:00.000Z'), departmentClose);
       });
 
       it('ends an hour after the Special Day closes, at 03:00 on Wednesday', () => {
@@ -138,7 +138,7 @@ describe('untilCloseEndsAt', () => {
 
     describe("when the Shift starts at 00:30 on Wednesday, inside Tuesday's Special Day", () => {
       beforeEach(() => {
-        endsAt = untilCloseEndsAt(new Date('2026-07-21T23:30:00.000Z'), venueClose);
+        endsAt = untilCloseEndsAt(new Date('2026-07-21T23:30:00.000Z'), departmentClose);
       });
 
       it("ends an hour after Tuesday's Special Day closes, at 03:00", () => {
@@ -148,7 +148,7 @@ describe('untilCloseEndsAt', () => {
 
     describe('when the Shift starts at 17:00 on the next Wednesday, with no Special Day', () => {
       beforeEach(() => {
-        endsAt = untilCloseEndsAt(new Date('2026-07-22T16:00:00.000Z'), venueClose);
+        endsAt = untilCloseEndsAt(new Date('2026-07-22T16:00:00.000Z'), departmentClose);
       });
 
       it("ends an hour after Wednesday's Opening Hours close, at midnight", () => {
@@ -187,7 +187,7 @@ describe('untilCloseEndsAt', () => {
 });
 
 describe('shiftFormSchema with Until Close', () => {
-  const venueClose: VenueClose = {
+  const departmentClose: DepartmentClose = {
     timeZone: LONDON,
     specialDays: [],
     closeDownMinutes: 60,
@@ -197,7 +197,7 @@ describe('shiftFormSchema with Until Close', () => {
 
   describe('when an Until Close Shift starts at 17:00 with no end time chosen', () => {
     beforeEach(() => {
-      result = shiftFormSchema(venueClose).safeParse({
+      result = shiftFormSchema(() => departmentClose).safeParse({
         staffMemberId: STAFF_MEMBER_ID,
         date: '2026-07-15',
         startTime: '17:00',
@@ -219,7 +219,7 @@ describe('shiftFormSchema with Until Close', () => {
 
   describe('when an Until Close Shift starts after the last period', () => {
     beforeEach(() => {
-      result = shiftFormSchema(venueClose).safeParse({
+      result = shiftFormSchema(() => departmentClose).safeParse({
         staffMemberId: STAFF_MEMBER_ID,
         date: '2026-07-15',
         startTime: '23:30',
@@ -237,7 +237,7 @@ describe('shiftFormSchema with Until Close', () => {
 
   describe('when an Until Close Shift would run from 06:00 to midnight', () => {
     beforeEach(() => {
-      result = shiftFormSchema(venueClose).safeParse({
+      result = shiftFormSchema(() => departmentClose).safeParse({
         staffMemberId: STAFF_MEMBER_ID,
         date: '2026-07-15',
         startTime: '06:00',
@@ -255,7 +255,7 @@ describe('shiftFormSchema with Until Close', () => {
 
   describe('when the Staff Member already has a Shift from 23:30 and adds an Until Close Shift at 17:00', () => {
     beforeEach(() => {
-      result = shiftFormSchema(venueClose, [
+      result = shiftFormSchema(() => departmentClose, [
         {
           staffMemberId: STAFF_MEMBER_ID,
           startsAt: '2026-07-15T22:30:00.000Z',
@@ -277,9 +277,47 @@ describe('shiftFormSchema with Until Close', () => {
     });
   });
 
+  describe("when the Staff Member already has a Shift from 23:30, and the Until Close Shift's Role decides its Department", () => {
+    const BAR_ROLE_ID = '0f9e8d7c-6b5a-4c3d-8e1f-2a3b4c5d6e7f';
+    const kitchenClose: DepartmentClose = {
+      ...departmentClose,
+      closeDownMinutes: 30,
+      periods: [{ weekday: WEDNESDAY, opensAt: '12:00', closesAt: '22:00' }],
+    };
+    const lateShift = {
+      staffMemberId: STAFF_MEMBER_ID,
+      startsAt: '2026-07-15T22:30:00.000Z',
+      endsAt: '2026-07-16T01:00:00.000Z',
+    };
+
+    function untilCloseShiftWithRole(roleId: string) {
+      return shiftFormSchema(
+        ({ roleId: chosen }) => (chosen === BAR_ROLE_ID ? departmentClose : kitchenClose),
+        [lateShift],
+      ).safeParse({
+        staffMemberId: STAFF_MEMBER_ID,
+        date: '2026-07-15',
+        startTime: '17:00',
+        endTime: '',
+        untilClose: true,
+        roleId,
+      });
+    }
+
+    it("accepts it in the Kitchen, which closes before the other Shift starts", () => {
+      expect(untilCloseShiftWithRole('').success).toBe(true);
+    });
+
+    it("rejects it as overlapping in the Bar, using the Bar's later close", () => {
+      expect(untilCloseShiftWithRole(BAR_ROLE_ID).error?.issues).toEqual([
+        expect.objectContaining({ path: ['root'], message: 'validation.shiftOverlaps' }),
+      ]);
+    });
+  });
+
   describe('when the Shift is not Until Close and has no end time', () => {
     beforeEach(() => {
-      result = shiftFormSchema(venueClose).safeParse({
+      result = shiftFormSchema(() => departmentClose).safeParse({
         staffMemberId: STAFF_MEMBER_ID,
         date: '2026-07-15',
         startTime: '17:00',
