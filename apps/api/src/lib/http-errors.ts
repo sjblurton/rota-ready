@@ -30,6 +30,7 @@ const statusByCode = {
   department_has_upcoming_shifts: 409,
   special_day_taken: 409,
   special_day_past: 409,
+  unavailable_date_past: 409,
   ask_failed: 502,
   ask_rate_limited: 429,
   ask_unavailable: 503,

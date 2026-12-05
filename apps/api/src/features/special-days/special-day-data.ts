@@ -1,5 +1,6 @@
 import { byOpeningTime, type SpecialDayRequest, type SpecialDayRule } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
+import { localDateColumn, localDateOfColumn } from '#src/lib/local-date-column.js';
 import { timeOfDay, wallClockTime } from '#src/features/opening-hours/opening-hours-data.js';
 
 const specialDayColumns = {
@@ -25,14 +26,6 @@ export interface StoredSpecialDay extends SpecialDayRule {
   note: string | null;
   repeatsEveryYear: boolean;
   repeatsUntil: string | null;
-}
-
-function localDateColumn(localDate: string): Date {
-  return new Date(`${localDate}T00:00:00Z`);
-}
-
-function localDateOfColumn(column: Date): string {
-  return column.toISOString().slice(0, 10);
 }
 
 function storedSpecialDayOf({ id, date, note, repeatsEveryYear, repeatsUntil, periods }: SpecialDayRow): StoredSpecialDay {

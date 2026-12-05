@@ -30,6 +30,7 @@ const messageKeys = {
   department_has_upcoming_shifts: 'errors.departmentHasUpcomingShifts',
   special_day_taken: 'validation.specialDayTaken',
   special_day_past: 'validation.specialDayPast',
+  unavailable_date_past: 'validation.unavailableDatePast',
   ask_unavailable: 'errors.askUnavailable',
   ask_failed: 'errors.askFailed',
   ask_rate_limited: 'errors.askRateLimited',

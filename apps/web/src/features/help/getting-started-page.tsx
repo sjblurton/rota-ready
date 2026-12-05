@@ -26,6 +26,7 @@ export function GettingStartedPage({ loggedIn }: { loggedIn: boolean }) {
         <>
           <p>{t('help.staff.add')}</p>
           <p>{t('help.staff.archive', freePlanValues)}</p>
+          <p>{t('help.staff.unavailable')}</p>
         </>
       ),
     },

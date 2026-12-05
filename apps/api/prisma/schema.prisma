@@ -81,6 +81,7 @@ model StaffMember {
   usualRole                Role              @relation("StaffMemberUsualRole", fields: [usualRoleId], references: [id], onDelete: Restrict)
   roles                    StaffMemberRole[]
   rotaRows                 RotaRow[]
+  unavailableDates         UnavailableDate[]
 
   @@unique([venueId, email])
   @@map("staff_members")
@@ -276,4 +277,17 @@ model SpecialDayPeriod {
 
   @@index([specialDayId])
   @@map("special_day_periods")
+}
+
+model UnavailableDate {
+  id            String      @id @default(uuid()) @db.Uuid
+  staffMemberId String      @map("staff_member_id") @db.Uuid
+  firstDate     DateTime    @map("first_date") @db.Date
+  lastDate      DateTime    @map("last_date") @db.Date
+  note          String?
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  staffMember   StaffMember @relation(fields: [staffMemberId], references: [id], onDelete: Cascade)
+
+  @@index([staffMemberId, lastDate])
+  @@map("unavailable_dates")
 }

@@ -24,8 +24,9 @@ import {
   type StaffMemberSection,
 } from '@/features/staff-members/staff-member-sections';
 import { staffMembersQuery } from '@/features/staff-members/staff-member-queries';
+import { UnavailableDatesCellButton } from '@/features/unavailable-dates/unavailable-dates-summary';
 
-const COLUMNS = 3;
+const COLUMNS = 4;
 
 interface StaffRowProps {
   venueId: string;
@@ -64,6 +65,13 @@ function StaffRow({ venueId, staffMember, focusEdit, onOpen }: StaffRowProps) {
         >
           <StaffMemberRoleBadges venueId={venueId} staffMember={staffMember} />
         </Button>
+      </TableCell>
+      <TableCell className="p-0">
+        <UnavailableDatesCellButton
+          venueId={venueId}
+          staffMember={staffMember}
+          onEdit={() => onOpen(staffMemberSection.unavailable)}
+        />
       </TableCell>
       <TableCell>
         <div className="flex justify-end gap-2">
@@ -156,6 +164,7 @@ function StaffMembersTable({ venueId, staffMembers }: { venueId: string; staffMe
         <TableRow>
           <TableHead>{t('staff.name')}</TableHead>
           <TableHead>{t('staff.roles.heading')}</TableHead>
+          <TableHead>{t('unavailableDates.heading')}</TableHead>
           <TableHead>
             <span className="sr-only">{t('staff.actions')}</span>
           </TableHead>

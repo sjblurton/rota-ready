@@ -62,6 +62,9 @@
     "shiftOverlapsOtherDepartment": "This Staff Member already has a Shift in {{department}} at that time: {{day}}, {{times}}.",
     "shiftNoClose": "The Venue has no opening period ending after this start, so there's no close to end at. Choose an end time instead.",
     "declineReasonTooLong": "$t(validation.tooLong, {\"count\": {{declineReasonMaxLength}} })",
+    "unavailableDateNoteTooLong": "$t(validation.tooLong, {\"count\": {{unavailableDateNoteMaxLength}} })",
+    "unavailableLastDateBeforeFirst": "The last date can't be before the first.",
+    "unavailableDatePast": "These dates have passed. Choose dates from today on.",
     "shiftNotesTooLong": "$t(validation.tooLong, {\"count\": {{shiftNotesMaxLength}} })",
     "questionTooLong": "$t(validation.tooLong, {\"count\": {{askQuestionMaxLength}} })",
     "openingPeriodEmpty": "Closing must be at a different time from opening.",
@@ -203,6 +206,23 @@
       "submit": "Save",
       "remove": "Remove Special Day"
     }
+  },
+  "unavailableDates": {
+    "heading": "Unavailable",
+    "none": "None",
+    "explainer": "Days {{name}} can't work, such as a holiday. Leave the last date empty for a single day.",
+    "range": "{{first}} – {{last}}",
+    "withNote": "{{dates}} ({{note}})",
+    "listLabel": "{{name}}'s Unavailable dates",
+    "editLabel": "Edit {{name}}'s Unavailable dates",
+    "remove": "Remove",
+    "removeLabel": "Remove {{dates}}",
+    "firstDate": "First date",
+    "lastDate": "Last date (optional)",
+    "note": "Note (optional)",
+    "noteDescription": "Only you see this. It's never on their Staff Link.",
+    "notePlaceholder": "Holiday",
+    "add": "Add dates"
   },
   "rota": {
     "title": "Rota",
@@ -623,7 +643,8 @@
     "staff": {
       "title": "Add your Staff Members",
       "add": "On the Staff tab, add each Staff Member with their name, email and the Roles they can work, one of them their usual Role. Staff Members never log in, so they don't need an account.",
-      "archive": "Free allows up to {{staffMemberLimit}} Staff Members. When someone leaves, archive them once none of their Shifts is still to come. They drop off the staff list and future Rotas, which makes room for someone new."
+      "archive": "Free allows up to {{staffMemberLimit}} Staff Members. When someone leaves, archive them once none of their Shifts is still to come. They drop off the staff list and future Rotas, which makes room for someone new.",
+      "unavailable": "If someone can't work some days, such as a holiday, open the Unavailable section for them and add the dates: one day or a range, with a note only you see. The Unavailable column shows what's coming up; hover over or tab to it for the full list."
     },
     "week": {
       "title": "Build the week",
