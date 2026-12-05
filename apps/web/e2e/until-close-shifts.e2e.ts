@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { openJourneyPage, pickDate, screenshotStep } from './journey-page';
 import {
   addRole,
   addStaffMember,
@@ -369,7 +369,7 @@ test.describe.serial('The Rota follows Special Days', () => {
   test('gives that Monday a Special Day closing at 21:00 on Settings', async () => {
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Add Special Day' }).click();
-    await dialog().getByLabel('Date').fill(plannedWeek);
+    await pickDate(dialog().getByLabel('Date'), plannedWeek);
     await dialog().getByRole('radio', { name: 'Open with its own hours' }).click();
     const period = dialog().getByRole('group', { name: 'Opening period 1' });
     await period.getByLabel('Opens').selectOption('18:00');

@@ -221,7 +221,6 @@
     "removeLabel": "Remove {{dates}}",
     "firstDate": "First date",
     "lastDate": "Last date (optional)",
-    "pickDate": "Pick a date",
     "note": "Note (optional)",
     "noteDescription": "Only you see this. It's never on their Staff Link.",
     "notePlaceholder": "Holiday",
@@ -478,6 +477,9 @@
       "count": "{{length}} / {{max}}",
       "submit": "Save note"
     }
+  },
+  "datePicker": {
+    "pickDate": "Pick a date"
   },
   "endTimeOption": {
     "sameDay": "{{time}} · {{length}}",
