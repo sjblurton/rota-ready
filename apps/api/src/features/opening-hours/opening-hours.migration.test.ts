@@ -8,6 +8,7 @@ const SECURITY_BASELINE_MIGRATION = '20261117000000_security_baseline';
 const SECURITY_BASELINE_LOCK = 20261117;
 const DEPARTMENT_HOURS_MIGRATION = '20261205120000_department_opening_hours';
 const VALIDATE_DEPARTMENT_HOURS_MIGRATION = '20261205120100_validate_department_opening_hours';
+const DROP_VENUE_CLOSE_DOWN_MIGRATION = '20261205130000_drop_venue_close_down';
 const VENUE = '11111111-1111-4111-8111-111111111111';
 const OTHER_VENUE = '22222222-2222-4222-8222-222222222222';
 const KITCHEN = '33333333-3333-4333-8333-333333333333';
@@ -20,6 +21,7 @@ const migrationNames = readdirSync(MIGRATIONS, { withFileTypes: true })
   .sort();
 const migrationsBefore = migrationNames.filter((name) => name < DEPARTMENT_HOURS_MIGRATION);
 const hoursMigrations = [DEPARTMENT_HOURS_MIGRATION, VALIDATE_DEPARTMENT_HOURS_MIGRATION];
+const dropMigrations = [DROP_VENUE_CLOSE_DOWN_MIGRATION];
 
 function databaseUrl(database: string) {
   const url = new URL(process.env.DATABASE_URL ?? '');
@@ -146,6 +148,34 @@ describe('the Department Opening Hours migration', () => {
 
       it('puts it in the first Department', async () => {
         expect((await periodsOf(KITCHEN)).map(({ weekday }) => weekday)).toEqual([1, 2]);
+      });
+    });
+
+    describe("when the Venue's old Close-down Time is then dropped", () => {
+      beforeEach(async () => {
+        await runMigrations(client, dropMigrations);
+      });
+
+      it('removes the Close-down Time column from venues', async () => {
+        const { rows } = await client.query(
+          `SELECT 1 FROM information_schema.columns
+           WHERE table_schema = 'public' AND table_name = 'venues' AND column_name = 'close_down_minutes'`,
+        );
+        expect(rows).toEqual([]);
+      });
+
+      it("keeps each Department's Close-down Time", async () => {
+        expect([await closeDownOf(KITCHEN), await closeDownOf(BAR), await closeDownOf(OTHER_MAIN)]).toEqual([30, 30, 45]);
+      });
+
+      it('refuses an opening period without a Department', async () => {
+        await expect(
+          client.query(
+            `INSERT INTO opening_periods (id, venue_id, weekday, opens_at, closes_at)
+             VALUES (gen_random_uuid(), $1, 2, '18:00', '23:00')`,
+            [VENUE],
+          ),
+        ).rejects.toThrow(/department_id/);
       });
     });
   });

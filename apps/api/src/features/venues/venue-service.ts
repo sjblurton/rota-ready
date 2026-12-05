@@ -1,4 +1,5 @@
 import { apiErrorCode, type CreateVenueRequest, type RenameVenueRequest } from '@rota-ready/shared';
+import type { Venue } from '#src/generated/prisma/client.js';
 import { t } from '#src/i18n/i18n.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
@@ -9,7 +10,6 @@ import {
   findVenuesOfUser,
   isMemberOfAVenue,
   renameVenue,
-  type VenueWithCloseDown,
 } from './venue-data.js';
 
 export function createVenueService({ db }: { db: Db }) {
@@ -17,7 +17,7 @@ export function createVenueService({ db }: { db: Db }) {
     create(
       userId: string,
       details: CreateVenueRequest,
-    ): Promise<{ ok: true; venue: VenueWithCloseDown } | Refused<'venue_already_exists'>> {
+    ): Promise<{ ok: true; venue: Venue } | Refused<'venue_already_exists'>> {
       return db.$transaction(async (tx) => {
         await lockUserUntilCommit(tx, userId);
         if (await isMemberOfAVenue(tx, userId)) {

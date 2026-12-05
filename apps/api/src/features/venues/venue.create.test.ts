@@ -115,7 +115,6 @@ describe('/api/venues', () => {
           timeZone: 'Europe/Dublin',
           plan: 'free',
           canAskAboutThisWeek: false,
-          closeDownMinutes: 60,
         });
       });
 
