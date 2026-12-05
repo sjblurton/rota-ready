@@ -100,6 +100,14 @@ export async function lockActiveStaffMemberUntilCommit(
   return rows.length === 1;
 }
 
+export async function lockStaffMemberUntilCommit(tx: Prisma.TransactionClient, { id, venueId }: StaffMemberKey) {
+  const rows = await tx.$queryRaw<unknown[]>`
+    SELECT 1 FROM staff_members
+    WHERE id = ${id}::uuid AND venue_id = ${venueId}::uuid
+    FOR NO KEY UPDATE`;
+  return rows.length === 1;
+}
+
 export async function findUsualRole(db: DbClient, staffMemberId: string) {
   const staffMember = await db.staffMember.findUnique({
     where: { id: staffMemberId },

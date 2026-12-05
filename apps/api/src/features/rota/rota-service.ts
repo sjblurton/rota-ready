@@ -79,6 +79,7 @@ import {
   addStaffMemberRole,
   lockActiveStaffMemberUntilCommit,
   lockActiveStaffMembersUntilCommit,
+  lockStaffMemberUntilCommit,
 } from '#src/features/staff-members/staff-member-data.js';
 import { findActiveRole } from '#src/features/roles/role-data.js';
 
@@ -394,7 +395,7 @@ export function createRotaService({
       if (!rota) return refuse(apiErrorCode.not_found);
       return db.$transaction(async (tx) => {
         await lockRotaUntilCommit(tx, rota.id);
-        if (!(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
+        if (!(await lockStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
           return refuse(apiErrorCode.not_found);
         }
         if (!(await hasRotaRow(tx, rota.id, staffMemberId))) return refuse(apiErrorCode.not_found);
