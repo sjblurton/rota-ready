@@ -90,7 +90,7 @@ jobs:
         run: pnpm test:file-times
 
       - name: Gather the coverage summaries and test reports under their package paths
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p coverage-summaries
           for file in apps/api apps/web packages/shared; do
@@ -99,14 +99,14 @@ jobs:
           done
           true
 
-      - name: Hand the coverage and test times to the job that writes the CI report
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+      - name: Hand the coverage and test times to the job that writes the CI report, and keep main's test times
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: coverage
           path: coverage-summaries/
           if-no-files-found: ignore
-          retention-days: 1
+          retention-days: ${{ github.event_name == 'pull_request' && 1 || 30 }}
 
   migrations:
     name: Base branch's API tests against new migrations

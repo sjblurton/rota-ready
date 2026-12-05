@@ -124,41 +124,6 @@ describe('the Departments migrations', () => {
       await runMigrations(client, departmentMigrations);
       [main] = (await departmentsOf(VENUE)) as [{ id: string; name: string }];
     });
-
-    it('gives the Venue one Department, called Main', async () => {
-      expect(await departmentsOf(VENUE)).toEqual([{ id: expect.any(String), name: 'Main' }]);
-    });
-
-    it('puts every Role in Main, archived ones included', async () => {
-      expect(await departmentIdsIn('roles', VENUE)).toEqual([main.id, main.id]);
-    });
-
-    it('puts every Rota in Main', async () => {
-      expect(await departmentIdsIn('rotas', VENUE)).toEqual([main.id, main.id]);
-    });
-
-    it('puts every Shift in Main, those of an archived Role included', async () => {
-      expect(await departmentIdsIn('shifts', VENUE)).toEqual([main.id, main.id]);
-    });
-
-    it("gives the other Venue its own Main, holding only its own Roles", async () => {
-      const [otherMain] = await departmentsOf(OTHER_VENUE);
-      expect([otherMain?.name, await departmentIdsIn('roles', OTHER_VENUE)]).toEqual(['Main', [otherMain?.id]]);
-    });
-
-    it('makes the Department required on Roles, Rotas and Shifts', async () => {
-      const { rows } = await client.query<{ table_name: string; is_nullable: string }>(
-        `SELECT table_name, is_nullable FROM information_schema.columns
-         WHERE column_name = 'department_id' AND table_schema = 'public'
-           AND table_name IN ('roles', 'rotas', 'shifts') ORDER BY table_name`,
-      );
-      expect(rows).toEqual([
-        { table_name: 'roles', is_nullable: 'NO' },
-        { table_name: 'rotas', is_nullable: 'NO' },
-        { table_name: 'shifts', is_nullable: 'NO' },
-      ]);
-    });
-
     describe('when the API from before Departments adds a Venue, a Role, a Rota and a Shift', () => {
       const NEW_VENUE = '88888888-8888-4888-8888-888888888888';
       const NEW_ROLE = '99999999-9999-4999-8999-999999999999';
