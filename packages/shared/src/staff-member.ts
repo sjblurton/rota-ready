@@ -1,10 +1,13 @@
 import { z } from 'zod';
 import { ROLE_LIMIT, staffMemberRoleSchema } from './role.js';
-import { validationMessage } from './validation.js';
+import { optionalText, validationMessage } from './validation.js';
 
 export const STAFF_MEMBER_NAME_MAX_LENGTH = 100;
 export const STAFF_MEMBER_EMAIL_MAX_LENGTH = 254;
 export const STAFF_MEMBER_PHONE_MAX_LENGTH = 30;
+export const STAFF_MEMBER_NOTE_MAX_LENGTH = 500;
+export const WEEKLY_HOURS_MAX = 168;
+const QUARTERS_PER_HOUR = 4;
 
 const PHONE_NUMBER = /^\+?[\d\s()-]*\d[\d\s()-]*$/;
 
@@ -57,6 +60,29 @@ export const staffMemberRolesSchema = z
 
 export type StaffMemberRoles = z.output<typeof staffMemberRolesSchema>;
 
+const weeklyHours = z
+  .number(validationMessage.weeklyHours)
+  .positive(validationMessage.weeklyHours)
+  .max(WEEKLY_HOURS_MAX, validationMessage.weeklyHours)
+  .refine((hours) => Number.isInteger(hours * QUARTERS_PER_HOUR), validationMessage.weeklyHours)
+  .nullable();
+
+export const staffMemberHoursSchema = z
+  .object({ targetHours: weeklyHours, maximumHours: weeklyHours })
+  .refine(
+    ({ targetHours, maximumHours }) =>
+      targetHours === null || maximumHours === null || targetHours <= maximumHours,
+    { path: ['targetHours'], message: validationMessage.targetHoursOverMaximum },
+  );
+
+export type StaffMemberHours = z.output<typeof staffMemberHoursSchema>;
+
+export const staffMemberNoteSchema = z.object({
+  note: optionalText(STAFF_MEMBER_NOTE_MAX_LENGTH, validationMessage.staffMemberNoteTooLong),
+});
+
+export type StaffMemberNote = z.output<typeof staffMemberNoteSchema>;
+
 export const staffMemberSchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -64,6 +90,9 @@ export const staffMemberSchema = z.object({
   roles: z.array(staffMemberRoleSchema),
   email: z.string(),
   phone: z.string().nullable(),
+  targetHours: z.number().nullable(),
+  maximumHours: z.number().nullable(),
+  note: z.string().nullable(),
 });
 
 export type StaffMember = z.infer<typeof staffMemberSchema>;

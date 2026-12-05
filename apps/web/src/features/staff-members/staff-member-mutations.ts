@@ -5,6 +5,8 @@ import {
   type StaffMember,
   type StaffMemberContact,
   type StaffMemberDetails,
+  type StaffMemberHours,
+  type StaffMemberNote,
   type StaffMemberRoles,
 } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -81,16 +83,21 @@ export function useEditStaffMemberContact(
   });
 }
 
-export function useSetStaffMemberRoles(
+const staffMemberPart = { roles: 'roles', hours: 'hours', note: 'note' } as const;
+
+type StaffMemberPart = (typeof staffMemberPart)[keyof typeof staffMemberPart];
+
+function usePutStaffMemberPart<Part>(
   venueId: string,
   staffMemberId: string,
+  part: StaffMemberPart,
   { onSuccess }: { onSuccess: () => void },
 ) {
   const { t } = useTranslation();
   const replaceStaffMember = useReplaceStaffMember(venueId);
   return useMutation({
-    mutationFn: (roles: StaffMemberRoles) =>
-      apiPut(`${staffMemberPath(venueId, staffMemberId)}/roles`, roles, staffMemberSchema),
+    mutationFn: (body: Part) =>
+      apiPut(`${staffMemberPath(venueId, staffMemberId)}/${part}`, body, staffMemberSchema),
     onSuccess: (edited) => {
       replaceStaffMember(edited);
       onSuccess();
@@ -99,6 +106,18 @@ export function useSetStaffMemberRoles(
       toast.error(apiErrorMessage(t, error));
     },
   });
+}
+
+export function useSetStaffMemberRoles(venueId: string, staffMemberId: string, options: { onSuccess: () => void }) {
+  return usePutStaffMemberPart<StaffMemberRoles>(venueId, staffMemberId, staffMemberPart.roles, options);
+}
+
+export function useSetStaffMemberHours(venueId: string, staffMemberId: string, options: { onSuccess: () => void }) {
+  return usePutStaffMemberPart<StaffMemberHours>(venueId, staffMemberId, staffMemberPart.hours, options);
+}
+
+export function useSetStaffMemberNote(venueId: string, staffMemberId: string, options: { onSuccess: () => void }) {
+  return usePutStaffMemberPart<StaffMemberNote>(venueId, staffMemberId, staffMemberPart.note, options);
 }
 
 interface UseArchiveStaffMemberOptions {
