@@ -23,11 +23,11 @@ import {
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPatch, apiPost, hasErrorCode } from '@/lib/api';
 
-interface RoleNameForm {
+export interface RoleNameForm {
   setError: UseFormSetError<{ name: string }>;
 }
 
-function useShowRoleError(form?: RoleNameForm) {
+export function useShowRoleError(form?: RoleNameForm) {
   const { t } = useTranslation();
   return (error: Error) => {
     if (form && hasErrorCode(error, apiErrorCode.role_name_taken)) {

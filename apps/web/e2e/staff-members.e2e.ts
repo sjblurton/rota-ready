@@ -265,7 +265,7 @@ test.describe.serial('Staff Members', () => {
     await page.getByRole('button', { name: 'Add row' }).click();
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(nextWeek)}` }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
-    await expect(dialog.getByLabel('Role', { exact: true }).getByRole('option')).toHaveText(['Kitchen (usual)', 'Floor']);
+    await expect(dialog.getByLabel('Role', { exact: true }).getByRole('option')).toHaveText(['Kitchen (usual)', 'Floor', 'New Role…']);
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await page.getByRole('tab', { name: 'Staff' }).click();
   });

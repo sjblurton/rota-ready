@@ -5,17 +5,32 @@ import {
   untilCloseEndsAt,
   wallClockTimeSchema,
   zonedTimeToUtc,
+  renameRoleSchema,
+  roleSchema,
+  rotaRowSchema,
+  type RenameRole,
+  type Role,
   type shiftFormSchema,
+  type StaffMember,
   type StaffMemberRole,
 } from '@rota-ready/shared';
-import { useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { useId, type ChangeEvent } from 'react';
-import { useController, useFormContext, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useId, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useController, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { EndTimeOptions } from '@/components/end-time-options';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   Field,
   FieldDescription,
@@ -23,11 +38,17 @@ import {
   FieldLabel,
   FieldTitle,
 } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
+import { departmentsQuery } from '@/features/departments/department-queries';
+import { addRowToRota, rowsPath, useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
 import type { CloseOfShiftDepartment } from '@/features/rota/shift-department-close';
 import { shiftRoleChoices } from '@/features/rota/shift-roles';
-import { rolesQuery } from '@/features/staff-members/role-queries';
+import { useShowRoleError, type RoleNameForm } from '@/features/staff-members/role-mutations';
+import { addToRoles, rolesPath, rolesQuery } from '@/features/staff-members/role-queries';
+import { addRoleToStaffMember } from '@/features/staff-members/staff-member-queries';
+import { apiPost } from '@/lib/api';
 
 interface ShiftFieldsProps {
   rotaRef: RotaRef;
@@ -36,6 +57,7 @@ interface ShiftFieldsProps {
 }
 
 const times = quarterHourTimes();
+const NEW_ROLE = 'new-role';
 
 export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: ShiftFieldsProps) {
   const { venueId, departmentId } = rotaRef;
@@ -46,6 +68,8 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
   const { register, formState, control } =
     useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const { errors } = formState;
+  const role = useController({ control, name: 'roleId' });
+  const [addingRole, setAddingRole] = useState(false);
   const staffMemberId = useWatch({ control, name: 'staffMemberId' });
   const chosenStaffMember = staffMembers.find((staffMember) => staffMember.id === staffMemberId);
   const theirRoles = chosenStaffMember ? shiftRoleChoices(chosenStaffMember, venueRoles, departmentId) : [];
@@ -55,10 +79,20 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
       ? [...theirRoles, currentRole]
       : theirRoles;
 
-  function nameOf(role: StaffMemberRole) {
-    return role.id === chosenStaffMember?.usualRole.id
-      ? t('staff.rolePicker.usual', { name: role.name })
-      : role.name;
+  function nameOf(choice: StaffMemberRole) {
+    return choice.id === chosenStaffMember?.usualRole.id
+      ? t('staff.rolePicker.usual', { name: choice.name })
+      : choice.name;
+  }
+
+  function onRoleChange(event: ChangeEvent<HTMLSelectElement>) {
+    if (event.target.value === NEW_ROLE) setAddingRole(true);
+    else role.field.onChange(event);
+  }
+
+  function onRoleAdded(roleId: string) {
+    setAddingRole(false);
+    role.field.onChange(roleId);
   }
 
   return (
@@ -70,15 +104,29 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
           className="w-full"
           aria-invalid={!!errors.roleId}
           aria-describedby={`${id}-role-error`}
-          {...register('roleId')}
+          {...role.field}
+          value={role.field.value ?? ''}
+          onChange={onRoleChange}
         >
-          {roles.map((role) => (
-            <NativeSelectOption key={role.id} value={role.id}>
-              {nameOf(role)}
+          {!roles.some((choice) => choice.id === role.field.value) && (
+            <NativeSelectOption value="">{t('staff.rolePicker.placeholder')}</NativeSelectOption>
+          )}
+          {roles.map((choice) => (
+            <NativeSelectOption key={choice.id} value={choice.id}>
+              {nameOf(choice)}
             </NativeSelectOption>
           ))}
+          {chosenStaffMember && <NativeSelectOption value={NEW_ROLE}>{t('rota.shift.newRole')}</NativeSelectOption>}
         </NativeSelect>
         <FieldError id={`${id}-role-error`} errors={[errors.roleId]} />
+        {addingRole && chosenStaffMember && (
+          <NewShiftRoleDialog
+            rotaRef={rotaRef}
+            staffMember={chosenStaffMember}
+            onAdded={onRoleAdded}
+            onCancel={() => setAddingRole(false)}
+          />
+        )}
       </Field>
       <ShiftStartField />
       <ShiftEndField closeOfShiftDepartment={closeOfShiftDepartment} />
@@ -218,4 +266,98 @@ function ShiftEndTimeField() {
       <FieldError id={`${id}-error`} errors={[error]} />
     </Field>
   );
+}
+
+interface NewShiftRoleDialogProps {
+  rotaRef: RotaRef;
+  staffMember: Pick<StaffMember, 'id' | 'name'>;
+  onAdded: (roleId: string) => void;
+  onCancel: () => void;
+}
+
+function NewShiftRoleDialog({ rotaRef, staffMember, onAdded, onCancel }: NewShiftRoleDialogProps) {
+  const { t } = useTranslation();
+  const id = useId();
+  const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
+  const department = departments.find(({ id: departmentId }) => departmentId === rotaRef.departmentId);
+  const form = useForm({ resolver: zodResolver(renameRoleSchema), defaultValues: { name: '' } });
+  const { add, createdRole } = useAddNewShiftRole(rotaRef, staffMember.id, {
+    form,
+    onSuccess: (role) => onAdded(role.id),
+  });
+  const error = form.formState.errors.name;
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.stopPropagation();
+    void form.handleSubmit((request) => add.mutate(request))(event);
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onCancel()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {departments.length > 1 && department
+              ? t('rota.newShiftRole.titleInDepartment', { department: department.name })
+              : t('rota.newShiftRole.title')}
+          </DialogTitle>
+          <DialogDescription>{t('rota.newShiftRole.description', { name: staffMember.name })}</DialogDescription>
+        </DialogHeader>
+        <form noValidate className="flex flex-col gap-6" onSubmit={onSubmit}>
+          <Field data-invalid={!!error}>
+            <FieldLabel htmlFor={id}>{t('rota.newShiftRole.name')}</FieldLabel>
+            <Input
+              id={id}
+              aria-invalid={!!error}
+              aria-describedby={`${id}-error`}
+              readOnly={!!createdRole}
+              {...form.register('name')}
+            />
+            <FieldError id={`${id}-error`} errors={[error]} />
+          </Field>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onCancel}>
+              {t('rota.newShiftRole.cancel')}
+            </Button>
+            <Button type="submit" disabled={add.isPending}>
+              {t('rota.newShiftRole.submit')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function useAddNewShiftRole(
+  rotaRef: RotaRef,
+  staffMemberId: string,
+  { form, onSuccess }: { form: RoleNameForm; onSuccess: (role: Role) => void },
+) {
+  const queryClient = useQueryClient();
+  const showError = useShowRoleError(form);
+  const { venueId, departmentId } = rotaRef;
+  const [createdRole, setCreatedRole] = useState<Role | null>(null);
+
+  async function createRole(name: string) {
+    const role = await apiPost(rolesPath(venueId), { name, departmentId }, roleSchema);
+    addToRoles(queryClient, venueId, role);
+    setCreatedRole(role);
+    return role;
+  }
+
+  const add = useMutation({
+    mutationFn: async ({ name }: RenameRole) => {
+      const role = createdRole ?? (await createRole(name));
+      await apiPost(rowsPath(rotaRef), { staffMemberId, roleId: role.id }, rotaRowSchema);
+      return role;
+    },
+    onSuccess: (role) => {
+      addRowToRota(queryClient, rotaRef, staffMemberId);
+      addRoleToStaffMember(queryClient, venueId, staffMemberId, { id: role.id, name: role.name });
+      onSuccess(role);
+    },
+    onError: showError,
+  });
+  return { add, createdRole };
 }

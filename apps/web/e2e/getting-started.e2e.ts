@@ -87,6 +87,10 @@ test.describe.serial('The Getting started page', () => {
     ).toBeVisible();
   });
 
+  test('explains that New Role… in the Shift dialog creates a Role in that Department and gives it to them', async () => {
+    await expect(page.getByText(/or New Role… to create one there and give it to them/)).toBeVisible();
+  });
+
   test('explains that Remove takes someone off the Week, but not once the Week has ended or their Shift has started', async () => {
     await expect(page.getByText(/Remove, under a name, takes that person off this Week's Rota with their Shifts on it/)).toBeVisible();
   });
