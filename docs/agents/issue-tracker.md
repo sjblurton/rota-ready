@@ -27,8 +27,8 @@ GitHub user project 2, "Rota Ready: future work" (sjblurton), a table grouped by
 - **Status:** Backlog (low priority, may move up) → Todo → In Progress → In Review (PR open) → Done (merged). Check a PR is still open before moving its ticket to In Review: the user often merges quickly.
 - **Theme:** every item gets one: Product, Engineering, Agent workflow, Paid version, matching the `future: product` / `future: engineering` / `future: agent workflow` / `future: paid` labels.
 - **Backlog rule:** a low-priority ticket goes to Backlog with its `future: …` label, not `needs-triage`.
-- **IDs**, so an update needs no lookup of the field list: project `PVT_kwHOA78wns4BtADO`; Status field `PVTSSF_lAHOA78wns4BtADOzhrLhrE` (Backlog `7bcae18b`, Todo `f75ad846`, In Progress `47fc9ee4`, In Review `92dccea6`, Done `98236657`); Theme field `PVTSSF_lAHOA78wns4BtADOzhrLhtw` (Product `880d3ffc`, Engineering `87f45b5a`, Agent workflow `ae32ca9e`, Paid version `8b42f649`).
-- **Add an item:** `gh project item-add 2 --owner sjblurton --url <issue url> --format json -q .id`, then `gh project item-edit --project-id <project> --id <item> --field-id <field> --single-select-option-id <option>` for Status and Theme.
+- **Set a field** by issue URL and names, one field per call, with no item lookup: `gh project item-edit 2 --owner sjblurton --url <issue url> --field Status --value "In Review"` (likewise `--field Theme --value Product`).
+- **Add an item:** `gh project item-add 2 --owner sjblurton --url <issue url>`, then set Status and Theme as above. `gh issue create --parent` may add the sub-issue to the board itself; `item-add` then fails with "Content already exists", which is harmless.
 
 ## Pull requests as a triage surface
 
