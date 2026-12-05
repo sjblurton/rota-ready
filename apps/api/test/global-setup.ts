@@ -1,8 +1,7 @@
-import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import type { TestProject } from 'vitest/node';
+import { migrateFreshDatabase } from './fresh-database.js';
 
 const RUN_PREFIX = 'rota_ready_test_run_';
 const TEMPLATE_SUFFIX = '_template';
@@ -68,23 +67,11 @@ async function dropAbandonedRuns(admin: pg.Client, nowSeconds: number) {
   await dropDatabases(admin, abandoned);
 }
 
-function migrate(databaseUrl: string) {
-  execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
-    cwd: new URL('..', import.meta.url),
-    env: { ...process.env, DATABASE_URL: databaseUrl },
-    stdio: 'pipe',
-  });
-}
-
 async function createTemplate(adminUrl: string, template: string) {
   await withAdmin(adminUrl, (admin) =>
     admin.query(`CREATE DATABASE ${admin.escapeIdentifier(template)}`),
   );
-  const templateUrl = urlForDatabase(adminUrl, template);
-  await withAdmin(templateUrl, (client) =>
-    client.query(readFileSync(new URL('./supabase-public-defaults.sql', import.meta.url), 'utf8')),
-  );
-  migrate(templateUrl);
+  await migrateFreshDatabase(urlForDatabase(adminUrl, template));
 }
 
 async function cloneWorkerDatabases(adminUrl: string, template: string, workers: string[]) {

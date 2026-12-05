@@ -1,7 +1,6 @@
-import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import pg from 'pg';
+import { migrateFreshDatabase } from '../../api/test/fresh-database.ts';
 
 const RUN_PREFIX = 'rota_ready_e2e_run_';
 const ABANDONED_AFTER_SECONDS = 60 * 60;
@@ -69,15 +68,7 @@ export async function createRunDatabase() {
     await dropAbandonedRuns(admin);
     await admin.query(`CREATE DATABASE ${admin.escapeIdentifier(runDatabase)}`);
   });
-  await withClient(runUrl, (client) =>
-    client.query(
-      readFileSync(new URL('../../api/test/supabase-public-defaults.sql', import.meta.url), 'utf8'),
-    ),
-  );
-  execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
-    cwd: new URL('../../api', import.meta.url),
-    stdio: 'inherit',
-  });
+  await migrateFreshDatabase(runUrl);
 }
 
 export async function dropRunDatabase() {
