@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate, formatYearlyDate, weekStartOf, yearlyDateIn } from '@rota-ready/shared';
-import { openJourneyPage, pickDate, screenshotStep } from './journey-page';
+import { calendarOf, openJourneyPage, pickDate, screenshotCloseUp, screenshotStep } from './journey-page';
 import { addRole, addShift, addStaffMember, createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
 
 const venueName = 'The Rose & Crown';
@@ -82,10 +82,14 @@ test.describe.serial('Special Days on the Settings tab', () => {
     await expect(page.getByText('No Special Days coming up.')).toBeVisible();
   });
 
-  test('adds a closed Special Day with a note', async () => {
+  test('adds a closed Special Day with a note', async ({ browserName }, testInfo) => {
     await page.getByRole('button', { name: 'Add Special Day' }).click();
     await pickDate(dialog().getByLabel('Date'), closedDate);
     await expect(dialog().getByLabel('Date')).toHaveText(shown(closedDate));
+    await dialog().getByLabel('Date').click();
+    await screenshotCloseUp(calendarOf(page), 'date-picker', browserName, testInfo);
+    await page.keyboard.press('Escape');
+    await expect(calendarOf(page)).toHaveCount(0);
     await dialog().getByLabel('Note (optional)').fill('Christmas Day');
     await expect(dialog().getByRole('radio', { name: 'Closed all day' })).toBeChecked();
     await dialog().getByRole('button', { name: 'Save' }).click();

@@ -8,16 +8,25 @@ export async function openJourneyPage(browser: Browser) {
   return page;
 }
 
-export async function screenshotStep(page: Page, browserName: string, testInfo: TestInfo) {
+function screenshotStem(browserName: string, testInfo: TestInfo) {
   const dir = process.env.E2E_SCREENSHOTS;
-  if (!dir) return;
+  if (!dir) return undefined;
   const journey = basename(testInfo.file, '.e2e.ts');
   const step = String(testInfo.line).padStart(4, '0');
   const slug = testInfo.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  await page.screenshot({
-    path: `${dir}/${journey}-${step}-${browserName}-${slug}.png`,
-    fullPage: true,
-  });
+  return `${dir}/${journey}-${step}-${browserName}-${slug}`;
+}
+
+export async function screenshotStep(page: Page, browserName: string, testInfo: TestInfo) {
+  const stem = screenshotStem(browserName, testInfo);
+  if (!stem) return;
+  await page.screenshot({ path: `${stem}.png`, fullPage: true });
+}
+
+export async function screenshotCloseUp(element: Locator, name: string, browserName: string, testInfo: TestInfo) {
+  const stem = screenshotStem(browserName, testInfo);
+  if (!stem) return;
+  await element.screenshot({ path: `${stem}-close-up-${name}.png` });
 }
 
 export function calendarOf(page: Page) {
