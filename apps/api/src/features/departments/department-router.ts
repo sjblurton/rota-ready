@@ -9,7 +9,7 @@ export function departmentRouter({ db, clock }: { db: Db; clock: Clock }): Route
   const router = Router();
   router.get('/', controller.listDepartments);
   router.post('/', controller.addDepartment);
-  router.patch('/:departmentId', controller.renameDepartment);
+  router.patch('/:departmentId', controller.updateDepartment);
   router.post('/:departmentId/archive', controller.archiveDepartment);
   return router;
 }

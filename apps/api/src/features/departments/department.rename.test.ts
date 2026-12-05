@@ -87,7 +87,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
     });
 
     it('responds with 200 and the Department, trimmed', async () => {
-      expect([response.status, await response.json()]).toEqual([200, { id: main.id, name: 'Kitchen' }]);
+      expect([response.status, await response.json()]).toEqual([200, { id: main.id, name: 'Kitchen', closeDownMinutes: expect.any(Number) }]);
     });
 
     it('keeps the new name', async () => {
@@ -101,7 +101,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
     });
 
     it('responds with 200 and the new spelling', async () => {
-      expect([response.status, await response.json()]).toEqual([200, { id: main.id, name: 'MAIN' }]);
+      expect([response.status, await response.json()]).toEqual([200, { id: main.id, name: 'MAIN', closeDownMinutes: expect.any(Number) }]);
     });
   });
 

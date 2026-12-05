@@ -113,16 +113,22 @@ export async function setStaffMemberRoles(
   );
 }
 
+async function firstDepartmentPath(owner: Owner, venueId: string) {
+  const [first] = departmentListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/departments`)));
+  if (!first) throw new Error('The Venue has no Department');
+  return `/api/venues/${venueId}/departments/${first.id}`;
+}
+
 export async function setOpeningHours(
   owner: Owner,
   venueId: string,
   openingHours: { weekdays: number[]; periods: { opensAt: string; closesAt: string }[] },
 ) {
-  await ok(await owner.api.put(`/api/venues/${venueId}/opening-hours`, { data: openingHours }));
+  await ok(await owner.api.put(`${await firstDepartmentPath(owner, venueId)}/opening-hours`, { data: openingHours }));
 }
 
 export async function setCloseDownTime(owner: Owner, venueId: string, closeDownMinutes: number) {
-  await ok(await owner.api.patch(`/api/venues/${venueId}`, { data: { closeDownMinutes } }));
+  await ok(await owner.api.patch(await firstDepartmentPath(owner, venueId), { data: { closeDownMinutes } }));
 }
 
 export async function roleNamed(owner: Owner, venueId: string, name: string) {

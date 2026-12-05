@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PageLoadError } from '@/components/page-load-error';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { departmentsQuery } from '@/features/departments/department-queries';
 import { DepartmentsCard } from '@/features/departments/departments-card';
 import { openingHoursQuery } from '@/features/opening-hours/opening-hours-queries';
 import { UsualWeekCard } from '@/features/opening-hours/usual-week-card';
@@ -12,12 +13,16 @@ import { RolesCard } from '@/features/staff-members/roles-card';
 import { RenameVenueForm } from '@/features/venues/rename-venue-form';
 
 export const Route = createFileRoute('/_authenticated/venues/$venueId/')({
-  loader: ({ context, params }) =>
-    Promise.all([
-      context.queryClient.query(openingHoursQuery(params.venueId)),
-      context.queryClient.query(rolesQuery(params.venueId)),
-      context.queryClient.query(specialDaysQuery(params.venueId)),
-    ]),
+  loader: async ({ context, params: { venueId } }) => {
+    const [departments] = await Promise.all([
+      context.queryClient.query(departmentsQuery(venueId)),
+      context.queryClient.query(rolesQuery(venueId)),
+      context.queryClient.query(specialDaysQuery(venueId)),
+    ]);
+    await Promise.all(
+      departments.map(({ id }) => context.queryClient.query(openingHoursQuery({ venueId, departmentId: id }))),
+    );
+  },
   errorComponent: PageLoadError,
   component: VenueSettingsPage,
 });

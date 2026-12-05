@@ -26,9 +26,14 @@ export function createVenueFor(
       name,
       timeZone,
       plan,
-      ...(closeDownMinutes !== undefined && { closeDownMinutes }),
       members: { create: { userId: user.id, role: 'owner' } },
-      departments: { create: { name: firstDepartment, nameKey: departmentNameKey(firstDepartment) } },
+      departments: {
+        create: {
+          name: firstDepartment,
+          nameKey: departmentNameKey(firstDepartment),
+          ...(closeDownMinutes !== undefined && { closeDownMinutes }),
+        },
+      },
     },
   });
 }
@@ -44,10 +49,16 @@ export function createDepartment(
   db: Db,
   venue: { id: string },
   name: string,
-  { archivedAt }: { archivedAt?: Date } = {},
+  { archivedAt, closeDownMinutes }: { archivedAt?: Date; closeDownMinutes?: number } = {},
 ) {
   return db.department.create({
-    data: { venueId: venue.id, name, nameKey: departmentNameKey(name), ...(archivedAt && { archivedAt }) },
+    data: {
+      venueId: venue.id,
+      name,
+      nameKey: departmentNameKey(name),
+      ...(archivedAt && { archivedAt }),
+      ...(closeDownMinutes !== undefined && { closeDownMinutes }),
+    },
   });
 }
 

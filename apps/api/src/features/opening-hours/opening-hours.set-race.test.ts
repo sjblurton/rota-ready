@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createUser, createVenueFor } from '#test/seed.js';
+import { createUser, createVenueFor, firstDepartmentOf } from '#test/seed.js';
 import { startTestApp, type TestApp, type VenueLock } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -9,11 +9,13 @@ const LUNCH = { opensAt: '12:00', closesAt: '15:00' };
 describe('PUT /api/venues/:venueId/opening-hours while another request saves', () => {
   let app: TestApp;
   let ownVenue: { id: string };
+  let main: { id: string };
 
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown' });
+    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Main' });
+    main = await firstDepartmentOf(app.db, ownVenue);
   });
 
   afterEach(() => app.close());
@@ -44,6 +46,7 @@ describe('PUT /api/venues/:venueId/opening-hours while another request saves', (
         tx.openingPeriod.create({
           data: {
             venueId: ownVenue.id,
+            departmentId: main.id,
             weekday: MONDAY,
             opensAt: new Date('1970-01-01T18:00:00Z'),
             closesAt: new Date('1970-01-01T23:00:00Z'),

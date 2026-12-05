@@ -63,9 +63,9 @@ describe('GET /api/venues/:venueId/departments', () => {
       expect([response.status, await response.json()]).toEqual([
         200,
         [
-          { id: main.id, name: 'Main' },
-          { id: bar.id, name: 'Bar' },
-          { id: kitchen.id, name: 'Kitchen' },
+          { id: main.id, name: 'Main', closeDownMinutes: expect.any(Number) },
+          { id: bar.id, name: 'Bar', closeDownMinutes: expect.any(Number) },
+          { id: kitchen.id, name: 'Kitchen', closeDownMinutes: expect.any(Number) },
         ],
       ]);
     });

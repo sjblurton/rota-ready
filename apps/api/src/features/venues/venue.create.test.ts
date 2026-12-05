@@ -128,7 +128,7 @@ describe('/api/venues', () => {
       it('starts the Venue with one Department, Main', async () => {
         const { id } = (await response.json()) as { id: string };
         const departments = await app.request('GET', `/api/venues/${id}/departments`, { as: OWNER });
-        expect(await departments.json()).toEqual([{ id: expect.any(String), name: 'Main' }]);
+        expect(await departments.json()).toEqual([{ id: expect.any(String), name: 'Main', closeDownMinutes: 60 }]);
       });
     });
 

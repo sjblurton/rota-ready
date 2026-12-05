@@ -81,6 +81,12 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByText(/anyone else at the Venue \(they're given one of the Rota's Roles/)).toBeVisible();
   });
 
+  test('explains that each Department has its own Opening Hours and Close-down Time, copied when it is added', async () => {
+    await expect(
+      page.getByText(/Each Department has its own Opening Hours and Close-down Time under its tab in A usual week/),
+    ).toBeVisible();
+  });
+
   test('explains the Department filter on the Staff tab in the Build the week step', async () => {
     await expect(page.getByText(/the Department filter shows just the people who work in one/)).toBeInViewport();
   });

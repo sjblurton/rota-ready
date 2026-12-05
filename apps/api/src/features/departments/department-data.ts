@@ -1,8 +1,13 @@
-import { departmentNameKey } from '@rota-ready/shared';
+import { departmentNameKey, type UpdateDepartment } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 
-const departmentColumns = { id: true, name: true } as const;
-const firstDepartmentFirst = [{ createdAt: 'asc' }, { id: 'asc' }] as const;
+const departmentColumns = { id: true, name: true, closeDownMinutes: true } as const;
+export interface DepartmentKey {
+  id: string;
+  venueId: string;
+}
+
+export const firstDepartmentFirst = [{ createdAt: 'asc' }, { id: 'asc' }] as const;
 
 function activeDepartment(venueId: string, id: string) {
   return { id, venueId, archivedAt: null };
@@ -47,17 +52,20 @@ export async function isDepartmentNameTaken(db: DbClient, venueId: string, name:
   return department !== null;
 }
 
-export function createDepartment(db: DbClient, venueId: string, name: string) {
+export function createDepartment(db: DbClient, venueId: string, name: string, closeDownMinutes: number) {
   return db.department.create({
-    data: { venueId, name, nameKey: departmentNameKey(name) },
+    data: { venueId, name, nameKey: departmentNameKey(name), closeDownMinutes },
     select: departmentColumns,
   });
 }
 
-export function renameDepartment(db: DbClient, id: string, name: string) {
+export function updateDepartment(db: DbClient, id: string, { name, closeDownMinutes }: UpdateDepartment) {
   return db.department.update({
     where: { id },
-    data: { name, nameKey: departmentNameKey(name) },
+    data: {
+      ...(name !== undefined && { name, nameKey: departmentNameKey(name) }),
+      ...(closeDownMinutes !== undefined && { closeDownMinutes }),
+    },
     select: departmentColumns,
   });
 }

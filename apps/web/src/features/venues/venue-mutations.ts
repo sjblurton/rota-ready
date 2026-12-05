@@ -8,7 +8,6 @@ import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-q
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { forgetRotas } from '@/features/rota/rota-queries';
 import { myVenuesQuery, venueQuery } from '@/features/venues/venue-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPatch, apiPost } from '@/lib/api';
@@ -42,9 +41,8 @@ export function useUpdateVenue(venueId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: UpdateVenueRequest) => apiPatch(`/api/venues/${venueId}`, request, venueSchema),
-    onSuccess: (updated, request) => {
+    onSuccess: (updated) => {
       storeUpdatedVenue(queryClient, updated);
-      if (request.closeDownMinutes !== undefined) forgetRotas(queryClient, venueId);
     },
     onError: (error) => {
       toast.error(apiErrorMessage(t, error));

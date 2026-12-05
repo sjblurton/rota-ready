@@ -17,20 +17,19 @@ model User {
 }
 
 model Venue {
-  id               String          @id @default(uuid()) @db.Uuid
-  name             String
-  timeZone         String          @map("time_zone")
-  plan             Plan            @default(free)
-  closeDownMinutes Int             @default(60) @map("close_down_minutes")
-  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
-  members          VenueMember[]
-  staffMembers     StaffMember[]
-  rotas            Rota[]
-  shifts           Shift[]
-  roles            Role[]
-  openingPeriods   OpeningPeriod[]
-  specialDays      SpecialDay[]
-  departments      Department[]
+  id             String          @id @default(uuid()) @db.Uuid
+  name           String
+  timeZone       String          @map("time_zone")
+  plan           Plan            @default(free)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  members        VenueMember[]
+  staffMembers   StaffMember[]
+  rotas          Rota[]
+  shifts         Shift[]
+  roles          Role[]
+  openingPeriods OpeningPeriod[]
+  specialDays    SpecialDay[]
+  departments    Department[]
 
   @@map("venues")
 }
@@ -210,16 +209,18 @@ model Role {
 }
 
 model Department {
-  id         String    @id @default(uuid()) @db.Uuid
-  venueId    String    @map("venue_id") @db.Uuid
-  name       String
-  nameKey    String    @map("name_key")
-  archivedAt DateTime? @map("archived_at") @db.Timestamptz
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  venue      Venue     @relation(fields: [venueId], references: [id], onDelete: Cascade)
-  roles      Role[]
-  rotas      Rota[]
-  shifts     Shift[]
+  id               String          @id @default(uuid()) @db.Uuid
+  venueId          String          @map("venue_id") @db.Uuid
+  name             String
+  nameKey          String          @map("name_key")
+  closeDownMinutes Int             @default(60) @map("close_down_minutes")
+  archivedAt       DateTime?       @map("archived_at") @db.Timestamptz
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  venue            Venue           @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  roles            Role[]
+  rotas            Rota[]
+  shifts           Shift[]
+  openingPeriods   OpeningPeriod[]
 
   @@unique([venueId, nameKey])
   @@map("departments")
@@ -237,14 +238,17 @@ model StaffMemberRole {
 }
 
 model OpeningPeriod {
-  id       String   @id @default(uuid()) @db.Uuid
-  venueId  String   @map("venue_id") @db.Uuid
-  weekday  Int      @db.SmallInt
-  opensAt  DateTime @map("opens_at") @db.Time(0)
-  closesAt DateTime @map("closes_at") @db.Time(0)
-  venue    Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  id           String     @id @default(uuid()) @db.Uuid
+  venueId      String     @map("venue_id") @db.Uuid
+  departmentId String     @map("department_id") @db.Uuid
+  weekday      Int        @db.SmallInt
+  opensAt      DateTime   @map("opens_at") @db.Time(0)
+  closesAt     DateTime   @map("closes_at") @db.Time(0)
+  venue        Venue      @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
 
   @@index([venueId, weekday])
+  @@index([departmentId, weekday])
   @@map("opening_periods")
 }
 

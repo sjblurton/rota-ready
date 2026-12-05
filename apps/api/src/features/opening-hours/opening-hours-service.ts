@@ -2,10 +2,11 @@ import { WEEKDAYS, type OpeningHours, type OpeningHoursRequest } from '@rota-rea
 import type { Clock } from '#src/lib/clock.js';
 import type { Db, DbClient } from '#src/lib/db.js';
 import { changeHoursAndMoveUntilCloseShifts } from '#src/features/rota/shift-service.js';
+import type { DepartmentKey } from '#src/features/departments/department-data.js';
 import { findOpeningPeriods, replaceOpeningPeriods } from './opening-hours-data.js';
 
-async function openingHoursOf(db: DbClient, venueId: string): Promise<OpeningHours> {
-  const periods = await findOpeningPeriods(db, venueId);
+async function openingHoursOf(db: DbClient, departmentId: string): Promise<OpeningHours> {
+  const periods = await findOpeningPeriods(db, departmentId);
   return {
     days: WEEKDAYS.map((weekday) => ({
       weekday,
@@ -18,14 +19,14 @@ async function openingHoursOf(db: DbClient, venueId: string): Promise<OpeningHou
 
 export function createOpeningHoursService({ db, clock }: { db: Db; clock: Clock }) {
   return {
-    get(venueId: string): Promise<OpeningHours> {
-      return openingHoursOf(db, venueId);
+    get(department: DepartmentKey): Promise<OpeningHours> {
+      return openingHoursOf(db, department.id);
     },
 
-    set(venueId: string, { weekdays, periods }: OpeningHoursRequest): Promise<OpeningHours> {
-      return changeHoursAndMoveUntilCloseShifts(db, venueId, clock.now(), async (tx) => {
-        await replaceOpeningPeriods(tx, venueId, weekdays, periods);
-        return openingHoursOf(tx, venueId);
+    set(department: DepartmentKey, { weekdays, periods }: OpeningHoursRequest): Promise<OpeningHours> {
+      return changeHoursAndMoveUntilCloseShifts(db, department.venueId, clock.now(), async (tx) => {
+        await replaceOpeningPeriods(tx, department, weekdays, periods);
+        return openingHoursOf(tx, department.id);
       });
     },
   };
