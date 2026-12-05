@@ -14,8 +14,8 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    name: Lint, typecheck, test, build, e2e
+  static:
+    name: Lint, typecheck, build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,32 +36,15 @@ jobs:
         run: pnpm lint:migrations "origin/${{ github.base_ref }}"
 
       - run: pnpm typecheck
+      - run: pnpm build
 
-      - name: Keep Supabase's ports out of the ephemeral range
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+  test:
+    name: Unit and API tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
-      - name: Start local Supabase (Postgres and Auth)
-        run: pnpm exec supabase start -x studio
-
-      - name: Export the local Supabase settings
-        run: |
-          status=$(pnpm exec supabase status -o env)
-          read_var() { echo "$status" | sed -n "s/^$1=\"\(.*\)\"$/\1/p"; }
-          db_url=$(read_var DB_URL)
-          api_url=$(read_var API_URL)
-          publishable_key=$(read_var PUBLISHABLE_KEY)
-          if [ -z "$db_url" ] || [ -z "$api_url" ] || [ -z "$publishable_key" ]; then
-            echo "::error::Could not read DB_URL, API_URL or PUBLISHABLE_KEY from supabase status"; exit 1
-          fi
-          {
-            echo "DATABASE_URL=$db_url"
-            echo "SUPABASE_URL=$api_url"
-            echo "VITE_SUPABASE_URL=$api_url"
-            echo "VITE_SUPABASE_PUBLISHABLE_KEY=$publishable_key"
-            echo "STAFF_LINK_KEY=$(openssl rand -base64 32)"
-            echo "SMTP_URL=smtp://127.0.0.1:54325"
-            echo "EMAIL_FROM=Rota Ready <rota@example.com>"
-          } >> "$GITHUB_ENV"
+      - uses: ./.github/actions/install-and-start-supabase
 
       - name: Apply migrations to a fresh Supabase database
         run: pnpm db:migrate
@@ -76,13 +59,78 @@ jobs:
       - name: Keep each test file inside its time budget
         run: pnpm test:file-times
 
-      - name: Run the base branch's API tests against these migrations
+      - name: Gather the coverage summaries under their package paths
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: |
+          mkdir -p coverage-summaries
+          for file in apps/api apps/web packages/shared; do
+            [ -f "$file/coverage/coverage-summary.json" ] && cp --parents "$file/coverage/coverage-summary.json" coverage-summaries/
+          done
+          true
+
+      - name: Hand the coverage to the job that writes the CI report
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage-summaries/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  migrations:
+    name: Base branch's API tests against new migrations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Look for new or changed migrations
+        id: changes
         if: github.event_name == 'pull_request'
+        run: |
+          source .github/scripts/migration-changes.sh
+          if has_migration_changes "origin/${{ github.base_ref }}"; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: ./.github/actions/install-and-start-supabase
+        if: steps.changes.outputs.found == 'true'
+
+      - name: Apply these migrations to a fresh Supabase database
+        if: steps.changes.outputs.found == 'true'
+        run: pnpm db:migrate
+
+      - name: Run the base branch's API tests against these migrations
+        if: steps.changes.outputs.found == 'true'
         run: pnpm test:migrations "origin/${{ github.base_ref }}"
 
-      - run: pnpm build
+  e2e:
+    name: Playwright journey
+    runs-on: ubuntu-latest
+    outputs:
+      screenshots-url: ${{ steps.screenshots.outputs.artifact-url }}
+    steps:
+      - uses: actions/checkout@v4
 
-      - name: Install Playwright's Chromium
+      - uses: ./.github/actions/install-and-start-supabase
+
+      - name: Read the Playwright version
+        id: playwright
+        run: |
+          version=$(pnpm --filter @rota-ready/web exec playwright --version | sed -n 's/^Version \([0-9][0-9.]*\)$/\1/p')
+          if [ -z "$version" ]; then
+            echo "::error::Could not read the Playwright version, so Chromium's cache key would be wrong"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Playwright's Chromium from the cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Playwright's Chromium and its system libraries
         run: pnpm --filter @rota-ready/web exec playwright install --with-deps chromium
 
       - name: Run the Playwright journey against the real stack
@@ -100,25 +148,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Write the CI report
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        continue-on-error: true
-        run: node .github/scripts/ci-report.mjs "origin/${{ github.base_ref }}" ci-report.md
-        env:
-          SCREENSHOTS_URL: ${{ steps.screenshots.outputs.artifact-url }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-
-      - name: Hand the CI report to the job that posts it
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: ci-report
-          path: ci-report.md
-          if-no-files-found: ignore
-          retention-days: 1
-
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -127,18 +156,47 @@ jobs:
           path: apps/web/playwright-report/
           retention-days: 7
 
+  checks:
+    name: Lint, typecheck, test, build, e2e
+    needs: [static, test, migrations, e2e]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pass only when every check job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Check jobs: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || exit 1
+          done
+
   report:
     name: Post the CI report
-    needs: check
+    needs: [test, e2e]
     if: ${{ !cancelled() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pull-requests: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with:
-          name: ci-report
+          name: coverage
+
+      - name: Write the CI report
+        continue-on-error: true
+        run: node .github/scripts/ci-report.mjs "origin/${{ github.base_ref }}" ci-report.md
+        env:
+          SCREENSHOTS_URL: ${{ needs.e2e.outputs.screenshots-url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
       - name: Create the CI report comment, or update it in place
         continue-on-error: true
@@ -148,7 +206,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           if [ ! -f ci-report.md ]; then
-            echo "::warning::The check job wrote no CI report"; exit 0
+            echo "::warning::The CI report wasn't written"; exit 0
           fi
           body=$(jq -Rs '{body: .}' ci-report.md)
           ids=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
@@ -162,7 +220,7 @@ jobs:
 
   deploy:
     name: Migrate and deploy to production
-    needs: check
+    needs: checks
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
