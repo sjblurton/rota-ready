@@ -224,7 +224,7 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
   test("leaves Door out of the Roles for Sam's new Shift, though Sam works it", async () => {
     await openRota(plannedWeek);
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(addDays(plannedWeek, 3))}` }).click();
-    await expect(dialog().getByLabel('Role', { exact: true }).getByRole('option')).toHaveText(['Kitchen (usual)']);
+    await expect(dialog().getByLabel('Role', { exact: true }).getByRole('option')).toHaveText(['Kitchen (usual)', 'New Role…']);
     await dialog().getByRole('button', { name: 'Cancel' }).click();
   });
 

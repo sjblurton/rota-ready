@@ -89,6 +89,32 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
     });
   });
 
+  describe("when Alex is already on Kitchen's Rota and the Owner gives them a new Kitchen Role from a Shift", () => {
+    let runner: Role;
+
+    beforeEach(async () => {
+      await addAlexsRow(chef.id);
+      runner = await createRole(app.db, venue, 'Runner', { department: kitchen });
+      response = await addAlexsRow(runner.id);
+    });
+
+    it('responds with 201 and the row', async () => {
+      expect([response.status, await response.json()]).toEqual([201, { staffMemberId: alex.id }]);
+    });
+
+    it('keeps one row for Alex on the Rota', async () => {
+      expect(await rowsOnRota()).toEqual([{ staffMemberId: alex.id }]);
+    });
+
+    it('adds Runner to their Roles', async () => {
+      expect((await alexsRoles()).roles).toEqual([
+        { id: bartender.id, name: 'Bartender' },
+        { id: chef.id, name: 'Chef' },
+        { id: runner.id, name: 'Runner' },
+      ]);
+    });
+  });
+
   describe("when the Role is one of another Department's", () => {
     beforeEach(async () => {
       response = await addAlexsRow(barback.id);
