@@ -96,6 +96,10 @@ _Avoid_: Public holiday
 One Shift a Department wants filled each week: a weekday, a Role, its times (or Until Close) and how many people, e.g. "Friday, Bar, 18:00–close, 2". A Shift on the Rota counts towards a Shift Need when it's the same Role on the same day at about the same times. Without Shift Needs, the pattern of recent Weeks says what's wanted.
 _Avoid_: Cover requirement, slot, template
 
+**Rest warning**:
+A warning on the Rota that a Staff Member gets too little rest: under 11 hours between working days (daily rest), where a working day is Shifts with short breaks between them, such as lunch and dinner, that fit within 13 hours, or no 24-hour break inside a Week (weekly rest). Shifts in every Department count, Drafts included. It's a warning, not a refusal, because the law allows exceptions Rota Ready can't see.
+_Avoid_: Rest violation, breach (in UI copy)
+
 **Draft**:
 A Rota that staff cannot see yet.
 _Avoid_: Unpublished, pending (Pending is a Shift Response)

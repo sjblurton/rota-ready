@@ -13,9 +13,15 @@ import {
   shiftTimesOneWeekLater,
   shiftUpdateKind,
   closedDayOn,
+  dailyRestBreaches,
+  otherShiftComes,
+  restRule,
+  weeklyRestBreach,
+  zonedTimeToUtc,
   untilCloseEndsAt,
   weekDays,
   weekStartOf,
+  type DailyRestBreach,
   type EmailStatus,
   type NewRotaRow,
   type DepartmentClose,
@@ -30,7 +36,7 @@ import {
   type Venue,
 } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
-import type { Db } from '#src/lib/db.js';
+import type { Db, DbClient } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { t } from '#src/i18n/i18n.js';
@@ -68,6 +74,7 @@ import {
   type NotifiedShiftTimes,
   type ShiftTimes,
   type ShiftToCopy,
+  type ShiftWithDepartment,
 } from './shift-data.js';
 import {
   deleteShift,
@@ -82,6 +89,56 @@ import {
   lockActiveStaffMembersUntilCommit,
 } from '#src/features/staff-members/staff-member-data.js';
 import { findActiveRole } from '#src/features/roles/role-data.js';
+
+const NEIGHBOURING_DAYS = 2;
+
+export type RestWarning =
+  | {
+      rule: typeof restRule.daily_rest;
+      shiftId: string;
+      restMinutes: number;
+      otherShiftComes: keyof typeof otherShiftComes;
+      otherShift: ShiftWithDepartment;
+    }
+  | { rule: typeof restRule.weekly_rest; staffMemberId: string; longestRestMinutes: number };
+
+function dailyRestWarningOn(rota: Rota, { before, after, restMinutes }: DailyRestBreach<ShiftWithDepartment>): RestWarning[] {
+  const daily = { rule: restRule.daily_rest, restMinutes };
+  if (after.rotaId === rota.id) {
+    return [{ ...daily, shiftId: after.id, otherShiftComes: otherShiftComes.before, otherShift: before }];
+  }
+  if (before.rotaId === rota.id) {
+    return [{ ...daily, shiftId: before.id, otherShiftComes: otherShiftComes.after, otherShift: after }];
+  }
+  return [];
+}
+
+async function findRestWarnings(
+  db: DbClient,
+  rota: Rota,
+  weekStart: string,
+  staffMemberIds: string[],
+  timeZone: string,
+): Promise<RestWarning[]> {
+  const shifts = await findLiveShiftsOfStaffBetween(
+    db,
+    staffMemberIds,
+    zonedTimeToUtc(addDays(weekStart, -NEIGHBOURING_DAYS), '00:00', timeZone),
+    zonedTimeToUtc(addDays(weekStart, 7 + NEIGHBOURING_DAYS), '00:00', timeZone),
+  );
+  const perStaffMember = staffMemberIds.map((staffMemberId) => ({
+    staffMemberId,
+    shifts: shifts.filter((shift) => shift.staffMemberId === staffMemberId),
+  }));
+  const daily = perStaffMember
+    .flatMap(({ shifts: ofStaffMember }) => dailyRestBreaches(ofStaffMember))
+    .flatMap((breach) => dailyRestWarningOn(rota, breach));
+  const weekly = perStaffMember.flatMap(({ staffMemberId, shifts: ofStaffMember }): RestWarning[] => {
+    const breach = weeklyRestBreach(weekStart, ofStaffMember, timeZone);
+    return breach ? [{ rule: restRule.weekly_rest, staffMemberId, ...breach }] : [];
+  });
+  return [...daily, ...weekly];
+}
 
 export interface RotaServiceDependencies {
   db: Db;
@@ -298,6 +355,7 @@ export function createRotaService({
       return {
         rota,
         rows,
+        restWarnings: await findRestWarnings(db, rota, weekStart, rows, venue.timeZone),
         shifts: shifts.map((shift) => ({
           shift,
           noCloseTime: isUntilCloseWithNoCloseTime(shift, departmentClose, now),

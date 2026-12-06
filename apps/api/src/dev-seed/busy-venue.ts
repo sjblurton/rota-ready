@@ -86,6 +86,8 @@ const STAFF: PlannedStaffMember[] = [
     shifts: [
       ...[MONDAY, TUESDAY, WEDNESDAY, THURSDAY].map((day): PlannedShift => [day, '11:30', '20:00']),
       [FRIDAY, '16:00', UNTIL_CLOSE],
+      [SATURDAY, '16:00', UNTIL_CLOSE],
+      [SUNDAY, '14:00', '20:00'],
     ],
   },
   {
@@ -120,7 +122,7 @@ const STAFF: PlannedStaffMember[] = [
       [THURSDAY, '17:00', UNTIL_CLOSE],
       [FRIDAY, '20:00', '02:00'],
       [SATURDAY, '20:00', '02:00'],
-      [SUNDAY, '17:00', UNTIL_CLOSE],
+      [SUNDAY, '12:00', '18:00'],
     ],
   },
   {

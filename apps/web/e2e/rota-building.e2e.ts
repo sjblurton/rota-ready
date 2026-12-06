@@ -240,7 +240,9 @@ test.describe.serial('Building the Rota', () => {
     await addShiftDialog().getByLabel('End').selectOption('15:00');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
     await expect(addShiftDialog()).toBeHidden();
-    await expect(rotaCell('Sam Jones', sunday)).toHaveText('11:00–15:0020:00–02:00 (+1)');
+    await expect(rotaCell('Sam Jones', sunday)).toHaveText(
+      `11:00–15:0020:00–02:00 (+1)Only 5h rest since ${formatLocalDate(sunday)}, 11:00–15:00Rest`,
+    );
   });
 
   test('rejects a 17-hour Shift with the error under the end time', async () => {
@@ -267,7 +269,9 @@ test.describe.serial('Building the Rota', () => {
     await addShiftDialog().getByLabel('End').selectOption('17:00');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).press('Enter');
     await expect(addShiftDialog()).toBeHidden();
-    await expect(rotaCell('Sam Jones', nextWeek, nextWeek)).toHaveText('09:00–17:00');
+    await expect(rotaCell('Sam Jones', nextWeek, nextWeek)).toHaveText(
+      `09:00–17:00Only 7h rest since ${formatLocalDate(addDays(plannedWeek, 6))}, 20:00–02:00 (+1)Rest`,
+    );
     await expect(addShiftButton('Sam Jones', nextWeek)).toBeFocused();
   });
 
