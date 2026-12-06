@@ -149,6 +149,7 @@ const STAFF: PlannedStaffMember[] = [
 ];
 
 const ARCHIVED = { name: 'Ben Carter', email: 'ben@example.com', phone: null };
+const ROLE_MOVED_AWAY = { name: 'Nia Evans', email: 'nia@example.com', phone: null, role: 'Food Runner' };
 const ARCHIVED_ROLE = 'Bartender';
 const UNAVAILABLE_THIS_WEEK = { name: 'Aisha Khan', firstDay: WEDNESDAY, lastDay: THURSDAY, note: 'Holiday' };
 const UNAVAILABLE_EVERY_WEEK: { name: string; request: UnavailableEveryWeekRequest }[] = [
@@ -315,6 +316,16 @@ async function setUpVenue(seeder: Seeder, owner: Parameters<VenueSeed>[1], setUp
   return { venue, departments: [kitchen, bar], roleIdOf, staff };
 }
 
+async function seedRoleMovedAwayFromBar(seeder: Seeder, { venue, departments }: World, weekStart: string) {
+  const [kitchen, bar] = departments;
+  if (!kitchen || !bar) throw new Error('The seed needs a Kitchen and a Bar');
+  const { role: roleName, ...details } = ROLE_MOVED_AWAY;
+  const role = await seeder.addRole(venue, { name: roleName, departmentId: bar.id });
+  const staffMember = await seeder.addStaffMember(venue, { ...details, roleId: role.id });
+  await seeder.addRow(venue, bar, weekStart, { staffMemberId: staffMember.id });
+  await seeder.moveRole(role, kitchen);
+}
+
 function staffMemberNamed(world: World, name: string) {
   const found = world.staff.find(({ plan }) => plan.name === name);
   if (!found) throw new Error(`The seed has no ${name}`);
@@ -339,4 +350,5 @@ export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
   await seedThisWeek(seeder, world, thisWeek);
   await seedNextWeek(seeder, world, addDays(thisWeek, 7));
   await seedDraftWeek(seeder, world, addDays(thisWeek, 14));
+  await seedRoleMovedAwayFromBar(seeder, world, addDays(thisWeek, 14));
 };
