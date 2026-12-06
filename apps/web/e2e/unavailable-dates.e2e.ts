@@ -28,7 +28,7 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
   let holiday: string;
 
   function samsUnavailableCell() {
-    return page.getByRole('button', { name: "Edit Sam Jones's Unavailable dates" });
+    return page.getByRole('button', { name: "edit Sam Jones's Unavailable dates" });
   }
 
   function samsSection() {
@@ -77,7 +77,7 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
   test('shows no Unavailable dates for Sam yet', async () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
     await expect(page.getByRole('columnheader', { name: 'Unavailable' })).toBeVisible();
-    await expect(samsUnavailableCell()).toHaveText('None');
+    await expect(samsUnavailableCell()).toHaveAccessibleName("None, edit Sam Jones's Unavailable dates");
   });
 
   test("opens Sam's Unavailable section from the column, ready for the first date", async () => {
@@ -127,7 +127,9 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
 
   test('shows the dates still to come in the Unavailable column once the section is closed', async () => {
     await page.getByRole('button', { name: 'Close Sam Jones' }).click();
-    await expect(samsUnavailableCell()).toHaveText(`${holiday}, ${formatLocalDate(dentist)}`);
+    await expect(samsUnavailableCell()).toHaveAccessibleName(
+      `${holiday}, ${formatLocalDate(dentist)}, edit Sam Jones's Unavailable dates`,
+    );
   });
 
   test('shows the full list with the note on hover', async () => {

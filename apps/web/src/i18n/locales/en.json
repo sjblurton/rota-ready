@@ -216,7 +216,7 @@
     "range": "{{first}} – {{last}}",
     "withNote": "{{dates}} ({{note}})",
     "listLabel": "{{name}}'s Unavailable dates",
-    "editLabel": "Edit {{name}}'s Unavailable dates",
+    "editLabel": "{{dates}}, edit {{name}}'s Unavailable dates",
     "remove": "Remove",
     "removeLabel": "Remove {{dates}}",
     "firstDate": "First date",
@@ -434,9 +434,9 @@
     "edit": {
       "button": "Edit",
       "label": "Edit {{name}}",
-      "detailsLabel": "Edit {{name}}'s details",
-      "rolesLabel": "Edit {{name}}'s Roles",
-      "hoursLabel": "Edit {{name}}'s hours"
+      "detailsLabel": "{{name}} {{email}}, edit {{name}}'s details",
+      "rolesLabel": "{{roles}}, edit {{name}}'s Roles",
+      "hoursLabel": "{{hours}}, edit {{name}}'s hours"
     },
     "sections": {
       "details": "Details",

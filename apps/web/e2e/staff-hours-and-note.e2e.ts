@@ -12,7 +12,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
   let privateWindow: BrowserContext;
 
   function samsHours() {
-    return page.getByRole('button', { name: "Edit Sam Jones's hours" });
+    return page.getByRole('button', { name: "edit Sam Jones's hours" });
   }
 
   function samsSections() {
@@ -42,7 +42,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
   test('shows Hours as not set in the staff table', async () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
     await expect(page.getByRole('columnheader', { name: 'Hours' })).toBeVisible();
-    await expect(samsHours()).toHaveText('Not set');
+    await expect(samsHours()).toHaveAccessibleName("Not set, edit Sam Jones's hours");
   });
 
   test('refuses a Target above the Maximum', async () => {
@@ -86,7 +86,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
 
   test('shows the Maximum in the staff table after closing Sam', async () => {
     await page.getByRole('button', { name: 'Close Sam Jones' }).click();
-    await expect(samsHours()).toHaveText('40 max');
+    await expect(samsHours()).toHaveAccessibleName("40 max, edit Sam Jones's hours");
   });
 
   test("never shows the note on Sam's Staff Link", async ({ browser }) => {
