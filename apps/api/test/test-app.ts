@@ -39,6 +39,7 @@ export type TestApp = Awaited<ReturnType<typeof startTestApp>>;
 export type StaffMemberLock = Awaited<ReturnType<TestApp['holdStaffMemberLock']>>;
 export type VenueLock = Awaited<ReturnType<TestApp['holdVenueLock']>>;
 export type UserLock = Awaited<ReturnType<TestApp['holdUserLock']>>;
+export type RotaLock = Awaited<ReturnType<TestApp['holdRotaLock']>>;
 type CompetingChange = (tx: Prisma.TransactionClient) => Promise<unknown>;
 
 function createEmailOutbox() {
@@ -201,19 +202,47 @@ export async function startTestApp({
       return rows.length > 0;
     }
 
+    async function areQueriesQueuedBehindTheHolder(count: number) {
+      const [{ queued }] = await db.$queryRaw<[{ queued: number }]>`
+        WITH RECURSIVE queue(pid) AS (
+          SELECT ${holderPid}::int
+          UNION
+          SELECT waiting.pid FROM pg_stat_activity waiting, queue
+          WHERE waiting.wait_event_type = 'Lock' AND queue.pid = ANY(pg_blocking_pids(waiting.pid))
+        )
+        SELECT count(*)::int - 1 AS queued FROM queue`;
+      return queued >= count;
+    }
+
+    async function waitUntil(condition: () => Promise<boolean>, failure: string) {
+      const deadline = performance.now() + BLOCKED_REQUEST_TIMEOUT_MS;
+      while (!(await condition())) {
+        if (performance.now() > deadline) throw new Error(`${failure} on the ${row} row lock in time`);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    }
+
+    async function commitAfter(change: CompetingChange) {
+      runChange(change);
+      await transaction;
+    }
+
     return {
-      async waitForBlockedRequest() {
-        const deadline = performance.now() + BLOCKED_REQUEST_TIMEOUT_MS;
-        while (!(await isAQueryBlockedByTheHolder())) {
-          if (performance.now() > deadline) {
-            throw new Error(`No query waited on the ${row} row lock in time`);
-          }
-          await new Promise((resolve) => setTimeout(resolve, 10));
-        }
+      waitForBlockedRequest() {
+        return waitUntil(isAQueryBlockedByTheHolder, 'No query waited');
       },
-      async commitAfter(change: CompetingChange) {
-        runChange(change);
-        await transaction;
+      commitAfter,
+      async releaseInOrder(requests: (() => Promise<Response>)[]) {
+        const responses: Promise<Response>[] = [];
+        for (const send of requests) {
+          responses.push(send());
+          await waitUntil(
+            () => areQueriesQueuedBehindTheHolder(responses.length),
+            `Request ${responses.length} did not queue`,
+          );
+        }
+        await commitAfter(() => Promise.resolve());
+        return Promise.all(responses);
       },
     };
   }
@@ -229,6 +258,13 @@ export async function startTestApp({
     return holdRowLock(
       'Venue',
       (tx) => tx.$queryRaw`SELECT 1 FROM venues WHERE id = ${venueId}::uuid FOR NO KEY UPDATE`,
+    );
+  }
+
+  function holdRotaLock(rotaId: string) {
+    return holdRowLock(
+      'Rota',
+      (tx) => tx.$queryRaw`SELECT 1 FROM rotas WHERE id = ${rotaId}::uuid FOR NO KEY UPDATE`,
     );
   }
 
@@ -266,6 +302,7 @@ export async function startTestApp({
     holdStaffMemberLock,
     holdVenueLock,
     holdUserLock,
+    holdRotaLock,
     signToken,
     signTokenWithAnotherKey,
     signExpiredToken,
