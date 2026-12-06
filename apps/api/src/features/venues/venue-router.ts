@@ -2,11 +2,14 @@ import { Router } from 'express';
 import type { Logger } from 'pino';
 import type { AuthConfig } from '#src/lib/auth.js';
 import type { AnswerModel } from '#src/lib/answer-model.js';
+import type { BankHolidaySource } from '#src/lib/bank-holiday-source.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
 import type { AskSettings } from '#src/features/rota/ask-settings.js';
 import { createAskService } from '#src/features/rota/ask-service.js';
+import { bankHolidayRouter } from '#src/features/bank-holidays/bank-holiday-router.js';
+import { createBankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
 import { departmentRouter } from '#src/features/departments/department-router.js';
 import { openingHoursRouter } from '#src/features/opening-hours/opening-hours-router.js';
 import { roleRouter } from '#src/features/roles/role-router.js';
@@ -32,10 +35,12 @@ interface VenueRouterDependencies {
   logger: Logger;
   answerModel: AnswerModel | null;
   askSettings: AskSettings;
+  bankHolidaySource: BankHolidaySource;
 }
 
 export function venueRouter(dependencies: VenueRouterDependencies): Router {
-  const { db, clock, authConfig, staffLinkKey, answerModel, askSettings } = dependencies;
+  const { db, clock, authConfig, staffLinkKey, answerModel, askSettings, bankHolidaySource, logger } = dependencies;
+  const bankHolidays = createBankHolidayService({ db, clock, source: bankHolidaySource, logger });
   const asks = createAskService({ db, answerModel, clock, askSettings });
   const venues = createVenueService({ db });
   const controller = venueController(venues, asks.isAvailableFor);
@@ -55,6 +60,7 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   venue.use('/departments', departmentRouter({ db, clock }));
   venue.use('/roles', roleRouter({ db, clock }));
   venue.use('/special-days', specialDayRouter({ db, clock }));
+  venue.use('/bank-holidays', bankHolidayRouter(bankHolidays));
   const unavailableDates = unavailableDateRouters({ db });
   venue.use('/unavailable-dates', unavailableDates.ofVenue);
   venue.use('/staff-members/:staffMemberId/unavailable-dates', unavailableDates.ofStaffMember);
@@ -62,7 +68,7 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   venue.use('/unavailable-every-week', unavailableEveryWeek.ofVenue);
   venue.use('/staff-members/:staffMemberId/unavailable-every-week', unavailableEveryWeek.ofStaffMember);
   venue.use('/staff-members', staffMemberRouter({ db, clock, staffLinkKey }));
-  const { weekOfVenue, rotaOfDepartment } = rotaRouters({ ...dependencies, asks });
+  const { weekOfVenue, rotaOfDepartment } = rotaRouters({ ...dependencies, asks, bankHolidays });
   venue.use('/departments/:departmentId/rotas', requireDepartmentOfVenue(departments), rotaOfDepartment);
   venue.use('/rotas', weekOfVenue);
   venue.use('/rotas', withFirstDepartment(departments), rotaOfDepartment);

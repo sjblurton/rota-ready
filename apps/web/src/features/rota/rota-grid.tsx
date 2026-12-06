@@ -26,10 +26,18 @@ interface RotaGridProps {
 
 export function RotaGrid({ rotaRef, today }: RotaGridProps) {
   const { t } = useTranslation();
-  const { status, shifts, removedShifts, closedDates, staffMembersOnRota, staffMembersRemovedFromRota, timeZone } =
-    useRotaWeek(rotaRef);
+  const {
+    status,
+    shifts,
+    removedShifts,
+    closedDates,
+    bankHolidays,
+    staffMembersOnRota,
+    staffMembersRemovedFromRota,
+    timeZone,
+  } = useRotaWeek(rotaRef);
   const showResponses = status === rotaStatus.published;
-  const days = rotaDaysOf(rotaRef.weekStart, today, closedDates);
+  const days = rotaDaysOf(rotaRef.weekStart, today, closedDates, bankHolidays);
   const weekEnded = days.every(({ isPast }) => isPast);
   const { options: shiftTimesFormat } = useShiftTimesFormat(timeZone);
   const shiftsIn = layOutShifts(shifts, shiftTimesFormat);
