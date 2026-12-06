@@ -161,14 +161,14 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Restore Playwright's Chromium from the cache
+      - name: Restore Playwright's Chromium and Firefox from the cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          key: playwright-chromium-firefox-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
-      - name: Install Playwright's Chromium and its system libraries
-        run: pnpm --filter @rota-ready/web exec playwright install --with-deps chromium
+      - name: Install Playwright's Chromium and Firefox and their system libraries
+        run: pnpm --filter @rota-ready/web exec playwright install --with-deps chromium firefox
 
       - name: Build the API and web app as production does, pointed at this shard's local Supabase
         run: pnpm build

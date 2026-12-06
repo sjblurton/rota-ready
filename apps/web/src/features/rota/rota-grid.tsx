@@ -49,7 +49,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
     !removedFromRota.has(staffMember.id) && !weekEnded && !hasStartedShift(staffMember);
 
   return (
-    <Table aria-label={t('rota.title')}>
+    <Table aria-label={t('rota.title')} className="h-px">
       <TableHeader>
         <TableRow>
           <TableHead>{t('rota.staffMember')}</TableHead>
@@ -60,7 +60,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
       </TableHeader>
       <TableBody>
         {[...staffMembersOnRota, ...staffMembersRemovedFromRota].map((staffMember) => (
-          <TableRow key={staffMember.id}>
+          <TableRow key={staffMember.id} className="h-full">
             <TableCell className="align-top">
               <div className="flex flex-col items-start gap-1">
                 <span className={removedFromRota.has(staffMember.id) ? 'font-medium text-muted-foreground line-through' : 'font-medium'}>
@@ -74,7 +74,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
               </div>
             </TableCell>
             {days.map((day) => (
-              <TableCell key={day.date} className={cn('h-px align-top', rotaDayCellClassName(day))}>
+              <TableCell key={day.date} className={cn('h-full align-top', rotaDayCellClassName(day))}>
                 <div className="flex h-full min-w-24 flex-col items-start gap-1">
                 {shiftsIn(staffMember.id, day.date).map(({ shift, times }) => (
                   <div key={shift.id} className="flex flex-col items-start gap-1">
