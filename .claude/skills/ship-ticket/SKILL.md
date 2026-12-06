@@ -62,6 +62,8 @@ Read the ticket, its parent spec (#1), and every ADR and glossary term it touche
   - every piece of text shows in full, clear of other elements
   - its colours follow the Colour section of `docs/building-ui.md`
 
+- **Key screens:** `e2e/key-screens.screens.ts` keeps about 20 curated screens as committed PNGs in `e2e/__screens__/` (README, **Key screens**). Don't rewrite them locally: CI takes them on its own runner and commits any that changed to your PR branch. When the ticket adds a screen a reviewer should see, add a `toHaveScreenshot('<screen>.png')` step for it; when it renames a button or heading a step uses, fix the step.
+
 Done when every acceptance criterion in the ticket is met, every changed screen and close-up passes the checks above, and lint, typecheck, `pnpm test`, build and the journey all pass.
 
 ## 5. Review and fix
@@ -76,6 +78,7 @@ Done when every Standards and Spec finding, smells included, is either fixed or 
 - **Push** with `git push -u origin <branch>`.
 - **Write the PR body** with the `pr` skill. Start it with `Closes #<issue>`, include the manual browser steps the ticket asks for, starting "Run `pnpm dev:seed` (or `pnpm dev:seed <issue>`), sign in as `dev@seeded.com` (or `<issue>@seeded.com`) / `seeded`" and saying where to look, and say which screens you checked in screenshots. Add a `## Review` section listing the Standards and Spec findings from step 5, each marked fixed or left with its reason (or "none" per axis). CI posts a "CI report" comment on the PR that links its `journey-screenshots` artifact, named by journey step, so the reviewer can see the same screens; leave the screenshots link to that comment. Its coverage figures are information only, so never chase them to get CI green.
 - **Check every claim in the body against the code or a command's output before publishing it.** Edit the body afterwards if one turns out wrong.
+- **CI's screens commit:** when a screen changed, CI's **Key screens** job pushes a commit by `github-actions[bot]` to the branch ("test(screens): update the key screens CI took") and the new commit gets its own run. Before your next push, `git fetch` and squash as usual: `git reset --soft origin/main` drops that commit, and CI takes the screens again on your push, so there's no need to pull it first. A rebase or merge conflict on a PNG in `e2e/__screens__/` resolves the same way: take `main`'s copy, and CI takes the screen again. Its CI report lists the screens the PR changes; read the changed PNGs in **Files changed** like any other change.
 - **Name any conflict with other open PRs** that touch the same files (`gh pr list`, then `gh pr diff <n> --name-only`). Say which PR needs the follow-up edit.
 
 - **Wait for CI** with `gh pr checks <n> --watch` until it passes, so you know the build, tests and journey work. When CI fails, fix the cause and push again. After every push, confirm a run started: `gh pr checks` printing "no checks reported" means no run, not a pass. If `gh run list --branch <branch>` shows no new run within a few minutes, push an empty commit to start one.

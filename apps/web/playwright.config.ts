@@ -51,21 +51,8 @@ const apiCommand = againstBuilds
   : 'pnpm --filter @rota-ready/api dev';
 const webCommand = againstBuilds ? 'vite preview' : 'vite';
 
-export default defineConfig({
-  testDir: './e2e',
-  testMatch: '**/*.e2e.ts',
-  ...(reuseExistingServer ? {} : { globalTeardown: './e2e/global-teardown.ts' }),
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
-  failOnFlakyTests: !!process.env.CI,
-  ...(process.env.CI ? { workers: 4 } : {}),
-  reporter: process.env.CI ? [['github'], ['blob']] : 'list',
-  use: {
-    baseURL: `http://localhost:${webPort}`,
-    trace: 'retain-on-failure',
-  },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: [
+export function stackServers(apiCommand: string) {
+  return [
     {
       command: 'node e2e/anthropic-stub.ts',
       url: `http://localhost:${anthropicStubPort}/health`,
@@ -89,5 +76,22 @@ export default defineConfig({
       env: { API_PROXY_TARGET: `http://localhost:${apiPort}` },
       reuseExistingServer,
     },
-  ],
+  ];
+}
+
+export default defineConfig({
+  testDir: './e2e',
+  testMatch: '**/*.e2e.ts',
+  ...(reuseExistingServer ? {} : { globalTeardown: './e2e/global-teardown.ts' }),
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  failOnFlakyTests: !!process.env.CI,
+  ...(process.env.CI ? { workers: 4 } : {}),
+  reporter: process.env.CI ? [['github'], ['blob']] : 'list',
+  use: {
+    baseURL: `http://localhost:${webPort}`,
+    trace: 'retain-on-failure',
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: stackServers(apiCommand),
 });
