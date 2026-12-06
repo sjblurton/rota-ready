@@ -1,5 +1,5 @@
-import { formatLocalDate, weekDays } from '@rota-ready/shared';
-import { CalendarCheck, History, Lock, type LucideIcon } from 'lucide-react';
+import { formatLocalDate, weekDays, type BankHoliday } from '@rota-ready/shared';
+import { CalendarCheck, Flag, History, Lock, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TableHead } from '@/components/ui/table';
@@ -13,14 +13,21 @@ interface RotaDay {
   isToday: boolean;
   isPast: boolean;
   isClosed: boolean;
+  bankHolidayTitle: string | null;
 }
 
-export function rotaDaysOf(weekStart: string, today: string, closedDates: string[]): RotaDay[] {
+export function rotaDaysOf(
+  weekStart: string,
+  today: string,
+  closedDates: string[],
+  bankHolidays: BankHoliday[],
+): RotaDay[] {
   return weekDays(weekStart).map((date) => ({
     date,
     isToday: date === today,
     isPast: date < today,
     isClosed: closedDates.includes(date),
+    bankHolidayTitle: bankHolidays.find((bankHoliday) => bankHoliday.date === date)?.title ?? null,
   }));
 }
 
@@ -54,7 +61,16 @@ export function RotaDayHead({ day }: { day: RotaDay }) {
       )}
     >
       <span className="flex flex-col gap-1">
-        <span>{formatLocalDate(day.date)}</span>
+        <span className="flex items-center gap-1">
+          {formatLocalDate(day.date)}
+          {day.bankHolidayTitle && (
+            <Flag
+              role="img"
+              aria-label={t('rota.day.bankHoliday', { title: day.bankHolidayTitle })}
+              className="size-3.5"
+            />
+          )}
+        </span>
         {day.isToday && <DayLabel icon={markerIcon.today}>{t('rota.day.today')}</DayLabel>}
         {day.isPast && <DayLabel icon={markerIcon.past}>{t('rota.day.past')}</DayLabel>}
         {day.isClosed && <DayLabel icon={markerIcon.closed}>{t('rota.day.closed')}</DayLabel>}
@@ -86,6 +102,10 @@ export function RotaDayKey() {
       <li className="flex items-center gap-2">
         <KeySwatch className="day-closed border-closed-border text-closed-foreground" icon={markerIcon.closed} />
         {t('rota.dayKey.closed')}
+      </li>
+      <li className="flex items-center gap-2">
+        <KeySwatch className="border-border" icon={Flag} />
+        {t('rota.dayKey.bankHoliday')}
       </li>
     </ul>
   );

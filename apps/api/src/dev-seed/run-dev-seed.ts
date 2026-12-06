@@ -54,7 +54,7 @@ const seeds: [string, VenueSeed][] = [[DEV_EMAIL, seedBusyVenue]];
 if (ticket) seeds.push([`${ticket}@seeded.com`, await ticketSeedOf(ticket)]);
 
 const db = createDb(databaseUrl);
-const today = localDateOf(new Date(), TIME_ZONE);
+const today = localDateOf(process.env.FIXED_NOW ? new Date(process.env.FIXED_NOW) : new Date(), TIME_ZONE);
 let failure: unknown = null;
 try {
   execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], { stdio: 'inherit' });

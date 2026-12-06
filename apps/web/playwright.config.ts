@@ -19,12 +19,17 @@ function listenOnFreePort() {
 }
 
 async function pickFreePorts() {
-  const servers = await Promise.all([listenOnFreePort(), listenOnFreePort(), listenOnFreePort()]);
-  const [api, web, anthropicStub] = servers.map((server) =>
+  const servers = await Promise.all([listenOnFreePort(), listenOnFreePort(), listenOnFreePort(), listenOnFreePort()]);
+  const [api, web, anthropicStub, govUkStub] = servers.map((server) =>
     String((server.address() as AddressInfo).port),
   );
   await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
-  return { E2E_API_PORT: api, E2E_WEB_PORT: web, E2E_ANTHROPIC_STUB_PORT: anthropicStub };
+  return {
+    E2E_API_PORT: api,
+    E2E_WEB_PORT: web,
+    E2E_ANTHROPIC_STUB_PORT: anthropicStub,
+    E2E_GOV_UK_STUB_PORT: govUkStub,
+  };
 }
 
 function runDatabaseEnv() {
@@ -45,11 +50,47 @@ if (!isWorkerInheritingRunnerEnv) {
 const apiPort = isolated ? Number(process.env.E2E_API_PORT) : 3000;
 const webPort = isolated ? Number(process.env.E2E_WEB_PORT) : 5173;
 const anthropicStubPort = isolated ? Number(process.env.E2E_ANTHROPIC_STUB_PORT) : 3001;
+const govUkStubPort = isolated ? Number(process.env.E2E_GOV_UK_STUB_PORT) : 3002;
 
 const apiCommand = againstBuilds
   ? 'pnpm --filter @rota-ready/api start'
   : 'pnpm --filter @rota-ready/api dev';
 const webCommand = againstBuilds ? 'vite preview' : 'vite';
+
+export function stackServers(apiCommand: string) {
+  return [
+    {
+      command: 'node e2e/anthropic-stub.ts',
+      url: `http://localhost:${anthropicStubPort}/health`,
+      env: { ANTHROPIC_STUB_PORT: String(anthropicStubPort) },
+      reuseExistingServer,
+    },
+    {
+      command: 'node e2e/gov-uk-stub.ts',
+      url: `http://localhost:${govUkStubPort}/health`,
+      env: { GOV_UK_STUB_PORT: String(govUkStubPort) },
+      reuseExistingServer,
+    },
+    {
+      command: reuseExistingServer ? apiCommand : `node e2e/run-database.ts && ${apiCommand}`,
+      url: `http://localhost:${apiPort}/api/health`,
+      env: {
+        PORT: String(apiPort),
+        WEB_URL: `http://localhost:${webPort}`,
+        ANTHROPIC_API_KEY: 'stub-key',
+        ANTHROPIC_BASE_URL: `http://localhost:${anthropicStubPort}`,
+        BANK_HOLIDAYS_URL: `http://localhost:${govUkStubPort}/bank-holidays.json`,
+      },
+      reuseExistingServer,
+    },
+    {
+      command: `pnpm --filter @rota-ready/web exec ${webCommand} --port ${webPort} --strictPort`,
+      url: `http://localhost:${webPort}`,
+      env: { API_PROXY_TARGET: `http://localhost:${apiPort}` },
+      reuseExistingServer,
+    },
+  ];
+}
 
 export default defineConfig({
   testDir: './e2e',
@@ -64,30 +105,9 @@ export default defineConfig({
     baseURL: `http://localhost:${webPort}`,
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: [
-    {
-      command: 'node e2e/anthropic-stub.ts',
-      url: `http://localhost:${anthropicStubPort}/health`,
-      env: { ANTHROPIC_STUB_PORT: String(anthropicStubPort) },
-      reuseExistingServer,
-    },
-    {
-      command: reuseExistingServer ? apiCommand : `node e2e/run-database.ts && ${apiCommand}`,
-      url: `http://localhost:${apiPort}/api/health`,
-      env: {
-        PORT: String(apiPort),
-        WEB_URL: `http://localhost:${webPort}`,
-        ANTHROPIC_API_KEY: 'stub-key',
-        ANTHROPIC_BASE_URL: `http://localhost:${anthropicStubPort}`,
-      },
-      reuseExistingServer,
-    },
-    {
-      command: `pnpm --filter @rota-ready/web exec ${webCommand} --port ${webPort} --strictPort`,
-      url: `http://localhost:${webPort}`,
-      env: { API_PROXY_TARGET: `http://localhost:${apiPort}` },
-      reuseExistingServer,
-    },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: '**/rota-cell-layout.e2e.ts' },
   ],
+  webServer: stackServers(apiCommand),
 });

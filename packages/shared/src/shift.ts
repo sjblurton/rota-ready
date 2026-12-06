@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { bankHolidaySchema } from './bank-holiday.js';
 import { formatTime } from './date-time.js';
 import { notifiedBy } from './plan.js';
+import { restWarningSchema } from './rest.js';
 import { specialDayOn, type SpecialDayRule } from './special-day-rule.js';
 import { optionalText, validationMessage, type ValidationMessageKey } from './validation.js';
 import { addDays, isLocalDate, isWeekStart, localDateOf, zonedTimeToUtc } from './week.js';
@@ -345,6 +347,8 @@ export const rotaSchema = z.object({
   shifts: z.array(shiftSchema),
   removedShifts: z.array(rotaRemovedShiftSchema),
   closedDates: z.array(z.string()),
+  bankHolidays: z.array(bankHolidaySchema),
+  restWarnings: z.array(restWarningSchema),
 });
 
 export type Rota = z.infer<typeof rotaSchema>;

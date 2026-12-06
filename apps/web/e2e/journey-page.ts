@@ -3,7 +3,9 @@ import { expect, type Browser, type Locator, type Page, type TestInfo } from '@p
 
 export async function openJourneyPage(browser: Browser) {
   const page = await browser.newPage();
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  if (browser.browserType().name() === 'chromium') {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  }
   await page.clock.install();
   return page;
 }

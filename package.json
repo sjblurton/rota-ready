@@ -16,6 +16,7 @@
     "db:seed": "pnpm --filter @rota-ready/api db:seed",
     "dev:seed": "sh -c 'pnpm db:seed \"$@\" && pnpm dev' dev:seed",
     "build": "pnpm -r build",
+    "screenshots": "pnpm --filter @rota-ready/web screenshots",
     "lint": "eslint . --max-warnings 0",
     "lint:migrations": ".github/scripts/lint-migrations.sh",
     "test:migrations": ".github/scripts/test-migrations.sh",
