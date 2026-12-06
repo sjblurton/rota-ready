@@ -150,7 +150,7 @@ The tests exist to keep `main` deployable (merging deploys), make refactoring sa
 | Row locks | Two requests racing on the same Staff Member or Rota | API tests that force the race: a second connection holds the row lock (`holdStaffMemberLock` in `test-app.ts`) until the request is blocked on it. The Staff Member lock is covered (#82); the Rota lock isn't yet (#113) |
 | Shared logic | Week attribution, Shift times across clock changes, date formatting | Vitest unit tests in `packages/shared` |
 | End to end | Independent journeys, one per area, through the real stack, on real time, with their Shifts two Weeks ahead so none starts during a run. Each creates its own User and Venue, setting up through the API what it isn't testing, so they run in parallel and one failure doesn't skip the others. One step per screen or message; rule variants stay in API tests | Playwright against local Supabase (`apps/web/e2e/*.e2e.ts`), with a screenshot of every step |
-| Migrations | Every new migration is atomic, free of statements known to break the API already running, and passes the base branch's API tests | CI checks on every PR with migration changes: `pnpm lint:migrations`, then `pnpm test:migrations` (ADR-0006) |
+| Migrations | Every new migration is atomic, free of statements known to break the API already running, and passes the base branch's API tests; the migrations together produce exactly `schema.prisma` | CI checks on every PR with migration changes: `pnpm lint:migrations`, then `pnpm test:migrations`; and on every run, `pnpm db:check-migrations` (ADR-0006) |
 
 Coverage is information, never a gate. Every PR's CI report comment shows it per package and for the files the PR changed.
 
@@ -194,6 +194,7 @@ Every email sent locally lands in the local Supabase inbox (Mailpit) at http://1
 | `pnpm db:seed [<issue>]` | Rebuilds the busy Venue for `dev@seeded.com` (and a ticket seed's Venue for `<issue>@seeded.com`), password `seeded`, without starting the app. `pnpm dev:seed [<issue>]` does the same, then starts `pnpm dev`. Local databases only. |
 | `pnpm db:reset` | Wipes the local database, including Users and logins, and re-applies the Prisma migrations. Use it when a migration you'd already applied has changed. |
 | `pnpm --filter @rota-ready/api db:migration --name <name>` | Creates a new migration from changes to `apps/api/prisma/schema.prisma` |
+| `pnpm db:check-migrations` | Applies the migrations to a throwaway database and fails if they don't produce exactly `apps/api/prisma/schema.prisma`. Needs local Supabase running; never touches the dev database's data. |
 
 API integration tests run their files in parallel. Each run migrates a template database once and clones one database per Vitest worker from it, named after the run so checkouts can test at the same time, then drops them when the run ends. A run waits for a server-wide advisory lock before migrating, since the security baseline migration changes roles that every database on the server shares; the journey's run database and the migration tests take the same lock, through `apps/api/test/fresh-database.ts`. Every table is truncated before each test. They check tokens against a key pair generated in the test, through the same verifier production uses.
 

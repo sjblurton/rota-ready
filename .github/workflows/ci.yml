@@ -76,6 +76,9 @@ jobs:
 
       - uses: ./.github/actions/install-and-start-supabase
 
+      - name: Check the migrations produce exactly schema.prisma
+        run: pnpm db:check-migrations
+
       - name: Apply migrations to a fresh Supabase database
         run: pnpm db:migrate
 
