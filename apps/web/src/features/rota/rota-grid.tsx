@@ -71,19 +71,17 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
           <TableRow key={staffMember.id}>
             <TableCell className="align-top">
               <div className="flex flex-col items-start gap-1">
-                <div className="flex flex-wrap items-center gap-1">
-                  <span
-                    id={rotaRowNameId(staffMember.id)}
-                    tabIndex={-1}
-                    className={removedFromRota.has(staffMember.id) ? 'font-medium text-muted-foreground line-through' : 'font-medium'}
-                  >
-                    {staffMember.name}
-                  </span>
-                  {weeklyRestWarningsOf(restWarnings, staffMember.id).map((warning) => (
-                    <WeeklyRestBadge key={warning.rule} longestRestMinutes={warning.longestRestMinutes} />
-                  ))}
-                </div>
+                <span
+                  id={rotaRowNameId(staffMember.id)}
+                  tabIndex={-1}
+                  className={removedFromRota.has(staffMember.id) ? 'font-medium text-muted-foreground line-through' : 'font-medium'}
+                >
+                  {staffMember.name}
+                </span>
                 <span className="text-xs text-muted-foreground">{staffMember.usualRole.name}</span>
+                {weeklyRestWarningsOf(restWarnings, staffMember.id).map((warning) => (
+                  <WeeklyRestBadge key={warning.rule} longestRestMinutes={warning.longestRestMinutes} />
+                ))}
                 {removedFromRota.has(staffMember.id) && (
                   <Badge variant="secondary">{t('rota.removeRow.removedFromRota')}</Badge>
                 )}
@@ -95,14 +93,12 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                 <div className="flex h-full min-w-24 flex-col items-start gap-1">
                 {shiftsIn(staffMember.id, day.date).map(({ shift, times }) => (
                   <div key={shift.id} className="flex flex-col items-start gap-1">
-                    <div className="flex flex-wrap items-center gap-1">
-                      <EditShiftDialog
-                        rotaRef={rotaRef}
-                        shift={shift}
-                        times={times}
-                      />
-                      {dailyRestWarningsOn(restWarnings, shift.id).length > 0 && <RestBadge />}
-                    </div>
+                    <EditShiftDialog
+                      rotaRef={rotaRef}
+                      shift={shift}
+                      times={times}
+                    />
+                    {dailyRestWarningsOn(restWarnings, shift.id).length > 0 && <RestBadge />}
                     {shift.roleId !== staffMember.usualRole.id && (
                       <span className="text-xs font-medium">{shift.role}</span>
                     )}

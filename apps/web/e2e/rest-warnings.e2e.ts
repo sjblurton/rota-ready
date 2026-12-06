@@ -122,11 +122,11 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await screenshotCloseUp(samsRow(), 'tuesday-warning', browserName, testInfo);
   });
 
-  test("puts the Rest badge on the same line as Sam's Tuesday Shift", async () => {
+  test("puts the Rest badge under Sam's Tuesday Shift, so the day doesn't widen", async () => {
     const shiftCell = samsShift(1, '09:00–17:00');
     const badge = samsRow().getByRole('cell').nth(2).getByText('Rest', { exact: true });
     const [shiftBox, badgeBox] = await Promise.all([shiftCell.boundingBox(), badge.boundingBox()]);
-    expect(Math.abs((badgeBox?.y ?? 0) - (shiftBox?.y ?? 0))).toBeLessThan(shiftBox?.height ?? 0);
+    expect(badgeBox?.y ?? 0).toBeGreaterThanOrEqual((shiftBox?.y ?? 0) + (shiftBox?.height ?? 0));
   });
 
   test('lists the warning under the summary, naming Sam and both Shifts, without announcing the list', async () => {
