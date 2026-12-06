@@ -28,7 +28,7 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
     let venues: Venue[];
     let departments: { id: string; name: string }[];
     let kitchenRota: { closedDates: string[] };
-    let staffMembers: unknown[];
+    let staffMembers: { targetHours: number | null }[];
     let unavailableDates: unknown;
     let unavailableEveryWeek: unknown;
     let specialDays: unknown;
@@ -49,14 +49,15 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
           'unavailable-every-week',
           'special-days',
         ].map(fromVenue),
-      )) as [typeof kitchenRota, unknown[], unknown, unknown, unknown];
+      )) as [typeof kitchenRota, typeof staffMembers, unknown, unknown, unknown];
     });
 
-    it('builds The Red Lion: a Kitchen closed on Mondays, a Bar, eleven active Staff Members, one Unavailable this Week, two Unavailable every week, and a Special Day', () => {
+    it('builds The Red Lion: a Kitchen closed on Mondays, a Bar, eleven active Staff Members, ten with Hours, one Unavailable this Week and one next Week, two Unavailable every week, and a Special Day', () => {
       expect({
         venues: venues.map(({ name }) => name),
         departments: departments.map(({ name }) => name),
         activeStaffMembers: staffMembers.length,
+        withHours: staffMembers.filter(({ targetHours }) => targetHours !== null).length,
         kitchenClosed: kitchenRota.closedDates,
         unavailableDates,
         unavailableEveryWeek,
@@ -65,8 +66,12 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
         venues: ['The Red Lion'],
         departments: ['Kitchen', 'Bar'],
         activeStaffMembers: 11,
+        withHours: 10,
         kitchenClosed: [THIS_WEEK],
-        unavailableDates: [{ firstDate: '2026-01-07', lastDate: '2026-01-08' }],
+        unavailableDates: [
+          { firstDate: '2026-01-07', lastDate: '2026-01-08' },
+          { firstDate: '2026-01-15', lastDate: '2026-01-16' },
+        ],
         unavailableEveryWeek: [
           { days: 'every_day', startsAt: '22:00', endsAt: null },
           { days: 'monday_to_friday', startsAt: null, endsAt: '12:00' },

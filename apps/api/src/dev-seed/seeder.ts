@@ -8,6 +8,7 @@ import type {
   ShiftResponseRequest,
   SpecialDayRequest,
   StaffMemberDetails,
+  StaffMemberHours,
   StaffMemberRoles,
   UnavailableDateRequest,
   UnavailableEveryWeekRequest,
@@ -128,6 +129,10 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
 
     async setRoles(staffMember: StaffMember, staffMemberRoles: StaffMemberRoles) {
       succeeded(`set ${staffMember.name}'s Roles`, await staffMembers.setRoles(staffMember, staffMemberRoles));
+    },
+
+    async setHours(staffMember: StaffMember, hours: StaffMemberHours) {
+      succeeded(`set ${staffMember.name}'s Hours`, await staffMembers.setHours(staffMember, hours));
     },
 
     async archive(staffMember: StaffMember) {
