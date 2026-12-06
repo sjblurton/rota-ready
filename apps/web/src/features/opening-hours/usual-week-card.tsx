@@ -10,6 +10,7 @@ import { CloseDownTimeForm } from '@/features/opening-hours/close-down-time-form
 import { EditOpeningHoursDialog } from '@/features/opening-hours/edit-opening-hours-dialog';
 import { openingHoursBarSegments } from '@/features/opening-hours/opening-hours-bar';
 import { useOpeningDay, type DepartmentRef } from '@/features/opening-hours/opening-hours-queries';
+import { DayShiftNeeds } from '@/features/shift-needs/day-shift-needs';
 
 export function UsualWeekCard({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
@@ -102,6 +103,7 @@ function OpeningDayColumn({ department, weekday }: { department: DepartmentRef; 
           ))}
         </ul>
       )}
+      <DayShiftNeeds department={department} weekday={weekday} />
     </li>
   );
 }

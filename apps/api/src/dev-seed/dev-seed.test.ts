@@ -27,6 +27,14 @@ interface RotaShift {
   endsAt: string;
 }
 
+interface ShiftNeed {
+  weekday: number;
+  roleId: string;
+  startTime: string;
+  endTime: string | null;
+  headcount: number;
+}
+
 interface Rota {
   status: string;
   shifts: RotaShift[];
@@ -96,6 +104,48 @@ describe('reseeding the busy Venue for the dev User', () => {
       [staffMembers, unavailableDates, unavailableEveryWeek, specialDays] = (await Promise.all(
         ['staff-members', 'unavailable-dates', 'unavailable-every-week', 'special-days'].map(listOfVenue),
       )) as [unknown[], unknown, unknown, unknown];
+    });
+
+    describe('when the Owner opens the usual week of each Department', () => {
+      let shiftNeedsByDepartment: Map<string, ShiftNeed[]>;
+      let roleNames: Map<string, string>;
+
+      beforeEach(async () => {
+        const roles = (await listOfVenue('roles')) as { id: string; name: string }[];
+        roleNames = new Map(roles.map(({ id, name }) => [id, name]));
+        shiftNeedsByDepartment = new Map(
+          await Promise.all(
+            departments.map(
+              async ({ id, name }) => [name, (await listOfVenue(`departments/${id}/shift-needs`)) as ShiftNeed[]] as const,
+            ),
+          ),
+        );
+      });
+
+      function needsOf(department: string, role: string) {
+        return (shiftNeedsByDepartment.get(department) ?? [])
+          .filter(({ roleId }) => roleNames.get(roleId) === role)
+          .map(({ weekday, startTime, endTime, headcount }) => ({ weekday, startTime, endTime, headcount }));
+      }
+
+      it('shows a Chef Until Close every day the Kitchen opens and two Bartenders on Friday and Saturday evenings', () => {
+        expect({
+          kitchenNeeds: shiftNeedsByDepartment.get('Kitchen')?.length,
+          barNeeds: shiftNeedsByDepartment.get('Bar')?.length,
+          chefDays: needsOf('Kitchen', 'Chef').map(({ weekday }) => weekday),
+          chefUntilClose: needsOf('Kitchen', 'Chef').every(({ endTime }) => endTime === null),
+          bartenders: needsOf('Bar', 'Bartender'),
+        }).toEqual({
+          kitchenNeeds: 13,
+          barNeeds: 8,
+          chefDays: [2, 3, 4, 5, 6, 7],
+          chefUntilClose: true,
+          bartenders: [
+            { weekday: 5, startTime: '18:00', endTime: '01:00', headcount: 2 },
+            { weekday: 6, startTime: '18:00', endTime: '01:00', headcount: 2 },
+          ],
+        });
+      });
     });
 
     function rotasOfWeek(weekStart: string) {

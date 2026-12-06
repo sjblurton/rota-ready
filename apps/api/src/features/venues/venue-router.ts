@@ -10,6 +10,7 @@ import { createAskService } from '#src/features/rota/ask-service.js';
 import { departmentRouter } from '#src/features/departments/department-router.js';
 import { openingHoursRouter } from '#src/features/opening-hours/opening-hours-router.js';
 import { roleRouter } from '#src/features/roles/role-router.js';
+import { shiftNeedRouter } from '#src/features/shift-needs/shift-need-router.js';
 import { specialDayRouter } from '#src/features/special-days/special-day-router.js';
 import { rotaRouters } from '#src/features/rota/rota-router.js';
 import { requireDepartmentOfVenue, withFirstDepartment } from '#src/features/departments/require-department.js';
@@ -51,6 +52,11 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
     '/departments/:departmentId/opening-hours',
     requireDepartmentOfVenue(departments),
     openingHoursRouter({ db, clock }),
+  );
+  venue.use(
+    '/departments/:departmentId/shift-needs',
+    requireDepartmentOfVenue(departments),
+    shiftNeedRouter({ db }),
   );
   venue.use('/departments', departmentRouter({ db, clock }));
   venue.use('/roles', roleRouter({ db, clock }));
