@@ -29,6 +29,7 @@ interface RotaShift {
 
 interface Rota {
   status: string;
+  rows: { staffMemberId: string }[];
   shifts: RotaShift[];
   removedShifts: unknown[];
   closedDates: string[];
@@ -77,7 +78,8 @@ describe('reseeding the busy Venue for the dev User', () => {
 
   describe('when it is seeded', () => {
     let rotasByWeek: Map<string, Rota[]>;
-    let staffMembers: unknown[];
+    let staffMembers: { id: string; name: string; roles: { id: string; name: string }[] }[];
+    let roles: { name: string; departmentId: string }[];
     let unavailableDates: unknown;
     let unavailableEveryWeek: unknown;
     let specialDays: unknown;
@@ -93,16 +95,16 @@ describe('reseeding the busy Venue for the dev User', () => {
       rotasByWeek = new Map(
         await Promise.all(weeks.map(async (weekStart) => [weekStart, await rotasOf(weekStart)] as const)),
       );
-      [staffMembers, unavailableDates, unavailableEveryWeek, specialDays] = (await Promise.all(
-        ['staff-members', 'unavailable-dates', 'unavailable-every-week', 'special-days'].map(listOfVenue),
-      )) as [unknown[], unknown, unknown, unknown];
+      [staffMembers, roles, unavailableDates, unavailableEveryWeek, specialDays] = (await Promise.all(
+        ['staff-members', 'roles', 'unavailable-dates', 'unavailable-every-week', 'special-days'].map(listOfVenue),
+      )) as [typeof staffMembers, typeof roles, unknown, unknown, unknown];
     });
 
     function rotasOfWeek(weekStart: string) {
       return rotasByWeek.get(weekStart) ?? [];
     }
 
-    it('builds The Red Lion: a Kitchen closed on Mondays, a Bar, eleven active Staff Members, one Unavailable this Week, two Unavailable every week, and a Special Day', () => {
+    it('builds The Red Lion: a Kitchen closed on Mondays, a Bar, twelve active Staff Members, one Unavailable this Week, two Unavailable every week, and a Special Day', () => {
       expect({
         venues: venues.map(({ name }) => name),
         departments: departments.map(({ name }) => name),
@@ -114,7 +116,7 @@ describe('reseeding the busy Venue for the dev User', () => {
       }).toMatchObject({
         venues: ['The Red Lion'],
         departments: ['Kitchen', 'Bar'],
-        activeStaffMembers: 11,
+        activeStaffMembers: 12,
         kitchenClosed: [THIS_WEEK],
         unavailableDates: [{ firstDate: '2026-01-07', lastDate: '2026-01-08' }],
         unavailableEveryWeek: [
@@ -157,6 +159,19 @@ describe('reseeding the busy Venue for the dev User', () => {
         removed: 1,
         untilClose: true,
         overnight: true,
+      });
+    });
+
+    it("puts Nia on the Bar's Draft with no Role in the Bar, as her one Role moved to the Kitchen", () => {
+      const nia = staffMembers.find(({ name }) => name === 'Nia Evans');
+      const departmentNameOf = (roleName: string) =>
+        departments.find(({ id }) => id === roles.find(({ name }) => name === roleName)?.departmentId)?.name;
+      expect({
+        onBarDraft: rotasOfWeek(WEEK_AFTER)[departments.findIndex(({ name }) => name === 'Bar')]?.rows.some(({ staffMemberId }) => staffMemberId === nia?.id),
+        rolesByDepartment: nia?.roles.map(({ name }) => ({ name, department: departmentNameOf(name) })),
+      }).toEqual({
+        onBarDraft: true,
+        rolesByDepartment: [{ name: 'Food Runner', department: 'Kitchen' }],
       });
     });
 

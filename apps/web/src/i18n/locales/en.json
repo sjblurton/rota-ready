@@ -343,6 +343,11 @@
       "endsAtClose": "Ends at {{time}}: close plus {{closeDownMinutes}} minutes' Close-down Time.",
       "role": "Role",
       "newRole": "New Role…",
+      "noRoleHere": "{{name}} has no Role here any more.",
+      "noRoleInDepartment": "{{name}} has no Role in {{department}} any more.",
+      "chooseRoleToGive": "Choose one to give them, or add a New Role.",
+      "addRoleToGive": "Add a New Role to give them one.",
+      "giveRole": "Give {{name}} a Role",
       "notes": "Notes (optional)"
     },
     "newShiftRole": {
