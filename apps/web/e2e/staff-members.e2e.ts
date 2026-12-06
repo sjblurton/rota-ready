@@ -263,13 +263,15 @@ test.describe.serial('Staff Members', () => {
     await expect(staffRow('Sam Jones').getByRole('cell').nth(1)).toHaveText('Kitchen (usual) Floor');
   });
 
-  test("lists only Sam's Roles for a new Shift, usual Role at the top", async () => {
+  test("lists Sam's Roles for a new Shift, usual Role at the top, then the Department's other Role to give them", async () => {
     await openRota(nextWeek);
     await page.getByLabel('Add a row').selectOption({ label: 'Sam Jones' });
     await page.getByRole('button', { name: 'Add row' }).click();
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(nextWeek)}` }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
-    await expect(dialog.getByLabel('Role', { exact: true }).getByRole('option')).toHaveText(['Kitchen (usual)', 'Floor', 'New Role…']);
+    const role = dialog.getByLabel('Role', { exact: true });
+    await expect(role.getByRole('option')).toHaveText(['Kitchen (usual)', 'Floor', 'Bar', 'New Role…']);
+    await expect(role.locator('optgroup[label="Give Sam Jones a Role"]').getByRole('option')).toHaveText(['Bar']);
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await page.getByRole('tab', { name: 'Staff' }).click();
   });
