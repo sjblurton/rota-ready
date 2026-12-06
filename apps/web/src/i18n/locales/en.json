@@ -326,6 +326,23 @@
     "removed": "Removed",
     "noCloseTime": "No close time",
     "venueClosed": "Venue closed",
+    "restWarning": {
+      "badge": "Rest",
+      "hours": "{{hours}}h",
+      "hoursAndMinutes": "{{hours}}h {{minutes}}m",
+      "before": "Only {{rest}} rest since {{day}}, {{times}}",
+      "beforeInDepartment": "Only {{rest}} rest since {{day}}, {{times}} in {{department}}",
+      "after": "Only {{rest}} rest before {{day}}, {{times}}",
+      "afterInDepartment": "Only {{rest}} rest before {{day}}, {{times}} in {{department}}",
+      "weekly": "No {{weeklyRestHours}}-hour break this Week. Longest: {{rest}}",
+      "listLabel": "Rest warnings",
+      "lineWeekly": "{{name}}: longest break this Week is {{rest}} ({{weeklyRestHours}}h needed)",
+      "lineDaily": "{{name}}: only {{rest}} between {{earlier}} and {{later}}",
+      "lineShift": "{{day}}, {{times}}",
+      "lineShiftInDepartment": "{{day}}, {{times}} in {{department}}",
+      "summary_one": "{{count}} rest warning. Staff need {{dailyRestHours}} hours off between working days and {{weeklyRestHours}} hours off each Week, unless an exception applies. You can still save and Publish.",
+      "summary_other": "{{count}} rest warnings. Staff need {{dailyRestHours}} hours off between working days and {{weeklyRestHours}} hours off each Week, unless an exception applies. You can still save and Publish."
+    },
     "day": {
       "today": "Today",
       "past": "Past",
@@ -804,6 +821,7 @@
       "title": "Build the week",
       "shifts": "On the Rota tab, Add row, under the grid, puts someone on the Rota: someone who works one of the Rota's Roles, anyone else at the Venue (they're given one of the Rota's Roles and keep their usual Role), or a new Staff Member. Then select the + in their row on a day to give them a Shift: a start, an end and one of the Roles they work in that Department, or New Role… to create one there and give it to them. A day that already has a Shift keeps its +, for a split shift. Select a Shift on the Rota to edit or delete it. Remove, under a name, takes that person off this Week's Rota with their Shifts on it, so next Week starts without them; a Week that has ended, or someone whose Shift has started, stays as it is.",
       "days": "The Rota marks Today, past days, closed days and Bank Holidays, with a key above the grid. A Bank Holiday has a flag by its date, and a note at the top of the Week names each one. A closed day is one with no Opening Hours that weekday, or a closed Special Day. A Bank Holiday never changes your hours by itself: add a Special Day if you close or open different hours that day. You can still add and edit Shifts on either: the Shift form warns when the Venue is closed that day, or when the Shift has already started.",
+      "rest": "A Shift that leaves someone less than {{dailyRestHours}} hours off between working days, or a Week with no {{weeklyRestHours}}-hour break, shows a Rest badge on the Rota, and the warning above the grid lists them. Select one to go to that Shift or row. Shifts in every Department count, Drafts included. You can still save and Publish, because the law allows some exceptions.",
       "overnight": "A Shift that ends after midnight is an Overnight Shift, such as 20:00–02:00 (+1). Tick Until close to end a Shift at closing time, plus its Close-down Time. If your Opening Hours change before it starts, it moves with them.",
       "copy": "Each new Week starts with last Week's rows and no Shifts, and a Department's first Week with everyone who works one of its Roles. Copy Last Week fills an empty Week with last Week's Shifts too, moved forward seven days.",
       "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, add a Department for each on the Settings tab. Each Department has its own Opening Hours and Close-down Time under its tab in A usual week, and a new Department starts with a copy of the one you choose. An Until close Shift ends when its own Department closes, so a Bar Shift can run later than a Kitchen one. The Rota then has a tab for each Department, with its own Draft or Published badge, Publish, Copy Last Week and Send Updates. On the Staff tab, each Staff Member's Roles are grouped by Department, and the Department filter shows just the people who work in one. A Staff Member who works in two Departments sees all their Shifts on one Staff Link."

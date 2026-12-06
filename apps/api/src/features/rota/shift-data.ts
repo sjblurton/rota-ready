@@ -111,8 +111,11 @@ export function findLiveShiftsOfStaffBetween(
 ) {
   return db.shift.findMany({
     where: { staffMemberId: { in: staffMemberIds }, deletedAt: null, startsAt: { lt: to }, endsAt: { gt: from } },
+    include: { department: { select: { name: true } } },
   });
 }
+
+export type ShiftWithDepartment = Awaited<ReturnType<typeof findLiveShiftsOfStaffBetween>>[number];
 
 export type HoursOwner = { venueId: string } | { venueId: string; departmentId: string };
 

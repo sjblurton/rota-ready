@@ -126,6 +126,7 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
         removedShifts: [],
         closedDates: [],
         bankHolidays: [],
+        restWarnings: [],
       });
     });
 
