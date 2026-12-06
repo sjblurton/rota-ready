@@ -52,7 +52,7 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
       )) as [typeof kitchenRota, typeof staffMembers, unknown, unknown, unknown];
     });
 
-    it('builds The Red Lion: a Kitchen closed on Mondays, a Bar, twelve active Staff Members, ten with Hours, one Unavailable this Week and two next Week, two Unavailable every week, and a Special Day', () => {
+    it('builds The Red Lion: a Kitchen closed on Mondays, a Bar, twelve active Staff Members, ten with Hours, one Unavailable this Week, two next Week and one over Christmas, two Unavailable every week, and two Special Days', () => {
       expect({
         venues: venues.map(({ name }) => name),
         departments: departments.map(({ name }) => name),
@@ -72,12 +72,16 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
           { firstDate: '2026-01-07', lastDate: '2026-01-08', note: 'Holiday' },
           { firstDate: '2026-01-12', lastDate: '2026-01-12', note: 'Dentist' },
           { firstDate: '2026-01-15', lastDate: '2026-01-16', note: 'Wedding' },
+          { firstDate: '2026-12-21', lastDate: '2026-12-27', note: 'Holiday' },
         ],
         unavailableEveryWeek: [
           { days: 'every_day', startsAt: '22:00', endsAt: null },
           { days: 'monday_to_friday', startsAt: null, endsAt: '12:00' },
         ],
-        specialDays: [{ date: '2026-01-21', note: 'Quiz night' }],
+        specialDays: [
+          { date: '2025-12-25', note: 'Closed for Christmas' },
+          { date: '2026-01-21', note: 'Quiz night' },
+        ],
       });
     });
   });
