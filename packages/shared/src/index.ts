@@ -17,3 +17,4 @@ export * from './unavailable-date.js';
 export * from './unavailable-every-week.js';
 export * from './staff-link.js';
 export * from './ask.js';
+export * from './bank-holiday.js';

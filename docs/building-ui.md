@@ -24,6 +24,7 @@ apps/web/src/
 │   ├── staff-members/     Staff Member, Role, Archive
 │   ├── opening-hours/     Opening Hours, and the usual week that shows them
 │   ├── special-days/      Special Day
+│   ├── bank-holidays/     Bank Holiday, and the Venue's part of the UK for them
 │   ├── unavailable-dates/ Unavailable on dates, and the Unavailable column
 │   │                      and summary that show both kinds
 │   ├── unavailable-every-week/ Unavailable every week, on the Staff tab
@@ -215,7 +216,7 @@ Options 4 and 5 change generated shadcn code, which the CLI overwrites when a co
 
 ## Colour
 
-The theme has six state colours (ADR-0014). Each has three tokens: `--x` for the background tint, `--x-foreground` for text and icons on it, and `--x-border` for borders, stripes and rings. Use them through Tailwind classes, such as `bg-today text-today-foreground border-today-border`.
+The theme has seven state colours (ADR-0014). Each has three tokens: `--x` for the background tint, `--x-foreground` for text and icons on it, and `--x-border` for borders, stripes and rings. Use them through Tailwind classes, such as `bg-today text-today-foreground border-today-border`.
 
 | Token | Use it for |
 |---|---|
@@ -225,6 +226,7 @@ The theme has six state colours (ADR-0014). Each has three tokens: `--x` for the
 | `unavailable` | A Staff Member's Unavailable dates |
 | `warning` | Something to check before Publishing, such as a Shift on an Unavailable date |
 | `success` | A good outcome, such as a confirmed Shift |
+| `info` | Something worth knowing that needs no action, such as the Bank Holidays in a Week |
 
 Errors and destructive actions keep shadcn's `destructive` token.
 

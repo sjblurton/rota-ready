@@ -3,6 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { BankHolidaysThisWeekAlert } from '@/features/bank-holidays/bank-holidays-this-week-alert';
 import { RotaDayKey } from '@/features/rota/rota-days';
 import { RotaGrid } from '@/features/rota/rota-grid';
 import { RotaLoadError } from '@/features/rota/rota-load-error';
@@ -95,6 +96,7 @@ function RotaPage() {
         </div>
         <Card>
           <CardContent className="flex flex-col gap-4">
+            <BankHolidaysThisWeekAlert rotaRef={rotaRef} />
             {staffMembers.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.noStaff')}</p>}
             {staffMembers.length > 0 && !hasGridRows(rota) && (
               <p className="text-sm text-muted-foreground">{t('rota.noRows')}</p>

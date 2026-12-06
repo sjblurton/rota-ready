@@ -3,6 +3,8 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { BankHolidaysSection } from '@/features/bank-holidays/bank-holidays-section';
 import { AddSpecialDayDialog, EditSpecialDayDialog } from '@/features/special-days/special-day-dialog';
 import { shownDateOf } from '@/features/special-days/special-day-shown-date';
 import { specialDaysQuery } from '@/features/special-days/special-day-queries';
@@ -15,7 +17,7 @@ export function SpecialDaysCard({ venueId }: { venueId: string }) {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>{t('specialDays.title')}</h2>
+          <h2>{t('specialDays.cardTitle')}</h2>
         </CardTitle>
         <CardDescription>{t('specialDays.description')}</CardDescription>
       </CardHeader>
@@ -30,6 +32,8 @@ export function SpecialDaysCard({ venueId }: { venueId: string }) {
           </ul>
         )}
         <AddSpecialDayDialog venueId={venueId} />
+        <Separator />
+        <BankHolidaysSection venueId={venueId} />
       </CardContent>
     </Card>
   );

@@ -36,6 +36,7 @@ import { refuse, type Refused } from '#src/lib/service-result.js';
 import { t } from '#src/i18n/i18n.js';
 import { createStaffMemberService } from '#src/features/staff-members/staff-member-service.js';
 import { findDepartmentClose } from '#src/features/opening-hours/opening-hours-data.js';
+import type { BankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
 import {
   addRotaRows,
   deleteRotaRow,
@@ -89,6 +90,7 @@ export interface RotaServiceDependencies {
   emailSender: EmailSender;
   webUrl: string;
   logger: Logger;
+  bankHolidays: BankHolidayService;
 }
 
 export interface StaffLinkEmailResult {
@@ -233,6 +235,7 @@ export function createRotaService({
   emailSender,
   webUrl,
   logger,
+  bankHolidays,
 }: RotaServiceDependencies) {
   const staffMembers = createStaffMemberService({ db, clock, staffLinkKey });
 
@@ -284,11 +287,12 @@ export function createRotaService({
 
     async get(venue: Venue, department: RotaDepartment, weekStart: string) {
       const rota = await findOrStartRota(db, department, weekStart);
-      const [rows, shifts, notified, departmentClose] = await Promise.all([
+      const [rows, shifts, notified, departmentClose, bankHolidaysInWeek] = await Promise.all([
         findRowsOfRota(db, rota.id),
         findShiftsOfRota(db, rota.id),
         findNotifiedShiftsOfRota(db, rota.id),
         findDepartmentClose(db, venue, department.id),
+        bankHolidays.inWeek(venue, weekStart),
       ]);
       const now = clock.now();
       return {
@@ -300,6 +304,7 @@ export function createRotaService({
         })),
         removedShifts: notified.filter(isRemovedShift),
         closedDates: closedDatesIn(weekStart, departmentClose),
+        bankHolidays: bankHolidaysInWeek,
       };
     },
 
