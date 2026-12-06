@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { refetchRota, removeRowFromRota, rowPath, type RotaRef } from '@/features/rota/rota-queries';
+import { refetchRotaAfterShiftsChange, removeRowFromRota, rowPath, type RotaRef } from '@/features/rota/rota-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiDelete } from '@/lib/api';
 
@@ -13,7 +13,7 @@ export function useRemoveRow(rotaRef: RotaRef, staffMemberId: string) {
     mutationFn: () => apiDelete(rowPath(rotaRef, staffMemberId), z.undefined()),
     onSuccess: () => {
       removeRowFromRota(queryClient, rotaRef, staffMemberId);
-      refetchRota(queryClient, rotaRef);
+      refetchRotaAfterShiftsChange(queryClient, rotaRef);
     },
     onError: (error) => {
       toast.error(apiErrorMessage(t, error));

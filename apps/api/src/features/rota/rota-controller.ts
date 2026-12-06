@@ -9,6 +9,7 @@ import {
   rotaRowSchema,
   rotaSchema,
   rotaStatusesSchema,
+  restRule,
   sendUpdatesResultSchema,
   shiftUpdateKind,
   type ShownShiftTimes,
@@ -20,6 +21,7 @@ import type { VenueRequestHandler } from '#src/features/venues/require-venue-mem
 import type { DepartmentLocals, DepartmentRequestHandler } from '#src/features/departments/require-department.js';
 import type {
   NotifyResult,
+  RestWarning,
   RotaService,
   ShiftUpdate,
   StaffLinkEmailResult,
@@ -77,9 +79,25 @@ function toSendUpdatesResult(result: NotifyResult<StaffMemberToUpdate>) {
   });
 }
 
+function toRestWarning(warning: RestWarning, departmentId: string) {
+  if (warning.rule === restRule.weekly_rest) return warning;
+  const { otherShift, ...daily } = warning;
+  return {
+    ...daily,
+    otherShift: {
+      ...toShiftTimes(otherShift),
+      department: otherShift.departmentId === departmentId ? null : otherShift.department.name,
+    },
+  };
+}
+
 export function rotaController(rotas: RotaService, clock: Clock) {
   async function rotaOf({ venue, department }: DepartmentLocals, weekStart: string) {
-    const { rota, rows, shifts, removedShifts, closedDates } = await rotas.get(venue, department, weekStart);
+    const { rota, rows, shifts, removedShifts, closedDates, bankHolidays, restWarnings } = await rotas.get(
+      venue,
+      department,
+      weekStart,
+    );
     const now = clock.now();
     return rotaSchema.parse({
       weekStart,
@@ -88,6 +106,8 @@ export function rotaController(rotas: RotaService, clock: Clock) {
       shifts: shifts.map(({ shift, noCloseTime }) => toShift(shift, rota.status, now, noCloseTime)),
       removedShifts: removedShifts.map(toRemovedShift),
       closedDates,
+      bankHolidays,
+      restWarnings: restWarnings.map((warning) => toRestWarning(warning, department.id)),
     });
   }
 

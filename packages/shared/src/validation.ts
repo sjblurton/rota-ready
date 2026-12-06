@@ -32,6 +32,7 @@ export const validationMessage = {
   specialDayNeedsPeriod: 'validation.specialDayNeedsPeriod',
   specialDayTaken: 'validation.specialDayTaken',
   specialDayPast: 'validation.specialDayPast',
+  specialDayNotBankHoliday: 'validation.specialDayNotBankHoliday',
   weeklyHours: 'validation.weeklyHours',
   targetHoursOverMaximum: 'validation.targetHoursOverMaximum',
   staffMemberNoteTooLong: 'validation.staffMemberNoteTooLong',
@@ -39,10 +40,14 @@ export const validationMessage = {
 
 export type ValidationMessageKey = (typeof validationMessage)[keyof typeof validationMessage];
 
+export function toSavedText(text: string) {
+  return text.trim();
+}
+
 export function optionalText(maxLength: number, tooLong: ValidationMessageKey) {
   return z
     .string()
-    .trim()
+    .overwrite(toSavedText)
     .max(maxLength, tooLong)
     .nullish()
     .transform((text) => text || null);

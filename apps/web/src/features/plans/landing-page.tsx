@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import rotaScreenshot from '../../../../../docs/images/rota-grid.webp';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
@@ -41,6 +42,13 @@ export function LandingPage() {
             <Link to="/signup">{t('landing.startFree')}</Link>
           </Button>
         </section>
+        <img
+          src={rotaScreenshot}
+          alt={t('landing.rotaScreenshot')}
+          width={2560}
+          height={1920}
+          className="h-auto w-full rounded-xl border shadow-sm"
+        />
         <section aria-labelledby="how-it-works" className="flex flex-col gap-6">
           <h2 id="how-it-works" className="text-2xl font-semibold">
             {t('landing.howItWorks.title')}

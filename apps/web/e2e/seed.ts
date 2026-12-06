@@ -47,23 +47,39 @@ async function ok(response: APIResponse) {
   return response.status() === 204 ? null : ((await response.json()) as unknown);
 }
 
+function supabaseAuth() {
+  return createClient(requiredEnv('VITE_SUPABASE_URL'), requiredEnv('VITE_SUPABASE_PUBLISHABLE_KEY'), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  }).auth;
+}
+
+async function ownerWithToken(baseURL: string, email: string, password: string, accessToken: string) {
+  const api = await request.newContext({
+    baseURL,
+    extraHTTPHeaders: { authorization: `Bearer ${accessToken}` },
+  });
+  return { baseURL, email, password, api };
+}
+
 export async function signUpOwner(baseURL: string | undefined): Promise<Owner> {
   if (!baseURL) throw new Error('Set use.baseURL in playwright.config.ts');
   const email = `e2e-${randomUUID()}@example.com`;
   const password = 'correct-horse-battery-staple';
-  const supabase = createClient(
-    requiredEnv('VITE_SUPABASE_URL'),
-    requiredEnv('VITE_SUPABASE_PUBLISHABLE_KEY'),
-    { auth: { persistSession: false, autoRefreshToken: false } },
-  );
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  const { data, error } = await supabaseAuth().signUp({ email, password });
   if (error || !data.session) throw new Error(`Could not sign up ${email}: ${error?.message}`);
-  const api = await request.newContext({
-    baseURL,
-    extraHTTPHeaders: { authorization: `Bearer ${data.session.access_token}` },
-  });
-  await ok(await api.put('/api/me'));
-  return { baseURL, email, password, api };
+  const owner = await ownerWithToken(baseURL, email, password, data.session.access_token);
+  await ok(await owner.api.put('/api/me'));
+  return owner;
+}
+
+export async function signInOwner(
+  baseURL: string | undefined,
+  { email, password }: { email: string; password: string },
+): Promise<Owner> {
+  if (!baseURL) throw new Error('Set use.baseURL in playwright.config.ts');
+  const { data, error } = await supabaseAuth().signInWithPassword({ email, password });
+  if (error) throw new Error(`Could not sign in ${email}: ${error.message}`);
+  return ownerWithToken(baseURL, email, password, data.session.access_token);
 }
 
 export async function createVenue(owner: Owner, details: { name: string; timeZone: string }) {

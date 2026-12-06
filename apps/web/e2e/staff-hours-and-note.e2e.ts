@@ -1,9 +1,10 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import { addRole, addStaffMember, createVenue, logIn, signUpOwner, staffLinkOf, type Owner } from './seed';
 
 const venueName = 'The Plough';
 const note = 'Prefers not to close two nights running. Training Jo on the bar.';
+const longestNote = 'Bar shifts '.repeat(50).slice(0, 500);
 
 test.describe.serial("A Staff Member's hours and note", () => {
   let page: Page;
@@ -79,7 +80,27 @@ test.describe.serial("A Staff Member's hours and note", () => {
     await expect(samsSections().getByText(`${note.length} / 500`)).toBeVisible();
   });
 
+  test("counts 501 characters as over the limit and doesn't save them", async ({
+    browserName,
+  }, testInfo) => {
+    const noteBox = page.getByLabel('Note for the AI (optional)');
+    await noteBox.fill(` ${longestNote}s `);
+    await page.getByRole('button', { name: 'Save note' }).click();
+    await expect(noteBox).toHaveAccessibleDescription(/501 \/ 500 Use 500 characters or fewer\./);
+    await expect(samsSections().getByRole('button', { name: /^Note/ })).toHaveText('NoteNo note');
+    await screenshotCloseUp(samsSections(), 'note-over-limit', browserName, testInfo);
+  });
+
+  test('counts 500 characters followed by spaces as 500 / 500 and saves them', async () => {
+    await page.getByLabel('Note for the AI (optional)').fill(`${longestNote}   `);
+    await expect(samsSections().getByText('500 / 500')).toBeVisible();
+    await page.getByRole('button', { name: 'Save note' }).click();
+    await expect(samsSections().getByRole('button', { name: /^Note/ })).toHaveText(`Note${longestNote}`);
+  });
+
   test('saves the note', async () => {
+    await samsSections().getByRole('button', { name: /^Note/ }).click();
+    await page.getByLabel('Note for the AI (optional)').fill(note);
     await page.getByRole('button', { name: 'Save note' }).click();
     await expect(samsSections().getByRole('button', { name: /^Note/ })).toHaveText(`Note${note}`);
   });

@@ -1,0 +1,29 @@
+import { z } from 'zod';
+import { validationMessage } from './validation.js';
+import { isLocalDate } from './week.js';
+
+export const bankHolidayAreaSchema = z.enum(['england_and_wales', 'scotland', 'northern_ireland'], {
+  error: validationMessage.invalid,
+});
+
+export type BankHolidayArea = z.infer<typeof bankHolidayAreaSchema>;
+
+export const bankHolidaySchema = z.object({
+  date: z.string().refine(isLocalDate),
+  title: z.string().min(1),
+});
+
+export type BankHoliday = z.infer<typeof bankHolidaySchema>;
+
+export const bankHolidaysSchema = z.object({
+  area: bankHolidayAreaSchema,
+  upcoming: z.array(bankHolidaySchema),
+});
+
+export type BankHolidays = z.infer<typeof bankHolidaysSchema>;
+
+export const bankHolidayAreaRequestSchema = z.object({
+  area: bankHolidayAreaSchema,
+});
+
+export type BankHolidayAreaRequest = z.output<typeof bankHolidayAreaRequestSchema>;

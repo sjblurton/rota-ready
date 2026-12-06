@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import { createVenue, logIn, signUpOwner, type Owner } from './seed';
 
 const venueName = 'The Rose & Crown';
@@ -27,6 +27,11 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   async function dismissToasts() {
     await page.clock.fastForward(10_000);
     await expect(toast()).toHaveCount(0);
+  }
+
+  async function textLeftInPlainEnglishApartFromGovUk() {
+    const fromGovUk = await page.locator('ul[aria-label^="[Úρçöɱíñĝ Ɓáñķ Ĥöļíðáýš"] li span').allTextContents();
+    return (await textLeftInPlainEnglish(page.locator('body'))).filter((text) => !fromGovUk.includes(text));
   }
 
   async function invalidateSessionToken() {
@@ -74,15 +79,39 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
   });
 
-  test("shows another Owner's Venue as not found, with no Try again", async ({ baseURL }) => {
+  test("shows another Owner's Rota as not found, with no Try again and a way home", async ({
+    baseURL,
+    browserName,
+  }, testInfo) => {
     const otherOwner = await signUpOwner(baseURL);
     const otherVenue = await createVenue(otherOwner, { name: 'The Anchor', timeZone: 'Europe/London' });
     await otherOwner.api.dispose();
-    await page.goto(`/venues/${otherVenue.id}`);
+    await page.goto(`/venues/${otherVenue.id}/rota`);
     await expect(page.getByRole('alert')).toHaveText(
       "We couldn't find what you were looking for.",
     );
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    await screenshotCloseUp(page.locator('main'), 'venue-not-found', browserName, testInfo);
+    await page.getByRole('link', { name: 'Go to home' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+  });
+
+  test('shows an unknown address as not found, with a way home', async ({ browserName }, testInfo) => {
+    await page.goto('/no-such-page');
+    await expect(page.getByRole('alert')).toHaveText(
+      "We couldn't find what you were looking for.",
+    );
+    await screenshotCloseUp(page.locator('body'), 'unknown-address', browserName, testInfo);
+    await page.getByRole('link', { name: 'Go to home' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+  });
+
+  test('goes home from the app name in the header', async () => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(page.getByRole('tab', { name: 'Staff' })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('link', { name: 'Rota Ready home' }).click();
+    await expect(page).toHaveURL(/\/venues\/[^/]+$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
   });
 
   test('shows the live API status once logged in', async () => {
@@ -101,7 +130,16 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
   });
 
+  test('goes to the landing page from the app name when logged out', async () => {
+    await page.goto('/help');
+    await page.getByRole('link', { name: 'Rota Ready home' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Weekly staff rotas for UK bars and restaurants' }),
+    ).toBeVisible();
+  });
+
   test('rejects a wrong password with a translated message', async () => {
+    await page.goto('/login');
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill('not-the-password');
     await page.getByRole('button', { name: 'Log in' }).click();
@@ -155,17 +193,17 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await page.unroute('**/api/me');
   });
 
-  test('shows every string as pseudo-text with ?lng=pseudo, apart from the email address and Venue name', async () => {
+  test('shows every string as pseudo-text with ?lng=pseudo, apart from the email address, Venue name and Bank Holidays from gov.uk', async () => {
     await page.goto('/?lng=pseudo');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
     await expect(page.getByRole('status')).toHaveText(/^\[.*\]$/);
-    expect(await textLeftInPlainEnglish(page.locator('body'))).toEqual([owner.email, venueName]);
+    expect(await textLeftInPlainEnglishApartFromGovUk()).toEqual([owner.email, venueName]);
   });
 
   test('shows the Pro dialog as pseudo-text with ?lng=pseudo', async () => {
     await page.getByRole('banner').getByRole('button').first().click();
     await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveText(/^\[.*\]$/);
-    expect(await textLeftInPlainEnglish(page.locator('body'))).toEqual([owner.email, venueName]);
+    expect(await textLeftInPlainEnglishApartFromGovUk()).toEqual([owner.email, venueName]);
   });
 
   test('closes the pseudo-text Pro dialog with Escape', async () => {

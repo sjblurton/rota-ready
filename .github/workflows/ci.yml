@@ -161,14 +161,14 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Restore Playwright's Chromium from the cache
+      - name: Restore Playwright's Chromium and Firefox from the cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          key: playwright-chromium-firefox-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
-      - name: Install Playwright's Chromium and its system libraries
-        run: pnpm --filter @rota-ready/web exec playwright install --with-deps chromium
+      - name: Install Playwright's Chromium and Firefox and their system libraries
+        run: pnpm --filter @rota-ready/web exec playwright install --with-deps chromium firefox
 
       - name: Build the API and web app as production does, pointed at this shard's local Supabase
         run: pnpm build
@@ -253,9 +253,91 @@ jobs:
           path: apps/web/playwright-report/
           retention-days: 7
 
+  screens:
+    name: Key screens
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      outcome: ${{ steps.push.outputs.outcome }}
+      changed-screens-url: ${{ steps.artifact.outputs.artifact-url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/install-and-start-supabase
+
+      - name: Read the Playwright version
+        id: playwright
+        run: |
+          version=$(pnpm --filter @rota-ready/web exec playwright --version | sed -n 's/^Version \([0-9][0-9.]*\)$/\1/p')
+          if [ -z "$version" ]; then
+            echo "::error::Could not read the Playwright version, so Chromium's cache key would be wrong"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Playwright's Chromium from the cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Playwright's Chromium and its system libraries
+        run: pnpm --filter @rota-ready/web exec playwright install --with-deps chromium
+
+      - name: Take the key screens at a fixed instant, rewriting each baseline that changed
+        run: pnpm --filter @rota-ready/web screens --update-snapshots=changed
+
+      - name: Commit the changed screens to the PR branch, unless it's a fork or the token isn't set
+        id: push
+        run: .github/scripts/push-screens.sh apps/web/e2e/__screens__
+        env:
+          TOKEN: ${{ secrets.SCREENS_PUSH_TOKEN }}
+          TOKEN_EXPIRES: ${{ vars.SCREENS_PUSH_TOKEN_EXPIRES }}
+          IS_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.head_ref }}
+
+      - name: List the screens this run and this PR changed
+        if: ${{ !cancelled() && steps.push.outputs.outcome != '' }}
+        run: node .github/scripts/screens-summary.mjs apps/web/e2e/__screens__ "origin/${{ github.base_ref }}" "$HEAD_SHA" screens-summary.json changed-screens
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          OUTCOME: ${{ steps.push.outputs.outcome }}
+          COMMIT: ${{ steps.push.outputs.commit }}
+
+      - name: Upload the screens this run changed
+        id: artifact
+        if: ${{ !cancelled() && steps.push.outputs.outcome != '' && steps.push.outputs.outcome != 'unchanged' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: changed-screens
+          path: changed-screens/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Hand the screens summary to the job that writes the CI report
+        if: ${{ !cancelled() && steps.push.outputs.outcome != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-summary
+          path: screens-summary.json
+          retention-days: 1
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-playwright-report
+          path: apps/web/test-results/
+          retention-days: 7
+
   checks:
     name: Lint, typecheck, test, build, e2e
-    needs: [changes, static, test, migrations, e2e]
+    needs: [changes, static, test, migrations, e2e, screens]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
@@ -265,11 +347,14 @@ jobs:
         run: .github/scripts/ci-gate.sh "$DOCS_ONLY" $RESULTS
         env:
           DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RESULTS: >-
+            ${{ needs.changes.result }} ${{ needs.static.result }} ${{ needs.test.result }}
+            ${{ needs.migrations.result }} ${{ needs.e2e.result }}
+            ${{ github.event_name == 'pull_request' && needs.screens.result || 'success' }}
 
   report:
     name: Post the CI report
-    needs: [changes, test, e2e-report]
+    needs: [changes, test, e2e-report, screens]
     if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     permissions:
@@ -292,11 +377,18 @@ jobs:
           name: journey-times
           path: apps/web
 
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: screens-summary
+
       - name: Write the CI report
         continue-on-error: true
         run: node .github/scripts/ci-report.mjs "origin/${{ github.base_ref }}" ci-report.md
         env:
           SCREENSHOTS_URL: ${{ needs.e2e-report.outputs.screenshots-url }}
+          CHANGED_SCREENS_URL: ${{ needs.screens.outputs.changed-screens-url }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 

@@ -1,6 +1,6 @@
-import type { OpeningPeriod, DepartmentClose, Weekday } from '@rota-ready/shared';
+import type { DepartmentClose, OpeningPeriod, Weekday } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
-import { findSpecialDayCloses } from '#src/features/special-days/special-day-data.js';
+import { findSpecialDayCloses, type SpecialDayVenueKey } from '#src/features/special-days/special-day-data.js';
 import type { DepartmentKey } from '#src/features/departments/department-data.js';
 import { findVenue } from '#src/features/venues/venue-data.js';
 
@@ -29,7 +29,7 @@ export async function findOpeningPeriods(db: DbClient, departmentId: string) {
 
 export async function findDepartmentClose(
   db: DbClient,
-  venue: { id: string; timeZone: string },
+  venue: SpecialDayVenueKey & { timeZone: string },
   departmentId: string,
 ): Promise<DepartmentClose> {
   const { closeDownMinutes } = await db.department.findUniqueOrThrow({
@@ -39,7 +39,7 @@ export async function findDepartmentClose(
   return {
     timeZone: venue.timeZone,
     periods: await findOpeningPeriods(db, departmentId),
-    specialDays: await findSpecialDayCloses(db, venue.id),
+    specialDays: await findSpecialDayCloses(db, venue),
     closeDownMinutes,
   };
 }

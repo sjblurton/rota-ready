@@ -5,6 +5,7 @@ import {
   weekStartOf,
   zonedTimeToUtc,
   type ShiftRequest,
+  type StaffMemberHours,
   type UnavailableEveryWeekRequest,
 } from '@rota-ready/shared';
 import { ShiftResponse, type Shift, type StaffMember, type Venue } from '#src/generated/prisma/client.js';
@@ -28,6 +29,7 @@ interface PlannedStaffMember {
   phone: string | null;
   usualRole: string;
   otherRoles?: string[];
+  hours?: StaffMemberHours;
   shifts: PlannedShift[];
 }
 
@@ -40,6 +42,7 @@ const STAFF: PlannedStaffMember[] = [
     email: 'priya@example.com',
     phone: '07700 900101',
     usualRole: 'Head Chef',
+    hours: { targetHours: 40, maximumHours: 48 },
     shifts: [TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY].map((day) => [day, '11:00', '19:00']),
   },
   {
@@ -47,6 +50,7 @@ const STAFF: PlannedStaffMember[] = [
     email: 'tom@example.com',
     phone: '07700 900102',
     usualRole: 'Chef',
+    hours: { targetHours: 35, maximumHours: 45 },
     shifts: [WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY].map((day) => [day, '14:00', UNTIL_CLOSE]),
   },
   {
@@ -54,6 +58,7 @@ const STAFF: PlannedStaffMember[] = [
     email: 'ellie@example.com',
     phone: null,
     usualRole: 'Chef',
+    hours: { targetHours: 20, maximumHours: 30 },
     shifts: [
       [TUESDAY, '14:00', UNTIL_CLOSE],
       [FRIDAY, '11:00', '17:00'],
@@ -65,6 +70,7 @@ const STAFF: PlannedStaffMember[] = [
     email: 'marek@example.com',
     phone: '07700 900104',
     usualRole: 'Kitchen Porter',
+    hours: { targetHours: 30, maximumHours: 40 },
     shifts: [TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY].map((day) => [day, '17:00', UNTIL_CLOSE]),
   },
   {
@@ -72,6 +78,7 @@ const STAFF: PlannedStaffMember[] = [
     email: 'dan@example.com',
     phone: null,
     usualRole: 'Kitchen Porter',
+    hours: { targetHours: 15, maximumHours: 20 },
     shifts: [
       [FRIDAY, '11:00', '16:00'],
       [SATURDAY, '11:00', '16:00'],
@@ -83,9 +90,12 @@ const STAFF: PlannedStaffMember[] = [
     email: 'sam@example.com',
     phone: '07700 900106',
     usualRole: 'Bar Manager',
+    hours: { targetHours: 40, maximumHours: 45 },
     shifts: [
       ...[MONDAY, TUESDAY, WEDNESDAY, THURSDAY].map((day): PlannedShift => [day, '11:30', '20:00']),
       [FRIDAY, '16:00', UNTIL_CLOSE],
+      [SATURDAY, '16:00', UNTIL_CLOSE],
+      [SUNDAY, '14:00', '20:00'],
     ],
   },
   {
@@ -93,6 +103,7 @@ const STAFF: PlannedStaffMember[] = [
     email: 'jo@example.com',
     phone: '07700 900107',
     usualRole: 'Bartender',
+    hours: { targetHours: 20, maximumHours: 30 },
     shifts: [
       [WEDNESDAY, '17:00', UNTIL_CLOSE],
       [FRIDAY, '18:00', UNTIL_CLOSE],
@@ -105,6 +116,7 @@ const STAFF: PlannedStaffMember[] = [
     email: 'aisha@example.com',
     phone: '07700 900108',
     usualRole: 'Bartender',
+    hours: { targetHours: 16, maximumHours: 24 },
     shifts: [
       [MONDAY, '12:00', '18:00'],
       [TUESDAY, '12:00', '18:00'],
@@ -116,11 +128,12 @@ const STAFF: PlannedStaffMember[] = [
     email: 'liam@example.com',
     phone: null,
     usualRole: 'Bartender',
+    hours: { targetHours: 24, maximumHours: 32 },
     shifts: [
       [THURSDAY, '17:00', UNTIL_CLOSE],
       [FRIDAY, '20:00', '02:00'],
       [SATURDAY, '20:00', '02:00'],
-      [SUNDAY, '17:00', UNTIL_CLOSE],
+      [SUNDAY, '12:00', '18:00'],
     ],
   },
   {
@@ -128,6 +141,7 @@ const STAFF: PlannedStaffMember[] = [
     email: 'grace@example.com',
     phone: '07700 900110',
     usualRole: 'Bartender',
+    hours: { targetHours: 16, maximumHours: 24 },
     shifts: [
       [MONDAY, '17:00', UNTIL_CLOSE],
       [TUESDAY, '17:00', UNTIL_CLOSE],
@@ -150,7 +164,10 @@ const STAFF: PlannedStaffMember[] = [
 
 const ARCHIVED = { name: 'Ben Carter', email: 'ben@example.com', phone: null };
 const ARCHIVED_ROLE = 'Bartender';
-const UNAVAILABLE_THIS_WEEK = { name: 'Aisha Khan', firstDay: WEDNESDAY, lastDay: THURSDAY, note: 'Holiday' };
+const UNAVAILABLE_DATES = [
+  { name: 'Aisha Khan', weeksAhead: 0, firstDay: WEDNESDAY, lastDay: THURSDAY, note: 'Holiday' },
+  { name: 'Grace Lee', weeksAhead: 1, firstDay: THURSDAY, lastDay: FRIDAY, note: 'Wedding' },
+];
 const UNAVAILABLE_OVER_A_SHIFT_NEXT_WEEK = { name: 'Aisha Khan', day: MONDAY, note: 'Dentist' };
 const UNAVAILABLE_EVERY_WEEK: { name: string; request: UnavailableEveryWeekRequest }[] = [
   { name: 'Tom Okafor', request: { days: 'monday_to_friday', time: 'before', startsAt: null, endsAt: '12:00' } },
@@ -263,6 +280,7 @@ async function seedDraftWeek(seeder: Seeder, { venue, departments }: World, week
     note: 'Quiz night',
     periods: [{ opensAt: '12:00', closesAt: '00:00' }],
     repeatsEveryYear: false,
+    followsBankHoliday: false,
   });
   for (const department of departments) await seeder.copyLastWeek(venue, department, weekStart);
 }
@@ -304,6 +322,7 @@ async function setUpVenue(seeder: Seeder, owner: Parameters<VenueSeed>[1], setUp
       phone: plan.phone,
       roleId: roleIdOf(plan.usualRole),
     });
+    if (plan.hours) await seeder.setHours(staffMember, plan.hours);
     if (plan.otherRoles) {
       const usualRoleId = roleIdOf(plan.usualRole);
       await seeder.setRoles(staffMember, { usualRoleId, roleIds: [usualRoleId, ...plan.otherRoles.map(roleIdOf)] });
@@ -327,11 +346,14 @@ export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
   const lastWeek = addDays(thisWeek, -7);
   const world = await setUpVenue(seeder, owner, addDays(lastWeek, -7));
 
-  await seeder.addUnavailableDate(world.venue, staffMemberNamed(world, UNAVAILABLE_THIS_WEEK.name), {
-    firstDate: addDays(thisWeek, UNAVAILABLE_THIS_WEEK.firstDay),
-    lastDate: addDays(thisWeek, UNAVAILABLE_THIS_WEEK.lastDay),
-    note: UNAVAILABLE_THIS_WEEK.note,
-  });
+  for (const { name, weeksAhead, firstDay, lastDay, note } of UNAVAILABLE_DATES) {
+    const weekStart = addDays(thisWeek, 7 * weeksAhead);
+    await seeder.addUnavailableDate(world.venue, staffMemberNamed(world, name), {
+      firstDate: addDays(weekStart, firstDay),
+      lastDate: addDays(weekStart, lastDay),
+      note,
+    });
+  }
   for (const { name, request } of UNAVAILABLE_EVERY_WEEK) {
     await seeder.addUnavailableEveryWeek(world.venue, staffMemberNamed(world, name), request);
   }
