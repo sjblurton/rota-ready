@@ -44,7 +44,7 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   const bankHolidays = createBankHolidayService({ db, clock, source: bankHolidaySource, logger });
   const asks = createAskService({ db, answerModel, clock, askSettings });
   const venues = createVenueService({ db });
-  const drafts = createDraftService({ db, answerModel, clock });
+  const drafts = createDraftService({ db, answerModel, clock, bankHolidays });
   const controller = venueController(venues, {
     canAskAboutThisWeek: asks.isAvailableFor,
     canDraftRota: drafts.isAvailableFor,

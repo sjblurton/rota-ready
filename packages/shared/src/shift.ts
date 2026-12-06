@@ -46,7 +46,7 @@ function isoWeekdayOf(localDate: string): number {
   return new Date(`${localDate}T12:00:00Z`).getUTCDay() || 7;
 }
 
-function openingPeriodsOn(localDate: string, { periods, specialDays }: DepartmentClose): ClosePeriod[] {
+export function openingPeriodsOn(localDate: string, { periods, specialDays }: DepartmentClose): ClosePeriod[] {
   const specialDay = specialDayOn(localDate, specialDays);
   if (specialDay) return specialDay.periods;
   return periods.filter(({ weekday }) => weekday === isoWeekdayOf(localDate));

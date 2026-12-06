@@ -62,9 +62,9 @@ async function streamText(res: ServerResponse, model: string, chunks: string[]) 
 }
 
 function shiftsToPropose(prompt: string) {
-  const [, staffKey, role] = /^- (s\d+): [^;]+; can work: ([^,\n]+)/m.exec(prompt) ?? [];
+  const [, staffKey, role] = /^- (s\d+): [^;]+; can work: ([^,;\n]+)/m.exec(prompt) ?? [];
   if (!staffKey || !role) return [];
-  const days = [...prompt.matchAll(/^- \w+ \d+ \w+ \((\d{4}-\d{2}-\d{2})\)$/gm)].map(([, date]) => date);
+  const days = [...prompt.matchAll(/^- \w+ \d+ \w+ \((\d{4}-\d{2}-\d{2})\): open/gm)].map(([, date]) => date);
   return days.slice(0, STUB_DRAFT_SHIFT.days).map((date) => ({
     staff_member: staffKey,
     date,

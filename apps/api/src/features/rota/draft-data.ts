@@ -1,5 +1,6 @@
-import type { DraftOutcome, Prisma } from '#src/generated/prisma/client.js';
+import { RotaStatus, type DraftOutcome, type Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
+import { localDateColumn, localDateOfColumn } from '#src/lib/local-date-column.js';
 
 export function findStaffWorkingDepartment(db: DbClient, venueId: string, departmentId: string) {
   const departmentRole = { departmentId, archivedAt: null };
@@ -9,11 +10,14 @@ export function findStaffWorkingDepartment(db: DbClient, venueId: string, depart
     select: {
       id: true,
       name: true,
+      targetMinutes: true,
+      maximumMinutes: true,
+      note: true,
+      usualRole: { select: { name: true } },
       roles: { where: { role: departmentRole }, select: { role: { select: { name: true } } } },
     },
   });
 }
-
 
 export function findActiveRolesOfDepartment(db: DbClient, departmentId: string) {
   return db.role.findMany({
@@ -27,22 +31,62 @@ export function findActiveRoleOfDepartment(db: DbClient, departmentId: string, n
   return db.role.findFirst({ where: { departmentId, nameKey, archivedAt: null }, select: { id: true } });
 }
 
-export function findLiveShiftsOfStaffInWeek(db: DbClient, staffMemberIds: string[], from: Date, to: Date) {
+const shiftToDraftAroundColumns = {
+  staffMemberId: true,
+  departmentId: true,
+  startsAt: true,
+  endsAt: true,
+  untilClose: true,
+  role: { select: { name: true } },
+  department: { select: { name: true } },
+  staffMember: { select: { name: true, archivedAt: true } },
+} as const;
+
+const inStartOrder = [{ startsAt: 'asc' }, { createdAt: 'asc' }] satisfies Prisma.ShiftOrderByWithRelationInput[];
+
+export function findLiveShiftsAround(db: DbClient, departmentId: string, staffMemberIds: string[], from: Date, to: Date) {
   return db.shift.findMany({
-    where: { staffMemberId: { in: staffMemberIds }, deletedAt: null, startsAt: { lt: to }, endsAt: { gt: from } },
-    orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
-    select: {
-      staffMemberId: true,
-      departmentId: true,
-      startsAt: true,
-      endsAt: true,
-      role: { select: { name: true } },
-      department: { select: { name: true } },
+    where: {
+      deletedAt: null,
+      startsAt: { lt: to },
+      endsAt: { gt: from },
+      OR: [{ staffMemberId: { in: staffMemberIds } }, { departmentId }],
     },
+    orderBy: inStartOrder,
+    select: shiftToDraftAroundColumns,
   });
 }
 
-export type ShiftOfStaffInWeek = Awaited<ReturnType<typeof findLiveShiftsOfStaffInWeek>>[number];
+export async function findRecentPublishedWeeksOfDepartment(db: DbClient, departmentId: string, before: string, take: number) {
+  const rotas = await db.rota.findMany({
+    where: {
+      departmentId,
+      status: RotaStatus.published,
+      weekStart: { lt: localDateColumn(before) },
+      shifts: { some: { deletedAt: null } },
+    },
+    orderBy: { weekStart: 'desc' },
+    take,
+    select: {
+      weekStart: true,
+      shifts: { where: { deletedAt: null }, orderBy: inStartOrder, select: shiftToDraftAroundColumns },
+    },
+  });
+  return rotas.map(({ weekStart, shifts }) => ({ weekStart: localDateOfColumn(weekStart), shifts }));
+}
+
+export function findPublishedShiftsOfDepartmentStartingBetween(db: DbClient, departmentId: string, from: Date, to: Date) {
+  return db.shift.findMany({
+    where: {
+      departmentId,
+      deletedAt: null,
+      rota: { status: RotaStatus.published },
+      startsAt: { gte: from, lt: to },
+    },
+    orderBy: inStartOrder,
+    select: shiftToDraftAroundColumns,
+  });
+}
 
 export function startDraftRun(db: DbClient, data: Prisma.DraftRunUncheckedCreateInput) {
   return db.draftRun.create({ data, select: { id: true } });

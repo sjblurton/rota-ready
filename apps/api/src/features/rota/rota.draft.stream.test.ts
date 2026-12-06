@@ -2,11 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
   createDepartment,
+  createPublishedRotaFor,
   createRole,
   createRotaFor,
   createShift,
   createUser,
   createVenueFor,
+  firstDepartmentPath,
   moveVenueToPreview,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
@@ -160,7 +162,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/draft, while drafting', () 
 
     it("gives the model Sam's Bar Shift as one in another Department", () => {
       expect(app.answerModel.toolCallRequests[0]?.prompt).toContain(
-        'In other Departments:\n- s1, Wed 14 Jan (2026-01-14), 12:00–18:00 (Bar, Bartender)',
+        'This Week:\n- Wed 14 Jan (2026-01-14), 12:00–18:00: s1, Bartender, Bar Department',
       );
     });
 
@@ -171,6 +173,73 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/draft, while drafting', () 
     it('gives the model no email address, phone number or ID', () => {
       const prompt = app.answerModel.toolCallRequests[0]?.prompt ?? '';
       expect([SAM.email, SAM.phone, venue.id, sam.id].filter((secret) => prompt.includes(secret))).toEqual([]);
+    });
+  });
+
+  describe('when the Kitchen is closed on Mondays and for a Special Day on Tuesday, and the model proposes Shifts on both and on Thursday', () => {
+    beforeEach(async () => {
+      await app.request('PUT', `${await firstDepartmentPath(app.db, venue)}/opening-hours`, {
+        as: OWNER,
+        body: { weekdays: [2, 3, 4, 5, 6, 7], periods: [{ opensAt: '12:00', closesAt: '22:00' }] },
+      });
+      await app.request('POST', `/api/venues/${venue.id}/special-days`, {
+        as: OWNER,
+        body: { date: '2026-01-13', note: 'Deep clean', periods: [], repeatsEveryYear: false },
+      });
+      app.answerModel.callToolWith([
+        [
+          { ...TUESDAY_9_TO_5, date: '2026-01-12', start: '12:00', end: '18:00' },
+          { ...TUESDAY_9_TO_5, start: '12:00', end: '18:00' },
+          { ...TUESDAY_9_TO_5, date: '2026-01-15', start: '12:00', end: '18:00' },
+        ],
+      ]);
+      response = await app.request('POST', draftPath(venue), { as: OWNER, body: {} });
+      await response.text();
+    });
+
+    it('saves only the Thursday Shift', async () => {
+      expect(await shiftsOfNextWeek()).toEqual(['2026-01-15T12:00:00.000Z']);
+    });
+
+    it('tells the model each closed day is closed, and why', () => {
+      expect(app.answerModel.toolCallReplies).toEqual([
+        {
+          accepted: false,
+          reply:
+            'The Kitchen Department is closed on Mon 12 Jan (2026-01-12), on that day every week. Only propose Shifts on days it is open.',
+        },
+        {
+          accepted: false,
+          reply: 'The Kitchen Department is closed on Tue 13 Jan (2026-01-13), for a Special Day. Only propose Shifts on days it is open.',
+        },
+        { accepted: true, reply: 'Added.' },
+      ]);
+    });
+
+    it('gives the model the closed days and the Opening Hours', () => {
+      expect(app.answerModel.toolCallRequests[0]?.prompt).toContain(
+        [
+          '- Mon 12 Jan (2026-01-12): closed, as every week on this day',
+          '- Tue 13 Jan (2026-01-13): closed for a Special Day; Special Day: Deep clean',
+          '- Wed 14 Jan (2026-01-14): open 12:00–22:00',
+        ].join('\n'),
+      );
+    });
+  });
+
+  describe('when the Kitchen has a Published Week with a Shift', () => {
+    beforeEach(async () => {
+      const lastWeek = await createPublishedRotaFor(app.db, venue, '2026-01-05');
+      await createShift(app.db, lastWeek, sam, { startsAt: '2026-01-06T11:00:00.000Z', endsAt: '2026-01-06T19:00:00.000Z' });
+      app.answerModel.callToolWith([[]]);
+      response = await app.request('POST', draftPath(venue), { as: OWNER, body: {} });
+      await response.text();
+    });
+
+    it('gives the model that Week as a past Week', () => {
+      expect(app.answerModel.toolCallRequests[0]?.prompt).toContain(
+        '<past_weeks>\nWeek of Mon, 5 Jan 2026:\n- Tue 6 Jan, 11:00–19:00: s1, Chef\n</past_weeks>',
+      );
     });
   });
 

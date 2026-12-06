@@ -109,6 +109,10 @@ export function createBankHolidayService({
   return {
     shownTo,
 
+    async ofVenue(venue: BankHolidayVenue): Promise<BankHoliday[]> {
+      return bankHolidaysIn(venue.bankHolidayArea);
+    },
+
     async setArea(venue: BankHolidayVenue, area: BankHolidayArea): Promise<BankHolidays> {
       return shownTo(await setBankHolidayArea(db, venue.id, area));
     },
