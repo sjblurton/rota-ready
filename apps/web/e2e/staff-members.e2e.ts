@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate, type Venue } from '@rota-ready/shared';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addShift,
   addStaffMember,
@@ -201,7 +201,9 @@ test.describe.serial('Staff Members', () => {
   });
 
   test('opens Details from the Name cell with Name focused', async () => {
-    await staffRow('Sam Jones').getByRole('button', { name: "Edit Sam Jones's details" }).click();
+    await staffRow('Sam Jones')
+      .getByRole('button', { name: "Sam Jones sam@example.com, edit Sam Jones's details", exact: true })
+      .click();
     await expect(sectionTrigger('Details')).toHaveAttribute('aria-expanded', 'true');
     await expect(sectionTrigger('Roles')).toHaveAttribute('aria-expanded', 'false');
     await expect(openRow().getByLabel('Name')).toBeFocused();
@@ -222,7 +224,7 @@ test.describe.serial('Staff Members', () => {
   });
 
   test('opens Roles from the Roles cell, with the Venue\'s Roles as checkboxes', async () => {
-    await staffRow('Sam Jones').getByRole('button', { name: "Edit Sam Jones's Roles" }).click();
+    await staffRow('Sam Jones').getByRole('button', { name: "Kitchen, edit Sam Jones's Roles", exact: true }).click();
     await expect(sectionTrigger('Roles')).toHaveAttribute('aria-expanded', 'true');
     await expect(sectionTrigger('Details')).toHaveAttribute('aria-expanded', 'false');
     await expect(openRow().getByRole('checkbox')).toHaveCount(3);
@@ -244,17 +246,21 @@ test.describe.serial('Staff Members', () => {
     await expect(openRow().getByLabel('Usual Role')).toHaveValue(await roleId('Kitchen'));
     await openRow().getByRole('button', { name: 'Save Roles' }).click();
     await expect(sectionTrigger('Roles')).toHaveAttribute('aria-expanded', 'false');
-    await expect(sectionTrigger('Roles')).toContainText('Kitchen (usual)Floor');
+    await expect(sectionTrigger('Roles')).toContainText('Kitchen (usual) Floor');
   });
 
-  test("shows both of Sam's Roles in the table, usual Role first", async () => {
+  test("shows both of Sam's Roles in the table, usual Role first", async ({ browserName }, testInfo) => {
     await openRow().getByRole('button', { name: 'Close Sam Jones' }).click();
-    await expect(staffRow('Sam Jones').getByRole('cell').nth(1)).toHaveText('Kitchen (usual)Floor');
+    await expect(staffRow('Sam Jones').getByRole('cell').nth(1)).toHaveText('Kitchen (usual) Floor');
+    await expect(staffRow('Sam Jones').getByRole('cell').nth(1).getByRole('button')).toHaveAccessibleName(
+      "Kitchen, Floor, edit Sam Jones's Roles",
+    );
+    await screenshotCloseUp(staffTable(), 'staff-table', browserName, testInfo);
   });
 
   test("keeps Sam's Roles after a reload", async () => {
     await page.reload();
-    await expect(staffRow('Sam Jones').getByRole('cell').nth(1)).toHaveText('Kitchen (usual)Floor');
+    await expect(staffRow('Sam Jones').getByRole('cell').nth(1)).toHaveText('Kitchen (usual) Floor');
   });
 
   test("lists only Sam's Roles for a new Shift, usual Role at the top", async () => {
@@ -383,7 +389,7 @@ test.describe.serial('Staff Members', () => {
     await chooseRole(addForm, 'Bar');
     await addForm.getByLabel('Email').fill('staff-15@example.com');
     await addForm.getByLabel('Email').press('Enter');
-    await expect(staffTable().getByText('Staff Member 15')).toBeVisible();
+    await expect(staffTable().getByText('Staff Member 15', { exact: true })).toBeVisible();
     await expect(staffRows()).toHaveCount(15);
     await expect(
       page.getByRole('heading', { name: "This Venue's Plan allows up to 15 Staff Members" }),

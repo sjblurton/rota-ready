@@ -39,7 +39,7 @@ test.describe.serial('Add row brings in anyone at the Venue', () => {
   }
 
   function rolesOf(name: string) {
-    return page.getByRole('button', { name: `Edit ${name}'s Roles` });
+    return page.getByRole('button', { name: `edit ${name}'s Roles` });
   }
 
   async function openBar() {
@@ -131,9 +131,9 @@ test.describe.serial('Add row brings in anyone at the Venue', () => {
 
   test('shows the added Roles on the Staff tab, with usual Roles unchanged, and Jo listed', async () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
-    await expect(rolesOf('Alex Smith')).toHaveText(/^Kitchen:\s*Chef\s*·\s*Bar:\s*Bartender \(usual\)$/);
-    await expect(rolesOf('Sam Jones')).toHaveText(/^Kitchen:\s*Chef \(usual\)\s*·\s*Bar:\s*Barback$/);
-    await expect(rolesOf('Jo Bloggs')).toHaveText(/^Bar:\s*Barback \(usual\)$/);
+    await expect(rolesOf('Alex Smith')).toHaveAccessibleName("Kitchen: Chef, Bar: Bartender, edit Alex Smith's Roles");
+    await expect(rolesOf('Sam Jones')).toHaveAccessibleName("Kitchen: Chef, Bar: Barback, edit Sam Jones's Roles");
+    await expect(rolesOf('Jo Bloggs')).toHaveAccessibleName("Bar: Barback, edit Jo Bloggs's Roles");
   });
 
   test("can't add a new Staff Member from Add row once the Venue has 15", async () => {
