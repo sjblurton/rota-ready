@@ -24,7 +24,10 @@ export function allRotasKey(venueId: string) {
 }
 
 export function forgetRotas(queryClient: QueryClient, venueId: string) {
-  queryClient.removeQueries({ queryKey: allRotasKey(venueId) });
+  queryClient.removeQueries({ queryKey: allRotasKey(venueId), type: 'inactive' });
+  for (const shownRota of queryClient.getQueryCache().findAll({ queryKey: allRotasKey(venueId), type: 'active' })) {
+    void shownRota.fetch();
+  }
 }
 
 export function rotaQuery({ venueId, departmentId, weekStart }: RotaRef) {
