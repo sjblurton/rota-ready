@@ -8,6 +8,7 @@ import {
   DEFAULT_ASK_MODEL,
 } from '#src/lib/answer-model.js';
 import { supabaseAuthConfig } from '#src/lib/auth.js';
+import { GOV_UK_BANK_HOLIDAYS_URL, govUkBankHolidaySource } from '#src/lib/bank-holiday-source.js';
 import { createDb } from '#src/lib/db.js';
 import { smtpEmailSender } from '#src/lib/email-sender.js';
 
@@ -62,6 +63,10 @@ createApp({
   emailSender: smtpEmailSender({ url: smtpUrl, from: emailFrom, logger }),
   webUrl,
   answerModel,
+  bankHolidaySource: govUkBankHolidaySource({
+    url: process.env.BANK_HOLIDAYS_URL ?? GOV_UK_BANK_HOLIDAYS_URL,
+    logger,
+  }),
   askSettings: {
     pingIntervalMs: defaultAskSettings.pingIntervalMs,
     questionsPerTenMinutes: wholeNumberAboveZero(

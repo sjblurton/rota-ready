@@ -14,6 +14,15 @@ const THIS_WEEK = '2026-01-05';
 const NEXT_WEEK = '2026-01-12';
 const WEEK_AFTER = '2026-01-19';
 
+function govUkWith(bankHoliday: { title: string; date: string }) {
+  const division = (name: string) => ({ division: name, events: [{ ...bankHoliday, notes: '', bunting: true }] });
+  return {
+    'england-and-wales': division('england-and-wales'),
+    scotland: division('scotland'),
+    'northern-ireland': division('northern-ireland'),
+  };
+}
+
 interface Venue {
   id: string;
   name: string;
@@ -157,6 +166,25 @@ describe('reseeding the busy Venue for the dev User', () => {
         removed: 1,
         untilClose: true,
         overnight: true,
+      });
+    });
+
+    describe('when a copy of the Bank Holidays is saved and it is seeded again', () => {
+      let devBankHolidays: unknown;
+
+      beforeEach(async () => {
+        app.govUk.answerWith(govUkWith({ title: 'Earlier copy', date: '2026-01-12' }));
+        await app.request('GET', `/api/venues/${otherVenue.id}/bank-holidays`, { as: OTHER_OWNER });
+        app.govUk.answerWith(govUkWith({ title: 'Fresh from gov.uk', date: '2026-01-14' }));
+        await seed();
+        devBankHolidays = await (await app.request('GET', `${venuePath()}/bank-holidays`, { as: DEV_USER })).json();
+      });
+
+      it("asks gov.uk again the first time the dev Venue's Bank Holidays are needed", () => {
+        expect(devBankHolidays).toEqual({
+          area: 'england_and_wales',
+          upcoming: [{ title: 'Fresh from gov.uk', date: '2026-01-14' }],
+        });
       });
     });
 

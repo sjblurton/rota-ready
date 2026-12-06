@@ -1,0 +1,29 @@
+import type { Logger } from 'pino';
+
+export const GOV_UK_BANK_HOLIDAYS_URL = 'https://www.gov.uk/bank-holidays.json';
+
+const FETCH_TIMEOUT_MS = 5_000;
+
+export type BankHolidayFetch = { ok: true; body: unknown } | { ok: false };
+
+export interface BankHolidaySource {
+  fetchBankHolidays(): Promise<BankHolidayFetch>;
+}
+
+export function govUkBankHolidaySource({ url, logger }: { url: string; logger: Logger }): BankHolidaySource {
+  return {
+    async fetchBankHolidays() {
+      try {
+        const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+        if (!response.ok) {
+          logger.warn({ status: response.status }, 'Bank Holidays fetch failed');
+          return { ok: false };
+        }
+        return { ok: true, body: await response.json() };
+      } catch (error) {
+        logger.warn({ err: error }, 'Bank Holidays fetch failed');
+        return { ok: false };
+      }
+    },
+  };
+}

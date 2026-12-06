@@ -8,6 +8,7 @@ export async function reseedVenueOf(
   seedVenue: VenueSeed,
   today: string,
 ) {
+  await db.bankHolidayCopy.deleteMany();
   await db.venue.deleteMany({ where: { members: { some: { userId: owner.id, role: MemberRole.owner } } } });
   await seedVenue(createSeeder({ db, staffLinkKey }), owner, today);
 }

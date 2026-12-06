@@ -17,6 +17,7 @@ import { pino } from 'pino';
 import type { Shift, StaffMember, Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import type { Refused } from '#src/lib/service-result.js';
+import { createBankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
 import { createDepartmentService } from '#src/features/departments/department-service.js';
 import { createOpeningHoursService } from '#src/features/opening-hours/opening-hours-service.js';
 import { createRoleService } from '#src/features/roles/role-service.js';
@@ -62,6 +63,13 @@ function departmentOf(shift: Shift) {
 export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffer }) {
   let now = new Date(0);
   const clock = { now: () => now };
+  const logger = pino({ enabled: false });
+  const bankHolidays = createBankHolidayService({
+    db,
+    clock,
+    source: { fetchBankHolidays: async () => ({ ok: false }) },
+    logger,
+  });
   const venues = createVenueService({ db });
   const users = createUserService({ db });
   const departments = createDepartmentService({ db, clock });
@@ -79,7 +87,8 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     staffLinkKey,
     emailSender: { send: async () => ({ ok: true }) },
     webUrl: 'http://localhost:5173',
-    logger: pino({ enabled: false }),
+    logger,
+    bankHolidays,
   });
 
   return {
