@@ -5,6 +5,7 @@ import {
   weekStartOf,
   zonedTimeToUtc,
   type ShiftRequest,
+  type UnavailableEveryWeekRequest,
 } from '@rota-ready/shared';
 import { ShiftResponse, type Shift, type StaffMember, type Venue } from '#src/generated/prisma/client.js';
 import type { SeedDepartment, Seeder, VenueSeed } from './seeder.js';
@@ -150,6 +151,10 @@ const STAFF: PlannedStaffMember[] = [
 const ARCHIVED = { name: 'Ben Carter', email: 'ben@example.com', phone: null };
 const ARCHIVED_ROLE = 'Bartender';
 const UNAVAILABLE_THIS_WEEK = { name: 'Aisha Khan', firstDay: WEDNESDAY, lastDay: THURSDAY, note: 'Holiday' };
+const UNAVAILABLE_EVERY_WEEK: { name: string; request: UnavailableEveryWeekRequest }[] = [
+  { name: 'Tom Okafor', request: { days: 'monday_to_friday', time: 'before', startsAt: null, endsAt: '12:00' } },
+  { name: 'Priya Shah', request: { days: 'every_day', time: 'after', startsAt: '22:00', endsAt: null } },
+];
 
 function isoWeekdays(days: number[]) {
   return days.map((day) => weekdaySchema.parse(day + 1));
@@ -310,18 +315,25 @@ async function setUpVenue(seeder: Seeder, owner: Parameters<VenueSeed>[1], setUp
   return { venue, departments: [kitchen, bar], roleIdOf, staff };
 }
 
+function staffMemberNamed(world: World, name: string) {
+  const found = world.staff.find(({ plan }) => plan.name === name);
+  if (!found) throw new Error(`The seed has no ${name}`);
+  return found.staffMember;
+}
+
 export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
   const thisWeek = weekStartOf(instantAt(today, '12:00'), TIME_ZONE);
   const lastWeek = addDays(thisWeek, -7);
   const world = await setUpVenue(seeder, owner, addDays(lastWeek, -7));
 
-  const unavailable = world.staff.find(({ plan }) => plan.name === UNAVAILABLE_THIS_WEEK.name);
-  if (!unavailable) throw new Error(`The seed has no ${UNAVAILABLE_THIS_WEEK.name}`);
-  await seeder.addUnavailableDate(unavailable.staffMember, {
+  await seeder.addUnavailableDate(staffMemberNamed(world, UNAVAILABLE_THIS_WEEK.name), {
     firstDate: addDays(thisWeek, UNAVAILABLE_THIS_WEEK.firstDay),
     lastDate: addDays(thisWeek, UNAVAILABLE_THIS_WEEK.lastDay),
     note: UNAVAILABLE_THIS_WEEK.note,
   });
+  for (const { name, request } of UNAVAILABLE_EVERY_WEEK) {
+    await seeder.addUnavailableEveryWeek(staffMemberNamed(world, name), request);
+  }
 
   await seedLastWeek(seeder, world, lastWeek);
   await seedThisWeek(seeder, world, thisWeek);

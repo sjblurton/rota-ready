@@ -6,6 +6,7 @@ import {
   addRole,
   addShift,
   addStaffMember,
+  addUnavailableEveryWeek,
   createVenue,
   logIn,
   publishWeek,
@@ -52,6 +53,7 @@ test.describe.serial('Accessibility of the main screens', () => {
     const floor = await addRole(owner, venue.id, 'Floor');
     const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
     const jo = await addStaffMember(owner, venue.id, { name: 'Jo Bloggs', roleId: floor.id, email: 'jo@example.com' });
+    await addUnavailableEveryWeek(owner, venue.id, sam.id, { days: 'monday_to_friday', time: 'before', endsAt: '12:00' });
     const samsShift = await addShift(owner, venue, {
       staffMemberId: sam.id,
       date: addDays(plannedWeek, 1),
@@ -135,7 +137,7 @@ test.describe.serial('Accessibility of the main screens', () => {
 
   test('the Staff tab has no serious or critical axe violations', async () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
-    await expect(page.getByRole('table', { name: 'Staff' }).getByText('Sam Jones')).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Staff' }).getByText('Mon–Fri before 12:00')).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });
 

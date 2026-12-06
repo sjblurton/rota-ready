@@ -132,6 +132,30 @@ export async function addClosedSpecialDay(owner: Owner, venueId: string, date: s
   await ok(await owner.api.post(`/api/venues/${venueId}/special-days`, { data: { date, note: null, periods: [] } }));
 }
 
+export async function addUnavailableDate(
+  owner: Owner,
+  venueId: string,
+  staffMemberId: string,
+  dates: { firstDate: string; lastDate?: string },
+) {
+  await ok(
+    await owner.api.post(`/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-dates`, { data: dates }),
+  );
+}
+
+export async function addUnavailableEveryWeek(
+  owner: Owner,
+  venueId: string,
+  staffMemberId: string,
+  entry: { days: string; time: string; startsAt?: string; endsAt?: string },
+) {
+  await ok(
+    await owner.api.post(`/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-every-week`, {
+      data: entry,
+    }),
+  );
+}
+
 export async function setCloseDownTime(owner: Owner, venueId: string, closeDownMinutes: number) {
   await ok(await owner.api.patch(await firstDepartmentPath(owner, venueId), { data: { closeDownMinutes } }));
 }

@@ -23,6 +23,7 @@ export const validationMessage = {
   shiftNotesTooLong: 'validation.shiftNotesTooLong',
   unavailableDateNoteTooLong: 'validation.unavailableDateNoteTooLong',
   unavailableLastDateBeforeFirst: 'validation.unavailableLastDateBeforeFirst',
+  unavailableEndsBeforeStart: 'validation.unavailableEndsBeforeStart',
   questionTooLong: 'validation.questionTooLong',
   openingPeriodEmpty: 'validation.openingPeriodEmpty',
   openingPeriodsOverlap: 'validation.openingPeriodsOverlap',

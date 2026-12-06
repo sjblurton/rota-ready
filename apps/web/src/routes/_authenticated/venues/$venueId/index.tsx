@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PageLoadError } from '@/components/page-load-error';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { bankHolidaysQuery } from '@/features/bank-holidays/bank-holiday-queries';
 import { departmentsQuery } from '@/features/departments/department-queries';
 import { DepartmentsCard } from '@/features/departments/departments-card';
 import { openingHoursQuery } from '@/features/opening-hours/opening-hours-queries';
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/')({
       context.queryClient.query(departmentsQuery(venueId)),
       context.queryClient.query(rolesQuery(venueId)),
       context.queryClient.query(specialDaysQuery(venueId)),
+      context.queryClient.query(bankHolidaysQuery(venueId)),
     ]);
     await Promise.all(
       departments.map(({ id }) => context.queryClient.query(openingHoursQuery({ venueId, departmentId: id }))),
