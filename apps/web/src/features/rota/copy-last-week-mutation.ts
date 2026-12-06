@@ -2,7 +2,7 @@ import { copyLastWeekResultSchema } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { copyLastWeekPath, refetchRota, rotaQuery, type RotaRef } from '@/features/rota/rota-queries';
+import { copyLastWeekPath, forgetOtherRotas, refetchRota, rotaQuery, type RotaRef } from '@/features/rota/rota-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPost } from '@/lib/api';
 
@@ -14,6 +14,7 @@ export function useCopyLastWeek(rotaRef: RotaRef) {
       apiPost(copyLastWeekPath(rotaRef), undefined, copyLastWeekResultSchema),
     onSuccess: ({ rota, skippedShifts }) => {
       queryClient.setQueryData(rotaQuery(rotaRef).queryKey, rota);
+      forgetOtherRotas(queryClient, rotaRef);
       if (skippedShifts > 0) toast(t('rota.copyLastWeek.skipped', { count: skippedShifts }));
       else if (rota.shifts.length === 0) toast(t('rota.copyLastWeek.nothingToCopy'));
     },

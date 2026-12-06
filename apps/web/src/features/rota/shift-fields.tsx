@@ -1,7 +1,12 @@
 import {
   closedBy,
   closedDayOn,
+  formatLocalDate,
   formatTime,
+  shiftEndsAt,
+  unavailableClashDays,
+  unavailableOfStaffMember,
+  wholeDaysOf,
   hasShiftStarted,
   isLocalDate,
   quarterHourTimes,
@@ -44,15 +49,18 @@ import {
   FieldTitle,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { departmentsQuery } from '@/features/departments/department-queries';
+import { useAddRow } from '@/features/rota/add-row-mutation';
 import { addRowToRota, rowsPath, useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
-import type { CloseOfShiftDepartment } from '@/features/rota/shift-department-close';
+import type { CloseOfShiftDepartment, ShiftDepartmentClose } from '@/features/rota/shift-department-close';
 import { shiftRoleChoices } from '@/features/rota/shift-roles';
 import { useShowRoleError, type RoleNameForm } from '@/features/staff-members/role-mutations';
 import { addToRoles, rolesPath, rolesQuery } from '@/features/staff-members/role-queries';
 import { addRoleToStaffMember } from '@/features/staff-members/staff-member-queries';
+import { unavailableDatesQuery } from '@/features/unavailable-dates/unavailable-date-queries';
+import { unavailableEveryWeekQuery } from '@/features/unavailable-every-week/unavailable-every-week-queries';
 import { apiPost } from '@/lib/api';
 
 interface ShiftFieldsProps {
@@ -83,6 +91,9 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
     currentRole && isTheShiftsOwnPerson && !theirRoles.some(({ id: roleId }) => roleId === currentRole.id)
       ? [...theirRoles, currentRole]
       : theirRoles;
+  const hasNoRoleHere = chosenStaffMember !== undefined && roles.length === 0;
+  const rolesToGive = hasNoRoleHere ? venueRoles.filter((venueRole) => venueRole.departmentId === departmentId) : [];
+  const give = useAddRow(rotaRef);
 
   function nameOf(choice: StaffMemberRole) {
     return choice.id === chosenStaffMember?.usualRole.id
@@ -91,8 +102,17 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
   }
 
   function onRoleChange(event: ChangeEvent<HTMLSelectElement>) {
+    const roleToGive = rolesToGive.find(({ id: roleId }) => roleId === event.target.value);
     if (event.target.value === NEW_ROLE) setAddingRole(true);
+    else if (roleToGive) giveRole(roleToGive);
     else role.field.onChange(event);
+  }
+
+  function giveRole(roleToGive: Role) {
+    give.mutate(
+      { staffMemberId, newRole: { id: roleToGive.id, name: roleToGive.name } },
+      { onSuccess: () => role.field.onChange(roleToGive.id) },
+    );
   }
 
   function onRoleAdded(roleId: string) {
@@ -108,8 +128,9 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
           id={`${id}-role`}
           className="w-full"
           aria-invalid={!!errors.roleId}
-          aria-describedby={`${id}-role-error`}
+          aria-describedby={hasNoRoleHere ? `${id}-role-description ${id}-role-error` : `${id}-role-error`}
           {...role.field}
+          disabled={give.isPending}
           value={role.field.value ?? ''}
           onChange={onRoleChange}
         >
@@ -121,8 +142,25 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
               {nameOf(choice)}
             </NativeSelectOption>
           ))}
+          {chosenStaffMember && rolesToGive.length > 0 && (
+            <NativeSelectOptGroup label={t('rota.shift.giveRole', { name: chosenStaffMember.name })}>
+              {rolesToGive.map((roleToGive) => (
+                <NativeSelectOption key={roleToGive.id} value={roleToGive.id}>
+                  {roleToGive.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelectOptGroup>
+          )}
           {chosenStaffMember && <NativeSelectOption value={NEW_ROLE}>{t('rota.shift.newRole')}</NativeSelectOption>}
         </NativeSelect>
+        {hasNoRoleHere && (
+          <NoRoleHereDescription
+            id={`${id}-role-description`}
+            rotaRef={rotaRef}
+            staffMemberName={chosenStaffMember.name}
+            canChooseOne={rolesToGive.length > 0}
+          />
+        )}
         <FieldError id={`${id}-role-error`} errors={[errors.roleId]} />
         {addingRole && chosenStaffMember && (
           <NewShiftRoleDialog
@@ -145,20 +183,73 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
         />
         <FieldError id={`${id}-notes-error`} errors={[errors.notes]} />
       </Field>
-      <ShiftNotices closeOfShiftDepartment={closeOfShiftDepartment} />
+      <ShiftNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
     </div>
   );
 }
 
-function ShiftNotices({ closeOfShiftDepartment }: { closeOfShiftDepartment: CloseOfShiftDepartment }) {
-  const { t } = useTranslation();
+interface ShiftFormTimes {
+  date: string;
+  startTime: string;
+  endTime: string;
+  untilClose: boolean | undefined;
+}
+
+function isTime(time: string) {
+  return wallClockTimeSchema.safeParse(time).success;
+}
+
+function shiftTimesOrWholeDay({ date, startTime, endTime, untilClose }: ShiftFormTimes, departmentClose: ShiftDepartmentClose) {
+  const { timeZone } = departmentClose;
+  const wholeDay = wholeDaysOf(date, date, timeZone);
+  if (!isTime(startTime)) return wholeDay;
+  const startsAt = zonedTimeToUtc(date, startTime, timeZone);
+  if (untilClose) {
+    const closesAt = untilCloseEndsAt(startsAt, departmentClose);
+    return closesAt ? { startsAt, endsAt: closesAt } : wholeDay;
+  }
+  return isTime(endTime) ? { startsAt, endsAt: shiftEndsAt(date, startTime, endTime, timeZone) } : wholeDay;
+}
+
+function useUnavailableDaysOfShift(
+  venueId: string,
+  staffMemberId: string,
+  times: ShiftFormTimes,
+  departmentClose: ShiftDepartmentClose,
+): string[] {
+  const { data: dates } = useSuspenseQuery(unavailableDatesQuery(venueId));
+  const { data: everyWeek } = useSuspenseQuery(unavailableEveryWeekQuery(venueId));
+  if (!isLocalDate(times.date)) return [];
+  return unavailableClashDays(
+    shiftTimesOrWholeDay(times, departmentClose),
+    unavailableOfStaffMember(staffMemberId, { dates, everyWeek }),
+    departmentClose.timeZone,
+  );
+}
+
+function ShiftNotices({
+  rotaRef,
+  closeOfShiftDepartment,
+}: {
+  rotaRef: RotaRef;
+  closeOfShiftDepartment: CloseOfShiftDepartment;
+}) {
+  const { t, i18n } = useTranslation();
   const [openedAt] = useState(() => new Date());
+  const { staffMembers } = useRotaWeek(rotaRef);
   const { control } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
-  const [date, startTime, staffMemberId, roleId] = useWatch({
+  const [date, startTime, endTime, untilClose, staffMemberId, roleId] = useWatch({
     control,
-    name: ['date', 'startTime', 'staffMemberId', 'roleId'],
+    name: ['date', 'startTime', 'endTime', 'untilClose', 'staffMemberId', 'roleId'],
   });
   const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
+  const unavailableDays = useUnavailableDaysOfShift(
+    rotaRef.venueId,
+    staffMemberId,
+    { date, startTime, endTime, untilClose },
+    departmentClose,
+  );
+  const staffMemberName = staffMembers.find(({ id }) => id === staffMemberId)?.name;
   const usualWeekClosedNotice = (weekdays: string, department: string | null) =>
     department === null
       ? t('rota.shiftNotice.closedUsualWeek', { weekdays })
@@ -173,6 +264,12 @@ function ShiftNotices({ closeOfShiftDepartment }: { closeOfShiftDepartment: Clos
       ),
     closedDay?.closedBy === closedBy.specialDay && t('rota.shiftNotice.closedSpecialDay'),
     started && t('rota.shiftNotice.started'),
+    unavailableDays.length > 0 &&
+      !!staffMemberName &&
+      t('rota.shiftNotice.unavailable', {
+        name: staffMemberName,
+        days: new Intl.ListFormat(i18n.language).format(unavailableDays.map((day) => formatLocalDate(day))),
+      }),
   ].filter((notice) => notice !== false);
   if (notices.length === 0) return null;
 
@@ -312,6 +409,29 @@ function ShiftEndTimeField() {
       </NativeSelect>
       <FieldError id={`${id}-error`} errors={[error]} />
     </Field>
+  );
+}
+
+interface NoRoleHereDescriptionProps {
+  id: string;
+  rotaRef: RotaRef;
+  staffMemberName: string;
+  canChooseOne: boolean;
+}
+
+function NoRoleHereDescription({ id, rotaRef, staffMemberName, canChooseOne }: NoRoleHereDescriptionProps) {
+  const { t } = useTranslation();
+  const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
+  const department = departments.find(({ id: candidateId }) => candidateId === rotaRef.departmentId);
+  const noRole =
+    departments.length > 1 && department
+      ? t('rota.shift.noRoleInDepartment', { name: staffMemberName, department: department.name })
+      : t('rota.shift.noRoleHere', { name: staffMemberName });
+
+  return (
+    <FieldDescription id={id}>
+      {noRole} {canChooseOne ? t('rota.shift.chooseRoleToGive') : t('rota.shift.addRoleToGive')}
+    </FieldDescription>
   );
 }
 

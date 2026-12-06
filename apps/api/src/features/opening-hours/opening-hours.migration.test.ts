@@ -2,10 +2,10 @@ import { randomBytes } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { supabasePublicDefaults, withSecurityBaselineLock } from '#test/fresh-database.js';
 
 const MIGRATIONS = new URL('../../../prisma/migrations/', import.meta.url);
 const SECURITY_BASELINE_MIGRATION = '20261117000000_security_baseline';
-const SECURITY_BASELINE_LOCK = 20261117;
 const DEPARTMENT_HOURS_MIGRATION = '20261205120000_department_opening_hours';
 const VALIDATE_DEPARTMENT_HOURS_MIGRATION = '20261205120100_validate_department_opening_hours';
 const DROP_VENUE_CLOSE_DOWN_MIGRATION = '20261205130000_drop_venue_close_down';
@@ -46,9 +46,8 @@ async function runMigrations(client: pg.Client, names: string[]) {
 }
 
 async function runMigrationsFromScratch(client: pg.Client, names: string[]) {
-  await withClient(databaseUrl('postgres'), async (admin) => {
-    await admin.query('SELECT pg_advisory_lock($1)', [SECURITY_BASELINE_LOCK]);
-    await client.query(readFileSync(new URL('../../../test/supabase-public-defaults.sql', import.meta.url), 'utf8'));
+  await withSecurityBaselineLock(databaseUrl('postgres'), async () => {
+    await client.query(supabasePublicDefaults);
     await runMigrations(client, names.filter((name) => name <= SECURITY_BASELINE_MIGRATION));
   });
   await runMigrations(client, names.filter((name) => name > SECURITY_BASELINE_MIGRATION));

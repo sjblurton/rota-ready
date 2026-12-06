@@ -1,5 +1,6 @@
 import {
   STAFF_MEMBER_NOTE_MAX_LENGTH,
+  toSavedText,
   staffMemberNoteSchema,
   type StaffMember,
   type StaffMemberNote,
@@ -48,7 +49,7 @@ export function StaffMemberNoteForm({ venueId, staffMember, onDone }: StaffMembe
             {...form.register('note')}
           />
           <FieldDescription id={`${id}-note-count`} className="text-right tabular-nums">
-            {t('staff.note.count', { length: note.length, max: STAFF_MEMBER_NOTE_MAX_LENGTH })}
+            {t('staff.note.count', { length: toSavedText(note).length, max: STAFF_MEMBER_NOTE_MAX_LENGTH })}
           </FieldDescription>
           <FieldError id={`${id}-note-error`} errors={[errors.note]} />
           <FieldDescription>{t('staff.note.under18')}</FieldDescription>

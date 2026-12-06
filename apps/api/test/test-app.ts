@@ -7,6 +7,7 @@ import { defaultAskSettings, type AskSettings } from '#src/features/rota/ask-set
 import type { Prisma } from '#src/generated/prisma/client.js';
 import { createDb, type Db } from '#src/lib/db.js';
 import type { AnswerModel, AnswerRequest, ToolCallOutcome, ToolCallsRequest } from '#src/lib/answer-model.js';
+import type { BankHolidayFetch, BankHolidaySource } from '#src/lib/bank-holiday-source.js';
 import type { Email, EmailSender } from '#src/lib/email-sender.js';
 import { workerDatabaseUrl } from './worker-database.js';
 
@@ -39,6 +40,7 @@ export type TestApp = Awaited<ReturnType<typeof startTestApp>>;
 export type StaffMemberLock = Awaited<ReturnType<TestApp['holdStaffMemberLock']>>;
 export type VenueLock = Awaited<ReturnType<TestApp['holdVenueLock']>>;
 export type UserLock = Awaited<ReturnType<TestApp['holdUserLock']>>;
+export type RotaLock = Awaited<ReturnType<TestApp['holdRotaLock']>>;
 type CompetingChange = (tx: Prisma.TransactionClient) => Promise<unknown>;
 
 function createEmailOutbox() {
@@ -118,6 +120,27 @@ function createScriptedAnswerModel() {
   };
 }
 
+function createScriptedGovUk() {
+  let reply: BankHolidayFetch = { ok: false };
+  let fetches = 0;
+  const source: BankHolidaySource = {
+    async fetchBankHolidays() {
+      fetches += 1;
+      return reply;
+    },
+  };
+  return {
+    source,
+    fetches: () => fetches,
+    answerWith(body: unknown) {
+      reply = { ok: true, body };
+    },
+    fail() {
+      reply = { ok: false };
+    },
+  };
+}
+
 export async function startTestApp({
   databaseUrl = workerDatabaseUrl(),
   withAnswerModel = true,
@@ -134,6 +157,7 @@ export async function startTestApp({
   let now = new Date(DEFAULT_NOW);
   const outbox = createEmailOutbox();
   const answerModel = createScriptedAnswerModel();
+  const govUk = createScriptedGovUk();
   const unfinishedLocks = new Set<() => Promise<void>>();
   const server = createApp({
     db,
@@ -143,6 +167,7 @@ export async function startTestApp({
     emailSender: outbox.sender,
     webUrl: WEB_URL,
     answerModel: withAnswerModel ? answerModel.model : null,
+    bankHolidaySource: govUk.source,
     askSettings: { ...defaultAskSettings, ...askLimits, pingIntervalMs: ASK_PING_INTERVAL_MS },
     authConfig: {
       keys: createLocalJWKSet({ keys: [publicJwk] }),
@@ -222,19 +247,47 @@ export async function startTestApp({
       return rows.length > 0;
     }
 
+    async function areQueriesQueuedBehindTheHolder(count: number) {
+      const [{ queued }] = await db.$queryRaw<[{ queued: number }]>`
+        WITH RECURSIVE queue(pid) AS (
+          SELECT ${holderPid}::int
+          UNION
+          SELECT waiting.pid FROM pg_stat_activity waiting, queue
+          WHERE waiting.wait_event_type = 'Lock' AND queue.pid = ANY(pg_blocking_pids(waiting.pid))
+        )
+        SELECT count(*)::int - 1 AS queued FROM queue`;
+      return queued >= count;
+    }
+
+    async function waitUntil(condition: () => Promise<boolean>, failure: string) {
+      const deadline = performance.now() + BLOCKED_REQUEST_TIMEOUT_MS;
+      while (!(await condition())) {
+        if (performance.now() > deadline) throw new Error(`${failure} on the ${row} row lock in time`);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    }
+
+    async function commitAfter(change: CompetingChange) {
+      runChange(change);
+      await transaction;
+    }
+
     return {
-      async waitForBlockedRequest() {
-        const deadline = performance.now() + BLOCKED_REQUEST_TIMEOUT_MS;
-        while (!(await isAQueryBlockedByTheHolder())) {
-          if (performance.now() > deadline) {
-            throw new Error(`No query waited on the ${row} row lock in time`);
-          }
-          await new Promise((resolve) => setTimeout(resolve, 10));
-        }
+      waitForBlockedRequest() {
+        return waitUntil(isAQueryBlockedByTheHolder, 'No query waited');
       },
-      async commitAfter(change: CompetingChange) {
-        runChange(change);
-        await transaction;
+      commitAfter,
+      async releaseInOrder(requests: (() => Promise<Response>)[]) {
+        const responses: Promise<Response>[] = [];
+        for (const send of requests) {
+          responses.push(send());
+          await waitUntil(
+            () => areQueriesQueuedBehindTheHolder(responses.length),
+            `Request ${responses.length} did not queue`,
+          );
+        }
+        await commitAfter(() => Promise.resolve());
+        return Promise.all(responses);
       },
     };
   }
@@ -250,6 +303,13 @@ export async function startTestApp({
     return holdRowLock(
       'Venue',
       (tx) => tx.$queryRaw`SELECT 1 FROM venues WHERE id = ${venueId}::uuid FOR NO KEY UPDATE`,
+    );
+  }
+
+  function holdRotaLock(rotaId: string) {
+    return holdRowLock(
+      'Rota',
+      (tx) => tx.$queryRaw`SELECT 1 FROM rotas WHERE id = ${rotaId}::uuid FOR NO KEY UPDATE`,
     );
   }
 
@@ -280,6 +340,7 @@ export async function startTestApp({
     db,
     outbox,
     answerModel,
+    govUk,
     webUrl: WEB_URL,
     logs,
     setClock,
@@ -287,6 +348,7 @@ export async function startTestApp({
     holdStaffMemberLock,
     holdVenueLock,
     holdUserLock,
+    holdRotaLock,
     signToken,
     signTokenWithAnotherKey,
     signExpiredToken,

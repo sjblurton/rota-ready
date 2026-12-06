@@ -21,6 +21,7 @@ export const specialDayRequestSchema = z.object({
   note: specialDayNoteSchema,
   periods: openingPeriodsSchema,
   repeatsEveryYear: z.boolean().default(false),
+  followsBankHoliday: z.boolean().default(false),
 });
 
 export type SpecialDayRequest = z.output<typeof specialDayRequestSchema>;
@@ -48,6 +49,7 @@ export const specialDayFormSchema = z
       note: form.note,
       periods: form.hours === specialDayHours.open ? form.periods : [],
       repeatsEveryYear: form.repeatsEveryYear,
+      followsBankHoliday: false,
     }),
   );
 
@@ -59,6 +61,7 @@ export const specialDaySchema = z.object({
   note: z.string().nullable(),
   periods: z.array(z.object({ opensAt: z.string(), closesAt: z.string() })),
   repeatsEveryYear: z.boolean(),
+  followsBankHoliday: z.object({ title: z.string(), dates: z.array(z.string()) }).nullable(),
 });
 
 export type SpecialDay = z.infer<typeof specialDaySchema>;

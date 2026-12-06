@@ -16,7 +16,7 @@ import {
 } from './test-file-times.mjs';
 
 const [baseRef, outputFile] = process.argv.slice(2);
-const { SCREENSHOTS_URL, HEAD_SHA, RUN_URL } = process.env;
+const { SCREENSHOTS_URL, CHANGED_SCREENS_URL, HEAD_SHA, RUN_URL, REPO_URL } = process.env;
 const repoRoot = process.cwd();
 
 const packages = [
@@ -106,12 +106,77 @@ function slowJourneyFileLines() {
   ];
 }
 
+function readScreensSummary() {
+  const file = resolve(repoRoot, 'screens-summary.json');
+  if (!existsSync(file)) return undefined;
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return undefined;
+  }
+}
+
+const screenChangeNames = { A: 'added', M: 'changed', D: 'removed' };
+const screensCommittedOutcomes = new Set(['pushed', 'confirmed', 'unchanged']);
+
+function changedScreensArtifact() {
+  return CHANGED_SCREENS_URL ? `the [changed-screens](${CHANGED_SCREENS_URL}) artifact` : 'the changed-screens artifact';
+}
+
+function screensOutcomeLine({ outcome, commit, thisRun }) {
+  const count = `${thisRun.length} ${thisRun.length === 1 ? 'screen' : 'screens'}`;
+  const commitLink = commit && REPO_URL ? `[${commit.slice(0, 7)}](${REPO_URL}/commit/${commit})` : commit?.slice(0, 7);
+  switch (outcome) {
+    case 'pushed':
+      return `CI committed ${count} that changed in ${commitLink}, so **Files changed** shows each one before and after. That commit's own run checks them again.`;
+    case 'confirmed':
+      return `This commit, ${commitLink}, is CI's screens commit, and this run took the same screens again.`;
+    case 'no-token':
+      return `${count} changed, but CI didn't commit them, because the \`SCREENS_PUSH_TOKEN\` secret isn't set (\`bash .github/scripts/screens-token-wizard.sh\` sets it up). They're in ${changedScreensArtifact()}.`;
+    case 'main':
+      return `${count} changed. CI never commits to \`main\`, so they're in ${changedScreensArtifact()}.`;
+    case 'fork':
+      return `${count} changed. CI never pushes to a fork's branch, so they're in ${changedScreensArtifact()}.`;
+    case 'repeat':
+      return `${count} changed again on CI's own screens commit, so a screen isn't the same from run to run. CI didn't push them, to avoid a loop, and the Key screens job fails until that screen is the same every run. They're in ${changedScreensArtifact()}.`;
+    case 'push-failed':
+      return `${count} changed, but CI couldn't push them: either the branch moved on, and the newer commit's run takes them again, or \`SCREENS_PUSH_TOKEN\` has expired, so the Key screens job fails. They're in ${changedScreensArtifact()}.`;
+    default:
+      return 'No key screen changed on this run.';
+  }
+}
+
+function keyScreenLines() {
+  const summary = readScreensSummary();
+  if (!summary) return ["The key screens didn't run on this run, so there's nothing to list."];
+  const ref = screensCommittedOutcomes.has(summary.outcome) ? (summary.commit ?? HEAD_SHA) : undefined;
+  const screenLink = ({ path, screen, status }) =>
+    status !== 'D' && REPO_URL && ref ? `[${screen}](${REPO_URL}/blob/${ref}/${path})` : screen;
+  return [
+    screensOutcomeLine(summary),
+    '',
+    ...(summary.sinceBase.length === 0
+      ? ['This PR changes no key screen.']
+      : [
+          'Screens this PR changes:',
+          '',
+          '| Screen | Change |',
+          '|---|---|',
+          ...summary.sinceBase.map((change) => `| ${screenLink(change)} | ${screenChangeNames[change.status] ?? change.status} |`),
+        ]),
+  ];
+}
+
 const lines = ['<!-- ci-report -->', '## CI report', ''];
 
 lines.push(
   SCREENSHOTS_URL
     ? `**Journey screenshots:** [journey-screenshots](${SCREENSHOTS_URL})`
     : '**Journey screenshots:** none were uploaded on this run.',
+  '',
+  '### Key screens',
+  '',
+  ...keyScreenLines(),
   '',
   '### Slow test files',
   '',
