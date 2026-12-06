@@ -20,8 +20,8 @@ import {
 const venueName = 'The Rose & Crown';
 const wcagAaTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-async function seriousViolations(page: Page, { except = [] }: { except?: string[] } = {}) {
-  const { violations } = await new AxeBuilder({ page }).withTags(wcagAaTags).disableRules(except).analyze();
+async function seriousViolations(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
   return violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
@@ -133,10 +133,10 @@ test.describe.serial('Accessibility of the main screens', () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test("the Staff tab has no serious or critical axe violations, apart from its cell buttons' names (#352)", async () => {
+  test('the Staff tab has no serious or critical axe violations', async () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
     await expect(page.getByRole('table', { name: 'Staff' }).getByText('Sam Jones')).toBeVisible();
-    expect(await seriousViolations(page, { except: ['label-content-name-mismatch'] })).toEqual([]);
+    expect(await seriousViolations(page)).toEqual([]);
   });
 
   test('Settings has no serious or critical axe violations', async () => {

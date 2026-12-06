@@ -10,15 +10,18 @@ interface UnavailableDatesSummaryProps {
   staffMember: StaffMember;
 }
 
-export function UnavailableDatesSummary({ venueId, staffMember }: UnavailableDatesSummaryProps) {
+function useUnavailableDatesSummaryText(venueId: string, staffMember: StaffMember): { text: string; isNone: boolean } {
   const { t } = useTranslation();
   const unavailableDates = useNotEndedUnavailableDatesOf(venueId, staffMember.id);
   const { datesOf } = useUnavailableDateText();
 
-  if (unavailableDates.length === 0) {
-    return <span className="text-muted-foreground">{t('unavailableDates.none')}</span>;
-  }
-  return <>{unavailableDates.map(datesOf).join(', ')}</>;
+  if (unavailableDates.length === 0) return { text: t('unavailableDates.none'), isNone: true };
+  return { text: unavailableDates.map(datesOf).join(', '), isNone: false };
+}
+
+export function UnavailableDatesSummary({ venueId, staffMember }: UnavailableDatesSummaryProps) {
+  const { text, isNone } = useUnavailableDatesSummaryText(venueId, staffMember);
+  return isNone ? <span className="text-muted-foreground">{text}</span> : <>{text}</>;
 }
 
 export function UnavailableDatesCellButton({
@@ -29,11 +32,12 @@ export function UnavailableDatesCellButton({
   const { t } = useTranslation();
   const unavailableDates = useNotEndedUnavailableDatesOf(venueId, staffMember.id);
   const { withNoteOf } = useUnavailableDateText();
+  const summary = useUnavailableDatesSummaryText(venueId, staffMember);
 
   const button = (
     <Button
       variant="ghost"
-      aria-label={t('unavailableDates.editLabel', { name: staffMember.name })}
+      aria-label={t('unavailableDates.editLabel', { dates: summary.text, name: staffMember.name })}
       className="h-auto min-h-12 w-full max-w-56 justify-start rounded-none p-2 font-normal"
       onClick={onEdit}
     >
