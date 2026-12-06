@@ -75,6 +75,10 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByText(/choose your part of the UK \(England and Wales, Scotland or Northern Ireland\)/)).toBeVisible();
   });
 
+  test('explains making a Bank Holiday a Special Day that follows it every year', async () => {
+    await expect(page.getByText(/Press Make it a Special Day next to one to close or open different hours that day every year, even when its date moves/)).toBeVisible();
+  });
+
   test('explains that Bank Holidays are marked on the Rota and never change the hours by themselves', async () => {
     await expect(page.getByText(/A Bank Holiday never changes your hours by itself/)).toBeVisible();
     await expect(page.getByText(/A Bank Holiday has a flag by its date, and a note at the top of the Week names each one/)).toBeVisible();

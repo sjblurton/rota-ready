@@ -31,6 +31,7 @@ interface UseSpecialDayFormMutationOptions {
 const dateMessages = [
   { code: apiErrorCode.special_day_taken, message: validationMessage.specialDayTaken },
   { code: apiErrorCode.special_day_past, message: validationMessage.specialDayPast },
+  { code: apiErrorCode.special_day_not_bank_holiday, message: validationMessage.specialDayNotBankHoliday },
 ];
 
 function useShowSpecialDayError(form: SpecialDayFormReturn) {

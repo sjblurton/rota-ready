@@ -1,7 +1,5 @@
 import {
   addDays,
-  bankHolidayAreaSchema,
-  bankHolidaySchema,
   isLocalDate,
   localDateOf,
   weekDays,
@@ -16,6 +14,7 @@ import type { BankHolidaySource } from '#src/lib/bank-holiday-source.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import {
+  bankHolidayCopySchema,
   delayBankHolidayRefresh,
   findBankHolidayCopy,
   saveBankHolidayCopy,
@@ -49,8 +48,6 @@ const govUkBankHolidaysSchema = z
       northern_ireland: bankHolidaysOf(divisions['northern-ireland']),
     }),
   );
-
-const bankHolidayCopySchema = z.record(bankHolidayAreaSchema, z.array(bankHolidaySchema));
 
 type BankHolidaysByArea = z.infer<typeof bankHolidayCopySchema>;
 
