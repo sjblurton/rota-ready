@@ -7,6 +7,7 @@ import { BankHolidaysThisWeekAlert } from '@/features/bank-holidays/bank-holiday
 import { RotaDayKey } from '@/features/rota/rota-days';
 import { RestWarningsSummary } from '@/features/rota/rest-warnings';
 import { RotaGrid } from '@/features/rota/rota-grid';
+import { RestVariantSwitcher } from '@/features/rota/rest-badge-prototype';
 import { RotaLoadError } from '@/features/rota/rota-load-error';
 import { Card, CardContent } from '@/components/ui/card';
 import { departmentsQuery } from '@/features/departments/department-queries';
@@ -105,6 +106,7 @@ function RotaPage() {
             {hasGridRows(rota) && <RotaDayKey />}
             {hasGridRows(rota) && <RestWarningsSummary rotaRef={rotaRef} />}
             {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} />}
+            <RestVariantSwitcher />
             <AddRowForm key={rotaKey} rotaRef={rotaRef} />
           </CardContent>
         </Card>

@@ -27,6 +27,9 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { DeleteShiftDialog, type ShiftSummary } from '@/features/rota/delete-shift-dialog';
+import { cn } from '@/lib/utils';
+import { TriangleAlert } from 'lucide-react';
+import { useRestVariant } from '@/features/rota/rest-badge-prototype';
 import {
   ShiftRestDescriptions,
   ShiftRestWarningNotes,
@@ -58,6 +61,8 @@ export function EditShiftDialog({ rotaRef, shift, times }: EditShiftDialogProps)
   const [open, setOpen] = useState(false);
   const { staffMembers, timeZone } = useRotaWeek(rotaRef);
   const restWarnings = useShiftRestWarnings(rotaRef, shift.id);
+  const variant = useRestVariant();
+  const warned = restWarnings.sentences.length > 0;
   const summary: ShiftSummary = {
     name: staffMembers.find((staffMember) => staffMember.id === shift.staffMemberId)?.name,
     day: formatLocalDate(shiftFormValues(shift, timeZone).date),
@@ -70,11 +75,16 @@ export function EditShiftDialog({ rotaRef, shift, times }: EditShiftDialogProps)
         <Button
           variant="ghost"
           size="sm"
-          className="h-auto px-1 py-0.5 font-normal"
+          className={cn(
+            'h-auto px-1 py-0.5 font-normal',
+            warned && variant === 'B' && 'text-warning-foreground',
+            warned && variant === 'C' && 'border border-warning-border bg-warning text-warning-foreground hover:bg-warning/80',
+          )}
           aria-label={t('rota.editShift.label', summary)}
           id={shiftButtonId(shift.id)}
           aria-describedby={restWarnings.describedBy}
         >
+          {warned && variant === 'B' && <TriangleAlert aria-hidden="true" />}
           {times}
         </Button>
       </DialogTrigger>

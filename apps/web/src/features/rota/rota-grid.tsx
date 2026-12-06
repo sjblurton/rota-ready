@@ -20,6 +20,14 @@ import {
   rotaRowNameId,
   weeklyRestWarningsOf,
 } from '@/features/rota/rest-warnings';
+import {
+  CornerFlag,
+  WeeklyMark,
+  cellPrototypeClass,
+  useRestVariant,
+  warnedSides,
+  weeklyNameClass,
+} from '@/features/rota/rest-badge-prototype';
 import { RotaDayHead, rotaDayCellClassName, rotaDaysOf } from '@/features/rota/rota-days';
 import { useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
 import { layOutShifts } from '@/features/rota/shift-layout';
@@ -33,6 +41,7 @@ interface RotaGridProps {
 
 export function RotaGrid({ rotaRef, today }: RotaGridProps) {
   const { t } = useTranslation();
+  const variant = useRestVariant();
   const {
     status,
     shifts,
@@ -75,13 +84,20 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                   <span
                     id={rotaRowNameId(staffMember.id)}
                     tabIndex={-1}
-                    className={removedFromRota.has(staffMember.id) ? 'font-medium text-muted-foreground line-through' : 'font-medium'}
+                    className={cn(
+                      removedFromRota.has(staffMember.id) ? 'font-medium text-muted-foreground line-through' : 'font-medium',
+                      weeklyRestWarningsOf(restWarnings, staffMember.id).length > 0 && weeklyNameClass(variant),
+                    )}
                   >
                     {staffMember.name}
                   </span>
-                  {weeklyRestWarningsOf(restWarnings, staffMember.id).map((warning) => (
-                    <WeeklyRestBadge key={warning.rule} longestRestMinutes={warning.longestRestMinutes} />
-                  ))}
+                  {weeklyRestWarningsOf(restWarnings, staffMember.id).map((warning) =>
+                    variant === 'A' ? (
+                      <WeeklyRestBadge key={warning.rule} longestRestMinutes={warning.longestRestMinutes} />
+                    ) : (
+                      <WeeklyMark key={warning.rule} variant={variant} />
+                    ),
+                  )}
                 </div>
                 <span className="text-xs text-muted-foreground">{staffMember.usualRole.name}</span>
                 {removedFromRota.has(staffMember.id) && (
@@ -90,8 +106,17 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                 {canRemove(staffMember) && <RemoveFromRotaButton rotaRef={rotaRef} staffMember={staffMember} />}
               </div>
             </TableCell>
-            {days.map((day) => (
-              <TableCell key={day.date} className={cn('h-px align-top', rotaDayCellClassName(day))}>
+            {days.map((day) => {
+              const sides = warnedSides(
+                restWarnings,
+                shiftsIn(staffMember.id, day.date).map(({ shift }) => shift.id),
+              );
+              return (
+              <TableCell
+                key={day.date}
+                className={cn('h-px align-top', rotaDayCellClassName(day), cellPrototypeClass(variant, sides))}
+              >
+                {variant === 'D' && sides.any && <CornerFlag />}
                 <div className="flex h-full min-w-24 flex-col items-start gap-1">
                 {shiftsIn(staffMember.id, day.date).map(({ shift, times }) => (
                   <div key={shift.id} className="flex flex-col items-start gap-1">
@@ -101,7 +126,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                         shift={shift}
                         times={times}
                       />
-                      {dailyRestWarningsOn(restWarnings, shift.id).length > 0 && <RestBadge />}
+                      {variant === 'A' && dailyRestWarningsOn(restWarnings, shift.id).length > 0 && <RestBadge />}
                     </div>
                     {shift.roleId !== staffMember.usualRole.id && (
                       <span className="text-xs font-medium">{shift.role}</span>
@@ -142,7 +167,8 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                 )}
                 </div>
               </TableCell>
-            ))}
+              );
+            })}
           </TableRow>
         ))}
       </TableBody>
