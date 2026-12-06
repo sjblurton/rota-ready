@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { AppNameHomeLink } from '@/features/users/app-name-home-link';
 import { UpgradeToProDialog } from '@/features/plans/upgrade-to-pro-dialog';
 
 interface AppHeaderProps {
@@ -14,7 +15,7 @@ export function AppHeader({ email, onLogOut }: AppHeaderProps) {
   return (
     <header className="border-b">
       <div className="mx-auto flex max-w-app items-center justify-between gap-4 px-6 py-3 sm:px-10">
-        <span className="shrink-0 font-medium">{t('app.name')}</span>
+        <AppNameHomeLink />
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <span className="truncate text-sm text-muted-foreground">{email}</span>
           <Button asChild variant="ghost" size="sm">
