@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "Rota Ready"
+    "name": "Rota Ready",
+    "homeLink": "Rota Ready home"
   },
   "loading": {
     "title": "Loading…",
@@ -11,6 +12,9 @@
     "unreachable": "API unreachable",
     "dbDown": "API ok · DB down",
     "ok": "API ok · DB ok"
+  },
+  "notFound": {
+    "goHome": "Go to home"
   },
   "pageLoadError": {
     "tryAgain": "Try again"
