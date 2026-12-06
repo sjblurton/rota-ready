@@ -52,7 +52,7 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
       )) as [typeof kitchenRota, typeof staffMembers, unknown, unknown, unknown];
     });
 
-    it('builds The Red Lion: a Kitchen closed on Mondays, a Bar, eleven active Staff Members, ten with Hours, one Unavailable this Week and two next Week, two Unavailable every week, and a Special Day', () => {
+    it('builds The Red Lion: a Kitchen closed on Mondays, a Bar, twelve active Staff Members, ten with Hours, one Unavailable this Week and two next Week, two Unavailable every week, and a Special Day', () => {
       expect({
         venues: venues.map(({ name }) => name),
         departments: departments.map(({ name }) => name),
@@ -65,7 +65,7 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
       }).toMatchObject({
         venues: ['The Red Lion'],
         departments: ['Kitchen', 'Bar'],
-        activeStaffMembers: 11,
+        activeStaffMembers: 12,
         withHours: 10,
         kitchenClosed: [THIS_WEEK],
         unavailableDates: [

@@ -1,12 +1,14 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
   addRoleToDepartment,
+  addRotaRow,
   addStaffMember,
   createVenue,
   logIn,
+  moveRole,
   setDepartmentHours,
   signUpOwner,
   staffLinkOf,
@@ -174,6 +176,50 @@ test.describe.serial('A Rota for each Department', () => {
     await expect(addShiftDialog().getByLabel('Role', { exact: true }).getByRole('option')).toHaveText([
       'Bartender',
       'Runner',
+      'New Role…',
+    ]);
+    await addShiftDialog().getByRole('button', { name: 'Cancel' }).click();
+    await expect(addShiftDialog()).toHaveCount(0);
+  });
+
+  test("explains that Nia has no Role in Bar once her Barback Role moves to Kitchen, and offers Bar's Roles to give her", async ({
+    browserName,
+  }, testInfo) => {
+    const barback = await addRoleToDepartment(owner, venueId, 'Barback', 'Bar');
+    const nia = await addStaffMember(owner, venueId, { name: 'Nia Evans', roleId: barback.id, email: 'nia@example.com' });
+    await addRotaRow(owner, venueId, { departmentName: 'Bar', weekStart: nextWeek, staffMemberId: nia.id });
+    await moveRole(owner, venueId, barback.id, 'Kitchen');
+    await page.reload();
+    await page.getByRole('button', { name: `Add Shift for Nia Evans, ${formatLocalDate(nextWeek)}` }).click();
+    const role = addShiftDialog().getByLabel('Role', { exact: true });
+    await expect(role).toHaveAccessibleDescription(
+      'Nia Evans has no Role in Bar any more. Choose one to give them, or add a New Role.',
+    );
+    await expect(role.getByRole('option')).toHaveText(['Choose a Role', 'Bartender', 'Runner', 'New Role…']);
+    await expect(role.locator('optgroup')).toHaveAttribute('label', 'Give Nia Evans a Role');
+    await screenshotCloseUp(addShiftDialog(), 'no-role-here', browserName, testInfo);
+  });
+
+  test("gives Nia Bartender from the Shift dialog and adds her Monday Shift as a Bartender", async () => {
+    const role = addShiftDialog().getByLabel('Role', { exact: true });
+    await role.selectOption({ label: 'Bartender' });
+    await expect(role.getByRole('option')).toHaveText(['Bartender', 'New Role…']);
+    await expect(role.locator('option:checked')).toHaveText('Bartender');
+    await expect(role).not.toHaveAccessibleDescription(/no Role in Bar/);
+    await addShiftDialog().getByLabel('Start').selectOption('09:00');
+    await addShiftDialog().getByLabel('End').selectOption('17:00');
+    await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
+    await expect(addShiftDialog()).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: `Edit Nia Evans's Shift on ${formatLocalDate(nextWeek)}, 09:00–17:00` }),
+    ).toBeVisible();
+  });
+
+  test("offers Bartender as Nia's Role in Bar after a reload", async () => {
+    await page.reload();
+    await page.getByRole('button', { name: `Add Shift for Nia Evans, ${formatLocalDate(addDays(nextWeek, 1))}` }).click();
+    await expect(addShiftDialog().getByLabel('Role', { exact: true }).getByRole('option')).toHaveText([
+      'Bartender',
       'New Role…',
     ]);
     await addShiftDialog().getByRole('button', { name: 'Cancel' }).click();

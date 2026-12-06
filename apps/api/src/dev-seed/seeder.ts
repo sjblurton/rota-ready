@@ -3,6 +3,7 @@ import type {
   CreateVenueRequest,
   NewDepartment,
   NewRole,
+  NewRotaRow,
   OpeningHoursRequest,
   ShiftRequest,
   ShiftResponseRequest,
@@ -123,6 +124,11 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
       return succeeded(`add the ${role.name} Role`, await roles.add(venue.id, role)).role;
     },
 
+    async moveRole(role: { id: string; name: string }, department: SeedDepartment) {
+      const key = { id: role.id, venueId: department.venueId };
+      succeeded(`move ${role.name} to ${department.name}`, await roles.move(key, { departmentId: department.id }));
+    },
+
     async addStaffMember(venue: Venue, details: StaffMemberDetails) {
       return succeeded(`add ${details.name}`, await staffMembers.add(venue, details)).staffMember;
     },
@@ -174,6 +180,10 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
 
     async publish(venue: Venue, department: SeedDepartment, weekStart: string) {
       succeeded(`publish ${department.name}'s Week of ${weekStart}`, await rotas.publish(venue, department, weekStart));
+    },
+
+    async addRow(venue: Venue, department: SeedDepartment, weekStart: string, row: NewRotaRow) {
+      succeeded(`add a row to ${department.name}'s Week of ${weekStart}`, await rotas.addRow(venue, department, weekStart, row));
     },
 
     async copyLastWeek(venue: Venue, department: SeedDepartment, weekStart: string) {

@@ -49,9 +49,10 @@ import {
   FieldTitle,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { departmentsQuery } from '@/features/departments/department-queries';
+import { useAddRow } from '@/features/rota/add-row-mutation';
 import { addRowToRota, rowsPath, useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
 import type { CloseOfShiftDepartment, ShiftDepartmentClose } from '@/features/rota/shift-department-close';
 import { shiftRoleChoices } from '@/features/rota/shift-roles';
@@ -90,6 +91,9 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
     currentRole && isTheShiftsOwnPerson && !theirRoles.some(({ id: roleId }) => roleId === currentRole.id)
       ? [...theirRoles, currentRole]
       : theirRoles;
+  const hasNoRoleHere = chosenStaffMember !== undefined && roles.length === 0;
+  const rolesToGive = hasNoRoleHere ? venueRoles.filter((venueRole) => venueRole.departmentId === departmentId) : [];
+  const give = useAddRow(rotaRef);
 
   function nameOf(choice: StaffMemberRole) {
     return choice.id === chosenStaffMember?.usualRole.id
@@ -98,8 +102,17 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
   }
 
   function onRoleChange(event: ChangeEvent<HTMLSelectElement>) {
+    const roleToGive = rolesToGive.find(({ id: roleId }) => roleId === event.target.value);
     if (event.target.value === NEW_ROLE) setAddingRole(true);
+    else if (roleToGive) giveRole(roleToGive);
     else role.field.onChange(event);
+  }
+
+  function giveRole(roleToGive: Role) {
+    give.mutate(
+      { staffMemberId, newRole: { id: roleToGive.id, name: roleToGive.name } },
+      { onSuccess: () => role.field.onChange(roleToGive.id) },
+    );
   }
 
   function onRoleAdded(roleId: string) {
@@ -115,8 +128,9 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
           id={`${id}-role`}
           className="w-full"
           aria-invalid={!!errors.roleId}
-          aria-describedby={`${id}-role-error`}
+          aria-describedby={hasNoRoleHere ? `${id}-role-description ${id}-role-error` : `${id}-role-error`}
           {...role.field}
+          disabled={give.isPending}
           value={role.field.value ?? ''}
           onChange={onRoleChange}
         >
@@ -128,8 +142,25 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
               {nameOf(choice)}
             </NativeSelectOption>
           ))}
+          {chosenStaffMember && rolesToGive.length > 0 && (
+            <NativeSelectOptGroup label={t('rota.shift.giveRole', { name: chosenStaffMember.name })}>
+              {rolesToGive.map((roleToGive) => (
+                <NativeSelectOption key={roleToGive.id} value={roleToGive.id}>
+                  {roleToGive.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelectOptGroup>
+          )}
           {chosenStaffMember && <NativeSelectOption value={NEW_ROLE}>{t('rota.shift.newRole')}</NativeSelectOption>}
         </NativeSelect>
+        {hasNoRoleHere && (
+          <NoRoleHereDescription
+            id={`${id}-role-description`}
+            rotaRef={rotaRef}
+            staffMemberName={chosenStaffMember.name}
+            canChooseOne={rolesToGive.length > 0}
+          />
+        )}
         <FieldError id={`${id}-role-error`} errors={[errors.roleId]} />
         {addingRole && chosenStaffMember && (
           <NewShiftRoleDialog
@@ -378,6 +409,29 @@ function ShiftEndTimeField() {
       </NativeSelect>
       <FieldError id={`${id}-error`} errors={[error]} />
     </Field>
+  );
+}
+
+interface NoRoleHereDescriptionProps {
+  id: string;
+  rotaRef: RotaRef;
+  staffMemberName: string;
+  canChooseOne: boolean;
+}
+
+function NoRoleHereDescription({ id, rotaRef, staffMemberName, canChooseOne }: NoRoleHereDescriptionProps) {
+  const { t } = useTranslation();
+  const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
+  const department = departments.find(({ id: candidateId }) => candidateId === rotaRef.departmentId);
+  const noRole =
+    departments.length > 1 && department
+      ? t('rota.shift.noRoleInDepartment', { name: staffMemberName, department: department.name })
+      : t('rota.shift.noRoleHere', { name: staffMemberName });
+
+  return (
+    <FieldDescription id={id}>
+      {noRole} {canChooseOne ? t('rota.shift.chooseRoleToGive') : t('rota.shift.addRoleToGive')}
+    </FieldDescription>
   );
 }
 
