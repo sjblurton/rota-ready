@@ -40,10 +40,14 @@ export const validationMessage = {
 
 export type ValidationMessageKey = (typeof validationMessage)[keyof typeof validationMessage];
 
+export function toSavedText(text: string) {
+  return text.trim();
+}
+
 export function optionalText(maxLength: number, tooLong: ValidationMessageKey) {
   return z
     .string()
-    .trim()
+    .overwrite(toSavedText)
     .max(maxLength, tooLong)
     .nullish()
     .transform((text) => text || null);
