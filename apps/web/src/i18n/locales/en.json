@@ -64,6 +64,7 @@
     "declineReasonTooLong": "$t(validation.tooLong, {\"count\": {{declineReasonMaxLength}} })",
     "unavailableDateNoteTooLong": "$t(validation.tooLong, {\"count\": {{unavailableDateNoteMaxLength}} })",
     "unavailableLastDateBeforeFirst": "The last date can't be before the first.",
+    "unavailableEndsBeforeStart": "The end time must be after the start time.",
     "shiftNotesTooLong": "$t(validation.tooLong, {\"count\": {{shiftNotesMaxLength}} })",
     "questionTooLong": "$t(validation.tooLong, {\"count\": {{askQuestionMaxLength}} })",
     "openingPeriodEmpty": "Closing must be at a different time from opening.",
@@ -211,6 +212,7 @@
   },
   "unavailableDates": {
     "heading": "Unavailable",
+    "onDatesHeading": "On dates",
     "none": "None",
     "explainer": "Days {{name}} can't work, such as a holiday. Leave the last date empty for a single day.",
     "range": "{{first}} – {{last}}",
@@ -225,6 +227,56 @@
     "noteDescription": "Only you see this. It's never on their Staff Link.",
     "notePlaceholder": "Holiday",
     "add": "Add dates"
+  },
+  "unavailableEveryWeek": {
+    "heading": "Every week",
+    "explainer": "Times {{name}} can't work in any week, such as Monday to Friday before 12:00. Times are in the Venue's time zone.",
+    "listLabel": "{{name}}'s Unavailable every week",
+    "remove": "Remove",
+    "removeLabel": "Remove {{summary}}",
+    "days": "Days",
+    "chooseDays": "Choose days",
+    "daysOption": {
+      "every_day": "Every day",
+      "monday_to_friday": "Monday to Friday",
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday",
+      "sunday": "Sunday"
+    },
+    "daysShort": {
+      "every_day": "Every day",
+      "monday_to_friday": "Mon–Fri",
+      "monday": "Mondays",
+      "tuesday": "Tuesdays",
+      "wednesday": "Wednesdays",
+      "thursday": "Thursdays",
+      "friday": "Fridays",
+      "saturday": "Saturdays",
+      "sunday": "Sundays"
+    },
+    "time": "Time",
+    "timeOption": {
+      "all_day": "All day",
+      "before": "Before a time",
+      "after": "After a time",
+      "between": "Between two times"
+    },
+    "before": "Before",
+    "after": "After",
+    "from": "From",
+    "until": "Until",
+    "chooseTime": "Choose a time",
+    "summary": {
+      "all_day": "{{days}}",
+      "before": "{{days}} before {{endsAt}}",
+      "after": "{{days}} after {{startsAt}}",
+      "between": "{{days}} {{startsAt}}–{{endsAt}}"
+    },
+    "add": "Add every week"
   },
   "rota": {
     "title": "Rota",
@@ -710,7 +762,7 @@
       "add": "On the Staff tab, add each Staff Member with their name, email and the Roles they can work, one of them their usual Role. Staff Members never log in, so they don't need an account.",
       "archive": "Free allows up to {{staffMemberLimit}} Staff Members. When someone leaves, archive them once none of their Shifts is still to come. They drop off the staff list and future Rotas, which makes room for someone new.",
       "hoursAndNote": "Open someone's Hours to set the Target Hours and Maximum Hours they work each Week, and their Note for anything the AI should know when it drafts a Rota, such as \"prefers not to close two nights running\". Both are optional, and they never see either.",
-      "unavailable": "If someone can't work some days, such as a holiday, open the Unavailable section for them and add the dates: one day or a range, with a note only you see. The Unavailable column shows what's coming up; hover over or tab to it for the full list."
+      "unavailable": "If someone can't work some days, such as a holiday, open the Unavailable section for them and add the dates: one day or a range, with a note only you see. If they can never work certain times, such as Monday to Friday before 12:00, add them under Every week. The Unavailable column shows both; hover over or tab to it for the full list."
     },
     "week": {
       "title": "Build the week",

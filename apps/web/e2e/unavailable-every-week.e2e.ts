@@ -1,0 +1,152 @@
+import { expect, test, type Page } from '@playwright/test';
+import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { addRole, addStaffMember, addUnavailableDate, createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
+
+const venueName = 'The Plough';
+const timeZone = 'Europe/London';
+
+test.describe.serial("A Staff Member's Unavailable every week", () => {
+  let page: Page;
+  let owner: Owner;
+  let holiday: string;
+
+  function susansUnavailableCell() {
+    return page.getByRole('button', { name: "edit Susan Clarke's Unavailable dates" });
+  }
+
+  function susansSection() {
+    return page.getByRole('region', { name: 'Susan Clarke' });
+  }
+
+  function susansList() {
+    return susansSection().getByRole('list', { name: "Susan Clarke's Unavailable every week" });
+  }
+
+  function susansField(label: string) {
+    return susansSection().getByLabel(label, { exact: true });
+  }
+
+  function addEveryWeekButton() {
+    return susansSection().getByRole('button', { name: 'Add every week' });
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    const bar = await addRole(owner, venue.id, 'Bar');
+    const susan = await addStaffMember(owner, venue.id, { name: 'Susan Clarke', roleId: bar.id, email: 'susan@example.com' });
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    const thisWeek = await thisWeekShownTo(page, venue.id);
+    holiday = addDays(thisWeek, 21);
+    await addUnavailableDate(owner, venue.id, susan.id, { firstDate: holiday });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, browserName, testInfo);
+  });
+
+  test("opens Susan's Unavailable section from the column, with an Every week form under her dates", async () => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(susansUnavailableCell()).toHaveText(formatLocalDate(holiday));
+    await susansUnavailableCell().click();
+    await expect(susansSection().getByRole('heading', { name: 'Every week' })).toBeVisible();
+    await expect(susansField('Days')).toHaveValue('');
+    await expect(susansField('Time')).toHaveValue('all_day');
+  });
+
+  test('asks for the days before adding', async () => {
+    await addEveryWeekButton().click();
+    await expect(susansSection().getByText('This field is required.')).toBeVisible();
+  });
+
+  test('asks for the time when Before is chosen', async ({ browserName }, testInfo) => {
+    await susansField('Days').selectOption('Monday to Friday');
+    await susansField('Time').selectOption('Before a time');
+    await addEveryWeekButton().click();
+    await expect(susansField('Before')).toHaveAccessibleDescription('This field is required.');
+    await screenshotCloseUp(susansSection().locator('form').last(), 'every-week-form', browserName, testInfo);
+  });
+
+  test('adds Monday to Friday before 12:00, and clears the form for the next one', async () => {
+    await susansField('Before').selectOption('12:00');
+    await addEveryWeekButton().click();
+    await expect(susansList().getByRole('listitem')).toHaveText(['Mon–Fri before 12:00Remove']);
+    await expect(susansField('Days')).toHaveValue('');
+    await expect(susansField('Time')).toHaveValue('all_day');
+  });
+
+  test('offers only end times after the start when Between is chosen', async () => {
+    await susansField('Days').selectOption('Saturday');
+    await susansField('Time').selectOption('Between two times');
+    await susansField('From').selectOption('09:00');
+    await expect(susansField('Until').locator('option', { hasText: '09:00' })).toHaveCount(0);
+    await expect(susansField('Until').locator('option', { hasText: '09:15' })).toHaveCount(1);
+  });
+
+  test('adds Saturdays between 09:00 and 13:30', async () => {
+    await susansField('Until').selectOption('13:30');
+    await addEveryWeekButton().click();
+    await expect(susansList().getByRole('listitem')).toHaveText([
+      'Mon–Fri before 12:00Remove',
+      'Saturdays 09:00–13:30Remove',
+    ]);
+  });
+
+  test('adds every day after 22:00, and lists it first', async () => {
+    await susansField('Days').selectOption('Every day');
+    await susansField('Time').selectOption('After a time');
+    await susansField('After').selectOption('22:00');
+    await addEveryWeekButton().click();
+    await expect(susansList().getByRole('listitem')).toHaveText([
+      'Every day after 22:00Remove',
+      'Mon–Fri before 12:00Remove',
+      'Saturdays 09:00–13:30Remove',
+    ]);
+  });
+
+  test('adds Tuesdays all day', async () => {
+    await susansField('Days').selectOption('Tuesday');
+    await addEveryWeekButton().click();
+    await expect(susansList().getByRole('listitem')).toHaveText([
+      'Every day after 22:00Remove',
+      'Mon–Fri before 12:00Remove',
+      'TuesdaysRemove',
+      'Saturdays 09:00–13:30Remove',
+    ]);
+  });
+
+  test('removes every day after 22:00', async () => {
+    await susansList().getByRole('button', { name: 'Remove Every day after 22:00' }).click();
+    await expect(susansList().getByRole('listitem')).toHaveText([
+      'Mon–Fri before 12:00Remove',
+      'TuesdaysRemove',
+      'Saturdays 09:00–13:30Remove',
+    ]);
+  });
+
+  test('summarises every week before the dates in the Unavailable column once the section is closed, and starts its name with them', async () => {
+    await page.getByRole('button', { name: 'Close Susan Clarke' }).click();
+    const shown = `Mon–Fri before 12:00, Tuesdays, Saturdays 09:00–13:30, ${formatLocalDate(holiday)}`;
+    await expect(susansUnavailableCell()).toHaveText(shown);
+    await expect(susansUnavailableCell()).toHaveAccessibleName(`${shown}, edit Susan Clarke's Unavailable dates`);
+  });
+
+  test('shows each entry on its own line on hover', async ({ browserName }, testInfo) => {
+    await susansUnavailableCell().hover();
+    await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCSS('opacity', '1');
+    await expect(page.getByRole('tooltip').getByRole('listitem')).toHaveText([
+      'Mon–Fri before 12:00',
+      'Tuesdays',
+      'Saturdays 09:00–13:30',
+      formatLocalDate(holiday),
+    ]);
+    await screenshotCloseUp(page.locator('[data-slot="tooltip-content"]'), 'unavailable-tooltip', browserName, testInfo);
+  });
+});

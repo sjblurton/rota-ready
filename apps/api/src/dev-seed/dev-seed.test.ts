@@ -79,6 +79,7 @@ describe('reseeding the busy Venue for the dev User', () => {
     let rotasByWeek: Map<string, Rota[]>;
     let staffMembers: unknown[];
     let unavailableDates: unknown;
+    let unavailableEveryWeek: unknown;
     let specialDays: unknown;
 
     async function listOfVenue(list: string) {
@@ -92,22 +93,23 @@ describe('reseeding the busy Venue for the dev User', () => {
       rotasByWeek = new Map(
         await Promise.all(weeks.map(async (weekStart) => [weekStart, await rotasOf(weekStart)] as const)),
       );
-      [staffMembers, unavailableDates, specialDays] = (await Promise.all(
-        ['staff-members', 'unavailable-dates', 'special-days'].map(listOfVenue),
-      )) as [unknown[], unknown, unknown];
+      [staffMembers, unavailableDates, unavailableEveryWeek, specialDays] = (await Promise.all(
+        ['staff-members', 'unavailable-dates', 'unavailable-every-week', 'special-days'].map(listOfVenue),
+      )) as [unknown[], unknown, unknown, unknown];
     });
 
     function rotasOfWeek(weekStart: string) {
       return rotasByWeek.get(weekStart) ?? [];
     }
 
-    it('builds The Red Lion: a Kitchen closed on Mondays, a Bar, eleven active Staff Members, one Unavailable this Week, and a Special Day', () => {
+    it('builds The Red Lion: a Kitchen closed on Mondays, a Bar, eleven active Staff Members, one Unavailable this Week, two Unavailable every week, and a Special Day', () => {
       expect({
         venues: venues.map(({ name }) => name),
         departments: departments.map(({ name }) => name),
         activeStaffMembers: staffMembers.length,
         kitchenClosed: rotasOfWeek(THIS_WEEK)[0]?.closedDates,
         unavailableDates,
+        unavailableEveryWeek,
         specialDays,
       }).toMatchObject({
         venues: ['The Red Lion'],
@@ -115,6 +117,10 @@ describe('reseeding the busy Venue for the dev User', () => {
         activeStaffMembers: 11,
         kitchenClosed: [THIS_WEEK],
         unavailableDates: [{ firstDate: '2026-01-07', lastDate: '2026-01-08' }],
+        unavailableEveryWeek: [
+          { days: 'every_day', startsAt: '22:00', endsAt: null },
+          { days: 'monday_to_friday', startsAt: null, endsAt: '12:00' },
+        ],
         specialDays: [{ date: '2026-01-21', note: 'Quiz night' }],
       });
     });

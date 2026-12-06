@@ -24,7 +24,9 @@ apps/web/src/
 │   ├── staff-members/     Staff Member, Role, Archive
 │   ├── opening-hours/     Opening Hours, and the usual week that shows them
 │   ├── special-days/      Special Day
-│   ├── unavailable-dates/ Unavailable on dates, on the Staff tab
+│   ├── unavailable-dates/ Unavailable on dates, and the Unavailable column
+│   │                      and summary that show both kinds
+│   ├── unavailable-every-week/ Unavailable every week, on the Staff tab
 │   ├── rota/              Week, Rota, Shift, Overnight Shift, Draft, Published,
 │   │                      Publish, Copy Last Week, Changed Shift, Removed Shift,
 │   │                      Send Updates
