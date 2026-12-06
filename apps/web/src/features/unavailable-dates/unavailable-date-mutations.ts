@@ -1,4 +1,9 @@
-import { unavailableDateSchema, type UnavailableDate, type UnavailableDateRequest } from '@rota-ready/shared';
+import {
+  addedUnavailableDateSchema,
+  unavailableDateSchema,
+  type UnavailableDate,
+  type UnavailableDateRequest,
+} from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -20,9 +25,9 @@ export function useAddUnavailableDate(
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: UnavailableDateRequest) =>
-      apiPost(staffMemberUnavailableDatesPath(venueId, staffMemberId), request, unavailableDateSchema),
+      apiPost(staffMemberUnavailableDatesPath(venueId, staffMemberId), request, addedUnavailableDateSchema),
     onSuccess: (added) => {
-      putInUnavailableDates(queryClient, venueId, added);
+      putInUnavailableDates(queryClient, venueId, unavailableDateSchema.parse(added));
       onSuccess();
     },
     onError: (error) => toast.error(apiErrorMessage(t, error)),

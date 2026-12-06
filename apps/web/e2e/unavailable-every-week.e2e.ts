@@ -41,6 +41,7 @@ test.describe.serial("A Staff Member's Unavailable every week", () => {
     const thisWeek = await thisWeekShownTo(page, venue.id);
     holiday = addDays(thisWeek, 21);
     await addUnavailableDate(owner, venue.id, susan.id, { firstDate: holiday });
+    await page.reload();
   });
 
   test.afterAll(async () => {

@@ -24,6 +24,8 @@ import { hasGridRows, rotaQuery, rotaStatusesQuery } from '@/features/rota/rota-
 import { specialDaysQuery } from '@/features/special-days/special-day-queries';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/staff-member-queries';
+import { unavailableDatesQuery } from '@/features/unavailable-dates/unavailable-date-queries';
+import { unavailableEveryWeekQuery } from '@/features/unavailable-every-week/unavailable-every-week-queries';
 import { venueQuery } from '@/features/venues/venue-queries';
 
 const rotaSearchSchema = z.object({
@@ -48,6 +50,8 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
       context.queryClient.query(rolesQuery(venueId)),
       ...openingHoursOfEveryDepartment(venueId, departments).map((query) => context.queryClient.query(query)),
       context.queryClient.query(specialDaysQuery(venueId)),
+      context.queryClient.query(unavailableDatesQuery(venueId)),
+      context.queryClient.query(unavailableEveryWeekQuery(venueId)),
     ]);
     rememberViewedWeek(venueId, weekStart);
     const now = new Date();
