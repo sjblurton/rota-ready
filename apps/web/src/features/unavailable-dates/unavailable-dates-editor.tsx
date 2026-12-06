@@ -31,6 +31,7 @@ export function UnavailableDatesEditor({ venueId, staffMember }: UnavailableDate
 
   return (
     <div className="flex flex-col gap-4">
+      <h4 className="font-semibold">{t('unavailableDates.onDatesHeading')}</h4>
       <p className="text-sm text-muted-foreground">
         {t('unavailableDates.explainer', { name: staffMember.name })}
       </p>

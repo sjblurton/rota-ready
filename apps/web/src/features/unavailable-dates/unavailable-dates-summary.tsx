@@ -4,19 +4,31 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useNotEndedUnavailableDatesOf } from '@/features/unavailable-dates/unavailable-date-queries';
 import { useUnavailableDateText } from '@/features/unavailable-dates/unavailable-date-text';
+import { useUnavailableEveryWeekOf } from '@/features/unavailable-every-week/unavailable-every-week-queries';
+import { useUnavailableEveryWeekText } from '@/features/unavailable-every-week/unavailable-every-week-text';
 
 interface UnavailableDatesSummaryProps {
   venueId: string;
   staffMember: StaffMember;
 }
 
+function useUnavailableLines(venueId: string, staffMemberId: string) {
+  const everyWeek = useUnavailableEveryWeekOf(venueId, staffMemberId);
+  const unavailableDates = useNotEndedUnavailableDatesOf(venueId, staffMemberId);
+  const { summaryOf } = useUnavailableEveryWeekText();
+  const { datesOf, withNoteOf } = useUnavailableDateText();
+  return [
+    ...everyWeek.map((entry) => ({ key: entry.id, short: summaryOf(entry), full: summaryOf(entry) })),
+    ...unavailableDates.map((entry) => ({ key: entry.id, short: datesOf(entry), full: withNoteOf(entry) })),
+  ];
+}
+
 function useUnavailableDatesSummaryText(venueId: string, staffMember: StaffMember): { text: string; isNone: boolean } {
   const { t } = useTranslation();
-  const unavailableDates = useNotEndedUnavailableDatesOf(venueId, staffMember.id);
-  const { datesOf } = useUnavailableDateText();
+  const lines = useUnavailableLines(venueId, staffMember.id);
 
-  if (unavailableDates.length === 0) return { text: t('unavailableDates.none'), isNone: true };
-  return { text: unavailableDates.map(datesOf).join(', '), isNone: false };
+  if (lines.length === 0) return { text: t('unavailableDates.none'), isNone: true };
+  return { text: lines.map(({ short }) => short).join(', '), isNone: false };
 }
 
 export function UnavailableDatesSummary({ venueId, staffMember }: UnavailableDatesSummaryProps) {
@@ -30,8 +42,7 @@ export function UnavailableDatesCellButton({
   onEdit,
 }: UnavailableDatesSummaryProps & { onEdit: () => void }) {
   const { t } = useTranslation();
-  const unavailableDates = useNotEndedUnavailableDatesOf(venueId, staffMember.id);
-  const { withNoteOf } = useUnavailableDateText();
+  const lines = useUnavailableLines(venueId, staffMember.id);
   const summary = useUnavailableDatesSummaryText(venueId, staffMember);
 
   const button = (
@@ -47,15 +58,15 @@ export function UnavailableDatesCellButton({
     </Button>
   );
 
-  if (unavailableDates.length === 0) return button;
+  if (lines.length === 0) return button;
   return (
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>{button}</TooltipTrigger>
         <TooltipContent>
           <ul>
-            {unavailableDates.map((unavailableDate) => (
-              <li key={unavailableDate.id}>{withNoteOf(unavailableDate)}</li>
+            {lines.map(({ key, full }) => (
+              <li key={key}>{full}</li>
             ))}
           </ul>
         </TooltipContent>

@@ -97,6 +97,7 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
       'Today',
       'Past day: Shifts can still be added and edited',
       'Closed: no Opening Hours that weekday, or a closed Special Day',
+      'Bank Holiday: hours stay the same unless you add a Special Day',
     ]);
   });
 

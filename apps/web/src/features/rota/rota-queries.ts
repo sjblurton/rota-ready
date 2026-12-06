@@ -58,6 +58,7 @@ export function useRotaWeek(rotaRef: RotaRef) {
     shifts: rota.shifts,
     removedShifts: rota.removedShifts,
     closedDates: rota.closedDates,
+    bankHolidays: rota.bankHolidays,
     staffMembers,
     timeZone: venue.timeZone,
     staffNotifiedBy: planAllows[venue.plan].staffNotifiedBy,
