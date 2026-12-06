@@ -122,6 +122,10 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByText(/If they can never work certain times, such as Monday to Friday before 12:00, add them under Every week/)).toBeVisible();
   });
 
+  test('explains that Unavailable time over Shifts still saves and lists them', async () => {
+    await expect(page.getByText(/Time that overlaps Shifts already on the Rota still saves, and lists those Shifts/)).toBeVisible();
+  });
+
   test('explains the Department filter on the Staff tab in the Build the week step', async () => {
     await expect(page.getByText(/the Department filter shows just the people who work in one/)).toBeInViewport();
   });

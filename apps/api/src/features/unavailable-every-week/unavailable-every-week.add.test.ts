@@ -113,12 +113,15 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
     it('responds with 201 and the entry', async () => {
       expect([response.status, await response.json()]).toEqual([
         201,
-        { id: expect.any(String), staffMemberId: susan.id, days: 'monday_to_friday', startsAt: null, endsAt: '12:00' },
+        { id: expect.any(String), staffMemberId: susan.id, days: 'monday_to_friday', startsAt: null, endsAt: '12:00', clashingShifts: [] },
       ]);
     });
 
     it('lists it for the Venue', async () => {
-      expect(await everyWeekOf(ownVenue)).toEqual([await response.json()]);
+      const { id } = (await response.json()) as { id: string };
+      expect(await everyWeekOf(ownVenue)).toEqual([
+        { id, staffMemberId: susan.id, days: 'monday_to_friday', startsAt: null, endsAt: '12:00' },
+      ]);
     });
   });
 
@@ -151,7 +154,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
     it('responds with 201 and keeps only the times that option uses', async () => {
       expect([response.status, await response.json()]).toEqual([
         201,
-        { id: expect.any(String), staffMemberId: susan.id, ...stored },
+        { id: expect.any(String), staffMemberId: susan.id, ...stored, clashingShifts: [] },
       ]);
     });
   });

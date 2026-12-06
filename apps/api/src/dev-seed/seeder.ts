@@ -68,8 +68,8 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
   const openingHours = createOpeningHoursService({ db, clock });
   const roles = createRoleService({ db, clock });
   const staffMembers = createStaffMemberService({ db, clock, staffLinkKey });
-  const unavailableDates = createUnavailableDateService({ db });
-  const unavailableEveryWeek = createUnavailableEveryWeekService({ db });
+  const unavailableDates = createUnavailableDateService({ db, clock });
+  const unavailableEveryWeek = createUnavailableEveryWeekService({ db, clock });
   const specialDays = createSpecialDayService({ db, clock });
   const shifts = createShiftService({ db, clock });
   const staffLinks = createStaffLinkService({ db, clock });
@@ -125,12 +125,18 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
       succeeded(`archive ${staffMember.name}`, await staffMembers.archive(staffMember));
     },
 
-    async addUnavailableDate(staffMember: StaffMember, request: UnavailableDateRequest) {
-      succeeded(`add ${staffMember.name}'s Unavailable Date`, await unavailableDates.add(staffMember, request));
+    async addUnavailableDate(venue: Venue, staffMember: StaffMember, request: UnavailableDateRequest) {
+      succeeded(
+        `add ${staffMember.name}'s Unavailable Date`,
+        await unavailableDates.add(staffMember, request, venue.timeZone),
+      );
     },
 
-    async addUnavailableEveryWeek(staffMember: StaffMember, request: UnavailableEveryWeekRequest) {
-      succeeded(`add ${staffMember.name}'s Unavailable every week`, await unavailableEveryWeek.add(staffMember, request));
+    async addUnavailableEveryWeek(venue: Venue, staffMember: StaffMember, request: UnavailableEveryWeekRequest) {
+      succeeded(
+        `add ${staffMember.name}'s Unavailable every week`,
+        await unavailableEveryWeek.add(staffMember, request, venue.timeZone),
+      );
     },
 
     async addSpecialDay(venue: Venue, request: SpecialDayRequest) {

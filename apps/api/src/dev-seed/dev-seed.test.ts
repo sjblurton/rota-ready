@@ -1,4 +1,10 @@
 import { randomBytes } from 'node:crypto';
+import {
+  unavailableClashDays,
+  unavailableOfStaffMember,
+  type UnavailableDate,
+  type UnavailableEveryWeek,
+} from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createActiveStaffMember, createUser, createVenueFor } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
@@ -20,6 +26,7 @@ interface Venue {
 }
 
 interface RotaShift {
+  staffMemberId: string;
   response: string;
   changed: boolean;
   untilClose: boolean;
@@ -78,8 +85,8 @@ describe('reseeding the busy Venue for the dev User', () => {
   describe('when it is seeded', () => {
     let rotasByWeek: Map<string, Rota[]>;
     let staffMembers: unknown[];
-    let unavailableDates: unknown;
-    let unavailableEveryWeek: unknown;
+    let unavailableDates: UnavailableDate[];
+    let unavailableEveryWeek: UnavailableEveryWeek[];
     let specialDays: unknown;
 
     async function listOfVenue(list: string) {
@@ -95,14 +102,14 @@ describe('reseeding the busy Venue for the dev User', () => {
       );
       [staffMembers, unavailableDates, unavailableEveryWeek, specialDays] = (await Promise.all(
         ['staff-members', 'unavailable-dates', 'unavailable-every-week', 'special-days'].map(listOfVenue),
-      )) as [unknown[], unknown, unknown, unknown];
+      )) as [unknown[], UnavailableDate[], UnavailableEveryWeek[], unknown];
     });
 
     function rotasOfWeek(weekStart: string) {
       return rotasByWeek.get(weekStart) ?? [];
     }
 
-    it('builds The Red Lion: a Kitchen closed on Mondays, a Bar, eleven active Staff Members, one Unavailable this Week, two Unavailable every week, and a Special Day', () => {
+    it('builds The Red Lion: a Kitchen closed on Mondays, a Bar, eleven active Staff Members, one Unavailable this Week and one next Week, two Unavailable every week, and a Special Day', () => {
       expect({
         venues: venues.map(({ name }) => name),
         departments: departments.map(({ name }) => name),
@@ -116,7 +123,10 @@ describe('reseeding the busy Venue for the dev User', () => {
         departments: ['Kitchen', 'Bar'],
         activeStaffMembers: 11,
         kitchenClosed: [THIS_WEEK],
-        unavailableDates: [{ firstDate: '2026-01-07', lastDate: '2026-01-08' }],
+        unavailableDates: [
+          { firstDate: '2026-01-07', lastDate: '2026-01-08', note: 'Holiday' },
+          { firstDate: NEXT_WEEK, lastDate: NEXT_WEEK, note: 'Dentist' },
+        ],
         unavailableEveryWeek: [
           { days: 'every_day', startsAt: '22:00', endsAt: null },
           { days: 'monday_to_friday', startsAt: null, endsAt: '12:00' },
@@ -158,6 +168,20 @@ describe('reseeding the busy Venue for the dev User', () => {
         untilClose: true,
         overnight: true,
       });
+    });
+
+    it('leaves one Shift next Week on an Unavailable day, so the Edit Shift dialog warns about it', () => {
+      const unavailable = { dates: unavailableDates, everyWeek: unavailableEveryWeek };
+      const clashDays = rotasOfWeek(NEXT_WEEK)
+        .flatMap(({ shifts }) => shifts)
+        .flatMap(({ staffMemberId, startsAt, endsAt }) =>
+          unavailableClashDays(
+            { startsAt: new Date(startsAt), endsAt: new Date(endsAt) },
+            unavailableOfStaffMember(staffMemberId, unavailable),
+            'Europe/London',
+          ),
+        );
+      expect(clashDays).toEqual([NEXT_WEEK]);
     });
 
     describe('when it is seeded again', () => {

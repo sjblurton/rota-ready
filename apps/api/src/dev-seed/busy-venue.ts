@@ -151,6 +151,7 @@ const STAFF: PlannedStaffMember[] = [
 const ARCHIVED = { name: 'Ben Carter', email: 'ben@example.com', phone: null };
 const ARCHIVED_ROLE = 'Bartender';
 const UNAVAILABLE_THIS_WEEK = { name: 'Aisha Khan', firstDay: WEDNESDAY, lastDay: THURSDAY, note: 'Holiday' };
+const UNAVAILABLE_OVER_A_SHIFT_NEXT_WEEK = { name: 'Aisha Khan', day: MONDAY, note: 'Dentist' };
 const UNAVAILABLE_EVERY_WEEK: { name: string; request: UnavailableEveryWeekRequest }[] = [
   { name: 'Tom Okafor', request: { days: 'monday_to_friday', time: 'before', startsAt: null, endsAt: '12:00' } },
   { name: 'Priya Shah', request: { days: 'every_day', time: 'after', startsAt: '22:00', endsAt: null } },
@@ -326,17 +327,23 @@ export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
   const lastWeek = addDays(thisWeek, -7);
   const world = await setUpVenue(seeder, owner, addDays(lastWeek, -7));
 
-  await seeder.addUnavailableDate(staffMemberNamed(world, UNAVAILABLE_THIS_WEEK.name), {
+  await seeder.addUnavailableDate(world.venue, staffMemberNamed(world, UNAVAILABLE_THIS_WEEK.name), {
     firstDate: addDays(thisWeek, UNAVAILABLE_THIS_WEEK.firstDay),
     lastDate: addDays(thisWeek, UNAVAILABLE_THIS_WEEK.lastDay),
     note: UNAVAILABLE_THIS_WEEK.note,
   });
   for (const { name, request } of UNAVAILABLE_EVERY_WEEK) {
-    await seeder.addUnavailableEveryWeek(staffMemberNamed(world, name), request);
+    await seeder.addUnavailableEveryWeek(world.venue, staffMemberNamed(world, name), request);
   }
 
   await seedLastWeek(seeder, world, lastWeek);
   await seedThisWeek(seeder, world, thisWeek);
   await seedNextWeek(seeder, world, addDays(thisWeek, 7));
+  const overAShift = addDays(thisWeek, 7 + UNAVAILABLE_OVER_A_SHIFT_NEXT_WEEK.day);
+  await seeder.addUnavailableDate(world.venue, staffMemberNamed(world, UNAVAILABLE_OVER_A_SHIFT_NEXT_WEEK.name), {
+    firstDate: overAShift,
+    lastDate: overAShift,
+    note: UNAVAILABLE_OVER_A_SHIFT_NEXT_WEEK.note,
+  });
   await seedDraftWeek(seeder, world, addDays(thisWeek, 14));
 };
