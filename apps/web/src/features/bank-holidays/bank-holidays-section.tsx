@@ -14,6 +14,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useSetBankHolidayArea } from '@/features/bank-holidays/bank-holiday-mutations';
 import { bankHolidaysQuery } from '@/features/bank-holidays/bank-holiday-queries';
+import { MakeBankHolidayASpecialDayDialog } from '@/features/special-days/special-day-dialog';
 
 export function BankHolidaysSection({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
@@ -62,9 +63,12 @@ export function BankHolidaysSection({ venueId }: { venueId: string }) {
       ) : (
         <ul aria-label={t('bankHolidays.upcoming')} className="divide-y rounded-md border">
           {bankHolidays.upcoming.map((bankHoliday) => (
-            <li key={bankHoliday.date} className="flex flex-wrap items-baseline gap-x-2 px-3 py-2">
-              <span className="font-medium">{formatLocalDate(bankHoliday.date, { withYear: true })}</span>
-              <span className="text-muted-foreground">{bankHoliday.title}</span>
+            <li key={bankHoliday.date} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                <span className="font-medium">{formatLocalDate(bankHoliday.date, { withYear: true })}</span>
+                <span className="text-muted-foreground">{bankHoliday.title}</span>
+              </span>
+              <MakeBankHolidayASpecialDayDialog venueId={venueId} bankHoliday={bankHoliday} />
             </li>
           ))}
         </ul>

@@ -64,7 +64,7 @@ describe('Special Days that repeat every year', () => {
     it('responds with 201 and the repeating Special Day', async () => {
       expect([response.status, await response.json()]).toEqual([
         201,
-        { id: expect.any(String), date: CHRISTMAS_2026, note: 'Christmas Day', periods: [], repeatsEveryYear: true },
+        { id: expect.any(String), date: CHRISTMAS_2026, note: 'Christmas Day', periods: [], repeatsEveryYear: true, followsBankHoliday: null },
       ]);
     });
 
@@ -159,7 +159,7 @@ describe('Special Days that repeat every year', () => {
       it('responds with 200 and the one-off Special Day', async () => {
         expect([response.status, await response.json()]).toEqual([
           200,
-          { id: christmas.id, date: CHRISTMAS_2026, note: 'Christmas Day', periods: [], repeatsEveryYear: false },
+          { id: christmas.id, date: CHRISTMAS_2026, note: 'Christmas Day', periods: [], repeatsEveryYear: false, followsBankHoliday: null },
         ]);
       });
 
