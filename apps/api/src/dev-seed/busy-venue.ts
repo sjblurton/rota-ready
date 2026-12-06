@@ -4,6 +4,7 @@ import {
   weekdaySchema,
   weekStartOf,
   zonedTimeToUtc,
+  type ShiftNeedRequest,
   type ShiftRequest,
   type UnavailableEveryWeekRequest,
 } from '@rota-ready/shared';
@@ -156,6 +157,26 @@ const UNAVAILABLE_EVERY_WEEK: { name: string; request: UnavailableEveryWeekReque
   { name: 'Priya Shah', request: { days: 'every_day', time: 'after', startsAt: '22:00', endsAt: null } },
 ];
 
+interface PlannedShiftNeed {
+  role: string;
+  days: number[];
+  startTime: string;
+  endTime: string;
+  headcount: number;
+}
+
+const KITCHEN_SHIFT_NEEDS: PlannedShiftNeed[] = [
+  { role: 'Head Chef', days: [TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY], startTime: '11:00', endTime: '19:00', headcount: 1 },
+  { role: 'Chef', days: [TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY], startTime: '14:00', endTime: UNTIL_CLOSE, headcount: 1 },
+  { role: 'Kitchen Porter', days: [FRIDAY, SATURDAY], startTime: '17:00', endTime: UNTIL_CLOSE, headcount: 2 },
+];
+
+const BAR_SHIFT_NEEDS: PlannedShiftNeed[] = [
+  { role: 'Bar Manager', days: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY], startTime: '11:30', endTime: '20:00', headcount: 1 },
+  { role: 'Bartender', days: [FRIDAY, SATURDAY], startTime: '18:00', endTime: '01:00', headcount: 2 },
+  { role: 'Glass Collector', days: [FRIDAY, SATURDAY], startTime: '19:00', endTime: '00:00', headcount: 1 },
+];
+
 function isoWeekdays(days: number[]) {
   return days.map((day) => weekdaySchema.parse(day + 1));
 }
@@ -294,6 +315,24 @@ async function setUpVenue(seeder: Seeder, owner: Parameters<VenueSeed>[1], setUp
     if (!id) throw new Error(`The seed has no ${name} Role`);
     return id;
   };
+
+  for (const [department, plannedNeeds] of [
+    [kitchen, KITCHEN_SHIFT_NEEDS],
+    [bar, BAR_SHIFT_NEEDS],
+  ] as const) {
+    for (const { role, days, startTime, endTime, headcount } of plannedNeeds) {
+      for (const weekday of isoWeekdays(days)) {
+        const request: ShiftNeedRequest = {
+          weekday,
+          roleId: roleIdOf(role),
+          startTime,
+          endTime: endTime === UNTIL_CLOSE ? null : endTime,
+          headcount,
+        };
+        await seeder.addShiftNeed(department, request);
+      }
+    }
+  }
 
   const staff: World['staff'] = [];
   for (const plan of STAFF) {
