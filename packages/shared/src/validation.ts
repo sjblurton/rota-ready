@@ -32,6 +32,7 @@ export const validationMessage = {
   specialDayNeedsPeriod: 'validation.specialDayNeedsPeriod',
   specialDayTaken: 'validation.specialDayTaken',
   specialDayPast: 'validation.specialDayPast',
+  specialDayNotBankHoliday: 'validation.specialDayNotBankHoliday',
   weeklyHours: 'validation.weeklyHours',
   targetHoursOverMaximum: 'validation.targetHoursOverMaximum',
   staffMemberNoteTooLong: 'validation.staffMemberNoteTooLong',
