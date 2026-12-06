@@ -125,7 +125,7 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
         <AccordionItem value={staffMemberSection.note}>
           <AccordionTrigger ref={noteTrigger} className={triggerClassName}>
             <span className="w-24 shrink-0 font-semibold">{t('staff.sections.note')}</span>
-            <span className="min-w-0 flex-1 truncate font-normal text-muted-foreground">
+            <span className="line-clamp-2 min-w-0 flex-1 font-normal wrap-anywhere text-muted-foreground">
               {staffMember.note ?? t('staff.note.none')}
             </span>
           </AccordionTrigger>
