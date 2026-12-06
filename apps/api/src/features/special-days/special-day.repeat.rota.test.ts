@@ -129,6 +129,7 @@ describe('Special Days that repeat every year, on the Rota', () => {
             note: 'Christmas Day',
             periods: [{ opensAt: '18:00', closesAt: '21:00' }],
             repeatsEveryYear: true,
+            followsBankHoliday: null,
           },
         ]);
       });
