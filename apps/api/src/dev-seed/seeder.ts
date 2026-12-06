@@ -10,6 +10,7 @@ import type {
   StaffMemberDetails,
   StaffMemberRoles,
   UnavailableDateRequest,
+  UnavailableEveryWeekRequest,
   UpdateDepartment,
 } from '@rota-ready/shared';
 import { pino } from 'pino';
@@ -25,6 +26,7 @@ import { createSpecialDayService } from '#src/features/special-days/special-day-
 import { createStaffLinkService } from '#src/features/staff-links/staff-link-service.js';
 import { createStaffMemberService } from '#src/features/staff-members/staff-member-service.js';
 import { createUnavailableDateService } from '#src/features/unavailable-dates/unavailable-date-service.js';
+import { createUnavailableEveryWeekService } from '#src/features/unavailable-every-week/unavailable-every-week-service.js';
 import { createUserService } from '#src/features/users/user-service.js';
 import { createVenueService } from '#src/features/venues/venue-service.js';
 
@@ -67,6 +69,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
   const roles = createRoleService({ db, clock });
   const staffMembers = createStaffMemberService({ db, clock, staffLinkKey });
   const unavailableDates = createUnavailableDateService({ db });
+  const unavailableEveryWeek = createUnavailableEveryWeekService({ db });
   const specialDays = createSpecialDayService({ db, clock });
   const shifts = createShiftService({ db, clock });
   const staffLinks = createStaffLinkService({ db, clock });
@@ -124,6 +127,10 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
 
     async addUnavailableDate(staffMember: StaffMember, request: UnavailableDateRequest) {
       succeeded(`add ${staffMember.name}'s Unavailable Date`, await unavailableDates.add(staffMember, request));
+    },
+
+    async addUnavailableEveryWeek(staffMember: StaffMember, request: UnavailableEveryWeekRequest) {
+      succeeded(`add ${staffMember.name}'s Unavailable every week`, await unavailableEveryWeek.add(staffMember, request));
     },
 
     async addSpecialDay(venue: Venue, request: SpecialDayRequest) {
