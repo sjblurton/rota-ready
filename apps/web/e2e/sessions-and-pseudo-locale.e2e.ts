@@ -29,6 +29,11 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await expect(toast()).toHaveCount(0);
   }
 
+  async function textLeftInPlainEnglishApartFromGovUk() {
+    const fromGovUk = await page.locator('ul[aria-label^="[Úρçöɱíñĝ Ɓáñķ Ĥöļíðáýš"] li span').allTextContents();
+    return (await textLeftInPlainEnglish(page.locator('body'))).filter((text) => !fromGovUk.includes(text));
+  }
+
   async function invalidateSessionToken() {
     await page.evaluate(() => {
       const key = Object.keys(localStorage).find((name) => /^sb-.+-auth-token$/.test(name));
@@ -155,17 +160,17 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await page.unroute('**/api/me');
   });
 
-  test('shows every string as pseudo-text with ?lng=pseudo, apart from the email address and Venue name', async () => {
+  test('shows every string as pseudo-text with ?lng=pseudo, apart from the email address, Venue name and Bank Holidays from gov.uk', async () => {
     await page.goto('/?lng=pseudo');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
     await expect(page.getByRole('status')).toHaveText(/^\[.*\]$/);
-    expect(await textLeftInPlainEnglish(page.locator('body'))).toEqual([owner.email, venueName]);
+    expect(await textLeftInPlainEnglishApartFromGovUk()).toEqual([owner.email, venueName]);
   });
 
   test('shows the Pro dialog as pseudo-text with ?lng=pseudo', async () => {
     await page.getByRole('banner').getByRole('button').first().click();
     await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveText(/^\[.*\]$/);
-    expect(await textLeftInPlainEnglish(page.locator('body'))).toEqual([owner.email, venueName]);
+    expect(await textLeftInPlainEnglishApartFromGovUk()).toEqual([owner.email, venueName]);
   });
 
   test('closes the pseudo-text Pro dialog with Escape', async () => {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { bankHolidaySchema } from './bank-holiday.js';
 import { formatTime } from './date-time.js';
 import { notifiedBy } from './plan.js';
 import { specialDayOn, type SpecialDayRule } from './special-day-rule.js';
@@ -345,6 +346,7 @@ export const rotaSchema = z.object({
   shifts: z.array(shiftSchema),
   removedShifts: z.array(rotaRemovedShiftSchema),
   closedDates: z.array(z.string()),
+  bankHolidays: z.array(bankHolidaySchema),
 });
 
 export type Rota = z.infer<typeof rotaSchema>;

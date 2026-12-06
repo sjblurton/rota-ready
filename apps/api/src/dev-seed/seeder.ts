@@ -10,12 +10,14 @@ import type {
   StaffMemberDetails,
   StaffMemberRoles,
   UnavailableDateRequest,
+  UnavailableEveryWeekRequest,
   UpdateDepartment,
 } from '@rota-ready/shared';
 import { pino } from 'pino';
 import type { Shift, StaffMember, Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import type { Refused } from '#src/lib/service-result.js';
+import { createBankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
 import { createDepartmentService } from '#src/features/departments/department-service.js';
 import { createOpeningHoursService } from '#src/features/opening-hours/opening-hours-service.js';
 import { createRoleService } from '#src/features/roles/role-service.js';
@@ -25,6 +27,7 @@ import { createSpecialDayService } from '#src/features/special-days/special-day-
 import { createStaffLinkService } from '#src/features/staff-links/staff-link-service.js';
 import { createStaffMemberService } from '#src/features/staff-members/staff-member-service.js';
 import { createUnavailableDateService } from '#src/features/unavailable-dates/unavailable-date-service.js';
+import { createUnavailableEveryWeekService } from '#src/features/unavailable-every-week/unavailable-every-week-service.js';
 import { createUserService } from '#src/features/users/user-service.js';
 import { createVenueService } from '#src/features/venues/venue-service.js';
 
@@ -60,6 +63,13 @@ function departmentOf(shift: Shift) {
 export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffer }) {
   let now = new Date(0);
   const clock = { now: () => now };
+  const logger = pino({ enabled: false });
+  const bankHolidays = createBankHolidayService({
+    db,
+    clock,
+    source: { fetchBankHolidays: async () => ({ ok: false }) },
+    logger,
+  });
   const venues = createVenueService({ db });
   const users = createUserService({ db });
   const departments = createDepartmentService({ db, clock });
@@ -67,6 +77,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
   const roles = createRoleService({ db, clock });
   const staffMembers = createStaffMemberService({ db, clock, staffLinkKey });
   const unavailableDates = createUnavailableDateService({ db });
+  const unavailableEveryWeek = createUnavailableEveryWeekService({ db });
   const specialDays = createSpecialDayService({ db, clock });
   const shifts = createShiftService({ db, clock });
   const staffLinks = createStaffLinkService({ db, clock });
@@ -76,7 +87,8 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     staffLinkKey,
     emailSender: { send: async () => ({ ok: true }) },
     webUrl: 'http://localhost:5173',
-    logger: pino({ enabled: false }),
+    logger,
+    bankHolidays,
   });
 
   return {
@@ -124,6 +136,10 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
 
     async addUnavailableDate(staffMember: StaffMember, request: UnavailableDateRequest) {
       succeeded(`add ${staffMember.name}'s Unavailable Date`, await unavailableDates.add(staffMember, request));
+    },
+
+    async addUnavailableEveryWeek(staffMember: StaffMember, request: UnavailableEveryWeekRequest) {
+      succeeded(`add ${staffMember.name}'s Unavailable every week`, await unavailableEveryWeek.add(staffMember, request));
     },
 
     async addSpecialDay(venue: Venue, request: SpecialDayRequest) {
