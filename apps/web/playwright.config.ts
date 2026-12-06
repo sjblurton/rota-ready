@@ -70,7 +70,10 @@ export default defineConfig({
     baseURL: `http://localhost:${webPort}`,
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: '**/rota-cell-layout.e2e.ts' },
+  ],
   webServer: [
     {
       command: 'node e2e/anthropic-stub.ts',

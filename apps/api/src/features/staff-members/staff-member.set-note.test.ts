@@ -149,6 +149,19 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/note', () => {
     });
   });
 
+  describe('when the Owner saves a note of 500 characters followed by spaces', () => {
+    beforeEach(async () => {
+      response = await app.request('PUT', notePath(ownVenue, alexId), {
+        as: OWNER,
+        body: { note: `${'a'.repeat(500)}   ` },
+      });
+    });
+
+    it('saves the 500 characters', async () => {
+      expect(await notesAsListed(ownVenue, OWNER)).toEqual(['a'.repeat(500)]);
+    });
+  });
+
   describe('when the Owner sends a note of 501 characters', () => {
     beforeEach(async () => {
       response = await app.request('PUT', notePath(ownVenue, alexId), { as: OWNER, body: { note: 'a'.repeat(501) } });
