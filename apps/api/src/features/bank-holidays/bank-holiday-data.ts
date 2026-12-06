@@ -1,11 +1,19 @@
-import type { BankHolidayArea } from '@rota-ready/shared';
+import { bankHolidayAreaSchema, bankHolidaySchema, type BankHoliday, type BankHolidayArea } from '@rota-ready/shared';
+import { z } from 'zod';
 import type { Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 
 const THE_ONE_COPY = 1n;
 
+export const bankHolidayCopySchema = z.record(bankHolidayAreaSchema, z.array(bankHolidaySchema));
+
 export function findBankHolidayCopy(db: DbClient) {
   return db.bankHolidayCopy.findUnique({ where: { id: THE_ONE_COPY } });
+}
+
+export async function findCopiedBankHolidaysIn(db: DbClient, area: BankHolidayArea): Promise<BankHoliday[]> {
+  const copy = await findBankHolidayCopy(db);
+  return copy ? bankHolidayCopySchema.parse(copy.bankHolidays)[area] : [];
 }
 
 export function saveBankHolidayCopy(db: DbClient, bankHolidays: Prisma.InputJsonValue, refreshAfter: Date) {

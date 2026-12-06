@@ -76,13 +76,13 @@ describe('POST /api/venues/:venueId/special-days', () => {
     it('responds with 201 and the closed Special Day, its note trimmed', async () => {
       expect([response.status, await response.json()]).toEqual([
         201,
-        { id: expect.any(String), date: CHRISTMAS, note: 'Christmas Day', periods: [], repeatsEveryYear: false },
+        { id: expect.any(String), date: CHRISTMAS, note: 'Christmas Day', periods: [], repeatsEveryYear: false, followsBankHoliday: null },
       ]);
     });
 
     it('lists it', async () => {
       expect(await specialDaysOf(ownVenue)).toEqual([
-        { id: expect.any(String), date: CHRISTMAS, note: 'Christmas Day', periods: [], repeatsEveryYear: false },
+        { id: expect.any(String), date: CHRISTMAS, note: 'Christmas Day', periods: [], repeatsEveryYear: false, followsBankHoliday: null },
       ]);
     });
 
@@ -123,7 +123,7 @@ describe('POST /api/venues/:venueId/special-days', () => {
     it('responds with 201, the periods in opening order and no note', async () => {
       expect([response.status, await response.json()]).toEqual([
         201,
-        { id: expect.any(String), date: NEW_YEARS_EVE, note: null, periods: [LUNCH, PARTY_PAST_MIDNIGHT], repeatsEveryYear: false },
+        { id: expect.any(String), date: NEW_YEARS_EVE, note: null, periods: [LUNCH, PARTY_PAST_MIDNIGHT], repeatsEveryYear: false, followsBankHoliday: null },
       ]);
     });
   });
