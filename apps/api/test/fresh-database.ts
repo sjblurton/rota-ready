@@ -9,13 +9,17 @@ export const supabasePublicDefaults = readFileSync(
   'utf8',
 );
 
-function clusterAdminUrl(databaseUrl: string) {
-  const url = new URL(databaseUrl);
-  url.pathname = '/postgres';
+export function databaseUrlOnServer(serverUrl: string, database: string) {
+  const url = new URL(serverUrl);
+  url.pathname = `/${database}`;
   return url.href;
 }
 
-async function withClient<T>(url: string, work: (client: pg.Client) => Promise<T>) {
+function clusterAdminUrl(databaseUrl: string) {
+  return databaseUrlOnServer(databaseUrl, 'postgres');
+}
+
+export async function withClient<T>(url: string, work: (client: pg.Client) => Promise<T>) {
   const client = new pg.Client({ connectionString: url });
   await client.connect();
   try {
@@ -25,7 +29,7 @@ async function withClient<T>(url: string, work: (client: pg.Client) => Promise<T
   }
 }
 
-export function withSecurityBaselineLock(databaseUrl: string, work: () => Promise<void>) {
+export function withSecurityBaselineLock<T>(databaseUrl: string, work: () => Promise<T>) {
   return withClient(clusterAdminUrl(databaseUrl), async (admin) => {
     await admin.query('SELECT pg_advisory_lock($1)', [SECURITY_BASELINE_LOCK]);
     return work();

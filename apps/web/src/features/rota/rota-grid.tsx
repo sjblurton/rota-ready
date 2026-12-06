@@ -13,6 +13,13 @@ import {
 import { AddShiftDialog } from '@/features/rota/add-shift-dialog';
 import { EditShiftDialog } from '@/features/rota/edit-shift-dialog';
 import { RemoveFromRotaButton } from '@/features/rota/remove-from-rota-button';
+import {
+  RestBadge,
+  WeeklyRestBadge,
+  dailyRestWarningsOn,
+  rotaRowNameId,
+  weeklyRestWarningsOf,
+} from '@/features/rota/rest-warnings';
 import { RotaDayHead, rotaDayCellClassName, rotaDaysOf } from '@/features/rota/rota-days';
 import { useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
 import { layOutShifts } from '@/features/rota/shift-layout';
@@ -26,10 +33,19 @@ interface RotaGridProps {
 
 export function RotaGrid({ rotaRef, today }: RotaGridProps) {
   const { t } = useTranslation();
-  const { status, shifts, removedShifts, closedDates, staffMembersOnRota, staffMembersRemovedFromRota, timeZone } =
-    useRotaWeek(rotaRef);
+  const {
+    status,
+    shifts,
+    removedShifts,
+    closedDates,
+    bankHolidays,
+    restWarnings,
+    staffMembersOnRota,
+    staffMembersRemovedFromRota,
+    timeZone,
+  } = useRotaWeek(rotaRef);
   const showResponses = status === rotaStatus.published;
-  const days = rotaDaysOf(rotaRef.weekStart, today, closedDates);
+  const days = rotaDaysOf(rotaRef.weekStart, today, closedDates, bankHolidays);
   const weekEnded = days.every(({ isPast }) => isPast);
   const { options: shiftTimesFormat } = useShiftTimesFormat(timeZone);
   const shiftsIn = layOutShifts(shifts, shiftTimesFormat);
@@ -41,7 +57,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
     !removedFromRota.has(staffMember.id) && !weekEnded && !hasStartedShift(staffMember);
 
   return (
-    <Table aria-label={t('rota.title')}>
+    <Table aria-label={t('rota.title')} className="h-px">
       <TableHeader>
         <TableRow>
           <TableHead>{t('rota.staffMember')}</TableHead>
@@ -52,13 +68,20 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
       </TableHeader>
       <TableBody>
         {[...staffMembersOnRota, ...staffMembersRemovedFromRota].map((staffMember) => (
-          <TableRow key={staffMember.id}>
+          <TableRow key={staffMember.id} className="h-full">
             <TableCell className="align-top">
               <div className="flex flex-col items-start gap-1">
-                <span className={removedFromRota.has(staffMember.id) ? 'font-medium text-muted-foreground line-through' : 'font-medium'}>
+                <span
+                  id={rotaRowNameId(staffMember.id)}
+                  tabIndex={-1}
+                  className={removedFromRota.has(staffMember.id) ? 'font-medium text-muted-foreground line-through' : 'font-medium'}
+                >
                   {staffMember.name}
                 </span>
                 <span className="text-xs text-muted-foreground">{staffMember.usualRole.name}</span>
+                {weeklyRestWarningsOf(restWarnings, staffMember.id).map((warning) => (
+                  <WeeklyRestBadge key={warning.rule} longestRestMinutes={warning.longestRestMinutes} />
+                ))}
                 {removedFromRota.has(staffMember.id) && (
                   <Badge variant="secondary">{t('rota.removeRow.removedFromRota')}</Badge>
                 )}
@@ -66,7 +89,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
               </div>
             </TableCell>
             {days.map((day) => (
-              <TableCell key={day.date} className={cn('h-px align-top', rotaDayCellClassName(day))}>
+              <TableCell key={day.date} className={cn('h-full align-top', rotaDayCellClassName(day))}>
                 <div className="flex h-full min-w-24 flex-col items-start gap-1">
                 {shiftsIn(staffMember.id, day.date).map(({ shift, times }) => (
                   <div key={shift.id} className="flex flex-col items-start gap-1">
@@ -75,6 +98,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                       shift={shift}
                       times={times}
                     />
+                    {dailyRestWarningsOn(restWarnings, shift.id).length > 0 && <RestBadge />}
                     {shift.roleId !== staffMember.usualRole.id && (
                       <span className="text-xs font-medium">{shift.role}</span>
                     )}

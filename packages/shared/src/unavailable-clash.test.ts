@@ -1,0 +1,160 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { unavailableClashDays, type StaffMemberUnavailable } from './unavailable-clash.js';
+
+const LONDON = 'Europe/London';
+const NOTHING: StaffMemberUnavailable = { dates: [], everyWeek: [] };
+
+function shiftOf(startsAt: string, endsAt: string) {
+  return { startsAt: new Date(startsAt), endsAt: new Date(endsAt) };
+}
+
+describe('unavailableClashDays', () => {
+  let clashDays: string[];
+
+  describe('when Susan is Unavailable on 8 to 10 December', () => {
+    const unavailable: StaffMemberUnavailable = { ...NOTHING, dates: [{ firstDate: '2026-12-08', lastDate: '2026-12-10' }] };
+
+    describe.each([
+      { case: 'a Shift on the 9th', startsAt: '2026-12-09T09:00:00Z', endsAt: '2026-12-09T17:00:00Z', expected: ['2026-12-09'] },
+      { case: 'a Shift on the 7th', startsAt: '2026-12-07T09:00:00Z', endsAt: '2026-12-07T17:00:00Z', expected: [] },
+      { case: 'a Shift on the 11th', startsAt: '2026-12-11T09:00:00Z', endsAt: '2026-12-11T17:00:00Z', expected: [] },
+      {
+        case: 'an Overnight Shift from the 7th into the 8th',
+        startsAt: '2026-12-07T22:00:00Z',
+        endsAt: '2026-12-08T02:00:00Z',
+        expected: ['2026-12-08'],
+      },
+      {
+        case: 'a Shift on the 7th that ends at midnight',
+        startsAt: '2026-12-07T18:00:00Z',
+        endsAt: '2026-12-08T00:00:00Z',
+        expected: [],
+      },
+    ])('and she has $case', ({ startsAt, endsAt, expected }) => {
+      beforeEach(() => {
+        clashDays = unavailableClashDays(shiftOf(startsAt, endsAt), unavailable, LONDON);
+      });
+
+      it('gives the days the Shift clashes on', () => {
+        expect(clashDays).toEqual(expected);
+      });
+    });
+  });
+
+  describe('when Susan is Unavailable on 1 July, in summer time', () => {
+    const unavailable: StaffMemberUnavailable = { ...NOTHING, dates: [{ firstDate: '2026-07-01', lastDate: '2026-07-01' }] };
+
+    describe('and she has a Shift ending at 00:30 on 1 July in London, which is 23:30 UTC on 30 June', () => {
+      beforeEach(() => {
+        clashDays = unavailableClashDays(shiftOf('2026-06-30T17:00:00Z', '2026-06-30T23:30:00Z'), unavailable, LONDON);
+      });
+
+      it('clashes on 1 July, because the Venue is in London', () => {
+        expect(clashDays).toEqual(['2026-07-01']);
+      });
+    });
+  });
+
+  describe('when Susan is Unavailable Monday to Friday before 12:00', () => {
+    const unavailable: StaffMemberUnavailable = {
+      ...NOTHING,
+      everyWeek: [{ days: 'monday_to_friday', startsAt: null, endsAt: '12:00' }],
+    };
+
+    describe.each([
+      { case: 'a Monday Shift from 09:00', startsAt: '2026-12-07T09:00:00Z', endsAt: '2026-12-07T17:00:00Z', expected: ['2026-12-07'] },
+      { case: 'a Monday Shift from 12:00', startsAt: '2026-12-07T12:00:00Z', endsAt: '2026-12-07T17:00:00Z', expected: [] },
+      { case: 'a Saturday Shift from 09:00', startsAt: '2026-12-12T09:00:00Z', endsAt: '2026-12-12T17:00:00Z', expected: [] },
+    ])('and she has $case', ({ startsAt, endsAt, expected }) => {
+      beforeEach(() => {
+        clashDays = unavailableClashDays(shiftOf(startsAt, endsAt), unavailable, LONDON);
+      });
+
+      it('gives the days the Shift clashes on', () => {
+        expect(clashDays).toEqual(expected);
+      });
+    });
+  });
+
+  describe('when Susan is Unavailable every Tuesday after 22:00', () => {
+    const unavailable: StaffMemberUnavailable = { ...NOTHING, everyWeek: [{ days: 'tuesday', startsAt: '22:00', endsAt: null }] };
+
+    describe.each([
+      { case: 'a Tuesday Shift until 23:00', startsAt: '2026-12-08T18:00:00Z', endsAt: '2026-12-08T23:00:00Z', expected: ['2026-12-08'] },
+      { case: 'a Tuesday Shift until 22:00', startsAt: '2026-12-08T18:00:00Z', endsAt: '2026-12-08T22:00:00Z', expected: [] },
+      {
+        case: 'an Overnight Monday Shift until 02:00 on Tuesday',
+        startsAt: '2026-12-07T20:00:00Z',
+        endsAt: '2026-12-08T02:00:00Z',
+        expected: [],
+      },
+    ])('and she has $case', ({ startsAt, endsAt, expected }) => {
+      beforeEach(() => {
+        clashDays = unavailableClashDays(shiftOf(startsAt, endsAt), unavailable, LONDON);
+      });
+
+      it('gives the days the Shift clashes on', () => {
+        expect(clashDays).toEqual(expected);
+      });
+    });
+  });
+
+  describe('when Susan is Unavailable every Monday, all day', () => {
+    const unavailable: StaffMemberUnavailable = { ...NOTHING, everyWeek: [{ days: 'monday', startsAt: null, endsAt: null }] };
+
+    describe('and she has an Overnight Sunday Shift into Monday', () => {
+      beforeEach(() => {
+        clashDays = unavailableClashDays(shiftOf('2026-12-06T22:00:00Z', '2026-12-07T02:00:00Z'), unavailable, LONDON);
+      });
+
+      it('clashes on the Monday', () => {
+        expect(clashDays).toEqual(['2026-12-07']);
+      });
+    });
+  });
+
+  describe.each([
+    {
+      change: 'the clocks go forward, on Sunday 29 March',
+      clashing: { at: '08:00 BST', startsAt: '2026-03-29T07:00:00Z', endsAt: '2026-03-29T12:00:00Z' },
+      clear: { at: '09:00 BST', startsAt: '2026-03-29T08:00:00Z', endsAt: '2026-03-29T12:00:00Z' },
+    },
+    {
+      change: 'the clocks go back, on Sunday 25 October',
+      clashing: { at: '08:30 GMT', startsAt: '2026-10-25T08:30:00Z', endsAt: '2026-10-25T12:00:00Z' },
+      clear: { at: '09:00 GMT', startsAt: '2026-10-25T09:00:00Z', endsAt: '2026-10-25T12:00:00Z' },
+    },
+  ])('when Susan is Unavailable every Sunday before 09:00 and $change', ({ clashing, clear }) => {
+    const unavailable: StaffMemberUnavailable = { ...NOTHING, everyWeek: [{ days: 'sunday', startsAt: null, endsAt: '09:00' }] };
+
+    describe(`and she has a Shift from ${clashing.at}`, () => {
+      beforeEach(() => {
+        clashDays = unavailableClashDays(shiftOf(clashing.startsAt, clashing.endsAt), unavailable, LONDON);
+      });
+
+      it('clashes, by the clock on the wall', () => {
+        expect(clashDays).toEqual([clashing.startsAt.slice(0, 10)]);
+      });
+    });
+
+    describe(`and she has a Shift from ${clear.at}`, () => {
+      beforeEach(() => {
+        clashDays = unavailableClashDays(shiftOf(clear.startsAt, clear.endsAt), unavailable, LONDON);
+      });
+
+      it('does not clash', () => {
+        expect(clashDays).toEqual([]);
+      });
+    });
+  });
+
+  describe('when Susan is never Unavailable', () => {
+    beforeEach(() => {
+      clashDays = unavailableClashDays(shiftOf('2026-12-07T09:00:00Z', '2026-12-07T17:00:00Z'), NOTHING, LONDON);
+    });
+
+    it('gives no days', () => {
+      expect(clashDays).toEqual([]);
+    });
+  });
+});

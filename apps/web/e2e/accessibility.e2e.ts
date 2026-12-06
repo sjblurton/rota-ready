@@ -21,11 +21,28 @@ import {
 const venueName = 'The Rose & Crown';
 const wcagAaTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
+async function settle(page: Page) {
+  const viewport = page.viewportSize();
+  if (viewport) await page.mouse.move(viewport.width - 1, viewport.height - 1);
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+      .every((animation) => animation.playState !== 'running'),
+  );
+}
+
 async function seriousViolations(page: Page) {
+  await settle(page);
   const { violations } = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
   return violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
-    .map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+    .flatMap((violation) =>
+      violation.nodes.map((node) => `${violation.id}: ${node.target.join(' ')} ${node.html}\n${node.failureSummary}`),
+    );
 }
 
 test.describe.serial('Accessibility of the main screens', () => {
@@ -40,7 +57,7 @@ test.describe.serial('Accessibility of the main screens', () => {
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
-    context = await browser.newContext();
+    context = await browser.newContext({ reducedMotion: 'reduce' });
     page = await context.newPage();
     await logIn(page, owner, venueName);
     thisWeek = await thisWeekShownTo(page, venue.id);

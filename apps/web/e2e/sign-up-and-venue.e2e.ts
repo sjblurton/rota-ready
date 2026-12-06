@@ -41,11 +41,18 @@ test.describe.serial('Sign-up and the Venue', () => {
     await screenshotStep(page, browserName, testInfo);
   });
 
-  test('shows a logged-out visitor the landing page, with a Free plan, and Pro and Draft with AI coming', async () => {
+  test('shows a logged-out visitor the landing page, with the Rota grid, a Free plan, and Pro and Draft with AI coming', async () => {
     await page.goto('/');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Weekly staff rotas for UK bars and restaurants' }),
     ).toBeVisible();
+    const rotaScreenshot = page.getByRole('img', { name: /^The Owner's Rota grid/ });
+    await expect(rotaScreenshot).toHaveJSProperty('complete', true);
+    const { natural, declared } = await rotaScreenshot.evaluate((image: HTMLImageElement) => ({
+      natural: [image.naturalWidth, image.naturalHeight],
+      declared: [Number(image.getAttribute('width')), Number(image.getAttribute('height'))],
+    }));
+    expect(natural).toEqual(declared);
     await expect(page.getByRole('heading', { name: 'Free' })).toBeVisible();
     const proPlan = page
       .locator('[data-slot="card"]')

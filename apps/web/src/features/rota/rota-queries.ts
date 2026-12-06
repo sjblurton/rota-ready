@@ -6,7 +6,7 @@ import {
   type Rota,
   type Shift,
 } from '@rota-ready/shared';
-import { queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
+import { hashKey, queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
 import { staffMembersQuery } from '@/features/staff-members/staff-member-queries';
 import { venueQuery } from '@/features/venues/venue-queries';
 import { apiGet } from '@/lib/api';
@@ -58,6 +58,8 @@ export function useRotaWeek(rotaRef: RotaRef) {
     shifts: rota.shifts,
     removedShifts: rota.removedShifts,
     closedDates: rota.closedDates,
+    bankHolidays: rota.bankHolidays,
+    restWarnings: rota.restWarnings,
     staffMembers,
     timeZone: venue.timeZone,
     staffNotifiedBy: planAllows[venue.plan].staffNotifiedBy,
@@ -134,6 +136,19 @@ export function removeShiftFromRota(queryClient: QueryClient, rotaRef: RotaRef, 
 
 export function refetchRota(queryClient: QueryClient, rotaRef: RotaRef) {
   queryClient.query({ ...rotaQuery(rotaRef), staleTime: 0 }).catch(() => undefined);
+}
+
+export function forgetOtherRotas(queryClient: QueryClient, rotaRef: RotaRef) {
+  const shownRota = hashKey(rotaQuery(rotaRef).queryKey);
+  queryClient.removeQueries({
+    queryKey: allRotasKey(rotaRef.venueId),
+    predicate: (query) => query.queryHash !== shownRota,
+  });
+}
+
+export function refetchRotaAfterShiftsChange(queryClient: QueryClient, rotaRef: RotaRef) {
+  forgetOtherRotas(queryClient, rotaRef);
+  refetchRota(queryClient, rotaRef);
 }
 
 export function publishPath(rotaRef: RotaRef) {

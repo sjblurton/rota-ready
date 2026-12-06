@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { UnavailableClashList } from '@/features/unavailable-dates/unavailable-clash-list';
 import {
   useAddUnavailableEveryWeek,
   useRemoveUnavailableEveryWeek,
@@ -152,6 +153,7 @@ function AddUnavailableEveryWeekForm({ venueId, staffMember }: UnavailableEveryW
       <Button type="submit" variant="outline" className="self-start" disabled={add.isPending}>
         {t('unavailableEveryWeek.add')}
       </Button>
+      <UnavailableClashList venueId={venueId} staffMemberName={staffMember.name} clashingShifts={add.data?.clashingShifts} />
     </form>
   );
 }

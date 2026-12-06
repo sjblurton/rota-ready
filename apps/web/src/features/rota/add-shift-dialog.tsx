@@ -17,7 +17,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { FieldError, FieldGroup } from '@/components/ui/field';
-import { addShiftToRota, shiftsPath, useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
+import { addShiftToRota, refetchRotaAfterShiftsChange, shiftsPath, useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
 import { useCloseOfNewShiftDepartment } from '@/features/rota/shift-department-close';
 import { ShiftFields } from '@/features/rota/shift-fields';
 import { useShiftMutation } from '@/features/rota/shift-mutation';
@@ -89,6 +89,7 @@ function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftDialogProps
     send: (request) => apiPost(shiftsPath(rotaRef), request, shiftSchema),
     onSuccess: (shift) => {
       addShiftToRota(queryClient, rotaRef, shift);
+      refetchRotaAfterShiftsChange(queryClient, rotaRef);
       onDone();
     },
   });
