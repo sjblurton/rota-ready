@@ -12,6 +12,7 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset && pnpm db:migrate",
     "db:migrate": "pnpm --filter @rota-ready/api db:migrate",
+    "db:check-migrations": "pnpm --filter @rota-ready/api db:check-migrations",
     "db:seed": "pnpm --filter @rota-ready/api db:seed",
     "dev:seed": "sh -c 'pnpm db:seed \"$@\" && pnpm dev' dev:seed",
     "build": "pnpm -r build",
