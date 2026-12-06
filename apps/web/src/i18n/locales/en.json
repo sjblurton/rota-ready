@@ -311,6 +311,12 @@
     },
     "add": "Add every week"
   },
+  "unavailableClash": {
+    "heading_one": "{{name}} has {{count}} Shift while Unavailable.",
+    "heading_other": "{{name}} has {{count}} Shifts while Unavailable.",
+    "shift": "{{date}}, {{times}}",
+    "shiftInDepartment": "{{shift}} in {{department}}"
+  },
   "rota": {
     "title": "Rota",
     "weekOf": "Week of {{date}}",
@@ -361,6 +367,7 @@
       "departmentClosedUsualWeek": "The {{department}} is closed on {{weekdays}} in the usual week. You can still save this Shift.",
       "closedSpecialDay": "Closed that day for a Special Day. You can still save this Shift.",
       "started": "This Shift has already started. You can still save it.",
+      "unavailable": "{{name}} is Unavailable on {{days}}. You can still save this Shift.",
       "weekdays": {
         "1": "Mondays",
         "2": "Tuesdays",
@@ -815,7 +822,7 @@
       "add": "On the Staff tab, add each Staff Member with their name, email and the Roles they can work, one of them their usual Role. Staff Members never log in, so they don't need an account.",
       "archive": "Free allows up to {{staffMemberLimit}} Staff Members. When someone leaves, archive them once none of their Shifts is still to come. They drop off the staff list and future Rotas, which makes room for someone new.",
       "hoursAndNote": "Open someone's Hours to set the Target Hours and Maximum Hours they work each Week, and their Note for anything the AI should know when it drafts a Rota, such as \"prefers not to close two nights running\". Both are optional, and they never see either.",
-      "unavailable": "If someone can't work some days, such as a holiday, open the Unavailable section for them and add the dates: one day or a range, with a note only you see. If they can never work certain times, such as Monday to Friday before 12:00, add them under Every week. The Unavailable column shows both; hover over or tab to it for the full list."
+      "unavailable": "If someone can't work some days, such as a holiday, open the Unavailable section for them and add the dates: one day or a range, with a note only you see. If they can never work certain times, such as Monday to Friday before 12:00, add them under Every week. The Unavailable column shows both; hover over or tab to it for the full list. Time that overlaps Shifts already on the Rota still saves, and lists those Shifts with a link to each, and a Shift you add while someone is Unavailable shows a warning before you save it."
     },
     "week": {
       "title": "Build the week",

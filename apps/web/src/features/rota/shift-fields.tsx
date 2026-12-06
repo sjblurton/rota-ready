@@ -1,7 +1,12 @@
 import {
   closedBy,
   closedDayOn,
+  formatLocalDate,
   formatTime,
+  shiftEndsAt,
+  unavailableClashDays,
+  unavailableOfStaffMember,
+  wholeDaysOf,
   hasShiftStarted,
   isLocalDate,
   quarterHourTimes,
@@ -48,11 +53,13 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea';
 import { departmentsQuery } from '@/features/departments/department-queries';
 import { addRowToRota, rowsPath, useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
-import type { CloseOfShiftDepartment } from '@/features/rota/shift-department-close';
+import type { CloseOfShiftDepartment, ShiftDepartmentClose } from '@/features/rota/shift-department-close';
 import { shiftRoleChoices } from '@/features/rota/shift-roles';
 import { useShowRoleError, type RoleNameForm } from '@/features/staff-members/role-mutations';
 import { addToRoles, rolesPath, rolesQuery } from '@/features/staff-members/role-queries';
 import { addRoleToStaffMember } from '@/features/staff-members/staff-member-queries';
+import { unavailableDatesQuery } from '@/features/unavailable-dates/unavailable-date-queries';
+import { unavailableEveryWeekQuery } from '@/features/unavailable-every-week/unavailable-every-week-queries';
 import { apiPost } from '@/lib/api';
 
 interface ShiftFieldsProps {
@@ -145,20 +152,73 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
         />
         <FieldError id={`${id}-notes-error`} errors={[errors.notes]} />
       </Field>
-      <ShiftNotices closeOfShiftDepartment={closeOfShiftDepartment} />
+      <ShiftNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
     </div>
   );
 }
 
-function ShiftNotices({ closeOfShiftDepartment }: { closeOfShiftDepartment: CloseOfShiftDepartment }) {
-  const { t } = useTranslation();
+interface ShiftFormTimes {
+  date: string;
+  startTime: string;
+  endTime: string;
+  untilClose: boolean | undefined;
+}
+
+function isTime(time: string) {
+  return wallClockTimeSchema.safeParse(time).success;
+}
+
+function shiftTimesOrWholeDay({ date, startTime, endTime, untilClose }: ShiftFormTimes, departmentClose: ShiftDepartmentClose) {
+  const { timeZone } = departmentClose;
+  const wholeDay = wholeDaysOf(date, date, timeZone);
+  if (!isTime(startTime)) return wholeDay;
+  const startsAt = zonedTimeToUtc(date, startTime, timeZone);
+  if (untilClose) {
+    const closesAt = untilCloseEndsAt(startsAt, departmentClose);
+    return closesAt ? { startsAt, endsAt: closesAt } : wholeDay;
+  }
+  return isTime(endTime) ? { startsAt, endsAt: shiftEndsAt(date, startTime, endTime, timeZone) } : wholeDay;
+}
+
+function useUnavailableDaysOfShift(
+  venueId: string,
+  staffMemberId: string,
+  times: ShiftFormTimes,
+  departmentClose: ShiftDepartmentClose,
+): string[] {
+  const { data: dates } = useSuspenseQuery(unavailableDatesQuery(venueId));
+  const { data: everyWeek } = useSuspenseQuery(unavailableEveryWeekQuery(venueId));
+  if (!isLocalDate(times.date)) return [];
+  return unavailableClashDays(
+    shiftTimesOrWholeDay(times, departmentClose),
+    unavailableOfStaffMember(staffMemberId, { dates, everyWeek }),
+    departmentClose.timeZone,
+  );
+}
+
+function ShiftNotices({
+  rotaRef,
+  closeOfShiftDepartment,
+}: {
+  rotaRef: RotaRef;
+  closeOfShiftDepartment: CloseOfShiftDepartment;
+}) {
+  const { t, i18n } = useTranslation();
   const [openedAt] = useState(() => new Date());
+  const { staffMembers } = useRotaWeek(rotaRef);
   const { control } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
-  const [date, startTime, staffMemberId, roleId] = useWatch({
+  const [date, startTime, endTime, untilClose, staffMemberId, roleId] = useWatch({
     control,
-    name: ['date', 'startTime', 'staffMemberId', 'roleId'],
+    name: ['date', 'startTime', 'endTime', 'untilClose', 'staffMemberId', 'roleId'],
   });
   const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
+  const unavailableDays = useUnavailableDaysOfShift(
+    rotaRef.venueId,
+    staffMemberId,
+    { date, startTime, endTime, untilClose },
+    departmentClose,
+  );
+  const staffMemberName = staffMembers.find(({ id }) => id === staffMemberId)?.name;
   const usualWeekClosedNotice = (weekdays: string, department: string | null) =>
     department === null
       ? t('rota.shiftNotice.closedUsualWeek', { weekdays })
@@ -173,6 +233,12 @@ function ShiftNotices({ closeOfShiftDepartment }: { closeOfShiftDepartment: Clos
       ),
     closedDay?.closedBy === closedBy.specialDay && t('rota.shiftNotice.closedSpecialDay'),
     started && t('rota.shiftNotice.started'),
+    unavailableDays.length > 0 &&
+      !!staffMemberName &&
+      t('rota.shiftNotice.unavailable', {
+        name: staffMemberName,
+        days: new Intl.ListFormat(i18n.language).format(unavailableDays.map((day) => formatLocalDate(day))),
+      }),
   ].filter((notice) => notice !== false);
   if (notices.length === 0) return null;
 

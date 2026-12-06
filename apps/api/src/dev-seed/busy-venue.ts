@@ -168,6 +168,7 @@ const UNAVAILABLE_DATES = [
   { name: 'Aisha Khan', weeksAhead: 0, firstDay: WEDNESDAY, lastDay: THURSDAY, note: 'Holiday' },
   { name: 'Grace Lee', weeksAhead: 1, firstDay: THURSDAY, lastDay: FRIDAY, note: 'Wedding' },
 ];
+const UNAVAILABLE_OVER_A_SHIFT_NEXT_WEEK = { name: 'Aisha Khan', day: MONDAY, note: 'Dentist' };
 const UNAVAILABLE_EVERY_WEEK: { name: string; request: UnavailableEveryWeekRequest }[] = [
   { name: 'Tom Okafor', request: { days: 'monday_to_friday', time: 'before', startsAt: null, endsAt: '12:00' } },
   { name: 'Priya Shah', request: { days: 'every_day', time: 'after', startsAt: '22:00', endsAt: null } },
@@ -347,18 +348,24 @@ export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
 
   for (const { name, weeksAhead, firstDay, lastDay, note } of UNAVAILABLE_DATES) {
     const weekStart = addDays(thisWeek, 7 * weeksAhead);
-    await seeder.addUnavailableDate(staffMemberNamed(world, name), {
+    await seeder.addUnavailableDate(world.venue, staffMemberNamed(world, name), {
       firstDate: addDays(weekStart, firstDay),
       lastDate: addDays(weekStart, lastDay),
       note,
     });
   }
   for (const { name, request } of UNAVAILABLE_EVERY_WEEK) {
-    await seeder.addUnavailableEveryWeek(staffMemberNamed(world, name), request);
+    await seeder.addUnavailableEveryWeek(world.venue, staffMemberNamed(world, name), request);
   }
 
   await seedLastWeek(seeder, world, lastWeek);
   await seedThisWeek(seeder, world, thisWeek);
   await seedNextWeek(seeder, world, addDays(thisWeek, 7));
+  const overAShift = addDays(thisWeek, 7 + UNAVAILABLE_OVER_A_SHIFT_NEXT_WEEK.day);
+  await seeder.addUnavailableDate(world.venue, staffMemberNamed(world, UNAVAILABLE_OVER_A_SHIFT_NEXT_WEEK.name), {
+    firstDate: overAShift,
+    lastDate: overAShift,
+    note: UNAVAILABLE_OVER_A_SHIFT_NEXT_WEEK.note,
+  });
   await seedDraftWeek(seeder, world, addDays(thisWeek, 14));
 };
