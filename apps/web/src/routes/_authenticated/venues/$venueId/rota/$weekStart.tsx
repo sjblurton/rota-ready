@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { BankHolidaysThisWeekAlert } from '@/features/bank-holidays/bank-holidays-this-week-alert';
 import { RotaDayKey } from '@/features/rota/rota-days';
+import { RestWarningsSummary } from '@/features/rota/rest-warnings';
 import { RotaGrid } from '@/features/rota/rota-grid';
 import { RotaLoadError } from '@/features/rota/rota-load-error';
 import { Card, CardContent } from '@/components/ui/card';
@@ -102,6 +103,7 @@ function RotaPage() {
               <p className="text-sm text-muted-foreground">{t('rota.noRows')}</p>
             )}
             {hasGridRows(rota) && <RotaDayKey />}
+            {hasGridRows(rota) && <RestWarningsSummary rotaRef={rotaRef} />}
             {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} />}
             <AddRowForm key={rotaKey} rotaRef={rotaRef} />
           </CardContent>

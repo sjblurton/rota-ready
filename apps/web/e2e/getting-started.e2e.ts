@@ -113,6 +113,13 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByText(/the Shift form warns when the Venue is closed that day, or when the Shift has already started/)).toBeVisible();
   });
 
+  test('explains rest warnings, and that a Shift with one can still be saved and Published', async () => {
+    await expect(
+      page.getByText(/less than 11 hours off between working days, or a Week with no 24-hour break, shows a Rest badge on the Rota/),
+    ).toBeVisible();
+    await expect(page.getByText(/the warning above the grid lists them\. Select one to go to that Shift or row/)).toBeVisible();
+  });
+
   test('explains that Remove takes someone off the Week, but not once the Week has ended or their Shift has started', async () => {
     await expect(page.getByText(/Remove, under a name, takes that person off this Week's Rota with their Shifts on it/)).toBeVisible();
   });
