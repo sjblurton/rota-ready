@@ -10,22 +10,38 @@
 [![Pro PRD](https://img.shields.io/badge/Pro_PRD-%23152-informational)](https://github.com/sjblurton/rota-ready/issues/152)
 [![Ask PRD](https://img.shields.io/badge/Ask_PRD-%23159-informational)](https://github.com/sjblurton/rota-ready/issues/159)
 
+## What it looks like
+
 <p align="center">
-  <img src="docs/images/landing-page.png" alt="The Rota Ready landing page: the pitch, How it works in three steps, and two plans, Free with a Start free button and Pro marked Coming soon" width="860">
+  <img src="docs/images/rota-grid.webp" alt="The Owner's Rota grid for The Red Lion's Kitchen: this Week's Shifts by Staff Member and day, each with its response (Confirmed, Declined or No reply), a Changed and a Removed Shift, Today highlighted and Monday closed" width="860">
   <br>
-  <em>The landing page: Free today, Pro coming soon</em>
+  <em>The Owner builds and Publishes the Week, one Department at a time, and sees each Staff Member's answer</em>
 </p>
 
 <table>
   <tr>
-    <td><img src="docs/images/owner-rota-grid.png" alt="The Owner's Rota grid for the Week of 23 November, Published, with each Staff Member's Shifts by day" width="620"></td>
-    <td><img src="docs/images/staff-link-mobile.png" alt="Sam's Staff Link page on a phone, listing their four upcoming Shifts" width="220"></td>
+    <td><img src="docs/images/staff-tab.webp" alt="The Staff tab: each Staff Member with their Roles by Department, their target and maximum weekly Hours, and the dates they're Unavailable" width="620"></td>
+    <td><img src="docs/images/staff-link-phone.webp" alt="Sam's Staff Link on a phone: their upcoming Shifts, each with Confirm and Decline buttons" width="220"></td>
   </tr>
   <tr>
-    <td align="center"><em>The Owner builds and Publishes the Week</em></td>
-    <td align="center"><em>Sam opens their Staff Link</em></td>
+    <td align="center"><em>The Staff tab: Roles, Hours and Unavailable dates</em></td>
+    <td align="center"><em>Sam confirms Shifts from their Staff Link</em></td>
   </tr>
 </table>
+
+<p align="center">
+  <img src="docs/images/settings-department-hours.webp" alt="A usual week in Settings: the Kitchen's Opening Hours for each weekday, closed on Mondays, and its Close-down Time" width="860">
+  <br>
+  <em>Each Department has its own Opening Hours and Close-down Time</em>
+</p>
+
+<p align="center">
+  <img src="docs/images/landing-page.webp" alt="The Rota Ready landing page: the pitch with a Start free button, the Rota grid, How it works in three steps, and two plans, Free and Pro marked Coming soon" width="640">
+  <br>
+  <em>The landing page: Free today, Pro coming soon</em>
+</p>
+
+`pnpm screenshots` takes every one of these again from the real app: it seeds the busy Venue (see *Getting started*) into a database of its own, so the dev database is untouched, and saves each screen to `docs/images/` as WebP. Run it after a change to a screen shown here.
 
 Built by an ex-chef who has been on the wrong end of a WhatsApp rota.
 
@@ -35,7 +51,7 @@ Built by an ex-chef who has been on the wrong end of a WhatsApp rota.
 - **Pro**, coming soon: Rota Ready emails each Staff Member their Staff Link and what changed, sends an email Reminder the day before each Shift, and allows unlimited Staff Members. Texts are optional, paid per text up to a monthly limit the Owner sets. More than one Venue and Managers come in a later version.
 
 <p align="center">
-  <img src="docs/images/send-updates-free.png" alt="The Send Updates dialog on Free, listing Jo Bloggs with one new Shift and Sam Jones with a changed and a removed Shift, each with a Copy link button" width="420">
+  <img src="docs/images/send-updates.webp" alt="The Updates dialog on Free after Send Updates, listing a Staff Member with a changed and a removed Shift, and a Copy link button" width="420">
   <br>
   <em>On Free, Send Updates lists who to tell and what changed, with a Copy link for each</em>
 </p>
@@ -173,7 +189,7 @@ pnpm dev:seed                # or: seed a busy Venue for dev@seeded.com, then st
 
 Vite reads a `.env.production` only for `pnpm build`, never for `pnpm dev`. The `sign-up-and-venue` journey fails if the browser calls any `*.supabase.co` host.
 
-**A busy Venue to sign into.** `pnpm dev:seed` rebuilds The Red Lion for `dev@seeded.com`, password `seeded`, then starts `pnpm dev`; `pnpm db:seed` does the same without starting the app, and plain `pnpm dev` never touches data. The Venue has a Kitchen (closed on Mondays) and a Bar, each with its own Opening Hours, Close-down Time and Roles, and 12 Staff Members, one Archived and one Unavailable this Week. Its Weeks are dated from today: last Week Published with every Shift answered, this Week Published with Confirmed, Declined and unanswered Shifts plus a Changed and a Removed one, next Week Published and unanswered, and the Week after a Draft with a Special Day. The seed lives in `apps/api/src/dev-seed/`, so each branch seeds its own version: switch branches and run it again to see what that branch changed.
+**A busy Venue to sign into.** `pnpm dev:seed` rebuilds The Red Lion for `dev@seeded.com`, password `seeded`, then starts `pnpm dev`; `pnpm db:seed` does the same without starting the app, and plain `pnpm dev` never touches data. The Venue has a Kitchen (closed on Mondays) and a Bar, each with its own Opening Hours, Close-down Time and Roles, and 12 Staff Members, one Archived, most with weekly Hours, one Unavailable this Week and one next Week. Its Weeks are dated from today: last Week Published with every Shift answered, this Week Published with Confirmed, Declined and unanswered Shifts plus a Changed and a Removed one, next Week Published and unanswered, and the Week after a Draft with a Special Day. The seed lives in `apps/api/src/dev-seed/`, so each branch seeds its own version: switch branches and run it again to see what that branch changed.
 
 The seed refuses to run unless `DATABASE_URL` and `SUPABASE_URL` point at this machine. It applies any new migrations, then deletes `dev@seeded.com`'s Venue and builds it again through the app's own services, leaving every other User and Venue alone. If it fails because another branch left the database ahead of this one, `pnpm db:reset` clears everything, then run `pnpm db:seed` again. When a branch needs a state the shared Venue can't hold at the same time, such as an empty Venue, it adds a ticket seed, `apps/api/src/dev-seed/tickets/<issue>.ts` exporting `seedVenue`: `pnpm dev:seed <issue>` also builds that Venue for `<issue>@seeded.com`, password `seeded`, clearing only that User's Venue first.
 
@@ -194,6 +210,7 @@ Every email sent locally lands in the local Supabase inbox (Mailpit) at http://1
 | `pnpm --filter @rota-ready/api start` | Runs the built API (after `pnpm build`) |
 | `pnpm db:stop` | Stops the local Supabase stack |
 | `pnpm db:seed [<issue>]` | Rebuilds the busy Venue for `dev@seeded.com` (and a ticket seed's Venue for `<issue>@seeded.com`), password `seeded`, without starting the app. `pnpm dev:seed [<issue>]` does the same, then starts `pnpm dev`. Local databases only. |
+| `pnpm screenshots` | Seeds the busy Venue into a database of its own on its own servers (as `e2e:isolated` does), then saves the README's and landing page's screenshots to `docs/images/` as WebP. Fails if any image is 200 KB or more. |
 | `pnpm db:reset` | Wipes the local database, including Users and logins, and re-applies the Prisma migrations. Use it when a migration you'd already applied has changed. |
 | `pnpm --filter @rota-ready/api db:migration --name <name>` | Creates a new migration from changes to `apps/api/prisma/schema.prisma` |
 
@@ -201,7 +218,7 @@ API integration tests run their files in parallel. Each run migrates a template 
 
 When the journey starts its own API (`e2e:isolated`, and `e2e` in CI), it creates a database named after the run, `rota_ready_e2e_run_<start seconds>_<random hex>`, applies this checkout's migrations to it, and drops it when the run ends, so the journey's Venues, Staff Members and Roles never land in the dev database. Supabase Auth still keeps its users in the stack's own database, which the API never reads: it only checks tokens against Auth's public keys.
 
-`e2e:isolated` also asks the OS for three free ports for the API, the web server and the Anthropic stub, so two worktrees can run it at the same time; on an 8-core machine add `--workers=2` to each so the two runs don't starve each other into timeouts. A run that is killed leaves its database behind; the next run drops any run database older than an hour that nothing is connected to. `e2e` keeps the dev ports (API `:3000`, web `:5173`) and, outside CI, reuses dev servers that are already running, with the dev database.
+`e2e:isolated` also asks the OS for four free ports for the API, the web server, the Anthropic stub and the gov.uk Bank Holidays stub, so two worktrees can run it at the same time; on an 8-core machine add `--workers=2` to each so the two runs don't starve each other into timeouts. A run that is killed leaves its database behind; the next run drops any run database older than an hour that nothing is connected to. `e2e` keeps the dev ports (API `:3000`, web `:5173`) and, outside CI, reuses dev servers that are already running, with the dev database.
 
 CI splits the journey into shards (`--shard=<i>/<n>`, with the count in `ci.yml`'s `e2e` matrix), each a job with its own Supabase stack. Each shard writes a Playwright blob report. On a PR, the `e2e-report` job merges them into one `journey-report.json` for the CI report's slow journey files and one `journey-screenshots` artifact, and when a shard fails it uploads one merged HTML report. The required check fails if any shard fails. To reproduce one shard locally, add `--shard=1/2` to `e2e:isolated`.
 

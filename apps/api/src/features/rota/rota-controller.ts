@@ -79,7 +79,11 @@ function toSendUpdatesResult(result: NotifyResult<StaffMemberToUpdate>) {
 
 export function rotaController(rotas: RotaService, clock: Clock) {
   async function rotaOf({ venue, department }: DepartmentLocals, weekStart: string) {
-    const { rota, rows, shifts, removedShifts, closedDates } = await rotas.get(venue, department, weekStart);
+    const { rota, rows, shifts, removedShifts, closedDates, bankHolidays } = await rotas.get(
+      venue,
+      department,
+      weekStart,
+    );
     const now = clock.now();
     return rotaSchema.parse({
       weekStart,
@@ -88,6 +92,7 @@ export function rotaController(rotas: RotaService, clock: Clock) {
       shifts: shifts.map(({ shift, noCloseTime }) => toShift(shift, rota.status, now, noCloseTime)),
       removedShifts: removedShifts.map(toRemovedShift),
       closedDates,
+      bankHolidays,
     });
   }
 

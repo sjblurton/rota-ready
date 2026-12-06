@@ -19,12 +19,17 @@ function listenOnFreePort() {
 }
 
 async function pickFreePorts() {
-  const servers = await Promise.all([listenOnFreePort(), listenOnFreePort(), listenOnFreePort()]);
-  const [api, web, anthropicStub] = servers.map((server) =>
+  const servers = await Promise.all([listenOnFreePort(), listenOnFreePort(), listenOnFreePort(), listenOnFreePort()]);
+  const [api, web, anthropicStub, govUkStub] = servers.map((server) =>
     String((server.address() as AddressInfo).port),
   );
   await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
-  return { E2E_API_PORT: api, E2E_WEB_PORT: web, E2E_ANTHROPIC_STUB_PORT: anthropicStub };
+  return {
+    E2E_API_PORT: api,
+    E2E_WEB_PORT: web,
+    E2E_ANTHROPIC_STUB_PORT: anthropicStub,
+    E2E_GOV_UK_STUB_PORT: govUkStub,
+  };
 }
 
 function runDatabaseEnv() {
@@ -45,6 +50,7 @@ if (!isWorkerInheritingRunnerEnv) {
 const apiPort = isolated ? Number(process.env.E2E_API_PORT) : 3000;
 const webPort = isolated ? Number(process.env.E2E_WEB_PORT) : 5173;
 const anthropicStubPort = isolated ? Number(process.env.E2E_ANTHROPIC_STUB_PORT) : 3001;
+const govUkStubPort = isolated ? Number(process.env.E2E_GOV_UK_STUB_PORT) : 3002;
 
 const apiCommand = againstBuilds
   ? 'pnpm --filter @rota-ready/api start'
@@ -60,6 +66,12 @@ export function stackServers(apiCommand: string) {
       reuseExistingServer,
     },
     {
+      command: 'node e2e/gov-uk-stub.ts',
+      url: `http://localhost:${govUkStubPort}/health`,
+      env: { GOV_UK_STUB_PORT: String(govUkStubPort) },
+      reuseExistingServer,
+    },
+    {
       command: reuseExistingServer ? apiCommand : `node e2e/run-database.ts && ${apiCommand}`,
       url: `http://localhost:${apiPort}/api/health`,
       env: {
@@ -67,6 +79,7 @@ export function stackServers(apiCommand: string) {
         WEB_URL: `http://localhost:${webPort}`,
         ANTHROPIC_API_KEY: 'stub-key',
         ANTHROPIC_BASE_URL: `http://localhost:${anthropicStubPort}`,
+        BANK_HOLIDAYS_URL: `http://localhost:${govUkStubPort}/bank-holidays.json`,
       },
       reuseExistingServer,
     },
