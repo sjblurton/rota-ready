@@ -40,6 +40,7 @@ import {
   findActiveRolesOfDepartment,
   findLiveShiftsAround,
   findPublishedShiftsOfDepartmentStartingBetween,
+  findPublishedWeekHoursOfDepartment,
   findPublishedWeeksOfDepartment,
   findRecentPublishedWeeksOfDepartment,
   findStaffMemberHoursOfWeek,
@@ -55,6 +56,7 @@ import {
   bankHolidayWeekendsTouching,
   draftPrompt,
   DRAFT_PAST_WEEKS,
+  firstWeekOfYearBefore,
   PROPOSE_SHIFT_TOOL,
   repeatingSpecialDaysIn,
   weeksAYearAgoOf,
@@ -232,7 +234,7 @@ export function createDraftService({ db, answerModel, clock, bankHolidays }: Dra
     previousDraft: ShiftToDraftAround[],
   ) {
     const { timeZone } = venue;
-    const [staff, roles, departmentClose, specialDays, bankHolidaysOfVenue, pastWeeks, weeksAYearAgo] = await Promise.all([
+    const [staff, roles, departmentClose, specialDays, bankHolidaysOfVenue, pastWeeks, weeksAYearAgo, yearInHours] = await Promise.all([
       staffToDraft(venue, department),
       findActiveRolesOfDepartment(db, department.id),
       findDepartmentClose(db, venue, department.id),
@@ -240,6 +242,7 @@ export function createDraftService({ db, answerModel, clock, bankHolidays }: Dra
       bankHolidays.ofVenue(venue),
       findRecentPublishedWeeksOfDepartment(db, department.id, weekStart, DRAFT_PAST_WEEKS),
       findPublishedWeeksOfDepartment(db, department.id, weeksAYearAgoOf(weekStart)),
+      findPublishedWeekHoursOfDepartment(db, department.id, firstWeekOfYearBefore(weekStart), weekStart),
     ]);
     const shifts = await findLiveShiftsAround(
       db,
@@ -274,6 +277,7 @@ export function createDraftService({ db, answerModel, clock, bankHolidays }: Dra
       shifts,
       pastWeeks,
       weeksAYearAgo,
+      yearInHours,
       bankHolidayWeekends,
       specialDaysLastTime,
       previousDraft,

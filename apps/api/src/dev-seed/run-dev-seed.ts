@@ -4,7 +4,7 @@ import { localDateOf } from '@rota-ready/shared';
 import { createClient } from '@supabase/supabase-js';
 import { parseStaffLinkKey } from '#src/features/staff-links/staff-link-token.js';
 import { createDb } from '#src/lib/db.js';
-import { seedBusyVenue } from './busy-venue.js';
+import { seedBusyVenue, seedBusyVenueWithAYear } from './busy-venue.js';
 import { isLocalUrl } from './local-only.js';
 import { reseedVenueOf } from './reseed.js';
 import type { SeedOwner, VenueSeed } from './seeder.js';
@@ -49,8 +49,10 @@ if (!isLocalUrl(databaseUrl) || !isLocalUrl(supabaseUrl)) {
 }
 const publishableKey = requiredEnv('VITE_SUPABASE_PUBLISHABLE_KEY');
 const staffLinkKey = parseStaffLinkKey(requiredEnv('STAFF_LINK_KEY'));
-const [ticket] = process.argv.slice(2);
-const seeds: [string, VenueSeed][] = [[DEV_EMAIL, seedBusyVenue]];
+const WITH_A_YEAR = '--year';
+const args = process.argv.slice(2);
+const [ticket] = args.filter((arg) => arg !== WITH_A_YEAR);
+const seeds: [string, VenueSeed][] = [[DEV_EMAIL, args.includes(WITH_A_YEAR) ? seedBusyVenueWithAYear : seedBusyVenue]];
 if (ticket) seeds.push([`${ticket}@seeded.com`, await ticketSeedOf(ticket)]);
 
 const db = createDb(databaseUrl);

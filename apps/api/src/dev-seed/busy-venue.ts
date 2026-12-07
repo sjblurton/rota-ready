@@ -6,163 +6,34 @@ import {
   weekStartOf,
   zonedTimeToUtc,
   type ShiftRequest,
-  type StaffMemberHours,
   type UnavailableEveryWeekRequest,
 } from '@rota-ready/shared';
 import { ShiftResponse, type Shift, type StaffMember, type Venue } from '#src/generated/prisma/client.js';
 import { weeksAYearAgoOf } from '#src/features/rota/draft-prompt.js';
+import {
+  BAR,
+  BUSY_WEEKENDS_QUIET_MONDAYS,
+  FRIDAY,
+  isChristmasDay,
+  KITCHEN,
+  KITCHEN_ROLES,
+  MONDAY,
+  SATURDAY,
+  STAFF,
+  SUNDAY,
+  THURSDAY,
+  TIME_ZONE,
+  TUESDAY,
+  UNTIL_CLOSE,
+  WEDNESDAY,
+  withChanges,
+  type PlannedShift,
+  type PlannedStaffMember,
+  type WeekChanges,
+} from './busy-venue-plan.js';
+import type { PublishedWeekInBulk } from './published-weeks-in-bulk.js';
 import type { SeedDepartment, Seeder, VenueSeed } from './seeder.js';
-
-const TIME_ZONE = 'Europe/London';
-const UNTIL_CLOSE = 'close';
-const MONDAY = 0;
-const TUESDAY = 1;
-const WEDNESDAY = 2;
-const THURSDAY = 3;
-const FRIDAY = 4;
-const SATURDAY = 5;
-const SUNDAY = 6;
-
-type PlannedShift = [day: number, startTime: string, endTime: string, role?: string];
-
-interface PlannedStaffMember {
-  name: string;
-  email: string;
-  phone: string | null;
-  usualRole: string;
-  otherRoles?: string[];
-  hours?: StaffMemberHours;
-  shifts: PlannedShift[];
-}
-
-const KITCHEN_ROLES = ['Head Chef', 'Chef', 'Kitchen Porter'];
-const BAR_ROLES = ['Bar Manager', 'Bartender', 'Glass Collector'];
-
-const STAFF: PlannedStaffMember[] = [
-  {
-    name: 'Priya Shah',
-    email: 'priya@example.com',
-    phone: '07700 900101',
-    usualRole: 'Head Chef',
-    hours: { targetHours: 40, maximumHours: 48 },
-    shifts: [TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY].map((day) => [day, '11:00', '19:00']),
-  },
-  {
-    name: 'Tom Okafor',
-    email: 'tom@example.com',
-    phone: '07700 900102',
-    usualRole: 'Chef',
-    hours: { targetHours: 35, maximumHours: 45 },
-    shifts: [WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY].map((day) => [day, '14:00', UNTIL_CLOSE]),
-  },
-  {
-    name: 'Ellie Ward',
-    email: 'ellie@example.com',
-    phone: null,
-    usualRole: 'Chef',
-    hours: { targetHours: 20, maximumHours: 30 },
-    shifts: [
-      [TUESDAY, '14:00', UNTIL_CLOSE],
-      [FRIDAY, '11:00', '17:00'],
-      [SUNDAY, '11:00', '19:00'],
-    ],
-  },
-  {
-    name: 'Marek Nowak',
-    email: 'marek@example.com',
-    phone: '07700 900104',
-    usualRole: 'Kitchen Porter',
-    hours: { targetHours: 30, maximumHours: 40 },
-    shifts: [TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY].map((day) => [day, '17:00', UNTIL_CLOSE]),
-  },
-  {
-    name: 'Dan Price',
-    email: 'dan@example.com',
-    phone: null,
-    usualRole: 'Kitchen Porter',
-    hours: { targetHours: 15, maximumHours: 20 },
-    shifts: [
-      [FRIDAY, '11:00', '16:00'],
-      [SATURDAY, '11:00', '16:00'],
-      [SUNDAY, '12:00', UNTIL_CLOSE],
-    ],
-  },
-  {
-    name: 'Sam Jones',
-    email: 'sam@example.com',
-    phone: '07700 900106',
-    usualRole: 'Bar Manager',
-    hours: { targetHours: 40, maximumHours: 45 },
-    shifts: [
-      ...[MONDAY, TUESDAY, WEDNESDAY, THURSDAY].map((day): PlannedShift => [day, '11:30', '20:00']),
-      [FRIDAY, '16:00', UNTIL_CLOSE],
-      [SATURDAY, '16:00', UNTIL_CLOSE],
-      [SUNDAY, '14:00', '20:00'],
-    ],
-  },
-  {
-    name: 'Jo Bloggs',
-    email: 'jo@example.com',
-    phone: '07700 900107',
-    usualRole: 'Bartender',
-    hours: { targetHours: 20, maximumHours: 30 },
-    shifts: [
-      [WEDNESDAY, '17:00', UNTIL_CLOSE],
-      [FRIDAY, '18:00', UNTIL_CLOSE],
-      [SATURDAY, '18:00', UNTIL_CLOSE],
-      [SUNDAY, '12:00', '18:00'],
-    ],
-  },
-  {
-    name: 'Aisha Khan',
-    email: 'aisha@example.com',
-    phone: '07700 900108',
-    usualRole: 'Bartender',
-    hours: { targetHours: 16, maximumHours: 24 },
-    shifts: [
-      [MONDAY, '12:00', '18:00'],
-      [TUESDAY, '12:00', '18:00'],
-      [SATURDAY, '12:00', '18:00'],
-    ],
-  },
-  {
-    name: 'Liam Byrne',
-    email: 'liam@example.com',
-    phone: null,
-    usualRole: 'Bartender',
-    hours: { targetHours: 24, maximumHours: 32 },
-    shifts: [
-      [THURSDAY, '17:00', UNTIL_CLOSE],
-      [FRIDAY, '20:00', '02:00'],
-      [SATURDAY, '20:00', '02:00'],
-      [SUNDAY, '12:00', '18:00'],
-    ],
-  },
-  {
-    name: 'Grace Lee',
-    email: 'grace@example.com',
-    phone: '07700 900110',
-    usualRole: 'Bartender',
-    hours: { targetHours: 16, maximumHours: 24 },
-    shifts: [
-      [MONDAY, '17:00', UNTIL_CLOSE],
-      [TUESDAY, '17:00', UNTIL_CLOSE],
-      [SATURDAY, '11:30', '19:30'],
-    ],
-  },
-  {
-    name: 'Kit Morgan',
-    email: 'kit@example.com',
-    phone: '07700 900111',
-    usualRole: 'Glass Collector',
-    otherRoles: ['Kitchen Porter'],
-    shifts: [
-      [WEDNESDAY, '17:00', '22:30', 'Kitchen Porter'],
-      [FRIDAY, '19:00', '00:00'],
-      [SATURDAY, '19:00', '00:00'],
-    ],
-  },
-];
+import { shiftsOfYearWeek, WEEKS_IN_A_YEAR, yearWeekStartsBefore } from './year-of-weeks.js';
 
 const ARCHIVED = { name: 'Ben Carter', email: 'ben@example.com', phone: null };
 const ROLE_MOVED_AWAY = { name: 'Nia Evans', email: 'nia@example.com', phone: null, role: 'Food Runner' };
@@ -178,22 +49,6 @@ const UNAVAILABLE_EVERY_WEEK: { name: string; request: UnavailableEveryWeekReque
   { name: 'Priya Shah', request: { days: 'every_day', time: 'after', startsAt: '22:00', endsAt: null } },
 ];
 
-interface WeekChanges {
-  off: [name: string, day: number][];
-  extra: [name: string, shift: PlannedShift][];
-}
-
-const BUSY_WEEKENDS_QUIET_MONDAYS: WeekChanges = {
-  off: [
-    ['Aisha Khan', MONDAY],
-    ['Aisha Khan', TUESDAY],
-  ],
-  extra: [
-    ['Aisha Khan', [THURSDAY, '12:00', '18:00']],
-    ['Grace Lee', [FRIDAY, '19:00', UNTIL_CLOSE]],
-    ['Ellie Ward', [SATURDAY, '17:00', UNTIL_CLOSE]],
-  ],
-};
 
 const NO_CHANGES: WeekChanges = { off: [], extra: [] };
 
@@ -354,11 +209,6 @@ async function seedPublishedWeek(seeder: Seeder, world: World, weekStart: string
   await publishWeek(seeder, world, weekStart);
 }
 
-function withChanges(name: string, shifts: PlannedShift[], { off, extra }: WeekChanges): PlannedShift[] {
-  const daysOff = off.filter(([offName]) => offName === name).map(([, day]) => day);
-  const extras = extra.filter(([extraName]) => extraName === name).map(([, shift]) => shift);
-  return [...shifts.filter(([day]) => !daysOff.includes(day)), ...extras];
-}
 
 function historyShifts(changes: WeekChanges): ShiftsOfWeek {
   return (plan) => withChanges(plan.name, withChanges(plan.name, plan.shifts, BUSY_WEEKENDS_QUIET_MONDAYS), changes);
@@ -386,9 +236,6 @@ function weekOf(date: string) {
   return weekStartOf(instantAt(date, '12:00'), TIME_ZONE);
 }
 
-function isChristmasDay(date: string) {
-  return date.endsWith('-12-25');
-}
 
 function christmasDayIn(year: number) {
   return `${year}-12-25`;
@@ -446,23 +293,22 @@ async function seedDraftWeek(seeder: Seeder, { venue, departments }: World, week
 async function setUpVenue(seeder: Seeder, owner: Parameters<VenueSeed>[1], setUpAt: string): Promise<World> {
   seeder.setClock(instantAt(setUpAt, '10:00'));
   const venue = await seeder.createVenue(owner, { name: 'The Red Lion', timeZone: TIME_ZONE });
-  const bar = await seeder.addDepartment(venue, { name: 'Bar', currentDepartmentName: 'Kitchen' });
+  const bar = await seeder.addDepartment(venue, { name: BAR.name, currentDepartmentName: KITCHEN.name });
   const kitchen = await seeder.firstDepartmentOf(venue);
-
-  await seeder.setOpeningHours(kitchen, {
-    weekdays: isoWeekdays([TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY]),
-    periods: [{ opensAt: '12:00', closesAt: '22:00' }],
-  });
-  await seeder.updateDepartment(kitchen, { closeDownMinutes: 30 });
-  await seeder.setOpeningHours(bar, { weekdays: isoWeekdays([MONDAY, TUESDAY, WEDNESDAY, THURSDAY]), periods: [{ opensAt: '12:00', closesAt: '23:00' }] });
-  await seeder.setOpeningHours(bar, { weekdays: isoWeekdays([FRIDAY, SATURDAY]), periods: [{ opensAt: '12:00', closesAt: '01:00' }] });
-  await seeder.setOpeningHours(bar, { weekdays: isoWeekdays([SUNDAY]), periods: [{ opensAt: '12:00', closesAt: '22:30' }] });
-  await seeder.updateDepartment(bar, { closeDownMinutes: 45 });
+  for (const [department, plan] of [
+    [kitchen, KITCHEN],
+    [bar, BAR],
+  ] as const) {
+    for (const { days, opensAt, closesAt } of plan.openingHours) {
+      await seeder.setOpeningHours(department, { weekdays: isoWeekdays(days), periods: [{ opensAt, closesAt }] });
+    }
+    await seeder.updateDepartment(department, { closeDownMinutes: plan.closeDownMinutes });
+  }
 
   const roleIds = new Map<string, string>();
-  for (const [department, names] of [
-    [kitchen, KITCHEN_ROLES],
-    [bar, BAR_ROLES],
+  for (const [department, { roles: names }] of [
+    [kitchen, KITCHEN],
+    [bar, BAR],
   ] as const) {
     for (const name of names) roleIds.set(name, (await seeder.addRole(venue, { name, departmentId: department.id })).id);
   }
@@ -509,7 +355,16 @@ function staffMemberNamed(world: World, name: string) {
   return found.staffMember;
 }
 
-export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
+function publishedYearWeeks(weekStarts: string[], lastWeek: string): PublishedWeekInBulk[] {
+  return weekStarts.map((weekStart) => ({
+    weekStart,
+    addedAt: instantAt(addDays(weekStart, -5), '10:00'),
+    publishedAt: instantAt(addDays(weekStart, -4), '18:00'),
+    shifts: shiftsOfYearWeek(weekStart, lastWeek),
+  }));
+}
+
+export const seedBusyVenueWithWeeksOfHistory = (weeksOfHistory: number): VenueSeed => async (seeder, owner, today) => {
   const thisWeek = weekOf(today);
   const lastWeek = addDays(thisWeek, -7);
   const nextWeek = addDays(thisWeek, 7);
@@ -518,7 +373,11 @@ export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
   const christmasDay = firstChristmasDayAfter(draftWeek);
   const lastChristmasDay = lastChristmasDayBefore(lastWeek);
   const history = rotaHistoryBefore(lastWeek, lastChristmasDay, weeksAYearAgoOf(firstEmptyWeek));
-  const world = await setUpVenue(seeder, owner, addDays(history.firstWeek, -7));
+  const yearWeeks = yearWeekStartsBefore(lastWeek, weeksOfHistory).filter(
+    (weekStart) => !history.weeks.some((week) => week.weekStart === weekStart),
+  );
+  const firstWeek = [history.firstWeek, ...yearWeeks].sort()[0] ?? history.firstWeek;
+  const world = await setUpVenue(seeder, owner, addDays(firstWeek, -7));
 
   await seeder.addSpecialDayOnBankHoliday(
     world.venue,
@@ -543,6 +402,7 @@ export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
     await seeder.addUnavailableEveryWeek(world.venue, staffMemberNamed(world, name), request);
   }
 
+  await seeder.writePublishedWeeksInBulk(world.venue, publishedYearWeeks(yearWeeks, lastWeek));
   for (const { weekStart, shiftsOf } of history.weeks) await seedPublishedWeek(seeder, world, weekStart, shiftsOf);
   await seedLastWeek(seeder, world, lastWeek);
   await seedThisWeek(seeder, world, thisWeek);
@@ -556,3 +416,7 @@ export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
   await seedDraftWeek(seeder, world, draftWeek);
   await seedRoleMovedAwayFromBar(seeder, world, draftWeek);
 };
+
+export const seedBusyVenue = seedBusyVenueWithWeeksOfHistory(0);
+
+export const seedBusyVenueWithAYear = seedBusyVenueWithWeeksOfHistory(WEEKS_IN_A_YEAR);

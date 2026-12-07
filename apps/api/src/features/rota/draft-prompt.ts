@@ -6,7 +6,9 @@ import {
   formatDate,
   formatLocalDate,
   formatShiftTimes,
+  formatYearlyDate,
   localDateOf,
+  minutesWorked,
   openingPeriodsOn,
   specialDayOn,
   UNTIL_CLOSE_END,
@@ -27,6 +29,7 @@ const DAYS_IN_52_WEEKS = 364;
 const A_WEEK = 7;
 
 const BANK_HOLIDAY_WEEKEND_DAYS_BEFORE = 3;
+const MINUTES_PER_HOUR = 60;
 
 export interface StaffMemberToDraft {
   id: string;
@@ -59,6 +62,11 @@ export interface PastWeek {
   shifts: ShiftToDraftAround[];
 }
 
+export interface WeekInHours {
+  weekStart: string;
+  shifts: { startsAt: Date; endsAt: Date }[];
+}
+
 export interface BankHolidayWeekend {
   bankHoliday: BankHoliday;
   firstDay: string;
@@ -83,6 +91,7 @@ export interface WeekToDraft {
   shifts: ShiftToDraftAround[];
   pastWeeks: PastWeek[];
   weeksAYearAgo: PastWeek[];
+  yearInHours: WeekInHours[];
   bankHolidayWeekends: { weekend: BankHolidayWeekend; shiftsLastYear: ShiftToDraftAround[] }[];
   specialDaysLastTime: { specialDay: RepeatingSpecialDay; shifts: ShiftToDraftAround[] }[];
   previousDraft: ShiftToDraftAround[];
@@ -122,6 +131,7 @@ const DATA_BLOCKS = [
   '<shifts>',
   '<past_weeks>',
   '<a_year_ago>',
+  '<year_in_hours>',
   '<bank_holiday_weekends>',
   '<special_days_last_time>',
   '<previous_draft>',
@@ -134,6 +144,7 @@ export const DRAFT_SYSTEM_PROMPT = [
   'How to draft:',
   '- Lean on <past_weeks>, the Department\'s most recent Published Weeks, most recent first. Follow their pattern: who works which days, in which Role, and their start and end times. Weigh the most recent Weeks most. Do not give everyone the same times.',
   '- <a_year_ago> holds the Published Weeks around this time last year. Where they were busier or quieter than <past_weeks>, such as a graduation week, school holidays or summer, expect the same this year and staff to match. Still follow <past_weeks> for who works when: staff, Roles and hours may have changed since.',
+  '- <year_in_hours> lists each Published Week of the 52 Weeks before this one, oldest first, with its number of Shifts and hours worked. A Week with no Published Rota is missing. Judge last year\'s busy spells by how much busier they were than the Weeks around them, and apply that jump to this year\'s level from <past_weeks>.',
   '- Only add Shifts on days <week> lists as open, and never on a closed day. Fit each Shift to that day\'s Opening Hours as the past Weeks do: it may start before opening to set up, and may run past closing by up to the Close-down Time, or end with "close".',
   '- Only use the Staff Members listed in <staff>, by their key, and only the Roles they can work. Give each their usual Role unless the past Weeks show otherwise.',
   '- Never give a Staff Member a Shift while they are Unavailable.',
@@ -347,6 +358,26 @@ function weeksAYearAgoBlock(weeksAYearAgo: PastWeek[], context: Context) {
   );
 }
 
+export function firstWeekOfYearBefore(weekStart: string) {
+  return addDays(weekStart, -DAYS_IN_52_WEEKS);
+}
+
+function countOf(count: number, singular: string) {
+  return `${count} ${singular}${count === 1 ? '' : 's'}`;
+}
+
+function yearInHoursBlock(yearInHours: WeekInHours[]) {
+  return linesOr(
+    [...yearInHours]
+      .sort((a, b) => a.weekStart.localeCompare(b.weekStart))
+      .map(({ weekStart, shifts }) => {
+        const hours = Math.round(minutesWorked(shifts) / MINUTES_PER_HOUR);
+        return `w/c ${formatYearlyDate(weekStart)} ${weekStart.slice(0, 4)}: ${countOf(shifts.length, 'Shift')}, ${countOf(hours, 'hour')}`;
+      }),
+    '(no Published Weeks in the 52 Weeks before this one)',
+  );
+}
+
 function bankHolidayWeekendsBlock(weekends: WeekToDraft['bankHolidayWeekends'], context: Context) {
   return linesOr(
     weekends.flatMap(({ weekend: { bankHoliday, lastYear }, shiftsLastYear }) => {
@@ -402,6 +433,7 @@ export function draftPrompt(week: WeekToDraft): DraftPrompt {
     block('shifts', shiftsBlock(week, context)),
     block('past_weeks', pastWeeksBlock(week.pastWeeks, context)),
     block('a_year_ago', weeksAYearAgoBlock(week.weeksAYearAgo, context)),
+    block('year_in_hours', yearInHoursBlock(week.yearInHours)),
     block('bank_holiday_weekends', bankHolidayWeekendsBlock(week.bankHolidayWeekends, context)),
     block('special_days_last_time', specialDaysLastTimeBlock(week.specialDaysLastTime, context)),
     block('previous_draft', shiftLines(week.previousDraft, context, true)),

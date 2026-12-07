@@ -4,6 +4,7 @@ import {
   bankHolidayWeekendsTouching,
   draftPrompt,
   DRAFT_SYSTEM_PROMPT,
+  firstWeekOfYearBefore,
   repeatingSpecialDaysIn,
   weeksAYearAgoOf,
   type BankHolidayWeekend,
@@ -88,6 +89,7 @@ function weekOf(weekStart: string, rest: Partial<WeekToDraft> = {}): WeekToDraft
     shifts: [],
     pastWeeks: [],
     weeksAYearAgo: [],
+    yearInHours: [],
     bankHolidayWeekends: [],
     specialDaysLastTime: [],
     previousDraft: [],
@@ -294,6 +296,45 @@ describe('draftPrompt', () => {
     });
   });
 
+  describe('when the Department has Published Weeks over the year before, out of order, one with no Shifts', () => {
+    beforeEach(() => {
+      const timesOf = (startsAt: string, endsAt: string) => ({ startsAt: new Date(startsAt), endsAt: new Date(endsAt) });
+      drafted = draftPrompt(
+        weekOf('2026-07-06', {
+          yearInHours: [
+            {
+              weekStart: '2025-07-14',
+              shifts: [
+                timesOf('2025-07-15T10:00:00.000Z', '2025-07-15T18:00:00.000Z'),
+                timesOf('2025-07-16T16:00:00.000Z', '2025-07-16T21:30:00.000Z'),
+              ],
+            },
+            { weekStart: '2025-07-07', shifts: [timesOf('2025-07-08T10:00:00.000Z', '2025-07-08T11:00:00.000Z')] },
+            { weekStart: '2026-01-05', shifts: [] },
+          ],
+        }),
+      );
+    });
+
+    it('gives each Week its Shifts and hours worked, rounded to the hour, oldest first', () => {
+      expect(blockOf(drafted.prompt, 'year_in_hours').split('\n')).toEqual([
+        'w/c 7 Jul 2025: 1 Shift, 1 hour',
+        'w/c 14 Jul 2025: 2 Shifts, 14 hours',
+        'w/c 5 Jan 2026: 0 Shifts, 0 hours',
+      ]);
+    });
+  });
+
+  describe('when the Department has no Published Weeks in the year before', () => {
+    beforeEach(() => {
+      drafted = draftPrompt(weekOf('2026-07-06'));
+    });
+
+    it('says so', () => {
+      expect(blockOf(drafted.prompt, 'year_in_hours')).toBe('(no Published Weeks in the 52 Weeks before this one)');
+    });
+  });
+
   describe("when the Week touches Christmas weekend, with last year's Shifts, and a repeating Special Day", () => {
     beforeEach(() => {
       const weekend: BankHolidayWeekend = {
@@ -341,6 +382,20 @@ describe('weeksAYearAgoOf', () => {
 
     it('gives the Monday 52 Weeks earlier and the Weeks either side of it', () => {
       expect(weekStarts).toEqual(['2025-06-30', '2025-07-07', '2025-07-14']);
+    });
+  });
+});
+
+describe('firstWeekOfYearBefore', () => {
+  let weekStart: string;
+
+  describe('when the Week starts on Monday 6 July 2026', () => {
+    beforeEach(() => {
+      weekStart = firstWeekOfYearBefore('2026-07-06');
+    });
+
+    it('gives the Monday 52 Weeks earlier', () => {
+      expect(weekStart).toBe('2025-07-07');
     });
   });
 });

@@ -87,6 +87,19 @@ export async function findPublishedWeeksOfDepartment(db: DbClient, departmentId:
   return rotas.map(({ weekStart, shifts }) => ({ weekStart: localDateOfColumn(weekStart), shifts }));
 }
 
+export async function findPublishedWeekHoursOfDepartment(db: DbClient, departmentId: string, from: string, before: string) {
+  const rotas = await db.rota.findMany({
+    where: {
+      departmentId,
+      status: RotaStatus.published,
+      weekStart: { gte: localDateColumn(from), lt: localDateColumn(before) },
+    },
+    orderBy: { weekStart: 'asc' },
+    select: { weekStart: true, shifts: { where: { deletedAt: null }, select: { startsAt: true, endsAt: true } } },
+  });
+  return rotas.map(({ weekStart, shifts }) => ({ weekStart: localDateOfColumn(weekStart), shifts }));
+}
+
 export function findPublishedShiftsOfDepartmentStartingBetween(db: DbClient, departmentId: string, from: Date, to: Date) {
   return db.shift.findMany({
     where: {

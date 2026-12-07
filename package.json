@@ -15,6 +15,8 @@
     "db:check-migrations": "pnpm --filter @rota-ready/api db:check-migrations",
     "db:seed": "pnpm --filter @rota-ready/api db:seed",
     "dev:seed": "sh -c 'pnpm db:seed \"$@\" && pnpm dev' dev:seed",
+    "db:seed:year": "pnpm --filter @rota-ready/api db:seed:year",
+    "dev:seed:year": "sh -c 'pnpm db:seed:year \"$@\" && pnpm dev' dev:seed:year",
     "build": "pnpm -r build",
     "screenshots": "pnpm --filter @rota-ready/web screenshots",
     "lint": "eslint . --max-warnings 0",
