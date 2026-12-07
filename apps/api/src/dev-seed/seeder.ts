@@ -1,5 +1,6 @@
 import type {
   ApiErrorCode,
+  BankHoliday,
   CreateVenueRequest,
   NewDepartment,
   NewRole,
@@ -66,10 +67,11 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
   let now = new Date(0);
   const clock = { now: () => now };
   const logger = pino({ enabled: false });
+  let govUkAnswer: unknown = null;
   const bankHolidays = createBankHolidayService({
     db,
     clock,
-    source: { fetchBankHolidays: async () => ({ ok: false }) },
+    source: { fetchBankHolidays: async () => (govUkAnswer ? { ok: true, body: govUkAnswer } : { ok: false }) },
     logger,
   });
   const venues = createVenueService({ db });
@@ -161,6 +163,16 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
 
     async addSpecialDay(venue: Venue, request: SpecialDayRequest) {
       succeeded(`add the Special Day on ${request.date}`, await specialDays.add(venue, request));
+    },
+
+    async addSpecialDayOnBankHoliday(venue: Venue, request: SpecialDayRequest, bankHoliday: BankHoliday) {
+      const division = { events: [bankHoliday] };
+      govUkAnswer = { 'england-and-wales': division, scotland: division, 'northern-ireland': division };
+      await bankHolidays.shownTo(venue);
+      govUkAnswer = null;
+      const added = await specialDays.add(venue, request);
+      await db.bankHolidayCopy.deleteMany();
+      succeeded(`add the Special Day on ${request.date}, the ${bankHoliday.title} Bank Holiday`, added);
     },
 
     async addShift(venue: Venue, weekStart: string, request: ShiftRequest) {
