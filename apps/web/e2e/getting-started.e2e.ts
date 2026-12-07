@@ -104,6 +104,10 @@ test.describe.serial('The Getting started page', () => {
     ).toBeVisible();
   });
 
+  test("explains that the Shift dialog can give them another of that Department's Roles", async () => {
+    await expect(page.getByText(/another of that Department's Roles to give them/)).toBeVisible();
+  });
+
   test('explains that New Role… in the Shift dialog creates a Role in that Department and gives it to them', async () => {
     await expect(page.getByText(/or New Role… to create one there and give it to them/)).toBeVisible();
   });
