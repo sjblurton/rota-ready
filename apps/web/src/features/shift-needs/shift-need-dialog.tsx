@@ -8,7 +8,6 @@ import {
   type Weekday,
 } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -27,20 +26,7 @@ import {
 import type { DepartmentRef } from '@/features/opening-hours/opening-hours-queries';
 import { ShiftNeedFields, useDepartmentRoles } from '@/features/shift-needs/shift-need-fields';
 import { useAddShiftNeed, useEditShiftNeed, useRemoveShiftNeed } from '@/features/shift-needs/shift-need-mutations';
-import { rolesQuery } from '@/features/staff-members/role-queries';
-
-function useShiftNeedText({ venueId }: DepartmentRef, { roleId, startTime, endTime, headcount }: ShiftNeed) {
-  const { t } = useTranslation();
-  const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
-  return {
-    roleName: roles.find((role) => role.id === roleId)?.name ?? '',
-    times: t('shiftNeeds.card.times', {
-      startTime: startTime ?? t('shiftNeeds.card.open'),
-      endTime: endTime ?? t('shiftNeeds.card.close'),
-    }),
-    headcount: t('shiftNeeds.card.headcount', { count: headcount }),
-  };
-}
+import { useShiftNeedText } from '@/features/shift-needs/shift-need-text';
 
 function useShiftNeedForm(weekday: Weekday, defaultValues: ShiftNeedForm) {
   return useForm<ShiftNeedForm, unknown, ShiftNeedRequest>({
@@ -87,7 +73,7 @@ function AddShiftNeedForm({ department, weekday, onDone }: AddShiftNeedDialogPro
   const { t } = useTranslation();
   const [firstRole] = useDepartmentRoles(department);
   const form = useShiftNeedForm(weekday, {
-    shiftNeed: newShiftNeedFieldValues(firstRole?.id ?? ''),
+    shiftNeeds: [newShiftNeedFieldValues(firstRole?.id ?? '')],
   });
   const add = useAddShiftNeed(department, { onSuccess: onDone });
 
@@ -96,7 +82,7 @@ function AddShiftNeedForm({ department, weekday, onDone }: AddShiftNeedDialogPro
   return (
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit((request) => add.mutate(request))}>
-        <ShiftNeedFields department={department} name="shiftNeed" />
+        <ShiftNeedFields department={department} name="shiftNeeds.0" />
         <DialogFooter>
           <CancelButton />
           <Button type="submit" disabled={add.isPending}>
@@ -147,7 +133,7 @@ export function EditShiftNeedDialog({ department, shiftNeed }: EditShiftNeedDial
 
 function EditShiftNeedForm({ department, shiftNeed, onDone }: EditShiftNeedDialogProps & { onDone: () => void }) {
   const { t } = useTranslation();
-  const form = useShiftNeedForm(shiftNeed.weekday, { shiftNeed: shiftNeedFieldsOf(shiftNeed) });
+  const form = useShiftNeedForm(shiftNeed.weekday, { shiftNeeds: [shiftNeedFieldsOf(shiftNeed)] });
   const edit = useEditShiftNeed(department, shiftNeed.id, { onSuccess: onDone });
   const remove = useRemoveShiftNeed(department, shiftNeed.id, { onSuccess: onDone });
   const saving = edit.isPending || remove.isPending;
@@ -155,7 +141,7 @@ function EditShiftNeedForm({ department, shiftNeed, onDone }: EditShiftNeedDialo
   return (
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit((request) => edit.mutate(request))}>
-        <ShiftNeedFields department={department} name="shiftNeed" />
+        <ShiftNeedFields department={department} name="shiftNeeds.0" />
         <DialogFooter className="sm:justify-between">
           <Button type="button" variant="destructive" disabled={saving} onClick={() => remove.mutate(undefined)}>
             {t('shiftNeeds.edit.remove')}

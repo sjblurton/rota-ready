@@ -1,4 +1,4 @@
-import { quarterHourTimes, type ShiftNeedFieldValues } from '@rota-ready/shared';
+import { quarterHourTimes, type ShiftNeedFieldValues, type UsualDayForm } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, type ChangeEvent } from 'react';
 import { useController, useFormContext, useFormState, useWatch } from 'react-hook-form';
@@ -13,26 +13,61 @@ import { rolesQuery } from '@/features/staff-members/role-queries';
 
 const times = quarterHourTimes();
 
-interface FormWithShiftNeeds {
-  shiftNeed: ShiftNeedFieldValues;
-  shiftNeeds: ShiftNeedFieldValues[];
+export type FormWithShiftNeeds = Pick<UsualDayForm, 'shiftNeeds'>;
+
+export type ShiftNeedName = `shiftNeeds.${number}`;
+
+type ShiftNeedFieldName = `${ShiftNeedName}.${keyof ShiftNeedFieldValues}`;
+
+type ShiftNeedEdge = 'start' | 'end';
+
+interface OpeningHoursTickbox {
+  tickbox: 'fromOpening' | 'untilClose';
+  time: 'startTime' | 'endTime';
+  label: 'shiftNeeds.form.fromOpening' | 'shiftNeeds.form.untilClose';
 }
 
-type ShiftNeedFieldsName = 'shiftNeed' | `shiftNeeds.${number}`;
+const openingHoursTickboxes: Record<ShiftNeedEdge, OpeningHoursTickbox> = {
+  start: { tickbox: 'fromOpening', time: 'startTime', label: 'shiftNeeds.form.fromOpening' },
+  end: { tickbox: 'untilClose', time: 'endTime', label: 'shiftNeeds.form.untilClose' },
+};
 
 export function useDepartmentRoles({ venueId, departmentId }: DepartmentRef) {
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
   return roles.filter((role) => role.departmentId === departmentId);
 }
 
-export function ShiftNeedFields({ department, name }: { department: DepartmentRef; name: ShiftNeedFieldsName }) {
+function useShiftNeedFieldError(fieldName: ShiftNeedFieldName) {
+  const { control, getFieldState } = useFormContext<FormWithShiftNeeds>();
+  const formState = useFormState({ control, name: fieldName });
+  return getFieldState(fieldName, formState).error;
+}
+
+function useFollowsOpeningHours(name: ShiftNeedName, edge: ShiftNeedEdge) {
+  const { control } = useFormContext<FormWithShiftNeeds>();
+  return useWatch({ control, name: `${name}.${openingHoursTickboxes[edge].tickbox}` });
+}
+
+function useClearEndTimeMatchingStart(name: ShiftNeedName) {
+  const { getValues, setValue } = useFormContext<FormWithShiftNeeds>();
+  return (event: ChangeEvent<HTMLSelectElement>) => {
+    if (getValues(`${name}.endTime`) === event.target.value) setValue(`${name}.endTime`, '');
+  };
+}
+
+function useChosenStartTime(name: ShiftNeedName) {
+  const { control } = useFormContext<FormWithShiftNeeds>();
+  const startTime = useWatch({ control, name: `${name}.startTime` });
+  return useFollowsOpeningHours(name, 'start') ? '' : startTime;
+}
+
+export function ShiftNeedFields({ department, name }: { department: DepartmentRef; name: ShiftNeedName }) {
   const { t } = useTranslation();
   const id = useId();
   const roles = useDepartmentRoles(department);
-  const { register, control, getFieldState } = useFormContext<FormWithShiftNeeds>();
-  const formState = useFormState({ control, name: [`${name}.roleId`, `${name}.headcount`] });
-  const roleError = getFieldState(`${name}.roleId`, formState).error;
-  const headcountError = getFieldState(`${name}.headcount`, formState).error;
+  const { register } = useFormContext<FormWithShiftNeeds>();
+  const roleError = useShiftNeedFieldError(`${name}.roleId`);
+  const headcountError = useShiftNeedFieldError(`${name}.headcount`);
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -72,26 +107,17 @@ export function ShiftNeedFields({ department, name }: { department: DepartmentRe
   );
 }
 
-function StartFields({ name }: { name: ShiftNeedFieldsName }) {
+function StartFields({ name }: { name: ShiftNeedName }) {
   const { t } = useTranslation();
   const id = useId();
-  const { register, control, getFieldState, getValues, setValue, clearErrors } = useFormContext<FormWithShiftNeeds>();
-  const formState = useFormState({ control, name: `${name}.startTime` });
-  const error = getFieldState(`${name}.startTime`, formState).error;
-  const fromOpening = useController({ control, name: `${name}.fromOpening` });
-
-  function onChange(event: ChangeEvent<HTMLSelectElement>) {
-    if (getValues(`${name}.endTime`) === event.target.value) setValue(`${name}.endTime`, '');
-  }
-
-  function onFromOpeningChange(checked: boolean | 'indeterminate') {
-    clearErrors(`${name}.startTime`);
-    fromOpening.field.onChange(checked === true);
-  }
+  const { register } = useFormContext<FormWithShiftNeeds>();
+  const error = useShiftNeedFieldError(`${name}.startTime`);
+  const fromOpening = useFollowsOpeningHours(name, 'start');
+  const clearEndTimeMatchingStart = useClearEndTimeMatchingStart(name);
 
   return (
     <div className="flex flex-col gap-3">
-      {!fromOpening.field.value && (
+      {!fromOpening && (
         <Field data-invalid={!!error}>
           <FieldLabel htmlFor={id}>{t('shiftNeeds.form.startTime')}</FieldLabel>
           <NativeSelect
@@ -99,7 +125,7 @@ function StartFields({ name }: { name: ShiftNeedFieldsName }) {
             className="w-full"
             aria-invalid={!!error}
             aria-describedby={`${id}-error`}
-            {...register(`${name}.startTime`, { onChange })}
+            {...register(`${name}.startTime`, { onChange: clearEndTimeMatchingStart })}
           >
             <NativeSelectOption value="">{t('shiftNeeds.form.chooseTime')}</NativeSelectOption>
             {times.map((time) => (
@@ -111,55 +137,61 @@ function StartFields({ name }: { name: ShiftNeedFieldsName }) {
           <FieldError id={`${id}-error`} errors={[error]} />
         </Field>
       )}
-      <Field orientation="horizontal">
-        <Checkbox id={`${id}-from-opening`} checked={fromOpening.field.value} onCheckedChange={onFromOpeningChange} />
-        <FieldLabel htmlFor={`${id}-from-opening`} className="font-normal">
-          {t('shiftNeeds.form.fromOpening')}
-        </FieldLabel>
-      </Field>
+      <OpeningHoursTickboxField name={name} edge="start" />
     </div>
   );
 }
 
-function EndFields({ name }: { name: ShiftNeedFieldsName }) {
+function EndFields({ name }: { name: ShiftNeedName }) {
   const { t } = useTranslation();
   const id = useId();
-  const { control, clearErrors } = useFormContext<FormWithShiftNeeds>();
-  const startTime = useWatch({ control, name: `${name}.startTime` });
-  const fromOpening = useWatch({ control, name: `${name}.fromOpening` });
-  const untilClose = useController({ control, name: `${name}.untilClose` });
+  const { control } = useFormContext<FormWithShiftNeeds>();
   const endTime = useController({ control, name: `${name}.endTime` });
   const error = endTime.fieldState.error;
-
-  function onUntilCloseChange(checked: boolean | 'indeterminate') {
-    clearErrors(`${name}.endTime`);
-    untilClose.field.onChange(checked === true);
-  }
+  const untilClose = useFollowsOpeningHours(name, 'end');
+  const startTime = useChosenStartTime(name);
 
   return (
     <div className="flex flex-col gap-3">
-      {!untilClose.field.value && (
+      {!untilClose && (
         <Field data-invalid={!!error}>
-          <FieldLabel htmlFor={`${id}-end`}>{t('shiftNeeds.form.endTime')}</FieldLabel>
+          <FieldLabel htmlFor={id}>{t('shiftNeeds.form.endTime')}</FieldLabel>
           <NativeSelect
-            id={`${id}-end`}
+            id={id}
             className="w-full"
             aria-invalid={!!error}
-            aria-describedby={`${id}-end-error`}
+            aria-describedby={`${id}-error`}
             {...endTime.field}
           >
             <NativeSelectOption value="">{t('shiftNeeds.form.chooseTime')}</NativeSelectOption>
-            <EndTimeOptions startTime={fromOpening ? '' : startTime} />
+            <EndTimeOptions startTime={startTime} />
           </NativeSelect>
-          <FieldError id={`${id}-end-error`} errors={[error]} />
+          <FieldError id={`${id}-error`} errors={[error]} />
         </Field>
       )}
-      <Field orientation="horizontal">
-        <Checkbox id={`${id}-until-close`} checked={untilClose.field.value} onCheckedChange={onUntilCloseChange} />
-        <FieldLabel htmlFor={`${id}-until-close`} className="font-normal">
-          {t('shiftNeeds.form.untilClose')}
-        </FieldLabel>
-      </Field>
+      <OpeningHoursTickboxField name={name} edge="end" />
     </div>
+  );
+}
+
+function OpeningHoursTickboxField({ name, edge }: { name: ShiftNeedName; edge: ShiftNeedEdge }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const { tickbox, time, label } = openingHoursTickboxes[edge];
+  const { control, clearErrors } = useFormContext<FormWithShiftNeeds>();
+  const followsOpeningHours = useController({ control, name: `${name}.${tickbox}` });
+
+  function onCheckedChange(checked: boolean | 'indeterminate') {
+    clearErrors(`${name}.${time}`);
+    followsOpeningHours.field.onChange(checked === true);
+  }
+
+  return (
+    <Field orientation="horizontal">
+      <Checkbox id={id} checked={followsOpeningHours.field.value} onCheckedChange={onCheckedChange} />
+      <FieldLabel htmlFor={id} className="font-normal">
+        {t(label)}
+      </FieldLabel>
+    </Field>
   );
 }

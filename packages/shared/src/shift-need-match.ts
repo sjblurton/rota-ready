@@ -72,7 +72,7 @@ function distance(need: ShiftNeedOnDate, shift: ShiftForShiftNeeds): number {
   return msApart(need.startsAt, new Date(shift.startsAt)) + endsApart;
 }
 
-function seatsOf(needs: ShiftNeedOnDate[]): number[] {
+function peopleWantedBy(needs: ShiftNeedOnDate[]): number[] {
   return needs.flatMap((need, needIndex) => Array.from({ length: need.shiftNeed.headcount }, () => needIndex));
 }
 
@@ -83,34 +83,41 @@ export function matchShiftNeeds(
   departmentClose: DepartmentClose,
 ): MatchedShiftNeed[] {
   const needs = dates.flatMap((date) => shiftNeedsOn(date, shiftNeeds, departmentClose));
-  const seatNeeds = seatsOf(needs);
-  const seatsByShift = shifts.map((shift) =>
-    seatNeeds
-      .map((needIndex, seat) => ({ need: needs[needIndex], seat }))
-      .flatMap(({ need, seat }) =>
-        need && countsTowards(need, shift, departmentClose.timeZone) ? [{ seat, distance: distance(need, shift) }] : [],
+  const needIndexOfPersonWanted = peopleWantedBy(needs);
+  const peopleEachShiftCanBe = shifts.map((shift) =>
+    needIndexOfPersonWanted
+      .map((needIndex, personWanted) => ({ need: needs[needIndex], personWanted }))
+      .flatMap(({ need, personWanted }) =>
+        need && countsTowards(need, shift, departmentClose.timeZone)
+          ? [{ personWanted, distance: distance(need, shift) }]
+          : [],
       )
       .sort((a, b) => a.distance - b.distance)
-      .map(({ seat }) => seat),
+      .map(({ personWanted }) => personWanted),
   );
-  const shiftInSeat = new Map<number, number>();
+  const shiftCountedAsPersonWanted = new Map<number, number>();
 
-  function seatShift(shiftIndex: number, tried: Set<number>): boolean {
-    for (const seat of seatsByShift[shiftIndex] ?? []) {
-      if (tried.has(seat)) continue;
-      tried.add(seat);
-      const seated = shiftInSeat.get(seat);
-      if (seated === undefined || seatShift(seated, tried)) {
-        shiftInSeat.set(seat, shiftIndex);
+  function countShiftAsPersonWanted(shiftIndex: number, tried: Set<number>): boolean {
+    for (const personWanted of peopleEachShiftCanBe[shiftIndex] ?? []) {
+      if (tried.has(personWanted)) continue;
+      tried.add(personWanted);
+      const countedShift = shiftCountedAsPersonWanted.get(personWanted);
+      if (countedShift === undefined || countShiftAsPersonWanted(countedShift, tried)) {
+        shiftCountedAsPersonWanted.set(personWanted, shiftIndex);
         return true;
       }
     }
     return false;
   }
 
-  shifts.forEach((_, shiftIndex) => seatShift(shiftIndex, new Set()));
+  shifts.forEach((_, shiftIndex) => countShiftAsPersonWanted(shiftIndex, new Set()));
 
-  const needOfShift = new Map([...shiftInSeat].map(([seat, shiftIndex]) => [shiftIndex, seatNeeds[seat]]));
+  const needOfShift = new Map(
+    [...shiftCountedAsPersonWanted].map(([personWanted, shiftIndex]) => [
+      shiftIndex,
+      needIndexOfPersonWanted[personWanted],
+    ]),
+  );
   return needs.map((need, needIndex) => ({
     ...need,
     shiftIds: shifts.filter((_, shiftIndex) => needOfShift.get(shiftIndex) === needIndex).map(({ id }) => id),

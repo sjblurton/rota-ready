@@ -85,8 +85,8 @@ export function newShiftNeedFieldValues(roleId: string): ShiftNeedFieldValues {
 
 export function shiftNeedFormSchema(weekday: Weekday) {
   return z
-    .object({ shiftNeed: shiftNeedFieldsSchema })
-    .transform(({ shiftNeed }): ShiftNeedRequest => ({ weekday, ...shiftNeed }));
+    .object({ shiftNeeds: z.tuple([shiftNeedFieldsSchema]) })
+    .transform(({ shiftNeeds: [shiftNeed] }): ShiftNeedRequest => ({ weekday, ...shiftNeed }));
 }
 
 export type ShiftNeedForm = z.input<ReturnType<typeof shiftNeedFormSchema>>;
