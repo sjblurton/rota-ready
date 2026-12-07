@@ -1,4 +1,4 @@
-import { apiErrorCode, unavailableDateRequestSchema, unavailableDateSchema } from '@rota-ready/shared';
+import { addedUnavailableDateSchema, apiErrorCode, unavailableDateRequestSchema, unavailableDateSchema } from '@rota-ready/shared';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
@@ -47,9 +47,9 @@ export function unavailableDateController(unavailableDates: UnavailableDateServi
     if (!request) return;
     const staffMemberKey = staffMemberKeyOrReject(res, req.params.staffMemberId);
     if (!staffMemberKey) return;
-    const result = await unavailableDates.add(staffMemberKey, request);
+    const result = await unavailableDates.add(staffMemberKey, request, res.locals.venue.timeZone);
     if (!result.ok) return sendError(res, result.code);
-    res.status(201).json(unavailableDateSchema.parse(result.unavailableDate));
+    res.status(201).json(addedUnavailableDateSchema.parse(result.unavailableDate));
   };
 
   const removeUnavailableDate: VenueRequestHandler<{ staffMemberId: string; unavailableDateId: string }> = async (

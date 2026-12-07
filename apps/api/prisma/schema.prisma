@@ -17,20 +17,21 @@ model User {
 }
 
 model Venue {
-  id             String          @id @default(uuid()) @db.Uuid
-  name           String
-  timeZone       String          @map("time_zone")
-  plan           Plan            @default(free)
-  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
-  members        VenueMember[]
-  staffMembers   StaffMember[]
-  rotas          Rota[]
-  shifts         Shift[]
-  roles          Role[]
-  openingPeriods OpeningPeriod[]
-  specialDays    SpecialDay[]
-  departments    Department[]
-  shiftNeeds     ShiftNeed[]
+  id              String          @id @default(uuid()) @db.Uuid
+  name            String
+  timeZone        String          @map("time_zone")
+  plan            Plan            @default(free)
+  bankHolidayArea BankHolidayArea @default(england_and_wales) @map("bank_holiday_area")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  members         VenueMember[]
+  staffMembers    StaffMember[]
+  rotas           Rota[]
+  shifts          Shift[]
+  roles           Role[]
+  openingPeriods  OpeningPeriod[]
+  specialDays     SpecialDay[]
+  departments     Department[]
+  shiftNeeds      ShiftNeed[]
 
   @@map("venues")
 }
@@ -41,6 +42,22 @@ enum Plan {
   preview
 
   @@map("plan")
+}
+
+enum BankHolidayArea {
+  england_and_wales
+  scotland
+  northern_ireland
+
+  @@map("bank_holiday_area")
+}
+
+model BankHolidayCopy {
+  id           BigInt   @id @default(1)
+  bankHolidays Json     @map("bank_holidays")
+  refreshAfter DateTime @map("refresh_after") @db.Timestamptz
+
+  @@map("bank_holiday_copies")
 }
 
 enum MemberRole {
@@ -64,28 +81,29 @@ model VenueMember {
 }
 
 model StaffMember {
-  id                       String            @id @default(uuid()) @db.Uuid
-  venueId                  String            @map("venue_id") @db.Uuid
+  id                       String                 @id @default(uuid()) @db.Uuid
+  venueId                  String                 @map("venue_id") @db.Uuid
   name                     String
-  usualRoleId              String            @map("usual_role_id") @db.Uuid
+  usualRoleId              String                 @map("usual_role_id") @db.Uuid
   email                    String?
   phone                    String?
-  targetMinutes            Int?              @map("target_minutes")
-  maximumMinutes           Int?              @map("maximum_minutes")
+  targetMinutes            Int?                   @map("target_minutes")
+  maximumMinutes           Int?                   @map("maximum_minutes")
   note                     String?
-  archivedAt               DateTime?         @map("archived_at") @db.Timestamptz
-  staffLinkTokenHash       String?           @unique @map("staff_link_token_hash")
-  staffLinkTokenCiphertext String?           @map("staff_link_token_ciphertext")
-  createdAt                DateTime          @default(now()) @map("created_at") @db.Timestamptz
-  venue                    Venue             @relation(fields: [venueId], references: [id], onDelete: Cascade)
-  shifts                   Shift[]           @relation("ShiftStaffMember")
-  notifiedShifts           Shift[]           @relation("ShiftNotifiedStaffMember")
-  previousShifts           Shift[]           @relation("ShiftPreviousStaffMember")
+  archivedAt               DateTime?              @map("archived_at") @db.Timestamptz
+  staffLinkTokenHash       String?                @unique @map("staff_link_token_hash")
+  staffLinkTokenCiphertext String?                @map("staff_link_token_ciphertext")
+  createdAt                DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  venue                    Venue                  @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  shifts                   Shift[]                @relation("ShiftStaffMember")
+  notifiedShifts           Shift[]                @relation("ShiftNotifiedStaffMember")
+  previousShifts           Shift[]                @relation("ShiftPreviousStaffMember")
   shiftRemovals            ShiftRemoval[]
-  usualRole                Role              @relation("StaffMemberUsualRole", fields: [usualRoleId], references: [id], onDelete: Restrict)
+  usualRole                Role                   @relation("StaffMemberUsualRole", fields: [usualRoleId], references: [id], onDelete: Restrict)
   roles                    StaffMemberRole[]
   rotaRows                 RotaRow[]
   unavailableDates         UnavailableDate[]
+  unavailableEveryWeek     UnavailableEveryWeek[]
 
   @@unique([venueId, email])
   @@map("staff_members")
@@ -276,15 +294,16 @@ model ShiftNeed {
 }
 
 model SpecialDay {
-  id               String             @id @default(uuid()) @db.Uuid
-  venueId          String             @map("venue_id") @db.Uuid
-  date             DateTime           @db.Date
-  note             String?
-  repeatsEveryYear Boolean            @default(false) @map("repeats_every_year")
-  repeatsUntil     DateTime?          @map("repeats_until") @db.Date
-  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz
-  venue            Venue              @relation(fields: [venueId], references: [id], onDelete: Cascade)
-  periods          SpecialDayPeriod[]
+  id                 String             @id @default(uuid()) @db.Uuid
+  venueId            String             @map("venue_id") @db.Uuid
+  date               DateTime           @db.Date
+  note               String?
+  repeatsEveryYear   Boolean            @default(false) @map("repeats_every_year")
+  repeatsUntil       DateTime?          @map("repeats_until") @db.Date
+  followsBankHoliday String?            @map("follows_bank_holiday")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  venue              Venue              @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  periods            SpecialDayPeriod[]
 
   @@unique([venueId, date])
   @@map("special_days")
@@ -312,4 +331,17 @@ model UnavailableDate {
 
   @@index([staffMemberId, lastDate])
   @@map("unavailable_dates")
+}
+
+model UnavailableEveryWeek {
+  id            String      @id @default(uuid()) @db.Uuid
+  staffMemberId String      @map("staff_member_id") @db.Uuid
+  days          String
+  startsAt      DateTime?   @map("starts_at") @db.Time(0)
+  endsAt        DateTime?   @map("ends_at") @db.Time(0)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  staffMember   StaffMember @relation(fields: [staffMemberId], references: [id], onDelete: Cascade)
+
+  @@index([staffMemberId])
+  @@map("unavailable_every_week")
 }

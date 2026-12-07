@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "Rota Ready"
+    "name": "Rota Ready",
+    "homeLink": "Rota Ready home"
   },
   "loading": {
     "title": "Loading…",
@@ -11,6 +12,9 @@
     "unreachable": "API unreachable",
     "dbDown": "API ok · DB down",
     "ok": "API ok · DB ok"
+  },
+  "notFound": {
+    "goHome": "Go to home"
   },
   "pageLoadError": {
     "tryAgain": "Try again"
@@ -64,6 +68,7 @@
     "declineReasonTooLong": "$t(validation.tooLong, {\"count\": {{declineReasonMaxLength}} })",
     "unavailableDateNoteTooLong": "$t(validation.tooLong, {\"count\": {{unavailableDateNoteMaxLength}} })",
     "unavailableLastDateBeforeFirst": "The last date can't be before the first.",
+    "unavailableEndsBeforeStart": "The end time must be after the start time.",
     "shiftNotesTooLong": "$t(validation.tooLong, {\"count\": {{shiftNotesMaxLength}} })",
     "questionTooLong": "$t(validation.tooLong, {\"count\": {{askQuestionMaxLength}} })",
     "openingPeriodEmpty": "Closing must be at a different time from opening.",
@@ -77,6 +82,7 @@
     "specialDayNeedsPeriod": "Add at least one opening period, or choose Closed.",
     "specialDayTaken": "This date already has a Special Day. Edit that one instead.",
     "specialDayPast": "This date has passed. Past Special Days are kept as they were, so past Weeks still make sense.",
+    "specialDayNotBankHoliday": "There's no Bank Holiday on this date in the Venue's part of the UK, so the Special Day can't follow one.",
     "weeklyHours": "Enter hours from 0.25 to {{weeklyHoursMax}}, in quarter hours.",
     "targetHoursOverMaximum": "Target Hours can't be more than Maximum Hours.",
     "staffMemberNoteTooLong": "$t(validation.tooLong, {\"count\": {{staffMemberNoteMaxLength}} })",
@@ -213,25 +219,34 @@
     }
   },
   "specialDays": {
+    "cardTitle": "Special Days and Bank Holidays",
     "title": "Special Days",
     "description": "Dates when the Venue is closed or has different hours, such as Christmas Day or a late private party. A Special Day wins over the usual week for its date.",
     "empty": "No Special Days coming up.",
     "closed": "Closed",
     "openFor": "Open {{periods}}",
     "everyYear": "every year",
+    "everyYearOn": "every year on {{title}}",
     "add": "Add Special Day",
+    "fromBankHoliday": {
+      "button": "Make it a Special Day",
+      "label": "Make it a Special Day: {{title}}, {{date}}",
+      "title": "Make {{title}} a Special Day"
+    },
     "edit": {
       "button": "Edit",
       "label": {
         "oneOff": "Edit the Special Day on {{date}}",
-        "repeating": "Edit the Special Day on {{date}} every year"
+        "repeating": "Edit the Special Day on {{date}} every year",
+        "bankHoliday": "Edit the Special Day on {{title}} every year"
       }
     },
     "form": {
       "addTitle": "Add a Special Day",
       "editTitle": {
         "oneOff": "Special Day on {{date}}",
-        "repeating": "Special Day on {{date}} every year"
+        "repeating": "Special Day on {{date}} every year",
+        "bankHoliday": "Special Day on {{title}} every year"
       },
       "description": "Choose a date and whether the Venue is closed or open with its own hours that day.",
       "date": "Date",
@@ -241,6 +256,7 @@
       "closed": "Closed all day",
       "open": "Open with its own hours",
       "repeatsEveryYear": "Repeat every year",
+      "repeatsOnBankHoliday": "Repeat every year on {{title}}, wherever it falls",
       "change": "Change",
       "everyYear": "Every year",
       "oneYear": "One year only",
@@ -250,14 +266,33 @@
       "remove": "Remove Special Day"
     }
   },
+  "bankHolidays": {
+    "title": "Bank Holidays",
+    "description": "Bank Holidays from gov.uk, shown on the Rota to help you plan busier days. They never change your hours by themselves: press Make it a Special Day to close or open different hours on one every year.",
+    "area": "Part of the UK",
+    "areas": {
+      "england_and_wales": "England and Wales",
+      "scotland": "Scotland",
+      "northern_ireland": "Northern Ireland"
+    },
+    "submit": "Save",
+    "upcoming": "Upcoming Bank Holidays",
+    "unavailable": "Bank Holidays can't be loaded from gov.uk right now. Rota Ready will try again later.",
+    "thisWeek": {
+      "title_one": "{{count}} Bank Holiday this week",
+      "title_other": "{{count}} Bank Holidays this week",
+      "day": "{{title}}, {{date}}"
+    }
+  },
   "unavailableDates": {
     "heading": "Unavailable",
+    "onDatesHeading": "On dates",
     "none": "None",
     "explainer": "Days {{name}} can't work, such as a holiday. Leave the last date empty for a single day.",
     "range": "{{first}} – {{last}}",
     "withNote": "{{dates}} ({{note}})",
     "listLabel": "{{name}}'s Unavailable dates",
-    "editLabel": "Edit {{name}}'s Unavailable dates",
+    "editLabel": "{{dates}}, edit {{name}}'s Unavailable dates",
     "remove": "Remove",
     "removeLabel": "Remove {{dates}}",
     "firstDate": "First date",
@@ -266,6 +301,62 @@
     "noteDescription": "Only you see this. It's never on their Staff Link.",
     "notePlaceholder": "Holiday",
     "add": "Add dates"
+  },
+  "unavailableEveryWeek": {
+    "heading": "Every week",
+    "explainer": "Times {{name}} can't work in any week, such as Monday to Friday before 12:00. Times are in the Venue's time zone.",
+    "listLabel": "{{name}}'s Unavailable every week",
+    "remove": "Remove",
+    "removeLabel": "Remove {{summary}}",
+    "days": "Days",
+    "chooseDays": "Choose days",
+    "daysOption": {
+      "every_day": "Every day",
+      "monday_to_friday": "Monday to Friday",
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday",
+      "sunday": "Sunday"
+    },
+    "daysShort": {
+      "every_day": "Every day",
+      "monday_to_friday": "Mon–Fri",
+      "monday": "Mondays",
+      "tuesday": "Tuesdays",
+      "wednesday": "Wednesdays",
+      "thursday": "Thursdays",
+      "friday": "Fridays",
+      "saturday": "Saturdays",
+      "sunday": "Sundays"
+    },
+    "time": "Time",
+    "timeOption": {
+      "all_day": "All day",
+      "before": "Before a time",
+      "after": "After a time",
+      "between": "Between two times"
+    },
+    "before": "Before",
+    "after": "After",
+    "from": "From",
+    "until": "Until",
+    "chooseTime": "Choose a time",
+    "summary": {
+      "all_day": "{{days}}",
+      "before": "{{days}} before {{endsAt}}",
+      "after": "{{days}} after {{startsAt}}",
+      "between": "{{days}} {{startsAt}}–{{endsAt}}"
+    },
+    "add": "Add every week"
+  },
+  "unavailableClash": {
+    "heading_one": "{{name}} has {{count}} Shift while Unavailable.",
+    "heading_other": "{{name}} has {{count}} Shifts while Unavailable.",
+    "shift": "{{date}}, {{times}}",
+    "shiftInDepartment": "{{shift}} in {{department}}"
   },
   "rota": {
     "title": "Rota",
@@ -282,22 +373,42 @@
     "removed": "Removed",
     "noCloseTime": "No close time",
     "venueClosed": "Venue closed",
+    "restWarning": {
+      "badge": "Rest",
+      "hours": "{{hours}}h",
+      "hoursAndMinutes": "{{hours}}h {{minutes}}m",
+      "before": "Only {{rest}} rest since {{day}}, {{times}}",
+      "beforeInDepartment": "Only {{rest}} rest since {{day}}, {{times}} in {{department}}",
+      "after": "Only {{rest}} rest before {{day}}, {{times}}",
+      "afterInDepartment": "Only {{rest}} rest before {{day}}, {{times}} in {{department}}",
+      "weekly": "No {{weeklyRestHours}}-hour break this Week. Longest: {{rest}}",
+      "listLabel": "Rest warnings",
+      "lineWeekly": "{{name}}: longest break this Week is {{rest}} ({{weeklyRestHours}}h needed)",
+      "lineDaily": "{{name}}: only {{rest}} between {{earlier}} and {{later}}",
+      "lineShift": "{{day}}, {{times}}",
+      "lineShiftInDepartment": "{{day}}, {{times}} in {{department}}",
+      "summary_one": "{{count}} rest warning. Staff need {{dailyRestHours}} hours off between working days and {{weeklyRestHours}} hours off each Week, unless an exception applies. You can still save and Publish.",
+      "summary_other": "{{count}} rest warnings. Staff need {{dailyRestHours}} hours off between working days and {{weeklyRestHours}} hours off each Week, unless an exception applies. You can still save and Publish."
+    },
     "day": {
       "today": "Today",
       "past": "Past",
-      "closed": "Closed"
+      "closed": "Closed",
+      "bankHoliday": "Bank Holiday: {{title}}"
     },
     "dayKey": {
       "label": "Key",
       "today": "Today",
       "past": "Past day: Shifts can still be added and edited",
-      "closed": "Closed: no Opening Hours that weekday, or a closed Special Day"
+      "closed": "Closed: no Opening Hours that weekday, or a closed Special Day",
+      "bankHoliday": "Bank Holiday: hours stay the same unless you add a Special Day"
     },
     "shiftNotice": {
       "closedUsualWeek": "Closed on {{weekdays}} in the usual week. You can still save this Shift.",
       "departmentClosedUsualWeek": "The {{department}} is closed on {{weekdays}} in the usual week. You can still save this Shift.",
       "closedSpecialDay": "Closed that day for a Special Day. You can still save this Shift.",
       "started": "This Shift has already started. You can still save it.",
+      "unavailable": "{{name}} is Unavailable on {{days}}. You can still save this Shift.",
       "weekdays": {
         "1": "Mondays",
         "2": "Tuesdays",
@@ -332,6 +443,11 @@
       "endsAtClose": "Ends at {{time}}: close plus {{closeDownMinutes}} minutes' Close-down Time.",
       "role": "Role",
       "newRole": "New Role…",
+      "noRoleHere": "{{name}} has no Role here any more.",
+      "noRoleInDepartment": "{{name}} has no Role in {{department}} any more.",
+      "chooseRoleToGive": "Choose one to give them, or add a New Role.",
+      "addRoleToGive": "Add a New Role to give them one.",
+      "giveRole": "Give {{name}} a Role",
       "notes": "Notes (optional)"
     },
     "newShiftRole": {
@@ -475,9 +591,9 @@
     "edit": {
       "button": "Edit",
       "label": "Edit {{name}}",
-      "detailsLabel": "Edit {{name}}'s details",
-      "rolesLabel": "Edit {{name}}'s Roles",
-      "hoursLabel": "Edit {{name}}'s hours"
+      "detailsLabel": "{{name}} {{email}}, edit {{name}}'s details",
+      "rolesLabel": "{{roles}}, edit {{name}}'s Roles",
+      "hoursLabel": "{{hours}}, edit {{name}}'s hours"
     },
     "sections": {
       "details": "Details",
@@ -613,6 +729,7 @@
     "title": "Weekly staff rotas for UK bars and restaurants",
     "pitch": "Build the week, publish it, and every Staff Member confirms their Shifts from a private link. No app to install, and staff never need to log in.",
     "startFree": "Start free",
+    "rotaScreenshot": "The Owner's Rota grid for The Red Lion's Kitchen: a Week of Shifts by Staff Member and day, with each Shift's response, Today highlighted and Monday closed",
     "howItWorks": {
       "title": "How it works",
       "build": {
@@ -744,7 +861,7 @@
     "venue": {
       "title": "Sign up and set up your Venue",
       "account": "Create an account with your email and a password, confirm your email, then log in. Give your Venue its name and timezone: every Shift's times are in that timezone.",
-      "settings": "On the Settings tab, add the Roles people work, such as Bar or Floor. Set each day's Opening Hours, and add a Special Day for any date you're closed or open different hours, such as Christmas Day. Tick Repeat every year for a date that comes round every year.",
+      "settings": "On the Settings tab, add the Roles people work, such as Bar or Floor. Set each day's Opening Hours, and add a Special Day for any date you're closed or open different hours, such as Christmas Day. Tick Repeat every year for a date that comes round every year. Under Bank Holidays, choose your part of the UK (England and Wales, Scotland or Northern Ireland) to see the Bank Holidays coming up. Press Make it a Special Day next to one to close or open different hours that day every year, even when its date moves, as Easter Monday's does.",
       "shiftNeeds": "Shift Needs are optional: the Shifts you want filled every week. Under a day in A usual week, select + Shift Need and choose a Role, a start, an end or Until close, and how many people, such as Bar, 18:00 until close, 2 people. Select a Shift Need to change or remove it. A day's Edit lists its Shift Needs alongside its opening periods, so you can change them together, and Copy to other days copies both. With Departments, each Department's tab shows the Shift Needs for its Roles."
     },
     "staff": {
@@ -752,12 +869,13 @@
       "add": "On the Staff tab, add each Staff Member with their name, email and the Roles they can work, one of them their usual Role. Staff Members never log in, so they don't need an account.",
       "archive": "Free allows up to {{staffMemberLimit}} Staff Members. When someone leaves, archive them once none of their Shifts is still to come. They drop off the staff list and future Rotas, which makes room for someone new.",
       "hoursAndNote": "Open someone's Hours to set the Target Hours and Maximum Hours they work each Week, and their Note for anything the AI should know when it drafts a Rota, such as \"prefers not to close two nights running\". Both are optional, and they never see either.",
-      "unavailable": "If someone can't work some days, such as a holiday, open the Unavailable section for them and add the dates: one day or a range, with a note only you see. The Unavailable column shows what's coming up; hover over or tab to it for the full list."
+      "unavailable": "If someone can't work some days, such as a holiday, open the Unavailable section for them and add the dates: one day or a range, with a note only you see. If they can never work certain times, such as Monday to Friday before 12:00, add them under Every week. The Unavailable column shows both; hover over or tab to it for the full list. Time that overlaps Shifts already on the Rota still saves, and lists those Shifts with a link to each, and a Shift you add while someone is Unavailable shows a warning before you save it."
     },
     "week": {
       "title": "Build the week",
-      "shifts": "On the Rota tab, Add row, under the grid, puts someone on the Rota: someone who works one of the Rota's Roles, anyone else at the Venue (they're given one of the Rota's Roles and keep their usual Role), or a new Staff Member. Then select the + in their row on a day to give them a Shift: a start, an end and one of the Roles they work in that Department, or New Role… to create one there and give it to them. A day that already has a Shift keeps its +, for a split shift. Select a Shift on the Rota to edit or delete it. Remove, under a name, takes that person off this Week's Rota with their Shifts on it, so next Week starts without them; a Week that has ended, or someone whose Shift has started, stays as it is.",
-      "days": "The Rota marks Today, past days and closed days, with a key above the grid. A closed day is one with no Opening Hours that weekday, or a closed Special Day. You can still add and edit Shifts on either: the Shift form warns when the Venue is closed that day, or when the Shift has already started.",
+      "shifts": "On the Rota tab, Add row, under the grid, puts someone on the Rota: someone who works one of the Rota's Roles, anyone else at the Venue (they're given one of the Rota's Roles and keep their usual Role), or a new Staff Member. Then select the + in their row on a day to give them a Shift: a start, an end and one of the Roles they work in that Department, another of that Department's Roles to give them, or New Role… to create one there and give it to them. A day that already has a Shift keeps its +, for a split shift. Select a Shift on the Rota to edit or delete it. Remove, under a name, takes that person off this Week's Rota with their Shifts on it, so next Week starts without them; a Week that has ended, or someone whose Shift has started, stays as it is.",
+      "days": "The Rota marks Today, past days, closed days and Bank Holidays, with a key above the grid. A Bank Holiday has a flag by its date, and a note at the top of the Week names each one, with Make it a Special Day next to any still to come that isn't one yet. A closed day is one with no Opening Hours that weekday, or a closed Special Day. A Bank Holiday never changes your hours by itself: add a Special Day if you close or open different hours that day. You can still add and edit Shifts on either: the Shift form warns when the Venue is closed that day, or when the Shift has already started.",
+      "rest": "A Shift that leaves someone less than {{dailyRestHours}} hours off between working days, or a Week with no {{weeklyRestHours}}-hour break, shows a Rest badge on the Rota, and the warning above the grid lists them. Select one to go to that Shift or row. Shifts in every Department count, Drafts included. You can still save and Publish, because the law allows some exceptions.",
       "overnight": "A Shift that ends after midnight is an Overnight Shift, such as 20:00–02:00 (+1). Tick Until close to end a Shift at closing time, plus its Close-down Time. If your Opening Hours change before it starts, it moves with them.",
       "copy": "Each new Week starts with last Week's rows and no Shifts, and a Department's first Week with everyone who works one of its Roles. Copy Last Week fills an empty Week with last Week's Shifts too, moved forward seven days.",
       "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, add a Department for each on the Settings tab. Each Department has its own Opening Hours and Close-down Time under its tab in A usual week, and a new Department starts with a copy of the one you choose. An Until close Shift ends when its own Department closes, so a Bar Shift can run later than a Kitchen one. The Rota then has a tab for each Department, with its own Draft or Published badge, Publish, Copy Last Week and Send Updates. On the Staff tab, each Staff Member's Roles are grouped by Department, and the Department filter shows just the people who work in one. A Staff Member who works in two Departments sees all their Shifts on one Staff Link."

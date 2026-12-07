@@ -17,8 +17,14 @@ import { departmentsQuery } from '@/features/departments/department-queries';
 import { StaffLinkDialog } from '@/features/staff-links/staff-link-dialog';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { ArchiveStaffMemberDialog } from '@/features/staff-members/archive-staff-member-dialog';
-import { StaffMemberHoursSummary } from '@/features/staff-members/staff-member-hours-summary';
-import { StaffMemberRoleBadges } from '@/features/staff-members/staff-member-role-badges';
+import {
+  StaffMemberHoursSummary,
+  useStaffMemberHoursText,
+} from '@/features/staff-members/staff-member-hours-summary';
+import {
+  StaffMemberRoleBadges,
+  useStaffMemberRolesText,
+} from '@/features/staff-members/staff-member-role-badges';
 import {
   StaffMemberSections,
   staffMemberSection,
@@ -39,6 +45,8 @@ interface StaffRowProps {
 function StaffRow({ venueId, staffMember, focusEdit, onOpen }: StaffRowProps) {
   const { t } = useTranslation();
   const editButton = useRef<HTMLButtonElement>(null);
+  const rolesText = useStaffMemberRolesText(venueId, staffMember);
+  const hoursText = useStaffMemberHoursText(staffMember).text;
 
   useEffect(() => {
     if (focusEdit) editButton.current?.focus();
@@ -49,18 +57,18 @@ function StaffRow({ venueId, staffMember, focusEdit, onOpen }: StaffRowProps) {
       <TableCell className="p-0">
         <Button
           variant="ghost"
-          aria-label={t('staff.edit.detailsLabel', { name: staffMember.name })}
+          aria-label={t('staff.edit.detailsLabel', { name: staffMember.name, email: staffMember.email })}
           className="h-auto w-full flex-col items-start gap-0 rounded-none p-2 text-left font-normal"
           onClick={() => onOpen(staffMemberSection.details)}
         >
-          <span className="font-medium">{staffMember.name}</span>
+          <span className="font-medium">{staffMember.name}</span>{' '}
           <span className="text-xs text-muted-foreground">{staffMember.email}</span>
         </Button>
       </TableCell>
       <TableCell className="p-0">
         <Button
           variant="ghost"
-          aria-label={t('staff.edit.rolesLabel', { name: staffMember.name })}
+          aria-label={t('staff.edit.rolesLabel', { roles: rolesText, name: staffMember.name })}
           className="h-auto min-h-12 w-full justify-start rounded-none p-2 font-normal"
           onClick={() => onOpen(staffMemberSection.roles)}
         >
@@ -70,7 +78,7 @@ function StaffRow({ venueId, staffMember, focusEdit, onOpen }: StaffRowProps) {
       <TableCell className="p-0">
         <Button
           variant="ghost"
-          aria-label={t('staff.edit.hoursLabel', { name: staffMember.name })}
+          aria-label={t('staff.edit.hoursLabel', { hours: hoursText, name: staffMember.name })}
           className="h-auto min-h-12 w-full justify-start rounded-none p-2 font-normal"
           onClick={() => onOpen(staffMemberSection.hours)}
         >

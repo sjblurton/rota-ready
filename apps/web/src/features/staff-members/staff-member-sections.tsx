@@ -16,6 +16,7 @@ import { StaffMemberRoleBadges } from '@/features/staff-members/staff-member-rol
 import { StaffMemberRolesForm } from '@/features/staff-members/staff-member-roles-form';
 import { UnavailableDatesEditor } from '@/features/unavailable-dates/unavailable-dates-editor';
 import { UnavailableDatesSummary } from '@/features/unavailable-dates/unavailable-dates-summary';
+import { UnavailableEveryWeekEditor } from '@/features/unavailable-every-week/unavailable-every-week-editor';
 
 export const staffMemberSection = {
   details: 'details',
@@ -28,7 +29,7 @@ export const staffMemberSection = {
 export type StaffMemberSection = (typeof staffMemberSection)[keyof typeof staffMemberSection];
 
 const triggerClassName = 'items-center gap-4 rounded-none px-4 py-3 hover:bg-muted/50 hover:no-underline';
-const contentClassName = 'border-t px-4 pt-4 pb-4';
+const contentClassName = 'h-auto border-t px-4 pt-4 pb-4';
 
 interface StaffMemberSectionsProps {
   venueId: string;
@@ -124,7 +125,7 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
         <AccordionItem value={staffMemberSection.note}>
           <AccordionTrigger ref={noteTrigger} className={triggerClassName}>
             <span className="w-24 shrink-0 font-semibold">{t('staff.sections.note')}</span>
-            <span className="min-w-0 flex-1 truncate font-normal text-muted-foreground">
+            <span className="line-clamp-2 min-w-0 flex-1 font-normal wrap-anywhere text-muted-foreground">
               {staffMember.note ?? t('staff.note.none')}
             </span>
           </AccordionTrigger>
@@ -143,8 +144,11 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
               <UnavailableDatesSummary venueId={venueId} staffMember={staffMember} />
             </span>
           </AccordionTrigger>
-          <AccordionContent className={`${contentClassName} h-auto`}>
-            <UnavailableDatesEditor venueId={venueId} staffMember={staffMember} />
+          <AccordionContent className={contentClassName}>
+            <div className="flex flex-col gap-8">
+              <UnavailableDatesEditor venueId={venueId} staffMember={staffMember} />
+              <UnavailableEveryWeekEditor venueId={venueId} staffMember={staffMember} />
+            </div>
           </AccordionContent>
         </AccordionItem>
       </Accordion>

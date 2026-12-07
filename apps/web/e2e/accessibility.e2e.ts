@@ -6,6 +6,7 @@ import {
   addRole,
   addShift,
   addStaffMember,
+  addUnavailableEveryWeek,
   createVenue,
   logIn,
   publishWeek,
@@ -20,11 +21,28 @@ import {
 const venueName = 'The Rose & Crown';
 const wcagAaTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-async function seriousViolations(page: Page, { except = [] }: { except?: string[] } = {}) {
-  const { violations } = await new AxeBuilder({ page }).withTags(wcagAaTags).disableRules(except).analyze();
+async function settle(page: Page) {
+  const viewport = page.viewportSize();
+  if (viewport) await page.mouse.move(viewport.width - 1, viewport.height - 1);
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+      .every((animation) => animation.playState !== 'running'),
+  );
+}
+
+async function seriousViolations(page: Page) {
+  await settle(page);
+  const { violations } = await new AxeBuilder({ page }).withTags(wcagAaTags).analyze();
   return violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
-    .map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+    .flatMap((violation) =>
+      violation.nodes.map((node) => `${violation.id}: ${node.target.join(' ')} ${node.html}\n${node.failureSummary}`),
+    );
 }
 
 test.describe.serial('Accessibility of the main screens', () => {
@@ -39,7 +57,7 @@ test.describe.serial('Accessibility of the main screens', () => {
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
-    context = await browser.newContext();
+    context = await browser.newContext({ reducedMotion: 'reduce' });
     page = await context.newPage();
     await logIn(page, owner, venueName);
     thisWeek = await thisWeekShownTo(page, venue.id);
@@ -52,6 +70,7 @@ test.describe.serial('Accessibility of the main screens', () => {
     const floor = await addRole(owner, venue.id, 'Floor');
     const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
     const jo = await addStaffMember(owner, venue.id, { name: 'Jo Bloggs', roleId: floor.id, email: 'jo@example.com' });
+    await addUnavailableEveryWeek(owner, venue.id, sam.id, { days: 'monday_to_friday', time: 'before', endsAt: '12:00' });
     const samsShift = await addShift(owner, venue, {
       staffMemberId: sam.id,
       date: addDays(plannedWeek, 1),
@@ -133,10 +152,10 @@ test.describe.serial('Accessibility of the main screens', () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test("the Staff tab has no serious or critical axe violations, apart from its cell buttons' names (#352)", async () => {
+  test('the Staff tab has no serious or critical axe violations', async () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
-    await expect(page.getByRole('table', { name: 'Staff' }).getByText('Sam Jones')).toBeVisible();
-    expect(await seriousViolations(page, { except: ['label-content-name-mismatch'] })).toEqual([]);
+    await expect(page.getByRole('table', { name: 'Staff' }).getByText('Mon–Fri before 12:00')).toBeVisible();
+    expect(await seriousViolations(page)).toEqual([]);
   });
 
   test('Settings has no serious or critical axe violations', async () => {

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { AppNameHomeLink } from '@/features/users/app-name-home-link';
 
 export function PublicHeader({ loggedIn }: { loggedIn: boolean }) {
   const { t } = useTranslation();
@@ -8,9 +9,7 @@ export function PublicHeader({ loggedIn }: { loggedIn: boolean }) {
   return (
     <header className="border-b">
       <div className="mx-auto flex max-w-app items-center justify-between gap-4 px-6 py-3 sm:px-10">
-        <Link to="/" className="font-medium">
-          {t('app.name')}
-        </Link>
+        <AppNameHomeLink />
         <nav className="flex items-center gap-2">
           {loggedIn ? (
             <Button asChild variant="outline" size="sm">

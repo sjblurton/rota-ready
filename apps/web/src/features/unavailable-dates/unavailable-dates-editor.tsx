@@ -13,6 +13,7 @@ import { DatePicker } from '@/components/date-picker';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { UnavailableClashList } from '@/features/unavailable-dates/unavailable-clash-list';
 import { useAddUnavailableDate, useRemoveUnavailableDate } from '@/features/unavailable-dates/unavailable-date-mutations';
 import { useUnavailableDatesOf } from '@/features/unavailable-dates/unavailable-date-queries';
 import { useUnavailableDateText } from '@/features/unavailable-dates/unavailable-date-text';
@@ -31,6 +32,7 @@ export function UnavailableDatesEditor({ venueId, staffMember }: UnavailableDate
 
   return (
     <div className="flex flex-col gap-4">
+      <h4 className="font-semibold">{t('unavailableDates.onDatesHeading')}</h4>
       <p className="text-sm text-muted-foreground">
         {t('unavailableDates.explainer', { name: staffMember.name })}
       </p>
@@ -157,6 +159,7 @@ function AddUnavailableDateForm({ venueId, staffMember }: UnavailableDatesEditor
       <Button type="submit" variant="outline" className="self-start" disabled={add.isPending}>
         {t('unavailableDates.add')}
       </Button>
+      <UnavailableClashList venueId={venueId} staffMemberName={staffMember.name} clashingShifts={add.data?.clashingShifts} />
     </form>
   );
 }

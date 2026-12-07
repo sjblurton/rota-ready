@@ -12,7 +12,7 @@ interface RowToAdd {
   newRole?: StaffMemberRole;
 }
 
-export function useAddRow(rotaRef: RotaRef, { onSuccess }: { onSuccess: () => void }) {
+export function useAddRow(rotaRef: RotaRef, { onSuccess }: { onSuccess?: () => void } = {}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
@@ -21,7 +21,7 @@ export function useAddRow(rotaRef: RotaRef, { onSuccess }: { onSuccess: () => vo
     onSuccess: ({ staffMemberId }, { newRole }) => {
       addRowToRota(queryClient, rotaRef, staffMemberId);
       if (newRole) addRoleToStaffMember(queryClient, rotaRef.venueId, staffMemberId, newRole);
-      onSuccess();
+      onSuccess?.();
     },
     onError: (error) => {
       toast.error(apiErrorMessage(t, error));

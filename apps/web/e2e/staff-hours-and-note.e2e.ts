@@ -1,9 +1,12 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import { addRole, addStaffMember, createVenue, logIn, signUpOwner, staffLinkOf, type Owner } from './seed';
 
 const venueName = 'The Plough';
 const note = 'Prefers not to close two nights running. Training Jo on the bar.';
+const longestNote = 'Bar shifts '.repeat(50).slice(0, 500);
+const unbrokenNote = 'x'.repeat(500);
+const twelveLineNote = Array.from({ length: 12 }, (_, line) => `Line ${line + 1}`).join('\n');
 
 test.describe.serial("A Staff Member's hours and note", () => {
   let page: Page;
@@ -12,11 +15,32 @@ test.describe.serial("A Staff Member's hours and note", () => {
   let privateWindow: BrowserContext;
 
   function samsHours() {
-    return page.getByRole('button', { name: "Edit Sam Jones's hours" });
+    return page.getByRole('button', { name: "edit Sam Jones's hours" });
   }
 
   function samsSections() {
     return page.getByRole('region', { name: 'Sam Jones' });
+  }
+
+  function staffTableFit() {
+    return page.getByRole('table', { name: 'Staff' }).evaluate((table) => {
+      const scrollWrapper = table.closest('[data-slot="table-container"]');
+      const card = table.closest('[data-slot="card"]');
+      return {
+        tableScrollsSideways: !scrollWrapper || scrollWrapper.scrollWidth > scrollWrapper.clientWidth,
+        tablePastCardEdge: !card || table.getBoundingClientRect().right > card.getBoundingClientRect().right,
+        pageScrollsSideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      };
+    });
+  }
+
+  const fitsTheCard = { tableScrollsSideways: false, tablePastCardEdge: false, pageScrollsSideways: false };
+
+  function noteSectionCutsOffItsBottom() {
+    return page.getByRole('button', { name: 'Save note' }).evaluate((saveButton) => {
+      const section = saveButton.closest('[data-slot="accordion-content"]');
+      return !section || section.scrollHeight > section.clientHeight;
+    });
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -42,7 +66,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
   test('shows Hours as not set in the staff table', async () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
     await expect(page.getByRole('columnheader', { name: 'Hours' })).toBeVisible();
-    await expect(samsHours()).toHaveText('Not set');
+    await expect(samsHours()).toHaveAccessibleName("Not set, edit Sam Jones's hours");
   });
 
   test('refuses a Target above the Maximum', async () => {
@@ -79,14 +103,60 @@ test.describe.serial("A Staff Member's hours and note", () => {
     await expect(samsSections().getByText(`${note.length} / 500`)).toBeVisible();
   });
 
+  test('grows the Note section with a twelve-line note so Save note and Cancel stay in view', async ({
+    browserName,
+  }, testInfo) => {
+    await page.getByLabel('Note for the AI (optional)').fill(twelveLineNote);
+    await expect.poll(noteSectionCutsOffItsBottom).toBe(false);
+    await screenshotCloseUp(samsSections(), 'long-note-editing', browserName, testInfo);
+  });
+
+  test("counts 501 characters as over the limit and doesn't save them", async ({
+    browserName,
+  }, testInfo) => {
+    const noteBox = page.getByLabel('Note for the AI (optional)');
+    await noteBox.fill(` ${longestNote}s `);
+    await page.getByRole('button', { name: 'Save note' }).click();
+    await expect(noteBox).toHaveAccessibleDescription(/501 \/ 500 Use 500 characters or fewer\./);
+    await expect(samsSections().getByRole('button', { name: /^Note/ })).toHaveText('NoteNo note');
+    await screenshotCloseUp(samsSections(), 'note-over-limit', browserName, testInfo);
+  });
+
+  test('counts 500 characters followed by spaces as 500 / 500 and saves them', async () => {
+    await page.getByLabel('Note for the AI (optional)').fill(`${longestNote}   `);
+    await expect(samsSections().getByText('500 / 500')).toBeVisible();
+    await page.getByRole('button', { name: 'Save note' }).click();
+    await expect(samsSections().getByRole('button', { name: /^Note/ })).toHaveText(`Note${longestNote}`);
+  });
+
+  test('wraps a 500-character note with no spaces inside the Staff card while editing it', async ({
+    browserName,
+  }, testInfo) => {
+    await samsSections().getByRole('button', { name: /^Note/ }).click();
+    await page.getByLabel('Note for the AI (optional)').fill(unbrokenNote);
+    await expect.poll(staffTableFit).toEqual(fitsTheCard);
+    await screenshotCloseUp(samsSections(), 'unbroken-note-editing', browserName, testInfo);
+  });
+
+  test('wraps the saved 500-character note with no spaces in the Note summary inside the Staff card', async ({
+    browserName,
+  }, testInfo) => {
+    await page.getByRole('button', { name: 'Save note' }).click();
+    await expect(samsSections().getByRole('button', { name: /^Note/ })).toHaveText(`Note${unbrokenNote}`);
+    await expect.poll(staffTableFit).toEqual(fitsTheCard);
+    await screenshotCloseUp(samsSections(), 'unbroken-note-saved', browserName, testInfo);
+  });
+
   test('saves the note', async () => {
+    await samsSections().getByRole('button', { name: /^Note/ }).click();
+    await page.getByLabel('Note for the AI (optional)').fill(note);
     await page.getByRole('button', { name: 'Save note' }).click();
     await expect(samsSections().getByRole('button', { name: /^Note/ })).toHaveText(`Note${note}`);
   });
 
   test('shows the Maximum in the staff table after closing Sam', async () => {
     await page.getByRole('button', { name: 'Close Sam Jones' }).click();
-    await expect(samsHours()).toHaveText('40 max');
+    await expect(samsHours()).toHaveAccessibleName("40 max, edit Sam Jones's hours");
   });
 
   test("never shows the note on Sam's Staff Link", async ({ browser }) => {

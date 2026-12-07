@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { nextYearlyDate, specialDayOn, yearlyDatesFrom, type SpecialDayRule } from './special-day-rule.js';
+import { nextRepeatDate, repeatsOnSameDay, specialDayOn, yearlyDatesFrom, type SpecialDayRule } from './special-day-rule.js';
 
 const CLOSED = { date: '2026-12-25', periods: [], repeatsEveryYear: true };
 const OPEN_IN_2027 = { date: '2027-12-25', periods: [{ opensAt: '12:00', closesAt: '16:00' }] };
@@ -106,7 +106,7 @@ describe('yearlyDatesFrom', () => {
   });
 });
 
-describe('nextYearlyDate', () => {
+describe('nextRepeatDate', () => {
   describe.each([
     { from: '2026-12-02', expected: '2026-12-25', scenario: 'before its first date' },
     { from: '2026-12-25', expected: '2026-12-25', scenario: 'on its first date' },
@@ -115,7 +115,7 @@ describe('nextYearlyDate', () => {
     let date: string;
 
     beforeEach(() => {
-      date = nextYearlyDate('2026-12-25', from);
+      date = nextRepeatDate({ date: '2026-12-25', periods: [] }, from);
     });
 
     it(`is ${expected}`, () => {
@@ -124,14 +124,126 @@ describe('nextYearlyDate', () => {
   });
 });
 
-describe('nextYearlyDate, when this year has its own one-off Special Day', () => {
+describe('nextRepeatDate, when this year has its own one-off Special Day', () => {
   let date: string;
 
   beforeEach(() => {
-    date = nextYearlyDate('2025-12-25', '2026-12-02', ['2026-12-25']);
+    date = nextRepeatDate({ date: '2025-12-25', periods: [] }, '2026-12-02', ['2026-12-25']);
   });
 
   it('skips to next year', () => {
     expect(date).toBe('2027-12-25');
+  });
+});
+
+describe('a Special Day that follows Easter Monday every year from 2026', () => {
+  const EASTER_MONDAYS = ['2026-04-06', '2027-03-29', '2028-04-17'];
+  const followsEasterMonday: SpecialDayRule = {
+    date: '2026-04-06',
+    periods: [],
+    repeatsEveryYear: true,
+    followsBankHoliday: { title: 'Easter Monday', dates: EASTER_MONDAYS },
+  };
+  const sixthOfAprilEveryYear: SpecialDayRule = {
+    date: '2026-04-06',
+    periods: [{ opensAt: '12:00', closesAt: '16:00' }],
+    repeatsEveryYear: true,
+  };
+  let found: SpecialDayRule | undefined;
+
+  describe.each([
+    { date: '2026-04-06', year: 'its first year' },
+    { date: '2027-03-29', year: '2027' },
+  ])('when the date is Easter Monday in $year', ({ date }) => {
+    beforeEach(() => {
+      found = specialDayOn(date, [followsEasterMonday]);
+    });
+
+    it('finds it', () => {
+      expect(found).toBe(followsEasterMonday);
+    });
+  });
+
+  describe.each([
+    { date: '2027-04-06', scenario: '6 April 2027, the same date a year on' },
+    { date: '2025-04-21', scenario: 'Easter Monday 2025, before it started' },
+  ])('when the date is $scenario', ({ date }) => {
+    beforeEach(() => {
+      found = specialDayOn(date, [followsEasterMonday]);
+    });
+
+    it('finds none', () => {
+      expect(found).toBeUndefined();
+    });
+  });
+
+  describe('when it stopped repeating at the end of 2027', () => {
+    beforeEach(() => {
+      found = specialDayOn('2028-04-17', [{ ...followsEasterMonday, repeatsUntil: '2027-12-31' }]);
+    });
+
+    it('finds none on Easter Monday 2028', () => {
+      expect(found).toBeUndefined();
+    });
+  });
+
+  describe('when 6 April also repeats every year, and Easter Monday falls on it', () => {
+    beforeEach(() => {
+      found = specialDayOn('2026-04-06', [sixthOfAprilEveryYear, followsEasterMonday]);
+    });
+
+    it('finds the one that follows Easter Monday', () => {
+      expect(found).toBe(followsEasterMonday);
+    });
+  });
+
+  describe('when 2027 has its own one-off Special Day on Easter Monday', () => {
+    const oneOff = { date: '2027-03-29', periods: [{ opensAt: '10:00', closesAt: '14:00' }] };
+
+    beforeEach(() => {
+      found = specialDayOn('2027-03-29', [followsEasterMonday, oneOff]);
+    });
+
+    it('finds the one-off', () => {
+      expect(found).toBe(oneOff);
+    });
+  });
+
+  describe('nextRepeatDate, looking from 7 April 2026', () => {
+    let date: string;
+
+    beforeEach(() => {
+      date = nextRepeatDate(followsEasterMonday, '2026-04-07');
+    });
+
+    it('is Easter Monday 2027, not 6 April', () => {
+      expect(date).toBe('2027-03-29');
+    });
+  });
+
+  describe('repeatsOnSameDay', () => {
+    describe.each([
+      {
+        other: { ...followsEasterMonday, date: '2027-03-29' },
+        scenario: 'another Special Day follows Easter Monday from 2027',
+        expected: true,
+      },
+      {
+        other: { ...followsEasterMonday, followsBankHoliday: { title: 'Good Friday', dates: ['2026-04-03'] } },
+        scenario: 'another Special Day follows Good Friday',
+        expected: false,
+      },
+      { other: sixthOfAprilEveryYear, scenario: '6 April repeats every year', expected: false },
+    ])('when $scenario', ({ other, expected }) => {
+      let clashes: boolean;
+
+      beforeEach(() => {
+        clashes = repeatsOnSameDay(followsEasterMonday, other);
+      });
+
+      it(`is ${expected}`, () => {
+        expect(clashes).toBe(expected);
+      });
+    });
   });
 });

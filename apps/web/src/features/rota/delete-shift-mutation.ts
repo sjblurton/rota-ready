@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { refetchRota, removeShiftFromRota, shiftPath, type RotaRef } from '@/features/rota/rota-queries';
+import { refetchRotaAfterShiftsChange, removeShiftFromRota, shiftPath, type RotaRef } from '@/features/rota/rota-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiDelete } from '@/lib/api';
 
@@ -13,7 +13,7 @@ export function useDeleteShift(rotaRef: RotaRef, shiftId: string) {
     mutationFn: () => apiDelete(shiftPath(rotaRef, shiftId), z.undefined()),
     onSuccess: () => {
       removeShiftFromRota(queryClient, rotaRef, shiftId);
-      refetchRota(queryClient, rotaRef);
+      refetchRotaAfterShiftsChange(queryClient, rotaRef);
     },
     onError: (error) => {
       toast.error(apiErrorMessage(t, error));

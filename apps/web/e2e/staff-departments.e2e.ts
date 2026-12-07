@@ -27,11 +27,11 @@ test.describe.serial('Departments on the Staff tab', () => {
   }
 
   function staffNames() {
-    return page.getByRole('table', { name: 'Staff' }).getByRole('button', { name: /^Edit .*'s details$/ });
+    return page.getByRole('table', { name: 'Staff' }).getByRole('button', { name: /, edit .*'s details$/ });
   }
 
   function samsRoles() {
-    return page.getByRole('button', { name: "Edit Sam Jones's Roles" });
+    return page.getByRole('button', { name: "edit Sam Jones's Roles" });
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -58,7 +58,7 @@ test.describe.serial('Departments on the Staff tab', () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
     await expect(staffNames()).toHaveText([/^Alex Smith/, /^Sam Jones/]);
     await expect(departmentFilter()).toHaveCount(0);
-    await expect(samsRoles()).toHaveText('Chef (usual)');
+    await expect(samsRoles()).toHaveAccessibleName("Chef, edit Sam Jones's Roles");
   });
 
   test("groups each Staff Member's Roles by Department once the Venue has Kitchen and Bar", async () => {
@@ -71,7 +71,7 @@ test.describe.serial('Departments on the Staff tab', () => {
     });
     await addStaffMember(owner, venueId, { name: 'Jo Bloggs', roleId: bartender.id, email: 'jo@example.com' });
     await page.reload();
-    await expect(samsRoles()).toHaveText(/^Kitchen:\s*Chef \(usual\)\s*Pastry\s*·\s*Bar:\s*Bartender$/);
+    await expect(samsRoles()).toHaveAccessibleName("Kitchen: Chef, Pastry, Bar: Bartender, edit Sam Jones's Roles");
   });
 
   test('shows everyone under All Departments', async () => {

@@ -10,12 +10,15 @@
     "dev": "NODE_ENV=development tsx watch --env-file-if-exists=../../.env src/server.ts",
     "build": "prisma generate && tsdown",
     "start": "node --env-file-if-exists=../../.env dist/server.mjs",
+    "start:fixed-clock": "tsx --env-file-if-exists=../../.env test/fixed-clock-server.ts",
     "typecheck": "prisma generate && tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
-    "db:migration": "prisma migrate dev --create-only"
+    "db:migration": "prisma migrate dev --create-only",
+    "db:check-migrations": "tsx --env-file-if-exists=../../.env scripts/check-migrations-match-schema.ts",
+    "db:seed": "prisma generate && tsx --env-file-if-exists=../../.env src/dev-seed/run-dev-seed.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -32,6 +35,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "^2.119.0",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",

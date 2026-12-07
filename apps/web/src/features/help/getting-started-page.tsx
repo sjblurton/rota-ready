@@ -1,10 +1,11 @@
-import { planAllows } from '@rota-ready/shared';
+import { DAILY_REST_HOURS, WEEKLY_REST_HOURS, planAllows } from '@rota-ready/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UpgradeToProDialog } from '@/features/plans/upgrade-to-pro-dialog';
 import { PublicHeader } from '@/features/users/public-header';
 
 const freePlanValues = { staffMemberLimit: planAllows.free.staffMemberLimit };
+const restValues = { dailyRestHours: DAILY_REST_HOURS, weeklyRestHours: WEEKLY_REST_HOURS };
 
 export function GettingStartedPage({ loggedIn }: { loggedIn: boolean }) {
   const { t } = useTranslation();
@@ -42,6 +43,7 @@ export function GettingStartedPage({ loggedIn }: { loggedIn: boolean }) {
           <p>{t('help.week.overnight')}</p>
           <p>{t('help.week.copy')}</p>
           <p>{t('help.week.departments')}</p>
+          <p>{t('help.week.rest', restValues)}</p>
         </>
       ),
     },

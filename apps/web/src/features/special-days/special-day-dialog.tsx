@@ -1,14 +1,18 @@
 import {
+  formatLocalDate,
   formatYear,
   specialDayFormSchema,
   specialDayHours,
   specialDayHoursSchema,
+  specialDayOn,
+  type BankHoliday,
   type SpecialDay,
   type SpecialDayForm,
   type SpecialDayRequest,
   yearlyDatesFrom,
 } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { Controller, FormProvider, useController, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -36,6 +40,7 @@ import {
   useEditSpecialDay,
   useRemoveSpecialDay,
 } from '@/features/special-days/special-day-mutations';
+import { specialDaysQuery } from '@/features/special-days/special-day-queries';
 
 const blankPeriod = { opensAt: '', closesAt: '' };
 const YEARS_TO_CHOOSE_FROM = 5;
@@ -44,12 +49,29 @@ const changeScope = { everyYear: 'everyYear', oneYear: 'oneYear' } as const;
 type ChangeScope = (typeof changeScope)[keyof typeof changeScope];
 const changeScopes = Object.values(changeScope);
 
-const repetition = { oneOff: 'oneOff', repeating: 'repeating' } as const;
+const repetition = { oneOff: 'oneOff', repeating: 'repeating', bankHoliday: 'bankHoliday' } as const;
 
-function specialDayFormValues(specialDay?: SpecialDay): SpecialDayForm {
-  if (!specialDay) {
-    return { date: '', note: '', repeatsEveryYear: false, hours: specialDayHours.closed, periods: [blankPeriod] };
-  }
+function repetitionOf(specialDay: SpecialDay) {
+  if (specialDay.followsBankHoliday) return repetition.bankHoliday;
+  return specialDay.repeatsEveryYear ? repetition.repeating : repetition.oneOff;
+}
+
+function bankHolidayFollowedBy(specialDay: SpecialDay): BankHoliday | null {
+  return specialDay.followsBankHoliday && { title: specialDay.followsBankHoliday.title, date: specialDay.date };
+}
+
+function withBankHoliday(request: SpecialDayRequest, bankHoliday: BankHoliday | null): SpecialDayRequest {
+  const followsBankHoliday = request.repeatsEveryYear && bankHoliday?.date === request.date;
+  return { ...request, followsBankHoliday };
+}
+
+function newSpecialDayFormValues(bankHoliday: BankHoliday | null): SpecialDayForm {
+  const closed = { hours: specialDayHours.closed, periods: [blankPeriod] };
+  if (!bankHoliday) return { date: '', note: '', repeatsEveryYear: false, ...closed };
+  return { date: bankHoliday.date, note: bankHoliday.title, repeatsEveryYear: true, ...closed };
+}
+
+function specialDayFormValues(specialDay: SpecialDay): SpecialDayForm {
   const { date, note, periods, repeatsEveryYear } = specialDay;
   const details = { date, note: note ?? '', repeatsEveryYear };
   return periods.length > 0
@@ -57,10 +79,10 @@ function specialDayFormValues(specialDay?: SpecialDay): SpecialDayForm {
     : { ...details, hours: specialDayHours.closed, periods: [blankPeriod] };
 }
 
-function useSpecialDayForm(specialDay?: SpecialDay) {
+function useSpecialDayForm(defaultValues: SpecialDayForm) {
   return useForm<SpecialDayForm, unknown, SpecialDayRequest>({
     resolver: zodResolver(specialDayFormSchema),
-    defaultValues: specialDayFormValues(specialDay),
+    defaultValues,
   });
 }
 
@@ -80,25 +102,60 @@ export function AddSpecialDayDialog({ venueId }: { venueId: string }) {
           <DialogTitle>{t('specialDays.form.addTitle')}</DialogTitle>
           <DialogDescription>{t('specialDays.form.description')}</DialogDescription>
         </DialogHeader>
-        <AddSpecialDayForm venueId={venueId} onDone={() => setOpen(false)} />
+        <AddSpecialDayForm venueId={venueId} bankHoliday={null} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function AddSpecialDayForm({ venueId, onDone }: { venueId: string; onDone: () => void }) {
-  const form = useSpecialDayForm();
+export function MakeBankHolidayASpecialDayDialog({ venueId, bankHoliday }: { venueId: string; bankHoliday: BankHoliday }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const { data: specialDays } = useSuspenseQuery(specialDaysQuery(venueId));
+  const date = formatLocalDate(bankHoliday.date, { withYear: true });
+  if (specialDayOn(bankHoliday.date, specialDays)) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="sm" aria-label={t('specialDays.fromBankHoliday.label', { title: bankHoliday.title, date })}>
+          {t('specialDays.fromBankHoliday.button')}
+        </Button>
+      </DialogTrigger>
+      <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>{t('specialDays.fromBankHoliday.title', { title: bankHoliday.title })}</DialogTitle>
+          <DialogDescription>{t('specialDays.form.description')}</DialogDescription>
+        </DialogHeader>
+        <AddSpecialDayForm venueId={venueId} bankHoliday={bankHoliday} onDone={() => setOpen(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+interface AddSpecialDayFormProps {
+  venueId: string;
+  bankHoliday: BankHoliday | null;
+  onDone: () => void;
+}
+
+function AddSpecialDayForm({ venueId, bankHoliday, onDone }: AddSpecialDayFormProps) {
+  const form = useSpecialDayForm(newSpecialDayFormValues(bankHoliday));
   const add = useAddSpecialDay(venueId, { form, onSuccess: onDone });
+
+  function save(request: SpecialDayRequest) {
+    add.mutate(withBankHoliday(request, bankHoliday));
+  }
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit((request) => add.mutate(request))}>
+      <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(save)}>
         <div className="grid gap-4 sm:grid-cols-2">
           <DateField />
           <NoteField />
         </div>
         <SpecialDayHoursFields />
-        <RepeatEveryYearField />
+        <RepeatEveryYearField bankHoliday={bankHoliday} />
         <DialogFooter>
           <CancelButton />
           <SaveButton saving={add.isPending} />
@@ -117,18 +174,19 @@ export function EditSpecialDayDialog({ venueId, specialDay }: EditSpecialDayDial
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const date = shownDateOf(specialDay);
-  const repeats = specialDay.repeatsEveryYear ? repetition.repeating : repetition.oneOff;
+  const repeats = repetitionOf(specialDay);
+  const title = specialDay.followsBankHoliday?.title;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" aria-label={t(`specialDays.edit.label.${repeats}`, { date })}>
+        <Button variant="ghost" size="sm" aria-label={t(`specialDays.edit.label.${repeats}`, { date, title })}>
           {t('specialDays.edit.button')}
         </Button>
       </DialogTrigger>
       <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{t(`specialDays.form.editTitle.${repeats}`, { date })}</DialogTitle>
+          <DialogTitle>{t(`specialDays.form.editTitle.${repeats}`, { date, title })}</DialogTitle>
           <DialogDescription>{t('specialDays.form.description')}</DialogDescription>
         </DialogHeader>
         <EditSpecialDayForm venueId={venueId} specialDay={specialDay} onDone={() => setOpen(false)} />
@@ -139,7 +197,8 @@ export function EditSpecialDayDialog({ venueId, specialDay }: EditSpecialDayDial
 
 function EditSpecialDayForm({ venueId, specialDay, onDone }: EditSpecialDayDialogProps & { onDone: () => void }) {
   const { t } = useTranslation();
-  const form = useSpecialDayForm(specialDay);
+  const form = useSpecialDayForm(specialDayFormValues(specialDay));
+  const bankHoliday = bankHolidayFollowedBy(specialDay);
   const [scope, setScope] = useState<ChangeScope>(changeScope.everyYear);
   const edit = useEditSpecialDay(venueId, specialDay.id, { form, onSuccess: onDone });
   const addOneYear = useAddSpecialDay(venueId, { form, onSuccess: onDone });
@@ -156,7 +215,7 @@ function EditSpecialDayForm({ venueId, specialDay, onDone }: EditSpecialDayDialo
 
   function save(request: SpecialDayRequest) {
     if (oneYearOnly) addOneYear.mutate(request);
-    else edit.mutate(request);
+    else edit.mutate(withBankHoliday(request, bankHoliday));
   }
 
   return (
@@ -164,11 +223,11 @@ function EditSpecialDayForm({ venueId, specialDay, onDone }: EditSpecialDayDialo
       <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(save)}>
         {specialDay.repeatsEveryYear && <ChangeScopeField scope={scope} onChange={chooseScope} />}
         <div className="grid gap-4 sm:grid-cols-2">
-          {oneYearOnly ? <YearField repeatingDate={specialDay.date} /> : <DateField />}
+          {oneYearOnly ? <YearField specialDay={specialDay} /> : <DateField />}
           <NoteField />
         </div>
         <SpecialDayHoursFields />
-        {!oneYearOnly && <RepeatEveryYearField />}
+        {!oneYearOnly && <RepeatEveryYearField bankHoliday={bankHoliday} />}
         <DialogFooter>
           {!oneYearOnly && (
             <Button
@@ -214,11 +273,13 @@ function ChangeScopeField({ scope, onChange }: { scope: ChangeScope; onChange: (
   );
 }
 
-function RepeatEveryYearField() {
+function RepeatEveryYearField({ bankHoliday }: { bankHoliday: BankHoliday | null }) {
   const { t } = useTranslation();
   const id = useId();
   const { control } = useFormContext<SpecialDayForm>();
   const repeats = useController({ control, name: 'repeatsEveryYear' });
+  const date = useWatch({ control, name: 'date' });
+  const followed = bankHoliday?.date === date ? bankHoliday : null;
 
   function onCheckedChange(checked: boolean | 'indeterminate') {
     repeats.field.onChange(checked === true);
@@ -228,7 +289,9 @@ function RepeatEveryYearField() {
     <Field orientation="horizontal">
       <Checkbox id={id} checked={repeats.field.value} onCheckedChange={onCheckedChange} />
       <FieldLabel htmlFor={id} className="font-normal">
-        {t('specialDays.form.repeatsEveryYear')}
+        {followed
+          ? t('specialDays.form.repeatsOnBankHoliday', { title: followed.title })
+          : t('specialDays.form.repeatsEveryYear')}
       </FieldLabel>
     </Field>
   );
@@ -308,13 +371,15 @@ function DateField() {
   );
 }
 
-function YearField({ repeatingDate }: { repeatingDate: string }) {
+function YearField({ specialDay }: { specialDay: SpecialDay }) {
   const { t } = useTranslation();
   const id = useId();
   const { control, formState } = useFormContext<SpecialDayForm>();
   const { errors } = formState;
   const date = useController({ control, name: 'date' });
-  const yearlyDates = yearlyDatesFrom(repeatingDate, repeatingDate, YEARS_TO_CHOOSE_FROM);
+  const yearlyDates =
+    specialDay.followsBankHoliday?.dates.slice(0, YEARS_TO_CHOOSE_FROM) ??
+    yearlyDatesFrom(specialDay.date, specialDay.date, YEARS_TO_CHOOSE_FROM);
 
   return (
     <Field data-invalid={!!errors.date}>

@@ -3,7 +3,9 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { BankHolidaysThisWeekAlert } from '@/features/bank-holidays/bank-holidays-this-week-alert';
 import { RotaDayKey } from '@/features/rota/rota-days';
+import { RestWarningsSummary } from '@/features/rota/rest-warnings';
 import { RotaGrid } from '@/features/rota/rota-grid';
 import { RotaLoadError } from '@/features/rota/rota-load-error';
 import { Card, CardContent } from '@/components/ui/card';
@@ -22,6 +24,8 @@ import { hasGridRows, rotaQuery, rotaStatusesQuery } from '@/features/rota/rota-
 import { specialDaysQuery } from '@/features/special-days/special-day-queries';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/staff-member-queries';
+import { unavailableDatesQuery } from '@/features/unavailable-dates/unavailable-date-queries';
+import { unavailableEveryWeekQuery } from '@/features/unavailable-every-week/unavailable-every-week-queries';
 import { venueQuery } from '@/features/venues/venue-queries';
 
 const rotaSearchSchema = z.object({
@@ -46,6 +50,8 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
       context.queryClient.query(rolesQuery(venueId)),
       ...openingHoursOfEveryDepartment(venueId, departments).map((query) => context.queryClient.query(query)),
       context.queryClient.query(specialDaysQuery(venueId)),
+      context.queryClient.query(unavailableDatesQuery(venueId)),
+      context.queryClient.query(unavailableEveryWeekQuery(venueId)),
     ]);
     rememberViewedWeek(venueId, weekStart);
     const now = new Date();
@@ -95,11 +101,13 @@ function RotaPage() {
         </div>
         <Card>
           <CardContent className="flex flex-col gap-4">
+            <BankHolidaysThisWeekAlert rotaRef={rotaRef} today={today} />
             {staffMembers.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.noStaff')}</p>}
             {staffMembers.length > 0 && !hasGridRows(rota) && (
               <p className="text-sm text-muted-foreground">{t('rota.noRows')}</p>
             )}
             {hasGridRows(rota) && <RotaDayKey />}
+            {hasGridRows(rota) && <RestWarningsSummary rotaRef={rotaRef} />}
             {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} />}
             <AddRowForm key={rotaKey} rotaRef={rotaRef} />
           </CardContent>

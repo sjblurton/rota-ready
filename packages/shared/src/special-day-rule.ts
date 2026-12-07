@@ -5,6 +5,12 @@ export interface SpecialDayRule {
   periods: { opensAt: string; closesAt: string }[];
   repeatsEveryYear?: boolean;
   repeatsUntil?: string | null;
+  followsBankHoliday?: FollowedBankHoliday | null;
+}
+
+export interface FollowedBankHoliday {
+  title: string;
+  dates: string[];
 }
 
 function monthDayOf(localDate: string): string {
@@ -28,10 +34,20 @@ export function yearlyDatesFrom(localDate: string, fromDate: string, count: numb
 
 const YEARS_TO_LOOK_AHEAD = 100;
 
-export function nextYearlyDate(localDate: string, fromDate: string, overriddenDates: string[] = []): string {
+function bankHolidayDatesFrom({ date, followsBankHoliday }: SpecialDayRule, fromDate: string): string[] {
+  const dates = new Set([date, ...(followsBankHoliday?.dates ?? [])]);
+  return [...dates].filter((repeatDate) => repeatDate >= fromDate && repeatDate >= date).sort();
+}
+
+export function repeatDatesFrom(specialDay: SpecialDayRule, fromDate: string, count: number): string[] {
+  if (!specialDay.followsBankHoliday) return yearlyDatesFrom(specialDay.date, fromDate, count);
+  return bankHolidayDatesFrom(specialDay, fromDate).slice(0, count);
+}
+
+export function nextRepeatDate(specialDay: SpecialDayRule, fromDate: string, overriddenDates: string[] = []): string {
   return (
-    yearlyDatesFrom(localDate, fromDate, YEARS_TO_LOOK_AHEAD).find((date) => !overriddenDates.includes(date)) ??
-    localDate
+    repeatDatesFrom(specialDay, fromDate, YEARS_TO_LOOK_AHEAD).find((date) => !overriddenDates.includes(date)) ??
+    specialDay.date
   );
 }
 
@@ -40,11 +56,18 @@ export function lastDateOf({ date, repeatsEveryYear, repeatsUntil }: SpecialDayR
   return repeatsUntil ?? null;
 }
 
+function fallsOn(localDate: string, specialDay: SpecialDayRule): boolean {
+  if (specialDay.followsBankHoliday) {
+    return localDate === specialDay.date || specialDay.followsBankHoliday.dates.includes(localDate);
+  }
+  return monthDayOf(specialDay.date) === monthDayOf(localDate);
+}
+
 function repeatsOn(localDate: string, specialDay: SpecialDayRule): boolean {
   return (
     !!specialDay.repeatsEveryYear &&
     specialDay.date <= localDate &&
-    monthDayOf(specialDay.date) === monthDayOf(localDate) &&
+    fallsOn(localDate, specialDay) &&
     isOnOrBeforeLastDate(localDate, specialDay)
   );
 }
@@ -52,6 +75,7 @@ function repeatsOn(localDate: string, specialDay: SpecialDayRule): boolean {
 export function specialDayOn<Rule extends SpecialDayRule>(localDate: string, specialDays: Rule[]): Rule | undefined {
   return (
     specialDays.find(({ date, repeatsEveryYear }) => !repeatsEveryYear && date === localDate) ??
+    specialDays.find((specialDay) => !!specialDay.followsBankHoliday && repeatsOn(localDate, specialDay)) ??
     specialDays.find((specialDay) => repeatsOn(localDate, specialDay))
   );
 }
@@ -61,11 +85,17 @@ function isOnOrBeforeLastDate(localDate: string, specialDay: SpecialDayRule): bo
   return lastDate === null || localDate <= lastDate;
 }
 
+function fallOnSameDay(a: SpecialDayRule, b: SpecialDayRule): boolean {
+  if (a.followsBankHoliday && b.followsBankHoliday) return a.followsBankHoliday.title === b.followsBankHoliday.title;
+  if (a.followsBankHoliday || b.followsBankHoliday) return false;
+  return monthDayOf(a.date) === monthDayOf(b.date);
+}
+
 export function repeatsOnSameDay(a: SpecialDayRule, b: SpecialDayRule): boolean {
   return (
     !!a.repeatsEveryYear &&
     !!b.repeatsEveryYear &&
-    monthDayOf(a.date) === monthDayOf(b.date) &&
+    fallOnSameDay(a, b) &&
     isOnOrBeforeLastDate(a.date, b) &&
     isOnOrBeforeLastDate(b.date, a)
   );
