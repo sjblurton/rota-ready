@@ -1,7 +1,7 @@
 import { quarterHourTimes, type ShiftNeedFieldValues, type UsualDayForm } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useId, type ChangeEvent } from 'react';
-import { useController, useFormContext, useFormState, useWatch } from 'react-hook-form';
+import { useId, type ChangeEvent, type ComponentProps, type ReactNode } from 'react';
+import { useController, useFormContext, useFormState, useWatch, type FieldError as FormFieldError } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { EndTimeOptions } from '@/components/end-time-options';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -89,8 +89,8 @@ export function ShiftNeedFields({ department, name }: { department: DepartmentRe
         <FieldDescription id={`${id}-role-cover`}>{t('shiftNeeds.form.roleCover')}</FieldDescription>
         <FieldError id={`${id}-role-error`} errors={[roleError]} />
       </Field>
-      <StartFields name={name} />
-      <EndFields name={name} />
+      <TimeFields name={name} edge="start" />
+      <TimeFields name={name} edge="end" />
       <Field data-invalid={!!headcountError}>
         <FieldLabel htmlFor={`${id}-headcount`}>{t('shiftNeeds.form.headcount')}</FieldLabel>
         <Input
@@ -107,70 +107,74 @@ export function ShiftNeedFields({ department, name }: { department: DepartmentRe
   );
 }
 
-function StartFields({ name }: { name: ShiftNeedName }) {
-  const { t } = useTranslation();
-  const id = useId();
-  const { register } = useFormContext<FormWithShiftNeeds>();
-  const error = useShiftNeedFieldError(`${name}.startTime`);
-  const fromOpening = useFollowsOpeningHours(name, 'start');
-  const clearEndTimeMatchingStart = useClearEndTimeMatchingStart(name);
+function TimeFields({ name, edge }: { name: ShiftNeedName; edge: ShiftNeedEdge }) {
+  const followsOpeningHours = useFollowsOpeningHours(name, edge);
 
   return (
     <div className="flex flex-col gap-3">
-      {!fromOpening && (
-        <Field data-invalid={!!error}>
-          <FieldLabel htmlFor={id}>{t('shiftNeeds.form.startTime')}</FieldLabel>
-          <NativeSelect
-            id={id}
-            className="w-full"
-            aria-invalid={!!error}
-            aria-describedby={`${id}-error`}
-            {...register(`${name}.startTime`, { onChange: clearEndTimeMatchingStart })}
-          >
-            <NativeSelectOption value="">{t('shiftNeeds.form.chooseTime')}</NativeSelectOption>
-            {times.map((time) => (
-              <NativeSelectOption key={time} value={time}>
-                {time}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <FieldError id={`${id}-error`} errors={[error]} />
-        </Field>
-      )}
-      <OpeningHoursTickboxField name={name} edge="start" />
+      {!followsOpeningHours && (edge === 'start' ? <StartTimeSelect name={name} /> : <EndTimeSelect name={name} />)}
+      <OpeningHoursTickboxField name={name} edge={edge} />
     </div>
   );
 }
 
-function EndFields({ name }: { name: ShiftNeedName }) {
+function TimeSelectField({
+  label,
+  error,
+  select,
+  children,
+}: {
+  label: string;
+  error: FormFieldError | undefined;
+  select: ComponentProps<typeof NativeSelect>;
+  children: ReactNode;
+}) {
   const { t } = useTranslation();
   const id = useId();
+
+  return (
+    <Field data-invalid={!!error}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <NativeSelect id={id} className="w-full" aria-invalid={!!error} aria-describedby={`${id}-error`} {...select}>
+        <NativeSelectOption value="">{t('shiftNeeds.form.chooseTime')}</NativeSelectOption>
+        {children}
+      </NativeSelect>
+      <FieldError id={`${id}-error`} errors={[error]} />
+    </Field>
+  );
+}
+
+function StartTimeSelect({ name }: { name: ShiftNeedName }) {
+  const { t } = useTranslation();
+  const { register } = useFormContext<FormWithShiftNeeds>();
+  const error = useShiftNeedFieldError(`${name}.startTime`);
+  const clearEndTimeMatchingStart = useClearEndTimeMatchingStart(name);
+
+  return (
+    <TimeSelectField
+      label={t('shiftNeeds.form.startTime')}
+      error={error}
+      select={register(`${name}.startTime`, { onChange: clearEndTimeMatchingStart })}
+    >
+      {times.map((time) => (
+        <NativeSelectOption key={time} value={time}>
+          {time}
+        </NativeSelectOption>
+      ))}
+    </TimeSelectField>
+  );
+}
+
+function EndTimeSelect({ name }: { name: ShiftNeedName }) {
+  const { t } = useTranslation();
   const { control } = useFormContext<FormWithShiftNeeds>();
   const endTime = useController({ control, name: `${name}.endTime` });
-  const error = endTime.fieldState.error;
-  const untilClose = useFollowsOpeningHours(name, 'end');
   const startTime = useChosenStartTime(name);
 
   return (
-    <div className="flex flex-col gap-3">
-      {!untilClose && (
-        <Field data-invalid={!!error}>
-          <FieldLabel htmlFor={id}>{t('shiftNeeds.form.endTime')}</FieldLabel>
-          <NativeSelect
-            id={id}
-            className="w-full"
-            aria-invalid={!!error}
-            aria-describedby={`${id}-error`}
-            {...endTime.field}
-          >
-            <NativeSelectOption value="">{t('shiftNeeds.form.chooseTime')}</NativeSelectOption>
-            <EndTimeOptions startTime={startTime} />
-          </NativeSelect>
-          <FieldError id={`${id}-error`} errors={[error]} />
-        </Field>
-      )}
-      <OpeningHoursTickboxField name={name} edge="end" />
-    </div>
+    <TimeSelectField label={t('shiftNeeds.form.endTime')} error={endTime.fieldState.error} select={endTime.field}>
+      <EndTimeOptions startTime={startTime} />
+    </TimeSelectField>
   );
 }
 
