@@ -81,28 +81,29 @@ describe('seeding the busy Venue for the dev User: a year of Published history, 
       );
     });
 
-    it("publishes both Departments for each Week the services do not seed, with the Shifts the year plans, each in its Role's Department", () => {
-      expect(weeks.slice(1, -1)).toEqual(
-        BULK_WEEKS.map((weekStart) => {
-          const planned = shiftsOfYearWeek(weekStart, LAST_WEEK);
-          return {
-            weekStart,
-            statuses: ['published', 'published'],
-            shifts: planned.length,
-            minutes: minutesWorked(planned),
-            everyoneWithAShiftHasARow: true,
-            dailyRestWarnings: 0,
-            kitchenPorterShiftsInTheKitchen: planned.filter(({ role }) => role === 'Kitchen Porter').length,
-          };
-        }),
-      );
-    });
-
-    it('leaves the Week before them empty, and the varied recent Weeks as the services seed them', () => {
-      expect([weeks[0], weeks.at(-1)].map((week) => [week?.weekStart, week?.statuses, week?.shifts === 0])).toEqual([
-        [WEEK_BEFORE_THEM, ['draft', 'draft'], true],
-        [FIRST_VARIED_WEEK, ['published', 'published'], false],
-      ]);
+    it("publishes both Departments for each Week the services do not seed, with the Shifts the year plans, between an empty Week and the varied Weeks the services seed", () => {
+      const planned = (weekStart: string) => {
+        const shifts = shiftsOfYearWeek(weekStart, LAST_WEEK);
+        return {
+          weekStart,
+          statuses: ['published', 'published'],
+          shifts: shifts.length,
+          minutes: minutesWorked(shifts),
+          everyoneWithAShiftHasARow: true,
+          dailyRestWarnings: 0,
+          kitchenPorterShiftsInTheKitchen: shifts.filter(({ role }) => role === 'Kitchen Porter').length,
+        };
+      };
+      expect({
+        bulk: weeks.slice(1, -1),
+        around: [weeks[0], weeks.at(-1)].map((week) => [week?.weekStart, week?.statuses, week?.shifts === 0]),
+      }).toEqual({
+        bulk: BULK_WEEKS.map(planned),
+        around: [
+          [WEEK_BEFORE_THEM, ['draft', 'draft'], true],
+          [FIRST_VARIED_WEEK, ['published', 'published'], false],
+        ],
+      });
     });
   });
 });

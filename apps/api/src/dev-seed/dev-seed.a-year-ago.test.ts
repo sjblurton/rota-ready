@@ -46,19 +46,18 @@ describe('seeding the busy Venue for the dev User: a busy spell a year ago', () 
       );
     });
 
-    it("publishes the Kitchen's three Weeks around the same Week last year, and not the Week before them", () => {
-      expect([...kitchenWeeks].map(([weekStart, { status, shifts }]) => [weekStart, status, shifts.length > 0])).toEqual([
-        [WEEK_BEFORE_THE_SPELL, 'draft', false],
-        ...BUSY_SPELL_WEEKS.map((weekStart) => [weekStart, 'published', true]),
-      ]);
-    });
-
-    it('makes them busier than usual, with the Head Chef on Sunday too', () => {
+    it("publishes the Kitchen's three Weeks around the same Week last year, busier with the Head Chef on Sunday, and not the Week before them", () => {
       expect(
-        BUSY_SPELL_WEEKS.map((weekStart) =>
-          kitchenWeeks.get(weekStart)?.shifts.some(({ staffMemberId, startsAt }) => staffMemberId === priyaId && new Date(startsAt).getUTCDay() === 0),
-        ),
-      ).toEqual([true, true, true]);
+        [...kitchenWeeks].map(([weekStart, { status, shifts }]) => [
+          weekStart,
+          status,
+          shifts.length > 0,
+          shifts.some(({ staffMemberId, startsAt }) => staffMemberId === priyaId && new Date(startsAt).getUTCDay() === 0),
+        ]),
+      ).toEqual([
+        [WEEK_BEFORE_THE_SPELL, 'draft', false, false],
+        ...BUSY_SPELL_WEEKS.map((weekStart) => [weekStart, 'published', true, true]),
+      ]);
     });
   });
 });
