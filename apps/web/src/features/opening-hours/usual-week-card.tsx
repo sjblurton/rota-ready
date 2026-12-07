@@ -106,7 +106,7 @@ function OpeningDayColumn({ department, weekday, hasShiftNeeds }: OpeningDayColu
     >
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h3 className="font-semibold break-words">{t(`openingHours.weekday.${weekday}`)}</h3>
-        <EditOpeningHoursDialog department={department} weekday={weekday} />
+        <EditOpeningHoursDialog department={department} weekday={weekday} hasShiftNeeds={hasShiftNeeds} />
       </div>
       <div aria-hidden className="relative h-3 overflow-hidden rounded-sm bg-muted">
         {openingHoursBarSegments(periods).map(({ leftPercent, widthPercent }) => (

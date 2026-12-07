@@ -1,4 +1,4 @@
-import { weekdaySchema, type ShiftNeed, type ShiftNeedRequest } from '@rota-ready/shared';
+import { weekdaySchema, type DayShiftNeed, type ShiftNeed, type ShiftNeedRequest, type Weekday } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 import type { DepartmentKey } from '#src/features/departments/department-data.js';
 import { timeOfDay, wallClockTime } from '#src/features/opening-hours/opening-hours-data.js';
@@ -89,6 +89,20 @@ export async function updateShiftNeed(
 export async function deleteShiftNeed(db: DbClient, { id, department }: ShiftNeedKey): Promise<boolean> {
   const { count } = await db.shiftNeed.deleteMany({ where: { id, ...ofActiveRoleIn(department) } });
   return count === 1;
+}
+
+export async function replaceShiftNeedsOn(
+  db: DbClient,
+  department: DepartmentKey,
+  weekdays: Weekday[],
+  shiftNeeds: DayShiftNeed[],
+) {
+  await db.shiftNeed.deleteMany({ where: { weekday: { in: weekdays }, ...ofActiveRoleIn(department) } });
+  await db.shiftNeed.createMany({
+    data: weekdays.flatMap((weekday) =>
+      shiftNeeds.map((shiftNeed) => ({ venueId: department.venueId, ...columnsOf({ weekday, ...shiftNeed }) })),
+    ),
+  });
 }
 
 export async function moveShiftNeeds(db: DbClient, venueId: string, fromRoleId: string, intoRoleId: string) {

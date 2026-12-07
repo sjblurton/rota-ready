@@ -138,10 +138,11 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByText(/An Until close Shift ends when its own Department closes/)).toBeVisible();
   });
 
-  test('explains adding, changing and removing Shift Needs on A usual week, on the Preview Plan', async () => {
+  test('explains adding, changing, removing and copying Shift Needs on A usual week, on the Preview Plan', async () => {
     await expect(page.getByText(/Shift Needs are part of the Preview Plan, ready for Draft with AI/)).toBeVisible();
     await expect(page.getByText(/Under a day in A usual week, select \+ Shift Need and choose a Role/)).toBeVisible();
     await expect(page.getByText(/Select a Shift Need to change or remove it/)).toBeVisible();
+    await expect(page.getByText(/A day's Edit lists its Shift Needs alongside its opening periods, one line each that you select to open and change/)).toBeVisible();
   });
 
   test('explains that a From opening Shift Need starts at the first opening, following Special Days', async () => {

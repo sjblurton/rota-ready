@@ -57,6 +57,10 @@ export function putInShiftNeeds(queryClient: QueryClient, department: Department
   );
 }
 
+export function reloadShiftNeeds(queryClient: QueryClient, department: DepartmentRef) {
+  return queryClient.query({ ...shiftNeedsQuery(department), staleTime: 0 });
+}
+
 export function removeFromShiftNeeds(queryClient: QueryClient, department: DepartmentRef, shiftNeedId: string) {
   queryClient.setQueryData(shiftNeedsQuery(department).queryKey, (current) =>
     current?.filter((shiftNeed) => shiftNeed.id !== shiftNeedId),
