@@ -125,6 +125,49 @@ const codeStyle = {
         };
       },
     },
+    'thin-route-file': {
+      meta: {
+        type: 'problem',
+        messages: {
+          secondComponent:
+            'A route file renders one wrapper component that passes route data to a page in its feature (ADR-0008). Move this component into a feature or components/.',
+          htmlElement:
+            'A route file lays nothing out itself (ADR-0008). Render a page or layout component from a feature, and put <{{name}}> inside it.',
+        },
+      },
+      create(context) {
+        const isFunction = (node) =>
+          ['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'].includes(node.type);
+        const componentsRendered = new Set();
+        let routeComponent;
+        const markRenderingFunction = (node) => {
+          const outermostFunction = context.sourceCode.getAncestors(node).find(isFunction);
+          if (outermostFunction) componentsRendered.add(outermostFunction);
+        };
+        const isRouteComponent = (fn) =>
+          fn === routeComponent || (routeComponent?.type === 'Identifier' && fn.id?.name === routeComponent.name);
+        return {
+          "Property[key.name='component']"(node) {
+            routeComponent = node.value;
+          },
+          JSXOpeningElement(node) {
+            const { name } = node;
+            if (name.type === 'JSXIdentifier' && /^[a-z]/.test(name.name)) {
+              context.report({ node, messageId: 'htmlElement', data: { name: name.name } });
+            }
+            markRenderingFunction(node);
+          },
+          JSXOpeningFragment: markRenderingFunction,
+          'Program:exit'() {
+            const others = [...componentsRendered].filter((fn) => !isRouteComponent(fn));
+            const allowed = others.length === componentsRendered.size ? 1 : 0;
+            for (const component of others.slice(allowed)) {
+              context.report({ node: component, messageId: 'secondComponent' });
+            }
+          },
+        };
+      },
+    },
     'no-try-in-services': {
       meta: {
         type: 'problem',
@@ -282,7 +325,9 @@ export default defineConfig([
   },
   {
     files: ['apps/web/src/routes/**/*.{ts,tsx}'],
+    plugins: { 'code-style': codeStyle },
     rules: {
+      'code-style/thin-route-file': 'error',
       'no-restricted-imports': [
         'error',
         { patterns: [noRoutesImport, { ...noRoutesImport, regex: '^\\.\\.?/' }] },
