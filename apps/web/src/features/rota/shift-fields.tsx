@@ -91,8 +91,11 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
     currentRole && isTheShiftsOwnPerson && !theirRoles.some(({ id: roleId }) => roleId === currentRole.id)
       ? [...theirRoles, currentRole]
       : theirRoles;
+  const isOneOfTheirRoles = (roleId: string | null | undefined) => roles.some((choice) => choice.id === roleId);
   const hasNoRoleHere = chosenStaffMember !== undefined && roles.length === 0;
-  const rolesToGive = hasNoRoleHere ? venueRoles.filter((venueRole) => venueRole.departmentId === departmentId) : [];
+  const rolesToGive = chosenStaffMember
+    ? venueRoles.filter((venueRole) => venueRole.departmentId === departmentId && !isOneOfTheirRoles(venueRole.id))
+    : [];
   const give = useAddRow(rotaRef);
 
   function nameOf(choice: StaffMemberRole) {
@@ -134,7 +137,7 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
           value={role.field.value ?? ''}
           onChange={onRoleChange}
         >
-          {!roles.some((choice) => choice.id === role.field.value) && (
+          {!isOneOfTheirRoles(role.field.value) && (
             <NativeSelectOption value="">{t('staff.rolePicker.placeholder')}</NativeSelectOption>
           )}
           {roles.map((choice) => (
