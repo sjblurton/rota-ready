@@ -6,6 +6,7 @@ const venueName = 'The Plough';
 const note = 'Prefers not to close two nights running. Training Jo on the bar.';
 const longestNote = 'Bar shifts '.repeat(50).slice(0, 500);
 const unbrokenNote = 'x'.repeat(500);
+const twelveLineNote = Array.from({ length: 12 }, (_, line) => `Line ${line + 1}`).join('\n');
 
 test.describe.serial("A Staff Member's hours and note", () => {
   let page: Page;
@@ -34,6 +35,13 @@ test.describe.serial("A Staff Member's hours and note", () => {
   }
 
   const fitsTheCard = { tableScrollsSideways: false, tablePastCardEdge: false, pageScrollsSideways: false };
+
+  function noteSectionCutsOffItsBottom() {
+    return page.getByRole('button', { name: 'Save note' }).evaluate((saveButton) => {
+      const section = saveButton.closest('[data-slot="accordion-content"]');
+      return !section || section.scrollHeight > section.clientHeight;
+    });
+  }
 
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
@@ -93,6 +101,14 @@ test.describe.serial("A Staff Member's hours and note", () => {
     await expect(samsSections().getByText("Rota Ready doesn't check the extra limits for under-18s")).toBeVisible();
     await noteBox.fill(note);
     await expect(samsSections().getByText(`${note.length} / 500`)).toBeVisible();
+  });
+
+  test('grows the Note section with a twelve-line note so Save note and Cancel stay in view', async ({
+    browserName,
+  }, testInfo) => {
+    await page.getByLabel('Note for the AI (optional)').fill(twelveLineNote);
+    await expect.poll(noteSectionCutsOffItsBottom).toBe(false);
+    await screenshotCloseUp(samsSections(), 'long-note-editing', browserName, testInfo);
   });
 
   test("counts 501 characters as over the limit and doesn't save them", async ({

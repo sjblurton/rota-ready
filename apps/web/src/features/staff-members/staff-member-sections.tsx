@@ -29,7 +29,7 @@ export const staffMemberSection = {
 export type StaffMemberSection = (typeof staffMemberSection)[keyof typeof staffMemberSection];
 
 const triggerClassName = 'items-center gap-4 rounded-none px-4 py-3 hover:bg-muted/50 hover:no-underline';
-const contentClassName = 'border-t px-4 pt-4 pb-4';
+const contentClassName = 'h-auto border-t px-4 pt-4 pb-4';
 
 interface StaffMemberSectionsProps {
   venueId: string;
@@ -144,7 +144,7 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
               <UnavailableDatesSummary venueId={venueId} staffMember={staffMember} />
             </span>
           </AccordionTrigger>
-          <AccordionContent className={`${contentClassName} h-auto`}>
+          <AccordionContent className={contentClassName}>
             <div className="flex flex-col gap-8">
               <UnavailableDatesEditor venueId={venueId} staffMember={staffMember} />
               <UnavailableEveryWeekEditor venueId={venueId} staffMember={staffMember} />
