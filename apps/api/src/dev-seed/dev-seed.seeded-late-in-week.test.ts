@@ -58,23 +58,21 @@ describe('seeding the busy Venue for the dev User: seeded late in the Week', () 
         );
     });
 
-    it('seeds no Unavailable date that has already ended, so the Staff tab lists every one', () => {
-      expect(unavailableDates.filter(({ lastDate }) => lastDate < SUNDAY)).toEqual([]);
-    });
-
-    it("moves Aisha's Wednesday and Thursday off into next Week", () => {
-      expect(
-        unavailableDates
+    it("seeds no Unavailable date that has already ended, moves Aisha's Wednesday and Thursday off into next Week, and still leaves only one Shift next Week on an Unavailable day", () => {
+      expect({
+        endedDates: unavailableDates.filter(({ lastDate }) => lastDate < SUNDAY),
+        aishaDates: unavailableDates
           .filter(({ staffMemberId }) => staffMemberId === aisha?.id)
           .map(({ firstDate, lastDate }) => [firstDate, lastDate]),
-      ).toEqual([
-        ['2026-01-12', '2026-01-12'],
-        ['2026-01-14', '2026-01-15'],
-      ]);
-    });
-
-    it('still leaves only one Shift next Week on an Unavailable day', () => {
-      expect(clashDays).toEqual([NEXT_WEEK]);
+        clashDays,
+      }).toEqual({
+        endedDates: [],
+        aishaDates: [
+          ['2026-01-12', '2026-01-12'],
+          ['2026-01-14', '2026-01-15'],
+        ],
+        clashDays: [NEXT_WEEK],
+      });
     });
   });
 });
