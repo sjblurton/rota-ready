@@ -31,6 +31,7 @@ const statusByCode = {
   special_day_taken: 409,
   special_day_past: 409,
   special_day_not_bank_holiday: 409,
+  not_in_plan: 403,
   ask_failed: 502,
   ask_rate_limited: 429,
   ask_unavailable: 503,

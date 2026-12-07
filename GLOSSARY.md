@@ -93,7 +93,7 @@ A UK public holiday in the Venue's part of the UK: England and Wales, Scotland, 
 _Avoid_: Public holiday
 
 **Shift Need**:
-One Shift a Department wants filled each week: a weekday, a Role, its times (or Until Close) and how many people, e.g. "Friday, Bar, 18:00–close, 2". A Shift on the Rota counts towards a Shift Need when it's the same Role on the same day at about the same times. Without Shift Needs, the pattern of recent Weeks says what's wanted.
+One Shift a Department wants filled each week: a weekday, a Role, its times (a start or From opening, an end or Until Close) and how many people, e.g. "Friday, Bar, 18:00–close, 2". From opening starts when the Department opens that day, at its first opening on a split day, following a Special Day's hours. A Shift on the Rota counts towards a Shift Need when it's the same Role on the same day at about the same times. Any Staff Member who can work that Role counts, including one who covers it, such as a Sous Chef who can work Head Chef. Without Shift Needs, the pattern of recent Weeks says what's wanted. Only on Preview for now.
 _Avoid_: Cover requirement, slot, template
 
 **Rest warning**:
@@ -167,7 +167,7 @@ The paid Plan: Rota Ready emails Staff Members their Staff Link and changes, sen
 _Avoid_: Premium, paid tier
 
 **Preview**:
-Free's rules plus features that aren't released yet, for trying them out; the first is Ask about this week. Nobody can choose or buy it in the app; a Venue is put on it by editing the database.
+Free's rules plus features that aren't released yet, for trying them out: Ask about this week and Shift Needs. Nobody can choose or buy it in the app; a Venue is put on it by editing the database.
 _Avoid_: Beta, trial (Free is the trial), AI plan
 
 **Subscription**:

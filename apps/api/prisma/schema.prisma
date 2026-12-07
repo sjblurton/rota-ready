@@ -31,6 +31,7 @@ model Venue {
   openingPeriods  OpeningPeriod[]
   specialDays     SpecialDay[]
   departments     Department[]
+  shiftNeeds      ShiftNeed[]
 
   @@map("venues")
 }
@@ -224,6 +225,7 @@ model Role {
   usualFor     StaffMember[]     @relation("StaffMemberUsualRole")
   staffMembers StaffMemberRole[]
   shifts       Shift[]
+  shiftNeeds   ShiftNeed[]
 
   @@unique([venueId, nameKey])
   @@index([departmentId])
@@ -272,6 +274,23 @@ model OpeningPeriod {
   @@index([venueId, weekday])
   @@index([departmentId, weekday])
   @@map("opening_periods")
+}
+
+model ShiftNeed {
+  id        String    @id @default(uuid()) @db.Uuid
+  venueId   String    @map("venue_id") @db.Uuid
+  roleId    String    @map("role_id") @db.Uuid
+  weekday   Int       @db.SmallInt
+  startsAt  DateTime? @map("starts_at") @db.Time(0)
+  endsAt    DateTime? @map("ends_at") @db.Time(0)
+  headcount Int       @db.SmallInt
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  venue     Venue     @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  role      Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@index([venueId])
+  @@index([roleId, weekday])
+  @@map("shift_needs")
 }
 
 model SpecialDay {

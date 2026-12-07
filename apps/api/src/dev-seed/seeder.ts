@@ -6,7 +6,9 @@ import type {
   NewRole,
   NewRotaRow,
   OpeningHoursRequest,
+  Plan,
   ShiftRequest,
+  ShiftNeedRequest,
   ShiftResponseRequest,
   SpecialDayRequest,
   StaffMemberDetails,
@@ -26,6 +28,7 @@ import { createOpeningHoursService } from '#src/features/opening-hours/opening-h
 import { createRoleService } from '#src/features/roles/role-service.js';
 import { createRotaService } from '#src/features/rota/rota-service.js';
 import { createShiftService } from '#src/features/rota/shift-service.js';
+import { createShiftNeedService } from '#src/features/shift-needs/shift-need-service.js';
 import { createSpecialDayService } from '#src/features/special-days/special-day-service.js';
 import { createStaffLinkService } from '#src/features/staff-links/staff-link-service.js';
 import { createStaffMemberService } from '#src/features/staff-members/staff-member-service.js';
@@ -83,6 +86,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
   const unavailableDates = createUnavailableDateService({ db, clock });
   const unavailableEveryWeek = createUnavailableEveryWeekService({ db, clock });
   const specialDays = createSpecialDayService({ db, clock });
+  const shiftNeeds = createShiftNeedService({ db });
   const shifts = createShiftService({ db, clock });
   const staffLinks = createStaffLinkService({ db, clock });
   const rotas = createRotaService({
@@ -103,6 +107,10 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     async createVenue(owner: SeedOwner, details: CreateVenueRequest) {
       await users.recordSignIn({ userId: owner.id, email: owner.email });
       return succeeded('create the Venue', await venues.create(owner.id, details)).venue;
+    },
+
+    putOnPlan(venue: Venue, plan: Plan): Promise<Venue> {
+      return db.venue.update({ where: { id: venue.id }, data: { plan } });
     },
 
     async firstDepartmentOf(venue: Venue): Promise<SeedDepartment> {
@@ -163,6 +171,10 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
 
     async addSpecialDay(venue: Venue, request: SpecialDayRequest) {
       succeeded(`add the Special Day on ${request.date}`, await specialDays.add(venue, request));
+    },
+
+    async addShiftNeed(department: SeedDepartment, request: ShiftNeedRequest) {
+      succeeded(`add ${department.name}'s Shift Need on weekday ${request.weekday}`, await shiftNeeds.add(department, request));
     },
 
     async addSpecialDayOnBankHoliday(venue: Venue, request: SpecialDayRequest, bankHoliday: BankHoliday) {

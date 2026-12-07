@@ -66,6 +66,10 @@ export function createDepartment(
   });
 }
 
+export function moveVenueToFree(db: Db, venue: { id: string }) {
+  return db.venue.update({ where: { id: venue.id }, data: { plan: Plan.free } });
+}
+
 export function moveVenueToPro(db: Db, venue: { id: string }) {
   return db.venue.update({ where: { id: venue.id }, data: { plan: Plan.pro } });
 }

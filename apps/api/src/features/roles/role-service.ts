@@ -14,6 +14,7 @@ import type { Db, DbClient } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { lockVenueUntilCommit } from '#src/features/venues/venue-data.js';
 import { findActiveDepartment, findFirstActiveDepartment } from '#src/features/departments/department-data.js';
+import { moveShiftNeeds } from '#src/features/shift-needs/shift-need-data.js';
 import {
   archiveRole,
   countActiveRoles,
@@ -108,6 +109,7 @@ export function createRoleService({ db, clock }: { db: Db; clock: Clock }) {
         if (!merged || !kept) return refuse(apiErrorCode.not_found);
         if (merged.departmentId !== kept.departmentId) return refuse(apiErrorCode.invalid_request);
         await moveRoleAssignments(tx, venueId, merged.id, kept.id);
+        await moveShiftNeeds(tx, venueId, merged.id, kept.id);
         await deleteRole(tx, merged.id);
         return { ok: true, role: kept };
       });
