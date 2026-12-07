@@ -1,12 +1,23 @@
 import { expect, test, type Page } from '@playwright/test';
+import { plan } from '@rota-ready/shared';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
-import { addDepartment, addRole, addRoleToDepartment, createVenue, logIn, signUpOwner, type Owner } from './seed';
+import {
+  addDepartment,
+  addRole,
+  addRoleToDepartment,
+  createVenue,
+  logIn,
+  putVenueOnPlan,
+  signUpOwner,
+  type Owner,
+} from './seed';
 
 const venueName = 'The Rose & Crown';
 
 test.describe.serial('Shift Needs on the usual week', () => {
   let page: Page;
   let owner: Owner;
+  let venueId: string;
   let department = 'Bar';
 
   function day(name: string) {
@@ -24,6 +35,7 @@ test.describe.serial('Shift Needs on the usual week', () => {
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    venueId = venue.id;
     await addDepartment(owner, venue.id, { name: 'Kitchen', currentDepartmentName: 'Bar' });
     await addRole(owner, venue.id, 'Bar staff');
     await addRole(owner, venue.id, 'Glass collector');
@@ -41,15 +53,26 @@ test.describe.serial('Shift Needs on the usual week', () => {
     await screenshotStep(page, browserName, testInfo);
   });
 
-  test('shows an add button and no Shift Needs under each day of the usual week', async () => {
+  test('shows no Shift Needs in A usual week on Free', async () => {
     await page.getByRole('tab', { name: 'Settings' }).click();
+    await expect(day('Friday')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Shift Needs' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Add a Shift Need on / })).toHaveCount(0);
+  });
+
+  test('shows an add button and no Shift Needs under each day of the usual week on Preview', async () => {
+    await putVenueOnPlan(venueId, plan.preview);
+    await page.reload();
     await expect(page.getByRole('tabpanel', { name: department }).getByRole('button', { name: /^Add a Shift Need on / })).toHaveCount(7);
     await expect(shiftNeedsOf('Friday')).toHaveCount(0);
   });
 
-  test("offers only the Bar's Roles for a Bar Shift Need", async () => {
+  test("offers only the Bar's Roles for a Bar Shift Need, counting anyone who covers the Role", async () => {
     await page.getByRole('button', { name: 'Add a Shift Need on Friday' }).click();
     await expect(dialog().getByLabel('Role').getByRole('option')).toHaveText(['Bar staff', 'Glass collector']);
+    await expect(dialog().getByLabel('Role')).toHaveAccessibleDescription(
+      'Anyone who can work this Role counts, including people who cover it.',
+    );
   });
 
   test('asks for a start time and a whole number of people', async () => {

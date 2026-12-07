@@ -1,5 +1,6 @@
 import {
   addDays,
+  plan as venuePlan,
   shiftEndsAt,
   weekDays,
   weekdaySchema,
@@ -52,6 +53,7 @@ const STAFF: PlannedStaffMember[] = [
     email: 'tom@example.com',
     phone: '07700 900102',
     usualRole: 'Chef',
+    otherRoles: ['Head Chef'],
     hours: { targetHours: 35, maximumHours: 45 },
     shifts: [WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY].map((day) => [day, '14:00', UNTIL_CLOSE]),
   },
@@ -453,7 +455,8 @@ async function seedDraftWeek(seeder: Seeder, { venue, departments }: World, week
 
 async function setUpVenue(seeder: Seeder, owner: Parameters<VenueSeed>[1], setUpAt: string): Promise<World> {
   seeder.setClock(instantAt(setUpAt, '10:00'));
-  const venue = await seeder.createVenue(owner, { name: 'The Red Lion', timeZone: TIME_ZONE });
+  const created = await seeder.createVenue(owner, { name: 'The Red Lion', timeZone: TIME_ZONE });
+  const venue = await seeder.putOnPlan(created, venuePlan.preview);
   const bar = await seeder.addDepartment(venue, { name: 'Bar', currentDepartmentName: 'Kitchen' });
   const kitchen = await seeder.firstDepartmentOf(venue);
 

@@ -1,3 +1,4 @@
+import { feature } from '@rota-ready/shared';
 import { Router } from 'express';
 import type { Logger } from 'pino';
 import type { AuthConfig } from '#src/lib/auth.js';
@@ -22,6 +23,7 @@ import { staffMemberRouter } from '#src/features/staff-members/staff-member-rout
 import { unavailableDateRouters } from '#src/features/unavailable-dates/unavailable-date-router.js';
 import { unavailableEveryWeekRouters } from '#src/features/unavailable-every-week/unavailable-every-week-router.js';
 import { withUser } from '#src/features/users/require-user.js';
+import { requirePlanFeature } from './require-plan-feature.js';
 import { requireVenueMember } from './require-venue-member.js';
 import { venueController } from './venue-controller.js';
 import { createVenueService } from './venue-service.js';
@@ -60,6 +62,7 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   );
   venue.use(
     '/departments/:departmentId/shift-needs',
+    requirePlanFeature(feature.shift_needs),
     requireDepartmentOfVenue(departments),
     shiftNeedRouter({ db }),
   );

@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import type { Plan } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 import { seedBusyVenue } from './busy-venue.js';
@@ -29,20 +30,42 @@ describe('seeding the busy Venue for the dev User: Shift Needs', () => {
   describe('when the Owner opens the usual week of each Department', () => {
     let shiftNeedsByDepartment: Map<string, ShiftNeed[]>;
     let roleNames: Map<string, string>;
+    let venuePlan: Plan | undefined;
+    let staffMembers: { name: string; usualRole: { name: string }; roles: { name: string }[] }[];
 
     beforeEach(async () => {
       await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, TODAY);
-      const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as { id: string }[];
+      const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as {
+        id: string;
+        plan: Plan;
+      }[];
+      venuePlan = venue?.plan;
       const getJson = async (path: string) =>
         (await app.request('GET', `/api/venues/${venue?.id}${path}`, { as: DEV_USER })).json();
       const departments = (await getJson('/departments')) as { id: string; name: string }[];
       const roles = (await getJson('/roles')) as { id: string; name: string }[];
       roleNames = new Map(roles.map(({ id, name }) => [id, name]));
+      staffMembers = (await getJson('/staff-members')) as typeof staffMembers;
       shiftNeedsByDepartment = new Map(
         await Promise.all(
           departments.map(async ({ id, name }) => [name, (await getJson(`/departments/${id}/shift-needs`)) as ShiftNeed[]] as const),
         ),
       );
+    });
+
+    it('puts The Red Lion on Preview, the plan with Shift Needs', () => {
+      expect(venuePlan).toBe('preview');
+    });
+
+    it('lets Tom Okafor, a Chef, cover Head Chef as well as Priya Shah, the Head Chef', () => {
+      expect(
+        staffMembers
+          .filter(({ roles }) => roles.some(({ name }) => name === 'Head Chef'))
+          .map(({ name, usualRole }) => ({ name, usualRole: usualRole.name })),
+      ).toEqual([
+        { name: 'Priya Shah', usualRole: 'Head Chef' },
+        { name: 'Tom Okafor', usualRole: 'Chef' },
+      ]);
     });
 
     function needsOf(department: string, role: string) {

@@ -6,6 +6,7 @@ import type {
   NewRole,
   NewRotaRow,
   OpeningHoursRequest,
+  Plan,
   ShiftRequest,
   ShiftNeedRequest,
   ShiftResponseRequest,
@@ -106,6 +107,10 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     async createVenue(owner: SeedOwner, details: CreateVenueRequest) {
       await users.recordSignIn({ userId: owner.id, email: owner.email });
       return succeeded('create the Venue', await venues.create(owner.id, details)).venue;
+    },
+
+    putOnPlan(venue: Venue, plan: Plan): Promise<Venue> {
+      return db.venue.update({ where: { id: venue.id }, data: { plan } });
     },
 
     async firstDepartmentOf(venue: Venue): Promise<SeedDepartment> {

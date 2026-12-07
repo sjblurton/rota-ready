@@ -1,4 +1,4 @@
-import { apiErrorCode, feature, planAllows } from '@rota-ready/shared';
+import { apiErrorCode, feature, planIncludes } from '@rota-ready/shared';
 import { RotaStatus, type Venue } from '#src/generated/prisma/client.js';
 import type { AnswerModel } from '#src/lib/answer-model.js';
 import type { Clock } from '#src/lib/clock.js';
@@ -25,7 +25,7 @@ export function createAskService({ db, answerModel, clock, askSettings }: AskSer
   const rateLimit = createAskRateLimit(clock, askSettings);
 
   function isAvailableFor(venue: Pick<Venue, 'plan'>) {
-    return answerModel !== null && planAllows[venue.plan].features.includes(feature.ask_about_this_week);
+    return answerModel !== null && planIncludes(venue.plan, feature.ask_about_this_week);
   }
 
   return {

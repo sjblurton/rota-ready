@@ -25,7 +25,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import type { DepartmentRef } from '@/features/opening-hours/opening-hours-queries';
@@ -232,7 +232,7 @@ function ShiftNeedFields({ department }: { department: DepartmentRef }) {
           id={`${id}-role`}
           className="w-full"
           aria-invalid={!!errors.roleId}
-          aria-describedby={`${id}-role-error`}
+          aria-describedby={`${id}-role-cover ${id}-role-error`}
           {...register('roleId')}
         >
           {roles.map((role) => (
@@ -241,6 +241,7 @@ function ShiftNeedFields({ department }: { department: DepartmentRef }) {
             </NativeSelectOption>
           ))}
         </NativeSelect>
+        <FieldDescription id={`${id}-role-cover`}>{t('shiftNeeds.form.roleCover')}</FieldDescription>
         <FieldError id={`${id}-role-error`} errors={[errors.roleId]} />
       </Field>
       <StartTimeField />

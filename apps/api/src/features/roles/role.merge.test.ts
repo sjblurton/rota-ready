@@ -7,6 +7,7 @@ import {
   createShift,
   createUser,
   createVenueFor,
+  moveVenueToPreview,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
@@ -239,6 +240,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/merge', () => {
     let shiftNeedsPath: string;
 
     beforeEach(async () => {
+      await moveVenueToPreview(app.db, ownVenue);
       shiftNeedsPath = `/api/venues/${ownVenue.id}/departments/${bar.departmentId}/shift-needs`;
       await app.request('POST', shiftNeedsPath, {
         as: OWNER,
