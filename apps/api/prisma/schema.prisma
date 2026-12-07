@@ -281,7 +281,7 @@ model ShiftNeed {
   venueId   String    @map("venue_id") @db.Uuid
   roleId    String    @map("role_id") @db.Uuid
   weekday   Int       @db.SmallInt
-  startsAt  DateTime  @map("starts_at") @db.Time(0)
+  startsAt  DateTime? @map("starts_at") @db.Time(0)
   endsAt    DateTime? @map("ends_at") @db.Time(0)
   headcount Int       @db.SmallInt
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz

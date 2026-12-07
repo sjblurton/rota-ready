@@ -21,7 +21,7 @@ interface ShiftNeedRow {
   id: string;
   weekday: number;
   roleId: string;
-  startsAt: Date;
+  startsAt: Date | null;
   endsAt: Date | null;
   headcount: number;
 }
@@ -31,7 +31,7 @@ function shiftNeedOf({ id, weekday, roleId, startsAt, endsAt, headcount }: Shift
     id,
     weekday: weekdaySchema.parse(weekday),
     roleId,
-    startTime: wallClockTime(startsAt),
+    startTime: startsAt && wallClockTime(startsAt),
     endTime: endsAt && wallClockTime(endsAt),
     headcount,
   };
@@ -41,7 +41,7 @@ function columnsOf({ weekday, roleId, startTime, endTime, headcount }: ShiftNeed
   return {
     weekday,
     roleId,
-    startsAt: timeOfDay(startTime),
+    startsAt: startTime === null ? null : timeOfDay(startTime),
     endsAt: endTime === null ? null : timeOfDay(endTime),
     headcount,
   };
@@ -54,7 +54,7 @@ function ofActiveRoleIn({ id, venueId }: DepartmentKey) {
 export async function findShiftNeedsOfDepartment(db: DbClient, department: DepartmentKey): Promise<ShiftNeed[]> {
   const rows = await db.shiftNeed.findMany({
     where: ofActiveRoleIn(department),
-    orderBy: [{ weekday: 'asc' }, { startsAt: 'asc' }, { createdAt: 'asc' }],
+    orderBy: [{ weekday: 'asc' }, { startsAt: { sort: 'asc', nulls: 'first' } }, { createdAt: 'asc' }],
     select: shiftNeedColumns,
   });
   return rows.map(shiftNeedOf);

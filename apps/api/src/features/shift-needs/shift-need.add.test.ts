@@ -156,6 +156,36 @@ describe('POST /api/venues/:venueId/departments/:departmentId/shift-needs', () =
     });
   });
 
+  describe('when the Owner adds a From opening Shift Need', () => {
+    beforeEach(async () => {
+      response = await addShiftNeed(ownVenue, main, { ...fridayEvening(bar), startTime: null });
+    });
+
+    it('responds with 201 and no start time', async () => {
+      expect([response.status, await response.json()]).toEqual([
+        201,
+        { id: expect.any(String), weekday: FRIDAY, roleId: bar.id, startTime: null, endTime: '23:00', headcount: 2 },
+      ]);
+    });
+  });
+
+  describe('when the Owner adds a Shift Need from opening until close', () => {
+    beforeEach(async () => {
+      response = await addShiftNeed(ownVenue, main, { ...fridayEvening(bar), startTime: null, endTime: null });
+    });
+
+    it('responds with 201 and neither time', async () => {
+      expect([response.status, await response.json()]).toEqual([
+        201,
+        { id: expect.any(String), weekday: FRIDAY, roleId: bar.id, startTime: null, endTime: null, headcount: 2 },
+      ]);
+    });
+
+    it("lists it in the Department's Shift Needs", async () => {
+      expect(await shiftNeedsOf(ownVenue, main)).toEqual([await response.json()]);
+    });
+  });
+
   describe('when the Shift Need runs past midnight', () => {
     beforeEach(async () => {
       response = await addShiftNeed(ownVenue, main, { ...fridayEvening(bar), endTime: '02:00' });

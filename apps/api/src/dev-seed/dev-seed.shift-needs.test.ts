@@ -12,7 +12,7 @@ const NOW = '2026-01-07T12:00:00.000Z';
 interface ShiftNeed {
   weekday: number;
   roleId: string;
-  startTime: string;
+  startTime: string | null;
   endTime: string | null;
   headcount: number;
 }
@@ -65,12 +65,13 @@ describe('seeding the busy Venue for the dev User: Shift Needs', () => {
         .map(({ name, usualRole }) => ({ name, usualRole: usualRole.name }));
     }
 
-    it('shows The Red Lion on Preview, a Chef Until Close every day the Kitchen opens, two Bartenders on Friday and Saturday evenings, and Tom Okafor, a Chef, able to cover Head Chef', () => {
+    it('shows The Red Lion on Preview, a Head Chef from opening to 19:00 Tuesday to Saturday, a Chef Until Close every day the Kitchen opens, two Bartenders on Friday and Saturday evenings, and Tom Okafor, a Chef, able to cover Head Chef', () => {
       expect({
         venuePlan,
         headChefs: whoCanWorkHeadChef(),
         kitchenNeeds: shiftNeedsByDepartment.get('Kitchen')?.length,
         barNeeds: shiftNeedsByDepartment.get('Bar')?.length,
+        headChef: needsOf('Kitchen', 'Head Chef'),
         chefDays: needsOf('Kitchen', 'Chef').map(({ weekday }) => weekday),
         chefUntilClose: needsOf('Kitchen', 'Chef').every(({ endTime }) => endTime === null),
         bartenders: needsOf('Bar', 'Bartender'),
@@ -82,6 +83,7 @@ describe('seeding the busy Venue for the dev User: Shift Needs', () => {
         ],
         kitchenNeeds: 13,
         barNeeds: 8,
+        headChef: [2, 3, 4, 5, 6].map((weekday) => ({ weekday, startTime: null, endTime: '19:00', headcount: 1 })),
         chefDays: [2, 3, 4, 5, 6, 7],
         chefUntilClose: true,
         bartenders: [

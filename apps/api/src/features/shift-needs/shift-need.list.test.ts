@@ -73,15 +73,17 @@ describe('GET /api/venues/:venueId/departments/:departmentId/shift-needs', () =>
     beforeEach(async () => {
       await addShiftNeed(bar, { weekday: FRIDAY, roleId: barStaff.id, startTime: '18:00', endTime: null, headcount: 2 });
       await addShiftNeed(bar, { weekday: FRIDAY, roleId: barStaff.id, startTime: '12:00', endTime: '18:00', headcount: 1 });
+      await addShiftNeed(bar, { weekday: FRIDAY, roleId: barStaff.id, startTime: null, endTime: '14:00', headcount: 1 });
       await addShiftNeed(bar, { weekday: MONDAY, roleId: barStaff.id, startTime: '17:00', endTime: '23:00', headcount: 1 });
       await addShiftNeed(kitchen, { weekday: MONDAY, roleId: chef.id, startTime: '10:00', endTime: '15:00', headcount: 1 });
       response = await app.request('GET', shiftNeedsPath(ownVenue, bar), { as: OWNER });
     });
 
-    it("responds with the Bar's Shift Needs only, by weekday and start", async () => {
-      const shiftNeeds = (await response.json()) as { weekday: number; startTime: string }[];
+    it("responds with the Bar's Shift Needs only, by weekday and start, From opening first", async () => {
+      const shiftNeeds = (await response.json()) as { weekday: number; startTime: string | null }[];
       expect(shiftNeeds.map(({ weekday, startTime }) => [weekday, startTime])).toEqual([
         [MONDAY, '17:00'],
+        [FRIDAY, null],
         [FRIDAY, '12:00'],
         [FRIDAY, '18:00'],
       ]);
@@ -101,7 +103,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/shift-needs', () =>
 
       it('shows its Shift Needs in the Kitchen', async () => {
         const shiftNeeds = (await shiftNeedsOf(kitchen)) as { roleId: string }[];
-        expect(shiftNeeds.map(({ roleId }) => roleId)).toEqual([chef.id, barStaff.id, barStaff.id, barStaff.id]);
+        expect(shiftNeeds.map(({ roleId }) => roleId)).toEqual([chef.id, barStaff.id, barStaff.id, barStaff.id, barStaff.id]);
       });
     });
 

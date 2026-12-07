@@ -11,10 +11,10 @@ const headcountSchema = z
   .max(SHIFT_NEED_HEADCOUNT_LIMIT, validationMessage.shiftNeedHeadcount);
 
 function refineEndsAfterStart(
-  { startTime, endTime }: { startTime: string; endTime: string | null },
+  { startTime, endTime }: { startTime: string | null; endTime: string | null },
   context: z.RefinementCtx,
 ) {
-  if (startTime === endTime) {
+  if (startTime !== null && startTime === endTime) {
     context.addIssue({ code: 'custom', path: ['endTime'], message: validationMessage.shiftEndsBeforeStart });
   }
 }
@@ -23,7 +23,7 @@ export const shiftNeedRequestSchema = z
   .object({
     weekday: weekdaySchema,
     roleId: z.uuid(validationMessage.required),
-    startTime: wallClockTimeSchema,
+    startTime: wallClockTimeSchema.nullable(),
     endTime: wallClockTimeSchema.nullable(),
     headcount: headcountSchema,
   })
@@ -35,22 +35,28 @@ export function shiftNeedFormSchema(weekday: Weekday) {
   return z
     .object({
       roleId: z.uuid(validationMessage.required),
-      startTime: wallClockTimeSchema,
+      startTime: z.string(),
+      fromOpening: z.boolean(),
       endTime: z.string(),
       untilClose: z.boolean(),
       headcount: z.coerce.number<string | number>().pipe(headcountSchema),
     })
-    .superRefine(({ endTime, untilClose }, context) => {
-      if (untilClose) return;
-      for (const issue of wallClockTimeSchema.safeParse(endTime).error?.issues ?? []) {
-        context.addIssue({ code: 'custom', path: ['endTime'], message: issue.message });
+    .superRefine(({ startTime, fromOpening, endTime, untilClose }, context) => {
+      const timesToCheck = [
+        { path: 'startTime', time: startTime, followsHours: fromOpening },
+        { path: 'endTime', time: endTime, followsHours: untilClose },
+      ];
+      for (const { path, time } of timesToCheck.filter(({ followsHours }) => !followsHours)) {
+        for (const issue of wallClockTimeSchema.safeParse(time).error?.issues ?? []) {
+          context.addIssue({ code: 'custom', path: [path], message: issue.message });
+        }
       }
     })
     .transform(
-      ({ roleId, startTime, endTime, untilClose, headcount }): ShiftNeedRequest => ({
+      ({ roleId, startTime, fromOpening, endTime, untilClose, headcount }): ShiftNeedRequest => ({
         weekday,
         roleId,
-        startTime,
+        startTime: fromOpening ? null : startTime,
         endTime: untilClose ? null : endTime,
         headcount,
       }),
@@ -64,7 +70,7 @@ export const shiftNeedSchema = z.object({
   id: z.uuid(),
   weekday: weekdaySchema,
   roleId: z.uuid(),
-  startTime: z.string(),
+  startTime: z.string().nullable(),
   endTime: z.string().nullable(),
   headcount: z.int(),
 });
