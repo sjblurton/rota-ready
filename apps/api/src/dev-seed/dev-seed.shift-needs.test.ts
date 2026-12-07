@@ -53,35 +53,33 @@ describe('seeding the busy Venue for the dev User: Shift Needs', () => {
       );
     });
 
-    it('puts The Red Lion on Preview, the plan with Shift Needs', () => {
-      expect(venuePlan).toBe('preview');
-    });
-
-    it('lets Tom Okafor, a Chef, cover Head Chef as well as Priya Shah, the Head Chef', () => {
-      expect(
-        staffMembers
-          .filter(({ roles }) => roles.some(({ name }) => name === 'Head Chef'))
-          .map(({ name, usualRole }) => ({ name, usualRole: usualRole.name })),
-      ).toEqual([
-        { name: 'Priya Shah', usualRole: 'Head Chef' },
-        { name: 'Tom Okafor', usualRole: 'Chef' },
-      ]);
-    });
-
     function needsOf(department: string, role: string) {
       return (shiftNeedsByDepartment.get(department) ?? [])
         .filter(({ roleId }) => roleNames.get(roleId) === role)
         .map(({ weekday, startTime, endTime, headcount }) => ({ weekday, startTime, endTime, headcount }));
     }
 
-    it('shows a Chef Until Close every day the Kitchen opens and two Bartenders on Friday and Saturday evenings', () => {
+    function whoCanWorkHeadChef() {
+      return staffMembers
+        .filter(({ roles }) => roles.some(({ name }) => name === 'Head Chef'))
+        .map(({ name, usualRole }) => ({ name, usualRole: usualRole.name }));
+    }
+
+    it('shows The Red Lion on Preview, a Chef Until Close every day the Kitchen opens, two Bartenders on Friday and Saturday evenings, and Tom Okafor, a Chef, able to cover Head Chef', () => {
       expect({
+        venuePlan,
+        headChefs: whoCanWorkHeadChef(),
         kitchenNeeds: shiftNeedsByDepartment.get('Kitchen')?.length,
         barNeeds: shiftNeedsByDepartment.get('Bar')?.length,
         chefDays: needsOf('Kitchen', 'Chef').map(({ weekday }) => weekday),
         chefUntilClose: needsOf('Kitchen', 'Chef').every(({ endTime }) => endTime === null),
         bartenders: needsOf('Bar', 'Bartender'),
       }).toEqual({
+        venuePlan: 'preview',
+        headChefs: [
+          { name: 'Priya Shah', usualRole: 'Head Chef' },
+          { name: 'Tom Okafor', usualRole: 'Chef' },
+        ],
         kitchenNeeds: 13,
         barNeeds: 8,
         chefDays: [2, 3, 4, 5, 6, 7],
