@@ -112,3 +112,36 @@ export function findStaffMemberHoursOfWeek(db: DbClient, staffMemberId: string, 
     },
   });
 }
+
+export function findDraftedShiftsOfWeek(db: DbClient, departmentId: string, weekStart: Date) {
+  return db.shift.findMany({
+    where: { deletedAt: null, draftRunId: { not: null }, rota: { departmentId, weekStart } },
+    orderBy: inStartOrder,
+    include: {
+      role: { select: { name: true } },
+      department: { select: { name: true } },
+      staffMember: { select: { name: true, archivedAt: true } },
+    },
+  });
+}
+
+export function findDraftInstructionsOfWeek(db: DbClient, departmentId: string, weekStart: Date) {
+  return db.draftInstruction.findMany({
+    where: { departmentId, weekStart },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true, text: true },
+  });
+}
+
+export function addDraftInstruction(db: DbClient, data: Prisma.DraftInstructionUncheckedCreateInput) {
+  return db.draftInstruction.create({ data, select: { id: true } });
+}
+
+export async function removeDraftInstruction(db: DbClient, departmentId: string, weekStart: Date, id: string) {
+  const { count } = await db.draftInstruction.deleteMany({ where: { id, departmentId, weekStart } });
+  return count > 0;
+}
+
+export function removeDraftInstructionsOfWeek(db: DbClient, departmentId: string, weekStart: Date) {
+  return db.draftInstruction.deleteMany({ where: { departmentId, weekStart } });
+}

@@ -167,7 +167,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/draft, while drafting', () 
     });
 
     it('gives the model the trimmed instructions', () => {
-      expect(app.answerModel.toolCallRequests[0]?.prompt).toContain('<instructions>\nSam is off on Thursday.\n</instructions>');
+      expect(app.answerModel.toolCallRequests[0]?.prompt).toContain('<instructions>\n1. (newest: the change to make now) Sam is off on Thursday.\n</instructions>');
     });
 
     it('gives the model no email address, phone number or ID', () => {

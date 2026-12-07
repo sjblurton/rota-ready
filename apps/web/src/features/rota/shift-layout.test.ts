@@ -29,6 +29,7 @@ function shift(
     started: false,
     changed: false,
     noCloseTime: false,
+    drafted: false,
   };
 }
 

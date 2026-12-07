@@ -44,6 +44,8 @@ export function rotaRouters(
   rotaOfDepartment.post('/:weekStart/send-updates', rotas.sendUpdates);
   rotaOfDepartment.post('/:weekStart/copy-last-week', rotas.copyLastWeek);
   rotaOfDepartment.post('/:weekStart/draft', drafts.draftRota);
+  rotaOfDepartment.get('/:weekStart/draft/instructions', drafts.getInstructions);
+  rotaOfDepartment.delete('/:weekStart/draft/instructions/:instructionId', drafts.removeInstruction);
 
   return { weekOfVenue, rotaOfDepartment };
 }

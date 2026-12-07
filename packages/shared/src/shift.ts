@@ -314,6 +314,7 @@ export const shiftSchema = z.object({
   started: z.boolean(),
   changed: z.boolean(),
   noCloseTime: z.boolean(),
+  drafted: z.boolean(),
 });
 
 export type Shift = z.infer<typeof shiftSchema>;

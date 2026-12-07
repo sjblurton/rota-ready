@@ -536,9 +536,9 @@
     "draft": {
       "button": "Draft with AI",
       "title": "Draft with AI",
-      "description": "The AI adds Shifts to this Week's Draft one by one, around the Shifts already on it. It never changes or deletes a Shift, and never Publishes. Check every Shift it adds before you Publish.",
+      "description": "The AI adds Shifts to this Week's Draft one by one, around your Shifts. Add what you know first, then draft: Revise replaces only the AI's Shifts and keeps yours. It never Publishes. Check every Shift it adds before you Publish.",
       "instructions": "Instructions for this Week (optional)",
-      "instructionsHint": "For example: \"Sam is off on Saturday\". These aren't saved.",
+      "instructionsHint": "For example: \"Sam is off on Saturday\". Each instruction is kept for this Week until you Publish, and the AI follows all of them, newest last.",
       "submit": "Draft",
       "stop": "Stop",
       "retry": "Retry",
@@ -548,7 +548,14 @@
       "finished_one": "Finished: 1 Shift added",
       "finished_other": "Finished: {{count}} Shifts added",
       "stopped_one": "Stopped: 1 Shift added",
-      "stopped_other": "Stopped: {{count}} Shifts added"
+      "stopped_other": "Stopped: {{count}} Shifts added",
+      "revise": "Revise",
+      "reviseSummary_one": "Revise replaces 1 AI Shift and keeps your {{kept}}",
+      "reviseSummary_other": "Revise replaces {{count}} AI Shifts and keeps your {{kept}}",
+      "savedInstructions": "Instructions for this Week",
+      "removeInstruction": "Remove instruction: {{text}}",
+      "draftedBadge": "AI",
+      "draftedShift": "Drafted by AI. Revise replaces it unless you edit it."
     }
   },
   "staff": {

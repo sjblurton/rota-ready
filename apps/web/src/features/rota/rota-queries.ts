@@ -1,4 +1,5 @@
 import {
+  draftInstructionsSchema,
   planAllows,
   rotaSchema,
   rotaStatusesSchema,
@@ -183,5 +184,27 @@ export function markRotaPublished(queryClient: QueryClient, rotaRef: RotaRef) {
     statuses?.map((each) =>
       each.departmentId === rotaRef.departmentId ? { ...each, status: rotaStatus.published } : each,
     ),
+  );
+}
+
+export function draftInstructionsQuery(rotaRef: RotaRef) {
+  return queryOptions({
+    queryKey: [...rotaQuery(rotaRef).queryKey, 'draft-instructions'],
+    queryFn: () => apiGet(`${draftPath(rotaRef)}/instructions`, draftInstructionsSchema),
+    staleTime: 'static',
+  });
+}
+
+export function draftInstructionPath(rotaRef: RotaRef, instructionId: string) {
+  return `${draftPath(rotaRef)}/instructions/${instructionId}`;
+}
+
+export function refetchDraftInstructions(queryClient: QueryClient, rotaRef: RotaRef) {
+  queryClient.query({ ...draftInstructionsQuery(rotaRef), staleTime: 0 }).catch(() => undefined);
+}
+
+export function removeDraftedShiftsFromRota(queryClient: QueryClient, rotaRef: RotaRef) {
+  queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) =>
+    rota && { ...rota, shifts: rota.shifts.filter((shift) => !shift.drafted) },
   );
 }

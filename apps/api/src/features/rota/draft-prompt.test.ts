@@ -88,7 +88,8 @@ function weekOf(weekStart: string, rest: Partial<WeekToDraft> = {}): WeekToDraft
     pastWeeks: [],
     bankHolidayWeekends: [],
     specialDaysLastTime: [],
-    instructions: null,
+    previousDraft: [],
+    instructions: [],
     ...rest,
   };
 }

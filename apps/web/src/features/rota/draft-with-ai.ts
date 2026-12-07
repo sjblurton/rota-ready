@@ -1,7 +1,14 @@
 import { draftEventName, draftEventSchema, type ApiErrorCode, type DraftEvent, type DraftRequest } from '@rota-ready/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer, useRef } from 'react';
-import { addShiftToRota, draftPath, refetchRota, type RotaRef } from '@/features/rota/rota-queries';
+import {
+  addShiftToRota,
+  draftPath,
+  refetchDraftInstructions,
+  refetchRota,
+  removeDraftedShiftsFromRota,
+  type RotaRef,
+} from '@/features/rota/rota-queries';
 import { ApiError, apiPostStream } from '@/lib/api';
 import { createEventStreamParser, typedEventsFrom } from '@/lib/event-stream';
 
@@ -65,7 +72,7 @@ export function useDraftWithAi(rotaRef: RotaRef) {
   const queryClient = useQueryClient();
   const [state, dispatch] = useReducer(draftReducer, { status: draftStatus.idle, shiftsAdded: 0 });
   const inFlight = useRef<AbortController | null>(null);
-  const lastRequest = useRef<DraftRequest>({ instructions: null });
+  const lastRequest = useRef<DraftRequest>({ instructions: null, revise: false });
 
   useEffect(() => () => inFlight.current?.abort(), []);
 
@@ -81,7 +88,10 @@ export function useDraftWithAi(rotaRef: RotaRef) {
     inFlight.current = controller;
     lastRequest.current = request;
     dispatch({ event: draftActionName.started });
-    streamDraft(rotaRef, request, controller.signal, onAction).catch((error: unknown) => {
+    if (request.revise) removeDraftedShiftsFromRota(queryClient, rotaRef);
+    streamDraft(rotaRef, request, controller.signal, onAction)
+      .finally(() => refetchDraftInstructions(queryClient, rotaRef))
+      .catch((error: unknown) => {
       if (controller.signal.aborted) return;
       onAction(failedWith(error instanceof ApiError ? error.code : undefined));
     });
@@ -96,7 +106,7 @@ export function useDraftWithAi(rotaRef: RotaRef) {
   }
 
   function retry() {
-    draft(lastRequest.current);
+    draft({ ...lastRequest.current, revise: false });
   }
 
   return { state, draft, stop, retry };

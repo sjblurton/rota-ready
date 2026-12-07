@@ -22,8 +22,16 @@ test.describe.serial('Draft with AI', () => {
     return panel().locator('[aria-live="polite"]');
   }
 
-  function samsShift(day: string) {
-    return page.getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(day)}, ${stubTimes}` });
+  function samsShift(day: string, times = stubTimes) {
+    return page.getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(day)}, ${times}` });
+  }
+
+  function aiBadges() {
+    return page.getByRole('table').getByText('Drafted by AI. Revise replaces it unless you edit it.');
+  }
+
+  function savedInstructions() {
+    return panel().getByRole('region', { name: 'Instructions for this Week' }).getByRole('listitem');
   }
 
   async function openPanel() {
@@ -87,9 +95,40 @@ test.describe.serial('Draft with AI', () => {
     await screenshotCloseUp(panel(), 'finished', browserName, testInfo);
   });
 
-  test('keeps the drafted Shifts after a reload', async () => {
+  test('keeps the drafted Shifts after a reload, each marked as drafted by AI', async () => {
     await page.reload();
     await expect(samsShift(addDays(plannedWeek, 2))).toBeVisible();
+    await expect(aiBadges()).toHaveCount(3);
+  });
+
+  test("makes a Shift the Owner's once they edit it", async () => {
+    await samsShift(plannedWeek).click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await dialog.getByLabel('End').selectOption('16:00');
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(samsShift(plannedWeek, `${STUB_DRAFT_SHIFT.startTime}–16:00`)).toBeVisible();
+    await expect(aiBadges()).toHaveCount(2);
+  });
+
+  test("Revises the draft, replacing only the AI's Shifts and keeping every instruction", async ({ browserName }, testInfo) => {
+    await openPanel();
+    await expect(panel().getByText('Revise replaces 2 AI Shifts and keeps your 1')).toBeVisible();
+    await expect(savedInstructions()).toHaveText(['Sam can do the first three days.']);
+    await panel().getByLabel('Instructions for this Week (optional)').fill('Give Sam a short Monday.');
+    await panel().getByRole('button', { name: 'Revise', exact: true }).click();
+    await expect(spokenBy()).toHaveText('Finished: 2 Shifts added');
+    await expect(samsShift(plannedWeek, `${STUB_DRAFT_SHIFT.startTime}–16:00`)).toBeVisible();
+    await expect(samsShift(addDays(plannedWeek, 1))).toBeVisible();
+    await expect(samsShift(addDays(plannedWeek, 2))).toBeVisible();
+    await expect(aiBadges()).toHaveCount(2);
+    await expect(savedInstructions()).toHaveText(['Sam can do the first three days.', 'Give Sam a short Monday.']);
+    await screenshotCloseUp(panel(), 'revised', browserName, testInfo);
+  });
+
+  test('removes an instruction with its ✕', async () => {
+    await panel().getByRole('button', { name: 'Remove instruction: Sam can do the first three days.' }).click();
+    await expect(savedInstructions()).toHaveText(['Give Sam a short Monday.']);
   });
 
   test('stops a draft partway through, keeping the Shifts added so far, back in the instructions box', async () => {
@@ -110,7 +149,7 @@ test.describe.serial('Draft with AI', () => {
   test('shows the error with Retry when a draft fails partway through', async () => {
     await openPanel();
     await panel().getByLabel('Instructions for this Week (optional)').fill(`${STUB_FAIL_ONCE_AFTER_ONE_SHIFT} ${crypto.randomUUID()}`);
-    await panel().getByRole('button', { name: 'Draft', exact: true }).click();
+    await panel().getByRole('button', { name: 'Revise', exact: true }).click();
     await expect(panel().getByRole('paragraph').filter({ hasText: 'The draft stopped because something went wrong.' })).toBeVisible();
     await expect(panel().getByRole('button', { name: 'Retry' })).toBeVisible();
   });

@@ -9,7 +9,14 @@ export const DRAFT_INSTRUCTIONS_MAX_LENGTH = 1_000;
 
 export const draftRequestSchema = z.object({
   instructions: optionalText(DRAFT_INSTRUCTIONS_MAX_LENGTH, validationMessage.instructionsTooLong),
+  revise: z.boolean().default(false),
 });
+
+export const draftInstructionSchema = z.object({ id: z.uuid(), text: z.string() });
+
+export type DraftInstruction = z.infer<typeof draftInstructionSchema>;
+
+export const draftInstructionsSchema = z.array(draftInstructionSchema);
 
 export type DraftRequest = z.output<typeof draftRequestSchema>;
 

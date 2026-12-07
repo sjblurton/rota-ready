@@ -58,8 +58,10 @@ import {
   lockRotaUntilCommit,
   markShiftsOfRotaNotified,
   publishDraftRota,
+  weekStartDate,
   type RotaDepartment,
 } from './rota-data.js';
+import { removeDraftInstructionsOfWeek } from './draft-data.js';
 import { findActiveDepartments } from '#src/features/departments/department-data.js';
 import {
   findLiveAndNotifiedShiftsOfRota,
@@ -377,6 +379,7 @@ export function createRotaService({
       const published = await db.$transaction(async (tx) => {
         if (!(await publishDraftRota(tx, rota.id, clock.now()))) return false;
         await markShiftsOfRotaNotified(tx, rota.id);
+        await removeDraftInstructionsOfWeek(tx, department.id, weekStartDate(weekStart));
         return true;
       });
       if (!published) return refuse(apiErrorCode.rota_already_published);

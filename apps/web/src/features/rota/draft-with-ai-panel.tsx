@@ -1,6 +1,8 @@
 import { apiErrorCode, draftRequestSchema, rotaStatus, type ApiErrorCode, type DraftRequest } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { X } from 'lucide-react';
+import { z } from 'zod';
 import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -10,7 +12,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { draftStatus, useDraftWithAi, type DraftState } from '@/features/rota/draft-with-ai';
-import { rotaQuery, type RotaRef } from '@/features/rota/rota-queries';
+import {
+  draftInstructionPath,
+  draftInstructionsQuery,
+  refetchDraftInstructions,
+  rotaQuery,
+  type RotaRef,
+} from '@/features/rota/rota-queries';
+import { apiDelete } from '@/lib/api';
 import { venueQuery } from '@/features/venues/venue-queries';
 import { apiErrorCodeMessage } from '@/i18n/api-error-message';
 
@@ -56,15 +65,57 @@ function announcement(t: TFunction, state: DraftState): string {
   }
 }
 
+function SavedInstructions({ rotaRef }: { rotaRef: RotaRef }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const { data: instructions = [] } = useQuery(draftInstructionsQuery(rotaRef));
+  const remove = useMutation({
+    mutationFn: (instructionId: string) => apiDelete(draftInstructionPath(rotaRef, instructionId), z.undefined()),
+    onSettled: () => refetchDraftInstructions(queryClient, rotaRef),
+  });
+
+  if (instructions.length === 0) return null;
+
+  return (
+    <section aria-labelledby="draft-saved-instructions" className="flex flex-col gap-2">
+      <h4 id="draft-saved-instructions" className="text-sm font-medium">
+        {t('rota.draft.savedInstructions')}
+      </h4>
+      <ol className="flex flex-col gap-1">
+        {instructions.map((instruction) => (
+          <li key={instruction.id} className="flex items-start justify-between gap-2 text-sm">
+            <span className="whitespace-pre-line">{instruction.text}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('rota.draft.removeInstruction', { text: instruction.text })}
+              disabled={remove.isPending}
+              onClick={() => remove.mutate(instruction.id)}
+            >
+              <X aria-hidden="true" />
+            </Button>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 function DraftPanel({ rotaRef }: { rotaRef: RotaRef }) {
   const { t } = useTranslation();
   const { state, draft, stop, retry } = useDraftWithAi(rotaRef);
+  const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
+  const draftedShifts = rota.shifts.filter((shift) => shift.drafted).length;
+  const keptShifts = rota.shifts.length - draftedShifts;
+  const revise = draftedShifts > 0;
   const form = useForm({ resolver: zodResolver(draftRequestSchema), defaultValues: { instructions: '' } });
   const error = form.formState.errors.instructions;
   const drafting = state.status === draftStatus.drafting;
 
   function onSubmit(request: DraftRequest) {
-    draft(request);
+    draft({ ...request, revise });
+    form.reset({ instructions: '' });
     form.setFocus('instructions');
   }
 
@@ -101,7 +152,7 @@ function DraftPanel({ rotaRef }: { rotaRef: RotaRef }) {
           </Field>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={drafting}>
-              {t('rota.draft.submit')}
+              {revise ? t('rota.draft.revise') : t('rota.draft.submit')}
             </Button>
             {drafting && (
               <Button ref={keepFocusWhenStopGoes} type="button" variant="outline" onClick={onStop}>
@@ -109,7 +160,13 @@ function DraftPanel({ rotaRef }: { rotaRef: RotaRef }) {
               </Button>
             )}
           </div>
+          {revise && !drafting && (
+            <p className="text-sm text-muted-foreground">
+              {t('rota.draft.reviseSummary', { count: draftedShifts, kept: keptShifts })}
+            </p>
+          )}
         </form>
+        <SavedInstructions rotaRef={rotaRef} />
         {progress(t, state) && (
           <p className="text-sm" aria-busy={drafting}>
             {progress(t, state)}

@@ -18,6 +18,7 @@ import {
   zonedTimeToUtc,
   type ClosedDay,
   type DepartmentClose,
+  type DraftInstruction,
   type DraftRequest,
   type ShiftProposal,
 } from '@rota-ready/shared';
@@ -44,6 +45,10 @@ import {
   findStaffWorkingDepartment,
   finishDraftRun,
   startDraftRun,
+  addDraftInstruction,
+  findDraftedShiftsOfWeek,
+  findDraftInstructionsOfWeek,
+  removeDraftInstruction,
 } from './draft-data.js';
 import {
   bankHolidayWeekendsTouching,
@@ -51,9 +56,18 @@ import {
   DRAFT_PAST_WEEKS,
   PROPOSE_SHIFT_TOOL,
   repeatingSpecialDaysIn,
+  type ShiftToDraftAround,
   type StaffMemberToDraft,
 } from './draft-prompt.js';
-import { addRotaRows, findOrStartRota, findRotaOfWeek, lockRotaUntilCommit, type RotaDepartment } from './rota-data.js';
+import {
+  addRotaRows,
+  findOrStartRota,
+  findRotaOfWeek,
+  lockRotaUntilCommit,
+  weekStartDate,
+  type RotaDepartment,
+} from './rota-data.js';
+import { deleteShift } from './shift-service.js';
 import { createShift, findOverlappingShift, type ShiftWithRole } from './shift-data.js';
 
 const DRAFT_MAX_TURNS = 3;
@@ -115,6 +129,7 @@ export function createDraftService({ db, answerModel, clock, bankHolidays }: Dra
     department: DraftDepartment,
     weekStart: string,
     staffIdOf: Map<string, string>,
+    draftRunId: string,
     input: unknown,
   ): Promise<SaveResult> {
     const parsed = shiftProposalSchema.safeParse(input);
@@ -167,6 +182,7 @@ export function createDraftService({ db, answerModel, clock, bankHolidays }: Dra
         venueId: venue.id,
         rotaId: rota.id,
         departmentId: department.id,
+        draftRunId,
       });
       return { ok: true, shift, rotaStatus: rota.status };
     });
@@ -206,7 +222,13 @@ export function createDraftService({ db, answerModel, clock, bankHolidays }: Dra
     );
   }
 
-  async function weekToDraft(venue: Venue, department: DraftDepartment, weekStart: string, instructions: string | null) {
+  async function weekToDraft(
+    venue: Venue,
+    department: DraftDepartment,
+    weekStart: string,
+    instructions: string[],
+    previousDraft: ShiftToDraftAround[],
+  ) {
     const { timeZone } = venue;
     const [staff, roles, departmentClose, specialDays, bankHolidaysOfVenue, pastWeeks] = await Promise.all([
       staffToDraft(venue, department),
@@ -250,19 +272,60 @@ export function createDraftService({ db, answerModel, clock, bankHolidays }: Dra
       pastWeeks,
       bankHolidayWeekends,
       specialDaysLastTime,
+      previousDraft,
       instructions,
     });
   }
 
+  function removeDraftedShifts(department: DraftDepartment, weekStart: string) {
+    return db.$transaction(async (tx) => {
+      const rota = await findRotaOfWeek(tx, department.id, weekStart);
+      if (!rota) return [];
+      await lockRotaUntilCommit(tx, rota.id);
+      if (rota.status !== RotaStatus.draft) return [];
+      const drafted = await findDraftedShiftsOfWeek(tx, department.id, weekStartDate(weekStart));
+      const now = clock.now();
+      for (const shift of drafted) await deleteShift(tx, shift, now);
+      return drafted;
+    });
+  }
+
+  async function instructionsAfterAdding(venue: Venue, department: DraftDepartment, weekStart: string, text: string | null) {
+    const stored = await findDraftInstructionsOfWeek(db, department.id, weekStartDate(weekStart));
+    if (text === null || stored.at(-1)?.text === text) return stored.map((instruction) => instruction.text);
+    await addDraftInstruction(db, {
+      venueId: venue.id,
+      departmentId: department.id,
+      weekStart: weekStartDate(weekStart),
+      text,
+    });
+    return [...stored.map((instruction) => instruction.text), text];
+  }
+
   return {
     isAvailableFor,
+
+    async instructions(department: DraftDepartment, weekStart: string): Promise<DraftInstruction[]> {
+      return findDraftInstructionsOfWeek(db, department.id, weekStartDate(weekStart));
+    },
+
+    async removeInstruction(
+      department: DraftDepartment,
+      weekStart: string,
+      id: string,
+    ): Promise<{ ok: true } | Refused<'not_found'>> {
+      if (!(await removeDraftInstruction(db, department.id, weekStartDate(weekStart), id))) {
+        return refuse(apiErrorCode.not_found);
+      }
+      return { ok: true };
+    },
 
     async start(
       venue: Venue,
       department: DraftDepartment,
       userId: string,
       weekStart: string,
-      { instructions }: DraftRequest,
+      { instructions, revise }: DraftRequest,
       signal: AbortSignal,
     ): Promise<
       | { ok: true; draft: (onShift: (saved: SavedShift) => void) => Promise<DraftResult> }
@@ -274,7 +337,9 @@ export function createDraftService({ db, answerModel, clock, bankHolidays }: Dra
       }
       const now = clock.now();
       if (weekStart <= weekStartOf(now, venue.timeZone)) return refuse(apiErrorCode.shift_started);
-      const { staffIdOf, ...prompt } = await weekToDraft(venue, department, weekStart, instructions);
+      const previousDraft = revise ? await removeDraftedShifts(department, weekStart) : [];
+      const allInstructions = await instructionsAfterAdding(venue, department, weekStart, instructions);
+      const { staffIdOf, ...prompt } = await weekToDraft(venue, department, weekStart, allInstructions, previousDraft);
       const run = await startDraftRun(db, {
         venueId: venue.id,
         departmentId: department.id,
@@ -294,7 +359,7 @@ export function createDraftService({ db, answerModel, clock, bankHolidays }: Dra
             maxTurns: DRAFT_MAX_TURNS,
             signal,
             async onToolCall(input) {
-              const saved = await saveProposal(venue, department, weekStart, staffIdOf, input);
+              const saved = await saveProposal(venue, department, weekStart, staffIdOf, run.id, input);
               if (!saved.ok) {
                 shiftsSkipped += 1;
                 return { accepted: false, reply: saved.reason };

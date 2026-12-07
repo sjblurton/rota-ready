@@ -94,6 +94,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
           started: false,
           changed: false,
           noCloseTime: false,
+          drafted: false,
         },
       ]);
     });
