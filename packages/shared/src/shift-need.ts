@@ -11,17 +11,17 @@ const headcountSchema = z
   .max(SHIFT_NEED_HEADCOUNT_LIMIT, validationMessage.shiftNeedHeadcount);
 
 function refineEndsAfterStart(
-  { startTime, endTime }: { startTime: string; endTime: string | null },
+  { startTime, endTime }: { startTime: string | null; endTime: string | null },
   context: z.RefinementCtx,
 ) {
-  if (startTime === endTime) {
+  if (startTime !== null && startTime === endTime) {
     context.addIssue({ code: 'custom', path: ['endTime'], message: validationMessage.shiftEndsBeforeStart });
   }
 }
 
 const dayShiftNeedFields = {
   roleId: z.uuid(validationMessage.required),
-  startTime: wallClockTimeSchema,
+  startTime: wallClockTimeSchema.nullable(),
   endTime: wallClockTimeSchema.nullable(),
   headcount: headcountSchema,
 };
@@ -38,21 +38,28 @@ export type DayShiftNeed = z.output<typeof dayShiftNeedSchema>;
 
 const shiftNeedFieldsSchema = z
   .object({
-    ...dayShiftNeedFields,
+    roleId: dayShiftNeedFields.roleId,
+    startTime: z.string(),
+    fromOpening: z.boolean(),
     endTime: z.string(),
     untilClose: z.boolean(),
     headcount: z.coerce.number<string | number>().pipe(headcountSchema),
   })
-  .superRefine(({ endTime, untilClose }, context) => {
-    if (untilClose) return;
-    for (const issue of wallClockTimeSchema.safeParse(endTime).error?.issues ?? []) {
-      context.addIssue({ code: 'custom', path: ['endTime'], message: issue.message });
+  .superRefine(({ startTime, fromOpening, endTime, untilClose }, context) => {
+    const timesToCheck = [
+      { path: 'startTime', time: startTime, followsHours: fromOpening },
+      { path: 'endTime', time: endTime, followsHours: untilClose },
+    ];
+    for (const { path, time } of timesToCheck.filter(({ followsHours }) => !followsHours)) {
+      for (const issue of wallClockTimeSchema.safeParse(time).error?.issues ?? []) {
+        context.addIssue({ code: 'custom', path: [path], message: issue.message });
+      }
     }
   })
   .transform(
-    ({ roleId, startTime, endTime, untilClose, headcount }): DayShiftNeed => ({
+    ({ roleId, startTime, fromOpening, endTime, untilClose, headcount }): DayShiftNeed => ({
       roleId,
-      startTime,
+      startTime: fromOpening ? null : startTime,
       endTime: untilClose ? null : endTime,
       headcount,
     }),
@@ -62,11 +69,18 @@ const shiftNeedFieldsSchema = z
 export type ShiftNeedFieldValues = z.input<typeof shiftNeedFieldsSchema>;
 
 export function shiftNeedFieldsOf({ roleId, startTime, endTime, headcount }: DayShiftNeed): ShiftNeedFieldValues {
-  return { roleId, startTime, endTime: endTime ?? '', untilClose: endTime === null, headcount };
+  return {
+    roleId,
+    startTime: startTime ?? '',
+    fromOpening: startTime === null,
+    endTime: endTime ?? '',
+    untilClose: endTime === null,
+    headcount,
+  };
 }
 
 export function newShiftNeedFieldValues(roleId: string): ShiftNeedFieldValues {
-  return { roleId, startTime: '', endTime: '', untilClose: false, headcount: 1 };
+  return { roleId, startTime: '', fromOpening: false, endTime: '', untilClose: false, headcount: 1 };
 }
 
 export function shiftNeedFormSchema(weekday: Weekday) {
@@ -105,7 +119,7 @@ export const shiftNeedSchema = z.object({
   id: z.uuid(),
   weekday: weekdaySchema,
   roleId: z.uuid(),
-  startTime: z.string(),
+  startTime: z.string().nullable(),
   endTime: z.string().nullable(),
   headcount: z.int(),
 });

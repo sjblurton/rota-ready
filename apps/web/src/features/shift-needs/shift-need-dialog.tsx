@@ -34,10 +34,10 @@ function useShiftNeedText({ venueId }: DepartmentRef, { roleId, startTime, endTi
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
   return {
     roleName: roles.find((role) => role.id === roleId)?.name ?? '',
-    times:
-      endTime === null
-        ? t('shiftNeeds.card.untilClose', { startTime })
-        : t('shiftNeeds.card.times', { startTime, endTime }),
+    times: t('shiftNeeds.card.times', {
+      startTime: startTime ?? t('shiftNeeds.card.open'),
+      endTime: endTime ?? t('shiftNeeds.card.close'),
+    }),
     headcount: t('shiftNeeds.card.headcount', { count: headcount }),
   };
 }

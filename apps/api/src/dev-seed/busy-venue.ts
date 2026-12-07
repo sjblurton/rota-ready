@@ -16,6 +16,7 @@ import type { SeedDepartment, Seeder, VenueSeed } from './seeder.js';
 
 const TIME_ZONE = 'Europe/London';
 const UNTIL_CLOSE = 'close';
+const FROM_OPENING = 'open';
 const MONDAY = 0;
 const TUESDAY = 1;
 const WEDNESDAY = 2;
@@ -189,7 +190,7 @@ interface PlannedShiftNeed {
 }
 
 const KITCHEN_SHIFT_NEEDS: PlannedShiftNeed[] = [
-  { role: 'Head Chef', days: [TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY], startTime: '11:00', endTime: '19:00', headcount: 1 },
+  { role: 'Head Chef', days: [TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY], startTime: FROM_OPENING, endTime: '19:00', headcount: 1 },
   { role: 'Chef', days: [TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY], startTime: '14:00', endTime: UNTIL_CLOSE, headcount: 1 },
   { role: 'Kitchen Porter', days: [FRIDAY, SATURDAY], startTime: '17:00', endTime: UNTIL_CLOSE, headcount: 2 },
 ];
@@ -492,7 +493,7 @@ async function setUpVenue(seeder: Seeder, owner: Parameters<VenueSeed>[1], setUp
         const request: ShiftNeedRequest = {
           weekday,
           roleId: roleIdOf(role),
-          startTime,
+          startTime: startTime === FROM_OPENING ? null : startTime,
           endTime: endTime === UNTIL_CLOSE ? null : endTime,
           headcount,
         };

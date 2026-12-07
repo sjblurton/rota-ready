@@ -8,7 +8,7 @@ CREATE TABLE "shift_needs" (
     "role_id" UUID NOT NULL,
     -- squawk-ignore prefer-bigint-over-smallint
     "weekday" SMALLINT NOT NULL,
-    "starts_at" TIME(0) NOT NULL,
+    "starts_at" TIME(0),
     "ends_at" TIME(0),
     -- squawk-ignore prefer-bigint-over-smallint
     "headcount" SMALLINT NOT NULL,
@@ -33,6 +33,6 @@ ALTER TABLE "shift_needs" ADD CONSTRAINT "shift_needs_weekday" CHECK ("weekday" 
 
 ALTER TABLE "shift_needs" ADD CONSTRAINT "shift_needs_headcount" CHECK ("headcount" BETWEEN 1 AND 20);
 
-ALTER TABLE "shift_needs" ADD CONSTRAINT "shift_needs_times" CHECK ("ends_at" IS DISTINCT FROM "starts_at");
+ALTER TABLE "shift_needs" ADD CONSTRAINT "shift_needs_times" CHECK ("ends_at" <> "starts_at");
 
 COMMIT;

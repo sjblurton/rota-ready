@@ -48,7 +48,7 @@ export function useShiftNeedsOn(department: DepartmentRef, weekday: Weekday): Sh
 }
 
 function byWeekdayAndStart(a: ShiftNeed, b: ShiftNeed): number {
-  return a.weekday - b.weekday || a.startTime.localeCompare(b.startTime);
+  return a.weekday - b.weekday || (a.startTime ?? '').localeCompare(b.startTime ?? '');
 }
 
 export function putInShiftNeeds(queryClient: QueryClient, department: DepartmentRef, saved: ShiftNeed) {

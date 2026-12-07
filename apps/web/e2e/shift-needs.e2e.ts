@@ -128,9 +128,30 @@ test.describe.serial('Shift Needs on the usual week', () => {
     await expect(shiftNeedsOf('Friday')).toHaveText(['Bar staff18:00–close×3']);
   });
 
+  test('adds a Glass collector from opening until close, listed before the later start', async () => {
+    await page.getByRole('button', { name: 'Add a Shift Need on Friday' }).click();
+    await dialog().getByLabel('Role').selectOption('Glass collector');
+    await dialog().getByRole('checkbox', { name: 'From opening' }).click();
+    await expect(dialog().getByLabel('Start')).toHaveCount(0);
+    await dialog().getByRole('checkbox', { name: 'Until close' }).click();
+    await dialog().getByRole('button', { name: 'Save' }).click();
+    await expect(dialog()).toHaveCount(0);
+    await expect(shiftNeedsOf('Friday')).toHaveText(['Glass collectoropen–close×1', 'Bar staff18:00–close×3']);
+  });
+
+  test('changes the Glass collector to end at 18:00, keeping From opening', async () => {
+    await page.getByRole('button', { name: 'Edit Shift Need: Glass collector, open–close, 1 person' }).click();
+    await expect(dialog().getByRole('checkbox', { name: 'From opening' })).toBeChecked();
+    await dialog().getByRole('checkbox', { name: 'Until close' }).click();
+    await dialog().getByLabel('End').selectOption('18:00');
+    await dialog().getByRole('button', { name: 'Save' }).click();
+    await expect(dialog()).toHaveCount(0);
+    await expect(shiftNeedsOf('Friday').first()).toHaveText('Glass collectoropen–18:00×1');
+  });
+
   test('keeps the Shift Needs after a reload', async () => {
     await page.reload();
-    await expect(shiftNeedsOf('Friday')).toHaveText(['Bar staff18:00–close×3']);
+    await expect(shiftNeedsOf('Friday')).toHaveText(['Glass collectoropen–18:00×1', 'Bar staff18:00–close×3']);
   });
 
   test("lists Friday's Shift Needs in Friday's edit dialog", async () => {

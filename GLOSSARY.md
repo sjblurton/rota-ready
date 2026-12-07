@@ -93,7 +93,7 @@ A UK public holiday in the Venue's part of the UK: England and Wales, Scotland, 
 _Avoid_: Public holiday
 
 **Shift Need**:
-One Shift a Department wants filled each week: a weekday, a Role, its times (or Until Close) and how many people, e.g. "Friday, Bar, 18:00–close, 2". A Shift on the Rota counts towards a Shift Need when it's the same Role on the same day at about the same times. Any Staff Member who can work that Role counts, including one who covers it, such as a Sous Chef who can work Head Chef. Without Shift Needs, the pattern of recent Weeks says what's wanted. Only on Preview for now.
+One Shift a Department wants filled each week: a weekday, a Role, its times (a start or From opening, an end or Until Close) and how many people, e.g. "Friday, Bar, 18:00–close, 2". From opening starts when the Department opens that day, at its first opening on a split day, following a Special Day's hours. A Shift on the Rota counts towards a Shift Need when it's the same Role on the same day at about the same times. Any Staff Member who can work that Role counts, including one who covers it, such as a Sous Chef who can work Head Chef. Without Shift Needs, the pattern of recent Weeks says what's wanted. Only on Preview for now.
 _Avoid_: Cover requirement, slot, template
 
 **Rest warning**:

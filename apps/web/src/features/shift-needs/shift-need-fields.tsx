@@ -54,7 +54,7 @@ export function ShiftNeedFields({ department, name }: { department: DepartmentRe
         <FieldDescription id={`${id}-role-cover`}>{t('shiftNeeds.form.roleCover')}</FieldDescription>
         <FieldError id={`${id}-role-error`} errors={[roleError]} />
       </Field>
-      <StartTimeField name={name} />
+      <StartFields name={name} />
       <EndFields name={name} />
       <Field data-invalid={!!headcountError}>
         <FieldLabel htmlFor={`${id}-headcount`}>{t('shiftNeeds.form.headcount')}</FieldLabel>
@@ -72,36 +72,52 @@ export function ShiftNeedFields({ department, name }: { department: DepartmentRe
   );
 }
 
-function StartTimeField({ name }: { name: ShiftNeedFieldsName }) {
+function StartFields({ name }: { name: ShiftNeedFieldsName }) {
   const { t } = useTranslation();
   const id = useId();
-  const { register, control, getFieldState, getValues, setValue } = useFormContext<FormWithShiftNeeds>();
+  const { register, control, getFieldState, getValues, setValue, clearErrors } = useFormContext<FormWithShiftNeeds>();
   const formState = useFormState({ control, name: `${name}.startTime` });
   const error = getFieldState(`${name}.startTime`, formState).error;
+  const fromOpening = useController({ control, name: `${name}.fromOpening` });
 
   function onChange(event: ChangeEvent<HTMLSelectElement>) {
     if (getValues(`${name}.endTime`) === event.target.value) setValue(`${name}.endTime`, '');
   }
 
+  function onFromOpeningChange(checked: boolean | 'indeterminate') {
+    clearErrors(`${name}.startTime`);
+    fromOpening.field.onChange(checked === true);
+  }
+
   return (
-    <Field data-invalid={!!error}>
-      <FieldLabel htmlFor={id}>{t('shiftNeeds.form.startTime')}</FieldLabel>
-      <NativeSelect
-        id={id}
-        className="w-full"
-        aria-invalid={!!error}
-        aria-describedby={`${id}-error`}
-        {...register(`${name}.startTime`, { onChange })}
-      >
-        <NativeSelectOption value="">{t('shiftNeeds.form.chooseTime')}</NativeSelectOption>
-        {times.map((time) => (
-          <NativeSelectOption key={time} value={time}>
-            {time}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
-      <FieldError id={`${id}-error`} errors={[error]} />
-    </Field>
+    <div className="flex flex-col gap-3">
+      {!fromOpening.field.value && (
+        <Field data-invalid={!!error}>
+          <FieldLabel htmlFor={id}>{t('shiftNeeds.form.startTime')}</FieldLabel>
+          <NativeSelect
+            id={id}
+            className="w-full"
+            aria-invalid={!!error}
+            aria-describedby={`${id}-error`}
+            {...register(`${name}.startTime`, { onChange })}
+          >
+            <NativeSelectOption value="">{t('shiftNeeds.form.chooseTime')}</NativeSelectOption>
+            {times.map((time) => (
+              <NativeSelectOption key={time} value={time}>
+                {time}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <FieldError id={`${id}-error`} errors={[error]} />
+        </Field>
+      )}
+      <Field orientation="horizontal">
+        <Checkbox id={`${id}-from-opening`} checked={fromOpening.field.value} onCheckedChange={onFromOpeningChange} />
+        <FieldLabel htmlFor={`${id}-from-opening`} className="font-normal">
+          {t('shiftNeeds.form.fromOpening')}
+        </FieldLabel>
+      </Field>
+    </div>
   );
 }
 
@@ -110,6 +126,7 @@ function EndFields({ name }: { name: ShiftNeedFieldsName }) {
   const id = useId();
   const { control, clearErrors } = useFormContext<FormWithShiftNeeds>();
   const startTime = useWatch({ control, name: `${name}.startTime` });
+  const fromOpening = useWatch({ control, name: `${name}.fromOpening` });
   const untilClose = useController({ control, name: `${name}.untilClose` });
   const endTime = useController({ control, name: `${name}.endTime` });
   const error = endTime.fieldState.error;
@@ -132,7 +149,7 @@ function EndFields({ name }: { name: ShiftNeedFieldsName }) {
             {...endTime.field}
           >
             <NativeSelectOption value="">{t('shiftNeeds.form.chooseTime')}</NativeSelectOption>
-            <EndTimeOptions startTime={startTime} />
+            <EndTimeOptions startTime={fromOpening ? '' : startTime} />
           </NativeSelect>
           <FieldError id={`${id}-end-error`} errors={[error]} />
         </Field>
