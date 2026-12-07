@@ -1,4 +1,7 @@
 import {
+  departmentFormHours,
+  departmentFormHoursSchema,
+  departmentHours,
   formatLocalDate,
   formatYear,
   specialDayFormSchema,
@@ -6,6 +9,7 @@ import {
   specialDayHoursSchema,
   specialDayOn,
   type BankHoliday,
+  type Department,
   type SpecialDay,
   type SpecialDayForm,
   type SpecialDayRequest,
@@ -29,10 +33,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
+import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { departmentsQuery } from '@/features/departments/department-queries';
 import { OpeningPeriodsFields } from '@/features/opening-hours/opening-periods-fields';
 import { shownDateOf } from '@/features/special-days/special-day-shown-date';
 import {
@@ -65,15 +70,40 @@ function withBankHoliday(request: SpecialDayRequest, bankHoliday: BankHoliday | 
   return { ...request, followsBankHoliday };
 }
 
-function newSpecialDayFormValues(bankHoliday: BankHoliday | null): SpecialDayForm {
-  const closed = { hours: specialDayHours.closed, periods: [blankPeriod] };
+type DepartmentFormValues = SpecialDayForm['departments'][number];
+
+function departmentFormValues(
+  { id }: Department,
+  specialDay: SpecialDay | null,
+): DepartmentFormValues {
+  const choice = specialDay?.departments.find(({ departmentId }) => departmentId === id);
+  if (choice?.hours === departmentHours.open) return { departmentId: id, hours: choice.hours, periods: choice.periods };
+  return { departmentId: id, hours: choice?.hours ?? departmentFormHours.sameAsEveryDepartment, periods: [blankPeriod] };
+}
+
+function departmentsFormValues(departments: Department[], specialDay: SpecialDay | null): DepartmentFormValues[] {
+  if (departments.length < 2) return [];
+  return departments.map((department) => departmentFormValues(department, specialDay));
+}
+
+function newSpecialDayFormValues(bankHoliday: BankHoliday | null, departments: Department[]): SpecialDayForm {
+  const closed = {
+    hours: specialDayHours.closed,
+    periods: [blankPeriod],
+    departments: departmentsFormValues(departments, null),
+  };
   if (!bankHoliday) return { date: '', note: '', repeatsEveryYear: false, ...closed };
   return { date: bankHoliday.date, note: bankHoliday.title, repeatsEveryYear: true, ...closed };
 }
 
-function specialDayFormValues(specialDay: SpecialDay): SpecialDayForm {
+function specialDayFormValues(specialDay: SpecialDay, departments: Department[]): SpecialDayForm {
   const { date, note, periods, repeatsEveryYear } = specialDay;
-  const details = { date, note: note ?? '', repeatsEveryYear };
+  const details = {
+    date,
+    note: note ?? '',
+    repeatsEveryYear,
+    departments: departmentsFormValues(departments, specialDay),
+  };
   return periods.length > 0
     ? { ...details, hours: specialDayHours.open, periods }
     : { ...details, hours: specialDayHours.closed, periods: [blankPeriod] };
@@ -140,7 +170,8 @@ interface AddSpecialDayFormProps {
 }
 
 function AddSpecialDayForm({ venueId, bankHoliday, onDone }: AddSpecialDayFormProps) {
-  const form = useSpecialDayForm(newSpecialDayFormValues(bankHoliday));
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const form = useSpecialDayForm(newSpecialDayFormValues(bankHoliday, departments));
   const add = useAddSpecialDay(venueId, { form, onSuccess: onDone });
 
   function save(request: SpecialDayRequest) {
@@ -154,7 +185,7 @@ function AddSpecialDayForm({ venueId, bankHoliday, onDone }: AddSpecialDayFormPr
           <DateField />
           <NoteField />
         </div>
-        <SpecialDayHoursFields />
+        <SpecialDayHoursFields departments={departments} />
         <RepeatEveryYearField bankHoliday={bankHoliday} />
         <DialogFooter>
           <CancelButton />
@@ -197,7 +228,8 @@ export function EditSpecialDayDialog({ venueId, specialDay }: EditSpecialDayDial
 
 function EditSpecialDayForm({ venueId, specialDay, onDone }: EditSpecialDayDialogProps & { onDone: () => void }) {
   const { t } = useTranslation();
-  const form = useSpecialDayForm(specialDayFormValues(specialDay));
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const form = useSpecialDayForm(specialDayFormValues(specialDay, departments));
   const bankHoliday = bankHolidayFollowedBy(specialDay);
   const [scope, setScope] = useState<ChangeScope>(changeScope.everyYear);
   const edit = useEditSpecialDay(venueId, specialDay.id, { form, onSuccess: onDone });
@@ -226,7 +258,7 @@ function EditSpecialDayForm({ venueId, specialDay, onDone }: EditSpecialDayDialo
           {oneYearOnly ? <YearField specialDay={specialDay} /> : <DateField />}
           <NoteField />
         </div>
-        <SpecialDayHoursFields />
+        <SpecialDayHoursFields departments={departments} />
         {!oneYearOnly && <RepeatEveryYearField bankHoliday={bankHoliday} />}
         <DialogFooter>
           {!oneYearOnly && (
@@ -402,25 +434,27 @@ function YearField({ specialDay }: { specialDay: SpecialDay }) {
   );
 }
 
-function SpecialDayHoursFields() {
+function SpecialDayHoursFields({ departments }: { departments: Department[] }) {
   const { control, formState } = useFormContext<SpecialDayForm>();
   const { errors } = formState;
   const hours = useWatch({ control, name: 'hours' });
+  const hasSeveralDepartments = departments.length > 1;
 
   return (
     <>
-      <SpecialDayHoursField />
+      <SpecialDayHoursField forEveryDepartment={hasSeveralDepartments} />
       {hours === specialDayHours.open && (
         <div className="flex flex-col gap-4">
           <OpeningPeriodsFields />
           <FieldError errors={[errors.periods?.root ?? errors.periods]} />
         </div>
       )}
+      {hasSeveralDepartments && <DepartmentsHoursFields departments={departments} />}
     </>
   );
 }
 
-function SpecialDayHoursField() {
+function SpecialDayHoursField({ forEveryDepartment }: { forEveryDepartment: boolean }) {
   const { t } = useTranslation();
   const id = useId();
   const { control } = useFormContext<SpecialDayForm>();
@@ -428,7 +462,9 @@ function SpecialDayHoursField() {
 
   return (
     <FieldSet className="gap-3">
-      <FieldLegend variant="label">{t('specialDays.form.hours')}</FieldLegend>
+      <FieldLegend variant="label">
+        {forEveryDepartment ? t('specialDays.form.hoursForEveryDepartment') : t('specialDays.form.hours')}
+      </FieldLegend>
       <RadioGroup
         value={hours.field.value}
         onValueChange={hours.field.onChange}
@@ -444,5 +480,49 @@ function SpecialDayHoursField() {
         ))}
       </RadioGroup>
     </FieldSet>
+  );
+}
+
+function DepartmentsHoursFields({ departments }: { departments: Department[] }) {
+  const { t } = useTranslation();
+
+  return (
+    <FieldSet className="gap-4">
+      <FieldLegend variant="label">{t('specialDays.form.departments')}</FieldLegend>
+      <FieldDescription>{t('specialDays.form.departmentsDescription')}</FieldDescription>
+      {departments.map((department, index) => (
+        <DepartmentHoursFields key={department.id} department={department} index={index} />
+      ))}
+    </FieldSet>
+  );
+}
+
+function DepartmentHoursFields({ department, index }: { department: Department; index: number }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const { control, formState } = useFormContext<SpecialDayForm>();
+  const hours = useController({ control, name: `departments.${index}.hours` });
+  const periodsError = formState.errors.departments?.[index]?.periods;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Field>
+        <FieldLabel htmlFor={id}>{department.name}</FieldLabel>
+        <NativeSelect id={id} className="w-full" {...hours.field}>
+          {departmentFormHoursSchema.options.map((option) => (
+            <NativeSelectOption key={option} value={option}>
+              {t(`specialDays.form.departmentHours.${option}`)}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </Field>
+      {hours.field.value === departmentFormHours.open && (
+        <FieldSet className="gap-4 rounded-md border p-3">
+          <FieldLegend variant="label">{t('specialDays.form.departmentPeriods', { department: department.name })}</FieldLegend>
+          <OpeningPeriodsFields name={`departments.${index}.periods`} />
+          <FieldError errors={[periodsError?.root ?? periodsError]} />
+        </FieldSet>
+      )}
+    </div>
   );
 }

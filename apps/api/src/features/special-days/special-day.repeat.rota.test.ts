@@ -128,6 +128,7 @@ describe('Special Days that repeat every year, on the Rota', () => {
             date: CHRISTMAS_2027,
             note: 'Christmas Day',
             periods: [{ opensAt: '18:00', closesAt: '21:00' }],
+            departments: [],
             repeatsEveryYear: true,
             followsBankHoliday: null,
           },

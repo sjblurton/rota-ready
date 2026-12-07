@@ -138,6 +138,12 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByText(/An Until close Shift ends when its own Department closes/)).toBeVisible();
   });
 
+  test('explains that a Special Day can give one Department its own hours', async () => {
+    await expect(
+      page.getByText(/under Departments in its form you can keep one on its usual Opening Hours, close it, or give it its own hours/),
+    ).toBeVisible();
+  });
+
   test('explains adding, changing, removing and copying Shift Needs on A usual week, on the Preview Plan', async () => {
     await expect(page.getByText(/Shift Needs are part of the Preview Plan, ready for Draft with AI/)).toBeVisible();
     await expect(page.getByText(/Under a day in A usual week, select \+ Shift Need and choose a Role/)).toBeVisible();

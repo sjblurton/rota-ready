@@ -3,7 +3,8 @@ import { bankHolidaySchema } from './bank-holiday.js';
 import { formatTime } from './date-time.js';
 import { notifiedBy } from './plan.js';
 import { restWarningSchema } from './rest.js';
-import { specialDayOn, type SpecialDayRule } from './special-day-rule.js';
+import type { DepartmentSpecialDayRule } from './special-day.js';
+import { specialDayOn } from './special-day-rule.js';
 import { optionalText, validationMessage, type ValidationMessageKey } from './validation.js';
 import { addDays, isLocalDate, isWeekStart, localDateOf, zonedTimeToUtc } from './week.js';
 
@@ -38,7 +39,7 @@ interface ClosePeriod {
 export interface DepartmentClose {
   timeZone: string;
   periods: (ClosePeriod & { weekday: number })[];
-  specialDays: SpecialDayRule[];
+  specialDays: DepartmentSpecialDayRule[];
   closeDownMinutes: number;
 }
 
@@ -46,10 +47,17 @@ function isoWeekdayOf(localDate: string): number {
   return new Date(`${localDate}T12:00:00Z`).getUTCDay() || 7;
 }
 
-function openingPeriodsOn(localDate: string, { periods, specialDays }: DepartmentClose): ClosePeriod[] {
+function specialDayPeriodsOn(localDate: string, { specialDays }: DepartmentClose): ClosePeriod[] | null {
   const specialDay = specialDayOn(localDate, specialDays);
-  if (specialDay) return specialDay.periods;
-  return periods.filter(({ weekday }) => weekday === isoWeekdayOf(localDate));
+  if (!specialDay || specialDay.keepsUsualHours) return null;
+  return specialDay.periods;
+}
+
+function openingPeriodsOn(localDate: string, departmentClose: DepartmentClose): ClosePeriod[] {
+  return (
+    specialDayPeriodsOn(localDate, departmentClose) ??
+    departmentClose.periods.filter(({ weekday }) => weekday === isoWeekdayOf(localDate))
+  );
 }
 
 export function firstOpeningTimeOn(localDate: string, departmentClose: DepartmentClose): string | null {
@@ -64,8 +72,8 @@ export type ClosedDay =
   | { closedBy: typeof closedBy.usualWeek; weekday: number };
 
 export function closedDayOn(localDate: string, departmentClose: DepartmentClose): ClosedDay | null {
-  const specialDay = specialDayOn(localDate, departmentClose.specialDays);
-  if (specialDay) return specialDay.periods.length === 0 ? { closedBy: closedBy.specialDay } : null;
+  const specialDayPeriods = specialDayPeriodsOn(localDate, departmentClose);
+  if (specialDayPeriods) return specialDayPeriods.length === 0 ? { closedBy: closedBy.specialDay } : null;
   const hasOpeningHours = departmentClose.periods.length > 0;
   const weekday = isoWeekdayOf(localDate);
   const opensThatWeekday = departmentClose.periods.some((period) => period.weekday === weekday);

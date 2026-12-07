@@ -125,7 +125,7 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
     it('responds with 200 and the changed Special Day', async () => {
       expect([response.status, await response.json()]).toEqual([
         200,
-        { id: christmas.id, date: CHRISTMAS_EVE, note: 'Christmas Eve', periods: [SHORT_DAY, PARTY_PAST_MIDNIGHT], repeatsEveryYear: false, followsBankHoliday: null },
+        { id: christmas.id, date: CHRISTMAS_EVE, note: 'Christmas Eve', periods: [SHORT_DAY, PARTY_PAST_MIDNIGHT], departments: [], repeatsEveryYear: false, followsBankHoliday: null },
       ]);
     });
 
@@ -136,7 +136,7 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
 
       it('lists it closed, with no note', async () => {
         expect(await specialDaysOf(ownVenue)).toEqual([
-          { id: christmas.id, date: CHRISTMAS_EVE, note: null, periods: [], repeatsEveryYear: false, followsBankHoliday: null },
+          { id: christmas.id, date: CHRISTMAS_EVE, note: null, periods: [], departments: [], repeatsEveryYear: false, followsBankHoliday: null },
         ]);
       });
     });
@@ -208,7 +208,7 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
 
     it('keeps it as it was', async () => {
       expect(await specialDaysOf(ownVenue)).toEqual([
-        { id: christmas.id, date: CHRISTMAS, note: 'Christmas Day', periods: [], repeatsEveryYear: false, followsBankHoliday: null },
+        { id: christmas.id, date: CHRISTMAS, note: 'Christmas Day', periods: [], departments: [], repeatsEveryYear: false, followsBankHoliday: null },
       ]);
     });
   });

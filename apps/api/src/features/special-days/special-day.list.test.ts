@@ -84,8 +84,8 @@ describe('GET /api/venues/:venueId/special-days', () => {
       expect([response.status, await response.json()]).toEqual([
         200,
         [
-          { id: expect.any(String), date: TODAY, note: null, periods: [], repeatsEveryYear: false, followsBankHoliday: null },
-          { id: expect.any(String), date: NEW_YEARS_EVE, note: 'Party', periods: [LUNCH, PARTY_PAST_MIDNIGHT], repeatsEveryYear: false, followsBankHoliday: null },
+          { id: expect.any(String), date: TODAY, note: null, periods: [], departments: [], repeatsEveryYear: false, followsBankHoliday: null },
+          { id: expect.any(String), date: NEW_YEARS_EVE, note: 'Party', periods: [LUNCH, PARTY_PAST_MIDNIGHT], departments: [], repeatsEveryYear: false, followsBankHoliday: null },
         ],
       ]);
     });

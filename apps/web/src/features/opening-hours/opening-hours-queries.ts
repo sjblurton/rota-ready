@@ -1,6 +1,7 @@
 import {
   DEFAULT_CLOSE_DOWN_MINUTES,
   openingHoursSchema,
+  specialDayRulesOfDepartment,
   type OpeningHours,
   type DepartmentClose,
   type Weekday,
@@ -47,7 +48,7 @@ export function useDepartmentCloses(venueId: string): (departmentId: string) => 
       timeZone: venue.timeZone,
       closeDownMinutes: hours?.department.closeDownMinutes ?? DEFAULT_CLOSE_DOWN_MINUTES,
       periods: (hours?.days ?? []).flatMap(({ weekday, periods }) => periods.map((period) => ({ weekday, ...period }))),
-      specialDays,
+      specialDays: specialDayRulesOfDepartment(departmentId, specialDays),
     };
   };
 }

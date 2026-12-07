@@ -9,22 +9,35 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 
-interface OpeningPeriodsForm {
-  periods: { opensAt: string; closesAt: string }[];
+interface OpeningPeriod {
+  opensAt: string;
+  closesAt: string;
 }
+
+interface OpeningPeriodsForm {
+  periods: OpeningPeriod[];
+  departments: { periods: OpeningPeriod[] }[];
+}
+
+type PeriodsName = 'periods' | `departments.${number}.periods`;
 
 const times = quarterHourTimes();
 const LONG_PERIOD_MINUTES = 16 * 60;
 
-export function OpeningPeriodsFields() {
+export function OpeningPeriodsFields({ name = 'periods' }: { name?: PeriodsName }) {
   const { t } = useTranslation();
   const { control } = useFormContext<OpeningPeriodsForm>();
-  const periodFields = useFieldArray({ control, name: 'periods' });
+  const periodFields = useFieldArray({ control, name });
 
   return (
     <>
       {periodFields.fields.map((field, index) => (
-        <OpeningPeriodFields key={field.id} index={index} onRemove={() => periodFields.remove(index)} />
+        <OpeningPeriodFields
+          key={field.id}
+          name={name}
+          index={index}
+          onRemove={() => periodFields.remove(index)}
+        />
       ))}
       <Button
         type="button"
@@ -39,7 +52,12 @@ export function OpeningPeriodsFields() {
   );
 }
 
-function OpeningPeriodFields({ index, onRemove }: { index: number; onRemove: () => void }) {
+interface PeriodFieldProps {
+  name: PeriodsName;
+  index: number;
+}
+
+function OpeningPeriodFields({ name, index, onRemove }: PeriodFieldProps & { onRemove: () => void }) {
   const { t } = useTranslation();
   const number = index + 1;
 
@@ -47,8 +65,8 @@ function OpeningPeriodFields({ index, onRemove }: { index: number; onRemove: () 
     <FieldSet className="gap-3 rounded-md border p-3">
       <FieldLegend variant="label">{t('openingHours.edit.periodLegend', { number })}</FieldLegend>
       <div className="grid items-start gap-3 sm:grid-cols-[auto_1fr_auto]">
-        <OpensAtField index={index} />
-        <ClosesAtField index={index} />
+        <OpensAtField name={name} index={index} />
+        <ClosesAtField name={name} index={index} />
         <Button
           type="button"
           variant="ghost"
@@ -59,20 +77,20 @@ function OpeningPeriodFields({ index, onRemove }: { index: number; onRemove: () 
           {t('openingHours.edit.removePeriod')}
         </Button>
       </div>
-      <LongPeriodWarning index={index} />
+      <LongPeriodWarning name={name} index={index} />
     </FieldSet>
   );
 }
 
-function OpensAtField({ index }: { index: number }) {
+function OpensAtField({ name, index }: PeriodFieldProps) {
   const { t } = useTranslation();
   const id = useId();
-  const { register, formState, getValues, setValue } = useFormContext<OpeningPeriodsForm>();
-  const error = formState.errors.periods?.[index]?.opensAt;
+  const { register, formState, getFieldState, getValues, setValue } = useFormContext<OpeningPeriodsForm>();
+  const { error } = getFieldState(`${name}.${index}.opensAt`, formState);
 
   function onChange(event: ChangeEvent<HTMLSelectElement>) {
-    if (getValues(`periods.${index}.closesAt`) === event.target.value) {
-      setValue(`periods.${index}.closesAt`, '');
+    if (getValues(`${name}.${index}.closesAt`) === event.target.value) {
+      setValue(`${name}.${index}.closesAt`, '');
     }
   }
 
@@ -84,7 +102,7 @@ function OpensAtField({ index }: { index: number }) {
         className="w-full"
         aria-invalid={!!error}
         aria-describedby={`${id}-error`}
-        {...register(`periods.${index}.opensAt`, { onChange })}
+        {...register(`${name}.${index}.opensAt`, { onChange })}
       >
         <NativeSelectOption value="">{t('openingHours.edit.chooseTime')}</NativeSelectOption>
         {times.map((time) => (
@@ -98,12 +116,12 @@ function OpensAtField({ index }: { index: number }) {
   );
 }
 
-function ClosesAtField({ index }: { index: number }) {
+function ClosesAtField({ name, index }: PeriodFieldProps) {
   const { t } = useTranslation();
   const id = useId();
   const { control } = useFormContext<OpeningPeriodsForm>();
-  const opensAt = useWatch({ control, name: `periods.${index}.opensAt` });
-  const closesAt = useController({ control, name: `periods.${index}.closesAt` });
+  const opensAt = useWatch({ control, name: `${name}.${index}.opensAt` });
+  const closesAt = useController({ control, name: `${name}.${index}.closesAt` });
   const error = closesAt.fieldState.error;
 
   return (
@@ -124,12 +142,12 @@ function ClosesAtField({ index }: { index: number }) {
   );
 }
 
-function LongPeriodWarning({ index }: { index: number }) {
+function LongPeriodWarning({ name, index }: PeriodFieldProps) {
   const { t } = useTranslation();
   const { control } = useFormContext<OpeningPeriodsForm>();
   const [opensAt, closesAt] = useWatch({
     control,
-    name: [`periods.${index}.opensAt`, `periods.${index}.closesAt`],
+    name: [`${name}.${index}.opensAt`, `${name}.${index}.closesAt`],
   });
   const close = endTimeOptions(opensAt).find((option) => option.time === closesAt);
   if (!close?.lengthMinutes || close.lengthMinutes <= LONG_PERIOD_MINUTES) return null;

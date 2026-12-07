@@ -21,4 +21,4 @@ Rota Ready assumed one Rota per Venue per Week. Real venues are run in parts: th
 - **A Role shared by several Departments:** saves a duplicate "Runner", but then a Shift's Role no longer says which Rota it's on, and someone has to choose every time. Rejected; a Venue makes "Restaurant Runner" and "Bar Runner".
 - **Rows from Roles (everyone who can work a Department's Roles):** nothing to add by hand, but cross-trained staff fill every grid with empty rows. Rejected for Rota Rows that carry over.
 - **Moving a Role moves its existing Shifts:** keeps Departments tidy, but would move Published Shifts between Rotas with different Published and notified states. Rejected.
-- **Special Days per Department:** a late private party in the bar only. Left for later if anyone asks; for now a Special Day applies to every Department.
+- **Special Days per Department:** a late private party in the bar only. Left for later if anyone asks; for now a Special Day applies to every Department. Superseded by ADR-0016: a Special Day can now set each Department's hours.
