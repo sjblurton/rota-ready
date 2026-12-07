@@ -103,7 +103,7 @@ function RotaPage() {
         </div>
         <Card>
           <CardContent className="flex flex-col gap-4">
-            <BankHolidaysThisWeekAlert rotaRef={rotaRef} />
+            <BankHolidaysThisWeekAlert rotaRef={rotaRef} today={today} />
             {staffMembers.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.noStaff')}</p>}
             {staffMembers.length > 0 && !hasGridRows(rota) && (
               <p className="text-sm text-muted-foreground">{t('rota.noRows')}</p>

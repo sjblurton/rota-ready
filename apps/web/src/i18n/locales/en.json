@@ -241,8 +241,8 @@
     "upcoming": "Upcoming Bank Holidays",
     "unavailable": "Bank Holidays can't be loaded from gov.uk right now. Rota Ready will try again later.",
     "thisWeek": {
-      "title_one": "{{count}} Bank Holiday this week: {{names}}",
-      "title_other": "{{count}} Bank Holidays this week: {{names}}",
+      "title_one": "{{count}} Bank Holiday this week",
+      "title_other": "{{count}} Bank Holidays this week",
       "day": "{{title}}, {{date}}"
     }
   },
@@ -859,7 +859,7 @@
     "week": {
       "title": "Build the week",
       "shifts": "On the Rota tab, Add row, under the grid, puts someone on the Rota: someone who works one of the Rota's Roles, anyone else at the Venue (they're given one of the Rota's Roles and keep their usual Role), or a new Staff Member. Then select the + in their row on a day to give them a Shift: a start, an end and one of the Roles they work in that Department, another of that Department's Roles to give them, or New Role… to create one there and give it to them. A day that already has a Shift keeps its +, for a split shift. Select a Shift on the Rota to edit or delete it. Remove, under a name, takes that person off this Week's Rota with their Shifts on it, so next Week starts without them; a Week that has ended, or someone whose Shift has started, stays as it is.",
-      "days": "The Rota marks Today, past days, closed days and Bank Holidays, with a key above the grid. A Bank Holiday has a flag by its date, and a note at the top of the Week names each one. A closed day is one with no Opening Hours that weekday, or a closed Special Day. A Bank Holiday never changes your hours by itself: add a Special Day if you close or open different hours that day. You can still add and edit Shifts on either: the Shift form warns when the Venue is closed that day, or when the Shift has already started.",
+      "days": "The Rota marks Today, past days, closed days and Bank Holidays, with a key above the grid. A Bank Holiday has a flag by its date, and a note at the top of the Week names each one, with Make it a Special Day next to any still to come that isn't one yet. A closed day is one with no Opening Hours that weekday, or a closed Special Day. A Bank Holiday never changes your hours by itself: add a Special Day if you close or open different hours that day. You can still add and edit Shifts on either: the Shift form warns when the Venue is closed that day, or when the Shift has already started.",
       "rest": "A Shift that leaves someone less than {{dailyRestHours}} hours off between working days, or a Week with no {{weeklyRestHours}}-hour break, shows a Rest badge on the Rota, and the warning above the grid lists them. Select one to go to that Shift or row. Shifts in every Department count, Drafts included. You can still save and Publish, because the law allows some exceptions.",
       "overnight": "A Shift that ends after midnight is an Overnight Shift, such as 20:00–02:00 (+1). Tick Until close to end a Shift at closing time, plus its Close-down Time. If your Opening Hours change before it starts, it moves with them.",
       "copy": "Each new Week starts with last Week's rows and no Shifts, and a Department's first Week with everyone who works one of its Roles. Copy Last Week fills an empty Week with last Week's Shifts too, moved forward seven days.",
