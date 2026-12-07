@@ -39,6 +39,7 @@ export const STAFF: PlannedStaffMember[] = [
     email: 'tom@example.com',
     phone: '07700 900102',
     usualRole: 'Chef',
+    otherRoles: ['Head Chef'],
     hours: { targetHours: 35, maximumHours: 45 },
     shifts: [WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY].map((day) => [day, '14:00', UNTIL_CLOSE]),
   },

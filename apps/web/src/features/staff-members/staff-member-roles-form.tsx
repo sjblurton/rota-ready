@@ -11,7 +11,7 @@ import { useController, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
+import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { useSetStaffMemberRoles } from '@/features/staff-members/staff-member-mutations';
@@ -81,6 +81,7 @@ export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemb
     >
       <FieldSet className="gap-3" data-invalid={!!errors.roleIds}>
         <FieldLegend variant="label">{t('staff.roles.legend')}</FieldLegend>
+        <FieldDescription id={`${id}-roles-cover`}>{t('staff.roles.cover')}</FieldDescription>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {roles.map((role, index) => (
             <Field key={role.id} orientation="horizontal">
@@ -89,7 +90,7 @@ export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemb
                 ref={index === 0 ? roleIdsRef : undefined}
                 checked={isTicked(role.id)}
                 aria-invalid={!!errors.roleIds}
-                aria-describedby={`${id}-roles-error`}
+                aria-describedby={`${id}-roles-cover ${id}-roles-error`}
                 onCheckedChange={(checked) => tick(role.id, checked === true)}
               />
               <FieldLabel htmlFor={`${id}-${role.id}`} className="font-normal">

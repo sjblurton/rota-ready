@@ -169,6 +169,7 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
       .filter({ has: page.getByRole('heading', { level: 3 }) })
       .first()
       .getByRole('button')
+      .first()
       .click();
     await expect(dialog().getByRole('heading')).toHaveText(/^\[.*\]$/);
     const leftInEnglish = await textLeftInPlainEnglish(dialog());

@@ -7,6 +7,7 @@ import {
   createShift,
   createUser,
   createVenueFor,
+  moveVenueToPreview,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
@@ -16,6 +17,7 @@ const SAM = { name: 'Sam Jones', role: 'Bar staff', email: 'sam@example.com', ph
 const ALEX = { name: 'Alex Smith', role: 'Bar', email: 'alex@example.com', phone: null };
 const PAST_WEEK = '2025-12-29';
 const FUTURE_WEEK = '2026-01-12';
+const FRIDAY = 5;
 
 describe('POST /api/venues/:venueId/roles/:roleId/merge', () => {
   let app: TestApp;
@@ -231,6 +233,25 @@ describe('POST /api/venues/:venueId/roles/:roleId/merge', () => {
       it('leaves someone who worked both with the kept one once', async () => {
         expect(await rolesWorkedBy(alex)).toEqual(['Bar']);
       });
+    });
+  });
+
+  describe('when the merged Role has a Shift Need', () => {
+    let shiftNeedsPath: string;
+
+    beforeEach(async () => {
+      await moveVenueToPreview(app.db, ownVenue);
+      shiftNeedsPath = `/api/venues/${ownVenue.id}/departments/${bar.departmentId}/shift-needs`;
+      await app.request('POST', shiftNeedsPath, {
+        as: OWNER,
+        body: { weekday: FRIDAY, roleId: barStaff.id, startTime: '18:00', endTime: null, headcount: 2 },
+      });
+      response = await app.request('POST', mergePath(ownVenue, barStaff), { as: OWNER, body: { intoRoleId: bar.id } });
+    });
+
+    it('moves the Shift Need to the kept Role', async () => {
+      const shiftNeeds = (await (await app.request('GET', shiftNeedsPath, { as: OWNER })).json()) as { roleId: string }[];
+      expect(shiftNeeds.map(({ roleId }) => roleId)).toEqual([bar.id]);
     });
   });
 });

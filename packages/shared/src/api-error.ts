@@ -29,6 +29,7 @@ export const apiErrorCodeSchema = z.enum([
   'special_day_taken',
   'special_day_past',
   'special_day_not_bank_holiday',
+  'not_in_plan',
   'ask_unavailable',
   'ask_failed',
   'ask_rate_limited',

@@ -52,6 +52,11 @@ export function openingPeriodsOn(localDate: string, { periods, specialDays }: De
   return periods.filter(({ weekday }) => weekday === isoWeekdayOf(localDate));
 }
 
+export function firstOpeningTimeOn(localDate: string, departmentClose: DepartmentClose): string | null {
+  const opensAt = openingPeriodsOn(localDate, departmentClose).map((period) => period.opensAt);
+  return opensAt.sort()[0] ?? null;
+}
+
 export const closedBy = { specialDay: 'specialDay', usualWeek: 'usualWeek' } as const;
 
 export type ClosedDay =

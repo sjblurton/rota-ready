@@ -13,6 +13,8 @@ export * from './shift.js';
 export * from './opening-hours.js';
 export * from './special-day.js';
 export * from './special-day-rule.js';
+export * from './shift-need.js';
+export * from './shift-need-match.js';
 export * from './unavailable-date.js';
 export * from './unavailable-every-week.js';
 export * from './unavailable-clash.js';

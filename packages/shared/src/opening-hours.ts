@@ -68,18 +68,6 @@ export const openingHoursRequestSchema = z.object({
 
 export type OpeningHoursRequest = z.output<typeof openingHoursRequestSchema>;
 
-export function openingHoursFormSchema(weekday: Weekday) {
-  return z
-    .object({
-      periods: openingPeriodsSchema,
-      copyTo: z.array(weekdaySchema),
-    })
-    .transform(({ periods, copyTo }) => ({
-      weekdays: [weekday, ...copyTo.filter((other) => other !== weekday)],
-      periods,
-    }));
-}
-
 export const openingDaySchema = z.object({
   weekday: weekdaySchema,
   periods: z.array(z.object({ opensAt: z.string(), closesAt: z.string() })),

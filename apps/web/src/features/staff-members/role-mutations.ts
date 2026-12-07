@@ -20,6 +20,7 @@ import {
   rolePath,
   rolesPath,
 } from '@/features/staff-members/role-queries';
+import { moveRoleShiftNeeds, removeRoleFromShiftNeeds } from '@/features/shift-needs/shift-need-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPatch, apiPost, hasErrorCode } from '@/lib/api';
 
@@ -78,6 +79,7 @@ export function useMergeRole(venueId: string, roleId: string, { onSuccess }: { o
     mutationFn: (request: MergeRole) => apiPost(`${rolePath(venueId, roleId)}/merge`, request, roleSchema),
     onSuccess: (kept) => {
       replaceRoleEverywhere(queryClient, venueId, roleId, kept);
+      moveRoleShiftNeeds(queryClient, venueId, roleId, kept);
       onSuccess();
     },
     onError: showError,
@@ -91,6 +93,7 @@ export function useMoveRole(venueId: string, roleId: string, { onSuccess }: { on
     mutationFn: (request: MoveRole) => apiPost(`${rolePath(venueId, roleId)}/move`, request, roleSchema),
     onSuccess: (moved) => {
       replaceRoleEverywhere(queryClient, venueId, roleId, moved);
+      moveRoleShiftNeeds(queryClient, venueId, roleId, moved);
       onSuccess();
     },
     onError: showError,
@@ -109,6 +112,7 @@ export function useArchiveRole(
     onSuccess: () => {
       onSuccess();
       removeRoleEverywhere(queryClient, venueId, roleId);
+      removeRoleFromShiftNeeds(queryClient, venueId, roleId);
     },
     onError: (error) => {
       if (hasErrorCode(error, apiErrorCode.role_is_usual_role)) onUsualRole();

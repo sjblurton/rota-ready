@@ -7,22 +7,30 @@ import { departmentsQuery } from '@/features/departments/department-queries';
 import { DepartmentsCard } from '@/features/departments/departments-card';
 import { openingHoursQuery } from '@/features/opening-hours/opening-hours-queries';
 import { UsualWeekCard } from '@/features/opening-hours/usual-week-card';
+import { planHasShiftNeeds, shiftNeedsQuery } from '@/features/shift-needs/shift-need-queries';
 import { specialDaysQuery } from '@/features/special-days/special-day-queries';
 import { SpecialDaysCard } from '@/features/special-days/special-days-card';
 import { rolesQuery } from '@/features/staff-members/role-queries';
 import { RolesCard } from '@/features/staff-members/roles-card';
 import { RenameVenueForm } from '@/features/venues/rename-venue-form';
+import { venueQuery } from '@/features/venues/venue-queries';
 
 export const Route = createFileRoute('/_authenticated/venues/$venueId/')({
   loader: async ({ context, params: { venueId } }) => {
-    const [departments] = await Promise.all([
+    const [departments, venue] = await Promise.all([
       context.queryClient.query(departmentsQuery(venueId)),
+      context.queryClient.query(venueQuery(venueId)),
       context.queryClient.query(rolesQuery(venueId)),
       context.queryClient.query(specialDaysQuery(venueId)),
       context.queryClient.query(bankHolidaysQuery(venueId)),
     ]);
+    const withShiftNeeds = planHasShiftNeeds(venue.plan);
     await Promise.all(
-      departments.map(({ id }) => context.queryClient.query(openingHoursQuery({ venueId, departmentId: id }))),
+      departments.flatMap(({ id }) => {
+        const department = { venueId, departmentId: id };
+        const openingHours = context.queryClient.query(openingHoursQuery(department));
+        return withShiftNeeds ? [openingHours, context.queryClient.query(shiftNeedsQuery(department))] : [openingHours];
+      }),
     );
   },
   errorComponent: PageLoadError,

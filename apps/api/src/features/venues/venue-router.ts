@@ -1,3 +1,4 @@
+import { feature } from '@rota-ready/shared';
 import { Router } from 'express';
 import type { Logger } from 'pino';
 import type { AuthConfig } from '#src/lib/auth.js';
@@ -14,6 +15,7 @@ import { createDraftService } from '#src/features/rota/draft-service.js';
 import { departmentRouter } from '#src/features/departments/department-router.js';
 import { openingHoursRouter } from '#src/features/opening-hours/opening-hours-router.js';
 import { roleRouter } from '#src/features/roles/role-router.js';
+import { shiftNeedRouter } from '#src/features/shift-needs/shift-need-router.js';
 import { specialDayRouter } from '#src/features/special-days/special-day-router.js';
 import { rotaRouters } from '#src/features/rota/rota-router.js';
 import { requireDepartmentOfVenue, withFirstDepartment } from '#src/features/departments/require-department.js';
@@ -22,6 +24,7 @@ import { staffMemberRouter } from '#src/features/staff-members/staff-member-rout
 import { unavailableDateRouters } from '#src/features/unavailable-dates/unavailable-date-router.js';
 import { unavailableEveryWeekRouters } from '#src/features/unavailable-every-week/unavailable-every-week-router.js';
 import { withUser } from '#src/features/users/require-user.js';
+import { requirePlanFeature } from './require-plan-feature.js';
 import { requireVenueMember } from './require-venue-member.js';
 import { venueController } from './venue-controller.js';
 import { createVenueService } from './venue-service.js';
@@ -61,6 +64,12 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
     '/departments/:departmentId/opening-hours',
     requireDepartmentOfVenue(departments),
     openingHoursRouter({ db, clock }),
+  );
+  venue.use(
+    '/departments/:departmentId/shift-needs',
+    requirePlanFeature(feature.shift_needs),
+    requireDepartmentOfVenue(departments),
+    shiftNeedRouter({ db }),
   );
   venue.use('/departments', departmentRouter({ db, clock }));
   venue.use('/roles', roleRouter({ db, clock }));

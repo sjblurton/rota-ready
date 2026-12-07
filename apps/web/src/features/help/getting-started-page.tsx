@@ -17,6 +17,7 @@ export function GettingStartedPage({ loggedIn }: { loggedIn: boolean }) {
         <>
           <p>{t('help.venue.account')}</p>
           <p>{t('help.venue.settings')}</p>
+          <p>{t('help.venue.shiftNeeds')}</p>
         </>
       ),
     },
