@@ -5,6 +5,7 @@ import {
   draftPrompt,
   DRAFT_SYSTEM_PROMPT,
   repeatingSpecialDaysIn,
+  weeksAYearAgoOf,
   type BankHolidayWeekend,
   type DraftPrompt,
   type RepeatingSpecialDay,
@@ -86,6 +87,7 @@ function weekOf(weekStart: string, rest: Partial<WeekToDraft> = {}): WeekToDraft
     staff: [PRIYA, TOM],
     shifts: [],
     pastWeeks: [],
+    weeksAYearAgo: [],
     bankHolidayWeekends: [],
     specialDaysLastTime: [],
     previousDraft: [],
@@ -256,6 +258,42 @@ describe('draftPrompt', () => {
     });
   });
 
+  describe('when there are Published Weeks around graduation week last year, out of order, one empty', () => {
+    beforeEach(() => {
+      drafted = draftPrompt(
+        weekOf('2026-07-06', {
+          weeksAYearAgo: [
+            { weekStart: '2025-07-14', shifts: [] },
+            { weekStart: '2025-07-07', shifts: [shiftOf(TOM, '2025-07-10T16:00:00.000Z', '2025-07-10T21:00:00.000Z')] },
+            {
+              weekStart: '2025-06-30',
+              shifts: [shiftOf(PRIYA, '2025-07-06T10:00:00.000Z', '2025-07-06T18:00:00.000Z', { role: 'Head Chef' })],
+            },
+          ],
+        }),
+      );
+    });
+
+    it('lists the Weeks with Shifts a year ago, oldest first, with each Staff Member by key', () => {
+      expect(blockOf(drafted.prompt, 'a_year_ago').split('\n')).toEqual([
+        'Week of Mon, 30 Jun 2025:',
+        '- Sun 6 Jul, 11:00–19:00: s1, Head Chef',
+        'Week of Mon, 7 Jul 2025:',
+        '- Thu 10 Jul, 17:00–22:00: s2, Chef',
+      ]);
+    });
+  });
+
+  describe('when there are no Published Weeks from this time last year', () => {
+    beforeEach(() => {
+      drafted = draftPrompt(weekOf('2026-07-06'));
+    });
+
+    it('says so', () => {
+      expect(blockOf(drafted.prompt, 'a_year_ago')).toBe('(no Published Weeks from this time last year)');
+    });
+  });
+
   describe("when the Week touches Christmas weekend, with last year's Shifts, and a repeating Special Day", () => {
     beforeEach(() => {
       const weekend: BankHolidayWeekend = {
@@ -289,6 +327,20 @@ describe('draftPrompt', () => {
         'Christmas Eve on Thu, 24 Dec 2026 was last on Wed, 24 Dec 2025, with these Published Shifts:',
         '- Wed 24 Dec, 12:00–20:00: s2, Chef',
       ]);
+    });
+  });
+});
+
+describe('weeksAYearAgoOf', () => {
+  let weekStarts: string[];
+
+  describe('when the Week starts on Monday 6 July 2026', () => {
+    beforeEach(() => {
+      weekStarts = weeksAYearAgoOf('2026-07-06');
+    });
+
+    it('gives the Monday 52 Weeks earlier and the Weeks either side of it', () => {
+      expect(weekStarts).toEqual(['2025-06-30', '2025-07-07', '2025-07-14']);
     });
   });
 });

@@ -23,6 +23,9 @@ import type { ModelTool } from '#src/lib/answer-model.js';
 
 export const DRAFT_PAST_WEEKS = 8;
 
+const DAYS_IN_52_WEEKS = 364;
+const A_WEEK = 7;
+
 const BANK_HOLIDAY_WEEKEND_DAYS_BEFORE = 3;
 
 export interface StaffMemberToDraft {
@@ -79,6 +82,7 @@ export interface WeekToDraft {
   staff: StaffMemberToDraft[];
   shifts: ShiftToDraftAround[];
   pastWeeks: PastWeek[];
+  weeksAYearAgo: PastWeek[];
   bankHolidayWeekends: { weekend: BankHolidayWeekend; shiftsLastYear: ShiftToDraftAround[] }[];
   specialDaysLastTime: { specialDay: RepeatingSpecialDay; shifts: ShiftToDraftAround[] }[];
   previousDraft: ShiftToDraftAround[];
@@ -117,6 +121,7 @@ const DATA_BLOCKS = [
   '<staff_notes>',
   '<shifts>',
   '<past_weeks>',
+  '<a_year_ago>',
   '<bank_holiday_weekends>',
   '<special_days_last_time>',
   '<previous_draft>',
@@ -128,6 +133,7 @@ export const DRAFT_SYSTEM_PROMPT = [
   `Add each Shift by calling the ${PROPOSE_SHIFT_TOOL.name} tool, once per Shift. Do not describe Shifts in text instead.`,
   'How to draft:',
   '- Lean on <past_weeks>, the Department\'s most recent Published Weeks, most recent first. Follow their pattern: who works which days, in which Role, and their start and end times. Weigh the most recent Weeks most. Do not give everyone the same times.',
+  '- <a_year_ago> holds the Published Weeks around this time last year. Where they were busier or quieter than <past_weeks>, such as a graduation week, school holidays or summer, expect the same this year and staff to match. Still follow <past_weeks> for who works when: staff, Roles and hours may have changed since.',
   '- Only add Shifts on days <week> lists as open, and never on a closed day. Fit each Shift to that day\'s Opening Hours as the past Weeks do: it may start before opening to set up, and may run past closing by up to the Close-down Time, or end with "close".',
   '- Only use the Staff Members listed in <staff>, by their key, and only the Roles they can work. Give each their usual Role unless the past Weeks show otherwise.',
   '- Never give a Staff Member a Shift while they are Unavailable.',
@@ -326,6 +332,21 @@ function pastWeeksBlock(pastWeeks: PastWeek[], context: Context) {
   );
 }
 
+export function weeksAYearAgoOf(weekStart: string) {
+  const sameWeekLastYear = addDays(weekStart, -DAYS_IN_52_WEEKS);
+  return [addDays(sameWeekLastYear, -A_WEEK), sameWeekLastYear, addDays(sameWeekLastYear, A_WEEK)];
+}
+
+function weeksAYearAgoBlock(weeksAYearAgo: PastWeek[], context: Context) {
+  const withShifts = [...weeksAYearAgo]
+    .filter(({ shifts }) => shifts.length > 0)
+    .sort((a, b) => a.weekStart.localeCompare(b.weekStart));
+  return linesOr(
+    withShifts.flatMap(({ weekStart, shifts }) => [`Week of ${withYear(weekStart)}:`, ...shiftLines(shifts, context, false)]),
+    '(no Published Weeks from this time last year)',
+  );
+}
+
 function bankHolidayWeekendsBlock(weekends: WeekToDraft['bankHolidayWeekends'], context: Context) {
   return linesOr(
     weekends.flatMap(({ weekend: { bankHoliday, lastYear }, shiftsLastYear }) => {
@@ -380,6 +401,7 @@ export function draftPrompt(week: WeekToDraft): DraftPrompt {
     block('staff_notes', linesOr(notes, '(none)')),
     block('shifts', shiftsBlock(week, context)),
     block('past_weeks', pastWeeksBlock(week.pastWeeks, context)),
+    block('a_year_ago', weeksAYearAgoBlock(week.weeksAYearAgo, context)),
     block('bank_holiday_weekends', bankHolidayWeekendsBlock(week.bankHolidayWeekends, context)),
     block('special_days_last_time', specialDaysLastTimeBlock(week.specialDaysLastTime, context)),
     block('previous_draft', shiftLines(week.previousDraft, context, true)),

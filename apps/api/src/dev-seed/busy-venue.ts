@@ -10,6 +10,7 @@ import {
   type UnavailableEveryWeekRequest,
 } from '@rota-ready/shared';
 import { ShiftResponse, type Shift, type StaffMember, type Venue } from '#src/generated/prisma/client.js';
+import { weeksAYearAgoOf } from '#src/features/rota/draft-prompt.js';
 import type { SeedDepartment, Seeder, VenueSeed } from './seeder.js';
 
 const TIME_ZONE = 'Europe/London';
@@ -225,6 +226,17 @@ const ROTA_HISTORY: WeekChanges[] = [
   { off: [['Ellie Ward', TUESDAY]], extra: [['Tom Okafor', [TUESDAY, '14:00', UNTIL_CLOSE]]] },
 ];
 
+const BUSY_SPELL_A_YEAR_AGO: WeekChanges = {
+  off: [],
+  extra: [
+    ['Priya Shah', [SUNDAY, '11:00', '19:00']],
+    ['Dan Price', [THURSDAY, '17:00', UNTIL_CLOSE]],
+    ['Kit Morgan', [THURSDAY, '17:00', '22:30', 'Kitchen Porter']],
+    ['Grace Lee', [WEDNESDAY, '17:00', UNTIL_CLOSE]],
+    ['Liam Byrne', [WEDNESDAY, '17:00', UNTIL_CLOSE]],
+  ],
+};
+
 const CHRISTMAS_COVER: Record<string, [startTime: string, endTime: string]> = {
   'Head Chef': ['11:00', '19:00'],
   Chef: ['14:00', UNTIL_CLOSE],
@@ -399,7 +411,7 @@ interface RotaHistory {
   firstWeek: string;
 }
 
-function rotaHistoryBefore(lastWeek: string, lastChristmasDay: string): RotaHistory {
+function rotaHistoryBefore(lastWeek: string, lastChristmasDay: string, busySpellWeeks: string[]): RotaHistory {
   const varied = ROTA_HISTORY.map((changes, index) => ({
     weekStart: addDays(lastWeek, -7 * (ROTA_HISTORY.length - index)),
     shiftsOf: historyShifts(changes),
@@ -407,9 +419,10 @@ function rotaHistoryBefore(lastWeek: string, lastChristmasDay: string): RotaHist
   const christmasWeeks = [
     ...new Set([addDays(lastChristmasDay, -1), lastChristmasDay, addDays(lastChristmasDay, 1)].map(weekOf)),
   ];
-  const weekStarts = [...new Set([...varied.map(({ weekStart }) => weekStart), ...christmasWeeks])].sort();
+  const weekStarts = [...new Set([...varied.map(({ weekStart }) => weekStart), ...christmasWeeks, ...busySpellWeeks])].sort();
   const weeks = weekStarts.map((weekStart) => {
-    const shiftsOf = varied.find((week) => week.weekStart === weekStart)?.shiftsOf ?? historyShifts(NO_CHANGES);
+    const usual = busySpellWeeks.includes(weekStart) ? historyShifts(BUSY_SPELL_A_YEAR_AGO) : historyShifts(NO_CHANGES);
+    const shiftsOf = varied.find((week) => week.weekStart === weekStart)?.shiftsOf ?? usual;
     return {
       weekStart,
       shiftsOf: christmasWeeks.includes(weekStart) ? withChristmas(shiftsOf, weekStart, lastChristmasDay) : shiftsOf,
@@ -501,9 +514,10 @@ export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
   const lastWeek = addDays(thisWeek, -7);
   const nextWeek = addDays(thisWeek, 7);
   const draftWeek = addDays(thisWeek, 14);
+  const firstEmptyWeek = addDays(draftWeek, 7);
   const christmasDay = firstChristmasDayAfter(draftWeek);
   const lastChristmasDay = lastChristmasDayBefore(lastWeek);
-  const history = rotaHistoryBefore(lastWeek, lastChristmasDay);
+  const history = rotaHistoryBefore(lastWeek, lastChristmasDay, weeksAYearAgoOf(firstEmptyWeek));
   const world = await setUpVenue(seeder, owner, addDays(history.firstWeek, -7));
 
   await seeder.addSpecialDayOnBankHoliday(
