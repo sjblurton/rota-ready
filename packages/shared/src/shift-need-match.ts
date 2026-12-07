@@ -1,5 +1,13 @@
 import { Temporal } from 'temporal-polyfill';
-import { closedBy, closedDayOn, shiftEndsAt, untilCloseEndsAt, type DepartmentClose, type Shift } from './shift.js';
+import {
+  closedBy,
+  closedDayOn,
+  firstOpeningTimeOn,
+  shiftEndsAt,
+  untilCloseEndsAt,
+  type DepartmentClose,
+  type Shift,
+} from './shift.js';
 import type { ShiftNeed } from './shift-need.js';
 import { localDateOf, zonedTimeToUtc } from './week.js';
 
@@ -28,13 +36,15 @@ export function shiftNeedsOn(
   const weekday = Temporal.PlainDate.from(localDate).dayOfWeek;
   return shiftNeeds
     .filter((shiftNeed) => shiftNeed.weekday === weekday)
-    .map((shiftNeed) => {
-      const startsAt = zonedTimeToUtc(localDate, shiftNeed.startTime, timeZone);
+    .flatMap((shiftNeed) => {
+      const startTime = shiftNeed.startTime ?? firstOpeningTimeOn(localDate, departmentClose);
+      if (startTime === null) return [];
+      const startsAt = zonedTimeToUtc(localDate, startTime, timeZone);
       const endsAt =
         shiftNeed.endTime === null
           ? untilCloseEndsAt(startsAt, departmentClose)
-          : shiftEndsAt(localDate, shiftNeed.startTime, shiftNeed.endTime, timeZone);
-      return { shiftNeed, date: localDate, startsAt, endsAt };
+          : shiftEndsAt(localDate, startTime, shiftNeed.endTime, timeZone);
+      return [{ shiftNeed, date: localDate, startsAt, endsAt }];
     });
 }
 

@@ -65,7 +65,7 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
     return days.find((day) => day.weekday === weekday)?.periods;
   }
 
-  function barFrom(startTime: string, endTime: string | null, headcount = 2) {
+  function barFrom(startTime: string | null, endTime: string | null, headcount = 2) {
     return { roleId: bar.id, startTime, endTime, headcount };
   }
 
@@ -75,12 +75,12 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
       await addShiftNeed({ weekday: MONDAY, ...barFrom('09:00', '17:00', 1) });
     });
 
-    describe("when the Owner saves Friday's day with two Shift Needs and copies it to Saturday", () => {
+    describe("when the Owner saves Friday's day with two Shift Needs, one From opening, and copies it to Saturday", () => {
       beforeEach(async () => {
         response = await setUsualDay({
           weekdays: [FRIDAY, SATURDAY],
           periods: [EVENING],
-          shiftNeeds: [barFrom('18:00', null), barFrom('17:00', '22:00', 1)],
+          shiftNeeds: [barFrom('18:00', null), barFrom(null, '22:00', 1)],
         });
       });
 
@@ -91,9 +91,9 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
       it("replaces Friday's Shift Needs, puts the same on Saturday and leaves Monday's", async () => {
         expect(await shiftNeedTimes()).toEqual([
           { weekday: MONDAY, ...barFrom('09:00', '17:00', 1) },
-          { weekday: FRIDAY, ...barFrom('17:00', '22:00', 1) },
+          { weekday: FRIDAY, ...barFrom(null, '22:00', 1) },
           { weekday: FRIDAY, ...barFrom('18:00', null) },
-          { weekday: SATURDAY, ...barFrom('17:00', '22:00', 1) },
+          { weekday: SATURDAY, ...barFrom(null, '22:00', 1) },
           { weekday: SATURDAY, ...barFrom('18:00', null) },
         ]);
       });
