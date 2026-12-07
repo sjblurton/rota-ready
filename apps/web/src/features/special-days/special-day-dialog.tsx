@@ -4,6 +4,7 @@ import {
   specialDayFormSchema,
   specialDayHours,
   specialDayHoursSchema,
+  specialDayOn,
   type BankHoliday,
   type SpecialDay,
   type SpecialDayForm,
@@ -11,6 +12,7 @@ import {
   yearlyDatesFrom,
 } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { Controller, FormProvider, useController, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -38,6 +40,7 @@ import {
   useEditSpecialDay,
   useRemoveSpecialDay,
 } from '@/features/special-days/special-day-mutations';
+import { specialDaysQuery } from '@/features/special-days/special-day-queries';
 
 const blankPeriod = { opensAt: '', closesAt: '' };
 const YEARS_TO_CHOOSE_FROM = 5;
@@ -108,7 +111,9 @@ export function AddSpecialDayDialog({ venueId }: { venueId: string }) {
 export function MakeBankHolidayASpecialDayDialog({ venueId, bankHoliday }: { venueId: string; bankHoliday: BankHoliday }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const { data: specialDays } = useSuspenseQuery(specialDaysQuery(venueId));
   const date = formatLocalDate(bankHoliday.date, { withYear: true });
+  if (specialDayOn(bankHoliday.date, specialDays)) return null;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

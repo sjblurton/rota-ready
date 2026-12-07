@@ -81,7 +81,7 @@ test.describe.serial('The Getting started page', () => {
 
   test('explains that Bank Holidays are marked on the Rota and never change the hours by themselves', async () => {
     await expect(page.getByText(/A Bank Holiday never changes your hours by itself/)).toBeVisible();
-    await expect(page.getByText(/A Bank Holiday has a flag by its date, and a note at the top of the Week names each one/)).toBeVisible();
+    await expect(page.getByText(/A Bank Holiday has a flag by its date, and a note at the top of the Week names each one, with Make it a Special Day next to any still to come that isn't one yet/)).toBeVisible();
   });
 
   test("explains that a new Week starts with last Week's rows, and a Department's first Week with everyone in its Roles", async () => {
