@@ -20,4 +20,5 @@ export * from './staff-link.js';
 export * from './ask.js';
 export * from './bank-holiday.js';
 export * from './rest.js';
+export * from './minutes-worked.js';
 export * from './draft.js';

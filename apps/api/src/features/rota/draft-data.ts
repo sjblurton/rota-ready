@@ -99,3 +99,16 @@ export function finishDraftRun(
 ) {
   return db.draftRun.update({ where: { id }, data });
 }
+
+export function findStaffMemberHoursOfWeek(db: DbClient, staffMemberId: string, weekStartsAt: Date, nextWeekStartsAt: Date) {
+  return db.staffMember.findUniqueOrThrow({
+    where: { id: staffMemberId },
+    select: {
+      maximumMinutes: true,
+      shifts: {
+        where: { deletedAt: null, startsAt: { gte: weekStartsAt, lt: nextWeekStartsAt } },
+        select: { startsAt: true, endsAt: true },
+      },
+    },
+  });
+}

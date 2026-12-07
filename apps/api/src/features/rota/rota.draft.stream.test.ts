@@ -227,6 +227,42 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/draft, while drafting', () 
     });
   });
 
+  describe("when Sam's Maximum is 20 hours, he worked last Sunday and has 6 hours at the Bar, and the model proposes three Kitchen Shifts", () => {
+    beforeEach(async () => {
+      await app.request('PUT', `/api/venues/${venue.id}/staff-members/${sam.id}/hours`, {
+        as: OWNER,
+        body: { targetHours: null, maximumHours: 20 },
+      });
+      const lastWeek = await createPublishedRotaFor(app.db, venue, '2026-01-05');
+      await createShift(app.db, lastWeek, sam, { startsAt: '2026-01-11T12:00:00.000Z', endsAt: '2026-01-11T20:00:00.000Z' });
+      app.answerModel.callToolWith([
+        [
+          TUESDAY_9_TO_5,
+          { ...TUESDAY_9_TO_5, date: '2026-01-15' },
+          { ...TUESDAY_9_TO_5, date: '2026-01-16', end: '15:00' },
+        ],
+      ]);
+      response = await app.request('POST', draftPath(venue), { as: OWNER, body: {} });
+      await response.text();
+    });
+
+    it('saves the Shifts that keep him at or under 20 hours, counting the Bar Shift', async () => {
+      expect(await shiftsOfNextWeek()).toEqual(['2026-01-13T09:00:00.000Z', '2026-01-16T09:00:00.000Z']);
+    });
+
+    it('tells the model the Thursday Shift would take him 2 hours over', () => {
+      expect(app.answerModel.toolCallReplies).toEqual([
+        { accepted: true, reply: 'Added.' },
+        {
+          accepted: false,
+          reply:
+            's1 would work 22 hours this Week, counting their Shifts in every Department, which is 2 over their Maximum Hours of 20. Give them fewer or shorter Shifts, or give this Shift to someone else.',
+        },
+        { accepted: true, reply: 'Added.' },
+      ]);
+    });
+  });
+
   describe('when the Kitchen has a Published Week with a Shift', () => {
     beforeEach(async () => {
       const lastWeek = await createPublishedRotaFor(app.db, venue, '2026-01-05');

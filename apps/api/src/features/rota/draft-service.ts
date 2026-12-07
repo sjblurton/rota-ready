@@ -5,6 +5,7 @@ import {
   closedDayOn,
   feature,
   formatLocalDate,
+  minutesWorked,
   planAllows,
   roleNameKey,
   shiftEndsAt,
@@ -39,6 +40,7 @@ import {
   findLiveShiftsAround,
   findPublishedShiftsOfDepartmentStartingBetween,
   findRecentPublishedWeeksOfDepartment,
+  findStaffMemberHoursOfWeek,
   findStaffWorkingDepartment,
   finishDraftRun,
   startDraftRun,
@@ -84,6 +86,14 @@ const PUBLISHED_REPLY = 'The Rota has been Published, so no more Shifts can be a
 function closedReply(departmentName: string, localDate: string, closed: ClosedDay) {
   const why = closed.closedBy === closedBy.specialDay ? 'for a Special Day' : 'on that day every week';
   return `The ${departmentName} Department is closed on ${formatLocalDate(localDate)} (${localDate}), ${why}. Only propose Shifts on days it is open.`;
+}
+
+function hoursOf(minutes: number) {
+  return String(Number((minutes / 60).toFixed(2)));
+}
+
+function overMaximumReply(staffMemberKey: string, workedMinutes: number, maximumMinutes: number) {
+  return `${staffMemberKey} would work ${hoursOf(workedMinutes)} hours this Week, counting their Shifts in every Department, which is ${hoursOf(workedMinutes - maximumMinutes)} over their Maximum Hours of ${hoursOf(maximumMinutes)}. Give them fewer or shorter Shifts, or give this Shift to someone else.`;
 }
 
 function endOf(proposal: ShiftProposal, startsAt: Date, departmentClose: DepartmentClose) {
@@ -135,6 +145,16 @@ export function createDraftService({ db, answerModel, clock, bankHolidays }: Dra
       const times = { staffMemberId, startsAt, endsAt };
       if (await findOverlappingShift(tx, times)) {
         return notAdded(`${proposal.staff_member} already has a Shift at that time.`);
+      }
+      const { maximumMinutes, shifts: shiftsOfTheWeek } = await findStaffMemberHoursOfWeek(
+        tx,
+        staffMemberId,
+        startOfDay(weekStart, venue.timeZone),
+        startOfDay(addDays(weekStart, 7), venue.timeZone),
+      );
+      const workedMinutes = minutesWorked([...shiftsOfTheWeek, times]);
+      if (maximumMinutes !== null && workedMinutes > maximumMinutes) {
+        return notAdded(overMaximumReply(proposal.staff_member, workedMinutes, maximumMinutes));
       }
       const rota = await findOrStartRota(tx, department, weekStart);
       await lockRotaUntilCommit(tx, rota.id);
