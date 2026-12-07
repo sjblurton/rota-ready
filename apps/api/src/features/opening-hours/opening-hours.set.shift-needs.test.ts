@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createDepartment, createRole, createUser, createVenueFor, firstDepartmentOf } from '#test/seed.js';
+import { plan } from '@rota-ready/shared';
+import {
+  createDepartment,
+  createRole,
+  createUser,
+  createVenueFor,
+  firstDepartmentOf,
+  moveVenueToFree,
+  moveVenueToPro,
+} from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -24,7 +33,7 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Main' });
+    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Main', plan: plan.preview });
     main = await firstDepartmentOf(app.db, ownVenue);
     bar = await createRole(app.db, ownVenue, 'Bar', { department: main });
     await setUsualDay({ weekdays: [FRIDAY], periods: [LUNCH] });
@@ -100,6 +109,39 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
       });
     });
 
+    describe.each([
+      ['Free', moveVenueToFree],
+      ['Pro', moveVenueToPro],
+    ])('when the Venue moves to %s', (_plan, moveVenue) => {
+      beforeEach(async () => {
+        await moveVenue(app.db, ownVenue);
+      });
+
+      describe("and the Owner saves Friday's day with Shift Needs", () => {
+        beforeEach(async () => {
+          response = await setUsualDay({ weekdays: [FRIDAY], periods: [EVENING], shiftNeeds: [] });
+        });
+
+        it('responds with 403 and the not_in_plan code', async () => {
+          expect([response.status, await response.json()]).toEqual([403, { code: 'not_in_plan' }]);
+        });
+
+        it("keeps Friday's Opening Hours", async () => {
+          expect(await periodsOn(FRIDAY)).toEqual([LUNCH]);
+        });
+      });
+
+      describe("and the Owner saves Friday's Opening Hours alone", () => {
+        beforeEach(async () => {
+          response = await setUsualDay({ weekdays: [FRIDAY], periods: [EVENING] });
+        });
+
+        it('saves them', async () => {
+          expect([response.status, await periodsOn(FRIDAY)]).toEqual([200, [EVENING]]);
+        });
+      });
+    });
+
     describe('when the Owner saves Friday without sending Shift Needs', () => {
       beforeEach(async () => {
         await setUsualDay({ weekdays: [FRIDAY], periods: [EVENING] });
@@ -135,7 +177,11 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
   describe("when a Shift Need has another venue's Role", () => {
     beforeEach(async () => {
       await createUser(app.db, OTHER_OWNER);
-      const otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Main' });
+      const otherVenue = await createVenueFor(app.db, OTHER_OWNER, {
+        name: 'The Anchor',
+        firstDepartment: 'Main',
+        plan: plan.preview,
+      });
       const anchorMain = await firstDepartmentOf(app.db, otherVenue);
       const anchorBar = await createRole(app.db, otherVenue, 'Bar', { department: anchorMain });
       response = await setUsualDay({

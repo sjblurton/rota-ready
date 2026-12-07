@@ -12,7 +12,10 @@ import { reloadShiftNeeds } from '@/features/shift-needs/shift-need-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPut } from '@/lib/api';
 
-export function useSetOpeningHours(department: DepartmentRef, { onSuccess }: { onSuccess: () => void }) {
+export function useSetOpeningHours(
+  department: DepartmentRef,
+  { withShiftNeeds, onSuccess }: { withShiftNeeds: boolean; onSuccess: () => void },
+) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
@@ -21,7 +24,7 @@ export function useSetOpeningHours(department: DepartmentRef, { onSuccess }: { o
     onSuccess: async (openingHours) => {
       queryClient.setQueryData(openingHoursQuery(department).queryKey, openingHours);
       forgetRotas(queryClient, department.venueId);
-      await reloadShiftNeeds(queryClient, department);
+      if (withShiftNeeds) await reloadShiftNeeds(queryClient, department);
       onSuccess();
     },
     onError: (error) => toast.error(apiErrorMessage(t, error)),

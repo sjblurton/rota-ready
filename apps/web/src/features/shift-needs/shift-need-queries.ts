@@ -1,7 +1,16 @@
-import { shiftNeedListSchema, type Role, type ShiftNeed, type Weekday } from '@rota-ready/shared';
+import {
+  feature,
+  planIncludes,
+  shiftNeedListSchema,
+  type Plan,
+  type Role,
+  type ShiftNeed,
+  type Weekday,
+} from '@rota-ready/shared';
 import { queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
 import { departmentPath } from '@/features/departments/department-queries';
 import type { DepartmentRef } from '@/features/opening-hours/opening-hours-queries';
+import { venueQuery } from '@/features/venues/venue-queries';
 import { apiGet } from '@/lib/api';
 
 export function shiftNeedsPath({ venueId, departmentId }: DepartmentRef) {
@@ -22,6 +31,15 @@ export function shiftNeedsQuery(department: DepartmentRef) {
     queryFn: () => apiGet(shiftNeedsPath(department), shiftNeedListSchema),
     staleTime: 'static',
   });
+}
+
+export function planHasShiftNeeds(venuePlan: Plan): boolean {
+  return planIncludes(venuePlan, feature.shift_needs);
+}
+
+export function useVenueHasShiftNeeds(venueId: string): boolean {
+  const { data: venue } = useSuspenseQuery(venueQuery(venueId));
+  return planHasShiftNeeds(venue.plan);
 }
 
 export function useShiftNeedsOn(department: DepartmentRef, weekday: Weekday): ShiftNeed[] {

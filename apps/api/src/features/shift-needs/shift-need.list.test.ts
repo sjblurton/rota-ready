@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { plan } from '@rota-ready/shared';
 import { createDepartment, createRole, createUser, createVenueFor, firstDepartmentOf } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
@@ -24,8 +25,8 @@ describe('GET /api/venues/:venueId/departments/:departmentId/shift-needs', () =>
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Bar' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Main' });
+    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Bar', plan: plan.preview });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Main', plan: plan.preview });
     bar = await firstDepartmentOf(app.db, ownVenue);
     kitchen = await createDepartment(app.db, ownVenue, 'Kitchen');
     barStaff = await createRole(app.db, ownVenue, 'Bar staff', { department: bar });

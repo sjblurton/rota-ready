@@ -223,20 +223,23 @@ test.describe.serial('Staff Members', () => {
     await expect(page.getByRole('button', { name: 'Edit Sam Jones', exact: true })).toBeFocused();
   });
 
-  test('opens Roles from the Roles cell, with the Venue\'s Roles as checkboxes', async () => {
+  test('opens Roles from the Roles cell, with the Venue\'s Roles as checkboxes and a hint about cover', async () => {
     await staffRow('Sam Jones').getByRole('button', { name: "Kitchen, edit Sam Jones's Roles", exact: true }).click();
     await expect(sectionTrigger('Roles')).toHaveAttribute('aria-expanded', 'true');
     await expect(sectionTrigger('Details')).toHaveAttribute('aria-expanded', 'false');
     await expect(openRow().getByRole('checkbox')).toHaveCount(3);
     await expect(openRow().getByRole('checkbox', { name: 'Kitchen' })).toBeChecked();
     await expect(openRow().getByRole('checkbox', { name: 'Bar' })).toBeFocused();
+    await expect(openRow().getByRole('checkbox', { name: 'Bar' })).toHaveAccessibleDescription(
+      'Add any Role they cover, like Head Chef for your Sous Chef.',
+    );
   });
 
   test('asks for at least one Role when every Role is unticked', async () => {
     await openRow().getByRole('checkbox', { name: 'Kitchen' }).click();
     await openRow().getByRole('button', { name: 'Save Roles' }).click();
     await expect(openRow().getByRole('checkbox', { name: 'Kitchen' })).toHaveAccessibleDescription(
-      'Tick at least one Role.',
+      'Add any Role they cover, like Head Chef for your Sous Chef. Tick at least one Role.',
     );
   });
 

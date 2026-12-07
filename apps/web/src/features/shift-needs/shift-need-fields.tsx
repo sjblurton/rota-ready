@@ -5,7 +5,7 @@ import { useController, useFormContext, useFormState, useWatch } from 'react-hoo
 import { useTranslation } from 'react-i18next';
 import { EndTimeOptions } from '@/components/end-time-options';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import type { DepartmentRef } from '@/features/opening-hours/opening-hours-queries';
@@ -42,7 +42,7 @@ export function ShiftNeedFields({ department, name }: { department: DepartmentRe
           id={`${id}-role`}
           className="w-full"
           aria-invalid={!!roleError}
-          aria-describedby={`${id}-role-error`}
+          aria-describedby={`${id}-role-cover ${id}-role-error`}
           {...register(`${name}.roleId`)}
         >
           {roles.map((role) => (
@@ -51,6 +51,7 @@ export function ShiftNeedFields({ department, name }: { department: DepartmentRe
             </NativeSelectOption>
           ))}
         </NativeSelect>
+        <FieldDescription id={`${id}-role-cover`}>{t('shiftNeeds.form.roleCover')}</FieldDescription>
         <FieldError id={`${id}-role-error`} errors={[roleError]} />
       </Field>
       <StartTimeField name={name} />

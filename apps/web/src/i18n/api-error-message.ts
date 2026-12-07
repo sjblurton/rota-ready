@@ -31,6 +31,7 @@ const messageKeys = {
   special_day_taken: 'validation.specialDayTaken',
   special_day_past: 'validation.specialDayPast',
   special_day_not_bank_holiday: 'validation.specialDayNotBankHoliday',
+  not_in_plan: 'errors.notInPlan',
   ask_unavailable: 'errors.askUnavailable',
   ask_failed: 'errors.askFailed',
   ask_rate_limited: 'errors.askRateLimited',

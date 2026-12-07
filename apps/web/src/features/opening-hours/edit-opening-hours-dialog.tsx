@@ -2,6 +2,7 @@ import {
   shiftNeedFieldsOf,
   usualDayFormSchema,
   WEEKDAYS,
+  type DayShiftNeed,
   type UsualDayForm,
   type UsualDayRequest,
   type Weekday,
@@ -32,9 +33,10 @@ import { useShiftNeedsOn } from '@/features/shift-needs/shift-need-queries';
 interface EditOpeningHoursDialogProps {
   department: DepartmentRef;
   weekday: Weekday;
+  hasShiftNeeds: boolean;
 }
 
-export function EditOpeningHoursDialog({ department, weekday }: EditOpeningHoursDialogProps) {
+export function EditOpeningHoursDialog({ department, weekday, hasShiftNeeds }: EditOpeningHoursDialogProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const weekdayName = t(`openingHours.weekday.${weekday}`);
@@ -45,39 +47,56 @@ export function EditOpeningHoursDialog({ department, weekday }: EditOpeningHours
         <Button
           variant="ghost"
           size="sm"
-          aria-label={t('openingHours.edit.label', { weekday: weekdayName })}
+          aria-label={t(hasShiftNeeds ? 'openingHours.edit.labelWithShiftNeeds' : 'openingHours.edit.label', {
+            weekday: weekdayName,
+          })}
         >
           {t('openingHours.edit.button')}
         </Button>
       </DialogTrigger>
       <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{t('openingHours.edit.title', { weekday: weekdayName })}</DialogTitle>
+          <DialogTitle>
+            {t(hasShiftNeeds ? 'openingHours.edit.titleWithShiftNeeds' : 'openingHours.edit.title', {
+              weekday: weekdayName,
+            })}
+          </DialogTitle>
           <DialogDescription>{t('openingHours.edit.description')}</DialogDescription>
         </DialogHeader>
-        <EditOpeningHoursForm department={department} weekday={weekday} onDone={() => setOpen(false)} />
+        {hasShiftNeeds ? (
+          <EditDayWithShiftNeeds department={department} weekday={weekday} onDone={() => setOpen(false)} />
+        ) : (
+          <EditDayForm department={department} weekday={weekday} shiftNeeds={null} onDone={() => setOpen(false)} />
+        )}
       </DialogContent>
     </Dialog>
   );
 }
 
-function EditOpeningHoursForm({
-  department,
-  weekday,
-  onDone,
-}: EditOpeningHoursDialogProps & { onDone: () => void }) {
+interface EditDayProps {
+  department: DepartmentRef;
+  weekday: Weekday;
+  onDone: () => void;
+}
+
+function EditDayWithShiftNeeds({ department, weekday, onDone }: EditDayProps) {
+  const shiftNeeds = useShiftNeedsOn(department, weekday);
+  return <EditDayForm department={department} weekday={weekday} shiftNeeds={shiftNeeds} onDone={onDone} />;
+}
+
+function EditDayForm({ department, weekday, shiftNeeds, onDone }: EditDayProps & { shiftNeeds: DayShiftNeed[] | null }) {
   const { t } = useTranslation();
   const { periods } = useOpeningDay(department, weekday);
-  const shiftNeeds = useShiftNeedsOn(department, weekday);
+  const withShiftNeeds = shiftNeeds !== null;
   const form = useForm<UsualDayForm, unknown, UsualDayRequest>({
     resolver: zodResolver(usualDayFormSchema(weekday)),
-    defaultValues: { periods, shiftNeeds: shiftNeeds.map(shiftNeedFieldsOf), copyTo: [] },
+    defaultValues: { periods, shiftNeeds: (shiftNeeds ?? []).map(shiftNeedFieldsOf), copyTo: [] },
   });
   const closed = useWatch({ control: form.control, name: 'periods' }).length === 0;
-  const save = useSetOpeningHours(department, { onSuccess: onDone });
+  const save = useSetOpeningHours(department, { withShiftNeeds, onSuccess: onDone });
 
   function onSubmit(request: UsualDayRequest) {
-    save.mutate(request);
+    save.mutate(withShiftNeeds ? request : { weekdays: request.weekdays, periods: request.periods });
   }
 
   return (
@@ -87,8 +106,8 @@ function EditOpeningHoursForm({
           {closed && <p className="text-sm text-muted-foreground">{t('openingHours.closedEveryWeek')}</p>}
           <OpeningPeriodsFields />
         </div>
-        <DayShiftNeedsFields department={department} />
-        <CopyToOtherDays weekday={weekday} />
+        {withShiftNeeds && <DayShiftNeedsFields department={department} />}
+        <CopyToOtherDays weekday={weekday} withShiftNeeds={withShiftNeeds} />
         <DialogFooter>
           <DialogClose asChild>
             <Button type="button" variant="outline">
@@ -104,7 +123,7 @@ function EditOpeningHoursForm({
   );
 }
 
-function CopyToOtherDays({ weekday }: { weekday: Weekday }) {
+function CopyToOtherDays({ weekday, withShiftNeeds }: { weekday: Weekday; withShiftNeeds: boolean }) {
   const { t } = useTranslation();
   const id = useId();
   const { control } = useFormContext<UsualDayForm>();
@@ -118,7 +137,9 @@ function CopyToOtherDays({ weekday }: { weekday: Weekday }) {
   return (
     <FieldSet className="gap-3">
       <FieldLegend variant="label">{t('openingHours.edit.copyTo')}</FieldLegend>
-      <FieldDescription>{t('openingHours.edit.copyToDescription')}</FieldDescription>
+      <FieldDescription>
+        {t(withShiftNeeds ? 'openingHours.edit.copyToDescriptionWithShiftNeeds' : 'openingHours.edit.copyToDescription')}
+      </FieldDescription>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {WEEKDAYS.filter((other) => other !== weekday).map((other) => (
           <Field key={other} orientation="horizontal">

@@ -11,10 +11,21 @@ import { EditOpeningHoursDialog } from '@/features/opening-hours/edit-opening-ho
 import { openingHoursBarSegments } from '@/features/opening-hours/opening-hours-bar';
 import { useOpeningDay, type DepartmentRef } from '@/features/opening-hours/opening-hours-queries';
 import { DayShiftNeeds } from '@/features/shift-needs/day-shift-needs';
+import { useVenueHasShiftNeeds } from '@/features/shift-needs/shift-need-queries';
+
+function usualWeekDescriptionKey(withDepartments: boolean, withShiftNeeds: boolean) {
+  if (withDepartments) {
+    return withShiftNeeds
+      ? 'openingHours.usualWeek.departmentsDescription_shiftNeeds'
+      : 'openingHours.usualWeek.departmentsDescription';
+  }
+  return withShiftNeeds ? 'openingHours.usualWeek.description_shiftNeeds' : 'openingHours.usualWeek.description';
+}
 
 export function UsualWeekCard({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const hasShiftNeeds = useVenueHasShiftNeeds(venueId);
   const [chosenId, setChosenId] = useState<string>();
   const [first] = departments;
   const shown = departments.find(({ id }) => id === chosenId) ?? first;
@@ -26,7 +37,7 @@ export function UsualWeekCard({ venueId }: { venueId: string }) {
           <h2>{t('openingHours.usualWeek.title')}</h2>
         </CardTitle>
         <CardDescription>
-          {t(departments.length > 1 ? 'openingHours.usualWeek.departmentsDescription' : 'openingHours.usualWeek.description')}
+          {t(usualWeekDescriptionKey(departments.length > 1, hasShiftNeeds))}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -41,26 +52,32 @@ export function UsualWeekCard({ venueId }: { venueId: string }) {
             </TabsList>
             {departments.map((department) => (
               <TabsContent key={department.id} value={department.id} className="pt-2">
-                <DepartmentUsualWeek venueId={venueId} department={department} />
+                <DepartmentUsualWeek venueId={venueId} department={department} hasShiftNeeds={hasShiftNeeds} />
               </TabsContent>
             ))}
           </Tabs>
         ) : (
-          first && <DepartmentUsualWeek venueId={venueId} department={first} />
+          first && <DepartmentUsualWeek venueId={venueId} department={first} hasShiftNeeds={hasShiftNeeds} />
         )}
       </CardContent>
     </Card>
   );
 }
 
-function DepartmentUsualWeek({ venueId, department }: { venueId: string; department: Department }) {
+interface DepartmentUsualWeekProps {
+  venueId: string;
+  department: Department;
+  hasShiftNeeds: boolean;
+}
+
+function DepartmentUsualWeek({ venueId, department, hasShiftNeeds }: DepartmentUsualWeekProps) {
   const departmentRef = { venueId, departmentId: department.id };
 
   return (
     <div className="flex flex-col gap-6">
       <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
         {WEEKDAYS.map((weekday) => (
-          <OpeningDayColumn key={weekday} department={departmentRef} weekday={weekday} />
+          <OpeningDayColumn key={weekday} department={departmentRef} weekday={weekday} hasShiftNeeds={hasShiftNeeds} />
         ))}
       </ol>
       <CloseDownTimeForm key={department.id} venueId={venueId} department={department} />
@@ -68,7 +85,13 @@ function DepartmentUsualWeek({ venueId, department }: { venueId: string; departm
   );
 }
 
-function OpeningDayColumn({ department, weekday }: { department: DepartmentRef; weekday: Weekday }) {
+interface OpeningDayColumnProps {
+  department: DepartmentRef;
+  weekday: Weekday;
+  hasShiftNeeds: boolean;
+}
+
+function OpeningDayColumn({ department, weekday, hasShiftNeeds }: OpeningDayColumnProps) {
   const { t } = useTranslation();
   const { periods } = useOpeningDay(department, weekday);
   const closed = periods.length === 0;
@@ -83,7 +106,7 @@ function OpeningDayColumn({ department, weekday }: { department: DepartmentRef; 
     >
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h3 className="font-semibold break-words">{t(`openingHours.weekday.${weekday}`)}</h3>
-        <EditOpeningHoursDialog department={department} weekday={weekday} />
+        <EditOpeningHoursDialog department={department} weekday={weekday} hasShiftNeeds={hasShiftNeeds} />
       </div>
       <div aria-hidden className="relative h-3 overflow-hidden rounded-sm bg-muted">
         {openingHoursBarSegments(periods).map(({ leftPercent, widthPercent }) => (
@@ -103,7 +126,7 @@ function OpeningDayColumn({ department, weekday }: { department: DepartmentRef; 
           ))}
         </ul>
       )}
-      <DayShiftNeeds department={department} weekday={weekday} />
+      {hasShiftNeeds && <DayShiftNeeds department={department} weekday={weekday} />}
     </li>
   );
 }
