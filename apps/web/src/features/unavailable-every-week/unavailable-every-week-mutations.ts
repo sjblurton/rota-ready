@@ -1,4 +1,9 @@
-import { unavailableEveryWeekSchema, type UnavailableEveryWeek, type UnavailableEveryWeekRequest } from '@rota-ready/shared';
+import {
+  addedUnavailableEveryWeekSchema,
+  unavailableEveryWeekSchema,
+  type UnavailableEveryWeek,
+  type UnavailableEveryWeekRequest,
+} from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -20,9 +25,9 @@ export function useAddUnavailableEveryWeek(
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: UnavailableEveryWeekRequest) =>
-      apiPost(staffMemberUnavailableEveryWeekPath(venueId, staffMemberId), request, unavailableEveryWeekSchema),
+      apiPost(staffMemberUnavailableEveryWeekPath(venueId, staffMemberId), request, addedUnavailableEveryWeekSchema),
     onSuccess: (added) => {
-      putInUnavailableEveryWeek(queryClient, venueId, added);
+      putInUnavailableEveryWeek(queryClient, venueId, unavailableEveryWeekSchema.parse(added));
       onSuccess();
     },
     onError: (error) => toast.error(apiErrorMessage(t, error)),

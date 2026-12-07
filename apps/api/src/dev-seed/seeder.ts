@@ -1,14 +1,17 @@
 import type {
   ApiErrorCode,
+  BankHoliday,
   CreateVenueRequest,
   NewDepartment,
   NewRole,
+  NewRotaRow,
   OpeningHoursRequest,
   ShiftRequest,
   ShiftNeedRequest,
   ShiftResponseRequest,
   SpecialDayRequest,
   StaffMemberDetails,
+  StaffMemberHours,
   StaffMemberRoles,
   UnavailableDateRequest,
   UnavailableEveryWeekRequest,
@@ -18,6 +21,7 @@ import { pino } from 'pino';
 import type { Shift, StaffMember, Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import type { Refused } from '#src/lib/service-result.js';
+import { createBankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
 import { createDepartmentService } from '#src/features/departments/department-service.js';
 import { createOpeningHoursService } from '#src/features/opening-hours/opening-hours-service.js';
 import { createRoleService } from '#src/features/roles/role-service.js';
@@ -64,14 +68,22 @@ function departmentOf(shift: Shift) {
 export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffer }) {
   let now = new Date(0);
   const clock = { now: () => now };
+  const logger = pino({ enabled: false });
+  let govUkAnswer: unknown = null;
+  const bankHolidays = createBankHolidayService({
+    db,
+    clock,
+    source: { fetchBankHolidays: async () => (govUkAnswer ? { ok: true, body: govUkAnswer } : { ok: false }) },
+    logger,
+  });
   const venues = createVenueService({ db });
   const users = createUserService({ db });
   const departments = createDepartmentService({ db, clock });
   const openingHours = createOpeningHoursService({ db, clock });
   const roles = createRoleService({ db, clock });
   const staffMembers = createStaffMemberService({ db, clock, staffLinkKey });
-  const unavailableDates = createUnavailableDateService({ db });
-  const unavailableEveryWeek = createUnavailableEveryWeekService({ db });
+  const unavailableDates = createUnavailableDateService({ db, clock });
+  const unavailableEveryWeek = createUnavailableEveryWeekService({ db, clock });
   const specialDays = createSpecialDayService({ db, clock });
   const shiftNeeds = createShiftNeedService({ db });
   const shifts = createShiftService({ db, clock });
@@ -82,7 +94,8 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     staffLinkKey,
     emailSender: { send: async () => ({ ok: true }) },
     webUrl: 'http://localhost:5173',
-    logger: pino({ enabled: false }),
+    logger,
+    bankHolidays,
   });
 
   return {
@@ -116,6 +129,11 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
       return succeeded(`add the ${role.name} Role`, await roles.add(venue.id, role)).role;
     },
 
+    async moveRole(role: { id: string; name: string }, department: SeedDepartment) {
+      const key = { id: role.id, venueId: department.venueId };
+      succeeded(`move ${role.name} to ${department.name}`, await roles.move(key, { departmentId: department.id }));
+    },
+
     async addStaffMember(venue: Venue, details: StaffMemberDetails) {
       return succeeded(`add ${details.name}`, await staffMembers.add(venue, details)).staffMember;
     },
@@ -124,16 +142,26 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
       succeeded(`set ${staffMember.name}'s Roles`, await staffMembers.setRoles(staffMember, staffMemberRoles));
     },
 
+    async setHours(staffMember: StaffMember, hours: StaffMemberHours) {
+      succeeded(`set ${staffMember.name}'s Hours`, await staffMembers.setHours(staffMember, hours));
+    },
+
     async archive(staffMember: StaffMember) {
       succeeded(`archive ${staffMember.name}`, await staffMembers.archive(staffMember));
     },
 
-    async addUnavailableDate(staffMember: StaffMember, request: UnavailableDateRequest) {
-      succeeded(`add ${staffMember.name}'s Unavailable Date`, await unavailableDates.add(staffMember, request));
+    async addUnavailableDate(venue: Venue, staffMember: StaffMember, request: UnavailableDateRequest) {
+      succeeded(
+        `add ${staffMember.name}'s Unavailable Date`,
+        await unavailableDates.add(staffMember, request, venue.timeZone),
+      );
     },
 
-    async addUnavailableEveryWeek(staffMember: StaffMember, request: UnavailableEveryWeekRequest) {
-      succeeded(`add ${staffMember.name}'s Unavailable every week`, await unavailableEveryWeek.add(staffMember, request));
+    async addUnavailableEveryWeek(venue: Venue, staffMember: StaffMember, request: UnavailableEveryWeekRequest) {
+      succeeded(
+        `add ${staffMember.name}'s Unavailable every week`,
+        await unavailableEveryWeek.add(staffMember, request, venue.timeZone),
+      );
     },
 
     async addSpecialDay(venue: Venue, request: SpecialDayRequest) {
@@ -142,6 +170,16 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
 
     async addShiftNeed(department: SeedDepartment, request: ShiftNeedRequest) {
       succeeded(`add ${department.name}'s Shift Need on weekday ${request.weekday}`, await shiftNeeds.add(department, request));
+    },
+
+    async addSpecialDayOnBankHoliday(venue: Venue, request: SpecialDayRequest, bankHoliday: BankHoliday) {
+      const division = { events: [bankHoliday] };
+      govUkAnswer = { 'england-and-wales': division, scotland: division, 'northern-ireland': division };
+      await bankHolidays.shownTo(venue);
+      govUkAnswer = null;
+      const added = await specialDays.add(venue, request);
+      await db.bankHolidayCopy.deleteMany();
+      succeeded(`add the Special Day on ${request.date}, the ${bankHoliday.title} Bank Holiday`, added);
     },
 
     async addShift(venue: Venue, weekStart: string, request: ShiftRequest) {
@@ -161,6 +199,10 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
 
     async publish(venue: Venue, department: SeedDepartment, weekStart: string) {
       succeeded(`publish ${department.name}'s Week of ${weekStart}`, await rotas.publish(venue, department, weekStart));
+    },
+
+    async addRow(venue: Venue, department: SeedDepartment, weekStart: string, row: NewRotaRow) {
+      succeeded(`add a row to ${department.name}'s Week of ${weekStart}`, await rotas.addRow(venue, department, weekStart, row));
     },
 
     async copyLastWeek(venue: Venue, department: SeedDepartment, weekStart: string) {

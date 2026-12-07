@@ -28,7 +28,13 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { DeleteShiftDialog, type ShiftSummary } from '@/features/rota/delete-shift-dialog';
 import {
-  refetchRota,
+  ShiftRestDescriptions,
+  ShiftRestWarningNotes,
+  shiftButtonId,
+  useShiftRestWarnings,
+} from '@/features/rota/rest-warnings';
+import {
+  refetchRotaAfterShiftsChange,
   replaceShiftInRota,
   shiftPath,
   useRotaWeek,
@@ -51,6 +57,7 @@ export function EditShiftDialog({ rotaRef, shift, times }: EditShiftDialogProps)
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { staffMembers, timeZone } = useRotaWeek(rotaRef);
+  const restWarnings = useShiftRestWarnings(rotaRef, shift.id);
   const summary: ShiftSummary = {
     name: staffMembers.find((staffMember) => staffMember.id === shift.staffMemberId)?.name,
     day: formatLocalDate(shiftFormValues(shift, timeZone).date),
@@ -65,15 +72,19 @@ export function EditShiftDialog({ rotaRef, shift, times }: EditShiftDialogProps)
           size="sm"
           className="h-auto px-1 py-0.5 font-normal"
           aria-label={t('rota.editShift.label', summary)}
+          id={shiftButtonId(shift.id)}
+          aria-describedby={restWarnings.describedBy}
         >
           {times}
         </Button>
       </DialogTrigger>
+      <ShiftRestDescriptions sentences={restWarnings.sentences} />
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('rota.editShift.title')}</DialogTitle>
           <DialogDescription>{t('rota.editShift.description', summary)}</DialogDescription>
         </DialogHeader>
+        <ShiftRestWarningNotes sentences={restWarnings.sentences} />
         <EditShiftForm
           rotaRef={rotaRef}
           shift={shift}
@@ -109,7 +120,7 @@ function EditShiftForm({
     send: (request) => apiPatch(shiftPath(rotaRef, shift.id), request, shiftSchema),
     onSuccess: (updated) => {
       replaceShiftInRota(queryClient, rotaRef, updated);
-      refetchRota(queryClient, rotaRef);
+      refetchRotaAfterShiftsChange(queryClient, rotaRef);
       onDone();
     },
   });

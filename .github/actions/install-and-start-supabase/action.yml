@@ -3,22 +3,25 @@ description: Install dependencies, start local Supabase (Postgres, Auth and mail
 runs:
   using: composite
   steps:
+    - name: Keep Supabase's ports out of the ephemeral range, before any step opens a connection
+      shell: bash
+      run: |
+        sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+        sysctl net.ipv4.ip_local_port_range
+
     - uses: jdx/mise-action@v2
 
     - shell: bash
       run: pnpm install --frozen-lockfile
-
-    - name: Keep Supabase's ports out of the ephemeral range
-      shell: bash
-      run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
 
     - name: Start local Supabase (Postgres and Auth), retrying once if a port is busy
       shell: bash
       run: |
         start() { pnpm exec supabase start -x studio,postgres-meta; }
         if start; then exit 0; fi
-        echo "::warning::supabase start failed; listing what holds ports 54320-54329, then retrying once"
-        sudo ss -ltnp | grep -E ':5432[0-9]\b' || echo "Nothing is listening on 54320-54329"
+        supabase_ports='( sport >= :54320 and sport <= :54329 )'
+        echo "::warning::supabase start failed; listing every socket on ports 54320-54329, not only listeners, then retrying once"
+        sudo ss -tanp "$supabase_ports" || true
         pnpm exec supabase stop --no-backup || true
         sleep 5
         start

@@ -17,20 +17,21 @@ model User {
 }
 
 model Venue {
-  id             String          @id @default(uuid()) @db.Uuid
-  name           String
-  timeZone       String          @map("time_zone")
-  plan           Plan            @default(free)
-  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
-  members        VenueMember[]
-  staffMembers   StaffMember[]
-  rotas          Rota[]
-  shifts         Shift[]
-  roles          Role[]
-  openingPeriods OpeningPeriod[]
-  specialDays    SpecialDay[]
-  departments    Department[]
-  shiftNeeds     ShiftNeed[]
+  id              String          @id @default(uuid()) @db.Uuid
+  name            String
+  timeZone        String          @map("time_zone")
+  plan            Plan            @default(free)
+  bankHolidayArea BankHolidayArea @default(england_and_wales) @map("bank_holiday_area")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  members         VenueMember[]
+  staffMembers    StaffMember[]
+  rotas           Rota[]
+  shifts          Shift[]
+  roles           Role[]
+  openingPeriods  OpeningPeriod[]
+  specialDays     SpecialDay[]
+  departments     Department[]
+  shiftNeeds      ShiftNeed[]
 
   @@map("venues")
 }
@@ -41,6 +42,22 @@ enum Plan {
   preview
 
   @@map("plan")
+}
+
+enum BankHolidayArea {
+  england_and_wales
+  scotland
+  northern_ireland
+
+  @@map("bank_holiday_area")
+}
+
+model BankHolidayCopy {
+  id           BigInt   @id @default(1)
+  bankHolidays Json     @map("bank_holidays")
+  refreshAfter DateTime @map("refresh_after") @db.Timestamptz
+
+  @@map("bank_holiday_copies")
 }
 
 enum MemberRole {
@@ -277,15 +294,16 @@ model ShiftNeed {
 }
 
 model SpecialDay {
-  id               String             @id @default(uuid()) @db.Uuid
-  venueId          String             @map("venue_id") @db.Uuid
-  date             DateTime           @db.Date
-  note             String?
-  repeatsEveryYear Boolean            @default(false) @map("repeats_every_year")
-  repeatsUntil     DateTime?          @map("repeats_until") @db.Date
-  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz
-  venue            Venue              @relation(fields: [venueId], references: [id], onDelete: Cascade)
-  periods          SpecialDayPeriod[]
+  id                 String             @id @default(uuid()) @db.Uuid
+  venueId            String             @map("venue_id") @db.Uuid
+  date               DateTime           @db.Date
+  note               String?
+  repeatsEveryYear   Boolean            @default(false) @map("repeats_every_year")
+  repeatsUntil       DateTime?          @map("repeats_until") @db.Date
+  followsBankHoliday String?            @map("follows_bank_holiday")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  venue              Venue              @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  periods            SpecialDayPeriod[]
 
   @@unique([venueId, date])
   @@map("special_days")

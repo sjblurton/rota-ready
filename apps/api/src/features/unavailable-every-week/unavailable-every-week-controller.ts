@@ -1,4 +1,4 @@
-import { apiErrorCode, unavailableEveryWeekRequestSchema, unavailableEveryWeekSchema } from '@rota-ready/shared';
+import { addedUnavailableEveryWeekSchema, apiErrorCode, unavailableEveryWeekRequestSchema, unavailableEveryWeekSchema } from '@rota-ready/shared';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
@@ -47,9 +47,9 @@ export function unavailableEveryWeekController(unavailableEveryWeek: Unavailable
     if (!request) return;
     const staffMemberKey = staffMemberKeyOrReject(res, req.params.staffMemberId);
     if (!staffMemberKey) return;
-    const result = await unavailableEveryWeek.add(staffMemberKey, request);
+    const result = await unavailableEveryWeek.add(staffMemberKey, request, res.locals.venue.timeZone);
     if (!result.ok) return sendError(res, result.code);
-    res.status(201).json(unavailableEveryWeekSchema.parse(result.unavailableEveryWeek));
+    res.status(201).json(addedUnavailableEveryWeekSchema.parse(result.unavailableEveryWeek));
   };
 
   const removeUnavailableEveryWeek: VenueRequestHandler<{

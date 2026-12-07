@@ -71,6 +71,19 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByText(/The Rota then has a tab for each Department/)).toBeInViewport();
   });
 
+  test('explains choosing the part of the UK for Bank Holidays', async () => {
+    await expect(page.getByText(/choose your part of the UK \(England and Wales, Scotland or Northern Ireland\)/)).toBeVisible();
+  });
+
+  test('explains making a Bank Holiday a Special Day that follows it every year', async () => {
+    await expect(page.getByText(/Press Make it a Special Day next to one to close or open different hours that day every year, even when its date moves/)).toBeVisible();
+  });
+
+  test('explains that Bank Holidays are marked on the Rota and never change the hours by themselves', async () => {
+    await expect(page.getByText(/A Bank Holiday never changes your hours by itself/)).toBeVisible();
+    await expect(page.getByText(/A Bank Holiday has a flag by its date, and a note at the top of the Week names each one, with Make it a Special Day next to any still to come that isn't one yet/)).toBeVisible();
+  });
+
   test("explains that a new Week starts with last Week's rows, and a Department's first Week with everyone in its Roles", async () => {
     await expect(
       page.getByText(/last Week's rows and no Shifts, and a Department's first Week with everyone who works one of its Roles/),
@@ -91,13 +104,24 @@ test.describe.serial('The Getting started page', () => {
     ).toBeVisible();
   });
 
+  test("explains that the Shift dialog can give them another of that Department's Roles", async () => {
+    await expect(page.getByText(/another of that Department's Roles to give them/)).toBeVisible();
+  });
+
   test('explains that New Role… in the Shift dialog creates a Role in that Department and gives it to them', async () => {
     await expect(page.getByText(/or New Role… to create one there and give it to them/)).toBeVisible();
   });
 
-  test('explains the Today, past and closed day markers, and that those days still take Shifts', async () => {
-    await expect(page.getByText(/The Rota marks Today, past days and closed days, with a key above the grid/)).toBeVisible();
+  test('explains the Today, past, closed day and Bank Holiday markers, and that those days still take Shifts', async () => {
+    await expect(page.getByText(/The Rota marks Today, past days, closed days and Bank Holidays, with a key above the grid/)).toBeVisible();
     await expect(page.getByText(/the Shift form warns when the Venue is closed that day, or when the Shift has already started/)).toBeVisible();
+  });
+
+  test('explains rest warnings, and that a Shift with one can still be saved and Published', async () => {
+    await expect(
+      page.getByText(/less than 11 hours off between working days, or a Week with no 24-hour break, shows a Rest badge on the Rota/),
+    ).toBeVisible();
+    await expect(page.getByText(/the warning above the grid lists them\. Select one to go to that Shift or row/)).toBeVisible();
   });
 
   test('explains that Remove takes someone off the Week, but not once the Week has ended or their Shift has started', async () => {
@@ -125,6 +149,10 @@ test.describe.serial('The Getting started page', () => {
 
   test('explains adding Unavailable every week on the Staff tab', async () => {
     await expect(page.getByText(/If they can never work certain times, such as Monday to Friday before 12:00, add them under Every week/)).toBeVisible();
+  });
+
+  test('explains that Unavailable time over Shifts still saves and lists them', async () => {
+    await expect(page.getByText(/Time that overlaps Shifts already on the Rota still saves, and lists those Shifts/)).toBeVisible();
   });
 
   test('explains the Department filter on the Staff tab in the Build the week step', async () => {

@@ -3,17 +3,19 @@ import {
   apiErrorCode,
   lastDateOf,
   localDateOf,
-  nextYearlyDate,
+  nextRepeatDate,
+  repeatDatesFrom,
   repeatsOnSameDay,
-  yearlyDatesFrom,
   type SpecialDay,
   type SpecialDayRequest,
+  type SpecialDayRule,
 } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
 import type { Prisma } from '#src/generated/prisma/client.js';
 import type { Db, DbClient } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { changeHoursAndMoveUntilCloseShifts } from '#src/features/rota/shift-service.js';
+import { findCopiedBankHolidaysIn } from '#src/features/bank-holidays/bank-holiday-data.js';
 import {
   createSpecialDay,
   deleteSpecialDay,
@@ -24,11 +26,12 @@ import {
   moveSpecialDayTo,
   replaceSpecialDay,
   stopRepeatingAfter,
+  type SpecialDayToSave,
+  type SpecialDayVenueKey,
   type StoredSpecialDay,
 } from './special-day-data.js';
 
-interface SpecialDayVenue {
-  id: string;
+interface SpecialDayVenue extends SpecialDayVenueKey {
   timeZone: string;
 }
 
@@ -45,13 +48,25 @@ function oneOffDatesOf(specialDays: StoredSpecialDay[]): string[] {
   return specialDays.filter(({ repeatsEveryYear }) => !repeatsEveryYear).map(({ date }) => date);
 }
 
-function shownOn(
-  today: string,
-  oneOffDates: string[],
-  { id, date, note, periods, repeatsEveryYear }: StoredSpecialDay,
-): SpecialDay {
-  const shownDate = repeatsEveryYear ? nextYearlyDate(date, today, oneOffDates) : date;
-  return { id, date: shownDate, note, periods, repeatsEveryYear };
+function shownOn(today: string, oneOffDates: string[], specialDay: StoredSpecialDay): SpecialDay {
+  const { id, date, note, periods, repeatsEveryYear, followsBankHoliday } = specialDay;
+  const shownDate = repeatsEveryYear ? nextRepeatDate(specialDay, today, oneOffDates) : date;
+  return {
+    id,
+    date: shownDate,
+    note,
+    periods,
+    repeatsEveryYear,
+    followsBankHoliday: followsBankHoliday && {
+      title: followsBankHoliday.title,
+      dates: repeatDatesFrom(specialDay, today, YEARS_TO_LOOK_AHEAD_FOR_A_FREE_DATE),
+    },
+  };
+}
+
+function ruleOf(toSave: SpecialDayToSave): SpecialDayRule {
+  const { followsBankHoliday: title } = toSave;
+  return { ...toSave, repeatsUntil: null, followsBankHoliday: title === null ? null : { title, dates: [] } };
 }
 
 function bySpecialDayDate(a: SpecialDay, b: SpecialDay): number {
@@ -69,7 +84,21 @@ export function createSpecialDayService({ db, clock }: { db: Db; clock: Clock })
 
   async function shown(tx: DbClient, venue: SpecialDayVenue, specialDay: StoredSpecialDay): Promise<SpecialDay> {
     const today = todayAt(venue);
-    return shownOn(today, oneOffDatesOf(await findSpecialDaysFrom(tx, venue.id, today)), specialDay);
+    return shownOn(today, oneOffDatesOf(await findSpecialDaysFrom(tx, venue, today)), specialDay);
+  }
+
+  async function toSaveOrRefuse(
+    tx: DbClient,
+    venue: SpecialDayVenue,
+    { followsBankHoliday, ...request }: SpecialDayRequest,
+  ): Promise<{ ok: true; toSave: SpecialDayToSave } | Refused<'special_day_not_bank_holiday'>> {
+    if (!followsBankHoliday || !request.repeatsEveryYear) {
+      return { ok: true, toSave: { ...request, followsBankHoliday: null } };
+    }
+    const bankHolidays = await findCopiedBankHolidaysIn(tx, venue.bankHolidayArea);
+    const bankHoliday = bankHolidays.find(({ date }) => date === request.date);
+    if (!bankHoliday) return refuse(apiErrorCode.special_day_not_bank_holiday);
+    return { ok: true, toSave: { ...request, followsBankHoliday: bankHoliday.title } };
   }
 
   function changeHoursOf<Changed>(
@@ -80,43 +109,54 @@ export function createSpecialDayService({ db, clock }: { db: Db; clock: Clock })
   }
 
   async function findUpcoming(tx: Prisma.TransactionClient, { id, venue }: SpecialDayKey) {
-    const specialDay = await findSpecialDay(tx, venue.id, id);
+    const specialDay = await findSpecialDay(tx, venue, id);
     if (!specialDay) return refuse(apiErrorCode.not_found);
     const lastDate = lastDateOf(specialDay);
     if (lastDate && hasPassed(lastDate, venue)) return refuse(apiErrorCode.special_day_past);
     return { ok: true as const, specialDay };
   }
 
-  async function moveRepeatingStartPast(tx: Prisma.TransactionClient, venueId: string, repeating: StoredSpecialDay) {
-    const laterDates = yearlyDatesFrom(repeating.date, addDays(repeating.date, 1), YEARS_TO_LOOK_AHEAD_FOR_A_FREE_DATE);
+  async function laterFreeDate(
+    tx: Prisma.TransactionClient,
+    venue: SpecialDayVenue,
+    repeating: StoredSpecialDay,
+  ): Promise<string | null> {
+    const laterDates = repeatDatesFrom(repeating, addDays(repeating.date, 1), YEARS_TO_LOOK_AHEAD_FOR_A_FREE_DATE);
     for (const date of laterDates) {
-      if (!(await findSpecialDayOnDate(tx, venueId, date))) return moveSpecialDayTo(tx, repeating.id, date);
+      if (!(await findSpecialDayOnDate(tx, venue, date))) return date;
     }
+    return null;
   }
 
   async function freeDateOrRefuse(
     tx: Prisma.TransactionClient,
-    venueId: string,
-    request: SpecialDayRequest,
+    venue: SpecialDayVenue,
+    toSave: SpecialDayToSave,
     exceptId?: string,
   ): Promise<Refused<'special_day_taken'> | null> {
-    const onDate = await findSpecialDayOnDate(tx, venueId, request.date, exceptId);
-    if (onDate && onDate.repeatsEveryYear && !request.repeatsEveryYear) {
-      await moveRepeatingStartPast(tx, venueId, onDate);
-    } else if (onDate) {
-      return refuse(apiErrorCode.special_day_taken);
+    const onDate = await findSpecialDayOnDate(tx, venue, toSave.date, exceptId);
+    const oneOffWinsThatYear = !!onDate?.repeatsEveryYear && !toSave.repeatsEveryYear;
+    if (onDate && !oneOffWinsThatYear) return refuse(apiErrorCode.special_day_taken);
+    if (toSave.repeatsEveryYear) {
+      const repeating = await findRepeatingSpecialDaysFrom(tx, venue, toSave.date);
+      const clashes = repeating.some((other) => other.id !== exceptId && repeatsOnSameDay(ruleOf(toSave), other));
+      if (clashes) return refuse(apiErrorCode.special_day_taken);
     }
-    if (!request.repeatsEveryYear) return null;
-    const repeating = await findRepeatingSpecialDaysFrom(tx, venueId, request.date);
-    const clashes = repeating.some(
-      (other) => other.id !== exceptId && repeatsOnSameDay({ ...request, repeatsUntil: null }, other),
-    );
-    return clashes ? refuse(apiErrorCode.special_day_taken) : null;
+    if (!onDate) return null;
+    const laterDate = await laterFreeDate(tx, venue, onDate);
+    if (!laterDate) return refuse(apiErrorCode.special_day_taken);
+    await moveSpecialDayTo(tx, onDate.id, laterDate);
+    return null;
   }
 
   async function archivePastYears(tx: Prisma.TransactionClient, venue: SpecialDayVenue, specialDay: StoredSpecialDay) {
-    const { date, note, periods } = specialDay;
-    await createSpecialDay(tx, venue.id, { date, note, periods, repeatsEveryYear: true }, addDays(todayAt(venue), -1));
+    const { date, note, periods, followsBankHoliday } = specialDay;
+    await createSpecialDay(
+      tx,
+      venue,
+      { date, note, periods, repeatsEveryYear: true, followsBankHoliday: followsBankHoliday?.title ?? null },
+      addDays(todayAt(venue), -1),
+    );
   }
 
   function hasRepeatedBefore(specialDay: StoredSpecialDay, venue: SpecialDayVenue): boolean {
@@ -126,7 +166,7 @@ export function createSpecialDayService({ db, clock }: { db: Db; clock: Clock })
   return {
     async list(venue: SpecialDayVenue): Promise<SpecialDay[]> {
       const today = todayAt(venue);
-      const specialDays = await findSpecialDaysFrom(db, venue.id, today);
+      const specialDays = await findSpecialDaysFrom(db, venue, today);
       const oneOffDates = oneOffDatesOf(specialDays);
       return specialDays.map((specialDay) => shownOn(today, oneOffDates, specialDay)).sort(bySpecialDayDate);
     },
@@ -134,12 +174,14 @@ export function createSpecialDayService({ db, clock }: { db: Db; clock: Clock })
     add(
       venue: SpecialDayVenue,
       request: SpecialDayRequest,
-    ): Promise<SavedSpecialDay | Refused<'special_day_taken' | 'special_day_past'>> {
+    ): Promise<SavedSpecialDay | Refused<'special_day_taken' | 'special_day_past' | 'special_day_not_bank_holiday'>> {
       if (hasPassed(request.date, venue)) return Promise.resolve(refuse(apiErrorCode.special_day_past));
       return changeHoursOf(venue, async (tx) => {
-        const taken = await freeDateOrRefuse(tx, venue.id, request);
+        const checked = await toSaveOrRefuse(tx, venue, request);
+        if (!checked.ok) return checked;
+        const taken = await freeDateOrRefuse(tx, venue, checked.toSave);
         if (taken) return taken;
-        const specialDay = await createSpecialDay(tx, venue.id, request);
+        const specialDay = await createSpecialDay(tx, venue, checked.toSave);
         return { ok: true as const, specialDay: await shown(tx, venue, specialDay) };
       });
     },
@@ -147,14 +189,18 @@ export function createSpecialDayService({ db, clock }: { db: Db; clock: Clock })
     edit(
       key: SpecialDayKey,
       request: SpecialDayRequest,
-    ): Promise<SavedSpecialDay | Refused<'not_found' | 'special_day_taken' | 'special_day_past'>> {
+    ): Promise<
+      SavedSpecialDay | Refused<'not_found' | 'special_day_taken' | 'special_day_past' | 'special_day_not_bank_holiday'>
+    > {
       return changeHoursOf(key.venue, async (tx) => {
         const upcoming = await findUpcoming(tx, key);
         if (!upcoming.ok) return upcoming;
         if (hasPassed(request.date, key.venue)) return refuse(apiErrorCode.special_day_past);
-        const taken = await freeDateOrRefuse(tx, key.venue.id, request, key.id);
+        const checked = await toSaveOrRefuse(tx, key.venue, request);
+        if (!checked.ok) return checked;
+        const taken = await freeDateOrRefuse(tx, key.venue, checked.toSave, key.id);
         if (taken) return taken;
-        const specialDay = await replaceSpecialDay(tx, key.id, request);
+        const specialDay = await replaceSpecialDay(tx, key.venue, key.id, checked.toSave);
         if (hasRepeatedBefore(upcoming.specialDay, key.venue)) await archivePastYears(tx, key.venue, upcoming.specialDay);
         return { ok: true as const, specialDay: await shown(tx, key.venue, specialDay) };
       });
