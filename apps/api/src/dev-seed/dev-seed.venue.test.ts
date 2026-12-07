@@ -8,6 +8,8 @@ const DEV_USER = { id: '3b8f2c1a-5d6e-4f70-8a9b-0c1d2e3f4a5b', email: 'dev@seede
 const TODAY = '2026-01-07';
 const NOW = '2026-01-07T12:00:00.000Z';
 const THIS_WEEK = '2026-01-05';
+const SUNDAY = '2026-01-11';
+const SUNDAY_NOON = '2026-01-11T12:00:00.000Z';
 
 interface Venue {
   id: string;
@@ -83,6 +85,39 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
           { date: '2026-01-21', note: 'Quiz night' },
         ],
       });
+    });
+  });
+
+  describe("when it is seeded on a Sunday, after this Week's Wednesday and Thursday have ended", () => {
+    let unavailableDates: { staffMemberId: string; firstDate: string; lastDate: string }[];
+    let aisha: { id: string } | undefined;
+
+    async function fromVenue(venueId: string | undefined, path: string) {
+      return (await app.request('GET', `/api/venues/${venueId}/${path}`, { as: DEV_USER })).json();
+    }
+
+    beforeEach(async () => {
+      app.setClock(SUNDAY_NOON);
+      await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, SUNDAY);
+      const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as Venue[];
+      unavailableDates = (await fromVenue(venue?.id, 'unavailable-dates')) as typeof unavailableDates;
+      const staffMembers = (await fromVenue(venue?.id, 'staff-members')) as { id: string; name: string }[];
+      aisha = staffMembers.find(({ name }) => name === 'Aisha Khan');
+    });
+
+    it('seeds no Unavailable date that has already ended', () => {
+      expect(unavailableDates.filter(({ lastDate }) => lastDate < SUNDAY)).toEqual([]);
+    });
+
+    it("moves Aisha's Wednesday and Thursday off into next Week", () => {
+      expect(
+        unavailableDates
+          .filter(({ staffMemberId }) => staffMemberId === aisha?.id)
+          .map(({ firstDate, lastDate }) => [firstDate, lastDate]),
+      ).toEqual([
+        ['2026-01-12', '2026-01-12'],
+        ['2026-01-14', '2026-01-15'],
+      ]);
     });
   });
 });

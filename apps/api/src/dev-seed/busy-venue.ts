@@ -533,6 +533,10 @@ async function seedRoleMovedAwayFromBar(seeder: Seeder, { venue, departments }: 
   await seeder.moveRole(role, kitchen);
 }
 
+function firstWeekNotStarted(weekStart: string, firstDay: number, today: string) {
+  return addDays(weekStart, firstDay) < today ? addDays(weekStart, 7) : weekStart;
+}
+
 function staffMemberNamed(world: World, name: string) {
   const found = world.staff.find(({ plan }) => plan.name === name);
   if (!found) throw new Error(`The seed has no ${name}`);
@@ -561,7 +565,7 @@ export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
   });
 
   for (const { name, weeksAhead, firstDay, lastDay, note } of UNAVAILABLE_DATES) {
-    const weekStart = addDays(thisWeek, 7 * weeksAhead);
+    const weekStart = firstWeekNotStarted(addDays(thisWeek, 7 * weeksAhead), firstDay, today);
     await seeder.addUnavailableDate(world.venue, staffMemberNamed(world, name), {
       firstDate: addDays(weekStart, firstDay),
       lastDate: addDays(weekStart, lastDay),
