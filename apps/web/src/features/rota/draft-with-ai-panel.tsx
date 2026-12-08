@@ -152,7 +152,7 @@ function DraftPanel({ rotaRef }: { rotaRef: RotaRef }) {
 
   function onSubmit(request: DraftRequest) {
     draft({ ...request, revise });
-    form.reset({ instructions: '' });
+    form.reset({ instructions: '' }, { keepFieldsRef: true });
     form.setFocus('instructions');
   }
 

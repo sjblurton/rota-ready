@@ -30,6 +30,10 @@ test.describe.serial('Draft with AI', () => {
     return page.getByRole('table').getByText('Drafted by AI. Revise replaces it unless you edit it.');
   }
 
+  function instructionsBox() {
+    return panel().getByLabel('Instructions for this Week (optional)');
+  }
+
   function savedInstructions() {
     return panel().getByRole('region', { name: 'Instructions for this Week' }).getByRole('listitem');
   }
@@ -123,12 +127,25 @@ test.describe.serial('Draft with AI', () => {
     await expect(samsShift(addDays(plannedWeek, 2))).toBeVisible();
     await expect(aiBadges()).toHaveCount(2);
     await expect(savedInstructions()).toHaveText(['Sam can do the first three days.', 'Give Sam a short Monday.']);
+    await expect(instructionsBox()).toHaveValue('');
     await screenshotCloseUp(panel(), 'revised', browserName, testInfo);
+  });
+
+  test('empties the box and keeps the next instruction typed in turn, without reopening', async () => {
+    await instructionsBox().fill('Keep Sam off Sunday.');
+    await panel().getByRole('button', { name: 'Revise', exact: true }).click();
+    await expect(instructionsBox()).toHaveValue('');
+    await expect(spokenBy()).toHaveText('Finished: 2 Shifts added');
+    await expect(savedInstructions()).toHaveText([
+      'Sam can do the first three days.',
+      'Give Sam a short Monday.',
+      'Keep Sam off Sunday.',
+    ]);
   });
 
   test('removes an instruction with its ✕', async () => {
     await panel().getByRole('button', { name: 'Remove instruction: Sam can do the first three days.' }).click();
-    await expect(savedInstructions()).toHaveText(['Give Sam a short Monday.']);
+    await expect(savedInstructions()).toHaveText(['Give Sam a short Monday.', 'Keep Sam off Sunday.']);
   });
 
   test('stops a draft partway through, keeping the Shifts added so far, back in the instructions box', async () => {
