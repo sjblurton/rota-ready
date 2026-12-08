@@ -1,3 +1,4 @@
+import { Temporal } from 'temporal-polyfill';
 import { daysBetween, localDateOf } from './week.js';
 
 export interface DateTimeFormatOptions {
@@ -87,6 +88,28 @@ export function formatLocalDate(localDate: string, { withYear = false } = {}): s
     month: 'short',
     ...(withYear && { year: 'numeric' }),
   });
+}
+
+const MONTHS_AHEAD_BEFORE_YEAR_SHOWN = 10;
+
+function needsYear(localDate: string, today: string): boolean {
+  const date = Temporal.PlainDate.from(localDate);
+  const from = Temporal.PlainDate.from(today);
+  const yearShownAfter = from.add({ months: MONTHS_AHEAD_BEFORE_YEAR_SHOWN });
+  return date.year > from.year && Temporal.PlainDate.compare(date, yearShownAfter) > 0;
+}
+
+export interface LocalDateRange {
+  firstDate: string;
+  lastDate: string;
+}
+
+export function formatLocalDateRange(
+  { firstDate, lastDate }: LocalDateRange,
+  { today }: { today: string },
+): { first: string; last: string } {
+  const withYear = needsYear(firstDate, today) || needsYear(lastDate, today);
+  return { first: formatLocalDate(firstDate, { withYear }), last: formatLocalDate(lastDate, { withYear }) };
 }
 
 export function formatYearlyDate(localDate: string): string {

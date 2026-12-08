@@ -1,8 +1,7 @@
-import { byFirstDate, localDateOf, unavailableDateListSchema, type UnavailableDate } from '@rota-ready/shared';
+import { byFirstDate, unavailableDateListSchema, type UnavailableDate } from '@rota-ready/shared';
 import { queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 import { staffMemberPath } from '@/features/staff-members/staff-member-queries';
-import { venueQuery } from '@/features/venues/venue-queries';
+import { useVenueToday } from '@/features/venues/venue-queries';
 import { apiGet } from '@/lib/api';
 
 export function unavailableDatesQuery(venueId: string) {
@@ -36,7 +35,6 @@ export function useUnavailableDatesOf(venueId: string, staffMemberId: string): U
 
 export function useNotEndedUnavailableDatesOf(venueId: string, staffMemberId: string): UnavailableDate[] {
   const unavailableDates = useUnavailableDatesOf(venueId, staffMemberId);
-  const { data: venue } = useSuspenseQuery(venueQuery(venueId));
-  const [today] = useState(() => localDateOf(new Date(), venue.timeZone));
+  const today = useVenueToday(venueId);
   return unavailableDates.filter(({ lastDate }) => lastDate >= today);
 }

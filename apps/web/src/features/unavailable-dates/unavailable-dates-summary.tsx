@@ -16,7 +16,7 @@ function useUnavailableLines(venueId: string, staffMemberId: string) {
   const everyWeek = useUnavailableEveryWeekOf(venueId, staffMemberId);
   const unavailableDates = useNotEndedUnavailableDatesOf(venueId, staffMemberId);
   const { summaryOf } = useUnavailableEveryWeekText();
-  const { datesOf, withNoteOf } = useUnavailableDateText();
+  const { datesOf, withNoteOf } = useUnavailableDateText(venueId);
   return [
     ...everyWeek.map((entry) => ({ key: entry.id, short: summaryOf(entry), full: summaryOf(entry) })),
     ...unavailableDates.map((entry) => ({ key: entry.id, short: datesOf(entry), full: withNoteOf(entry) })),

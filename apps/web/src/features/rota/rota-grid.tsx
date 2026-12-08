@@ -97,7 +97,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                 className={cn('h-full align-top', rotaDayCellClassName(day, unavailableDayCellClassName(unavailable)))}
               >
                 <div className="flex h-full min-w-24 flex-col items-start gap-1">
-                {unavailable && <UnavailableDayCue unavailable={unavailable} />}
+                {unavailable && <UnavailableDayCue venueId={rotaRef.venueId} unavailable={unavailable} />}
                 {shiftsIn(staffMember.id, day.date).map(({ shift, times }) => (
                   <div key={shift.id} className="flex flex-col items-start gap-1">
                     <EditShiftDialog

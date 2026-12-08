@@ -49,9 +49,9 @@ function usePartDayTimes() {
     );
 }
 
-export function UnavailableDayCue({ unavailable }: { unavailable: UnavailableDay }) {
+export function UnavailableDayCue({ venueId, unavailable }: { venueId: string; unavailable: UnavailableDay }) {
   const { t } = useTranslation();
-  const { withNoteOf } = useUnavailableDateText();
+  const { withNoteOf } = useUnavailableDateText(venueId);
   const { summaryOf } = useUnavailableEveryWeekText();
   const partDayTimes = usePartDayTimes();
   const times = partDayTimes(unavailable.everyWeek);

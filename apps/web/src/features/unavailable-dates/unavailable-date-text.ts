@@ -1,12 +1,14 @@
-import { formatLocalDate, type UnavailableDate } from '@rota-ready/shared';
+import { formatLocalDateRange, type UnavailableDate } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { useVenueToday } from '@/features/venues/venue-queries';
 
-export function useUnavailableDateText() {
+export function useUnavailableDateText(venueId: string) {
   const { t } = useTranslation();
+  const today = useVenueToday(venueId);
 
-  function datesOf({ firstDate, lastDate }: UnavailableDate): string {
-    const first = formatLocalDate(firstDate);
-    return firstDate === lastDate ? first : t('unavailableDates.range', { first, last: formatLocalDate(lastDate) });
+  function datesOf(unavailableDate: UnavailableDate): string {
+    const { first, last } = formatLocalDateRange(unavailableDate, { today });
+    return unavailableDate.firstDate === unavailableDate.lastDate ? first : t('unavailableDates.range', { first, last });
   }
 
   function withNoteOf(unavailableDate: UnavailableDate): string {

@@ -53,7 +53,7 @@ export function UnavailableDatesEditor({ venueId, staffMember }: UnavailableDate
 
 function UnavailableDateRow({ venueId, unavailableDate }: { venueId: string; unavailableDate: UnavailableDate }) {
   const { t } = useTranslation();
-  const { datesOf } = useUnavailableDateText();
+  const { datesOf } = useUnavailableDateText(venueId);
   const remove = useRemoveUnavailableDate(venueId, unavailableDate);
   const dates = datesOf(unavailableDate);
 
