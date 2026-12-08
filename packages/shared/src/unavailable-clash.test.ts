@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { unavailableClashDays, type StaffMemberUnavailable } from './unavailable-clash.js';
+import { unavailableClashDays, unavailableOn, type StaffMemberUnavailable } from './unavailable-clash.js';
 
 const LONDON = 'Europe/London';
 const NOTHING: StaffMemberUnavailable = { dates: [], everyWeek: [] };
@@ -155,6 +155,28 @@ describe('unavailableClashDays', () => {
 
     it('gives no days', () => {
       expect(clashDays).toEqual([]);
+    });
+  });
+});
+
+describe('unavailableOn', () => {
+  const holiday = { firstDate: '2026-12-08', lastDate: '2026-12-10' };
+  const mornings = { days: 'monday_to_friday' as const, startsAt: null, endsAt: '12:00' };
+  const tuesdays = { days: 'tuesday' as const, startsAt: null, endsAt: null };
+  let onDay: ReturnType<typeof unavailableOn<typeof holiday, typeof mornings | typeof tuesdays>>;
+
+  describe.each([
+    { case: 'Monday 7th, a weekday morning', date: '2026-12-07', expected: { allDay: false, dates: [], everyWeek: [mornings] } },
+    { case: 'Tuesday 8th, on holiday', date: '2026-12-08', expected: { allDay: true, dates: [holiday], everyWeek: [mornings, tuesdays] } },
+    { case: 'Saturday 12th, a free weekend day', date: '2026-12-12', expected: null },
+    { case: 'Tuesday 15th, every Tuesday', date: '2026-12-15', expected: { allDay: true, dates: [], everyWeek: [mornings, tuesdays] } },
+  ])('when Susan has a holiday, weekday mornings and every Tuesday, on $case', ({ date, expected }) => {
+    beforeEach(() => {
+      onDay = unavailableOn(date, { dates: [holiday], everyWeek: [mornings, tuesdays] });
+    });
+
+    it(expected === null ? 'finds nothing' : `marks the day ${expected.allDay ? 'all day' : 'part day'} with its entries`, () => {
+      expect(onDay).toEqual(expected);
     });
   });
 });

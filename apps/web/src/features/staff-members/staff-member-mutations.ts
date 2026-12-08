@@ -19,6 +19,7 @@ import {
   staffMembersPath,
   updateStaffMembers,
 } from '@/features/staff-members/staff-member-queries';
+import { forgetRotas } from '@/features/rota/rota-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPatch, apiPost, apiPut, hasErrorCode } from '@/lib/api';
 
@@ -112,8 +113,14 @@ export function useSetStaffMemberRoles(venueId: string, staffMemberId: string, o
   return usePutStaffMemberPart<StaffMemberRoles>(venueId, staffMemberId, staffMemberPart.roles, options);
 }
 
-export function useSetStaffMemberHours(venueId: string, staffMemberId: string, options: { onSuccess: () => void }) {
-  return usePutStaffMemberPart<StaffMemberHours>(venueId, staffMemberId, staffMemberPart.hours, options);
+export function useSetStaffMemberHours(venueId: string, staffMemberId: string, { onSuccess }: { onSuccess: () => void }) {
+  const queryClient = useQueryClient();
+  return usePutStaffMemberPart<StaffMemberHours>(venueId, staffMemberId, staffMemberPart.hours, {
+    onSuccess: () => {
+      forgetRotas(queryClient, venueId);
+      onSuccess();
+    },
+  });
 }
 
 export function useSetStaffMemberNote(venueId: string, staffMemberId: string, options: { onSuccess: () => void }) {

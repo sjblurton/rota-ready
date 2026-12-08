@@ -9,15 +9,14 @@ import {
 import { TriangleAlert } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
 import { useShiftTimesFormat } from '@/features/rota/shift-times-format';
+import { WarningBadge } from '@/features/rota/warning-badge';
+import { useDurationText } from '@/features/rota/duration-text';
 
 type DailyRestWarning = Extract<RestWarning, { rule: typeof restRule.daily_rest }>;
 type WeeklyRestWarning = Extract<RestWarning, { rule: typeof restRule.weekly_rest }>;
-
-const MINUTES_PER_HOUR = 60;
 
 export function dailyRestWarningsOn(restWarnings: RestWarning[], shiftId: string): DailyRestWarning[] {
   return restWarnings.flatMap((warning) =>
@@ -31,20 +30,10 @@ export function weeklyRestWarningsOf(restWarnings: RestWarning[], staffMemberId:
   );
 }
 
-function useRestDuration() {
-  const { t } = useTranslation();
-  return (totalMinutes: number) => {
-    const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
-    const minutes = totalMinutes % MINUTES_PER_HOUR;
-    return minutes === 0
-      ? t('rota.restWarning.hours', { hours })
-      : t('rota.restWarning.hoursAndMinutes', { hours, minutes });
-  };
-}
 
 function useDailyRestSentence(timeZone: string) {
   const { t } = useTranslation();
-  const restDuration = useRestDuration();
+  const restDuration = useDurationText();
   const shiftTimes = useShiftTimesFormat(timeZone);
   return (warning: DailyRestWarning) => {
     const { otherShift } = warning;
@@ -65,62 +54,18 @@ function useDailyRestSentence(timeZone: string) {
 
 export function RestBadge({ describedBy }: { describedBy?: string }) {
   const { t } = useTranslation();
-  return (
-    <Badge
-      variant="outline"
-      className="border-warning-border bg-warning text-warning-foreground"
-      aria-describedby={describedBy}
-    >
-      <TriangleAlert aria-hidden="true" />
-      {t('rota.restWarning.badge')}
-    </Badge>
-  );
+  return <WarningBadge label={t('rota.restWarning.badge')} describedBy={describedBy} />;
 }
 
-export function useShiftRestWarnings(rotaRef: RotaRef, shiftId: string) {
+export function useShiftRestSentences(rotaRef: RotaRef, shiftId: string): string[] {
   const { restWarnings, timeZone } = useRotaWeek(rotaRef);
   const dailyRestSentence = useDailyRestSentence(timeZone);
-  const id = useId();
-  const sentences = dailyRestWarningsOn(restWarnings, shiftId).map((warning, index) => ({
-    id: `${id}-${index}`,
-    text: dailyRestSentence(warning),
-  }));
-  return {
-    sentences,
-    describedBy: sentences.length > 0 ? sentences.map((sentence) => sentence.id).join(' ') : undefined,
-  };
-}
-
-type RestSentence = ReturnType<typeof useShiftRestWarnings>['sentences'][number];
-
-export function ShiftRestDescriptions({ sentences }: { sentences: RestSentence[] }) {
-  return sentences.map((sentence) => (
-    <span key={sentence.id} id={sentence.id} hidden>
-      {sentence.text}
-    </span>
-  ));
-}
-
-export function ShiftRestWarningNotes({ sentences }: { sentences: RestSentence[] }) {
-  if (sentences.length === 0) return null;
-  return (
-    <ul className="flex flex-col gap-2">
-      {sentences.map((sentence) => (
-        <li
-          key={sentence.id}
-          className="flex items-start gap-2 rounded-md border border-warning-border bg-warning px-3 py-2 text-sm text-warning-foreground"
-        >
-          <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {sentence.text}
-        </li>
-      ))}
-    </ul>
-  );
+  return dailyRestWarningsOn(restWarnings, shiftId).map(dailyRestSentence);
 }
 
 export function WeeklyRestBadge({ longestRestMinutes }: { longestRestMinutes: number }) {
   const { t } = useTranslation();
-  const restDuration = useRestDuration();
+  const restDuration = useDurationText();
   const id = useId();
   return (
     <>
@@ -155,7 +100,7 @@ interface RestWarningLine {
 function useRestWarningLines(rotaRef: RotaRef): RestWarningLine[] {
   const { t } = useTranslation();
   const { restWarnings, shifts, staffMembers, staffMembersOnRota, timeZone } = useRotaWeek(rotaRef);
-  const restDuration = useRestDuration();
+  const restDuration = useDurationText();
   const shiftTimes = useShiftTimesFormat(timeZone);
   const nameOf = (staffMemberId: string) => staffMembers.find(({ id }) => id === staffMemberId)?.name ?? '';
   const rowOrder = (staffMemberId: string) => staffMembersOnRota.findIndex(({ id }) => id === staffMemberId);

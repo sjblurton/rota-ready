@@ -124,6 +124,11 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByText(/the warning above the grid lists them\. Select one to go to that Shift or row/)).toBeVisible();
   });
 
+  test('explains the Unavailable shading and the Unavailable and Max hours badges, and that those Shifts can still be saved', async () => {
+    await expect(page.getByText(/a darker tint for all day, and a lighter one with the times for part of the day/)).toBeVisible();
+    await expect(page.getByText(/each Shift of someone over their Maximum Hours for the Week shows a Max hours badge/)).toBeVisible();
+  });
+
   test('explains that Remove takes someone off the Week, but not once the Week has ended or their Shift has started', async () => {
     await expect(page.getByText(/Remove, under a name, takes that person off this Week's Rota with their Shifts on it/)).toBeVisible();
   });

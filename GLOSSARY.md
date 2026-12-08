@@ -50,6 +50,10 @@ _Avoid_: Role (on its own), permission, access level
 When a Staff Member can't work. Either every week (a weekday, all day or between times, e.g. every Tuesday, or weekdays before 17:00) or on dates (whole days, e.g. 4–10 August). Everyone is available unless the Owner says otherwise, and the AI never places a Shift when someone is Unavailable.
 _Avoid_: Time off, holiday, leave, absence, availability
 
+**Maximum Hours**:
+The most a Staff Member should work in a Week, set by the Owner beside their Target Hours. Their Shifts in every Department count, Drafts included, each in the Week it starts. Going over shows a warning on each of their Shifts that Week, not a refusal.
+_Avoid_: Hours cap, limit, contracted hours
+
 ## Scheduling
 
 **Week**:

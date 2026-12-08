@@ -55,6 +55,9 @@
     --color-unavailable: var(--unavailable);
     --color-unavailable-foreground: var(--unavailable-foreground);
     --color-unavailable-border: var(--unavailable-border);
+    --color-unavailable-part: var(--unavailable-part);
+    --color-unavailable-part-foreground: var(--unavailable-part-foreground);
+    --color-unavailable-part-border: var(--unavailable-part-border);
     --color-warning: var(--warning);
     --color-warning-foreground: var(--warning-foreground);
     --color-warning-border: var(--warning-border);
@@ -118,6 +121,9 @@
     --unavailable: oklch(0.941 0.03 12.58);
     --unavailable-foreground: oklch(0.41 0.159 10.272);
     --unavailable-border: oklch(0.586 0.253 17.585);
+    --unavailable-part: oklch(0.969 0.015 12.422);
+    --unavailable-part-foreground: oklch(0.41 0.159 10.272);
+    --unavailable-part-border: oklch(0.586 0.253 17.585);
     --warning: oklch(0.962 0.059 95.617);
     --warning-foreground: oklch(0.414 0.112 45.904);
     --warning-border: oklch(0.555 0.163 48.998);
@@ -174,6 +180,20 @@
     background-color: var(--closed);
     color: var(--closed-foreground);
     --muted-foreground: var(--closed-foreground);
+    --secondary: var(--background);
+}
+
+@utility day-unavailable {
+    background-color: var(--unavailable);
+    color: var(--unavailable-foreground);
+    --muted-foreground: var(--unavailable-foreground);
+    --secondary: var(--background);
+}
+
+@utility day-unavailable-part {
+    background-color: var(--unavailable-part);
+    color: var(--unavailable-part-foreground);
+    --muted-foreground: var(--unavailable-part-foreground);
     --secondary: var(--background);
 }
 

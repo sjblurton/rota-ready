@@ -22,3 +22,4 @@ export * from './staff-link.js';
 export * from './ask.js';
 export * from './bank-holiday.js';
 export * from './rest.js';
+export * from './maximum-hours.js';

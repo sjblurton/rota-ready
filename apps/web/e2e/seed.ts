@@ -153,6 +153,15 @@ export async function setStaffMemberRoles(
   );
 }
 
+export async function setStaffMemberHours(
+  owner: Owner,
+  venueId: string,
+  staffMemberId: string,
+  hours: { targetHours: number | null; maximumHours: number | null },
+) {
+  await ok(await owner.api.put(`/api/venues/${venueId}/staff-members/${staffMemberId}/hours`, { data: hours }));
+}
+
 async function firstDepartmentPath(owner: Owner, venueId: string) {
   const [first] = departmentListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/departments`)));
   if (!first) throw new Error('The Venue has no Department');
@@ -175,7 +184,7 @@ export async function addUnavailableDate(
   owner: Owner,
   venueId: string,
   staffMemberId: string,
-  dates: { firstDate: string; lastDate?: string },
+  dates: { firstDate: string; lastDate?: string; note?: string },
 ) {
   await ok(
     await owner.api.post(`/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-dates`, { data: dates }),

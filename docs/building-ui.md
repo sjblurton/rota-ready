@@ -217,14 +217,15 @@ Options 4 and 5 change generated shadcn code, which the CLI overwrites when a co
 
 ## Colour
 
-The theme has seven state colours (ADR-0014). Each has three tokens: `--x` for the background tint, `--x-foreground` for text and icons on it, and `--x-border` for borders, stripes and rings. Use them through Tailwind classes, such as `bg-today text-today-foreground border-today-border`.
+The theme has eight state colours (ADR-0014). Each has three tokens: `--x` for the background tint, `--x-foreground` for text and icons on it, and `--x-border` for borders, stripes and rings. Use them through Tailwind classes, such as `bg-today text-today-foreground border-today-border`.
 
 | Token | Use it for |
 |---|---|
 | `today` | Today on the Rota, and today's weekday in a usual week |
 | `past` | Days before today, and Shifts that have started |
 | `closed` | A closed day: outside Opening Hours, or a closed Special Day |
-| `unavailable` | A Staff Member's Unavailable dates |
+| `unavailable` | A Staff Member's Unavailable day: all day on the Rota, and their dates elsewhere |
+| `unavailable-part` | A Staff Member Unavailable for part of a day on the Rota, such as before 12:00 |
 | `warning` | Something to check before Publishing, such as a Shift on an Unavailable date |
 | `success` | A good outcome, such as a confirmed Shift |
 | `info` | Something worth knowing that needs no action, such as the Bank Holidays in a Week |

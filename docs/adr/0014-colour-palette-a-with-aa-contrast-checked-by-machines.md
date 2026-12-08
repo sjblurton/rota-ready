@@ -4,6 +4,8 @@ The UI was monochrome shadcn, so today, past days, closed days, Unavailable, war
 
 **Six semantic colours, three tokens each.** `today` (blue), `past` (neutral grey), `closed` (warm stone), `unavailable` (rose), `warning` (amber) and `success` (emerald). Each has `--x` for the background tint, `--x-foreground` for text and icons on it, and `--x-border` for borders, stripes and rings, following shadcn's naming. They live in `:root` in `apps/web/src/index.css` and reach Tailwind through `@theme inline`, so classes read `bg-today text-today-foreground border-today-border`. The values are Tailwind's own palette colours (for example `blue-100`, `blue-900`, `blue-600` for today), written out as `oklch()` like the rest of the theme.
 
+**Unavailable part of a day gets its own lighter tint.** #202 added `unavailable-part` (rose-50 behind the same rose text and border) so the Rota tells a part-day Unavailable from an all-day one at a glance, with a clock icon and the times as the cue that isn't colour. The contrast test checks it like the others.
+
 **Light mode only, for now.** The Owner decided on 2026-12-05 to leave dark mode for later. There are no `.dark` values for these tokens and no dark-mode switch. The prototype holds a dark set if it is wanted.
 
 **Meaning never depends on colour alone.** Every state these colours mark must also have a label or an icon: "Today" on the day heading, a lock and "Closed" on a closed day, "Unavailable" with its icon. Nothing uses the colours yet; #258 and #202 apply them. Someone who can't tell rose from amber, or who prints the Rota in black and white, loses nothing. The colours only make the state quicker to see.

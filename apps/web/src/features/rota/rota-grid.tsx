@@ -13,17 +13,17 @@ import {
 import { AddShiftDialog } from '@/features/rota/add-shift-dialog';
 import { EditShiftDialog } from '@/features/rota/edit-shift-dialog';
 import { RemoveFromRotaButton } from '@/features/rota/remove-from-rota-button';
-import {
-  RestBadge,
-  WeeklyRestBadge,
-  dailyRestWarningsOn,
-  rotaRowNameId,
-  weeklyRestWarningsOf,
-} from '@/features/rota/rest-warnings';
+import { WeeklyRestBadge, rotaRowNameId, weeklyRestWarningsOf } from '@/features/rota/rest-warnings';
 import { RotaDayHead, rotaDayCellClassName, rotaDaysOf } from '@/features/rota/rota-days';
 import { useRotaWeek, type RotaRef } from '@/features/rota/rota-queries';
 import { layOutShifts } from '@/features/rota/shift-layout';
 import { useShiftTimesFormat } from '@/features/rota/shift-times-format';
+import { ShiftWarningBadges } from '@/features/rota/shift-warnings';
+import {
+  UnavailableDayCue,
+  unavailableDayCellClassName,
+  useUnavailableOnRota,
+} from '@/features/rota/unavailable-on-rota';
 import { ShiftResponseWithReason } from '@/features/staff-links/shift-response-badge';
 
 interface RotaGridProps {
@@ -48,6 +48,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
   const days = rotaDaysOf(rotaRef.weekStart, today, closedDates, bankHolidays);
   const weekEnded = days.every(({ isPast }) => isPast);
   const { options: shiftTimesFormat } = useShiftTimesFormat(timeZone);
+  const unavailableOnRota = useUnavailableOnRota(rotaRef.venueId);
   const shiftsIn = layOutShifts(shifts, shiftTimesFormat);
   const removedShiftsIn = layOutShifts(removedShifts, shiftTimesFormat);
   const removedFromRota = new Set(staffMembersRemovedFromRota.map(({ id }) => id));
@@ -88,9 +89,15 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                 {canRemove(staffMember) && <RemoveFromRotaButton rotaRef={rotaRef} staffMember={staffMember} />}
               </div>
             </TableCell>
-            {days.map((day) => (
-              <TableCell key={day.date} className={cn('h-full align-top', rotaDayCellClassName(day))}>
+            {days.map((day) => {
+              const unavailable = unavailableOnRota.on(staffMember.id, day.date);
+              return (
+              <TableCell
+                key={day.date}
+                className={cn('h-full align-top', rotaDayCellClassName(day, unavailableDayCellClassName(unavailable)))}
+              >
                 <div className="flex h-full min-w-24 flex-col items-start gap-1">
+                {unavailable && <UnavailableDayCue unavailable={unavailable} />}
                 {shiftsIn(staffMember.id, day.date).map(({ shift, times }) => (
                   <div key={shift.id} className="flex flex-col items-start gap-1">
                     <EditShiftDialog
@@ -98,7 +105,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                       shift={shift}
                       times={times}
                     />
-                    {dailyRestWarningsOn(restWarnings, shift.id).length > 0 && <RestBadge />}
+                    <ShiftWarningBadges rotaRef={rotaRef} shift={shift} />
                     {shift.roleId !== staffMember.usualRole.id && (
                       <span className="text-xs font-medium">{shift.role}</span>
                     )}
@@ -138,7 +145,8 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                 )}
                 </div>
               </TableCell>
-            ))}
+              );
+            })}
           </TableRow>
         ))}
       </TableBody>

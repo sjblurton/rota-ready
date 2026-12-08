@@ -50,11 +50,28 @@ function wholeDay(localDate: string, timeZone: string): Interval {
   return wholeDaysOf(localDate, localDate, timeZone);
 }
 
-function unavailableTimesOn(localDate: string, { dates, everyWeek }: StaffMemberUnavailable, timeZone: string): Interval[] {
+export interface UnavailableOnDay<Dated, Weekly> {
+  allDay: boolean;
+  dates: Dated[];
+  everyWeek: Weekly[];
+}
+
+export function unavailableOn<
+  Dated extends StaffMemberUnavailable['dates'][number],
+  Weekly extends StaffMemberUnavailable['everyWeek'][number],
+>(localDate: string, unavailable: { dates: Dated[]; everyWeek: Weekly[] }): UnavailableOnDay<Dated, Weekly> | null {
+  const dates = unavailable.dates.filter(({ firstDate, lastDate }) => firstDate <= localDate && localDate <= lastDate);
+  const everyWeek = unavailable.everyWeek.filter(({ days }) => daysInclude(days, localDate));
+  if (dates.length === 0 && everyWeek.length === 0) return null;
+  const allDay = dates.length > 0 || everyWeek.some(({ startsAt, endsAt }) => startsAt === null && endsAt === null);
+  return { allDay, dates, everyWeek };
+}
+
+function unavailableTimesOn(localDate: string, unavailable: StaffMemberUnavailable, timeZone: string): Interval[] {
   const day = wholeDay(localDate, timeZone);
-  const onDates = dates.some(({ firstDate, lastDate }) => firstDate <= localDate && localDate <= lastDate) ? [day] : [];
+  const { dates, everyWeek } = unavailableOn(localDate, unavailable) ?? { dates: [], everyWeek: [] };
+  const onDates = dates.length > 0 ? [day] : [];
   const onWeekdays = everyWeek
-    .filter(({ days }) => daysInclude(days, localDate))
     .map(({ startsAt, endsAt }) => ({
       startsAt: startsAt ? zonedTimeToUtc(localDate, startsAt, timeZone) : day.startsAt,
       endsAt: endsAt ? zonedTimeToUtc(localDate, endsAt, timeZone) : day.endsAt,

@@ -1,0 +1,162 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  createActiveStaffMember,
+  createDepartment,
+  createRole,
+  createRotaFor,
+  createShift,
+  createUser,
+  createVenueFor,
+  firstDepartmentOf,
+} from '#test/seed.js';
+import { startTestApp, type TestApp } from '#test/test-app.js';
+
+const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
+const OTHER_OWNER = { id: '7c2d9e4a-1b3f-4a5c-8d6e-9f0a1b2c3d4e', email: 'other@example.com' };
+const PREVIOUS_WEEK_START = '2026-11-09';
+const WEEK_START = '2026-11-16';
+const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
+
+interface RotaBody {
+  maximumHoursWarnings: unknown[];
+}
+
+function rotaPath(venue: { id: string }, department: { id: string }, weekStart: string) {
+  return `/api/venues/${venue.id}/departments/${department.id}/rotas/${weekStart}`;
+}
+
+describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Maximum Hours warnings', () => {
+  let app: TestApp;
+  let venue: { id: string };
+  let kitchen: { id: string };
+  let bar: { id: string };
+  let kitchenRota: { id: string; venueId: string };
+  let sam: { id: string };
+
+  async function maximumHoursWarningsOf(department: { id: string }) {
+    const response = await app.request('GET', rotaPath(venue, department, WEEK_START), { as: OWNER });
+    return ((await response.json()) as RotaBody).maximumHoursWarnings;
+  }
+
+  async function setSamsMaximum(maximumHours: number | null) {
+    await app.request('PUT', `/api/venues/${venue.id}/staff-members/${sam.id}/hours`, {
+      as: OWNER,
+      body: { targetHours: null, maximumHours },
+    });
+  }
+
+  async function addKitchenShift(day: string) {
+    await createShift(app.db, kitchenRota, sam, { startsAt: `2026-11-${day}T09:00:00.000Z`, endsAt: `2026-11-${day}T17:00:00.000Z` });
+  }
+
+  beforeEach(async () => {
+    app = await startTestApp();
+    app.setClock('2026-11-02T10:00:00.000Z');
+    await createUser(app.db, OWNER);
+    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London', firstDepartment: 'Kitchen' });
+    kitchen = await firstDepartmentOf(app.db, venue);
+    bar = await createDepartment(app.db, venue, 'Bar');
+    await createRole(app.db, venue, 'Chef', { department: kitchen });
+    await createRole(app.db, venue, 'Bartender', { department: bar });
+    sam = await createActiveStaffMember(app.db, venue, SAM);
+    kitchenRota = await createRotaFor(app.db, venue, WEEK_START, { department: kitchen });
+    await addKitchenShift('16');
+    await addKitchenShift('17');
+    await addKitchenShift('18');
+  });
+
+  afterEach(() => app.close());
+
+  describe('when Sam works 24 hours in the Kitchen with a Maximum of 24', () => {
+    beforeEach(async () => {
+      await setSamsMaximum(24);
+    });
+
+    it('returns no Maximum Hours warnings', async () => {
+      expect(await maximumHoursWarningsOf(kitchen)).toEqual([]);
+    });
+
+    describe('and a Sunday Shift last Week ends inside this Week', () => {
+      beforeEach(async () => {
+        const previousRota = await createRotaFor(app.db, venue, PREVIOUS_WEEK_START, { department: kitchen });
+        await createShift(app.db, previousRota, sam, { startsAt: '2026-11-15T20:00:00.000Z', endsAt: '2026-11-16T02:00:00.000Z' });
+      });
+
+      it('counts it in the Week it starts, so still warns of nothing', async () => {
+        expect(await maximumHoursWarningsOf(kitchen)).toEqual([]);
+      });
+    });
+  });
+
+  describe('when Sam works 24 hours in the Kitchen with a Maximum of 20', () => {
+    beforeEach(async () => {
+      await setSamsMaximum(20);
+    });
+
+    it('warns that Sam works 24 hours, with no other Department', async () => {
+      expect(await maximumHoursWarningsOf(kitchen)).toEqual([
+        { staffMemberId: sam.id, workedMinutes: 1440, maximumMinutes: 1200, otherDepartments: [] },
+      ]);
+    });
+
+    describe('and the Owner removes the Maximum', () => {
+      beforeEach(async () => {
+        await setSamsMaximum(null);
+      });
+
+      it('clears the warning', async () => {
+        expect(await maximumHoursWarningsOf(kitchen)).toEqual([]);
+      });
+    });
+  });
+
+  describe('when Sam works 24 hours in the Kitchen and a 6-hour Draft Shift in the Bar, with a Maximum of 28', () => {
+    let barShift: { id: string };
+
+    beforeEach(async () => {
+      await setSamsMaximum(28);
+      const barRota = await createRotaFor(app.db, venue, WEEK_START, { department: bar });
+      barShift = await createShift(app.db, barRota, sam, {
+        startsAt: '2026-11-20T18:00:00.000Z',
+        endsAt: '2026-11-21T00:00:00.000Z',
+        role: 'Bartender',
+      });
+    });
+
+    it("warns on the Kitchen Rota, naming the Bar's 6 hours", async () => {
+      expect(await maximumHoursWarningsOf(kitchen)).toEqual([
+        { staffMemberId: sam.id, workedMinutes: 1800, maximumMinutes: 1680, otherDepartments: [{ department: 'Bar', minutes: 360 }] },
+      ]);
+    });
+
+    it("warns on the Bar Rota, naming the Kitchen's 24 hours", async () => {
+      expect(await maximumHoursWarningsOf(bar)).toEqual([
+        { staffMemberId: sam.id, workedMinutes: 1800, maximumMinutes: 1680, otherDepartments: [{ department: 'Kitchen', minutes: 1440 }] },
+      ]);
+    });
+
+    describe('and the Bar Shift is deleted', () => {
+      beforeEach(async () => {
+        await app.request('DELETE', `${rotaPath(venue, bar, WEEK_START)}/shifts/${barShift.id}`, { as: OWNER });
+      });
+
+      it('clears the warning', async () => {
+        expect(await maximumHoursWarningsOf(kitchen)).toEqual([]);
+      });
+    });
+  });
+
+  describe('when a member of another venue requests it', () => {
+    let status: number;
+
+    beforeEach(async () => {
+      await createUser(app.db, OTHER_OWNER);
+      await createVenueFor(app.db, OTHER_OWNER, { name: 'The Swan', timeZone: 'Europe/London' });
+      status = (await app.request('GET', rotaPath(venue, kitchen, WEEK_START), { as: OTHER_OWNER })).status;
+    });
+
+    it('responds with 404', () => {
+      expect(status).toBe(404);
+    });
+  });
+});

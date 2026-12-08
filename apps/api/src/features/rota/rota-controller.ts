@@ -93,7 +93,7 @@ function toRestWarning(warning: RestWarning, departmentId: string) {
 
 export function rotaController(rotas: RotaService, clock: Clock) {
   async function rotaOf({ venue, department }: DepartmentLocals, weekStart: string) {
-    const { rota, rows, shifts, removedShifts, closedDates, bankHolidays, restWarnings } = await rotas.get(
+    const { rota, rows, shifts, removedShifts, closedDates, bankHolidays, restWarnings, maximumHoursWarnings } = await rotas.get(
       venue,
       department,
       weekStart,
@@ -108,6 +108,7 @@ export function rotaController(rotas: RotaService, clock: Clock) {
       closedDates,
       bankHolidays,
       restWarnings: restWarnings.map((warning) => toRestWarning(warning, department.id)),
+      maximumHoursWarnings,
     });
   }
 

@@ -160,6 +160,7 @@ const STAFF: PlannedStaffMember[] = [
     phone: '07700 900111',
     usualRole: 'Glass Collector',
     otherRoles: ['Kitchen Porter'],
+    hours: { targetHours: 12, maximumHours: 15 },
     shifts: [
       [WEDNESDAY, '17:00', '22:30', 'Kitchen Porter'],
       [FRIDAY, '19:00', '00:00'],
@@ -180,6 +181,7 @@ const CHRISTMAS_HOLIDAY = { name: 'Liam Byrne', note: 'Holiday' };
 const UNAVAILABLE_EVERY_WEEK: { name: string; request: UnavailableEveryWeekRequest }[] = [
   { name: 'Tom Okafor', request: { days: 'monday_to_friday', time: 'before', startsAt: null, endsAt: '12:00' } },
   { name: 'Priya Shah', request: { days: 'every_day', time: 'after', startsAt: '22:00', endsAt: null } },
+  { name: 'Aisha Khan', request: { days: 'friday', time: 'after', startsAt: '18:00', endsAt: null } },
 ];
 
 interface PlannedShiftNeed {
