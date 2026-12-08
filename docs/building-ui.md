@@ -47,7 +47,7 @@ apps/web/src/
 - **Queries and mutations** go in the feature they belong to (`venue-queries.ts`, `venue-mutations.ts`). See [Reading and changing data](#reading-and-changing-data).
 - **Routes** hold only their router config and, when the page needs route data, a small wrapper that reads it from `Route` and passes plain props to the page. The page itself, such as `RotaPage` in `features/rota/rota-page.tsx`, lives in its feature and never imports `Route` (ADR-0008). The wrapper only reads from `Route`: no `useForm`, `useMutation` or other logic.
 
-Feature folders are flat, with tests next to the file they cover. A feature can import any file from another feature directly, without barrel files. ESLint stops `components/` and `lib/` importing from `features/`, and stops anything importing from `routes/`.
+Tests sit next to the file they cover. A feature can import any file from another feature directly, without barrel files. ESLint stops `components/` and `lib/` importing from `features/`, and stops anything importing from `routes/`.
 
 Give a product component a closed API. Its props describe the product concept, such as what is being deleted and what happens on confirm. The component decides everything else itself: which shadcn components to use, how to lay them out and which Radix options to set. Consumers cannot reach inside it.
 
@@ -83,6 +83,28 @@ type ArchiveStaffMemberDialogProps = {
   staffMember: StaffMember;
 };
 ```
+
+## Splitting a component
+
+A `.tsx` file holds one component and no hooks (ADR-0017). When a component grows private parts, move them into a sibling folder named after it:
+
+```
+features/special-days/
+├── special-day-dialog.tsx            the owner: what the rest of the app imports
+├── special-day-dialog/               private to special-day-dialog.tsx
+│   ├── date-field.tsx
+│   ├── note-field.tsx
+│   ├── use-special-day-form.ts       a hook goes in a .ts file
+│   └── date-field/                   private to date-field.tsx
+│       └── date-input.tsx
+└── special-days-card.tsx             imports special-day-dialog.tsx, never its folder
+```
+
+- **Only the owner and its folder can import the folder.** `special-day-dialog.tsx` imports `date-field.tsx`; `note-field.tsx` can import `date-field.tsx` too, but only `date-field.tsx` and its own folder can reach `date-input.tsx`. ESLint (`code-style/private-children`) reports any other import, from the feature, another feature, a route or a test outside the folder.
+- **Hooks go in `.ts` files.** A private hook goes in the owner's folder; a feature's queries and mutations stay in its `*-queries.ts` and `*-mutations.ts`.
+- **Plain helpers stay put** (a Zod schema, a pure function, a constant) while one component uses them. Once its children share them, move them to a file in the folder.
+- **Tests go through the owner.** Give a child its own test, in its folder, only when its logic can't be reached sensibly from outside.
+- **Splitting a file on the lists:** `filesLetOffOneComponentPerFile` and `filesLetOffNoHooksInTsx` in `eslint.config.js` name the files that broke each rule when it landed. Take a file off a list in the PR that fixes it; a test fails while a fixed file is still listed. New files never join them, except those of draft PR #382 (ADR-0017).
 
 ## Reading and changing data
 

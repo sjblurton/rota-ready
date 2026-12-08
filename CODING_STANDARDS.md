@@ -29,7 +29,7 @@ Every helper, option, script and config line in the diff is used by the ticket's
 
 ## Where code lives
 
-- **Private until shared.** A component, hook or helper that one file uses stays in that file, unexported. It moves to its own file when a second file needs it.
+- **Private until shared.** A helper that one file uses stays in that file, unexported, and moves to its own file when a second file needs it. A component's private child components and hooks go in its sibling folder, which only it can import (ADR-0017).
 - **Thin routes.** A route file holds only its router config and, when the page needs route data, one wrapper that passes it as props to a page in its feature (ADR-0008). Page, layout, error and not-found components move out of the route file even when only that route uses them.
 - **Hooks for wiring.** Pull a component's mutation and cache wiring into a custom hook (`useShiftMutation`) when two components repeat it, or when it is most of the component's body.
 - **Wrappers that decide.** A local field component earns its place when the fields it covers are the same field with a different label, like Start and End. If it would need to switch on its props to choose the control, placeholder or layout, compose the shadcn parts inline instead (`docs/building-ui.md`).

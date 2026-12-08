@@ -4,7 +4,7 @@
 
 Anything that names a glossary concept lives in its feature, however many features use it. `components/` holds app-wide UI with no domain concept, such as `PageLoading`. `components/ui/` stays shadcn. `lib/` is infrastructure: the API client, Supabase and `cn`. `i18n/` stays app-wide.
 
-Feature folders are flat. Each filename says what the file is (`venue-queries.ts`, `create-venue-form.tsx`), and tests sit next to the file they cover. Subfolders are added only when a feature gets hard to scan.
+Each filename says what the file is (`venue-queries.ts`, `create-venue-form.tsx`), and tests sit next to the file they cover. A component's private parts go in a sibling folder named after it, which only that component can import (ADR-0017).
 
 Route files hold only router config: `validateSearch`, `loaderDeps`, `loader`, `beforeLoad`, `errorComponent`, `pendingComponent` and `component`. The one component a route file may define is a small wrapper that reads `Route.useParams()`, `Route.useSearch()`, `Route.useLoaderData()` or `Route.useRouteContext()` and passes plain props to a `<Concept>Page` (or a `<Concept>Layout` around `<Outlet />`) in its feature, such as `features/rota/rota-page.tsx`. A route with nothing to pass names the page as its `component` and defines no wrapper. The page never imports `Route`, so it can be tested and reused without the router. Error and not-found components live in a feature or `components/` too.
 
