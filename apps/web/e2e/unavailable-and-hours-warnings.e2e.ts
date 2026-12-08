@@ -107,9 +107,9 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await expect(tooltipBox()).toHaveCount(0);
   });
 
-  test("warns on Susan's Monday Shift that she is Unavailable, under the Shift's times", async () => {
+  test("warns on Susan's Monday Shift that she is Unavailable before 12:00, under the Shift's times", async () => {
     await expect(susansShift(MONDAY, '09:00–17:00')).toHaveAccessibleDescription(
-      new RegExp(`Susan Clarke is Unavailable on ${formatLocalDate(day(MONDAY))}`),
+      new RegExp(`Susan Clarke is Unavailable before 12:00 on ${formatLocalDate(day(MONDAY))}`),
     );
     await expect(susansCell(MONDAY).getByText('Unavailable', { exact: true })).toBeVisible();
     await expect(susansCell(THURSDAY).getByText('Unavailable', { exact: true })).toHaveCount(0);
@@ -134,8 +134,14 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await expect(dialog).toHaveCount(0);
   });
 
-  test("clears the Unavailable warning when Susan's Monday Shift starts at 12:00, when her mornings end", async () => {
+  test("names Susan's Monday morning in the Edit Shift dialog's Unavailable warning", async () => {
     await susansShift(MONDAY, '09:00–17:00').click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toContainText(
+      `Susan Clarke is Unavailable before 12:00 on ${formatLocalDate(day(MONDAY))}. You can still save this Shift.`,
+    );
+  });
+
+  test("clears the Unavailable warning when Susan's Monday Shift starts at 12:00, when her mornings end", async () => {
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await dialog.getByLabel('Start').selectOption('12:00');
     await dialog.getByRole('button', { name: 'Save changes' }).click();

@@ -443,7 +443,7 @@
       "departmentClosedUsualWeek": "The {{department}} is closed on {{weekdays}} in the usual week. You can still save this Shift.",
       "closedSpecialDay": "Closed that day for a Special Day. You can still save this Shift.",
       "started": "This Shift has already started. You can still save it.",
-      "unavailable": "{{name}} is Unavailable on {{days}}. You can still save this Shift.",
+      "unavailable": "{{name}} is Unavailable {{when}}. You can still save this Shift.",
       "weekdays": {
         "1": "Mondays",
         "2": "Tuesdays",
@@ -615,7 +615,9 @@
     },
     "unavailableWarning": {
       "badge": "Unavailable",
-      "shift": "{{name}} is Unavailable on {{days}}"
+      "shift": "{{name}} is Unavailable {{when}}",
+      "onDays": "on {{days}}",
+      "partOfDay": "{{times}} on {{day}}"
     },
     "maximumHoursWarning": {
       "badge": "Max hours",

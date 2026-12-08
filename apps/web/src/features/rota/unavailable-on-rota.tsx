@@ -4,6 +4,7 @@ import {
   type UnavailableDate,
   type UnavailableEveryWeek,
   type UnavailableOnDay,
+  type UnavailableTimes,
   unavailableTimeSchema,
 } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
@@ -36,9 +37,9 @@ export function unavailableDayCellClassName(unavailable: UnavailableDay | null) 
   return unavailable.allDay ? 'day-unavailable' : 'day-unavailable-part';
 }
 
-function usePartDayTimes() {
+export function usePartDayTimes() {
   const { t, i18n } = useTranslation();
-  return (everyWeek: UnavailableEveryWeek[]) =>
+  return (everyWeek: UnavailableTimes[]) =>
     new Intl.ListFormat(i18n.language).format(
       everyWeek
       .flatMap((entry) => {

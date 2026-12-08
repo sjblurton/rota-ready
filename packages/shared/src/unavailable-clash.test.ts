@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { unavailableClashDays, unavailableOn, type StaffMemberUnavailable } from './unavailable-clash.js';
+import {
+  unavailableClashDays,
+  unavailableClashesOf,
+  unavailableOn,
+  type StaffMemberUnavailable,
+  type UnavailableClash,
+} from './unavailable-clash.js';
 
 const LONDON = 'Europe/London';
 const NOTHING: StaffMemberUnavailable = { dates: [], everyWeek: [] };
@@ -177,6 +183,67 @@ describe('unavailableOn', () => {
 
     it(expected === null ? 'finds nothing' : `marks the day ${expected.allDay ? 'all day' : 'part day'} with its entries`, () => {
       expect(onDay).toEqual(expected);
+    });
+  });
+});
+
+describe('unavailableClashesOf', () => {
+  const mornings = { days: 'monday_to_friday' as const, startsAt: null, endsAt: '12:00' };
+  const evenings = { days: 'monday' as const, startsAt: '18:00', endsAt: null };
+  const lunches = { days: 'tuesday' as const, startsAt: '12:00', endsAt: '15:00' };
+  const unavailable: StaffMemberUnavailable = {
+    dates: [{ firstDate: '2026-12-09', lastDate: '2026-12-09' }],
+    everyWeek: [mornings, evenings, lunches],
+  };
+  let clashes: UnavailableClash[];
+
+  describe.each([
+    {
+      case: 'a Monday Shift from 08:30 to 15:00, in the morning',
+      startsAt: '2026-12-07T08:30:00Z',
+      endsAt: '2026-12-07T15:00:00Z',
+      expected: [{ date: '2026-12-07', allDay: false, times: [{ startsAt: null, endsAt: '12:00' }] }],
+    },
+    {
+      case: 'a Monday Shift from 09:00 to 20:00, in the morning and evening',
+      startsAt: '2026-12-07T09:00:00Z',
+      endsAt: '2026-12-07T20:00:00Z',
+      expected: [
+        {
+          date: '2026-12-07',
+          allDay: false,
+          times: [
+            { startsAt: null, endsAt: '12:00' },
+            { startsAt: '18:00', endsAt: null },
+          ],
+        },
+      ],
+    },
+    {
+      case: 'a Tuesday Shift from 13:00 to 17:00, at lunch',
+      startsAt: '2026-12-08T13:00:00Z',
+      endsAt: '2026-12-08T17:00:00Z',
+      expected: [{ date: '2026-12-08', allDay: false, times: [{ startsAt: '12:00', endsAt: '15:00' }] }],
+    },
+    {
+      case: 'a Wednesday Shift from 13:00 to 17:00, on her dated day off',
+      startsAt: '2026-12-09T13:00:00Z',
+      endsAt: '2026-12-09T17:00:00Z',
+      expected: [{ date: '2026-12-09', allDay: true, times: [] }],
+    },
+    {
+      case: 'a Thursday Shift from 12:00 to 17:00, after the morning',
+      startsAt: '2026-12-10T12:00:00Z',
+      endsAt: '2026-12-10T17:00:00Z',
+      expected: [],
+    },
+  ])('when Susan has $case', ({ startsAt, endsAt, expected }) => {
+    beforeEach(() => {
+      clashes = unavailableClashesOf(shiftOf(startsAt, endsAt), unavailable, LONDON);
+    });
+
+    it('gives each clashing day, all day or with the times that clash', () => {
+      expect(clashes).toEqual(expected);
     });
   });
 });
