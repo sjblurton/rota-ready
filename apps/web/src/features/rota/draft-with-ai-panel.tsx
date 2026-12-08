@@ -1,4 +1,12 @@
-import { apiErrorCode, draftRequestSchema, rotaStatus, type ApiErrorCode, type DraftRequest } from '@rota-ready/shared';
+import {
+  apiErrorCode,
+  draftRequestSchema,
+  formatLocalDate,
+  rotaStatus,
+  type ApiErrorCode,
+  type DraftRequest,
+  type DraftShortfall,
+} from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
@@ -19,6 +27,7 @@ import {
   rotaQuery,
   type RotaRef,
 } from '@/features/rota/rota-queries';
+import { useShiftTimesFormat } from '@/features/rota/shift-times-format';
 import { apiDelete } from '@/lib/api';
 import { venueQuery } from '@/features/venues/venue-queries';
 import { apiErrorCodeMessage } from '@/i18n/api-error-message';
@@ -65,6 +74,33 @@ function announcement(t: TFunction, state: DraftState): string {
   }
 }
 
+function Shortfalls({ shortfalls, timeZone }: { shortfalls: DraftShortfall[]; timeZone: string }) {
+  const { t } = useTranslation();
+  const shiftTimes = useShiftTimesFormat(timeZone);
+
+  if (shortfalls.length === 0) return null;
+
+  return (
+    <section aria-labelledby="draft-shortfalls" className="flex flex-col gap-2">
+      <h4 id="draft-shortfalls" className="text-sm font-medium">
+        {t('rota.draft.shortfalls')}
+      </h4>
+      <ul className="flex flex-col gap-1 text-sm">
+        {shortfalls.map((shortfall) => (
+          <li key={`${shortfall.role}-${shortfall.startsAt}-${shortfall.endsAt}-${shortfall.untilClose}`}>
+            {t('rota.draft.shortfall', {
+              count: shortfall.short,
+              date: formatLocalDate(shortfall.date),
+              role: shortfall.role,
+              times: shiftTimes.times(shortfall),
+            })}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function SavedInstructions({ rotaRef }: { rotaRef: RotaRef }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -106,6 +142,7 @@ function DraftPanel({ rotaRef }: { rotaRef: RotaRef }) {
   const { t } = useTranslation();
   const { state, draft, stop, retry } = useDraftWithAi(rotaRef);
   const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
+  const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
   const draftedShifts = rota.shifts.filter((shift) => shift.drafted).length;
   const keptShifts = rota.shifts.length - draftedShifts;
   const revise = draftedShifts > 0;
@@ -172,6 +209,7 @@ function DraftPanel({ rotaRef }: { rotaRef: RotaRef }) {
             {progress(t, state)}
           </p>
         )}
+        {state.status === draftStatus.finished && <Shortfalls shortfalls={state.shortfalls} timeZone={venue.timeZone} />}
         {state.status === draftStatus.failed && (
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm text-destructive">{apiErrorCodeMessage(t, state.code)}</p>

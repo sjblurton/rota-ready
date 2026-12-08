@@ -5,6 +5,7 @@ import {
   closedDayOn,
   feature,
   formatLocalDate,
+  matchShiftNeeds,
   minutesWorked,
   planAllows,
   roleNameKey,
@@ -14,12 +15,15 @@ import {
   unavailableOfStaffMember,
   UNTIL_CLOSE_END,
   untilCloseEndsAt,
+  weekDays,
   weekStartOf,
   zonedTimeToUtc,
   type ClosedDay,
   type DepartmentClose,
   type DraftInstruction,
   type DraftRequest,
+  type DraftShortfall,
+  type ShiftNeed,
   type ShiftProposal,
 } from '@rota-ready/shared';
 import { DraftOutcome, RotaStatus, type Venue } from '#src/generated/prisma/client.js';
@@ -34,11 +38,13 @@ import { findUnavailableDatesOfVenue } from '#src/features/unavailable-dates/una
 import { findUnavailableEveryWeekOfVenue } from '#src/features/unavailable-every-week/unavailable-every-week-data.js';
 import { hoursFromMinutes } from '#src/features/staff-members/weekly-hours.js';
 import type { BankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
+import { findShiftNeedsOfDepartment } from '#src/features/shift-needs/shift-need-data.js';
 import { shareVenueUntilCommit } from '#src/features/venues/venue-data.js';
 import {
   findActiveRoleOfDepartment,
   findActiveRolesOfDepartment,
   findLiveShiftsAround,
+  findLiveShiftsOfDepartmentStartingBetween,
   findPublishedShiftsOfDepartmentStartingBetween,
   findPublishedWeekHoursOfDepartment,
   findPublishedWeeksOfDepartment,
@@ -93,7 +99,10 @@ export type SavedShift = { shift: ShiftWithRole; rotaStatus: RotaStatus };
 
 type SaveResult = ({ ok: true } & SavedShift) | { ok: false; reason: string };
 
-export type DraftResult = { ok: true } | { ok: false; stopped: true } | { ok: false; stopped: false; error: unknown };
+export type DraftResult =
+  | { ok: true; shortfalls: DraftShortfall[] }
+  | { ok: false; stopped: true }
+  | { ok: false; stopped: false; error: unknown };
 
 function notAdded(reason: string): SaveResult {
   return { ok: false, reason };
@@ -121,6 +130,38 @@ function endOf(proposal: ShiftProposal, startsAt: Date, departmentClose: Departm
 
 function startOfDay(localDate: string, timeZone: string) {
   return zonedTimeToUtc(localDate, '00:00', timeZone);
+}
+
+interface ShiftToCover {
+  id: string;
+  roleId: string;
+  startsAt: Date;
+  endsAt: Date;
+  untilClose: boolean;
+}
+
+function shortfallsOf(
+  weekStart: string,
+  shiftNeeds: ShiftNeed[],
+  shifts: ShiftToCover[],
+  departmentClose: DepartmentClose,
+  roleNameOf: Map<string, string>,
+): DraftShortfall[] {
+  const shiftsToMatch = shifts.map(({ startsAt, endsAt, ...shift }) => ({
+    ...shift,
+    startsAt: startsAt.toISOString(),
+    endsAt: endsAt.toISOString(),
+  }));
+  return matchShiftNeeds(weekDays(weekStart), shiftNeeds, shiftsToMatch, departmentClose).flatMap(
+    ({ shiftNeed, date, startsAt, endsAt, shiftIds }) => {
+      const short = shiftNeed.headcount - shiftIds.length;
+      const role = roleNameOf.get(shiftNeed.roleId);
+      if (short <= 0 || !role) return [];
+      const untilClose = shiftNeed.endTime === null;
+      const end = (endsAt ?? startsAt).toISOString();
+      return [{ date, role, startsAt: startsAt.toISOString(), endsAt: end, untilClose, short }];
+    },
+  );
 }
 
 export function createDraftService({ db, answerModel, clock, bankHolidays }: DraftServiceDependencies) {
@@ -216,6 +257,23 @@ export function createDraftService({ db, answerModel, clock, bankHolidays }: Dra
     });
   }
 
+  async function shortfallsOfWeek(venue: Venue, department: DraftDepartment, weekStart: string) {
+    const { timeZone } = venue;
+    const [shiftNeeds, roles, departmentClose, shifts] = await Promise.all([
+      findShiftNeedsOfDepartment(db, department),
+      findActiveRolesOfDepartment(db, department.id),
+      findDepartmentClose(db, venue, department.id),
+      findLiveShiftsOfDepartmentStartingBetween(
+        db,
+        department.id,
+        startOfDay(weekStart, timeZone),
+        startOfDay(addDays(weekStart, 7), timeZone),
+      ),
+    ]);
+    const roleNameOf = new Map(roles.map(({ id, name }) => [id, name]));
+    return shortfallsOf(weekStart, shiftNeeds, shifts, departmentClose, roleNameOf);
+  }
+
   function publishedShiftsOfDays(venue: Venue, department: DraftDepartment, firstDay: string, lastDay: string) {
     const { timeZone } = venue;
     return findPublishedShiftsOfDepartmentStartingBetween(
@@ -234,9 +292,10 @@ export function createDraftService({ db, answerModel, clock, bankHolidays }: Dra
     previousDraft: ShiftToDraftAround[],
   ) {
     const { timeZone } = venue;
-    const [staff, roles, departmentClose, specialDays, bankHolidaysOfVenue, pastWeeks, weeksAYearAgo, yearInHours] = await Promise.all([
+    const [staff, roles, shiftNeeds, departmentClose, specialDays, bankHolidaysOfVenue, pastWeeks, weeksAYearAgo, yearInHours] = await Promise.all([
       staffToDraft(venue, department),
       findActiveRolesOfDepartment(db, department.id),
+      findShiftNeedsOfDepartment(db, department),
       findDepartmentClose(db, venue, department.id),
       findSpecialDaysFrom(db, venue, weekStart),
       bankHolidays.ofVenue(venue),
@@ -269,7 +328,8 @@ export function createDraftService({ db, answerModel, clock, bankHolidays }: Dra
       venue,
       department,
       weekStart,
-      roles: roles.map(({ name }) => name),
+      roles,
+      shiftNeeds,
       departmentClose,
       specialDays,
       bankHolidays: bankHolidaysOfVenue,
@@ -380,7 +440,8 @@ export function createDraftService({ db, answerModel, clock, bankHolidays }: Dra
           const outcome = signal.aborted ? DraftOutcome.stopped : ending.ok ? DraftOutcome.done : DraftOutcome.failed;
           await finishDraftRun(db, run.id, { shiftsAdded, shiftsSkipped, outcome });
           if (signal.aborted) return { ok: false, stopped: true };
-          return ending.ok ? { ok: true } : { ok: false, stopped: false, error: ending.error };
+          if (!ending.ok) return { ok: false, stopped: false, error: ending.error };
+          return { ok: true, shortfalls: await shortfallsOfWeek(venue, department, weekStart) };
         },
       };
     },

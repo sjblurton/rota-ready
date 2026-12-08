@@ -1,4 +1,4 @@
-import { addDays, type BankHoliday, type UnavailableDate } from '@rota-ready/shared';
+import { addDays, type BankHoliday, type ShiftNeed, type UnavailableDate } from '@rota-ready/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   bankHolidayWeekendsTouching,
@@ -18,6 +18,9 @@ import {
 const TIME_ZONE = 'Europe/London';
 const KITCHEN = { id: '0b8e4c1a-2d3f-4a5b-8c6d-7e8f9a0b1c2d', name: 'Kitchen' };
 const BAR = { id: '5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f', name: 'Bar' };
+const CHEF = { id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c51', name: 'Chef' };
+const HEAD_CHEF = { id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c52', name: 'Head Chef' };
+const KITCHEN_PORTER = { id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c53', name: 'Kitchen Porter' };
 const CHRISTMAS_WEEK = '2026-12-21';
 const CHRISTMAS = { title: 'Christmas Day', date: '2026-12-25' };
 const BOXING_DAY = { title: 'Boxing Day', date: '2026-12-28' };
@@ -76,7 +79,8 @@ function weekOf(weekStart: string, rest: Partial<WeekToDraft> = {}): WeekToDraft
     venue: { name: 'The Red Lion', timeZone: TIME_ZONE },
     department: KITCHEN,
     weekStart,
-    roles: ['Chef', 'Head Chef', 'Kitchen Porter'],
+    roles: [CHEF, HEAD_CHEF, KITCHEN_PORTER],
+    shiftNeeds: [],
     departmentClose: {
       timeZone: TIME_ZONE,
       periods: [2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, opensAt: '12:00', closesAt: '22:00' })),
@@ -145,6 +149,56 @@ describe('draftPrompt', () => {
           '- Boxing Day: Fri, 25 Dec 2026 to Mon, 28 Dec 2026',
         ].join('\n'),
       );
+    });
+  });
+
+  describe('when the Week has Shift Needs on a usual day, on a Special Day with its own hours, from opening, and on a closed Special Day', () => {
+    function shiftNeed(
+      weekday: ShiftNeed['weekday'],
+      role: { id: string },
+      startTime: string | null,
+      endTime: string | null,
+      headcount = 1,
+    ): ShiftNeed {
+      return { id: `${role.id}-${weekday}`, weekday, roleId: role.id, startTime, endTime, headcount };
+    }
+
+    beforeEach(() => {
+      const quizNight = { date: '2026-12-23', note: 'Quiz night', periods: [{ opensAt: '17:00', closesAt: '23:00' }] };
+      const closedForStaffParty = { date: '2026-12-27', note: 'Staff party', periods: [] };
+      const week = weekOf(CHRISTMAS_WEEK, {
+        specialDays: [quizNight, closedForStaffParty],
+        shiftNeeds: [
+          shiftNeed(2, CHEF, '09:00', '17:00', 2),
+          shiftNeed(3, HEAD_CHEF, null, null),
+          shiftNeed(4, KITCHEN_PORTER, null, '15:00'),
+          shiftNeed(7, CHEF, '10:00', '16:00'),
+        ],
+      });
+      week.departmentClose.specialDays = [quizNight, closedForStaffParty];
+      drafted = draftPrompt(week);
+    });
+
+    it('resolves each Shift Need on its date, by Role name, with From opening at that day\'s first opening', () => {
+      expect(blockOf(drafted.prompt, 'shift_needs').split('\n')).toEqual([
+        '- Mon 21 Dec (2026-12-21): (none)',
+        '- Tue 22 Dec (2026-12-22):',
+        '  - 2 Chef, 09:00–17:00',
+        '- Wed 23 Dec (2026-12-23):',
+        '  - 1 Head Chef, 17:00–close (from opening)',
+        '- Thu 24 Dec (2026-12-24):',
+        '  - 1 Kitchen Porter, 12:00–15:00 (from opening)',
+        '- Fri 25 Dec (2026-12-25): (none)',
+        '- Sat 26 Dec (2026-12-26): (none)',
+        '- Sun 27 Dec (2026-12-27): (none)',
+      ]);
+    });
+
+    it('tells the AI they are the minimum people wanted per Role and time, counting any Role a Staff Member can work', () => {
+      expect([
+        drafted.system.includes('the minimum people wanted per Role and time'),
+        drafted.system.includes('a Staff Member can be given any Role they can work'),
+      ]).toEqual([true, true]);
     });
   });
 

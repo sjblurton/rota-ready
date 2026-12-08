@@ -6,10 +6,13 @@ import {
   formatDate,
   formatLocalDate,
   formatShiftTimes,
+  formatTime,
   formatYearlyDate,
   localDateOf,
   minutesWorked,
   openingPeriodsOn,
+  SHIFT_NEED_MATCH_MINUTES,
+  shiftNeedsOn,
   specialDayOn,
   UNTIL_CLOSE_END,
   unavailableDaysInclude,
@@ -18,6 +21,8 @@ import {
   yearlyDateIn,
   type BankHoliday,
   type DepartmentClose,
+  type ShiftNeed,
+  type ShiftNeedOnDate,
   type SpecialDayRule,
   type StaffMemberUnavailable,
 } from '@rota-ready/shared';
@@ -83,7 +88,8 @@ export interface WeekToDraft {
   venue: { name: string; timeZone: string };
   department: { id: string; name: string };
   weekStart: string;
-  roles: string[];
+  roles: { id: string; name: string }[];
+  shiftNeeds: ShiftNeed[];
   departmentClose: DepartmentClose;
   specialDays: SpecialDayToDraft[];
   bankHolidays: BankHoliday[];
@@ -127,6 +133,7 @@ export const PROPOSE_SHIFT_TOOL: ModelTool = {
 const DATA_BLOCKS = [
   '<week>',
   '<staff>',
+  '<shift_needs>',
   '<staff_notes>',
   '<shifts>',
   '<past_weeks>',
@@ -146,6 +153,8 @@ export const DRAFT_SYSTEM_PROMPT = [
   '- <a_year_ago> holds the Published Weeks around this time last year. Where they were busier or quieter than <past_weeks>, such as a graduation week, school holidays or summer, expect the same this year and staff to match. Still follow <past_weeks> for who works when: staff, Roles and hours may have changed since.',
   '- <year_in_hours> lists each Published Week of the 52 Weeks before this one, oldest first, with its number of Shifts and hours worked. A Week with no Published Rota is missing. Judge last year\'s busy spells by how much busier they were than the Weeks around them, and apply that jump to this year\'s level from <past_weeks>.',
   '- Only add Shifts on days <week> lists as open, and never on a closed day. Fit each Shift to that day\'s Opening Hours as the past Weeks do: it may start before opening to set up, and may run past closing by up to the Close-down Time, or end with "close".',
+  `- <shift_needs> lists, for each day of the Week, the minimum people wanted per Role and time. Cover every one: give at least that many Staff Members a Shift in that Role starting within ${SHIFT_NEED_MATCH_MINUTES} minutes of its start, and ending within ${SHIFT_NEED_MATCH_MINUTES} minutes of its end, or at "${UNTIL_CLOSE_END}" where it ends at close. Shifts already in <shifts> count towards it. Staff more than the minimum where the past Weeks do.`,
+  '- A Shift counts towards the Role it is given, and a Staff Member can be given any Role they can work. Where their usual Role\'s cover is met and another of their Roles is short, give them that Role.',
   '- Only use the Staff Members listed in <staff>, by their key, and only the Roles they can work. Give each their usual Role unless the past Weeks show otherwise.',
   '- Never give a Staff Member a Shift while they are Unavailable.',
   '- Keep each Staff Member\'s hours for the Week, counting their Shifts in other Departments, at or under their Maximum Hours, and near their Target Hours.',
@@ -271,13 +280,31 @@ function weekBlock(week: WeekToDraft, weekends: BankHolidayWeekend[]) {
     'Days:',
     ...weekDays(weekStart).map((day) => dayLine(day, week)),
     `Close-down Time: ${departmentClose.closeDownMinutes} minutes after closing`,
-    `Roles in this Department: ${roles.join(', ')}`,
+    `Roles in this Department: ${roles.map(({ name }) => name).join(', ')}`,
     'Bank Holiday weekends touching this Week:',
     ...linesOr(
       weekends.map(({ bankHoliday, firstDay }) => `- ${bankHoliday.title}: ${withYear(firstDay)} to ${withYear(bankHoliday.date)}`),
       '(none)',
     ),
   ];
+}
+
+function shiftNeedLine({ shiftNeed, startsAt, endsAt }: ShiftNeedOnDate, role: string, timeZone: string) {
+  const start = formatTime(startsAt, { timeZone });
+  const end = endsAt && shiftNeed.endTime !== null ? formatTime(endsAt, { timeZone }) : UNTIL_CLOSE_END;
+  const fromOpening = shiftNeed.startTime === null ? ' (from opening)' : '';
+  return `  - ${shiftNeed.headcount} ${role}, ${start}–${end}${fromOpening}`;
+}
+
+function shiftNeedsBlock({ weekStart, shiftNeeds, roles, departmentClose }: WeekToDraft) {
+  const roleNameOf = new Map(roles.map(({ id, name }) => [id, name]));
+  return weekDays(weekStart).flatMap((date) => {
+    const lines = shiftNeedsOn(date, shiftNeeds, departmentClose).flatMap((need) => {
+      const role = roleNameOf.get(need.shiftNeed.roleId);
+      return role ? [shiftNeedLine(need, role, departmentClose.timeZone)] : [];
+    });
+    return [`- ${dayWithDate(date)}:${lines.length > 0 ? '' : ' (none)'}`, ...lines];
+  });
 }
 
 function unavailableWindow({ startsAt, endsAt }: StaffMemberUnavailable['everyWeek'][number]) {
@@ -429,6 +456,7 @@ export function draftPrompt(week: WeekToDraft): DraftPrompt {
         '(no Staff Members work this Department\'s Roles)',
       ),
     ),
+    block('shift_needs', shiftNeedsBlock(week)),
     block('staff_notes', linesOr(notes, '(none)')),
     block('shifts', shiftsBlock(week, context)),
     block('past_weeks', pastWeeksBlock(week.pastWeeks, context)),

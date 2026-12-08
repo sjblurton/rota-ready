@@ -113,6 +113,14 @@ export function findPublishedShiftsOfDepartmentStartingBetween(db: DbClient, dep
   });
 }
 
+export function findLiveShiftsOfDepartmentStartingBetween(db: DbClient, departmentId: string, from: Date, to: Date) {
+  return db.shift.findMany({
+    where: { departmentId, deletedAt: null, startsAt: { gte: from, lt: to } },
+    orderBy: inStartOrder,
+    select: { id: true, roleId: true, startsAt: true, endsAt: true, untilClose: true },
+  });
+}
+
 export function startDraftRun(db: DbClient, data: Prisma.DraftRunUncheckedCreateInput) {
   return db.draftRun.create({ data, select: { id: true } });
 }

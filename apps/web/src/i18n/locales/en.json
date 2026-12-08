@@ -629,7 +629,10 @@
       "savedInstructions": "Instructions for this Week",
       "removeInstruction": "Remove instruction: {{text}}",
       "draftedBadge": "AI",
-      "draftedShift": "Drafted by AI. Revise replaces it unless you edit it."
+      "draftedShift": "Drafted by AI. Revise replaces it unless you edit it.",
+      "shortfalls": "Short of your Shift Needs",
+      "shortfall_one": "{{date}}, {{role}} {{times}}: 1 person short",
+      "shortfall_other": "{{date}}, {{role}} {{times}}: {{count}} people short"
     }
   },
   "staff": {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { apiErrorCodeSchema } from './api-error.js';
 import { roleNameSchema } from './role.js';
-import { shiftSchema, wallClockTimeSchema } from './shift.js';
+import { shiftSchema, shiftTimesResponseSchema, wallClockTimeSchema } from './shift.js';
 import { optionalText, validationMessage } from './validation.js';
 import { isLocalDate } from './week.js';
 
@@ -20,13 +20,21 @@ export const draftInstructionsSchema = z.array(draftInstructionSchema);
 
 export type DraftRequest = z.output<typeof draftRequestSchema>;
 
+export const draftShortfallSchema = shiftTimesResponseSchema.extend({
+  date: z.string().refine(isLocalDate),
+  role: z.string(),
+  short: z.int().positive(),
+});
+
+export type DraftShortfall = z.infer<typeof draftShortfallSchema>;
+
 export const draftEventNameSchema = z.enum(['shift', 'done', 'error']);
 
 export const draftEventName = draftEventNameSchema.enum;
 
 export const draftEventSchema = z.discriminatedUnion('event', [
   z.object({ event: z.literal(draftEventName.shift), data: shiftSchema }),
-  z.object({ event: z.literal(draftEventName.done), data: z.object({}) }),
+  z.object({ event: z.literal(draftEventName.done), data: z.object({ shortfalls: z.array(draftShortfallSchema) }) }),
   z.object({ event: z.literal(draftEventName.error), data: z.object({ code: apiErrorCodeSchema }) }),
 ]);
 

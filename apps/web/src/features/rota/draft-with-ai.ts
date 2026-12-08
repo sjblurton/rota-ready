@@ -1,4 +1,4 @@
-import { draftEventName, draftEventSchema, type ApiErrorCode, type DraftEvent, type DraftRequest } from '@rota-ready/shared';
+import { draftEventName, draftEventSchema, type ApiErrorCode, type DraftEvent, type DraftRequest, type DraftShortfall } from '@rota-ready/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer, useRef } from 'react';
 import {
@@ -21,7 +21,8 @@ export const draftStatus = {
 } as const;
 
 export type DraftState =
-  | { status: 'idle' | 'drafting' | 'finished' | 'stopped'; shiftsAdded: number }
+  | { status: 'idle' | 'drafting' | 'stopped'; shiftsAdded: number }
+  | { status: 'finished'; shiftsAdded: number; shortfalls: DraftShortfall[] }
   | { status: 'failed'; shiftsAdded: number; code: ApiErrorCode | undefined };
 
 const draftActionName = { started: 'started', stopped: 'stopped' } as const;
@@ -45,7 +46,7 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
     case draftEventName.shift:
       return { status: draftStatus.drafting, shiftsAdded: state.shiftsAdded + 1 };
     case draftEventName.done:
-      return { status: draftStatus.finished, shiftsAdded: state.shiftsAdded };
+      return { status: draftStatus.finished, shiftsAdded: state.shiftsAdded, shortfalls: action.data.shortfalls };
     case draftEventName.error:
       return { status: draftStatus.failed, shiftsAdded: state.shiftsAdded, code: action.data.code };
   }

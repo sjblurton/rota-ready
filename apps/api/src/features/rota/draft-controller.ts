@@ -30,7 +30,7 @@ export function draftController(drafts: DraftService, clock: Clock, pingInterval
     );
     if (!drafted.ok && drafted.stopped) return;
     if (drafted.ok) {
-      stream.send(draftEventSchema.parse({ event: draftEventName.done, data: {} }));
+      stream.send(draftEventSchema.parse({ event: draftEventName.done, data: { shortfalls: drafted.shortfalls } }));
     } else {
       res.err = drafted.error instanceof Error ? drafted.error : new Error(String(drafted.error));
       stream.send(draftEventSchema.parse({ event: draftEventName.error, data: { code: apiErrorCode.draft_failed } }));
