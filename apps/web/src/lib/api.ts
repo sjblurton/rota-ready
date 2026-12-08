@@ -7,10 +7,17 @@ import {
 } from '@rota-ready/shared';
 import type { z } from 'zod';
 import { apiBaseUrl } from './api-base-url';
-import { apiOutage, type ApiOutage, outageBehindServerError, reportApiOutage, whileTrackingSlowRequest } from './api-status';
+import {
+  apiOutage,
+  type ApiOutage,
+  noteApiAnswered,
+  outageBehindServerError,
+  reportApiOutage,
+  startApiCall,
+  whileTrackingSlowRequest,
+} from './api-status';
 import { accessToken, supabase } from './supabase';
 
-const API_TIMEOUT_MS = 90_000;
 const GATEWAY_FAILURES = new Set([502, 503, 504]);
 
 export class ApiError extends Error {
@@ -58,6 +65,7 @@ async function endSessionAndReloadAtLogin(): Promise<never> {
 type Method = 'GET' | 'PUT' | 'POST' | 'PATCH' | 'DELETE';
 
 type FetchLimit = { timeout: number } | { signal: AbortSignal };
+type Waiting = 'timed' | { signal: AbortSignal };
 
 function fetchWithin(url: string, init: RequestInit, limit: FetchLimit) {
   if ('signal' in limit) {
@@ -87,7 +95,7 @@ async function failureOf(response: Response) {
   throw new ApiError(response.status, body?.code, body?.otherDepartmentShift);
 }
 
-async function apiFetch(method: Method, path: string, limit: FetchLimit, body?: unknown) {
+async function apiFetch(method: Method, path: string, waiting: Waiting, body?: unknown) {
   const token = await accessToken();
   const headers: Record<string, string> = {};
   if (token) headers.authorization = `Bearer ${token}`;
@@ -96,8 +104,12 @@ async function apiFetch(method: Method, path: string, limit: FetchLimit, body?: 
     headers['content-type'] = 'application/json';
     init.body = JSON.stringify(body);
   }
-  const response = await whileTrackingSlowRequest(fetchWithin(`${apiBaseUrl}${path}`, init, limit));
+  const rules = startApiCall();
+  const limit: FetchLimit = waiting === 'timed' ? { timeout: rules.giveUpAfterMs } : waiting;
+  const request = fetchWithin(`${apiBaseUrl}${path}`, init, limit);
+  const response = await whileTrackingSlowRequest(request, rules.startingUpAfterMs);
   if (!response.ok) return failureOf(response);
+  noteApiAnswered();
   return response;
 }
 
@@ -107,7 +119,7 @@ async function apiRequest<Schema extends z.ZodType>(
   schema: Schema,
   body?: unknown,
 ): Promise<z.infer<Schema>> {
-  const response = await apiFetch(method, path, { timeout: API_TIMEOUT_MS }, body);
+  const response = await apiFetch(method, path, 'timed', body);
   return schema.parse(response.status === 204 ? undefined : await response.json());
 }
 

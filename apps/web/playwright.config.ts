@@ -19,8 +19,8 @@ function listenOnFreePort() {
 }
 
 async function pickFreePorts() {
-  const servers = await Promise.all([listenOnFreePort(), listenOnFreePort(), listenOnFreePort(), listenOnFreePort()]);
-  const [api, web, anthropicStub, govUkStub] = servers.map((server) =>
+  const servers = await Promise.all(Array.from({ length: 5 }, () => listenOnFreePort()));
+  const [api, web, anthropicStub, govUkStub, apiSleepsWeb] = servers.map((server) =>
     String((server.address() as AddressInfo).port),
   );
   await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
@@ -29,6 +29,7 @@ async function pickFreePorts() {
     E2E_WEB_PORT: web,
     E2E_ANTHROPIC_STUB_PORT: anthropicStub,
     E2E_GOV_UK_STUB_PORT: govUkStub,
+    E2E_API_SLEEPS_WEB_PORT: apiSleepsWeb,
   };
 }
 
@@ -51,11 +52,24 @@ const apiPort = isolated ? Number(process.env.E2E_API_PORT) : 3000;
 const webPort = isolated ? Number(process.env.E2E_WEB_PORT) : 5173;
 const anthropicStubPort = isolated ? Number(process.env.E2E_ANTHROPIC_STUB_PORT) : 3001;
 const govUkStubPort = isolated ? Number(process.env.E2E_GOV_UK_STUB_PORT) : 3002;
+const apiSleepsWebPort = isolated ? Number(process.env.E2E_API_SLEEPS_WEB_PORT) : 5175;
+process.env.E2E_API_SLEEPS_WEB_URL = `http://localhost:${apiSleepsWebPort}`;
 
 const apiCommand = againstBuilds
   ? 'pnpm --filter @rota-ready/api start'
   : 'pnpm --filter @rota-ready/api dev';
 const webCommand = againstBuilds ? 'vite preview' : 'vite';
+const apiSleepsWebCommand = againstBuilds
+  ? `pnpm --filter @rota-ready/web exec vite build --outDir dist-api-sleeps && pnpm --filter @rota-ready/web exec vite preview --outDir dist-api-sleeps --port ${apiSleepsWebPort} --strictPort`
+  : `pnpm --filter @rota-ready/web exec vite --port ${apiSleepsWebPort} --strictPort`;
+
+const apiSleepsWebServer = {
+  command: apiSleepsWebCommand,
+  url: `http://localhost:${apiSleepsWebPort}`,
+  env: { API_PROXY_TARGET: `http://localhost:${apiPort}`, VITE_API_SLEEPS: 'true' },
+  reuseExistingServer,
+  timeout: 180_000,
+};
 
 export function stackServers(apiCommand: string) {
   return [
@@ -109,5 +123,5 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: '**/rota-cell-layout.e2e.ts' },
   ],
-  webServer: stackServers(apiCommand),
+  webServer: [...stackServers(apiCommand), apiSleepsWebServer],
 });

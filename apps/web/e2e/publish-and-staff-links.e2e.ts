@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep } from './journey-page';
 import {
   addRole,
   addShift,
@@ -52,7 +52,7 @@ test.describe.serial('Publishing and Staff Links', () => {
   }
 
   async function dismissToasts() {
-    await page.clock.fastForward(10_000);
+    await fastForwardOnceApiIsIdle(page, 10_000);
     await expect(toast()).toHaveCount(0);
   }
 

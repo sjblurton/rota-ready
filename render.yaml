@@ -41,3 +41,5 @@ services:
         sync: false
       - key: VITE_SUPABASE_PUBLISHABLE_KEY
         sync: false
+      - key: VITE_API_SLEEPS
+        value: "true"

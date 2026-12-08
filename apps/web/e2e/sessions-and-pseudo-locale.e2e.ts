@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import { createVenue, logIn, signUpOwner, type Owner } from './seed';
 
 const venueName = 'The Rose & Crown';
@@ -25,7 +25,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   }
 
   async function dismissToasts() {
-    await page.clock.fastForward(10_000);
+    await fastForwardOnceApiIsIdle(page, 10_000);
     await expect(toast()).toHaveCount(0);
   }
 

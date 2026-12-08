@@ -8,6 +8,7 @@ The API sends only `{ code }` (ADR-0005). Each mutation handles its own errors i
 
 - **`unauthorized`** signs the User out and redirects to `/login`, which explains that the session has ended.
 - **Page-load errors** replace the page, through the route's `errorComponent`, with a **Try again** button. There's no retry for `not_found`. A page that failed to load never shows as a toast over an empty page. When the page failed because the API is down, it shows a quiet line with no **Try again**, because the down banner is the one warning and reloads the page when the API is back (#423).
+- **The API being down** shows one banner for the whole app, never an error per request (#423). A request counts as down after 10 seconds without an answer once the API has answered in the last 15 minutes. While it may be asleep on Render's free plan (`VITE_API_SLEEPS=true` and no answer for 15 minutes), the app first says it's starting up after 5 seconds and waits 90 seconds, because waking takes about a minute. Waiting 90 seconds on an API we know is awake gives the Owner nothing useful (changed in review, 2026-12-08).
 
 A success shows as a toast only when nothing on the page changes to show it. Publish and Send Updates instead list who was emailed in their dialogs, so the Owner sees which emails failed and can send those Staff Links another way. Otherwise the change on the page is the confirmation: an added Shift appears in the grid, a renamed Venue's heading updates, an archived Staff Member leaves the list.
 

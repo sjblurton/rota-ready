@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate, type Venue } from '@rota-ready/shared';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addShift,
   addStaffMember,
@@ -69,7 +69,7 @@ test.describe.serial('Staff Members', () => {
   }
 
   async function dismissToasts() {
-    await page.clock.fastForward(10_000);
+    await fastForwardOnceApiIsIdle(page, 10_000);
     await expect(toast()).toHaveCount(0);
   }
 
