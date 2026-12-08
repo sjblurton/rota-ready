@@ -36,6 +36,7 @@ import { createUnavailableDateService } from '#src/features/unavailable-dates/un
 import { createUnavailableEveryWeekService } from '#src/features/unavailable-every-week/unavailable-every-week-service.js';
 import { createUserService } from '#src/features/users/user-service.js';
 import { createVenueService } from '#src/features/venues/venue-service.js';
+import { writePublishedWeeksInBulk, type PublishedWeekInBulk } from './published-weeks-in-bulk.js';
 
 export interface SeedOwner {
   id: string;
@@ -212,6 +213,10 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
 
     async copyLastWeek(venue: Venue, department: SeedDepartment, weekStart: string) {
       succeeded(`copy last Week into ${weekStart}`, await rotas.copyLastWeek(venue, department, weekStart));
+    },
+
+    writePublishedWeeksInBulk(venue: Venue, weeks: PublishedWeekInBulk[]) {
+      return writePublishedWeeksInBulk(db, venue, weeks);
     },
 
     async respond(shift: Shift, request: ShiftResponseRequest) {

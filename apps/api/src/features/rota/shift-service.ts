@@ -306,6 +306,7 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
             untilClose: request.untilClose,
             roleId: role.id,
             notes: request.notes,
+            draftRunId: null,
             ...resetResponse,
           }),
         };

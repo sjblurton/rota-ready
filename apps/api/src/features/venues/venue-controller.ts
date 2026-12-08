@@ -11,7 +11,7 @@ import type { VenueService } from './venue-service.js';
 
 export function venueController(
   venues: VenueService,
-  canAskAboutThisWeek: (venue: { plan: Plan }) => boolean,
+  features: Record<'canAskAboutThisWeek' | 'canDraftRota', (venue: { plan: Plan }) => boolean>,
 ) {
   function toVenue({ id, name, timeZone, plan }: Venue) {
     return venueSchema.parse({
@@ -19,7 +19,8 @@ export function venueController(
       name,
       timeZone,
       plan,
-      canAskAboutThisWeek: canAskAboutThisWeek({ plan }),
+      canAskAboutThisWeek: features.canAskAboutThisWeek({ plan }),
+      canDraftRota: features.canDraftRota({ plan }),
     });
   }
 

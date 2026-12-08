@@ -12,26 +12,29 @@ model User {
   email       String
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
   memberships VenueMember[]
+  draftRuns   DraftRun[]
 
   @@map("users")
 }
 
 model Venue {
-  id              String          @id @default(uuid()) @db.Uuid
-  name            String
-  timeZone        String          @map("time_zone")
-  plan            Plan            @default(free)
-  bankHolidayArea BankHolidayArea @default(england_and_wales) @map("bank_holiday_area")
-  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
-  members         VenueMember[]
-  staffMembers    StaffMember[]
-  rotas           Rota[]
-  shifts          Shift[]
-  roles           Role[]
-  openingPeriods  OpeningPeriod[]
-  specialDays     SpecialDay[]
-  departments     Department[]
-  shiftNeeds      ShiftNeed[]
+  id                String             @id @default(uuid()) @db.Uuid
+  name              String
+  timeZone          String             @map("time_zone")
+  plan              Plan               @default(free)
+  bankHolidayArea   BankHolidayArea    @default(england_and_wales) @map("bank_holiday_area")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  members           VenueMember[]
+  staffMembers      StaffMember[]
+  rotas             Rota[]
+  shifts            Shift[]
+  roles             Role[]
+  openingPeriods    OpeningPeriod[]
+  specialDays       SpecialDay[]
+  departments       Department[]
+  draftRuns         DraftRun[]
+  draftInstructions DraftInstruction[]
+  shiftNeeds        ShiftNeed[]
 
   @@map("venues")
 }
@@ -179,8 +182,10 @@ model Shift {
   previousUntilClose    Boolean        @default(false) @map("previous_until_close")
   deletedAt             DateTime?      @map("deleted_at") @db.Timestamptz
   createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  draftRunId            String?        @map("draft_run_id") @db.Uuid
   venue                 Venue          @relation(fields: [venueId], references: [id], onDelete: Cascade)
   rota                  Rota           @relation(fields: [rotaId], references: [id], onDelete: Cascade)
+  draftRun              DraftRun?      @relation(fields: [draftRunId], references: [id], onDelete: SetNull)
   department            Department     @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   staffMember           StaffMember    @relation("ShiftStaffMember", fields: [staffMemberId], references: [id], onDelete: Restrict)
   notifiedStaffMember   StaffMember?   @relation("ShiftNotifiedStaffMember", fields: [notifiedStaffMemberId], references: [id], onDelete: Restrict)
@@ -193,6 +198,7 @@ model Shift {
   @@index([notifiedStaffMemberId, notifiedStartsAt])
   @@index([roleId])
   @@index([departmentId])
+  @@index([draftRunId])
   @@map("shifts")
 }
 
@@ -233,19 +239,21 @@ model Role {
 }
 
 model Department {
-  id               String                 @id @default(uuid()) @db.Uuid
-  venueId          String                 @map("venue_id") @db.Uuid
-  name             String
-  nameKey          String                 @map("name_key")
-  closeDownMinutes Int                    @default(60) @map("close_down_minutes")
-  archivedAt       DateTime?              @map("archived_at") @db.Timestamptz
-  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz
-  venue            Venue                  @relation(fields: [venueId], references: [id], onDelete: Cascade)
-  roles            Role[]
-  rotas            Rota[]
-  shifts           Shift[]
-  openingPeriods   OpeningPeriod[]
-  specialDayHours  SpecialDayDepartment[]
+  id                String                 @id @default(uuid()) @db.Uuid
+  venueId           String                 @map("venue_id") @db.Uuid
+  name              String
+  nameKey           String                 @map("name_key")
+  closeDownMinutes  Int                    @default(60) @map("close_down_minutes")
+  archivedAt        DateTime?              @map("archived_at") @db.Timestamptz
+  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  venue             Venue                  @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  roles             Role[]
+  rotas             Rota[]
+  shifts            Shift[]
+  openingPeriods    OpeningPeriod[]
+  specialDayHours   SpecialDayDepartment[]
+  draftRuns         DraftRun[]
+  draftInstructions DraftInstruction[]
 
   @@unique([venueId, nameKey])
   @@map("departments")
@@ -371,4 +379,48 @@ model UnavailableEveryWeek {
 
   @@index([staffMemberId])
   @@map("unavailable_every_week")
+}
+
+enum DraftOutcome {
+  done
+  stopped
+  failed
+
+  @@map("draft_outcome")
+}
+
+model DraftRun {
+  id            String        @id @default(uuid()) @db.Uuid
+  venueId       String        @map("venue_id") @db.Uuid
+  departmentId  String        @map("department_id") @db.Uuid
+  userId        String        @map("user_id") @db.Uuid
+  weekStart     DateTime      @map("week_start") @db.Date
+  startedAt     DateTime      @map("started_at") @db.Timestamptz
+  shiftsAdded   Int           @default(0) @map("shifts_added")
+  shiftsSkipped Int           @default(0) @map("shifts_skipped")
+  outcome       DraftOutcome?
+  venue         Venue         @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  department    Department    @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shifts        Shift[]
+
+  @@index([venueId, startedAt])
+  @@index([departmentId, weekStart])
+  @@index([userId])
+  @@map("draft_runs")
+}
+
+model DraftInstruction {
+  id           String     @id @default(uuid()) @db.Uuid
+  venueId      String     @map("venue_id") @db.Uuid
+  departmentId String     @map("department_id") @db.Uuid
+  weekStart    DateTime   @map("week_start") @db.Date
+  text         String
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  venue        Venue      @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@index([departmentId, weekStart, createdAt])
+  @@index([venueId])
+  @@map("draft_instructions")
 }

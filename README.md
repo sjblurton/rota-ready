@@ -210,6 +210,7 @@ Every email sent locally lands in the local Supabase inbox (Mailpit) at http://1
 | `pnpm --filter @rota-ready/api start` | Runs the built API (after `pnpm build`) |
 | `pnpm db:stop` | Stops the local Supabase stack |
 | `pnpm db:seed [<issue>]` | Rebuilds the busy Venue for `dev@seeded.com` (and a ticket seed's Venue for `<issue>@seeded.com`), password `seeded`, without starting the app. `pnpm dev:seed [<issue>]` does the same, then starts `pnpm dev`. Local databases only. |
+| `pnpm db:seed:year [<issue>]` | Like `pnpm db:seed`, plus about 52 Weeks of Published history behind the busy Venue's recent Weeks: a steady climb over the year, a busy graduation fortnight in July and quieter January Weeks. `pnpm dev:seed:year [<issue>]` then starts `pnpm dev`. Local databases only. |
 | `pnpm screenshots` | Seeds the busy Venue into a database of its own on its own servers (as `e2e:isolated` does), then saves the README's and landing page's screenshots to `docs/images/` as WebP. Fails if any image is 200 KB or more. |
 | `pnpm db:reset` | Wipes the local database, including Users and logins, and re-applies the Prisma migrations. Use it when a migration you'd already applied has changed. |
 | `pnpm --filter @rota-ready/api db:migration --name <name>` | Creates a new migration from changes to `apps/api/prisma/schema.prisma` |
@@ -262,6 +263,7 @@ Secrets live in the hosts' secret stores, never in the repo:
 | Render `rota-ready-api` | `WEB_URL` | `https://rota-ready.onrender.com`, the base of the Staff Links in emails |
 | Render `rota-ready-api` | `ANTHROPIC_API_KEY` | Optional. A Claude Console API key for Ask about this week ([ADR-0012](docs/adr/0012-ask-about-this-week-streams-over-sse-from-an-injected-model.md)). Without it the feature is off for every Venue. Set a monthly spend limit in the Console |
 | Render `rota-ready-api` | `ASK_MODEL`, `ASK_MAX_TOKENS` | Optional. Default to `claude-haiku-5-5` and `400` |
+| Render `rota-ready-api` | `DRAFT_MODEL` | Optional. The model for Draft with AI ([ADR-0015](docs/adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md)). Defaults to `claude-sonnet-5-5` |
 | Render `rota-ready-api` | `ASK_QUESTIONS_PER_10_MINUTES`, `ASK_QUESTIONS_PER_DAY` | Optional. Each User's limit on questions, in a rolling 10 minutes and 24 hours. Default to `10` and `50`. Held in memory, so they reset on each deploy |
 
 To turn on Ask about this week for a Venue, set `ANTHROPIC_API_KEY` and put the Venue on the Preview Plan. Nobody can choose Preview in the app, so it's set in the Supabase SQL editor (or with `psql` against the local database):

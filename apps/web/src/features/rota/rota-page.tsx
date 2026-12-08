@@ -10,6 +10,7 @@ import { AddRowForm } from '@/features/rota/add-row-form';
 import { AskAboutThisWeekPanel } from '@/features/rota/ask-about-this-week-panel';
 import { CopyLastWeekButton } from '@/features/rota/copy-last-week-button';
 import { DepartmentTabs } from '@/features/rota/department-tabs';
+import { DraftWithAi } from '@/features/rota/draft-with-ai-panel';
 import { RotaStatusBadge } from '@/features/rota/rota-status-badge';
 import { PublishRotaDialog } from '@/features/rota/publish-rota-dialog';
 import { SendUpdatesDialog } from '@/features/rota/send-updates-dialog';
@@ -59,6 +60,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
           <PublishRotaDialog rotaRef={rotaRef} />
           <SendUpdatesDialog rotaRef={rotaRef} />
           <CopyLastWeekButton rotaRef={rotaRef} />
+          <DraftWithAi rotaRef={rotaRef} weekStarted={weekStart <= thisWeekStart} />
         </div>
         <Card>
           <CardContent className="flex flex-col gap-4">

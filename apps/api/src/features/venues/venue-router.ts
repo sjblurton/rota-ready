@@ -11,6 +11,7 @@ import type { AskSettings } from '#src/features/rota/ask-settings.js';
 import { createAskService } from '#src/features/rota/ask-service.js';
 import { bankHolidayRouter } from '#src/features/bank-holidays/bank-holiday-router.js';
 import { createBankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
+import { createDraftService } from '#src/features/rota/draft-service.js';
 import { departmentRouter } from '#src/features/departments/department-router.js';
 import { openingHoursRouter } from '#src/features/opening-hours/opening-hours-router.js';
 import { roleRouter } from '#src/features/roles/role-router.js';
@@ -46,7 +47,11 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   const bankHolidays = createBankHolidayService({ db, clock, source: bankHolidaySource, logger });
   const asks = createAskService({ db, answerModel, clock, askSettings });
   const venues = createVenueService({ db });
-  const controller = venueController(venues, asks.isAvailableFor);
+  const drafts = createDraftService({ db, answerModel, clock, bankHolidays });
+  const controller = venueController(venues, {
+    canAskAboutThisWeek: asks.isAvailableFor,
+    canDraftRota: drafts.isAvailableFor,
+  });
   const router = Router();
   router.post('/', withUser(authConfig, db, controller.createVenue));
   router.get('/', withUser(authConfig, db, controller.listVenues));
@@ -77,7 +82,7 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   venue.use('/unavailable-every-week', unavailableEveryWeek.ofVenue);
   venue.use('/staff-members/:staffMemberId/unavailable-every-week', unavailableEveryWeek.ofStaffMember);
   venue.use('/staff-members', staffMemberRouter({ db, clock, staffLinkKey }));
-  const { weekOfVenue, rotaOfDepartment } = rotaRouters({ ...dependencies, asks, bankHolidays });
+  const { weekOfVenue, rotaOfDepartment } = rotaRouters({ ...dependencies, asks, drafts, bankHolidays });
   venue.use('/departments/:departmentId/rotas', requireDepartmentOfVenue(departments), rotaOfDepartment);
   venue.use('/rotas', weekOfVenue);
   venue.use('/rotas', withFirstDepartment(departments), rotaOfDepartment);

@@ -12,7 +12,7 @@ export const notifiedBy = notifiedBySchema.enum;
 
 type NotifiedBy = z.infer<typeof notifiedBySchema>;
 
-const featureSchema = z.enum(['ask_about_this_week', 'shift_needs']);
+const featureSchema = z.enum(['ask_about_this_week', 'draft_rota', 'shift_needs']);
 
 export const feature = featureSchema.enum;
 
@@ -30,7 +30,7 @@ export const planAllows: Record<Plan, PlanAllowance> = {
   preview: {
     staffNotifiedBy: notifiedBy.owner,
     staffMemberLimit: 15,
-    features: [feature.ask_about_this_week, feature.shift_needs],
+    features: [feature.ask_about_this_week, feature.draft_rota, feature.shift_needs],
   },
 };
 

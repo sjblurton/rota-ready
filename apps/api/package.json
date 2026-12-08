@@ -18,7 +18,8 @@
     "db:migrate": "prisma migrate deploy",
     "db:migration": "prisma migrate dev --create-only",
     "db:check-migrations": "tsx --env-file-if-exists=../../.env scripts/check-migrations-match-schema.ts",
-    "db:seed": "prisma generate && tsx --env-file-if-exists=../../.env src/dev-seed/run-dev-seed.ts"
+    "db:seed": "prisma generate && tsx --env-file-if-exists=../../.env src/dev-seed/run-dev-seed.ts",
+    "db:seed:year": "prisma generate && tsx --env-file-if-exists=../../.env src/dev-seed/run-dev-seed.ts --year"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

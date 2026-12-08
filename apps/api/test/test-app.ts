@@ -6,7 +6,7 @@ import { createApp } from '#src/app.js';
 import { defaultAskSettings, type AskSettings } from '#src/features/rota/ask-settings.js';
 import type { Prisma } from '#src/generated/prisma/client.js';
 import { createDb, type Db } from '#src/lib/db.js';
-import type { AnswerModel, AnswerRequest } from '#src/lib/answer-model.js';
+import type { AnswerModel, AnswerRequest, ToolCallOutcome, ToolCallsRequest } from '#src/lib/answer-model.js';
 import type { BankHolidayFetch, BankHolidaySource } from '#src/lib/bank-holiday-source.js';
 import type { Email, EmailSender } from '#src/lib/email-sender.js';
 import { workerDatabaseUrl } from './worker-database.js';
@@ -69,10 +69,16 @@ function untilAborted(signal: AbortSignal) {
   });
 }
 
+type ScriptedEnding = 'done' | 'fail' | 'wait-for-abort';
+
 function createScriptedAnswerModel() {
   const requests: AnswerRequest[] = [];
+  const toolCallRequests: ToolCallsRequest[] = [];
+  const toolCallReplies: ToolCallOutcome[] = [];
   let chunks = ['Sam Jones is working.'];
-  let ending: 'done' | 'fail' | 'wait-for-abort' = 'done';
+  let ending: ScriptedEnding = 'done';
+  let toolCallTurns: unknown[][] = [];
+  let toolCallEnding: ScriptedEnding = 'done';
   const model: AnswerModel = {
     async *streamAnswer(request) {
       requests.push(request);
@@ -80,10 +86,25 @@ function createScriptedAnswerModel() {
       if (ending === 'fail') throw new Error('The model stream broke');
       if (ending === 'wait-for-abort') await untilAborted(request.signal);
     },
+    async callTool(request) {
+      toolCallRequests.push(request);
+      for (const turn of toolCallTurns.slice(0, request.maxTurns)) {
+        for (const input of turn) toolCallReplies.push(await request.onToolCall(input));
+      }
+      if (toolCallEnding === 'done') return { ok: true };
+      if (toolCallEnding === 'wait-for-abort') await untilAborted(request.signal);
+      return { ok: false, error: new Error('The model stream broke') };
+    },
   };
   return {
     model,
     requests,
+    toolCallRequests,
+    toolCallReplies,
+    callToolWith(turns: unknown[][], then: ScriptedEnding = 'done') {
+      toolCallTurns = turns;
+      toolCallEnding = then;
+    },
     answerWith(answerChunks: string[]) {
       chunks = answerChunks;
       ending = 'done';

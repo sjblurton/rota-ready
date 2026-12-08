@@ -1,4 +1,4 @@
-import { apiErrorCode, shiftRequestSchema, shiftSchema, type ApiErrorCode } from '@rota-ready/shared';
+import { apiErrorCode, rotaStatus as sharedRotaStatus, shiftRequestSchema, shiftSchema, type ApiErrorCode } from '@rota-ready/shared';
 import type { Response } from 'express';
 import { z } from 'zod';
 import type { RotaStatus, Shift } from '#src/generated/prisma/client.js';
@@ -61,6 +61,7 @@ export function toShift(
     ...shiftFields(shift, now),
     changed: isChangedShift(shift, rotaStatus),
     noCloseTime,
+    drafted: shift.draftRunId !== null && rotaStatus === sharedRotaStatus.draft,
   });
 }
 

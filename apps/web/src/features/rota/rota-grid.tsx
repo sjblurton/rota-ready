@@ -98,6 +98,12 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                       shift={shift}
                       times={times}
                     />
+                    {shift.drafted && (
+                      <Badge variant="outline" title={t('rota.draft.draftedShift')}>
+                        <span aria-hidden="true">{t('rota.draft.draftedBadge')}</span>
+                        <span className="sr-only">{t('rota.draft.draftedShift')}</span>
+                      </Badge>
+                    )}
                     {dailyRestWarningsOn(restWarnings, shift.id).length > 0 && <RestBadge />}
                     {shift.roleId !== staffMember.usualRole.id && (
                       <span className="text-xs font-medium">{shift.role}</span>

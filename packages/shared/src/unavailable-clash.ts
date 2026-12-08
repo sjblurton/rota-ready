@@ -32,7 +32,7 @@ const WEEKDAYS: readonly UnavailableDays[] = [
   unavailableDays.sunday,
 ];
 
-function daysInclude(days: UnavailableDays, localDate: string): boolean {
+export function unavailableDaysInclude(days: UnavailableDays, localDate: string): boolean {
   const isoWeekday = Temporal.PlainDate.from(localDate).dayOfWeek;
   if (days === unavailableDays.every_day) return true;
   if (days === unavailableDays.monday_to_friday) return isoWeekday <= FRIDAY;
@@ -54,7 +54,7 @@ function unavailableTimesOn(localDate: string, { dates, everyWeek }: StaffMember
   const day = wholeDay(localDate, timeZone);
   const onDates = dates.some(({ firstDate, lastDate }) => firstDate <= localDate && localDate <= lastDate) ? [day] : [];
   const onWeekdays = everyWeek
-    .filter(({ days }) => daysInclude(days, localDate))
+    .filter(({ days }) => unavailableDaysInclude(days, localDate))
     .map(({ startsAt, endsAt }) => ({
       startsAt: startsAt ? zonedTimeToUtc(localDate, startsAt, timeZone) : day.startsAt,
       endsAt: endsAt ? zonedTimeToUtc(localDate, endsAt, timeZone) : day.endsAt,

@@ -33,6 +33,8 @@ export const apiErrorCodeSchema = z.enum([
   'ask_unavailable',
   'ask_failed',
   'ask_rate_limited',
+  'draft_unavailable',
+  'draft_failed',
   'internal_error',
 ]);
 
