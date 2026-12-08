@@ -13,6 +13,9 @@ const FIRST_ORDINARY_WEEK = '2025-12-01';
 const LAST_ORDINARY_WEEK = '2026-11-23';
 const SUNDAY = 0;
 const MONDAY = 1;
+const JULY_SATURDAY = '2026-07-25';
+const JULY_WEDNESDAY = '2026-07-22';
+const GRADUATION_DAYS = Array.from({ length: 14 }, (_, day) => addDays(GRADUATION_WEEKS[0] ?? '', day));
 
 interface Week {
   weekStart: string;
@@ -25,6 +28,18 @@ function hoursOf(weeks: Week[], weekStart: string) {
 
 function weekdayOf(instant: Date) {
   return new Date(localDateOf(instant, TIME_ZONE)).getUTCDay();
+}
+
+function shiftsOn(weeks: Week[], date: string) {
+  return weeks.flatMap(({ shifts }) => shifts).filter(({ startsAt }) => localDateOf(startsAt, TIME_ZONE) === date);
+}
+
+function departmentsOn(weeks: Week[], date: string) {
+  const shifts = shiftsOn(weeks, date);
+  return {
+    kitchen: shifts.filter(({ department }) => department === 'Kitchen').length,
+    bar: shifts.filter(({ department }) => department === 'Bar').length,
+  };
 }
 
 function overlapsOf(shifts: YearShift[]) {
@@ -59,9 +74,22 @@ describe('shiftsOfYearWeek', () => {
       expect(drops).toEqual([]);
     });
 
-    it('makes the graduation fortnight busier than the Week either side of it', () => {
+    it('staffs every day of the graduation fortnight like a July Saturday, in each Department open that day', () => {
+      const saturday = departmentsOn(weeks, JULY_SATURDAY);
+      expect(GRADUATION_DAYS.map((date) => [date, departmentsOn(weeks, date)])).toEqual(
+        GRADUATION_DAYS.map((date) => [date, { ...saturday, kitchen: weekdayOf(new Date(date)) === MONDAY ? 0 : saturday.kitchen }]),
+      );
+    });
+
+    it('gives each graduation day from Tuesday to Sunday over half as many Shifts again as an ordinary July Wednesday', () => {
+      const wednesday = shiftsOn(weeks, JULY_WEDNESDAY).length;
+      const quiet = GRADUATION_DAYS.filter((date) => weekdayOf(new Date(date)) !== MONDAY && shiftsOn(weeks, date).length <= wednesday * 1.5);
+      expect(quiet).toEqual([]);
+    });
+
+    it('makes each graduation Week over half as busy again, in hours, as the Week either side of it', () => {
       const either = Math.max(hoursOf(weeks, addDays(GRADUATION_WEEKS[0] ?? '', -7)), hoursOf(weeks, addDays(GRADUATION_WEEKS[1] ?? '', 7)));
-      expect(GRADUATION_WEEKS.map((weekStart) => hoursOf(weeks, weekStart) > either * 1.1)).toEqual([true, true]);
+      expect(GRADUATION_WEEKS.map((weekStart) => hoursOf(weeks, weekStart) > either * 1.5)).toEqual([true, true]);
     });
 
     it('makes January quieter than December before it and February after it', () => {

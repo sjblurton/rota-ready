@@ -31,6 +31,7 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 const GRADUATION_FIRST_MONDAY = '07-06';
 const GRADUATION_LAST_MONDAY = '07-19';
 const JANUARY = '01';
+const EVERY_DAY = [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY];
 
 const TREND_POOL: [name: string, day: number][] = [
   ['Marek Nowak', TUESDAY],
@@ -48,16 +49,6 @@ const QUIET_JANUARY: [name: string, day: number][] = [
   ['Jo Bloggs', FRIDAY],
   ['Liam Byrne', SUNDAY],
   ['Kit Morgan', SATURDAY],
-];
-
-const GRADUATION_EXTRAS: WeekChanges['extra'] = [
-  ['Priya Shah', [SUNDAY, '11:00', '19:00']],
-  ['Ellie Ward', [THURSDAY, '14:00', UNTIL_CLOSE]],
-  ['Dan Price', [THURSDAY, '17:00', UNTIL_CLOSE]],
-  ['Kit Morgan', [THURSDAY, '17:00', '22:30', 'Kitchen Porter']],
-  ['Grace Lee', [WEDNESDAY, '17:00', UNTIL_CLOSE]],
-  ['Liam Byrne', [WEDNESDAY, '17:00', UNTIL_CLOSE]],
-  ['Aisha Khan', [FRIDAY, '12:00', '18:00']],
 ];
 
 export interface YearShift {
@@ -94,8 +85,13 @@ export function isQuietJanuaryWeek(weekStart: string) {
 function changesOf(weekStart: string, lastWeek: string): WeekChanges {
   return {
     off: [...TREND_POOL.slice(trendStepsOn(weekStart, lastWeek)), ...(isQuietJanuaryWeek(weekStart) ? QUIET_JANUARY : [])],
-    extra: isGraduationWeek(weekStart) ? GRADUATION_EXTRAS : [],
+    extra: [],
   };
+}
+
+function everyDayLike(shifts: PlannedShift[], likeDay: number): PlannedShift[] {
+  const shiftsOfThatDay = shifts.filter(([day]) => day === likeDay);
+  return EVERY_DAY.flatMap((day) => shiftsOfThatDay.map(([, ...times]): PlannedShift => [day, ...times]));
 }
 
 function departmentOf(role: string): PlannedDepartment {
@@ -130,7 +126,8 @@ function rested(shifts: YearShift[], lastShiftOfWeekBefore: YearShift | undefine
 }
 
 function plannedShiftsOf(plan: PlannedStaffMember, weekStart: string, lastWeek: string) {
-  const planned = withChanges(plan.name, withChanges(plan.name, plan.shifts, BUSY_WEEKENDS_QUIET_MONDAYS), changesOf(weekStart, lastWeek));
+  const usual = withChanges(plan.name, withChanges(plan.name, plan.shifts, BUSY_WEEKENDS_QUIET_MONDAYS), changesOf(weekStart, lastWeek));
+  const planned = isGraduationWeek(weekStart) ? everyDayLike(usual, SATURDAY) : usual;
   return planned.flatMap((shift) => timedShift(plan, weekStart, shift)).sort(byStart);
 }
 
