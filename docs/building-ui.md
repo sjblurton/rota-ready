@@ -90,17 +90,18 @@ A `.tsx` file holds one component and no hooks (ADR-0017). When a component grow
 
 ```
 features/special-days/
-├── special-day-dialog.tsx            the owner: what the rest of the app imports
-├── special-day-dialog/               private to special-day-dialog.tsx
+├── special-day-form.tsx              the owner: what the rest of the app imports
+├── special-day-form/                 private to special-day-form.tsx
 │   ├── date-field.tsx
 │   ├── note-field.tsx
 │   ├── use-special-day-form.ts       a hook goes in a .ts file
-│   └── date-field/                   private to date-field.tsx
-│       └── date-input.tsx
-└── special-days-card.tsx             imports special-day-dialog.tsx, never its folder
+│   ├── special-day-hours-fields.tsx
+│   └── special-day-hours-fields/     private to special-day-hours-fields.tsx
+│       └── special-day-hours-field.tsx
+└── edit-special-day-dialog.tsx       imports special-day-form.tsx, never its folder
 ```
 
-- **Only the owner and its folder can import the folder.** `special-day-dialog.tsx` imports `date-field.tsx`; `note-field.tsx` can import `date-field.tsx` too, but only `date-field.tsx` and its own folder can reach `date-input.tsx`. ESLint (`code-style/private-children`) reports any other import, from the feature, another feature, a route or a test outside the folder.
+- **Only the owner and its folder can import the folder.** `special-day-form.tsx` imports `date-field.tsx`; `note-field.tsx` can import `date-field.tsx` too, but only `special-day-hours-fields.tsx` and its own folder can reach `special-day-hours-field.tsx`. ESLint (`code-style/private-children`) reports any other import, from the feature, another feature, a route or a test outside the folder.
 - **Hooks go in `.ts` files.** A private hook goes in the owner's folder; a feature's queries and mutations stay in its `*-queries.ts` and `*-mutations.ts`.
 - **Plain helpers stay put** (a Zod schema, a pure function, a constant) while one component uses them. Once its children share them, move them to a file in the folder.
 - **Tests go through the owner.** Give a child its own test, in its folder, only when its logic can't be reached sensibly from outside.
