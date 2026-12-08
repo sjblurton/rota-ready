@@ -7,7 +7,7 @@ Login and sign-up never reveal which accounts exist. A failed login always says 
 The API sends only `{ code }` (ADR-0005). Each mutation handles its own errors in its own `onError`. It places the codes its form can fix with `setError`, shows a toast for the rest, or deliberately shows nothing. Two cases are handled once for the whole app instead:
 
 - **`unauthorized`** signs the User out and redirects to `/login`, which explains that the session has ended.
-- **Page-load errors** replace the page, through the route's `errorComponent`, with a **Try again** button. There's no retry for `not_found`. A page that failed to load never shows as a toast over an empty page.
+- **Page-load errors** replace the page, through the route's `errorComponent`, with a **Try again** button. There's no retry for `not_found`. A page that failed to load never shows as a toast over an empty page. When the page failed because the API is down, it shows a quiet line with no **Try again**, because the down banner is the one warning and reloads the page when the API is back (#423).
 
 A success shows as a toast only when nothing on the page changes to show it. Publish and Send Updates instead list who was emailed in their dialogs, so the Owner sees which emails failed and can send those Staff Links another way. Otherwise the change on the page is the confirmation: an added Shift appears in the grid, a renamed Venue's heading updates, an archived Staff Member leaves the list.
 

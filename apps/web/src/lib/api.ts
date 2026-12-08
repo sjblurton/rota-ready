@@ -6,9 +6,12 @@ import {
   type OtherDepartmentShift,
 } from '@rota-ready/shared';
 import type { z } from 'zod';
+import { apiBaseUrl } from './api-base-url';
+import { apiOutage, type ApiOutage, outageBehindServerError, reportApiOutage, whileTrackingSlowRequest } from './api-status';
 import { accessToken, supabase } from './supabase';
 
-const apiBaseUrl: string = import.meta.env.VITE_API_URL ?? '';
+const API_TIMEOUT_MS = 90_000;
+const GATEWAY_FAILURES = new Set([502, 503, 504]);
 
 export class ApiError extends Error {
   readonly status: number;
@@ -22,6 +25,17 @@ export class ApiError extends Error {
     this.code = code;
     this.otherDepartmentShift = otherDepartmentShift;
   }
+}
+
+export class ApiDownError extends Error {
+  constructor() {
+    super('The API is down');
+    this.name = 'ApiDownError';
+  }
+}
+
+export function isApiDown(error: unknown) {
+  return error instanceof ApiDownError;
 }
 
 export function hasErrorCode(error: unknown, code: ApiErrorCode) {
@@ -43,21 +57,47 @@ async function endSessionAndReloadAtLogin(): Promise<never> {
 
 type Method = 'GET' | 'PUT' | 'POST' | 'PATCH' | 'DELETE';
 
-async function apiFetch(method: Method, path: string, body?: unknown, signal?: AbortSignal) {
+type FetchLimit = { timeout: number } | { signal: AbortSignal };
+
+function fetchWithin(url: string, init: RequestInit, limit: FetchLimit) {
+  if ('signal' in limit) {
+    return fetch(url, { ...init, signal: limit.signal }).catch((error: unknown) => {
+      if (limit.signal.aborted) throw error;
+      return outageFound(apiOutage.unreachable);
+    });
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), limit.timeout);
+  return fetch(url, { ...init, signal: controller.signal })
+    .catch(() => outageFound(apiOutage.unreachable))
+    .finally(() => clearTimeout(timer));
+}
+
+function outageFound(outage: ApiOutage): never {
+  reportApiOutage(outage);
+  throw new ApiDownError();
+}
+
+async function failureOf(response: Response) {
+  const body = await errorBodyOf(response);
+  if (body?.code === apiErrorCode.unauthorized) return endSessionAndReloadAtLogin();
+  if (GATEWAY_FAILURES.has(response.status) && !body) return outageFound(apiOutage.unreachable);
+  const outage = response.status === 500 ? await outageBehindServerError() : undefined;
+  if (outage) return outageFound(outage);
+  throw new ApiError(response.status, body?.code, body?.otherDepartmentShift);
+}
+
+async function apiFetch(method: Method, path: string, limit: FetchLimit, body?: unknown) {
   const token = await accessToken();
   const headers: Record<string, string> = {};
   if (token) headers.authorization = `Bearer ${token}`;
-  const init: RequestInit = { method, headers, ...(signal && { signal }) };
+  const init: RequestInit = { method, headers };
   if (body !== undefined) {
     headers['content-type'] = 'application/json';
     init.body = JSON.stringify(body);
   }
-  const response = await fetch(`${apiBaseUrl}${path}`, init);
-  if (!response.ok) {
-    const body = await errorBodyOf(response);
-    if (body?.code === apiErrorCode.unauthorized) return endSessionAndReloadAtLogin();
-    throw new ApiError(response.status, body?.code, body?.otherDepartmentShift);
-  }
+  const response = await whileTrackingSlowRequest(fetchWithin(`${apiBaseUrl}${path}`, init, limit));
+  if (!response.ok) return failureOf(response);
   return response;
 }
 
@@ -67,12 +107,12 @@ async function apiRequest<Schema extends z.ZodType>(
   schema: Schema,
   body?: unknown,
 ): Promise<z.infer<Schema>> {
-  const response = await apiFetch(method, path, body);
+  const response = await apiFetch(method, path, { timeout: API_TIMEOUT_MS }, body);
   return schema.parse(response.status === 204 ? undefined : await response.json());
 }
 
 export async function apiPostStream(path: string, body: unknown, signal: AbortSignal) {
-  const response = await apiFetch('POST', path, body, signal);
+  const response = await apiFetch('POST', path, { signal }, body);
   if (!response.body) throw new ApiError(response.status, undefined);
   return response.body.pipeThrough(new TextDecoderStream());
 }

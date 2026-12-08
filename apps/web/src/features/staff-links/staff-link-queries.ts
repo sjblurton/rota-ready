@@ -7,7 +7,7 @@ import {
 } from '@rota-ready/shared';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import { staffMemberPath } from '@/features/staff-members/staff-member-queries';
-import { apiGet, hasErrorCode } from '@/lib/api';
+import { apiGet, hasErrorCode, isApiDown } from '@/lib/api';
 
 const MAX_RETRIES = 3;
 
@@ -45,7 +45,8 @@ export function staffLinkPageQuery(token: string) {
     queryKey: ['staff-links', token],
     queryFn: () => apiGet(staffLinkPagePath(token), staffLinkPageSchema),
     staleTime: 'static',
-    retry: (failureCount, error) => !hasErrorCode(error, apiErrorCode.not_found) && failureCount < MAX_RETRIES,
+    retry: (failureCount, error) =>
+      !hasErrorCode(error, apiErrorCode.not_found) && !isApiDown(error) && failureCount < MAX_RETRIES,
   });
 }
 

@@ -6,7 +6,7 @@ import { NotFoundMessage } from '@/components/not-found-message';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { apiErrorMessage } from '@/i18n/api-error-message';
-import { hasErrorCode } from '@/lib/api';
+import { hasErrorCode, isApiDown } from '@/lib/api';
 
 type PageLoadErrorProps = {
   error: unknown;
@@ -19,6 +19,10 @@ export function PageLoadError({ error, otherWayForward }: PageLoadErrorProps) {
 
   if (hasErrorCode(error, apiErrorCode.not_found)) {
     return <NotFoundMessage otherWayForward={otherWayForward} />;
+  }
+
+  if (isApiDown(error)) {
+    return <p className="text-sm text-muted-foreground">{t('pageLoadError.waitingForApi')}</p>;
   }
 
   return (

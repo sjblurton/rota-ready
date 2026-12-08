@@ -114,12 +114,6 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
   });
 
-  test('shows the live API status once logged in', async () => {
-    await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
-    await expect(page.getByRole('status')).toHaveText('API ok · DB ok');
-  });
-
   test('logs out and lands on the login page', async () => {
     await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
@@ -196,7 +190,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   test('shows every string as pseudo-text with ?lng=pseudo, apart from the email address, Venue name and Bank Holidays from gov.uk', async () => {
     await page.goto('/?lng=pseudo');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
-    await expect(page.getByRole('status')).toHaveText(/^\[.*\]$/);
+    await expect(page.getByRole('tab').first()).toHaveText(/^\[.*\]$/);
     expect(await textLeftInPlainEnglishApartFromGovUk()).toEqual([owner.email, venueName]);
   });
 
@@ -215,7 +209,10 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await failRenameRequests();
     await page.locator('form').first().getByRole('button').click();
     await expect(toast()).toHaveText(/^\[.*\]$/);
+    await expect(page.getByRole('alert')).toHaveText(/^\[.*\]$/);
     await page.unroute('**/api/venues/*');
+    await page.getByRole('alert').getByRole('button').click();
+    await expect(toast()).toHaveText([/^\[.*\]$/, /^\[.*\]$/]);
     await dismissToasts();
   });
 

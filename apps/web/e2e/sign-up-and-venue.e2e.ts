@@ -184,6 +184,8 @@ test.describe.serial('Sign-up and the Venue', () => {
     await expect(toast()).toHaveText('Something went wrong. Please try again.');
     await expect(page.locator('form').getByRole('alert')).toHaveCount(0);
     await page.unroute('**/api/venues/*');
+    await page.getByRole('button', { name: 'Try again now' }).click();
+    await expect(toast().filter({ hasText: 'Back online' })).toBeVisible();
     await dismissToasts();
   });
 

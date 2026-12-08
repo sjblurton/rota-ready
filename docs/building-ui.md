@@ -10,7 +10,8 @@ Code is grouped by glossary term into feature folders (ADR-0008):
 apps/web/src/
 ├── components/            app-wide UI with no glossary concept
 │   ├── ui/                shadcn components
-│   ├── health-status.tsx
+│   ├── api-status-alert.tsx
+│   ├── api-status-alert/  private to api-status-alert.tsx (ADR-0017)
 │   ├── not-found-message.tsx
 │   ├── page-load-error.tsx
 │   └── page-loading.tsx
@@ -222,6 +223,8 @@ If one form needs a different label or a description, compose `Field` there inst
 Each mutation handles its own errors in `onError` (ADR-0009). Put a code the form can fix on its field or on `root` with `setError`. Send everything else to a toast with `toast.error(apiErrorMessage(t, error))` from `sonner`. Don't render a catch-all API error inside the form. `<Toaster />` is rendered once, in `components/app-shell.tsx`.
 
 When a route's data fails to load, its `errorComponent` replaces the page with `PageLoadError`, never a toast. Every route with a `loader` or a data-loading `beforeLoad` has one, or sits under a parent that has. `PageLoadError` shows the translated message and a **Try again** button that reloads the route. For `not_found`, where retrying won't help, it shows `NotFoundMessage` instead: the message and a **Go to home** link. The root route's `notFoundComponent` shows the same `NotFoundMessage` for an unknown address. A route whose error replaces the whole page uses `FullPageLoadError`, which wraps it in a `<main>`; under a parent layout that already has one, it uses `PageLoadError` on its own.
+
+When the API is down, `lib/api.ts` throws an `ApiDownError` and `lib/api-status.ts` takes over: `ApiStatusAlert`, rendered once in `components/app-shell.tsx`, shows the banner, checks `/api/health` until the API is back, then reloads every query and route. A page whose data failed for that reason shows `PageLoadError`'s quiet "This page will load when Rota Ready is back" line, never a red error, because the banner is the one warning. Mutations need nothing extra: their usual error toast shows, and the dialog stays open.
 
 Show a success toast (`toast.success`) only when nothing on the page changes to show the result, such as an email being sent. When the page updates, that is the confirmation.
 
