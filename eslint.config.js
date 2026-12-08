@@ -1,3 +1,4 @@
+import path from 'node:path';
 import js from '@eslint/js';
 import i18next from 'eslint-plugin-i18next';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -79,6 +80,53 @@ const noRealClockInTests = [
 }));
 const testRunnerSetupOnRealTime = ['apps/api/test/global-setup.ts'];
 
+const repoRoot = import.meta.dirname;
+const webSrc = path.join(repoRoot, 'apps/web/src');
+const apiSrc = path.join(repoRoot, 'apps/api/src');
+const privateFolderScopes = [
+  { root: path.join(webSrc, 'features'), publicDepth: 1 },
+  { root: path.join(webSrc, 'components'), publicDepth: 0, notPrivate: 'ui' },
+  { root: path.join(apiSrc, 'features'), publicDepth: 1 },
+];
+
+function resolveImport(importer, source) {
+  if (source.startsWith('./') || source.startsWith('../')) return path.resolve(path.dirname(importer), source);
+  if (source.startsWith('@/')) return path.join(webSrc, source.slice(2));
+  if (source.startsWith('#src/')) return path.join(apiSrc, source.slice(5));
+  return null;
+}
+
+function privateFoldersHolding(file) {
+  const scope = privateFolderScopes.find(({ root }) => file.startsWith(root + path.sep));
+  if (!scope) return [];
+  const folders = path.relative(scope.root, file).split(path.sep).slice(0, -1);
+  if (scope.notPrivate && folders[0] === scope.notPrivate) return [];
+  return folders
+    .map((_folder, index) => path.join(scope.root, ...folders.slice(0, index + 1)))
+    .slice(scope.publicDepth);
+}
+
+function withoutExtension(file) {
+  return file.slice(0, file.length - path.extname(file).length);
+}
+
+function mayImportFrom(importer, folder) {
+  return importer.startsWith(folder + path.sep) || withoutExtension(importer) === folder;
+}
+
+const startsWithCapital = (name) => /^[A-Z]/.test(name);
+const isHookName = (name) => /^use[A-Z0-9]/.test(name);
+const isFunction = (node) =>
+  node?.type === 'ArrowFunctionExpression' || node?.type === 'FunctionExpression';
+
+function namedFunctionOf(node) {
+  if (node.type === 'FunctionDeclaration') return node.id && { name: node.id.name, fn: node };
+  if (node.id.type !== 'Identifier') return null;
+  if (isFunction(node.init)) return { name: node.id.name, fn: node.init };
+  const wrapped = node.init?.type === 'CallExpression' && node.init.arguments[0];
+  return isFunction(wrapped) ? { name: node.id.name, fn: wrapped } : null;
+}
+
 const codeStyle = {
   rules: {
     'no-comments': {
@@ -125,6 +173,90 @@ const codeStyle = {
         };
       },
     },
+    'private-children': {
+      meta: {
+        type: 'problem',
+        messages: {
+          privateChild:
+            "'{{source}}' is private to {{owner}}. Only {{owner}} and the files in {{owner}}/ can import it (ADR-0017).",
+        },
+      },
+      create(context) {
+        function check(sourceNode) {
+          if (sourceNode?.type !== 'Literal' || typeof sourceNode.value !== 'string') return;
+          const target = resolveImport(context.filename, sourceNode.value);
+          if (!target) return;
+          const closedFolder = privateFoldersHolding(target).find(
+            (folder) => !mayImportFrom(context.filename, folder),
+          );
+          if (closedFolder) {
+            context.report({
+              node: sourceNode,
+              messageId: 'privateChild',
+              data: { source: sourceNode.value, owner: path.basename(closedFolder) },
+            });
+          }
+        }
+        return {
+          ImportDeclaration: (node) => check(node.source),
+          ExportNamedDeclaration: (node) => check(node.source),
+          ExportAllDeclaration: (node) => check(node.source),
+          ImportExpression: (node) => check(node.source),
+        };
+      },
+    },
+    'one-component-per-file': {
+      meta: {
+        type: 'suggestion',
+        messages: {
+          secondComponent:
+            "A .tsx file holds one component. Move {{name}} into its own file: a private one goes in the owner's folder (ADR-0017).",
+        },
+      },
+      create(context) {
+        const candidates = new Map();
+        const components = new Set();
+        function register(node) {
+          const named = namedFunctionOf(node);
+          if (named && startsWithCapital(named.name)) candidates.set(named.fn, { name: named.name, node });
+        }
+        function markEnclosingComponents(node) {
+          for (const ancestor of context.sourceCode.getAncestors(node)) {
+            if (candidates.has(ancestor)) components.add(candidates.get(ancestor));
+          }
+        }
+        return {
+          FunctionDeclaration: register,
+          VariableDeclarator: register,
+          JSXElement: markEnclosingComponents,
+          JSXFragment: markEnclosingComponents,
+          'Program:exit'() {
+            const inSourceOrder = [...components].sort((a, b) => a.node.range[0] - b.node.range[0]);
+            for (const { name, node } of inSourceOrder.slice(1)) {
+              context.report({ node, messageId: 'secondComponent', data: { name } });
+            }
+          },
+        };
+      },
+    },
+    'no-hooks-in-tsx': {
+      meta: {
+        type: 'suggestion',
+        messages: {
+          hookInTsx:
+            "A .tsx file defines no hooks. Move {{name}} into a .ts file: a private one goes in the component's folder (ADR-0017).",
+        },
+      },
+      create(context) {
+        function check(node) {
+          const named = namedFunctionOf(node);
+          if (named && isHookName(named.name)) {
+            context.report({ node, messageId: 'hookInTsx', data: { name: named.name } });
+          }
+        }
+        return { FunctionDeclaration: check, VariableDeclarator: check };
+      },
+    },
     'no-try-in-services': {
       meta: {
         type: 'problem',
@@ -143,6 +275,52 @@ const codeStyle = {
     },
   },
 };
+
+export const filesLetOffOneComponentPerFile = [
+  'apps/web/src/features/departments/add-department-dialog.tsx',
+  'apps/web/src/features/departments/departments-card.tsx',
+  'apps/web/src/features/opening-hours/edit-opening-hours-dialog.tsx',
+  'apps/web/src/features/opening-hours/opening-periods-fields.tsx',
+  'apps/web/src/features/opening-hours/usual-week-card.tsx',
+  'apps/web/src/features/rota/add-shift-dialog.tsx',
+  'apps/web/src/features/rota/edit-shift-dialog.tsx',
+  'apps/web/src/features/rota/rest-warnings.tsx',
+  'apps/web/src/features/rota/rota-days.tsx',
+  'apps/web/src/features/rota/shift-fields.tsx',
+  'apps/web/src/features/rota/shift-warnings.tsx',
+  'apps/web/src/features/shift-needs/day-shift-needs-fields.tsx',
+  'apps/web/src/features/shift-needs/shift-need-dialog.tsx',
+  'apps/web/src/features/shift-needs/shift-need-fields.tsx',
+  'apps/web/src/features/special-days/special-day-dialog.tsx',
+  'apps/web/src/features/special-days/special-days-card.tsx',
+  'apps/web/src/features/staff-links/respond-to-shift.tsx',
+  'apps/web/src/features/staff-links/shift-response-badge.tsx',
+  'apps/web/src/features/staff-members/manage-roles-dialog.tsx',
+  'apps/web/src/features/staff-members/roles-card.tsx',
+  'apps/web/src/features/staff-members/staff-member-fields.tsx',
+  'apps/web/src/features/staff-members/staff-member-hours-form.tsx',
+  'apps/web/src/features/staff-members/staff-member-role-badges.tsx',
+  'apps/web/src/features/staff-members/staff-table.tsx',
+  'apps/web/src/features/unavailable-dates/unavailable-clash-list.tsx',
+  'apps/web/src/features/unavailable-dates/unavailable-dates-editor.tsx',
+  'apps/web/src/features/unavailable-dates/unavailable-dates-summary.tsx',
+  'apps/web/src/features/unavailable-every-week/unavailable-every-week-editor.tsx',
+];
+
+export const filesLetOffNoHooksInTsx = [
+  'apps/web/src/features/rota/rest-warnings.tsx',
+  'apps/web/src/features/rota/shift-fields.tsx',
+  'apps/web/src/features/rota/shift-warnings.tsx',
+  'apps/web/src/features/rota/unavailable-on-rota.tsx',
+  'apps/web/src/features/shift-needs/day-shift-needs-fields.tsx',
+  'apps/web/src/features/shift-needs/shift-need-dialog.tsx',
+  'apps/web/src/features/shift-needs/shift-need-fields.tsx',
+  'apps/web/src/features/special-days/special-day-dialog.tsx',
+  'apps/web/src/features/staff-members/staff-member-hours-summary.tsx',
+  'apps/web/src/features/staff-members/staff-member-role-badges.tsx',
+  'apps/web/src/features/staff-members/staff-member-roles-form.tsx',
+  'apps/web/src/features/unavailable-dates/unavailable-dates-summary.tsx',
+];
 
 function noApiLayerImport(layer) {
   return {
@@ -322,5 +500,22 @@ export default defineConfig([
         },
       ],
     },
+  },
+  {
+    files: ['apps/*/src/**/*.{ts,tsx}', 'apps/*/test/**/*.ts', 'apps/web/e2e/**/*.ts'],
+    plugins: { 'code-style': codeStyle },
+    rules: { 'code-style/private-children': 'error' },
+  },
+  {
+    files: ['apps/web/src/features/**/*.tsx', 'apps/web/src/components/**/*.tsx'],
+    ignores: ['apps/web/src/components/ui/**', '**/*.test.tsx', ...filesLetOffOneComponentPerFile],
+    plugins: { 'code-style': codeStyle },
+    rules: { 'code-style/one-component-per-file': 'error' },
+  },
+  {
+    files: ['apps/web/src/features/**/*.tsx', 'apps/web/src/components/**/*.tsx'],
+    ignores: ['apps/web/src/components/ui/**', '**/*.test.tsx', ...filesLetOffNoHooksInTsx],
+    plugins: { 'code-style': codeStyle },
+    rules: { 'code-style/no-hooks-in-tsx': 'error' },
   },
 ]);
