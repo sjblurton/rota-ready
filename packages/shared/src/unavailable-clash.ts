@@ -50,16 +50,21 @@ function wholeDay(localDate: string, timeZone: string): Interval {
   return wholeDaysOf(localDate, localDate, timeZone);
 }
 
-function unavailableTimesOn(localDate: string, { dates, everyWeek }: StaffMemberUnavailable, timeZone: string): Interval[] {
-  const day = wholeDay(localDate, timeZone);
-  const onDates = dates.some(({ firstDate, lastDate }) => firstDate <= localDate && localDate <= lastDate) ? [day] : [];
-  const onWeekdays = everyWeek
-    .filter(({ days }) => daysInclude(days, localDate))
-    .map(({ startsAt, endsAt }) => ({
-      startsAt: startsAt ? zonedTimeToUtc(localDate, startsAt, timeZone) : day.startsAt,
-      endsAt: endsAt ? zonedTimeToUtc(localDate, endsAt, timeZone) : day.endsAt,
-    }));
-  return [...onDates, ...onWeekdays];
+export interface UnavailableOnDay<Dated, Weekly> {
+  allDay: boolean;
+  dates: Dated[];
+  everyWeek: Weekly[];
+}
+
+export function unavailableOn<
+  Dated extends StaffMemberUnavailable['dates'][number],
+  Weekly extends StaffMemberUnavailable['everyWeek'][number],
+>(localDate: string, unavailable: { dates: Dated[]; everyWeek: Weekly[] }): UnavailableOnDay<Dated, Weekly> | null {
+  const dates = unavailable.dates.filter(({ firstDate, lastDate }) => firstDate <= localDate && localDate <= lastDate);
+  const everyWeek = unavailable.everyWeek.filter(({ days }) => daysInclude(days, localDate));
+  if (dates.length === 0 && everyWeek.length === 0) return null;
+  const allDay = dates.length > 0 || everyWeek.some(({ startsAt, endsAt }) => startsAt === null && endsAt === null);
+  return { allDay, dates, everyWeek };
 }
 
 function overlap(a: Interval, b: Interval): boolean {
@@ -73,10 +78,38 @@ function localDatesOf({ startsAt, endsAt }: Interval, timeZone: string): string[
   return dates;
 }
 
-export function unavailableClashDays(shift: Interval, unavailable: StaffMemberUnavailable, timeZone: string): string[] {
-  return localDatesOf(shift, timeZone).filter((date) =>
-    unavailableTimesOn(date, unavailable, timeZone).some((unavailableTime) => overlap(unavailableTime, shift)),
+export type UnavailableTimes = Pick<UnavailableEveryWeek, 'startsAt' | 'endsAt'>;
+
+export interface UnavailableClash {
+  date: string;
+  allDay: boolean;
+  times: UnavailableTimes[];
+}
+
+function clashOn(date: string, shift: Interval, unavailable: StaffMemberUnavailable, timeZone: string): UnavailableClash | null {
+  const day = wholeDay(date, timeZone);
+  const { dates, everyWeek } = unavailableOn(date, unavailable) ?? { dates: [], everyWeek: [] };
+  const clashingEveryWeek = everyWeek.filter(({ startsAt, endsAt }) =>
+    overlap(
+      {
+        startsAt: startsAt ? zonedTimeToUtc(date, startsAt, timeZone) : day.startsAt,
+        endsAt: endsAt ? zonedTimeToUtc(date, endsAt, timeZone) : day.endsAt,
+      },
+      shift,
+    ),
   );
+  const onDate = dates.length > 0;
+  if (!onDate && clashingEveryWeek.length === 0) return null;
+  const allDay = onDate || clashingEveryWeek.some(({ startsAt, endsAt }) => startsAt === null && endsAt === null);
+  return { date, allDay, times: allDay ? [] : clashingEveryWeek.map(({ startsAt, endsAt }) => ({ startsAt, endsAt })) };
+}
+
+export function unavailableClashesOf(shift: Interval, unavailable: StaffMemberUnavailable, timeZone: string): UnavailableClash[] {
+  return localDatesOf(shift, timeZone).flatMap((date) => clashOn(date, shift, unavailable, timeZone) ?? []);
+}
+
+export function unavailableClashDays(shift: Interval, unavailable: StaffMemberUnavailable, timeZone: string): string[] {
+  return unavailableClashesOf(shift, unavailable, timeZone).map(({ date }) => date);
 }
 
 export function unavailableOfStaffMember(

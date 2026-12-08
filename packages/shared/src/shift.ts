@@ -3,6 +3,7 @@ import { bankHolidaySchema } from './bank-holiday.js';
 import { formatTime } from './date-time.js';
 import { notifiedBy } from './plan.js';
 import { restWarningSchema } from './rest.js';
+import { maximumHoursWarningSchema } from './maximum-hours.js';
 import type { DepartmentSpecialDayRule } from './special-day.js';
 import { specialDayOn } from './special-day-rule.js';
 import { optionalText, validationMessage, type ValidationMessageKey } from './validation.js';
@@ -362,6 +363,7 @@ export const rotaSchema = z.object({
   closedDates: z.array(z.string()),
   bankHolidays: z.array(bankHolidaySchema),
   restWarnings: z.array(restWarningSchema),
+  maximumHoursWarnings: z.array(maximumHoursWarningSchema),
 });
 
 export type Rota = z.infer<typeof rotaSchema>;

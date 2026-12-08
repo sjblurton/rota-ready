@@ -52,7 +52,7 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
       )) as [typeof kitchenRota, typeof staffMembers, unknown, unknown, unknown];
     });
 
-    it('builds The Red Lion: a Kitchen closed on Mondays, a Bar, twelve active Staff Members, ten with Hours, one Unavailable this Week, two next Week and one over Christmas, two Unavailable every week, and three Special Days', () => {
+    it('builds The Red Lion: a Kitchen closed on Mondays, a Bar, twelve active Staff Members, eleven with Hours, one Unavailable this Week, two next Week and one over Christmas, three Unavailable every week, and three Special Days', () => {
       expect({
         venues: venues.map(({ name }) => name),
         departments: departments.map(({ name }) => name),
@@ -66,7 +66,7 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
         venues: ['The Red Lion'],
         departments: ['Kitchen', 'Bar'],
         activeStaffMembers: 12,
-        withHours: 10,
+        withHours: 11,
         kitchenClosed: [THIS_WEEK],
         unavailableDates: [
           { firstDate: '2026-01-07', lastDate: '2026-01-08', note: 'Holiday' },
@@ -77,6 +77,7 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
         unavailableEveryWeek: [
           { days: 'every_day', startsAt: '22:00', endsAt: null },
           { days: 'monday_to_friday', startsAt: null, endsAt: '12:00' },
+          { days: 'friday', startsAt: '18:00', endsAt: null },
         ],
         specialDays: [
           { date: '2025-12-25', note: 'Closed for Christmas' },

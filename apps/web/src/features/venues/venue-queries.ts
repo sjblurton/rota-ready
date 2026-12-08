@@ -1,5 +1,6 @@
-import { venueListSchema, venueSchema } from '@rota-ready/shared';
-import { queryOptions } from '@tanstack/react-query';
+import { localDateOf, venueListSchema, venueSchema } from '@rota-ready/shared';
+import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { apiGet } from '@/lib/api';
 
 export const myVenuesQuery = queryOptions({
@@ -14,4 +15,10 @@ export function venueQuery(venueId: string) {
     queryFn: () => apiGet(`/api/venues/${venueId}`, venueSchema),
     staleTime: 'static',
   });
+}
+
+export function useVenueToday(venueId: string): string {
+  const { data: venue } = useSuspenseQuery(venueQuery(venueId));
+  const [today] = useState(() => localDateOf(new Date(), venue.timeZone));
+  return today;
 }

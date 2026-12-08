@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 const themeCss = readFileSync(new URL('./index.css', import.meta.url), 'utf8');
 const tokenSets = [':root'];
-const semanticColours = ['today', 'past', 'closed', 'unavailable', 'warning', 'success', 'info'];
+const semanticColours = ['today', 'past', 'closed', 'unavailable', 'unavailable-part', 'warning', 'success', 'info'];
 const minimumRatio = { text: 4.5, nonText: 3 } as const;
 type ContrastKind = keyof typeof minimumRatio;
 

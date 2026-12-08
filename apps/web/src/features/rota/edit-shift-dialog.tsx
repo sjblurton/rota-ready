@@ -27,12 +27,12 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { DeleteShiftDialog, type ShiftSummary } from '@/features/rota/delete-shift-dialog';
+import { shiftButtonId } from '@/features/rota/rest-warnings';
 import {
-  ShiftRestDescriptions,
-  ShiftRestWarningNotes,
-  shiftButtonId,
-  useShiftRestWarnings,
-} from '@/features/rota/rest-warnings';
+  ShiftWarningDescriptions,
+  ShiftWarningNotes,
+  useShiftWarnings,
+} from '@/features/rota/shift-warnings';
 import {
   refetchRotaAfterShiftsChange,
   replaceShiftInRota,
@@ -57,7 +57,7 @@ export function EditShiftDialog({ rotaRef, shift, times }: EditShiftDialogProps)
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { staffMembers, timeZone } = useRotaWeek(rotaRef);
-  const restWarnings = useShiftRestWarnings(rotaRef, shift.id);
+  const warnings = useShiftWarnings(rotaRef, shift);
   const summary: ShiftSummary = {
     name: staffMembers.find((staffMember) => staffMember.id === shift.staffMemberId)?.name,
     day: formatLocalDate(shiftFormValues(shift, timeZone).date),
@@ -73,18 +73,18 @@ export function EditShiftDialog({ rotaRef, shift, times }: EditShiftDialogProps)
           className="h-auto px-1 py-0.5 font-normal"
           aria-label={t('rota.editShift.label', summary)}
           id={shiftButtonId(shift.id)}
-          aria-describedby={restWarnings.describedBy}
+          aria-describedby={warnings.describedBy}
         >
           {times}
         </Button>
       </DialogTrigger>
-      <ShiftRestDescriptions sentences={restWarnings.sentences} />
+      <ShiftWarningDescriptions sentences={warnings.sentences} />
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('rota.editShift.title')}</DialogTitle>
           <DialogDescription>{t('rota.editShift.description', summary)}</DialogDescription>
         </DialogHeader>
-        <ShiftRestWarningNotes sentences={restWarnings.sentences} />
+        <ShiftWarningNotes sentences={warnings.sentencesTheFormDoesNotShow} />
         <EditShiftForm
           rotaRef={rotaRef}
           shift={shift}

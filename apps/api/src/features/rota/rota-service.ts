@@ -17,11 +17,14 @@ import {
   otherShiftComes,
   restRule,
   weeklyRestBreach,
+  maximumHoursBreach,
+  minutesWorked,
   zonedTimeToUtc,
   untilCloseEndsAt,
   weekDays,
   weekStartOf,
   type DailyRestBreach,
+  type MaximumHoursWarning,
   type EmailStatus,
   type NewRotaRow,
   type DepartmentClose,
@@ -66,6 +69,7 @@ import {
   createShifts,
   findLiveShiftsOfActiveStaffInWeek,
   findLiveShiftsOfStaffBetween,
+  findLiveShiftsOfStaffInWeek,
   findLiveShiftsOfStaffMemberOnRota,
   findShiftsOfRota,
   hasLiveShifts,
@@ -138,6 +142,31 @@ async function findRestWarnings(
     return breach ? [{ rule: restRule.weekly_rest, staffMemberId, ...breach }] : [];
   });
   return [...daily, ...weekly];
+}
+
+function minutesInOtherDepartments(rota: Rota, shifts: ShiftWithDepartment[]) {
+  const others = shifts.filter(({ departmentId }) => departmentId !== rota.departmentId);
+  return [...new Set(others.map(({ department }) => department.name))].map((department) => ({
+    department,
+    minutes: minutesWorked(others.filter((shift) => shift.department.name === department)),
+  }));
+}
+
+async function findMaximumHoursWarnings(
+  db: DbClient,
+  rota: Rota,
+  weekStart: string,
+  staffMemberIds: string[],
+): Promise<MaximumHoursWarning[]> {
+  const [staff, shifts] = await Promise.all([
+    findStaffMembers(db, staffMemberIds),
+    findLiveShiftsOfStaffInWeek(db, staffMemberIds, weekStart),
+  ]);
+  return staff.flatMap(({ id, maximumMinutes }) => {
+    const ofStaffMember = shifts.filter(({ staffMemberId }) => staffMemberId === id);
+    const breach = maximumHoursBreach(maximumMinutes, ofStaffMember);
+    return breach ? [{ staffMemberId: id, ...breach, otherDepartments: minutesInOtherDepartments(rota, ofStaffMember) }] : [];
+  });
 }
 
 export interface RotaServiceDependencies {
@@ -356,6 +385,7 @@ export function createRotaService({
         rota,
         rows,
         restWarnings: await findRestWarnings(db, rota, weekStart, rows, venue.timeZone),
+        maximumHoursWarnings: await findMaximumHoursWarnings(db, rota, weekStart, rows),
         shifts: shifts.map((shift) => ({
           shift,
           noCloseTime: isUntilCloseWithNoCloseTime(shift, departmentClose, now),

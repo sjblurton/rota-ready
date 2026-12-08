@@ -3,6 +3,7 @@ import {
   formatDate,
   formatPreviousShiftTimes,
   formatLocalDate,
+  formatLocalDateRange,
   formatShiftTimes,
   formatShownShiftTimes,
   formatTime,
@@ -290,6 +291,56 @@ describe('formatLocalDate', () => {
 
     it('adds the year', () => {
       expect(formatted).toBe('Mon, 16 Nov 2026');
+    });
+  });
+});
+
+describe('formatLocalDateRange', () => {
+  const today = '2026-12-08';
+  let formatted: { first: string; last: string };
+
+  describe.each([
+    {
+      scenario: 'a date nine months ahead in the next year',
+      firstDate: '2027-09-08',
+      lastDate: '2027-09-08',
+      expected: { first: 'Wed 8 Sept', last: 'Wed 8 Sept' },
+    },
+    {
+      scenario: 'a date eleven months ahead in the next year',
+      firstDate: '2027-11-08',
+      lastDate: '2027-11-08',
+      expected: { first: 'Mon, 8 Nov 2027', last: 'Mon, 8 Nov 2027' },
+    },
+    {
+      scenario: 'a date later this year',
+      firstDate: '2026-12-20',
+      lastDate: '2026-12-20',
+      expected: { first: 'Sun 20 Dec', last: 'Sun 20 Dec' },
+    },
+    {
+      scenario: 'a range that starts within ten months and ends after them',
+      firstDate: '2027-09-27',
+      lastDate: '2027-10-12',
+      expected: { first: 'Mon, 27 Sept 2027', last: 'Tue, 12 Oct 2027' },
+    },
+  ])('when given $scenario', ({ firstDate, lastDate, expected }) => {
+    beforeEach(() => {
+      formatted = formatLocalDateRange({ firstDate, lastDate }, { today });
+    });
+
+    it('shows the year only when an end is in a later year and more than ten months away', () => {
+      expect(formatted).toEqual(expected);
+    });
+  });
+
+  describe('when the date is more than ten months away but in the same year', () => {
+    beforeEach(() => {
+      formatted = formatLocalDateRange({ firstDate: '2027-12-20', lastDate: '2027-12-20' }, { today: '2027-01-05' });
+    });
+
+    it('leaves the year out', () => {
+      expect(formatted).toEqual({ first: 'Mon 20 Dec', last: 'Mon 20 Dec' });
     });
   });
 });

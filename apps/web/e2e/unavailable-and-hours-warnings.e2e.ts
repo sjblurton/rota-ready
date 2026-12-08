@@ -1,0 +1,167 @@
+import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { expect, test, type Page } from '@playwright/test';
+import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import {
+  addDepartment,
+  addRole,
+  addRoleToDepartment,
+  addShift,
+  addStaffMember,
+  addUnavailableDate,
+  addUnavailableEveryWeek,
+  createVenue,
+  logIn,
+  setStaffMemberHours,
+  setStaffMemberRoles,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Lamb';
+const timeZone = 'Europe/London';
+const MONDAY = 0;
+const WEDNESDAY = 2;
+const THURSDAY = 3;
+const FRIDAY = 4;
+
+test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', () => {
+  let page: Page;
+  let owner: Owner;
+  let venueId: string;
+  let plannedWeek: string;
+
+  function day(offset: number) {
+    return addDays(plannedWeek, offset);
+  }
+
+  function susansRow() {
+    return page.getByRole('table').getByRole('row').filter({ hasText: 'Susan Clarke' });
+  }
+
+  function susansCell(offset: number) {
+    return susansRow().getByRole('cell').nth(offset + 1);
+  }
+
+  function susansShift(offset: number, times: string) {
+    return susansRow().getByRole('button', { name: `Edit Susan Clarke's Shift on ${formatLocalDate(day(offset))}, ${times}` });
+  }
+
+  function badges(name: string) {
+    return susansRow().getByText(name, { exact: true });
+  }
+
+  function tooltipBox() {
+    return page.locator('[data-slot="tooltip-content"]');
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    venueId = venue.id;
+    const bar = await addRole(owner, venueId, 'Bar');
+    await addDepartment(owner, venueId, { name: 'Kitchen', currentDepartmentName: 'Front of House' });
+    const porter = await addRoleToDepartment(owner, venueId, 'Kitchen Porter', 'Kitchen');
+    const susan = await addStaffMember(owner, venueId, { name: 'Susan Clarke', roleId: bar.id, email: 'susan@example.com' });
+    await setStaffMemberRoles(owner, venueId, susan.id, { roleIds: [bar.id, porter.id], usualRoleId: bar.id });
+    await setStaffMemberHours(owner, venueId, susan.id, { targetHours: null, maximumHours: 20 });
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    plannedWeek = addDays(await thisWeekShownTo(page, venueId), 14);
+    await addUnavailableDate(owner, venueId, susan.id, { firstDate: day(WEDNESDAY), note: 'Holiday' });
+    await addUnavailableEveryWeek(owner, venueId, susan.id, { days: 'monday', time: 'before', endsAt: '12:00' });
+    const susansShiftOn = (offset: number, roleId: string) =>
+      addShift(owner, venue, { staffMemberId: susan.id, date: day(offset), startTime: '09:00', endTime: '17:00', roleId });
+    await susansShiftOn(MONDAY, bar.id);
+    await susansShiftOn(THURSDAY, bar.id);
+    await susansShiftOn(FRIDAY, porter.id);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, browserName, testInfo);
+  });
+
+  test("marks Susan's Holiday all day and her Monday mornings part day, both in the key", async ({ browserName }, testInfo) => {
+    await page.goto(`/venues/${venueId}/rota/${plannedWeek}`);
+    await expect(susansCell(WEDNESDAY).getByRole('button', { name: 'Unavailable', exact: true })).toBeVisible();
+    await expect(susansCell(MONDAY).getByRole('button', { name: 'Unavailable before 12:00' })).toBeVisible();
+    await expect(susansCell(THURSDAY).getByRole('button', { name: /^Unavailable/ })).toHaveCount(0);
+    const key = page.getByRole('list', { name: 'Key' });
+    await expect(key).toContainText('Unavailable all day');
+    await expect(key).toContainText('Unavailable part of the day');
+    await screenshotCloseUp(susansRow(), 'unavailable-days', browserName, testInfo);
+    await screenshotCloseUp(key, 'key', browserName, testInfo);
+  });
+
+  test("shows the Holiday's date and note when its mark has focus", async ({ browserName }, testInfo) => {
+    await susansCell(WEDNESDAY).getByRole('button', { name: 'Unavailable', exact: true }).focus();
+    await expect(tooltipBox()).toHaveCSS('opacity', '1');
+    await expect(page.getByRole('tooltip')).toHaveText(`${formatLocalDate(day(WEDNESDAY))} (Holiday)`);
+    await screenshotCloseUp(tooltipBox(), 'holiday-tooltip', browserName, testInfo);
+    await page.keyboard.press('Escape');
+    await expect(tooltipBox()).toHaveCount(0);
+  });
+
+  test("warns on Susan's Monday Shift that she is Unavailable before 12:00, under the Shift's times", async () => {
+    await expect(susansShift(MONDAY, '09:00–17:00')).toHaveAccessibleDescription(
+      new RegExp(`Susan Clarke is Unavailable before 12:00 on ${formatLocalDate(day(MONDAY))}`),
+    );
+    await expect(susansCell(MONDAY).getByText('Unavailable', { exact: true })).toBeVisible();
+    await expect(susansCell(THURSDAY).getByText('Unavailable', { exact: true })).toHaveCount(0);
+  });
+
+  test("warns on both of Susan's Shifts here that she is over her Maximum Hours, naming the Kitchen's", async ({
+    browserName,
+  }, testInfo) => {
+    await expect(susansShift(THURSDAY, '09:00–17:00')).toHaveAccessibleDescription(
+      'Over Maximum Hours: 24h this Week, including 8h in Kitchen, Maximum 20h',
+    );
+    await expect(badges('Max hours')).toHaveCount(2);
+    await screenshotCloseUp(susansRow(), 'warning-badges', browserName, testInfo);
+  });
+
+  test('shows the Maximum Hours warning in the Edit Shift dialog', async ({ browserName }, testInfo) => {
+    await susansShift(THURSDAY, '09:00–17:00').click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(dialog).toContainText('Over Maximum Hours: 24h this Week, including 8h in Kitchen, Maximum 20h');
+    await screenshotCloseUp(dialog, 'edit-shift', browserName, testInfo);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test("names Susan's Monday morning in the Edit Shift dialog's Unavailable warning", async () => {
+    await susansShift(MONDAY, '09:00–17:00').click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toContainText(
+      `Susan Clarke is Unavailable before 12:00 on ${formatLocalDate(day(MONDAY))}. You can still save this Shift.`,
+    );
+  });
+
+  test("clears the Unavailable warning when Susan's Monday Shift starts at 12:00, when her mornings end", async () => {
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await dialog.getByLabel('Start').selectOption('12:00');
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(susansShift(MONDAY, '12:00–17:00')).toBeVisible();
+    await expect(susansCell(MONDAY).getByText('Unavailable', { exact: true })).toHaveCount(0);
+    await expect(susansCell(MONDAY).getByRole('button', { name: 'Unavailable before 12:00' })).toBeVisible();
+    await expect(badges('Max hours')).toHaveCount(2);
+  });
+
+  test("clears the Maximum Hours warning when the Owner raises Susan's Maximum", async () => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await page.getByRole('button', { name: "edit Susan Clarke's hours" }).click();
+    await page.getByLabel('Maximum Hours (optional)').fill('30');
+    await page.getByRole('button', { name: 'Save hours' }).click();
+    await expect(page.getByRole('region', { name: 'Susan Clarke' }).getByRole('button', { name: /^Hours/ })).toHaveText(
+      'Hours30 max',
+    );
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await expect(susansShift(THURSDAY, '09:00–17:00')).toBeVisible();
+    await expect(badges('Max hours')).toHaveCount(0);
+  });
+});

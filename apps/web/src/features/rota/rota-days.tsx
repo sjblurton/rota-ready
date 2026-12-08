@@ -1,5 +1,5 @@
 import { formatLocalDate, weekDays, type BankHoliday } from '@rota-ready/shared';
-import { CalendarCheck, Flag, History, Lock, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, CalendarX, Clock, Flag, History, Lock, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TableHead } from '@/components/ui/table';
@@ -37,8 +37,8 @@ function tintOf(day: RotaDay) {
   return '';
 }
 
-export function rotaDayCellClassName(day: RotaDay) {
-  return cn(tintOf(day), day.isToday && 'border-x-2 border-x-today-border');
+export function rotaDayCellClassName(day: RotaDay, unavailableTint: string | null) {
+  return cn(unavailableTint ?? tintOf(day), day.isToday && 'border-x-2 border-x-today-border');
 }
 
 function DayLabel({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
@@ -106,6 +106,14 @@ export function RotaDayKey() {
       <li className="flex items-center gap-2">
         <KeySwatch className="border-border" icon={Flag} />
         {t('rota.dayKey.bankHoliday')}
+      </li>
+      <li className="flex items-center gap-2">
+        <KeySwatch className="day-unavailable border-unavailable-border" icon={CalendarX} />
+        {t('rota.dayKey.unavailableAllDay')}
+      </li>
+      <li className="flex items-center gap-2">
+        <KeySwatch className="day-unavailable-part border-unavailable-part-border" icon={Clock} />
+        {t('rota.dayKey.unavailablePartDay')}
       </li>
     </ul>
   );
