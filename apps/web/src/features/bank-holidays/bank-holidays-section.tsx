@@ -14,7 +14,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useSetBankHolidayArea } from '@/features/bank-holidays/bank-holiday-mutations';
 import { bankHolidaysQuery } from '@/features/bank-holidays/bank-holiday-queries';
-import { MakeBankHolidayASpecialDayDialog } from '@/features/special-days/special-day-dialog';
+import { MakeBankHolidayASpecialDayDialog } from '@/features/special-days/make-bank-holiday-a-special-day-dialog';
 
 export function BankHolidaysSection({ venueId }: { venueId: string }) {
   const { t } = useTranslation();

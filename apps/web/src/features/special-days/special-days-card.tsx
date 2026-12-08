@@ -1,16 +1,12 @@
-import { departmentHours, type Department, type SpecialDay } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { BankHolidaysSection } from '@/features/bank-holidays/bank-holidays-section';
 import { departmentsQuery } from '@/features/departments/department-queries';
-import { AddSpecialDayDialog, EditSpecialDayDialog } from '@/features/special-days/special-day-dialog';
-import { periodsText } from '@/features/special-days/special-day-hours-text';
-import { shownDateOf } from '@/features/special-days/special-day-shown-date';
+import { AddSpecialDayDialog } from '@/features/special-days/add-special-day-dialog';
 import { specialDaysQuery } from '@/features/special-days/special-day-queries';
+import { SpecialDayRow } from '@/features/special-days/special-days-card/special-day-row';
 
 export function SpecialDaysCard({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
@@ -40,58 +36,5 @@ export function SpecialDaysCard({ venueId }: { venueId: string }) {
         <BankHolidaysSection venueId={venueId} />
       </CardContent>
     </Card>
-  );
-}
-
-function departmentHoursText(t: TFunction, choice: SpecialDay['departments'][number], department: string): string {
-  if (choice.hours === departmentHours.usual) return t('specialDays.departmentUsual', { department });
-  if (choice.hours === departmentHours.closed) return t('specialDays.departmentClosed', { department });
-  return t('specialDays.departmentOpen', { department, periods: periodsText(t, choice.periods) });
-}
-
-function departmentsThatDiffer(t: TFunction, specialDay: SpecialDay, departments: Department[]): string[] {
-  return departments.flatMap(({ id, name }) => {
-    const choice = specialDay.departments.find(({ departmentId }) => departmentId === id);
-    return choice ? [departmentHoursText(t, choice, name)] : [];
-  });
-}
-
-interface SpecialDayRowProps {
-  venueId: string;
-  specialDay: SpecialDay;
-  departments: Department[];
-}
-
-function SpecialDayRow({ venueId, specialDay, departments }: SpecialDayRowProps) {
-  const { t } = useTranslation();
-  const closed = specialDay.periods.length === 0;
-  const periods = periodsText(t, specialDay.periods);
-  const differingDepartments = departmentsThatDiffer(t, specialDay, departments);
-
-  return (
-    <li className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <span className="font-medium">{shownDateOf(specialDay)}</span>
-        {specialDay.repeatsEveryYear && (
-          <span className="text-muted-foreground">
-            {specialDay.followsBankHoliday
-              ? t('specialDays.everyYearOn', { title: specialDay.followsBankHoliday.title })
-              : t('specialDays.everyYear')}
-          </span>
-        )}
-        {specialDay.note && <span className="break-words text-muted-foreground">{specialDay.note}</span>}
-        {differingDepartments.length > 0 && (
-          <span className="basis-full text-sm text-muted-foreground">
-            {differingDepartments.join(' · ')}
-          </span>
-        )}
-      </span>
-      <span className="flex items-center gap-2">
-        <Badge variant={closed ? 'destructive' : 'secondary'}>
-          {closed ? t('specialDays.closed') : t('specialDays.openFor', { periods })}
-        </Badge>
-        <EditSpecialDayDialog venueId={venueId} specialDay={specialDay} />
-      </span>
-    </li>
   );
 }
