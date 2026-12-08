@@ -1,15 +1,7 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
-import {
-  createFileRoute,
-  Link,
-  Outlet,
-  useMatchRoute,
-  type ErrorComponentProps,
-} from '@tanstack/react-router';
-import { useTranslation } from 'react-i18next';
-import { PageLoadError } from '@/components/page-load-error';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { createFileRoute, Outlet } from '@tanstack/react-router';
+import { FullPageLoadError } from '@/components/full-page-load-error';
 import { departmentsQuery } from '@/features/departments/department-queries';
+import { VenueLayout } from '@/features/venues/venue-layout';
 import { venueQuery } from '@/features/venues/venue-queries';
 
 export const Route = createFileRoute('/_authenticated/venues/$venueId')({
@@ -18,61 +10,15 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId')({
       context.queryClient.query(venueQuery(params.venueId)),
       context.queryClient.query(departmentsQuery(params.venueId)),
     ]),
-  errorComponent: VenueError,
-  component: VenueLayout,
+  errorComponent: FullPageLoadError,
+  component: VenueRoute,
 });
 
-function VenueError({ error }: ErrorComponentProps) {
-  return (
-    <main className="mx-auto max-w-xl p-6 sm:p-10">
-      <PageLoadError error={error} />
-    </main>
-  );
-}
-
-function VenueLayout() {
-  const { t } = useTranslation();
+function VenueRoute() {
   const { venueId } = Route.useParams();
-  const { data: venue } = useSuspenseQuery(venueQuery(venueId));
-  const matchRoute = useMatchRoute();
-  const onRotaPage = matchRoute({
-    to: '/venues/$venueId/rota',
-    params: { venueId },
-    fuzzy: true,
-  });
-  const onStaffPage = matchRoute({ to: '/venues/$venueId/staff', params: { venueId } });
-  const tab = onRotaPage ? 'rota' : onStaffPage ? 'staff' : 'settings';
-
   return (
-    <main className="mx-auto flex max-w-app flex-col gap-6 p-6 sm:p-10">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{venue.name}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t('venue.timeZoneValue', { timeZone: venue.timeZone })}
-        </p>
-      </div>
-      <Tabs value={tab} activationMode="manual">
-        <TabsList aria-label={t('venue.nav.label')}>
-          <TabsTrigger value="rota" asChild>
-            <Link to="/venues/$venueId/rota" params={{ venueId }}>
-              {t('venue.nav.rota')}
-            </Link>
-          </TabsTrigger>
-          <TabsTrigger value="settings" asChild>
-            <Link to="/venues/$venueId" params={{ venueId }}>
-              {t('venue.nav.settings')}
-            </Link>
-          </TabsTrigger>
-          <TabsTrigger value="staff" asChild>
-            <Link to="/venues/$venueId/staff" params={{ venueId }}>
-              {t('venue.nav.staff')}
-            </Link>
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value={tab} className="text-base">
-          <Outlet />
-        </TabsContent>
-      </Tabs>
-    </main>
+    <VenueLayout venueId={venueId}>
+      <Outlet />
+    </VenueLayout>
   );
 }

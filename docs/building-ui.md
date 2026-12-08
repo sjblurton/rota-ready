@@ -38,14 +38,14 @@ apps/web/src/
 │   └── users/             logging in, signing up, the current User and the header
 ├── i18n/                  translations, shared by every feature
 ├── lib/                   infrastructure: the API client, Supabase, cn
-└── routes/                route config and page layout only
+└── routes/                route config and a wrapper that passes route data to a page
 ```
 
 - **shadcn components**, in `components/ui/`: primitives such as a button, an input or a field. Add them with the shadcn CLI (`pnpm dlx shadcn@latest add <name>` from `apps/web`), never by hand. They're typechecked through `apps/web/tsconfig.ui.json`, which turns off `exactOptionalPropertyTypes`, so they compile as the CLI writes them. App code sees them through that project's declarations and stays strict.
 - **shadcn recipes**: a shadcn docs page that shows a composition with nothing to install, such as Date Picker, Combobox or Data Table, is a recipe. Build a recipe as a product component (below) from components the CLI added, and leave `components/ui/` as the CLI wrote it. `components/date-picker.tsx` is the example: it composes `Popover`, `Button` and `Calendar`.
 - **Product components** compose shadcn components into a product concept, such as a delete dialog or the application header. Name each one for what it does. If it names a glossary concept, it goes in that feature's folder, however many features use it. If it doesn't, it goes in `components/`.
 - **Queries and mutations** go in the feature they belong to (`venue-queries.ts`, `venue-mutations.ts`). See [Reading and changing data](#reading-and-changing-data).
-- **Routes** hold their config (`beforeLoad`, `loader`, `errorComponent`) and a page component that lays out feature components. A route file has no `useForm` or `useMutation`.
+- **Routes** hold only their router config and, when the page needs route data, a small wrapper that reads it from `Route` and passes plain props to the page. The page itself, such as `RotaPage` in `features/rota/rota-page.tsx`, lives in its feature and never imports `Route` (ADR-0008). The wrapper only reads from `Route`: no `useForm`, `useMutation` or other logic.
 
 Feature folders are flat, with tests next to the file they cover. A feature can import any file from another feature directly, without barrel files. ESLint stops `components/` and `lib/` importing from `features/`, and stops anything importing from `routes/`.
 
@@ -197,9 +197,9 @@ If one form needs a different label or a description, compose `Field` there inst
 
 ## Showing errors
 
-Each mutation handles its own errors in `onError` (ADR-0009). Put a code the form can fix on its field or on `root` with `setError`. Send everything else to a toast with `toast.error(apiErrorMessage(t, error))` from `sonner`. Don't render a catch-all API error inside the form. `<Toaster />` is rendered once, in `routes/__root.tsx`.
+Each mutation handles its own errors in `onError` (ADR-0009). Put a code the form can fix on its field or on `root` with `setError`. Send everything else to a toast with `toast.error(apiErrorMessage(t, error))` from `sonner`. Don't render a catch-all API error inside the form. `<Toaster />` is rendered once, in `components/app-shell.tsx`.
 
-When a route's data fails to load, its `errorComponent` replaces the page with `PageLoadError`, never a toast. Every route with a `loader` or a data-loading `beforeLoad` has one, or sits under a parent that has. `PageLoadError` shows the translated message and a **Try again** button that reloads the route. For `not_found`, where retrying won't help, it shows `NotFoundMessage` instead: the message and a **Go to home** link. The root route's `notFoundComponent` shows the same `NotFoundMessage` for an unknown address. A route renders it in its own layout: inside a `<main>` when it replaces the whole page, on its own when a parent layout already has one.
+When a route's data fails to load, its `errorComponent` replaces the page with `PageLoadError`, never a toast. Every route with a `loader` or a data-loading `beforeLoad` has one, or sits under a parent that has. `PageLoadError` shows the translated message and a **Try again** button that reloads the route. For `not_found`, where retrying won't help, it shows `NotFoundMessage` instead: the message and a **Go to home** link. The root route's `notFoundComponent` shows the same `NotFoundMessage` for an unknown address. A route whose error replaces the whole page uses `FullPageLoadError`, which wraps it in a `<main>`; under a parent layout that already has one, it uses `PageLoadError` on its own.
 
 Show a success toast (`toast.success`) only when nothing on the page changes to show the result, such as an email being sent. When the page updates, that is the confirmation.
 
