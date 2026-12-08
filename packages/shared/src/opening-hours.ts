@@ -1,3 +1,4 @@
+import { Temporal } from 'temporal-polyfill';
 import { z } from 'zod';
 import { wallClockTimeSchema } from './shift.js';
 import { validationMessage } from './validation.js';
@@ -11,6 +12,10 @@ const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 export const weekdaySchema = z.literal(WEEKDAYS);
 
 export type Weekday = z.infer<typeof weekdaySchema>;
+
+export function weekdayOf(localDate: string): Weekday {
+  return weekdaySchema.parse(Temporal.PlainDate.from(localDate).dayOfWeek);
+}
 
 export function minutesSinceMidnight(time: string): number {
   const [hours = 0, minutes = 0] = time.split(':').map(Number);

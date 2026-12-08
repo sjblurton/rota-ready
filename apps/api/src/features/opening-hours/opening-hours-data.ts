@@ -39,7 +39,7 @@ export async function findDepartmentClose(
   return {
     timeZone: venue.timeZone,
     periods: await findOpeningPeriods(db, departmentId),
-    specialDays: await findSpecialDayCloses(db, venue),
+    specialDays: await findSpecialDayCloses(db, venue, departmentId),
     closeDownMinutes,
   };
 }

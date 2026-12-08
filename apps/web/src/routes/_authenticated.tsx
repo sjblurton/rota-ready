@@ -1,16 +1,8 @@
-import { useQueryClient } from '@tanstack/react-query';
-import {
-  createFileRoute,
-  Outlet,
-  redirect,
-  useNavigate,
-  type ErrorComponentProps,
-} from '@tanstack/react-router';
-import { AppHeader } from '@/features/users/app-header';
-import { HealthStatus } from '@/components/health-status';
-import { PageLoadError } from '@/components/page-load-error';
+import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
+import { FullPageLoadError } from '@/components/full-page-load-error';
+import { AuthenticatedLayout } from '@/features/users/authenticated-layout';
 import { bootstrapCurrentUserQuery } from '@/features/users/current-user';
-import { accessToken, supabase } from '@/lib/supabase';
+import { accessToken } from '@/lib/supabase';
 
 export const Route = createFileRoute('/_authenticated')({
   beforeLoad: async ({ context }) => {
@@ -18,36 +10,15 @@ export const Route = createFileRoute('/_authenticated')({
     const currentUser = await context.queryClient.query(bootstrapCurrentUserQuery);
     return { currentUser };
   },
-  errorComponent: AuthenticatedLoadError,
-  component: AuthenticatedLayout,
+  errorComponent: FullPageLoadError,
+  component: AuthenticatedRoute,
 });
 
-function AuthenticatedLoadError({ error }: ErrorComponentProps) {
-  return (
-    <main className="mx-auto max-w-xl p-6 sm:p-10">
-      <PageLoadError error={error} />
-    </main>
-  );
-}
-
-function AuthenticatedLayout() {
+function AuthenticatedRoute() {
   const { currentUser } = Route.useRouteContext();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-
-  async function logOut() {
-    await supabase.auth.signOut();
-    await navigate({ to: '/login' });
-    queryClient.clear();
-  }
-
   return (
-    <>
-      <AppHeader email={currentUser.email} onLogOut={logOut} />
+    <AuthenticatedLayout email={currentUser.email}>
       <Outlet />
-      <footer className="mx-auto flex max-w-app px-6 pb-6 sm:px-10">
-        <HealthStatus />
-      </footer>
-    </>
+    </AuthenticatedLayout>
   );
 }

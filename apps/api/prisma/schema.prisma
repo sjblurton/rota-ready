@@ -239,18 +239,19 @@ model Role {
 }
 
 model Department {
-  id                String             @id @default(uuid()) @db.Uuid
-  venueId           String             @map("venue_id") @db.Uuid
+  id                String                 @id @default(uuid()) @db.Uuid
+  venueId           String                 @map("venue_id") @db.Uuid
   name              String
-  nameKey           String             @map("name_key")
-  closeDownMinutes  Int                @default(60) @map("close_down_minutes")
-  archivedAt        DateTime?          @map("archived_at") @db.Timestamptz
-  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
-  venue             Venue              @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  nameKey           String                 @map("name_key")
+  closeDownMinutes  Int                    @default(60) @map("close_down_minutes")
+  archivedAt        DateTime?              @map("archived_at") @db.Timestamptz
+  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  venue             Venue                  @relation(fields: [venueId], references: [id], onDelete: Cascade)
   roles             Role[]
   rotas             Rota[]
   shifts            Shift[]
   openingPeriods    OpeningPeriod[]
+  specialDayHours   SpecialDayDepartment[]
   draftRuns         DraftRun[]
   draftInstructions DraftInstruction[]
 
@@ -302,16 +303,17 @@ model ShiftNeed {
 }
 
 model SpecialDay {
-  id                 String             @id @default(uuid()) @db.Uuid
-  venueId            String             @map("venue_id") @db.Uuid
-  date               DateTime           @db.Date
+  id                 String                 @id @default(uuid()) @db.Uuid
+  venueId            String                 @map("venue_id") @db.Uuid
+  date               DateTime               @db.Date
   note               String?
-  repeatsEveryYear   Boolean            @default(false) @map("repeats_every_year")
-  repeatsUntil       DateTime?          @map("repeats_until") @db.Date
-  followsBankHoliday String?            @map("follows_bank_holiday")
-  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz
-  venue              Venue              @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  repeatsEveryYear   Boolean                @default(false) @map("repeats_every_year")
+  repeatsUntil       DateTime?              @map("repeats_until") @db.Date
+  followsBankHoliday String?                @map("follows_bank_holiday")
+  createdAt          DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  venue              Venue                  @relation(fields: [venueId], references: [id], onDelete: Cascade)
   periods            SpecialDayPeriod[]
+  departments        SpecialDayDepartment[]
 
   @@unique([venueId, date])
   @@map("special_days")
@@ -326,6 +328,31 @@ model SpecialDayPeriod {
 
   @@index([specialDayId])
   @@map("special_day_periods")
+}
+
+model SpecialDayDepartment {
+  id           String                       @id @default(uuid()) @db.Uuid
+  specialDayId String                       @map("special_day_id") @db.Uuid
+  departmentId String                       @map("department_id") @db.Uuid
+  usualHours   Boolean                      @map("usual_hours")
+  specialDay   SpecialDay                   @relation(fields: [specialDayId], references: [id], onDelete: Cascade)
+  department   Department                   @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  periods      SpecialDayDepartmentPeriod[]
+
+  @@unique([specialDayId, departmentId])
+  @@index([departmentId])
+  @@map("special_day_departments")
+}
+
+model SpecialDayDepartmentPeriod {
+  id                     String               @id @default(uuid()) @db.Uuid
+  specialDayDepartmentId String               @map("special_day_department_id") @db.Uuid
+  opensAt                DateTime             @map("opens_at") @db.Time(0)
+  closesAt               DateTime             @map("closes_at") @db.Time(0)
+  specialDayDepartment   SpecialDayDepartment @relation(fields: [specialDayDepartmentId], references: [id], onDelete: Cascade)
+
+  @@index([specialDayDepartmentId])
+  @@map("special_day_department_periods")
 }
 
 model UnavailableDate {

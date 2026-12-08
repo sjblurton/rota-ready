@@ -17,6 +17,7 @@ import { refuse, type Refused } from '#src/lib/service-result.js';
 import { changeHoursAndMoveUntilCloseShifts } from '#src/features/rota/shift-service.js';
 import { findCopiedBankHolidaysIn } from '#src/features/bank-holidays/bank-holiday-data.js';
 import {
+  countActiveDepartmentsOf,
   createSpecialDay,
   deleteSpecialDay,
   findRepeatingSpecialDaysFrom,
@@ -49,13 +50,14 @@ function oneOffDatesOf(specialDays: StoredSpecialDay[]): string[] {
 }
 
 function shownOn(today: string, oneOffDates: string[], specialDay: StoredSpecialDay): SpecialDay {
-  const { id, date, note, periods, repeatsEveryYear, followsBankHoliday } = specialDay;
+  const { id, date, note, periods, departments, repeatsEveryYear, followsBankHoliday } = specialDay;
   const shownDate = repeatsEveryYear ? nextRepeatDate(specialDay, today, oneOffDates) : date;
   return {
     id,
     date: shownDate,
     note,
     periods,
+    departments,
     repeatsEveryYear,
     followsBankHoliday: followsBankHoliday && {
       title: followsBankHoliday.title,
@@ -91,7 +93,11 @@ export function createSpecialDayService({ db, clock }: { db: Db; clock: Clock })
     tx: DbClient,
     venue: SpecialDayVenue,
     { followsBankHoliday, ...request }: SpecialDayRequest,
-  ): Promise<{ ok: true; toSave: SpecialDayToSave } | Refused<'special_day_not_bank_holiday'>> {
+  ): Promise<{ ok: true; toSave: SpecialDayToSave } | Refused<'not_found' | 'special_day_not_bank_holiday'>> {
+    const departmentIds = request.departments.map(({ departmentId }) => departmentId);
+    if ((await countActiveDepartmentsOf(tx, venue.id, departmentIds)) !== departmentIds.length) {
+      return refuse(apiErrorCode.not_found);
+    }
     if (!followsBankHoliday || !request.repeatsEveryYear) {
       return { ok: true, toSave: { ...request, followsBankHoliday: null } };
     }
@@ -150,11 +156,11 @@ export function createSpecialDayService({ db, clock }: { db: Db; clock: Clock })
   }
 
   async function archivePastYears(tx: Prisma.TransactionClient, venue: SpecialDayVenue, specialDay: StoredSpecialDay) {
-    const { date, note, periods, followsBankHoliday } = specialDay;
+    const { date, note, periods, departments, followsBankHoliday } = specialDay;
     await createSpecialDay(
       tx,
       venue,
-      { date, note, periods, repeatsEveryYear: true, followsBankHoliday: followsBankHoliday?.title ?? null },
+      { date, note, periods, departments, repeatsEveryYear: true, followsBankHoliday: followsBankHoliday?.title ?? null },
       addDays(todayAt(venue), -1),
     );
   }
@@ -174,7 +180,9 @@ export function createSpecialDayService({ db, clock }: { db: Db; clock: Clock })
     add(
       venue: SpecialDayVenue,
       request: SpecialDayRequest,
-    ): Promise<SavedSpecialDay | Refused<'special_day_taken' | 'special_day_past' | 'special_day_not_bank_holiday'>> {
+    ): Promise<
+      SavedSpecialDay | Refused<'not_found' | 'special_day_taken' | 'special_day_past' | 'special_day_not_bank_holiday'>
+    > {
       if (hasPassed(request.date, venue)) return Promise.resolve(refuse(apiErrorCode.special_day_past));
       return changeHoursOf(venue, async (tx) => {
         const checked = await toSaveOrRefuse(tx, venue, request);

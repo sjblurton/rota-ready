@@ -1,8 +1,12 @@
 import {
   byOpeningTime,
+  departmentHours,
+  specialDayRulesOfDepartment,
   type BankHoliday,
   type BankHolidayArea,
+  type DepartmentSpecialDayRule,
   type FollowedBankHoliday,
+  type SpecialDayDepartment,
   type SpecialDayRequest,
   type SpecialDayRule,
 } from '@rota-ready/shared';
@@ -19,7 +23,22 @@ const specialDayColumns = {
   repeatsUntil: true,
   followsBankHoliday: true,
   periods: { select: { opensAt: true, closesAt: true } },
+  departments: {
+    where: { department: { archivedAt: null } },
+    select: { departmentId: true, usualHours: true, periods: { select: { opensAt: true, closesAt: true } } },
+  },
 } as const;
+
+interface PeriodRow {
+  opensAt: Date;
+  closesAt: Date;
+}
+
+interface SpecialDayDepartmentRow {
+  departmentId: string;
+  usualHours: boolean;
+  periods: PeriodRow[];
+}
 
 interface SpecialDayRow {
   id: string;
@@ -28,7 +47,8 @@ interface SpecialDayRow {
   repeatsEveryYear: boolean;
   repeatsUntil: Date | null;
   followsBankHoliday: string | null;
-  periods: { opensAt: Date; closesAt: Date }[];
+  periods: PeriodRow[];
+  departments: SpecialDayDepartmentRow[];
 }
 
 export interface SpecialDayVenueKey {
@@ -40,6 +60,7 @@ export type SpecialDayToSave = Omit<SpecialDayRequest, 'followsBankHoliday'> & {
 
 export interface StoredSpecialDay extends SpecialDayRule {
   id: string;
+  departments: SpecialDayDepartment[];
   note: string | null;
   repeatsEveryYear: boolean;
   repeatsUntil: string | null;
@@ -51,8 +72,20 @@ function followed(title: string | null, bankHolidays: BankHoliday[]): FollowedBa
   return { title, dates: bankHolidays.filter((bankHoliday) => bankHoliday.title === title).map(({ date }) => date) };
 }
 
+function shownPeriods(periods: PeriodRow[]) {
+  return periods
+    .map(({ opensAt, closesAt }) => ({ opensAt: wallClockTime(opensAt), closesAt: wallClockTime(closesAt) }))
+    .sort(byOpeningTime);
+}
+
+function specialDayDepartmentOf({ departmentId, usualHours, periods }: SpecialDayDepartmentRow): SpecialDayDepartment {
+  if (usualHours) return { departmentId, hours: departmentHours.usual };
+  if (periods.length === 0) return { departmentId, hours: departmentHours.closed };
+  return { departmentId, hours: departmentHours.open, periods: shownPeriods(periods) };
+}
+
 function storedSpecialDayOf(
-  { id, date, note, repeatsEveryYear, repeatsUntil, followsBankHoliday, periods }: SpecialDayRow,
+  { id, date, note, repeatsEveryYear, repeatsUntil, followsBankHoliday, periods, departments }: SpecialDayRow,
   bankHolidays: BankHoliday[],
 ): StoredSpecialDay {
   return {
@@ -62,9 +95,8 @@ function storedSpecialDayOf(
     repeatsEveryYear,
     repeatsUntil: repeatsUntil && localDateOfColumn(repeatsUntil),
     followsBankHoliday: followed(followsBankHoliday, bankHolidays),
-    periods: periods
-      .map(({ opensAt, closesAt }) => ({ opensAt: wallClockTime(opensAt), closesAt: wallClockTime(closesAt) }))
-      .sort(byOpeningTime),
+    periods: shownPeriods(periods),
+    departments: departments.map(specialDayDepartmentOf),
   };
 }
 
@@ -90,6 +122,14 @@ async function storedSpecialDayOfRow(
 
 function periodRows(periods: SpecialDayRequest['periods']) {
   return periods.map(({ opensAt, closesAt }) => ({ opensAt: timeOfDay(opensAt), closesAt: timeOfDay(closesAt) }));
+}
+
+function departmentRows(departments: SpecialDayDepartment[]) {
+  return departments.map((department) => ({
+    departmentId: department.departmentId,
+    usualHours: department.hours === departmentHours.usual,
+    periods: { create: department.hours === departmentHours.open ? periodRows(department.periods) : [] },
+  }));
 }
 
 function stillRepeatingOn(fromDate: string) {
@@ -123,17 +163,17 @@ export async function findRepeatingSpecialDaysFrom(
   return storedSpecialDaysOf(db, venue, rows);
 }
 
-export async function findSpecialDayCloses(db: DbClient, venue: SpecialDayVenueKey): Promise<SpecialDayRule[]> {
+export async function findSpecialDayCloses(
+  db: DbClient,
+  venue: SpecialDayVenueKey,
+  departmentId: string,
+): Promise<DepartmentSpecialDayRule[]> {
   const rows = await db.specialDay.findMany({ where: { venueId: venue.id }, select: specialDayColumns });
-  return (await storedSpecialDaysOf(db, venue, rows)).map(
-    ({ date, periods, repeatsEveryYear, repeatsUntil, followsBankHoliday }) => ({
-      date,
-      periods,
-      repeatsEveryYear,
-      repeatsUntil,
-      followsBankHoliday,
-    }),
-  );
+  return specialDayRulesOfDepartment(departmentId, await storedSpecialDaysOf(db, venue, rows));
+}
+
+export async function countActiveDepartmentsOf(db: DbClient, venueId: string, departmentIds: string[]) {
+  return db.department.count({ where: { venueId, archivedAt: null, id: { in: departmentIds } } });
 }
 
 export async function findSpecialDay(
@@ -161,7 +201,7 @@ export async function findSpecialDayOnDate(
 export async function createSpecialDay(
   db: DbClient,
   venue: SpecialDayVenueKey,
-  { date, note, periods, repeatsEveryYear, followsBankHoliday }: SpecialDayToSave,
+  { date, note, periods, departments, repeatsEveryYear, followsBankHoliday }: SpecialDayToSave,
   repeatsUntil: string | null = null,
 ): Promise<StoredSpecialDay> {
   const row = await db.specialDay.create({
@@ -173,6 +213,7 @@ export async function createSpecialDay(
       repeatsUntil: repeatsUntil === null ? null : localDateColumn(repeatsUntil),
       followsBankHoliday,
       periods: { create: periodRows(periods) },
+      departments: { create: departmentRows(departments) },
     },
     select: specialDayColumns,
   });
@@ -183,7 +224,7 @@ export async function replaceSpecialDay(
   db: DbClient,
   venue: SpecialDayVenueKey,
   id: string,
-  { date, note, periods, repeatsEveryYear, followsBankHoliday }: SpecialDayToSave,
+  { date, note, periods, departments, repeatsEveryYear, followsBankHoliday }: SpecialDayToSave,
 ): Promise<StoredSpecialDay> {
   const row = await db.specialDay.update({
     where: { id },
@@ -194,6 +235,7 @@ export async function replaceSpecialDay(
       repeatsUntil: null,
       followsBankHoliday,
       periods: { deleteMany: {}, create: periodRows(periods) },
+      departments: { deleteMany: {}, create: departmentRows(departments) },
     },
     select: specialDayColumns,
   });

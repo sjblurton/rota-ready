@@ -85,7 +85,7 @@ When a Department serves customers, set for each weekday as one or more opening 
 _Avoid_: Trading hours, staffed hours
 
 **Special Day**:
-One date whose hours differ from the usual Opening Hours: either closed, like Christmas Day, or open with its own periods, like a late private party. It belongs to the Venue and wins over every Department's Opening Hours for that date. A Special Day can repeat every year: on the same Bank Holiday if it was made from one (so Easter Monday follows Easter), otherwise on the same date. One year of a repeating Special Day can be changed alone, which adds a one-off Special Day for that date that wins over the repeating one.
+One date whose hours differ from the usual Opening Hours: either closed, like Christmas Day, or open with its own periods, like a late private party. It belongs to the Venue, and its hours apply to every Department unless a Department differs: it can keep its usual Opening Hours, be closed, or have its own periods, like a Kitchen closing at 20:00 on Boxing Day while the Bar stays open late. For each Department it wins over that Department's Opening Hours for that date. A Special Day can repeat every year: on the same Bank Holiday if it was made from one (so Easter Monday follows Easter), otherwise on the same date. One year of a repeating Special Day can be changed alone, which adds a one-off Special Day for that date that wins over the repeating one.
 _Avoid_: Exception, closure, holiday
 
 **Bank Holiday**:

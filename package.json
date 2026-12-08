@@ -17,6 +17,8 @@
     "dev:seed": "sh -c 'pnpm db:seed \"$@\" && pnpm dev' dev:seed",
     "db:seed:year": "pnpm --filter @rota-ready/api db:seed:year",
     "dev:seed:year": "sh -c 'pnpm db:seed:year \"$@\" && pnpm dev' dev:seed:year",
+    "wt": ".github/scripts/worktree.sh",
+    "wt:done": ".github/scripts/worktree.sh --done",
     "build": "pnpm -r build",
     "screenshots": "pnpm --filter @rota-ready/web screenshots",
     "lint": "eslint . --max-warnings 0",
