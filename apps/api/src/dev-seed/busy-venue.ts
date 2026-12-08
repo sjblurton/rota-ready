@@ -1,5 +1,6 @@
 import {
   addDays,
+  departmentHours,
   plan as venuePlan,
   shiftEndsAt,
   weekDays,
@@ -448,10 +449,26 @@ async function seedDraftWeek(seeder: Seeder, { venue, departments }: World, week
     date: addDays(weekStart, WEDNESDAY),
     note: 'Quiz night',
     periods: [{ opensAt: '12:00', closesAt: '00:00' }],
+    departments: [],
     repeatsEveryYear: false,
     followsBankHoliday: false,
   });
   for (const department of departments) await seeder.copyLastWeek(venue, department, weekStart);
+}
+
+async function seedBoxingDay(seeder: Seeder, { venue, departments }: World, boxingDay: string) {
+  const [kitchen] = departments;
+  if (!kitchen) throw new Error('The seed needs a Kitchen');
+  await seeder.addSpecialDay(venue, {
+    date: boxingDay,
+    note: 'Boxing Day',
+    periods: [{ opensAt: '12:00', closesAt: '01:00' }],
+    departments: [
+      { departmentId: kitchen.id, hours: departmentHours.open, periods: [{ opensAt: '12:00', closesAt: '20:00' }] },
+    ],
+    repeatsEveryYear: false,
+    followsBankHoliday: false,
+  });
 }
 
 async function setUpVenue(seeder: Seeder, owner: Parameters<VenueSeed>[1], setUpAt: string): Promise<World> {
@@ -555,9 +572,17 @@ export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
 
   await seeder.addSpecialDayOnBankHoliday(
     world.venue,
-    { date: lastChristmasDay, note: 'Closed for Christmas', periods: [], repeatsEveryYear: true, followsBankHoliday: true },
+    {
+      date: lastChristmasDay,
+      note: 'Closed for Christmas',
+      periods: [],
+      departments: [],
+      repeatsEveryYear: true,
+      followsBankHoliday: true,
+    },
     { title: 'Christmas Day', date: lastChristmasDay },
   );
+  await seedBoxingDay(seeder, world, addDays(christmasDay, 1));
   await seeder.addUnavailableDate(world.venue, staffMemberNamed(world, CHRISTMAS_HOLIDAY.name), {
     firstDate: weekOf(christmasDay),
     lastDate: addDays(weekOf(christmasDay), 6),
