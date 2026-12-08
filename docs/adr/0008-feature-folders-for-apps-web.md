@@ -6,7 +6,7 @@ Anything that names a glossary concept lives in its feature, however many featur
 
 Feature folders are flat. Each filename says what the file is (`venue-queries.ts`, `create-venue-form.tsx`), and tests sit next to the file they cover. Subfolders are added only when a feature gets hard to scan.
 
-Route files stay thin. A route holds its config (`beforeLoad`, `loader`, `errorComponent`) and a page component that lays out feature components. Forms, mutations and dialogs live in features.
+Route files hold only router config: `validateSearch`, `loaderDeps`, `loader`, `beforeLoad`, `errorComponent`, `pendingComponent` and `component`. The one component a route file may define is a small wrapper that reads `Route.useParams()`, `Route.useSearch()`, `Route.useLoaderData()` or `Route.useRouteContext()` and passes plain props to a `<Concept>Page` (or a `<Concept>Layout` around `<Outlet />`) in its feature, such as `features/rota/rota-page.tsx`. A route with nothing to pass names the page as its `component` and defines no wrapper. The page never imports `Route`, so it can be tested and reused without the router. Error and not-found components live in a feature or `components/` too.
 
 Imports follow three rules:
 
@@ -16,6 +16,7 @@ Imports follow three rules:
 
 ## Considered Options
 
+- **A page component in the route file, below its config**: what routes did first. It doesn't scale: the Rota route grew to 119 lines, half of it the page, and a page that reads `Route` can't be rendered without the router. Rejected (#298).
 - **Components next to the routes that use them (`routes/**/-components/`)**: keeps a page's pieces beside it. But Staff Members, Shifts and Rotas appear on several routes, so most components would be pushed up to `_authenticated/-components/` and the folder would become a second `components/`. Rejected.
 - **Domain subfolders under `components/` (`components/rota/`)**: groups the UI by concept. But queries and mutations would stay in `lib/`, so one concept would be split across two trees. Rejected.
 - **One flat `components/` and `lib/`**: what the app started with. It mixes app-wide UI with components that one feature uses, and gets crowded as features land. Rejected.
