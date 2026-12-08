@@ -279,6 +279,14 @@
         "closed": "Closed all day",
         "open": "Open with its own hours"
       },
+      "departmentSummary": {
+        "sameAsEveryDepartment": "Same as every Department",
+        "usual": "Usual hours",
+        "closed": "Closed",
+        "open": "Own hours"
+      },
+      "departmentSummaryLabel": "{{department}}: {{summary}}",
+      "choiceWithHours": "{{choice}} · {{hours}}",
       "departmentPeriods": "{{department}}'s hours",
       "repeatsEveryYear": "Repeat every year",
       "repeatsOnBankHoliday": "Repeat every year on {{title}}, wherever it falls",
@@ -904,7 +912,7 @@
       "rest": "A Shift that leaves someone less than {{dailyRestHours}} hours off between working days, or a Week with no {{weeklyRestHours}}-hour break, shows a Rest badge on the Rota, and the warning above the grid lists them. Select one to go to that Shift or row. Shifts in every Department count, Drafts included. You can still save and Publish, because the law allows some exceptions.",
       "overnight": "A Shift that ends after midnight is an Overnight Shift, such as 20:00–02:00 (+1). Tick Until close to end a Shift at closing time, plus its Close-down Time. If your Opening Hours change before it starts, it moves with them.",
       "copy": "Each new Week starts with last Week's rows and no Shifts, and a Department's first Week with everyone who works one of its Roles. Copy Last Week fills an empty Week with last Week's Shifts too, moved forward seven days.",
-      "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, add a Department for each on the Settings tab. Each Department has its own Opening Hours and Close-down Time under its tab in A usual week, and a new Department starts with a copy of the one you choose. An Until close Shift ends when its own Department closes, so a Bar Shift can run later than a Kitchen one. A Special Day sets every Department's hours at once; under Departments in its form you can keep one on its usual Opening Hours, close it, or give it its own hours, such as closing the Kitchen at 20:00 on Boxing Day while the Bar stays open late. The Rota then has a tab for each Department, with its own Draft or Published badge, Publish, Copy Last Week and Send Updates. On the Staff tab, each Staff Member's Roles are grouped by Department, and the Department filter shows just the people who work in one. A Staff Member who works in two Departments sees all their Shifts on one Staff Link."
+      "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, add a Department for each on the Settings tab. Each Department has its own Opening Hours and Close-down Time under its tab in A usual week, and a new Department starts with a copy of the one you choose. An Until close Shift ends when its own Department closes, so a Bar Shift can run later than a Kitchen one. A Special Day sets every Department's hours at once; under Departments in its form, each Department shows its hours that day on one line: select the line to keep it on its usual Opening Hours, close it, or give it its own hours, such as closing the Kitchen at 20:00 on Boxing Day while the Bar stays open late. The Rota then has a tab for each Department, with its own Draft or Published badge, Publish, Copy Last Week and Send Updates. On the Staff tab, each Staff Member's Roles are grouped by Department, and the Department filter shows just the people who work in one. A Staff Member who works in two Departments sees all their Shifts on one Staff Link."
     },
     "publish": {
       "title": "Publish",

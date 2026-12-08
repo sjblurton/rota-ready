@@ -4,12 +4,15 @@ import {
   departmentHours,
   formatLocalDate,
   formatYear,
+  isLocalDate,
   specialDayFormSchema,
   specialDayHours,
   specialDayHoursSchema,
   specialDayOn,
+  weekdayOf,
   type BankHoliday,
   type Department,
+  type OpeningPeriod,
   type SpecialDay,
   type SpecialDayForm,
   type SpecialDayRequest,
@@ -18,9 +21,10 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
-import { Controller, FormProvider, useController, useForm, useFormContext, useWatch } from 'react-hook-form';
+import { Controller, FormProvider, useController, useForm, useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { DatePicker } from '@/components/date-picker';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -38,7 +42,9 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { departmentsQuery } from '@/features/departments/department-queries';
+import { openingHoursQuery } from '@/features/opening-hours/opening-hours-queries';
 import { OpeningPeriodsFields } from '@/features/opening-hours/opening-periods-fields';
+import { chosenPeriods, periodsText } from '@/features/special-days/special-day-hours-text';
 import { shownDateOf } from '@/features/special-days/special-day-shown-date';
 import {
   useAddSpecialDay,
@@ -185,7 +191,7 @@ function AddSpecialDayForm({ venueId, bankHoliday, onDone }: AddSpecialDayFormPr
           <DateField />
           <NoteField />
         </div>
-        <SpecialDayHoursFields departments={departments} />
+        <SpecialDayHoursFields venueId={venueId} departments={departments} />
         <RepeatEveryYearField bankHoliday={bankHoliday} />
         <DialogFooter>
           <CancelButton />
@@ -258,7 +264,7 @@ function EditSpecialDayForm({ venueId, specialDay, onDone }: EditSpecialDayDialo
           {oneYearOnly ? <YearField specialDay={specialDay} /> : <DateField />}
           <NoteField />
         </div>
-        <SpecialDayHoursFields departments={departments} />
+        <SpecialDayHoursFields venueId={venueId} departments={departments} />
         {!oneYearOnly && <RepeatEveryYearField bankHoliday={bankHoliday} />}
         <DialogFooter>
           {!oneYearOnly && (
@@ -434,7 +440,7 @@ function YearField({ specialDay }: { specialDay: SpecialDay }) {
   );
 }
 
-function SpecialDayHoursFields({ departments }: { departments: Department[] }) {
+function SpecialDayHoursFields({ venueId, departments }: { venueId: string; departments: Department[] }) {
   const { control, formState } = useFormContext<SpecialDayForm>();
   const { errors } = formState;
   const hours = useWatch({ control, name: 'hours' });
@@ -449,7 +455,7 @@ function SpecialDayHoursFields({ departments }: { departments: Department[] }) {
           <FieldError errors={[errors.periods?.root ?? errors.periods]} />
         </div>
       )}
-      {hasSeveralDepartments && <DepartmentsHoursFields departments={departments} />}
+      {hasSeveralDepartments && <DepartmentsHoursFields venueId={venueId} departments={departments} />}
     </>
   );
 }
@@ -483,46 +489,127 @@ function SpecialDayHoursField({ forEveryDepartment }: { forEveryDepartment: bool
   );
 }
 
-function DepartmentsHoursFields({ departments }: { departments: Department[] }) {
+function useExpandedDepartments(departments: Department[]) {
+  const { control } = useFormContext<SpecialDayForm>();
+  const { errors, submitCount } = useFormState({ control, name: 'departments' });
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const [seenSubmitCount, setSeenSubmitCount] = useState(submitCount);
+
+  if (submitCount !== seenSubmitCount) {
+    const withErrors = departments.filter((_, index) => errors.departments?.[index]).map(({ id }) => id);
+    setSeenSubmitCount(submitCount);
+    setExpanded([...new Set([...expanded, ...withErrors])]);
+  }
+
+  return { expanded, setExpanded };
+}
+
+function DepartmentsHoursFields({ venueId, departments }: { venueId: string; departments: Department[] }) {
   const { t } = useTranslation();
+  const { expanded, setExpanded } = useExpandedDepartments(departments);
 
   return (
-    <FieldSet className="gap-4">
+    <FieldSet className="gap-3">
       <FieldLegend variant="label">{t('specialDays.form.departments')}</FieldLegend>
       <FieldDescription>{t('specialDays.form.departmentsDescription')}</FieldDescription>
-      {departments.map((department, index) => (
-        <DepartmentHoursFields key={department.id} department={department} index={index} />
-      ))}
+      <Accordion type="multiple" value={expanded} onValueChange={setExpanded} className="gap-2">
+        {departments.map((department, index) => (
+          <AccordionItem key={department.id} value={department.id} className="rounded-md border px-3">
+            <DepartmentHoursFields venueId={venueId} department={department} index={index} />
+          </AccordionItem>
+        ))}
+      </Accordion>
     </FieldSet>
   );
 }
 
-function DepartmentHoursFields({ department, index }: { department: Department; index: number }) {
+type DepartmentHoursChoice = SpecialDayForm['departments'][number]['hours'];
+
+function useHoursOfEachChoice(venueId: string, department: Department, index: number) {
+  const { t } = useTranslation();
+  const { control } = useFormContext<SpecialDayForm>();
+  const [date, everyDepartmentHours, everyDepartmentPeriods, ownPeriods] = useWatch({
+    control,
+    name: ['date', 'hours', 'periods', `departments.${index}.periods`],
+  });
+  const { data: openingHours } = useSuspenseQuery(openingHoursQuery({ venueId, departmentId: department.id }));
+  const closed = t('specialDays.closed');
+
+  function openOrClosed(periods: OpeningPeriod[]) {
+    return periods.length > 0 ? periodsText(t, periods) : closed;
+  }
+
+  const usualPeriods = isLocalDate(date)
+    ? (openingHours.days.find(({ weekday }) => weekday === weekdayOf(date))?.periods ?? [])
+    : null;
+  const everyDepartment =
+    everyDepartmentHours === specialDayHours.closed ? closed : periodsText(t, chosenPeriods(everyDepartmentPeriods));
+
+  return {
+    [departmentFormHours.sameAsEveryDepartment]: everyDepartment,
+    [departmentFormHours.usual]: usualPeriods ? openOrClosed(usualPeriods) : '',
+    [departmentFormHours.closed]: '',
+    [departmentFormHours.open]: periodsText(t, chosenPeriods(ownPeriods)),
+  } satisfies Record<DepartmentHoursChoice, string>;
+}
+
+function DepartmentHoursFields({ venueId, department, index }: { venueId: string; department: Department; index: number }) {
   const { t } = useTranslation();
   const id = useId();
   const { control, formState } = useFormContext<SpecialDayForm>();
   const hours = useController({ control, name: `departments.${index}.hours` });
   const periodsError = formState.errors.departments?.[index]?.periods;
+  const hoursOfEachChoice = useHoursOfEachChoice(venueId, department, index);
+
+  function withHours(label: string, choice: DepartmentHoursChoice) {
+    const choiceHours = hoursOfEachChoice[choice];
+    return choiceHours ? t('specialDays.form.choiceWithHours', { choice: label, hours: choiceHours }) : label;
+  }
+
+  function optionText(choice: DepartmentHoursChoice) {
+    return withHours(t(`specialDays.form.departmentHours.${choice}`), choice);
+  }
+
+  function summaryOf(choice: DepartmentHoursChoice) {
+    const ownHours = hoursOfEachChoice[departmentFormHours.open];
+    if (choice === departmentFormHours.open && ownHours) return ownHours;
+    return withHours(t(`specialDays.form.departmentSummary.${choice}`), choice);
+  }
+
+  const summary = summaryOf(hours.field.value);
 
   return (
-    <div className="flex flex-col gap-4">
-      <Field>
-        <FieldLabel htmlFor={id}>{department.name}</FieldLabel>
-        <NativeSelect id={id} className="w-full" {...hours.field}>
-          {departmentFormHoursSchema.options.map((option) => (
-            <NativeSelectOption key={option} value={option}>
-              {t(`specialDays.form.departmentHours.${option}`)}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </Field>
-      {hours.field.value === departmentFormHours.open && (
-        <FieldSet className="gap-4 rounded-md border p-3">
-          <FieldLegend variant="label">{t('specialDays.form.departmentPeriods', { department: department.name })}</FieldLegend>
-          <OpeningPeriodsFields name={`departments.${index}.periods`} />
-          <FieldError errors={[periodsError?.root ?? periodsError]} />
-        </FieldSet>
-      )}
-    </div>
+    <>
+      <AccordionTrigger
+        aria-label={t('specialDays.form.departmentSummaryLabel', { department: department.name, summary })}
+        className="items-center gap-2 py-2 font-normal hover:no-underline"
+      >
+        <span className="flex flex-1 flex-wrap items-baseline justify-between gap-x-3">
+          <span className="font-medium">{department.name}</span>
+          <span className="text-muted-foreground">{summary}</span>
+        </span>
+      </AccordionTrigger>
+      <AccordionContent className="flex h-auto flex-col gap-4 pt-1">
+        <Field>
+          <FieldLabel htmlFor={id} className="sr-only">
+            {department.name}
+          </FieldLabel>
+          <NativeSelect id={id} className="w-full" {...hours.field}>
+            {departmentFormHoursSchema.options.map((option) => (
+              <NativeSelectOption key={option} value={option}>
+                {optionText(option)}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        {hours.field.value === departmentFormHours.open && (
+          <FieldSet className="gap-4 rounded-md border p-3">
+            <FieldLegend variant="label">{t('specialDays.form.departmentPeriods', { department: department.name })}</FieldLegend>
+            <OpeningPeriodsFields name={`departments.${index}.periods`} />
+            <FieldError errors={[periodsError?.root ?? periodsError]} />
+          </FieldSet>
+        )}
+      </AccordionContent>
+    </>
   );
 }

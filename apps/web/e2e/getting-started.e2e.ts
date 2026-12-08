@@ -140,7 +140,7 @@ test.describe.serial('The Getting started page', () => {
 
   test('explains that a Special Day can give one Department its own hours', async () => {
     await expect(
-      page.getByText(/under Departments in its form you can keep one on its usual Opening Hours, close it, or give it its own hours/),
+      page.getByText(/each Department shows its hours that day on one line: select the line to keep it on its usual Opening Hours, close it, or give it its own hours/),
     ).toBeVisible();
   });
 

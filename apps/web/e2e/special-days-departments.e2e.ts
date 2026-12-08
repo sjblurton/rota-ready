@@ -42,6 +42,10 @@ test.describe.serial('Special Days with their own hours per Department', () => {
     return page.getByRole('table', { name: 'Rota' }).getByRole('columnheader', { name: formatLocalDate(partyDate) });
   }
 
+  function departmentLine(department: string) {
+    return dialog().getByRole('button', { name: new RegExp(`^${department}: `) });
+  }
+
   function shown(date: string) {
     return formatLocalDate(date, { withYear: true });
   }
@@ -97,12 +101,14 @@ test.describe.serial('Special Days with their own hours per Department', () => {
     await screenshotStep(page, browserName, testInfo);
   });
 
-  test('offers each Department the same hours as every Department when adding a Special Day', async () => {
+  test('shows each Department as one line following the hours for every Department when adding a Special Day', async () => {
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Add Special Day' }).click();
     await expect(dialog().getByRole('group', { name: 'Hours for every Department' })).toBeVisible();
-    await expect(dialog().getByLabel('Kitchen', { exact: true })).toHaveValue('sameAsEveryDepartment');
-    await expect(dialog().getByLabel('Bar', { exact: true })).toHaveValue('sameAsEveryDepartment');
+    await expect(departmentLine('Kitchen')).toHaveAccessibleName('Kitchen: Same as every Department · Closed');
+    await expect(departmentLine('Kitchen')).toHaveAttribute('aria-expanded', 'false');
+    await expect(departmentLine('Bar')).toHaveAccessibleName('Bar: Same as every Department · Closed');
+    await expect(dialog().getByLabel('Kitchen', { exact: true })).toHaveCount(0);
   });
 
   test('adds a Special Day open late, with the Kitchen closed', async ({ browserName }, testInfo) => {
@@ -110,7 +116,22 @@ test.describe.serial('Special Days with their own hours per Department', () => {
     await dialog().getByLabel('Note (optional)').fill('Private party');
     await dialog().getByRole('radio', { name: 'Open with its own hours' }).click();
     await setPeriod(dialog(), '12:00', '01:00');
-    await dialog().getByLabel('Kitchen', { exact: true }).selectOption('Closed all day');
+    await expect(departmentLine('Bar')).toHaveAccessibleName('Bar: Same as every Department · 12:00–01:00');
+    await departmentLine('Kitchen').click();
+    await expect(departmentLine('Kitchen')).toHaveAttribute('aria-expanded', 'true');
+    const kitchenHours = dialog().getByLabel('Kitchen', { exact: true });
+    await expect(kitchenHours).toHaveValue('sameAsEveryDepartment');
+    await expect(kitchenHours.getByRole('option')).toHaveText([
+      'Same as every Department · 12:00–01:00',
+      'Its usual Opening Hours · 12:00–22:00',
+      'Closed all day',
+      'Open with its own hours',
+    ]);
+    await kitchenHours.selectOption('Closed all day');
+    await expect(departmentLine('Kitchen')).toHaveAccessibleName('Kitchen: Closed');
+    await screenshotCloseUp(dialog(), 'department-hours-open', browserName, testInfo);
+    await departmentLine('Kitchen').click();
+    await expect(departmentLine('Kitchen')).toHaveAttribute('aria-expanded', 'false');
     await screenshotCloseUp(dialog(), 'department-hours', browserName, testInfo);
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
@@ -138,13 +159,23 @@ test.describe.serial('Special Days with their own hours per Department', () => {
     await expect(page.getByRole('button', { name: /^Edit Alex Smith's Shift.*18:00–close/ })).toHaveCount(1);
   });
 
-  test('gives the Kitchen its own hours instead', async ({ browserName }, testInfo) => {
+  test('gives the Kitchen its own hours instead, opening its line on Save until the hours are chosen', async ({
+    browserName,
+  }, testInfo) => {
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('button', { name: `Edit the Special Day on ${shown(partyDate)}` }).click();
-    await expect(dialog().getByLabel('Kitchen', { exact: true })).toHaveValue('closed');
-    await expect(dialog().getByLabel('Bar', { exact: true })).toHaveValue('sameAsEveryDepartment');
+    await expect(departmentLine('Kitchen')).toHaveAccessibleName('Kitchen: Closed');
+    await expect(departmentLine('Bar')).toHaveAccessibleName('Bar: Same as every Department · 12:00–01:00');
+    await departmentLine('Kitchen').click();
     await dialog().getByLabel('Kitchen', { exact: true }).selectOption('Open with its own hours');
-    await setPeriod(dialog().getByRole('group', { name: "Kitchen's hours" }), '12:00', '20:00');
+    await expect(departmentLine('Kitchen')).toHaveAccessibleName('Kitchen: Own hours');
+    await departmentLine('Kitchen').click();
+    await dialog().getByRole('button', { name: 'Save' }).click();
+    await expect(departmentLine('Kitchen')).toHaveAttribute('aria-expanded', 'true');
+    const kitchenPeriods = dialog().getByRole('group', { name: "Kitchen's hours" });
+    await setPeriod(kitchenPeriods, '12:00', '20:00');
+    await expect(departmentLine('Kitchen')).toHaveAccessibleName('Kitchen: 12:00–20:00');
+    await screenshotCloseUp(dialog(), 'department-own-hours', browserName, testInfo);
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
     await expect(specialDays()).toHaveText([

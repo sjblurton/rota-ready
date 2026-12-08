@@ -8,6 +8,7 @@ import { Separator } from '@/components/ui/separator';
 import { BankHolidaysSection } from '@/features/bank-holidays/bank-holidays-section';
 import { departmentsQuery } from '@/features/departments/department-queries';
 import { AddSpecialDayDialog, EditSpecialDayDialog } from '@/features/special-days/special-day-dialog';
+import { periodsText } from '@/features/special-days/special-day-hours-text';
 import { shownDateOf } from '@/features/special-days/special-day-shown-date';
 import { specialDaysQuery } from '@/features/special-days/special-day-queries';
 
@@ -40,10 +41,6 @@ export function SpecialDaysCard({ venueId }: { venueId: string }) {
       </CardContent>
     </Card>
   );
-}
-
-function periodsText(t: TFunction, periods: SpecialDay['periods']): string {
-  return periods.map((period) => t('openingHours.period', period)).join(', ');
 }
 
 function departmentHoursText(t: TFunction, choice: SpecialDay['departments'][number], department: string): string {
