@@ -7,7 +7,7 @@ const timeZone = 'Europe/London';
 const cantReach = "Can't reach Rota Ready. Trying again…";
 const havingTrouble = 'Rota Ready is having trouble. Trying again…';
 const offline = "You're offline. Rota Ready will reconnect when your connection is back.";
-const slowLine = 'Rota Ready is taking longer than usual. After a quiet spell this can take up to a minute.';
+const slowLine = 'This is taking longer than usual. It may be your connection, or Rota Ready waking up after a quiet spell.';
 const quietLine = 'This page will load when Rota Ready is back';
 const minutes = (count: number) => count * 60_000;
 
@@ -305,7 +305,7 @@ test.describe.serial('When the API is down', () => {
     await restoreApi();
   });
 
-  test('says Rota Ready is taking longer than usual while a save waits, and shows no banner when it answers', async () => {
+  test('says it is taking longer than usual while a save waits, and shows no banner when it answers', async () => {
     const { answer, hold } = holdApiUntilAnswered((url) => isApi(url) && !isStaffMembersList(url));
     await openSamsDetails();
     await openRow().getByLabel('Phone (optional)').fill('07700 900321');
