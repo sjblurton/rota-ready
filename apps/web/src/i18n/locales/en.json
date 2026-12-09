@@ -7,9 +7,10 @@
     "title": "Loading…"
   },
   "apiStatus": {
-    "startingUp": "Rota Ready is starting up. This can take up to a minute.",
+    "slow": "Rota Ready is taking longer than usual. After a quiet spell this can take up to a minute.",
     "unreachable": "Can't reach Rota Ready. Trying again…",
     "dbDown": "Rota Ready is having trouble. Trying again…",
+    "offline": "You're offline. Rota Ready will reconnect when your connection is back.",
     "tryAgainNow": "Try again now",
     "backOnline": "Back online"
   },

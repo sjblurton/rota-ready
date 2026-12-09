@@ -331,7 +331,7 @@ function noApiLayerImport(layer) {
 }
 
 export default defineConfig([
-  globalIgnores(['**/dist', '**/dist-api-sleeps', '**/routeTree.gen.ts', '**/coverage', '**/generated']),
+  globalIgnores(['**/dist', '**/routeTree.gen.ts', '**/coverage', '**/generated']),
   { linterOptions: { noInlineConfig: true } },
   js.configs.recommended,
   tseslint.configs.strict,

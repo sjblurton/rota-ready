@@ -6,7 +6,8 @@ const venueName = 'The Bell';
 const timeZone = 'Europe/London';
 const cantReach = "Can't reach Rota Ready. Trying again…";
 const havingTrouble = 'Rota Ready is having trouble. Trying again…';
-const startingUp = 'Rota Ready is starting up. This can take up to a minute.';
+const offline = "You're offline. Rota Ready will reconnect when your connection is back.";
+const slowLine = 'Rota Ready is taking longer than usual. After a quiet spell this can take up to a minute.';
 const quietLine = 'This page will load when Rota Ready is back';
 const minutes = (count: number) => count * 60_000;
 
@@ -26,8 +27,12 @@ function banner() {
   return page.getByRole('alert').filter({ has: page.getByRole('button', { name: 'Try again now' }) });
 }
 
-function startingUpMessage() {
-  return page.getByRole('status').filter({ hasText: startingUp });
+function offlineBanner() {
+  return page.getByRole('alert').filter({ hasText: offline });
+}
+
+function slowMessage() {
+  return page.getByRole('status').filter({ hasText: slowLine });
 }
 
 function toast() {
@@ -142,7 +147,7 @@ test.describe.serial('When the API is down', () => {
     await screenshotStep(page, browserName, testInfo);
   });
 
-  test('makes no health checks, not even after 15 quiet minutes, and shows no health badge while the API is fine and never sleeps', async () => {
+  test('makes no health checks, not even after 15 quiet minutes, while the API is fine', async () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
     await expect(staffTable()).toContainText('Sam Jones');
     await page.clock.fastForward(minutes(15));
@@ -252,41 +257,114 @@ test.describe.serial('When the API is down', () => {
     await dismissToasts();
   });
 
-  test('gives up on a request after 10 seconds, without saying starting up, when the API never sleeps', async () => {
+  test('says Rota Ready is taking longer than usual while a page waits over 5 seconds, until it answers', async ({
+    browserName,
+  }, testInfo) => {
+    const { answer, hold } = holdApiUntilAnswered(isApi);
+    await hold();
+    const requested = page.waitForRequest((request) => isApi(new URL(request.url())));
+    await page.reload();
+    await requested;
+    await page.clock.fastForward(4_000);
+    await expect(slowMessage()).toHaveCount(0);
+    await page.clock.fastForward(1_000);
+    await expect(slowMessage()).toBeVisible();
+    await expect(page.getByText('Loading…')).toBeVisible();
+    await screenshotCloseUp(slowMessage(), 'slow', browserName, testInfo);
+    answer();
+    await expect(staffTable()).toContainText('Sam Jones');
+    await expect(slowMessage()).toHaveCount(0);
+    await restoreApi();
+  });
+
+  test('says Rota Ready is taking longer than usual while a save waits, and shows no banner when it answers', async () => {
+    const { answer, hold } = holdApiUntilAnswered((url) => isApi(url) && !isStaffMembersList(url));
+    await openSamsDetails();
+    await openRow().getByLabel('Phone (optional)').fill('07700 900321');
+    await hold();
+    await openRow().getByRole('button', { name: 'Save details' }).click();
+    await page.clock.fastForward(5_000);
+    await expect(slowMessage()).toBeVisible();
+    await page.clock.fastForward(60_000);
+    await expect(banner()).toHaveCount(0);
+    answer();
+    await expect(slowMessage()).toHaveCount(0);
+    await expect(banner()).toHaveCount(0);
+    await restoreApi();
+    await dismissToasts();
+  });
+
+  test('gives up on a request after 90 seconds with no answer, and shows the banner', async () => {
     await page.route(isStaffMembersList, () => {});
     const requested = page.waitForRequest((request) => isStaffMembersList(new URL(request.url())));
     await page.reload();
     await requested;
-    await page.clock.fastForward(5_000);
-    await expect(startingUpMessage()).toHaveCount(0);
-    await page.clock.fastForward(4_000);
+    await page.clock.fastForward(89_000);
+    await expect(slowMessage()).toBeVisible();
     await expect(banner()).toHaveCount(0);
     await page.clock.fastForward(1_000);
     await expect(banner()).toContainText(cantReach);
-    await expect(startingUpMessage()).toHaveCount(0);
+    await expect(slowMessage()).toHaveCount(0);
     await comeBackWithTryAgainNow();
     await expect(staffTable()).toContainText('Sam Jones');
   });
 
-  test('shows the banner as soon as the browser goes offline, and checks when it is back online', async () => {
-    await page.context().setOffline(true);
+  test('waits up to 90 seconds for a health check, so one check can see the API wake up', async () => {
+    await cutOffApi();
+    await page.reload();
     await expect(banner()).toContainText(cantReach);
-    await page.context().setOffline(false);
+    await restoreApi();
+    const { answer, hold } = holdApiUntilAnswered((url) => url.pathname === '/api/health');
+    await hold();
+    await page.clock.fastForward(5_000);
+    await page.clock.fastForward(60_000);
+    await expect(banner()).toContainText(cantReach);
+    answer();
     await expect(banner()).toHaveCount(0);
+    await expect(toast().filter({ hasText: 'Back online' })).toBeVisible();
+    await restoreApi();
+    await dismissToasts();
+  });
+
+  test('hides the banner and says Back online as soon as any request gets an answer, without waiting for a health check', async () => {
+    await openSamsDetails();
+    await cutOffApi();
+    await openRow().getByRole('button', { name: 'Save details' }).click();
+    await expect(banner()).toContainText(cantReach);
+    await dismissToasts();
+    await restoreApi();
+    await page.route((url) => url.pathname === '/api/health', (route) => route.abort('connectionrefused'));
+    await openSamsDetails();
+    await openRow().getByRole('button', { name: 'Save details' }).click();
+    await expect(banner()).toHaveCount(0);
+    await expect(toast().filter({ hasText: 'Back online' })).toBeVisible();
+    await restoreApi();
+    await dismissToasts();
+  });
+
+  test('says the browser is offline, with no Try again now, as soon as it goes offline, and checks when it is back online', async ({
+    browserName,
+  }, testInfo) => {
+    await page.context().setOffline(true);
+    await expect(offlineBanner()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again now' })).toHaveCount(0);
+    await screenshotCloseUp(offlineBanner(), 'offline', browserName, testInfo);
+    await page.context().setOffline(false);
+    await expect(offlineBanner()).toHaveCount(0);
     await expect(toast().filter({ hasText: 'Back online' })).toBeVisible();
     await dismissToasts();
   });
 
-  test('keeps the banner while the browser says it is offline, even when a health check gets an answer', async () => {
+  test('keeps the offline banner while the browser says it is offline, even when a request could get an answer', async () => {
     await setBrowserOnline(false);
-    await expect(banner()).toContainText(cantReach);
+    await expect(offlineBanner()).toBeVisible();
     const before = healthChecksAnswered;
     await page.clock.fastForward(5_000);
     await page.clock.fastForward(10_000);
-    await expect(banner()).toContainText(cantReach);
+    await expect(offlineBanner()).toBeVisible();
     expect(healthChecksAnswered - before).toBe(0);
     await setBrowserOnline(true);
-    await expect(banner()).toHaveCount(0);
+    await expect(offlineBanner()).toHaveCount(0);
     await expect(toast().filter({ hasText: 'Back online' })).toBeVisible();
     await dismissToasts();
   });
@@ -298,113 +376,5 @@ test.describe.serial('When the API is down', () => {
     await expect(page.getByText(quietLine)).toBeVisible();
     await comeBackWithTryAgainNow();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hi Sam');
-  });
-});
-
-test.describe.serial("When the API sleeps after 15 quiet minutes, as on Render's free plan", () => {
-  let owner: Owner;
-
-  test.beforeAll(async ({ browser, baseURL }) => {
-    owner = await signUpOwner(baseURL);
-    const venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
-    const chefId = (await addRole(owner, venueId, 'Chef')).id;
-    await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: chefId, email: 'sam@example.com' });
-    const apiSleepsWebUrl = process.env.E2E_API_SLEEPS_WEB_URL;
-    if (!apiSleepsWebUrl) throw new Error('E2E_API_SLEEPS_WEB_URL is set by playwright.config.ts');
-    page = await openJourneyPage(browser, { baseURL: apiSleepsWebUrl });
-    countHealthChecks();
-    await logIn(page, owner, venueName);
-    await page.getByRole('tab', { name: 'Staff' }).click();
-    await expect(staffTable()).toContainText('Sam Jones');
-  });
-
-  test.afterAll(async () => {
-    await page.close();
-    await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
-  });
-
-  test('says Rota Ready is starting up while a request waits over 5 seconds after the page loads, until it answers', async ({
-    browserName,
-  }, testInfo) => {
-    const { answer, hold } = holdApiUntilAnswered(isApi);
-    await hold();
-    const requested = page.waitForRequest((request) => isApi(new URL(request.url())));
-    await page.reload();
-    await requested;
-    await page.clock.fastForward(5_000);
-    await expect(startingUpMessage()).toBeVisible();
-    await expect(page.getByText('Loading…')).toBeVisible();
-    await screenshotCloseUp(startingUpMessage(), 'starting-up', browserName, testInfo);
-    answer();
-    await expect(staffTable()).toContainText('Sam Jones');
-    await expect(startingUpMessage()).toHaveCount(0);
-    await restoreApi();
-  });
-
-  test('gives up on a request after 90 seconds while the API may be asleep, and shows the banner', async () => {
-    await page.route(isApi, () => {});
-    const requested = page.waitForRequest((request) => isApi(new URL(request.url())));
-    await page.reload();
-    await requested;
-    await page.clock.fastForward(89_000);
-    await expect(banner()).toHaveCount(0);
-    await page.clock.fastForward(1_000);
-    await expect(banner()).toContainText(cantReach);
-    await expect(page.getByText(quietLine)).toBeVisible();
-    await expect(startingUpMessage()).toHaveCount(0);
-    await comeBackWithTryAgainNow();
-    await expect(staffTable()).toContainText('Sam Jones');
-  });
-
-  test('gives up on a save after 10 seconds, without saying starting up, once the API has answered in the last 15 minutes', async () => {
-    await openSamsDetails();
-    await openRow().getByLabel('Phone (optional)').fill('07700 900789');
-    await page.route(isApi, (route) => (route.request().method() === 'PATCH' ? undefined : route.continue()));
-    await openRow().getByRole('button', { name: 'Save details' }).click();
-    await page.clock.fastForward(5_000);
-    await expect(startingUpMessage()).toHaveCount(0);
-    await page.clock.fastForward(4_000);
-    await expect(banner()).toHaveCount(0);
-    await page.clock.fastForward(1_000);
-    await expect(banner()).toContainText(cantReach);
-    await expect(toast()).toHaveText('Something went wrong. Please try again.');
-    await expect(startingUpMessage()).toHaveCount(0);
-    await comeBackWithTryAgainNow();
-  });
-
-  test('pings the API after 14 quiet minutes while the tab is visible', async () => {
-    const before = healthChecks;
-    await page.clock.fastForward(minutes(13));
-    expect(healthChecks).toBe(before);
-    await page.clock.fastForward(minutes(1));
-    await expect.poll(() => healthChecks - before).toBe(1);
-  });
-
-  test('makes no pings while the tab is hidden', async () => {
-    const before = healthChecks;
-    await setTabVisibility('hidden');
-    await page.clock.fastForward(minutes(20));
-    expect(healthChecks).toBe(before);
-  });
-
-  test('pings on coming back to the tab after a long hidden spell, and says starting up while the next request waits', async () => {
-    const { answer, hold } = holdApiUntilAnswered(isApi);
-    await hold();
-    const before = healthChecks;
-    await setTabVisibility('visible');
-    await expect.poll(() => healthChecks - before).toBe(1);
-    await openSamsDetails();
-    await openRow().getByLabel('Phone (optional)').fill('07700 900321');
-    await openRow().getByRole('button', { name: 'Save details' }).click();
-    await page.clock.fastForward(5_000);
-    await expect(startingUpMessage()).toBeVisible();
-    answer();
-    await expect(startingUpMessage()).toHaveCount(0);
-    await expect(banner()).toHaveCount(0);
-    await restoreApi();
   });
 });

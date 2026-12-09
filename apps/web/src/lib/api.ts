@@ -8,12 +8,14 @@ import {
 import type { z } from 'zod';
 import { apiBaseUrl } from './api-base-url';
 import {
+  API_GIVE_UP_AFTER_MS,
   apiOutage,
   type ApiOutage,
   noteApiAnswered,
+  noteApiCalled,
   outageBehindServerError,
   reportApiOutage,
-  startApiCall,
+  unreachableOutage,
   whileTrackingSlowRequest,
 } from './api-status';
 import { accessToken, supabase } from './supabase';
@@ -71,13 +73,13 @@ function fetchWithin(url: string, init: RequestInit, limit: FetchLimit) {
   if ('signal' in limit) {
     return fetch(url, { ...init, signal: limit.signal }).catch((error: unknown) => {
       if (limit.signal.aborted) throw error;
-      return outageFound(apiOutage.unreachable);
+      return outageFound(unreachableOutage());
     });
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), limit.timeout);
   return fetch(url, { ...init, signal: controller.signal })
-    .catch(() => outageFound(apiOutage.unreachable))
+    .catch(() => outageFound(unreachableOutage()))
     .finally(() => clearTimeout(timer));
 }
 
@@ -104,10 +106,10 @@ async function apiFetch(method: Method, path: string, waiting: Waiting, body?: u
     headers['content-type'] = 'application/json';
     init.body = JSON.stringify(body);
   }
-  const rules = startApiCall();
-  const limit: FetchLimit = waiting === 'timed' ? { timeout: rules.giveUpAfterMs } : waiting;
+  noteApiCalled();
+  const limit: FetchLimit = waiting === 'timed' ? { timeout: API_GIVE_UP_AFTER_MS } : waiting;
   const request = fetchWithin(`${apiBaseUrl}${path}`, init, limit);
-  const response = await whileTrackingSlowRequest(request, rules.startingUpAfterMs);
+  const response = await whileTrackingSlowRequest(request);
   if (!response.ok) return failureOf(response);
   noteApiAnswered();
   return response;

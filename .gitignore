@@ -1,6 +1,5 @@
 node_modules
 dist
-dist-api-sleeps
 coverage
 test-report.json
 journey-report.json
