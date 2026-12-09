@@ -87,9 +87,10 @@ export function startApiCall(): WaitRules {
 
 async function outageFromHealthCheck(): Promise<ApiOutage | undefined> {
   noteApiCalled();
+  if (!navigator.onLine) return apiOutage.unreachable;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), HEALTH_CHECK_TIMEOUT_MS);
-  const response = await fetch(`${apiBaseUrl}/api/health`, { signal: controller.signal }).catch(() => undefined);
+  const response = await fetch(`${apiBaseUrl}/api/health`, { cache: 'no-store', signal: controller.signal }).catch(() => undefined);
   const body: unknown = await response?.json().catch(() => undefined);
   clearTimeout(timer);
   if (response?.ok) noteApiAnswered();

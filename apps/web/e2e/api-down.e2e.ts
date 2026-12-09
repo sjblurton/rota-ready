@@ -77,6 +77,13 @@ async function setTabVisibility(state: 'hidden' | 'visible') {
   }, state);
 }
 
+async function setBrowserOnline(online: boolean) {
+  await page.evaluate((isOnline) => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => isOnline });
+    window.dispatchEvent(new Event(isOnline ? 'online' : 'offline'));
+  }, online);
+}
+
 function isHealthCheck(request: Request) {
   return new URL(request.url()).pathname === '/api/health';
 }
@@ -265,6 +272,20 @@ test.describe.serial('When the API is down', () => {
     await page.context().setOffline(true);
     await expect(banner()).toContainText(cantReach);
     await page.context().setOffline(false);
+    await expect(banner()).toHaveCount(0);
+    await expect(toast().filter({ hasText: 'Back online' })).toBeVisible();
+    await dismissToasts();
+  });
+
+  test('keeps the banner while the browser says it is offline, even when a health check gets an answer', async () => {
+    await setBrowserOnline(false);
+    await expect(banner()).toContainText(cantReach);
+    const before = healthChecksAnswered;
+    await page.clock.fastForward(5_000);
+    await page.clock.fastForward(10_000);
+    await expect(banner()).toContainText(cantReach);
+    expect(healthChecksAnswered - before).toBe(0);
+    await setBrowserOnline(true);
     await expect(banner()).toHaveCount(0);
     await expect(toast().filter({ hasText: 'Back online' })).toBeVisible();
     await dismissToasts();
