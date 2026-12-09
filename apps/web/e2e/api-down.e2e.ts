@@ -32,7 +32,11 @@ function offlineBanner() {
 }
 
 function slowMessage() {
-  return page.getByRole('status').filter({ hasText: slowLine });
+  return page.getByRole('status').filter({ hasText: slowLine }).filter({ hasNotText: 'Loading…' });
+}
+
+function loadingPage() {
+  return page.getByRole('status').filter({ hasText: 'Loading…' });
 }
 
 function toast() {
@@ -257,7 +261,7 @@ test.describe.serial('When the API is down', () => {
     await dismissToasts();
   });
 
-  test('says Rota Ready is taking longer than usual while a page waits over 5 seconds, until it answers', async ({
+  test('says it is taking longer than usual on the loading page, not in a banner, while a page waits over 5 seconds', async ({
     browserName,
   }, testInfo) => {
     const { answer, hold } = holdApiUntilAnswered(isApi);
@@ -265,39 +269,39 @@ test.describe.serial('When the API is down', () => {
     const requested = page.waitForRequest((request) => isApi(new URL(request.url())));
     await page.reload();
     await requested;
-    await page.clock.fastForward(4_000);
+    await expect(loadingPage()).toBeVisible();
+    await expect(loadingPage()).not.toContainText(slowLine);
+    await page.clock.fastForward(5_000);
+    await expect(loadingPage()).toContainText(slowLine);
     await expect(slowMessage()).toHaveCount(0);
-    await page.clock.fastForward(1_000);
-    await expect(slowMessage()).toBeVisible();
-    await expect(page.getByText('Loading…')).toBeVisible();
-    await screenshotCloseUp(slowMessage(), 'slow', browserName, testInfo);
+    await screenshotCloseUp(loadingPage(), 'slow-loading-page', browserName, testInfo);
     answer();
     await expect(staffTable()).toContainText('Sam Jones');
-    await expect(slowMessage()).toBeVisible();
-    await page.clock.fastForward(2_000);
+    await expect(loadingPage()).toHaveCount(0);
     await expect(slowMessage()).toHaveCount(0);
     await restoreApi();
   });
 
-  test('keeps saying Rota Ready is taking longer than usual while one slow request follows another, without flashing', async () => {
+  test('keeps the loading page saying it is taking longer than usual while one slow request follows another, with no banner when the page arrives', async () => {
     const me = holdApiUntilAnswered((url) => url.pathname === '/api/me');
     const venue = holdApiUntilAnswered((url) => isApi(url) && url.pathname !== '/api/me');
     await me.hold();
     await venue.hold();
+    const meRequested = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/me');
     const venueRequested = page.waitForRequest((request) => isStaffMembersList(new URL(request.url())));
     await page.reload();
+    await meRequested;
+    await expect(loadingPage()).toBeVisible();
     await page.clock.fastForward(5_000);
-    await expect(slowMessage()).toBeVisible();
+    await expect(loadingPage()).toContainText(slowLine);
     me.answer();
     await venueRequested;
-    await page.clock.fastForward(1_000);
-    await expect(slowMessage()).toBeVisible();
+    await page.clock.fastForward(3_000);
+    await expect(loadingPage()).toContainText(slowLine);
+    await expect(slowMessage()).toHaveCount(0);
     venue.answer();
     await expect(staffTable()).toContainText('Sam Jones');
-    await page.clock.fastForward(1_000);
-    await expect(slowMessage()).toBeVisible();
-    await page.clock.fastForward(1_000);
-    await expect(slowMessage()).toHaveCount(0);
+    await expect(slowMessage()).toHaveCount(0, { timeout: 100 });
     await restoreApi();
   });
 
@@ -312,7 +316,9 @@ test.describe.serial('When the API is down', () => {
     await page.clock.fastForward(60_000);
     await expect(banner()).toHaveCount(0);
     answer();
-    await page.clock.fastForward(2_000);
+    await page.clock.fastForward(1_000);
+    await expect(slowMessage()).toBeVisible();
+    await page.clock.fastForward(1_000);
     await expect(slowMessage()).toHaveCount(0);
     await expect(banner()).toHaveCount(0);
     await restoreApi();
@@ -324,10 +330,11 @@ test.describe.serial('When the API is down', () => {
     const requested = page.waitForRequest((request) => isStaffMembersList(new URL(request.url())));
     await page.reload();
     await requested;
-    await page.clock.fastForward(89_000);
-    await expect(slowMessage()).toBeVisible();
+    await expect(loadingPage()).toBeVisible();
+    await page.clock.fastForward(88_000);
+    await expect(loadingPage()).toContainText(slowLine);
     await expect(banner()).toHaveCount(0);
-    await page.clock.fastForward(1_000);
+    await page.clock.fastForward(2_000);
     await expect(banner()).toContainText(cantReach);
     await expect(slowMessage()).toHaveCount(0);
     await comeBackWithTryAgainNow();

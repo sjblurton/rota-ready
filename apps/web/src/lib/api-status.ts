@@ -13,6 +13,7 @@ export type ApiOutage = (typeof apiOutage)[keyof typeof apiOutage];
 type ApiStatus = {
   outage: ApiOutage | undefined;
   slow: boolean;
+  loadingPageShown: boolean;
 };
 
 export const API_GIVE_UP_AFTER_MS = 90_000;
@@ -22,10 +23,11 @@ const LONGEST_HEALTH_CHECK_GAP_MS = 30_000;
 const HEALTH_CHECK_GAPS_MS = [5_000, 10_000, 20_000, LONGEST_HEALTH_CHECK_GAP_MS] as const;
 const dbOk = healthResponseSchema.shape.db.enum.ok;
 
-let status: ApiStatus = { outage: undefined, slow: false };
+let status: ApiStatus = { outage: undefined, slow: false, loadingPageShown: false };
 const statusListeners = new Set<() => void>();
 const recoveryListeners = new Set<() => void>();
 let requestsInFlight = 0;
+let loadingPages = 0;
 let slowHides: ReturnType<typeof setTimeout> | undefined;
 let apiCalled = false;
 let nextGap = 0;
@@ -160,6 +162,17 @@ export function watchBrowserConnection() {
     document.removeEventListener('visibilitychange', checkWhenBackOnTab);
     window.removeEventListener('online', checkWhenBackOnline);
     window.removeEventListener('offline', reportOffline);
+  };
+}
+
+export function showLoadingPage() {
+  loadingPages += 1;
+  setStatus({ loadingPageShown: true });
+  return () => {
+    loadingPages -= 1;
+    if (loadingPages > 0) return;
+    if (requestsInFlight === 0) clearTimeout(slowHides);
+    setStatus({ loadingPageShown: false, slow: status.slow && requestsInFlight > 0 });
   };
 }
 

@@ -13,10 +13,10 @@ const outageMessageKey = {
 
 export function ApiStatusAlert() {
   const { t } = useTranslation();
-  const { outage, slow } = useApiStatus();
+  const { outage, slow, loadingPageShown } = useApiStatus();
   useReloadOnRecovery();
 
-  if (!outage && !slow) return null;
+  if (!outage && (!slow || loadingPageShown)) return null;
 
   return (
     <div className="sticky top-0 z-50 mx-auto max-w-app px-6 pt-4 sm:px-10">
