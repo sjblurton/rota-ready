@@ -273,6 +273,30 @@ test.describe.serial('When the API is down', () => {
     await screenshotCloseUp(slowMessage(), 'slow', browserName, testInfo);
     answer();
     await expect(staffTable()).toContainText('Sam Jones');
+    await expect(slowMessage()).toBeVisible();
+    await page.clock.fastForward(2_000);
+    await expect(slowMessage()).toHaveCount(0);
+    await restoreApi();
+  });
+
+  test('keeps saying Rota Ready is taking longer than usual while one slow request follows another, without flashing', async () => {
+    const me = holdApiUntilAnswered((url) => url.pathname === '/api/me');
+    const venue = holdApiUntilAnswered((url) => isApi(url) && url.pathname !== '/api/me');
+    await me.hold();
+    await venue.hold();
+    const venueRequested = page.waitForRequest((request) => isStaffMembersList(new URL(request.url())));
+    await page.reload();
+    await page.clock.fastForward(5_000);
+    await expect(slowMessage()).toBeVisible();
+    me.answer();
+    await venueRequested;
+    await page.clock.fastForward(1_000);
+    await expect(slowMessage()).toBeVisible();
+    venue.answer();
+    await expect(staffTable()).toContainText('Sam Jones');
+    await page.clock.fastForward(1_000);
+    await expect(slowMessage()).toBeVisible();
+    await page.clock.fastForward(1_000);
     await expect(slowMessage()).toHaveCount(0);
     await restoreApi();
   });
@@ -288,6 +312,7 @@ test.describe.serial('When the API is down', () => {
     await page.clock.fastForward(60_000);
     await expect(banner()).toHaveCount(0);
     answer();
+    await page.clock.fastForward(2_000);
     await expect(slowMessage()).toHaveCount(0);
     await expect(banner()).toHaveCount(0);
     await restoreApi();

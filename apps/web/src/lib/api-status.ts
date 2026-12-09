@@ -17,6 +17,7 @@ type ApiStatus = {
 
 export const API_GIVE_UP_AFTER_MS = 90_000;
 const SLOW_AFTER_MS = 5_000;
+const SLOW_HIDES_AFTER_QUIET_MS = 2_000;
 const LONGEST_HEALTH_CHECK_GAP_MS = 30_000;
 const HEALTH_CHECK_GAPS_MS = [5_000, 10_000, 20_000, LONGEST_HEALTH_CHECK_GAP_MS] as const;
 const dbOk = healthResponseSchema.shape.db.enum.ok;
@@ -24,7 +25,8 @@ const dbOk = healthResponseSchema.shape.db.enum.ok;
 let status: ApiStatus = { outage: undefined, slow: false };
 const statusListeners = new Set<() => void>();
 const recoveryListeners = new Set<() => void>();
-let slowRequests = 0;
+let requestsInFlight = 0;
+let slowHides: ReturnType<typeof setTimeout> | undefined;
 let apiCalled = false;
 let nextGap = 0;
 let nextCheck: ReturnType<typeof setTimeout> | undefined;
@@ -161,17 +163,18 @@ export function watchBrowserConnection() {
   };
 }
 
+function hideSlowOnceQuiet() {
+  if (requestsInFlight > 0 || !status.slow) return;
+  slowHides = setTimeout(() => setStatus({ slow: false }), SLOW_HIDES_AFTER_QUIET_MS);
+}
+
 export function whileTrackingSlowRequest<T>(request: Promise<T>): Promise<T> {
-  let slow = false;
-  const timer = setTimeout(() => {
-    slow = true;
-    slowRequests += 1;
-    setStatus({ slow: true });
-  }, SLOW_AFTER_MS);
+  requestsInFlight += 1;
+  clearTimeout(slowHides);
+  const timer = setTimeout(() => setStatus({ slow: true }), SLOW_AFTER_MS);
   return request.finally(() => {
     clearTimeout(timer);
-    if (!slow) return;
-    slowRequests -= 1;
-    setStatus({ slow: slowRequests > 0 });
+    requestsInFlight -= 1;
+    hideSlowOnceQuiet();
   });
 }
