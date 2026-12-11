@@ -7,7 +7,7 @@
     "title": "Loading…"
   },
   "apiStatus": {
-    "slow": "This is taking longer than usual. It may be your connection, or Rota Ready waking up after a quiet spell.",
+    "slow": "This is taking longer than usual.",
     "unreachable": "Can't reach Rota Ready. Trying again…",
     "dbDown": "Rota Ready is having trouble. Trying again…",
     "offline": "You're offline. Rota Ready will reconnect when your connection is back.",

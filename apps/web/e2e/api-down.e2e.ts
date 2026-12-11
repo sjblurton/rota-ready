@@ -1,4 +1,8 @@
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { createServer, type AddressInfo } from 'node:net';
+import { expect, test, type Page, type Request, type Route } from '@playwright/test';
+import pg from 'pg';
 import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import { addRole, addStaffMember, createVenue, logIn, signUpOwner, staffLinkOf, type Owner } from './seed';
 
@@ -7,13 +11,80 @@ const timeZone = 'Europe/London';
 const cantReach = "Can't reach Rota Ready. Trying again…";
 const havingTrouble = 'Rota Ready is having trouble. Trying again…';
 const offline = "You're offline. Rota Ready will reconnect when your connection is back.";
-const slowLine = 'This is taking longer than usual. It may be your connection, or Rota Ready waking up after a quiet spell.';
+const slowLine = 'This is taking longer than usual.';
 const quietLine = 'This page will load when Rota Ready is back';
 const minutes = (count: number) => count * 60_000;
 
 let page: Page;
 let healthChecks = 0;
 let healthChecksAnswered = 0;
+
+type BrokenApi = { url: string; process: ChildProcess };
+
+function freePort() {
+  return new Promise<number>((resolve, reject) => {
+    const server = createServer();
+    server.on('error', reject);
+    server.listen(0, () => {
+      const { port } = server.address() as AddressInfo;
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+function journeyDatabaseUrl() {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error('DATABASE_URL is not set (copy .env.example to .env)');
+  return new URL(url);
+}
+
+async function withJourneyDatabaseServer(work: (client: pg.Client) => Promise<unknown>) {
+  const client = new pg.Client({ connectionString: journeyDatabaseUrl().href });
+  await client.connect();
+  await work(client).finally(() => client.end());
+}
+
+async function createEmptyDatabase() {
+  const name = `rota_ready_e2e_empty_${randomBytes(4).toString('hex')}`;
+  await withJourneyDatabaseServer((client) => client.query(`CREATE DATABASE ${client.escapeIdentifier(name)}`));
+  const url = journeyDatabaseUrl();
+  url.pathname = `/${name}`;
+  return { name, url: url.href };
+}
+
+async function dropDatabase(name: string) {
+  await withJourneyDatabaseServer((client) =>
+    client.query(`DROP DATABASE IF EXISTS ${client.escapeIdentifier(name)} WITH (FORCE)`),
+  );
+}
+
+async function unreachableDatabaseUrl() {
+  const url = journeyDatabaseUrl();
+  url.port = String(await freePort());
+  return url.href;
+}
+
+async function startApiOn(databaseUrl: string, webUrl: string): Promise<BrokenApi> {
+  const port = await freePort();
+  const apiProcess = spawn('node', ['--import', 'tsx', 'src/server.ts'], {
+    cwd: new URL('../../api/', import.meta.url),
+    env: { ...process.env, PORT: String(port), DATABASE_URL: databaseUrl, WEB_URL: webUrl, NODE_ENV: 'test' },
+    stdio: 'ignore',
+  });
+  const url = `http://localhost:${port}`;
+  await expect
+    .poll(() => fetch(`${url}/api/health`).then((response) => response.ok, () => false), { timeout: 60_000 })
+    .toBe(true);
+  return { url, process: apiProcess };
+}
+
+function sendTo(api: BrokenApi) {
+  return async (route: Route) => {
+    const { pathname, search } = new URL(route.request().url());
+    const response = await route.fetch({ url: `${api.url}${pathname}${search}` });
+    await route.fulfill({ response });
+  };
+}
 
 function isApi(url: URL) {
   return url.pathname.startsWith('/api/');
@@ -130,8 +201,17 @@ test.describe.serial('When the API is down', () => {
   let venueId: string;
   let chefId: string;
   let staffLink: string;
+  let emptyDatabase: { name: string; url: string };
+  let apiWithDatabaseDown: BrokenApi;
+  let apiWithNoTables: BrokenApi;
 
   test.beforeAll(async ({ browser, baseURL }) => {
+    if (!baseURL) throw new Error('baseURL is not set');
+    emptyDatabase = await createEmptyDatabase();
+    [apiWithDatabaseDown, apiWithNoTables] = await Promise.all([
+      unreachableDatabaseUrl().then((databaseUrl) => startApiOn(databaseUrl, baseURL)),
+      startApiOn(emptyDatabase.url, baseURL),
+    ]);
     owner = await signUpOwner(baseURL);
     venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
     chefId = (await addRole(owner, venueId, 'Chef')).id;
@@ -145,6 +225,9 @@ test.describe.serial('When the API is down', () => {
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
+    apiWithDatabaseDown.process.kill();
+    apiWithNoTables.process.kill();
+    await dropDatabase(emptyDatabase.name);
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
@@ -215,10 +298,10 @@ test.describe.serial('When the API is down', () => {
     await dismissToasts();
   });
 
-  test('shows a quiet line, not an error, on a page loaded during a 504, and fills it in when the API is back', async ({
+  test("shows a quiet line, not an error, on a page loaded while the API can't be reached, and fills it in when the API is back", async ({
     browserName,
   }, testInfo) => {
-    await page.route(isApi, (route) => route.fulfill({ status: 504, body: '' }));
+    await cutOffApi();
     await page.reload();
     await expect(page.getByText(quietLine)).toBeVisible();
     await expect(banner()).toContainText(cantReach);
@@ -232,11 +315,11 @@ test.describe.serial('When the API is down', () => {
   test('says Rota Ready is having trouble when a save gets a 500 and the database is down', async ({
     browserName,
   }, testInfo) => {
+    const toDatabaseDown = sendTo(apiWithDatabaseDown);
     await page.route(isApi, (route) => {
       const request = route.request();
-      if (new URL(request.url()).pathname === '/api/health') return route.fulfill({ json: { api: 'ok', db: 'down' } });
-      if (request.method() === 'PATCH') return route.fulfill({ status: 500, json: { code: 'internal_error' } });
-      return route.continue();
+      const isHealth = new URL(request.url()).pathname === '/api/health';
+      return isHealth || request.method() === 'PATCH' ? toDatabaseDown(route) : route.continue();
     });
     await openSamsDetails();
     await openRow().getByLabel('Phone (optional)').fill('07700 900456');
@@ -248,11 +331,8 @@ test.describe.serial('When the API is down', () => {
   });
 
   test('shows only the toast when a save gets a 500 while the database is fine', async () => {
-    await page.route(isApi, (route) =>
-      route.request().method() === 'PATCH'
-        ? route.fulfill({ status: 500, json: { code: 'internal_error' } })
-        : route.continue(),
-    );
+    const toNoTables = sendTo(apiWithNoTables);
+    await page.route(isApi, (route) => (route.request().method() === 'PATCH' ? toNoTables(route) : route.continue()));
     await openSamsDetails();
     await openRow().getByRole('button', { name: 'Save details' }).click();
     await expect(toast()).toHaveText('Something went wrong on our side. Please try again.');

@@ -122,11 +122,9 @@ function checkHealth() {
 }
 
 export function reportApiOutage(outage: ApiOutage) {
-  const wasUp = !status.outage;
+  if (!status.outage) nextGap = 0;
   setStatus({ outage });
-  if (!wasUp) return;
-  nextGap = 0;
-  scheduleCheck();
+  if (!nextCheck && !checkInFlight) scheduleCheck();
 }
 
 export function outageBehindServerError() {
