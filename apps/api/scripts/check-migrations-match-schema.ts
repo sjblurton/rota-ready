@@ -63,8 +63,8 @@ async function compareMigrationsWithSchema(serverUrl: string) {
   const adminUrl = databaseUrlOnServer(serverUrl, 'postgres');
   await withClient(adminUrl, (admin) => admin.query(`CREATE DATABASE ${admin.escapeIdentifier(shadowDatabase)}`));
   try {
-    const statements = await withSecurityBaselineLock(serverUrl, async () =>
-      diffMigrationsAgainstSchema(shadowDatabaseUrl),
+    const statements = await withSecurityBaselineLock(serverUrl, () =>
+      Promise.resolve(diffMigrationsAgainstSchema(shadowDatabaseUrl)),
     );
     return {
       drift: statements.filter((statement) => !isRemovalOnly(statement)),

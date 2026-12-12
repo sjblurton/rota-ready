@@ -12,7 +12,10 @@ import { createShiftService } from './shift-service.js';
 function routerOfWeeks(): Router {
   const router = Router();
   router.param('weekStart', (_req, res, next, weekStart: string) => {
-    if (!isWeekStart(weekStart)) return sendError(res, apiErrorCode.not_found);
+    if (!isWeekStart(weekStart)) {
+      sendError(res, apiErrorCode.not_found);
+      return;
+    }
     next();
   });
   return router;

@@ -17,7 +17,10 @@ export function getStaffLinkPageController(
 ) {
   return async (req: Request<{ token: string }>, res: Response) => {
     const found = await staffLinks.staffMemberFor(req.params.token);
-    if (!found.ok) return sendError(res, found.code);
+    if (!found.ok) {
+      sendError(res, found.code);
+      return;
+    }
     const { staffMember } = found;
     const { shifts, removedShifts, showsDepartments } = await getStaffLinkPage(staffMember);
     res.json(

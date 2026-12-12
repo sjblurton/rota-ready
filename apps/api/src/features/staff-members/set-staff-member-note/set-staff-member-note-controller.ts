@@ -14,7 +14,10 @@ export function setStaffMemberNoteController(setStaffMemberNote: SetStaffMemberN
     const key = staffMemberKeyOrReject(res, req.params.staffMemberId);
     if (!key) return;
     const result = await setStaffMemberNote(key, note);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.json(toStaffMember(result.staffMember));
   };
 }

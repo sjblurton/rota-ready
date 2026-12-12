@@ -69,7 +69,11 @@ function AddDepartmentForm({
   useFocusOnMount(form.setFocus, onlyDepartment ? 'currentDepartmentName' : 'name', { shouldSelect: true });
 
   return (
-    <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit((request) => add.mutate(request))}>
+    <form
+      noValidate
+      className="flex flex-col gap-6"
+      onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request))(event)}
+    >
       <FieldGroup>
         {onlyDepartment && (
           <Field data-invalid={!!errors.currentDepartmentName}>

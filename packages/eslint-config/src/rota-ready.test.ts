@@ -8,15 +8,56 @@ const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
 const noteDialog = 'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx';
 const letOffBothRules = 'apps/web/src/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields.tsx';
 
-async function rulesOnFor(file: string) {
+async function rulesFor(file: string) {
   const eslint = new ESLint({ cwd: repoRoot, overrideConfigFile: true, baseConfig: rotaReady({ root: repoRoot }) });
-  const config = await eslint.calculateConfigForFile(path.join(repoRoot, file));
-  const rules: Record<string, unknown[]> = config.rules;
-  return Object.entries(rules)
+  const config: { rules: Record<string, unknown[]> } = await eslint.calculateConfigForFile(path.join(repoRoot, file));
+  return config.rules;
+}
+
+async function rulesOnFor(file: string) {
+  return Object.entries(await rulesFor(file))
     .filter(([rule, [severity]]) => rule.startsWith('code-style/') && severity === 2)
     .map(([rule]) => rule)
     .toSorted();
 }
+
+const typeCheckedRules = [
+  '@typescript-eslint/no-floating-promises',
+  '@typescript-eslint/no-misused-promises',
+  '@typescript-eslint/no-unnecessary-condition',
+  '@typescript-eslint/no-unsafe-assignment',
+];
+
+async function typeCheckedRulesOnFor(file: string) {
+  const rules = await rulesFor(file);
+  return typeCheckedRules.filter((rule) => rules[rule]?.[0] === 2);
+}
+
+describe('the type-checked rules rotaReady turns on', () => {
+  let rulesOn: string[];
+
+  describe.each([
+    ['an API service', 'apps/api/src/features/roles/add-role/add-role-service.ts', typeCheckedRules],
+    ['a web component', noteDialog, typeCheckedRules],
+    ['a shadcn component', 'apps/web/src/shadcn/components/ui/dialog.tsx', typeCheckedRules],
+    ['a shared package file', 'packages/shared/src/index.ts', typeCheckedRules],
+    ['an ESLint rule', 'packages/eslint-config/src/rules/no-comments.ts', typeCheckedRules],
+    [
+      'a test, where Vitest matchers such as expect.any are typed any',
+      'apps/web/src/features/special-days/components/note-dialog/note-dialog.test.tsx',
+      typeCheckedRules.filter((rule) => rule !== '@typescript-eslint/no-unsafe-assignment'),
+    ],
+    ['a script outside any TypeScript project', '.github/scripts/ci-report.mjs', []],
+  ])('when it lints %s', (_file, file, expectedRules) => {
+    beforeEach(async () => {
+      rulesOn = await typeCheckedRulesOnFor(file);
+    });
+
+    it('turns on as errors exactly the type-checked rules for that kind of file', () => {
+      expect(rulesOn).toEqual(expectedRules);
+    });
+  });
+});
 
 describe('the code-style rules rotaReady turns on', () => {
   let rulesOn: string[];

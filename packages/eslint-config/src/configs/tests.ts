@@ -19,4 +19,8 @@ export const tests = defineConfig([
     ignores: testRunnerSetupOnRealTime,
     rules: { 'no-restricted-syntax': ['error', ...noRealClockInTests] },
   },
+  {
+    files: ['**/*.test.{ts,tsx}'],
+    rules: { '@typescript-eslint/no-unsafe-assignment': 'off' },
+  },
 ]);

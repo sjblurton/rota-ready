@@ -39,8 +39,8 @@ describe('seeding the busy Venue for the dev User: its answers', () => {
 
     beforeEach(async () => {
       await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, TODAY);
-      const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as { id: string }[];
-      const venuePath = `/api/venues/${venue?.id}`;
+      const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as [{ id: string }];
+      const venuePath = `/api/venues/${venue.id}`;
       const departments = (await (await app.request('GET', `${venuePath}/departments`, { as: DEV_USER })).json()) as {
         id: string;
       }[];

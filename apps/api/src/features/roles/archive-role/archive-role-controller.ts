@@ -7,7 +7,10 @@ export function archiveRoleController(archiveRole: ArchiveRoleService): RoleRequ
     const key = roleKeyOrReject(res, req.params.roleId);
     if (!key) return;
     const result = await archiveRole(key);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.status(204).end();
   };
 }

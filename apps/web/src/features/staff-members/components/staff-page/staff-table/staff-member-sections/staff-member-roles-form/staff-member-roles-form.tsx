@@ -69,7 +69,11 @@ export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemb
   useFocusOnMount(form.setFocus, 'roleIds');
 
   return (
-    <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit((chosen) => setRoles.mutate(chosen))}>
+    <form
+      noValidate
+      className="flex flex-col gap-6"
+      onSubmit={(event) => void form.handleSubmit((chosen) => setRoles.mutate(chosen))(event)}
+    >
       <FieldSet className="gap-3" data-invalid={!!errors.roleIds}>
         <FieldLegend variant="label">{t('staff.roles.legend')}</FieldLegend>
         <FieldDescription id={`${id}-roles-cover`}>{t('staff.roles.cover')}</FieldDescription>

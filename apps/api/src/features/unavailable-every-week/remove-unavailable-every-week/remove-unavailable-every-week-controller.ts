@@ -22,7 +22,10 @@ export function removeUnavailableEveryWeekController(
     const key = unavailableEveryWeekKeyOrReject(res, req.params);
     if (!key) return;
     const result = await removeUnavailableEveryWeek(key);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.status(204).end();
   };
 }

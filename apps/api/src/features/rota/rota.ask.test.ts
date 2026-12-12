@@ -41,7 +41,7 @@ function eventsIn(body: string): ParsedEvent[] {
     .filter((frame) => frame.startsWith('event: '))
     .map((frame) => {
       const [, event = '', data = ''] = /^event: (.*)\ndata: (.*)$/.exec(frame) ?? [];
-      return { event, data: JSON.parse(data) };
+      return { event, data: JSON.parse(data) as unknown };
     });
 }
 
@@ -53,7 +53,7 @@ function modelRequestOf(app: TestApp) {
 
 async function readUntil(response: Response, text: string) {
   if (!response.body) throw new Error('The response has no body');
-  const reader = response.body.getReader();
+  const reader: ReadableStreamDefaultReader<Uint8Array> = response.body.getReader();
   const decoder = new TextDecoder();
   let received = '';
   while (!received.includes(text)) {

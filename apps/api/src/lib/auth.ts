@@ -51,7 +51,10 @@ export async function identify(req: Request, config: AuthConfig): Promise<Identi
 export function withIdentity(config: AuthConfig, handler: HandlerWith<Identity>): RequestHandler {
   return async (req, res) => {
     const identity = await identify(req, config);
-    if (!identity) return sendError(res, apiErrorCode.unauthorized);
+    if (!identity) {
+      sendError(res, apiErrorCode.unauthorized);
+      return;
+    }
     await handler(req, res, identity);
   };
 }

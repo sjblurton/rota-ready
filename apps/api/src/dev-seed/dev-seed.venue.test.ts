@@ -25,8 +25,8 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
   afterEach(() => app.close());
 
   describe('when it is seeded', () => {
-    let venues: Venue[];
-    let departments: { id: string; name: string }[];
+    let venues: [Venue, ...Venue[]];
+    let departments: [{ id: string; name: string }, ...{ id: string; name: string }[]];
     let kitchenRota: { closedDates: string[] };
     let staffMembers: { targetHours: number | null }[];
     let unavailableDates: unknown;
@@ -34,16 +34,16 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
     let specialDays: unknown;
 
     async function fromVenue(path: string) {
-      return (await app.request('GET', `/api/venues/${venues[0]?.id}/${path}`, { as: DEV_USER })).json();
+      return (await app.request('GET', `/api/venues/${venues[0].id}/${path}`, { as: DEV_USER })).json();
     }
 
     beforeEach(async () => {
       await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, TODAY);
-      venues = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as Venue[];
+      venues = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as typeof venues;
       departments = (await fromVenue('departments')) as typeof departments;
       [kitchenRota, staffMembers, unavailableDates, unavailableEveryWeek, specialDays] = (await Promise.all(
         [
-          `departments/${departments[0]?.id}/rotas/${THIS_WEEK}`,
+          `departments/${departments[0].id}/rotas/${THIS_WEEK}`,
           'staff-members',
           'unavailable-dates',
           'unavailable-every-week',

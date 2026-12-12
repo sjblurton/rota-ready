@@ -13,7 +13,10 @@ export function regenerateStaffLinkController(
     const key = staffMemberKeyOrReject(res, req.params.staffMemberId);
     if (!key) return;
     const result = await regenerateStaffLink(key);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.json(staffLinkSchema.parse({ token: result.token }));
   };
 }

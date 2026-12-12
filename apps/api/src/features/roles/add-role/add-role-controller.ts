@@ -8,7 +8,10 @@ export function addRoleController(addRole: AddRoleService): VenueRequestHandler<
     const newRole = parseBody(newRoleSchema, req.body, res);
     if (!newRole) return;
     const result = await addRole(res.locals.venue.id, newRole);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.status(201).json(roleSchema.parse(result.role));
   };
 }

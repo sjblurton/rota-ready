@@ -7,7 +7,10 @@ export function removeShiftNeedController(removeShiftNeed: RemoveShiftNeedServic
     const key = shiftNeedKeyOrReject(res, req.params.shiftNeedId);
     if (!key) return;
     const result = await removeShiftNeed(key);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.status(204).end();
   };
 }

@@ -5,12 +5,17 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import { shadcnFiles } from './shadcn-files.ts';
 
-export function base(codeStyle: ESLint.Plugin) {
+export function base(root: string, codeStyle: ESLint.Plugin) {
   return defineConfig([
     globalIgnores(['**/dist', '**/routeTree.gen.ts', '**/coverage', '**/generated']),
     { linterOptions: { noInlineConfig: true } },
     js.configs.recommended,
-    tseslint.configs.strict,
+    tseslint.configs.strictTypeChecked,
+    {
+      languageOptions: {
+        parserOptions: { projectService: true, tsconfigRootDir: root },
+      },
+    },
     { plugins: { 'code-style': codeStyle } },
     {
       ignores: [shadcnFiles],
@@ -19,6 +24,22 @@ export function base(codeStyle: ESLint.Plugin) {
     {
       rules: {
         'no-duplicate-imports': 'error',
+        '@typescript-eslint/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
+        '@typescript-eslint/restrict-template-expressions': [
+          'error',
+          {
+            allowAny: false,
+            allowBoolean: false,
+            allowNever: false,
+            allowNullish: false,
+            allowNumber: true,
+            allowRegExp: false,
+          },
+        ],
+        '@typescript-eslint/only-throw-error': [
+          'error',
+          { allow: [{ from: 'package', package: '@tanstack/router-core', name: 'Redirect' }] },
+        ],
         '@typescript-eslint/no-unused-vars': [
           'error',
           {
@@ -28,6 +49,10 @@ export function base(codeStyle: ESLint.Plugin) {
           },
         ],
       },
+    },
+    {
+      files: ['**/*.{js,mjs,cjs}'],
+      extends: [tseslint.configs.disableTypeChecked],
     },
     {
       files: ['apps/api/**/*.ts', 'packages/**/*.ts', '*.config.{js,ts}'],

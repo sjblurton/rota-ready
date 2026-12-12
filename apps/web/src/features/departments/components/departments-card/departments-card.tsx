@@ -160,7 +160,11 @@ function RenameDepartmentForm({
   useFocusOnMount(form.setFocus, 'name', { shouldSelect: true });
 
   return (
-    <form noValidate className="flex flex-col gap-3" onSubmit={form.handleSubmit((request) => rename.mutate(request))}>
+    <form
+      noValidate
+      className="flex flex-col gap-3"
+      onSubmit={(event) => void form.handleSubmit((request) => rename.mutate(request))(event)}
+    >
       <Field data-invalid={!!error}>
         <FieldLabel htmlFor={id}>{t('departments.rename.newName', { name: department.name })}</FieldLabel>
         <Input id={id} aria-invalid={!!error} aria-describedby={`${id}-error`} {...form.register('name')} />

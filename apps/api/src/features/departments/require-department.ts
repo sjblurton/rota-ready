@@ -24,11 +24,20 @@ export function requireDepartmentOfVenue(
 ): DepartmentRequestHandler<{ departmentId: string }> {
   return async (req, res, next) => {
     const departmentId = departmentIdSchema.safeParse(req.params.departmentId);
-    if (!departmentId.success) return sendError(res, apiErrorCode.not_found);
+    if (!departmentId.success) {
+      sendError(res, apiErrorCode.not_found);
+      return;
+    }
     const department = await departments.departmentOf(res.locals.venue.id, departmentId.data);
-    if (!department) return sendError(res, apiErrorCode.not_found);
+    if (!department) {
+      sendError(res, apiErrorCode.not_found);
+      return;
+    }
     const { archivedAt, ...readable } = department;
-    if (archivedAt && req.method !== 'GET') return sendError(res, apiErrorCode.not_found);
+    if (archivedAt && req.method !== 'GET') {
+      sendError(res, apiErrorCode.not_found);
+      return;
+    }
     res.locals.department = readable;
     next();
   };

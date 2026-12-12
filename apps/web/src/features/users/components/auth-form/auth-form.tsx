@@ -60,7 +60,11 @@ export function AuthForm({ mode, authenticate, sessionEnded = false }: AuthFormP
               <AlertDescription>{t('errors.unauthorized')}</AlertDescription>
             </Alert>
           )}
-          <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
+          <form
+            noValidate
+            className="flex flex-col gap-6"
+            onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+          >
             <FieldGroup>
               <Field data-invalid={!!errors.email}>
                 <FieldLabel htmlFor="email">{t('auth.email')}</FieldLabel>

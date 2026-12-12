@@ -34,7 +34,7 @@ export function StaffMemberDetailsForm({ venueId, staffMember, onDone }: StaffMe
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
+      <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
         <FieldGroup>
           <div className="grid gap-4 sm:grid-cols-3">
             <StaffMemberContactFields />

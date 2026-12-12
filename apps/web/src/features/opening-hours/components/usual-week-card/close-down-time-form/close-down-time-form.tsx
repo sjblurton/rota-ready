@@ -26,7 +26,7 @@ export function CloseDownTimeForm({ venueId, department }: { venueId: string; de
     <form
       noValidate
       className="flex flex-col gap-3 rounded-md border bg-muted/30 p-3"
-      onSubmit={form.handleSubmit(onSubmit)}
+      onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
     >
       <Field data-invalid={!!error}>
         <FieldLabel htmlFor={`${id}-minutes`}>{t('closeDownTime.label')}</FieldLabel>

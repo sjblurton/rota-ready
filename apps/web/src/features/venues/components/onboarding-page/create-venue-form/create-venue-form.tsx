@@ -25,7 +25,7 @@ export function CreateVenueForm() {
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
+      <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
         <FieldGroup>
           <VenueNameField />
           <Field data-invalid={!!errors.timeZone}>

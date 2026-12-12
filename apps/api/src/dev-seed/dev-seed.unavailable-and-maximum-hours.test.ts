@@ -33,8 +33,8 @@ describe('seeding the busy Venue for the dev User: Unavailable days on the Rota 
 
     beforeEach(async () => {
       await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, TODAY);
-      const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as { id: string }[];
-      const venuePath = `/api/venues/${venue?.id}`;
+      const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as [{ id: string }];
+      const venuePath = `/api/venues/${venue.id}`;
       const getJson = async (path: string) =>
         (await app.request('GET', `${venuePath}${path}`, { as: DEV_USER })).json();
       const staffMembers = (await getJson('/staff-members')) as { id: string; name: string }[];

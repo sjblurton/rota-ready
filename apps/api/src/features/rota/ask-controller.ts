@@ -32,7 +32,10 @@ export function askController(asks: AskService, { pingIntervalMs }: AskSettings)
       body.question,
       upstream.signal,
     );
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.writeHead(200, EVENT_STREAM_HEADERS);
     res.flushHeaders();
     const ping = setInterval(() => res.write(': ping\n\n'), pingIntervalMs);

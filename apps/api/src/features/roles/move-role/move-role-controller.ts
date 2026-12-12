@@ -10,7 +10,10 @@ export function moveRoleController(moveRole: MoveRoleService): RoleRequestHandle
     const request = parseBody(moveRoleSchema, req.body, res);
     if (!request) return;
     const result = await moveRole(key, request);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.json(roleSchema.parse(result.role));
   };
 }

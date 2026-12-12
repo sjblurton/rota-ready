@@ -8,10 +8,14 @@ export function setOpeningHoursController(setOpeningHours: SetOpeningHoursServic
     const request = parseBody(usualDayRequestSchema, req.body, res);
     if (!request) return;
     if (request.shiftNeeds && !planIncludes(res.locals.venue.plan, feature.shift_needs)) {
-      return sendError(res, apiErrorCode.not_in_plan);
+      sendError(res, apiErrorCode.not_in_plan);
+      return;
     }
     const result = await setOpeningHours(res.locals.department, request);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.json(openingHoursSchema.parse(result.openingHours));
   };
 }

@@ -13,7 +13,10 @@ export function editSpecialDayController(editSpecialDay: EditSpecialDayService):
     const request = parseBody(specialDayRequestSchema, req.body, res);
     if (!request) return;
     const result = await editSpecialDay(key, request);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.json(specialDaySchema.parse(result.specialDay));
   };
 }

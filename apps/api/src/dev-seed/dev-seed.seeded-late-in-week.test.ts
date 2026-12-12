@@ -36,9 +36,9 @@ describe('seeding the busy Venue for the dev User: seeded late in the Week', () 
     beforeEach(async () => {
       app.setClock(SUNDAY_NOON);
       await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, SUNDAY);
-      const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as { id: string }[];
+      const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as [{ id: string }];
       const getJson = async (path: string) =>
-        (await app.request('GET', `/api/venues/${venue?.id}${path}`, { as: DEV_USER })).json();
+        (await app.request('GET', `/api/venues/${venue.id}${path}`, { as: DEV_USER })).json();
       unavailableDates = (await getJson('/unavailable-dates')) as UnavailableDate[];
       const everyWeek = (await getJson('/unavailable-every-week')) as UnavailableEveryWeek[];
       const staffMembers = (await getJson('/staff-members')) as { id: string; name: string }[];

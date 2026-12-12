@@ -83,7 +83,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
   const bankHolidays = createBankHolidayService({
     db,
     clock,
-    source: { fetchBankHolidays: async () => (govUkAnswer ? { ok: true, body: govUkAnswer } : { ok: false }) },
+    source: { fetchBankHolidays: () => Promise.resolve(govUkAnswer ? { ok: true, body: govUkAnswer } : { ok: false }) },
     logger,
   });
   const createVenueService = createCreateVenueService({ db });
@@ -111,7 +111,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     db,
     clock,
     staffLinkKey,
-    emailSender: { send: async () => ({ ok: true }) },
+    emailSender: { send: () => Promise.resolve({ ok: true }) },
     webUrl: 'http://localhost:5173',
     logger,
     bankHolidays,

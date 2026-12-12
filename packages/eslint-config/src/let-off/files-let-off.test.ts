@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
+import tseslint from 'typescript-eslint';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { rotaReady } from '../rota-ready.ts';
 import { filesLetOffNoHooksInTsx, filesLetOffOneComponentPerFile } from './files-let-off.ts';
@@ -22,7 +23,10 @@ describe.each([
         cwd: repoRoot,
         overrideConfigFile: true,
         baseConfig: rotaReady({ root: repoRoot }),
-        overrideConfig: { files: filesLetOff, rules: { [rule]: 'error' } },
+        overrideConfig: [
+          { ...tseslint.configs.disableTypeChecked, files: filesLetOff },
+          { files: filesLetOff, rules: { [rule]: 'error' } },
+        ],
         ruleFilter: ({ ruleId }) => ruleId === rule,
       });
       const results = await eslint.lintFiles(filesLetOff);

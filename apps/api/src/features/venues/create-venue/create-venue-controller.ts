@@ -10,7 +10,10 @@ export function createVenueController(createVenue: CreateVenueService, canAskAbo
     const body = parseBody(createVenueRequestSchema, req.body, res);
     if (!body) return;
     const result = await createVenue(user.id, body);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.status(201).json(toVenue(result.venue, canAskAboutThisWeek));
   };
 }

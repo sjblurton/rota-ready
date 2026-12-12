@@ -25,7 +25,7 @@ test.describe.serial('Until Close Shifts', () => {
   let venueId: string;
   let plannedWeek: string;
   let samsLink: string;
-  let staffLinkWindow: BrowserContext;
+  let staffLinkWindow: BrowserContext | undefined;
   let staffLinkPage: Page;
   let pageInView: Page;
 

@@ -47,10 +47,10 @@ function createEmailOutbox() {
   const sent: Email[] = [];
   const failingAddresses = new Set<string>();
   const sender: EmailSender = {
-    async send(email) {
-      if (failingAddresses.has(email.to)) return { ok: false };
+    send(email) {
+      if (failingAddresses.has(email.to)) return Promise.resolve({ ok: false });
       sent.push(email);
-      return { ok: true };
+      return Promise.resolve({ ok: true });
     },
   };
   return {
@@ -64,7 +64,10 @@ function createEmailOutbox() {
 
 function untilAborted(signal: AbortSignal) {
   return new Promise<void>((resolve) => {
-    if (signal.aborted) return resolve();
+    if (signal.aborted) {
+      resolve();
+      return;
+    }
     signal.addEventListener('abort', () => resolve(), { once: true });
   });
 }
@@ -103,9 +106,9 @@ function createScriptedGovUk() {
   let reply: BankHolidayFetch = { ok: false };
   let fetches = 0;
   const source: BankHolidaySource = {
-    async fetchBankHolidays() {
+    fetchBankHolidays() {
       fetches += 1;
-      return reply;
+      return Promise.resolve(reply);
     },
   };
   return {

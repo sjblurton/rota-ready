@@ -31,7 +31,11 @@ export function StaffMemberHoursForm({ venueId, staffMember, onDone }: StaffMemb
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit((hours) => save.mutate(hours))}>
+      <form
+        noValidate
+        className="flex flex-col gap-6"
+        onSubmit={(event) => void form.handleSubmit((hours) => save.mutate(hours))(event)}
+      >
         <FieldGroup>
           <p className="text-sm text-muted-foreground">{t('staff.hours.explainer')}</p>
           <div className="grid gap-4 sm:grid-cols-2">

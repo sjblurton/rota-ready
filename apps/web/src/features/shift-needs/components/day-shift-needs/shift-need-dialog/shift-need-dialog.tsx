@@ -84,7 +84,11 @@ function AddShiftNeedForm({ department, weekday, onDone }: AddShiftNeedDialogPro
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit((request) => add.mutate(request))}>
+      <form
+        noValidate
+        className="flex flex-col gap-6"
+        onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request))(event)}
+      >
         <ShiftNeedFields department={department} name="shiftNeeds.0" />
         <DialogFooter>
           <CancelButton />
@@ -143,7 +147,11 @@ function EditShiftNeedForm({ department, shiftNeed, onDone }: EditShiftNeedDialo
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit((request) => edit.mutate(request))}>
+      <form
+        noValidate
+        className="flex flex-col gap-6"
+        onSubmit={(event) => void form.handleSubmit((request) => edit.mutate(request))(event)}
+      >
         <ShiftNeedFields department={department} name="shiftNeeds.0" />
         <DialogFooter className="sm:justify-between">
           <Button type="button" variant="destructive" disabled={saving} onClick={() => remove.mutate(undefined)}>

@@ -704,7 +704,7 @@ describe('hasShiftStarted', () => {
       started = hasShiftStarted({ date, startTime }, LONDON, now);
     });
 
-    it(`returns ${expected}`, () => {
+    it(`returns ${String(expected)}`, () => {
       expect(started).toBe(expected);
     });
   });

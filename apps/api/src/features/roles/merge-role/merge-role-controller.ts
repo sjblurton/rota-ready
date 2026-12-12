@@ -10,7 +10,10 @@ export function mergeRoleController(mergeRole: MergeRoleService): RoleRequestHan
     const request = parseBody(mergeRoleSchema, req.body, res);
     if (!request) return;
     const result = await mergeRole(key, request);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.json(roleSchema.parse(result.role));
   };
 }

@@ -13,7 +13,10 @@ export function updateDepartmentController(updateDepartment: UpdateDepartmentSer
     const request = parseBody(updateDepartmentSchema, req.body, res);
     if (!request) return;
     const result = await updateDepartment(key, request);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.json(departmentSchema.parse(result.department));
   };
 }

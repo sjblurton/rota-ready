@@ -40,7 +40,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
       if (!key) throw new Error('No Supabase session in localStorage');
       const session = JSON.parse(localStorage.getItem(key) ?? '') as { access_token: string };
       const [header, payload] = session.access_token.split('.');
-      session.access_token = `${header}.${payload}.not-the-signature`;
+      session.access_token = `${String(header)}.${String(payload)}.not-the-signature`;
       localStorage.setItem(key, JSON.stringify(session));
     });
   }

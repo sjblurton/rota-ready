@@ -66,7 +66,7 @@ export async function signUpOwner(baseURL: string | undefined): Promise<Owner> {
   const email = `e2e-${randomUUID()}@example.com`;
   const password = 'correct-horse-battery-staple';
   const { data, error } = await supabaseAuth().signUp({ email, password });
-  if (error || !data.session) throw new Error(`Could not sign up ${email}: ${error?.message}`);
+  if (error || !data.session) throw new Error(`Could not sign up ${email}: ${String(error?.message)}`);
   const owner = await ownerWithToken(baseURL, email, password, data.session.access_token);
   await ok(await owner.api.put('/api/me'));
   return owner;
@@ -270,7 +270,7 @@ export async function respondAsStaffMember(
 ) {
   const token = new URL(staffLink).pathname.split('/').at(-1);
   const staffMember = await request.newContext({ baseURL: owner.baseURL });
-  await ok(await staffMember.put(`/api/staff-links/${token}/shifts/${shiftId}/response`, { data: response }));
+  await ok(await staffMember.put(`/api/staff-links/${String(token)}/shifts/${shiftId}/response`, { data: response }));
   await staffMember.dispose();
 }
 

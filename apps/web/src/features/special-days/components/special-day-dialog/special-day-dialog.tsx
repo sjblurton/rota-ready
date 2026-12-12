@@ -208,7 +208,7 @@ function AddSpecialDayForm({ venueId, bankHoliday, onDone }: AddSpecialDayFormPr
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(save)}>
+      <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(save)(event)}>
         <div className="grid gap-4 sm:grid-cols-2">
           <DateField />
           <NoteField />
@@ -280,7 +280,7 @@ function EditSpecialDayForm({ venueId, specialDay, onDone }: EditSpecialDayDialo
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(save)}>
+      <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(save)(event)}>
         {specialDay.repeatsEveryYear && <ChangeScopeField scope={scope} onChange={chooseScope} />}
         <div className="grid gap-4 sm:grid-cols-2">
           {oneYearOnly ? <YearField specialDay={specialDay} /> : <DateField />}
