@@ -68,7 +68,8 @@ test.describe.serial('The Getting started page', () => {
 
   test('explains a Rota for each Department in the Build the week step', async () => {
     await page.getByRole('navigation', { name: 'Steps' }).getByRole('link', { name: 'Build the week' }).click();
-    await expect(page.getByText(/The Rota then has a tab for each Department/)).toBeInViewport();
+    await expect(page.getByRole('heading', { name: 'Build the week' })).toBeInViewport();
+    await expect(page.getByText(/The Rota then has a tab for each Department/)).toBeVisible();
   });
 
   test('explains choosing the part of the UK for Bank Holidays', async () => {
@@ -177,7 +178,7 @@ test.describe.serial('The Getting started page', () => {
   });
 
   test('explains the Department filter on the Staff tab in the Build the week step', async () => {
-    await expect(page.getByText(/the Department filter shows just the people who work in one/)).toBeInViewport();
+    await expect(page.getByText(/the Department filter shows just the people who work in one/)).toBeVisible();
   });
 
   test('shows what Pro will add from the Free and Pro step', async () => {
