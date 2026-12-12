@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { wallClockTimeSchema } from './shift.js';
+import { wallClockTimeSchema } from './wall-clock-time.js';
 import { validationMessage } from './validation.js';
 
 export const UNAVAILABLE_DAYS = [

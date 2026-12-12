@@ -60,8 +60,6 @@ import { useUnavailableClashText } from '@/features/rota/components/rota-page/ro
 import { useShowRoleError, type RoleNameForm } from '@/features/staff-members/queries/role-mutations/role-mutations';
 import { addToRoles, rolesPath, rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { addRoleToStaffMember } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
-import { unavailableDatesQuery } from '@/features/unavailable-dates/queries/unavailable-date-queries/unavailable-date-queries';
-import { unavailableEveryWeekQuery } from '@/features/unavailable-every-week/queries/unavailable-every-week-queries/unavailable-every-week-queries';
 import { apiPost } from '@/lib/api/api';
 
 interface ShiftFieldsProps {
@@ -216,17 +214,16 @@ function shiftTimesOrWholeDay({ date, startTime, endTime, untilClose }: ShiftFor
 }
 
 function useUnavailableClashesOfShift(
-  venueId: string,
+  rotaRef: RotaRef,
   staffMemberId: string,
   times: ShiftFormTimes,
   departmentClose: ShiftDepartmentClose,
 ): UnavailableClash[] {
-  const { data: dates } = useSuspenseQuery(unavailableDatesQuery(venueId));
-  const { data: everyWeek } = useSuspenseQuery(unavailableEveryWeekQuery(venueId));
+  const { unavailable } = useRotaWeek(rotaRef);
   if (!isLocalDate(times.date)) return [];
   return unavailableClashesOf(
     shiftTimesOrWholeDay(times, departmentClose),
-    unavailableOfStaffMember(staffMemberId, { dates, everyWeek }),
+    unavailableOfStaffMember(staffMemberId, unavailable),
     departmentClose.timeZone,
   );
 }
@@ -249,7 +246,7 @@ function ShiftNotices({
   });
   const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
   const unavailableClashes = useUnavailableClashesOfShift(
-    rotaRef.venueId,
+    rotaRef,
     staffMemberId,
     { date, startTime, endTime, untilClose },
     departmentClose,

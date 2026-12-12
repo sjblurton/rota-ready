@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, pickDate, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -163,5 +163,28 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await page.getByRole('tab', { name: 'Rota' }).click();
     await expect(susansShift(THURSDAY, '09:00–17:00')).toBeVisible();
     await expect(badges('Max hours')).toHaveCount(0);
+  });
+
+  test("warns on Susan's Thursday Shift once the Owner marks her Unavailable that day on the Staff page", async () => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    const susansSection = page.getByRole('region', { name: 'Susan Clarke' });
+    await page.getByRole('button', { name: "edit Susan Clarke's Unavailable dates" }).click();
+    await pickDate(susansSection.getByLabel('First date'), day(THURSDAY));
+    await susansSection.getByRole('button', { name: 'Add dates' }).click();
+    await expect(susansSection.getByRole('status').filter({ hasText: 'while Unavailable' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await expect(susansShift(THURSDAY, '09:00–17:00')).toHaveAccessibleDescription(
+      new RegExp(`Susan Clarke is Unavailable on ${formatLocalDate(day(THURSDAY))}`),
+    );
+    await expect(susansCell(THURSDAY).getByRole('button', { name: 'Unavailable', exact: true })).toBeVisible();
+  });
+
+  test('warns in the Add a Shift dialog too, before the Shift is saved', async ({ browserName }, testInfo) => {
+    await page.getByRole('button', { name: `Add Shift for Susan Clarke, ${formatLocalDate(day(THURSDAY))}` }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
+    await expect(dialog.getByText(`Susan Clarke is Unavailable on ${formatLocalDate(day(THURSDAY))}`)).toBeVisible();
+    await screenshotCloseUp(dialog, 'add-shift-unavailable', browserName, testInfo);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
   });
 });

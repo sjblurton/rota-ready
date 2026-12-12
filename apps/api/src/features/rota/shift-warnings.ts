@@ -1,0 +1,131 @@
+import {
+  addDays,
+  dailyRestBreaches,
+  maximumHoursBreach,
+  minutesWorked,
+  otherShiftComes,
+  restRule,
+  unavailableClashesOf,
+  unavailableOfStaffMember,
+  weeklyRestBreach,
+  zonedTimeToUtc,
+  type DailyRestBreach,
+  type MaximumHoursWarning,
+  type UnavailableWarning,
+  type WeekUnavailable,
+} from '@rota-ready/shared';
+import type { Rota, Shift, Venue } from '#src/generated/prisma/client.js';
+import type { DbClient } from '#src/lib/db.js';
+import { findStaffMembers, findUnavailableOfVenueInWeek } from './rota-data.js';
+import { findLiveShiftsOfStaffBetween, findLiveShiftsOfStaffInWeek, type ShiftWithDepartment } from './shift-data.js';
+
+const NEIGHBOURING_DAYS = 2;
+
+export type RestWarning =
+  | {
+      rule: typeof restRule.daily_rest;
+      shiftId: string;
+      restMinutes: number;
+      otherShiftComes: keyof typeof otherShiftComes;
+      otherShift: ShiftWithDepartment;
+    }
+  | { rule: typeof restRule.weekly_rest; staffMemberId: string; longestRestMinutes: number };
+
+function dailyRestWarningOn(rota: Rota, { before, after, restMinutes }: DailyRestBreach<ShiftWithDepartment>): RestWarning[] {
+  const daily = { rule: restRule.daily_rest, restMinutes };
+  if (after.rotaId === rota.id) {
+    return [{ ...daily, shiftId: after.id, otherShiftComes: otherShiftComes.before, otherShift: before }];
+  }
+  if (before.rotaId === rota.id) {
+    return [{ ...daily, shiftId: before.id, otherShiftComes: otherShiftComes.after, otherShift: after }];
+  }
+  return [];
+}
+
+async function findRestWarnings(
+  db: DbClient,
+  rota: Rota,
+  weekStart: string,
+  staffMemberIds: string[],
+  timeZone: string,
+): Promise<RestWarning[]> {
+  const shifts = await findLiveShiftsOfStaffBetween(
+    db,
+    staffMemberIds,
+    zonedTimeToUtc(addDays(weekStart, -NEIGHBOURING_DAYS), '00:00', timeZone),
+    zonedTimeToUtc(addDays(weekStart, 7 + NEIGHBOURING_DAYS), '00:00', timeZone),
+  );
+  const perStaffMember = staffMemberIds.map((staffMemberId) => ({
+    staffMemberId,
+    shifts: shifts.filter((shift) => shift.staffMemberId === staffMemberId),
+  }));
+  const daily = perStaffMember
+    .flatMap(({ shifts: ofStaffMember }) => dailyRestBreaches(ofStaffMember))
+    .flatMap((breach) => dailyRestWarningOn(rota, breach));
+  const weekly = perStaffMember.flatMap(({ staffMemberId, shifts: ofStaffMember }): RestWarning[] => {
+    const breach = weeklyRestBreach(weekStart, ofStaffMember, timeZone);
+    return breach ? [{ rule: restRule.weekly_rest, staffMemberId, ...breach }] : [];
+  });
+  return [...daily, ...weekly];
+}
+
+function minutesInOtherDepartments(rota: Rota, shifts: ShiftWithDepartment[]) {
+  const others = shifts.filter(({ departmentId }) => departmentId !== rota.departmentId);
+  return [...new Set(others.map(({ department }) => department.name))].map((department) => ({
+    department,
+    minutes: minutesWorked(others.filter((shift) => shift.department.name === department)),
+  }));
+}
+
+async function findMaximumHoursWarnings(
+  db: DbClient,
+  rota: Rota,
+  weekStart: string,
+  staffMemberIds: string[],
+): Promise<MaximumHoursWarning[]> {
+  const [staff, shifts] = await Promise.all([
+    findStaffMembers(db, staffMemberIds),
+    findLiveShiftsOfStaffInWeek(db, staffMemberIds, weekStart),
+  ]);
+  return staff.flatMap(({ id, maximumMinutes }) => {
+    const ofStaffMember = shifts.filter(({ staffMemberId }) => staffMemberId === id);
+    const breach = maximumHoursBreach(maximumMinutes, ofStaffMember);
+    return breach ? [{ staffMemberId: id, ...breach, otherDepartments: minutesInOtherDepartments(rota, ofStaffMember) }] : [];
+  });
+}
+
+function unavailableWarningsOf(
+  shifts: Pick<Shift, 'id' | 'staffMemberId' | 'startsAt' | 'endsAt'>[],
+  unavailable: WeekUnavailable,
+  timeZone: string,
+): UnavailableWarning[] {
+  return shifts.flatMap(({ id, staffMemberId, startsAt, endsAt }) => {
+    const clashes = unavailableClashesOf({ startsAt, endsAt }, unavailableOfStaffMember(staffMemberId, unavailable), timeZone);
+    return clashes.length > 0 ? [{ shiftId: id, clashes }] : [];
+  });
+}
+
+export interface RotaWeek {
+  venue: Venue;
+  rota: Rota;
+  weekStart: string;
+  staffMemberIdsOnRota: string[];
+  shifts: Shift[];
+}
+
+export async function findShiftWarnings(
+  db: DbClient,
+  { venue, rota, weekStart, staffMemberIdsOnRota, shifts }: RotaWeek,
+) {
+  const [restWarnings, maximumHoursWarnings, unavailable] = await Promise.all([
+    findRestWarnings(db, rota, weekStart, staffMemberIdsOnRota, venue.timeZone),
+    findMaximumHoursWarnings(db, rota, weekStart, staffMemberIdsOnRota),
+    findUnavailableOfVenueInWeek(db, venue.id, weekStart),
+  ]);
+  return {
+    restWarnings,
+    maximumHoursWarnings,
+    unavailableWarnings: unavailableWarningsOf(shifts, unavailable, venue.timeZone),
+    unavailable,
+  };
+}

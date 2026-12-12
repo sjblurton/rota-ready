@@ -19,7 +19,8 @@ import type { Clock } from '#src/lib/clock.js';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
 import type { VenueRequestHandler } from '#src/features/venues/require-venue-member.js';
 import type { DepartmentLocals, DepartmentRequestHandler } from '#src/features/departments/require-department.js';
-import type { RestWarning, RotaCloses, RotaService, ShiftUpdate, StaffMemberToUpdate } from './rota-service.js';
+import type { RotaCloses, RotaService, ShiftUpdate, StaffMemberToUpdate } from './rota-service.js';
+import type { RestWarning } from './shift-warnings.js';
 import type {
   NotifyResult,
   StaffLinkEmailResult,
@@ -98,11 +99,19 @@ function toDepartmentCloses({ days, ...departmentCloses }: RotaCloses) {
 
 export function rotaController(rotas: RotaService, clock: Clock) {
   async function rotaOf({ venue, department }: DepartmentLocals, weekStart: string) {
-    const { rota, rows, shifts, removedShifts, closedDates, bankHolidays, restWarnings, maximumHoursWarnings, closes } = await rotas.get(
-      venue,
-      department,
-      weekStart,
-    );
+    const {
+      rota,
+      rows,
+      shifts,
+      removedShifts,
+      closedDates,
+      bankHolidays,
+      restWarnings,
+      maximumHoursWarnings,
+      unavailableWarnings,
+      unavailable,
+      closes,
+    } = await rotas.get(venue, department, weekStart);
     const now = clock.now();
     return rotaSchema.parse({
       weekStart,
@@ -114,6 +123,8 @@ export function rotaController(rotas: RotaService, clock: Clock) {
       bankHolidays,
       restWarnings: restWarnings.map((warning) => toRestWarning(warning, department.id)),
       maximumHoursWarnings,
+      unavailableWarnings,
+      unavailable,
       closes: closes.map(toDepartmentCloses),
     });
   }

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { openingHoursRequestSchema, openingPeriodsSchema, weekdaySchema, type Weekday } from './opening-hours.js';
-import { wallClockTimeSchema } from './shift.js';
+import { wallClockTimeSchema } from './wall-clock-time.js';
 import { validationMessage } from './validation.js';
 
 export const SHIFT_NEED_HEADCOUNT_LIMIT = 20;

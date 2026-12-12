@@ -6,16 +6,16 @@ import { restWarningSchema } from './rest.js';
 import { maximumHoursWarningSchema } from './maximum-hours.js';
 import type { DepartmentSpecialDayRule } from './special-day.js';
 import { specialDayOn } from './special-day-rule.js';
+import { unavailableWarningSchema, weekUnavailableSchema } from './unavailable-clash.js';
 import { optionalText, validationMessage, type ValidationMessageKey } from './validation.js';
+import { isOnQuarterHour, QUARTER_HOUR_MINUTES, WALL_CLOCK_TIME, wallClockTimeSchema } from './wall-clock-time.js';
 import { addDays, isLocalDate, isWeekStart, localDateOf, zonedTimeToUtc } from './week.js';
 
 export const MAX_SHIFT_HOURS = 16;
-export const QUARTER_HOUR_MINUTES = 15;
 export const SHIFT_NOTES_MAX_LENGTH = 500;
 
 const HOUR_MS = 3_600_000;
 const MINUTE_MS = 60_000;
-const WALL_CLOCK_TIME = /^([01]\d|2[0-3]):(?<minutes>[0-5]\d)$/;
 
 export function shiftEndsAt(
   localDate: string,
@@ -207,10 +207,6 @@ export function endTimeOptions(startTime: string): EndTimeOption[] {
   });
 }
 
-function isOnQuarterHour(minutes: number) {
-  return minutes % QUARTER_HOUR_MINUTES === 0;
-}
-
 type ShiftInterval = Pick<Shift, 'startsAt' | 'endsAt'>;
 
 function shiftsOverlap(a: ShiftInterval, b: ShiftInterval): boolean {
@@ -223,15 +219,6 @@ function refineShiftTimes(path: string) {
     if (issue) context.addIssue({ code: 'custom', path: [path], message: issue });
   };
 }
-
-export const wallClockTimeSchema = z
-  .string()
-  .min(1, { error: validationMessage.required, abort: true })
-  .regex(WALL_CLOCK_TIME, { error: validationMessage.invalid, abort: true })
-  .refine(
-    (time) => isOnQuarterHour(Number(WALL_CLOCK_TIME.exec(time)?.groups?.minutes)),
-    validationMessage.shiftQuarterHour,
-  );
 
 const shiftInstantSchema = z.iso.datetime().refine((value) => {
   const instant = new Date(value);
@@ -411,6 +398,8 @@ export const rotaSchema = z.object({
   bankHolidays: z.array(bankHolidaySchema),
   restWarnings: z.array(restWarningSchema),
   maximumHoursWarnings: z.array(maximumHoursWarningSchema),
+  unavailableWarnings: z.array(unavailableWarningSchema),
+  unavailable: weekUnavailableSchema,
   closes: z.array(departmentClosesSchema),
 });
 

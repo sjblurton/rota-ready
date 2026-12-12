@@ -1,4 +1,4 @@
-import { unavailableClashesOf, unavailableOfStaffMember, type Shift } from '@rota-ready/shared';
+import type { Shift } from '@rota-ready/shared';
 import { TriangleAlert } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +6,6 @@ import { useDurationText } from '@/features/rota/components/rota-page/duration-t
 import { RestBadge, useShiftRestSentences } from '@/features/rota/components/rota-page/rest-warnings/rest-warnings';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useUnavailableClashText } from '@/features/rota/components/rota-page/rota-grid/unavailable-clash-text/unavailable-clash-text';
-import { useUnavailableOnRota } from '@/features/rota/components/rota-page/rota-grid/unavailable-on-rota/unavailable-on-rota';
 import { WarningBadge } from '@/features/rota/components/rota-page/warning-badge/warning-badge';
 
 interface ShiftWarningSentence {
@@ -16,18 +15,13 @@ interface ShiftWarningSentence {
 
 function useUnavailableSentence(rotaRef: RotaRef, shift: Shift): string | null {
   const { t } = useTranslation();
-  const { staffMembers, timeZone } = useRotaWeek(rotaRef);
-  const { dates, everyWeek } = useUnavailableOnRota(rotaRef.venueId);
+  const { staffMembers, unavailableWarnings } = useRotaWeek(rotaRef);
   const clashText = useUnavailableClashText();
-  const clashes = unavailableClashesOf(
-    { startsAt: new Date(shift.startsAt), endsAt: new Date(shift.endsAt) },
-    unavailableOfStaffMember(shift.staffMemberId, { dates, everyWeek }),
-    timeZone,
-  );
-  if (clashes.length === 0) return null;
+  const warning = unavailableWarnings.find(({ shiftId }) => shiftId === shift.id);
+  if (!warning) return null;
   return t('rota.unavailableWarning.shift', {
     name: staffMembers.find(({ id }) => id === shift.staffMemberId)?.name ?? '',
-    when: clashText(clashes),
+    when: clashText(warning.clashes),
   });
 }
 

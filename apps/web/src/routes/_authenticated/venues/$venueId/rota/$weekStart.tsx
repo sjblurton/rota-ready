@@ -8,8 +8,6 @@ import { RotaPage } from '@/features/rota/components/rota-page/rota-page';
 import { rotaQuery, rotaStatusesQuery } from '@/features/rota/queries/rota-queries/rota-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
-import { unavailableDatesQuery } from '@/features/unavailable-dates/queries/unavailable-date-queries/unavailable-date-queries';
-import { unavailableEveryWeekQuery } from '@/features/unavailable-every-week/queries/unavailable-every-week-queries/unavailable-every-week-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
 const rotaSearchSchema = z.object({
@@ -32,8 +30,6 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
       context.queryClient.query(rotaStatusesQuery(venueId, weekStart)),
       context.queryClient.query(staffMembersQuery(venueId)),
       context.queryClient.query(rolesQuery(venueId)),
-      context.queryClient.query(unavailableDatesQuery(venueId)),
-      context.queryClient.query(unavailableEveryWeekQuery(venueId)),
     ]);
     rememberViewedWeek(venueId, weekStart);
     const now = new Date();

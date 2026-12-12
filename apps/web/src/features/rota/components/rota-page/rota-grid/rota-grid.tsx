@@ -49,7 +49,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
   const days = rotaDaysOf(rotaRef.weekStart, today, closedDates, bankHolidays);
   const weekEnded = days.every(({ isPast }) => isPast);
   const { options: shiftTimesFormat } = useShiftTimesFormat(timeZone);
-  const unavailableOnRota = useUnavailableOnRota(rotaRef.venueId);
+  const unavailableOn = useUnavailableOnRota(rotaRef);
   const shiftsIn = layOutShifts(shifts, shiftTimesFormat);
   const removedShiftsIn = layOutShifts(removedShifts, shiftTimesFormat);
   const removedFromRota = new Set(staffMembersRemovedFromRota.map(({ id }) => id));
@@ -91,7 +91,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
               </div>
             </TableCell>
             {days.map((day) => {
-              const unavailable = unavailableOnRota.on(staffMember.id, day.date);
+              const unavailable = unavailableOn(staffMember.id, day.date);
               return (
               <TableCell
                 key={day.date}

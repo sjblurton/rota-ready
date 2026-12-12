@@ -7,7 +7,7 @@ import {
   type UnavailableDays,
   type UnavailableEveryWeek,
 } from './unavailable-every-week.js';
-import { addDays, isWeekStart, localDateOf, zonedTimeToUtc } from './week.js';
+import { addDays, isLocalDate, isWeekStart, localDateOf, zonedTimeToUtc } from './week.js';
 
 export interface StaffMemberUnavailable {
   dates: Pick<UnavailableDate, 'firstDate' | 'lastDate'>[];
@@ -80,11 +80,27 @@ function localDatesOf({ startsAt, endsAt }: Interval, timeZone: string): string[
 
 export type UnavailableTimes = Pick<UnavailableEveryWeek, 'startsAt' | 'endsAt'>;
 
-export interface UnavailableClash {
-  date: string;
-  allDay: boolean;
-  times: UnavailableTimes[];
-}
+const unavailableClashSchema = z.object({
+  date: z.string().refine(isLocalDate),
+  allDay: z.boolean(),
+  times: z.array(unavailableEveryWeekSchema.pick({ startsAt: true, endsAt: true })),
+});
+
+export type UnavailableClash = z.infer<typeof unavailableClashSchema>;
+
+export const unavailableWarningSchema = z.object({
+  shiftId: z.uuid(),
+  clashes: z.array(unavailableClashSchema).min(1),
+});
+
+export type UnavailableWarning = z.infer<typeof unavailableWarningSchema>;
+
+export const weekUnavailableSchema = z.object({
+  dates: z.array(unavailableDateSchema),
+  everyWeek: z.array(unavailableEveryWeekSchema),
+});
+
+export type WeekUnavailable = z.infer<typeof weekUnavailableSchema>;
 
 function clashOn(date: string, shift: Interval, unavailable: StaffMemberUnavailable, timeZone: string): UnavailableClash | null {
   const day = wholeDay(date, timeZone);
@@ -114,8 +130,8 @@ export function unavailableClashDays(shift: Interval, unavailable: StaffMemberUn
 
 export function unavailableOfStaffMember(
   staffMemberId: string,
-  { dates, everyWeek }: { dates: UnavailableDate[]; everyWeek: UnavailableEveryWeek[] },
-): StaffMemberUnavailable {
+  { dates, everyWeek }: WeekUnavailable,
+): WeekUnavailable {
   return {
     dates: dates.filter((entry) => entry.staffMemberId === staffMemberId),
     everyWeek: everyWeek.filter((entry) => entry.staffMemberId === staffMemberId),
