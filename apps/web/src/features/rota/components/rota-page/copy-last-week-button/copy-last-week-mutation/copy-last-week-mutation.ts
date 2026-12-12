@@ -9,8 +9,8 @@ import {
   rotaQuery,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
-import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPost } from '@/lib/api/api';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 export function useCopyLastWeek(rotaRef: RotaRef) {
   const { t } = useTranslation();
@@ -25,7 +25,7 @@ export function useCopyLastWeek(rotaRef: RotaRef) {
     },
     onError: (error) => {
       refetchRota(queryClient, rotaRef);
-      toast.error(apiErrorMessage(t, error));
+      toastApiError(t, error);
     },
   });
 }

@@ -8,7 +8,6 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { z } from 'zod';
 import {
   putInSpecialDays,
@@ -18,8 +17,8 @@ import {
   specialDaysPath,
 } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
-import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiDelete, apiPost, apiPut, hasErrorCode } from '@/lib/api/api';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 type SpecialDayFormReturn = UseFormReturn<SpecialDayForm, unknown, SpecialDayRequest>;
 
@@ -41,7 +40,7 @@ function useShowSpecialDayError(form: SpecialDayFormReturn) {
     if (dateMessage) {
       form.setError('date', { message: dateMessage.message });
     } else {
-      toast.error(apiErrorMessage(t, error));
+      toastApiError(t, error);
     }
   };
 }
@@ -91,6 +90,6 @@ export function useRemoveSpecialDay(venueId: string, specialDayId: string, { onS
       forgetRotas(queryClient, venueId);
       onSuccess();
     },
-    onError: (error) => toast.error(apiErrorMessage(t, error)),
+    onError: (error) => toastApiError(t, error),
   });
 }

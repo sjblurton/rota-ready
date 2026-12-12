@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { z } from 'zod';
 import {
   refetchRotaAfterShiftsChange,
@@ -8,8 +7,8 @@ import {
   shiftPath,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
-import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiDelete } from '@/lib/api/api';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 export function useDeleteShift(rotaRef: RotaRef, shiftId: string) {
   const { t } = useTranslation();
@@ -21,7 +20,7 @@ export function useDeleteShift(rotaRef: RotaRef, shiftId: string) {
       refetchRotaAfterShiftsChange(queryClient, rotaRef);
     },
     onError: (error) => {
-      toast.error(apiErrorMessage(t, error));
+      toastApiError(t, error);
     },
   });
 }

@@ -5,8 +5,8 @@ import { Toaster } from '@/shadcn/components/ui/sonner';
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-svh bg-background text-foreground">
-      <ApiStatusAlert />
       {children}
+      <ApiStatusAlert />
       <Toaster />
     </div>
   );

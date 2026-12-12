@@ -6,7 +6,6 @@ import {
 } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { z } from 'zod';
 import {
   putInUnavailableEveryWeek,
@@ -14,8 +13,8 @@ import {
   staffMemberUnavailableEveryWeekPath,
 } from '@/features/unavailable-every-week/queries/unavailable-every-week-queries/unavailable-every-week-queries';
 import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
-import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiDelete, apiPost } from '@/lib/api/api';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 export function useAddUnavailableEveryWeek(
   venueId: string,
@@ -32,7 +31,7 @@ export function useAddUnavailableEveryWeek(
       forgetRotas(queryClient, venueId);
       onSuccess();
     },
-    onError: (error) => toast.error(apiErrorMessage(t, error)),
+    onError: (error) => toastApiError(t, error),
   });
 }
 
@@ -46,6 +45,6 @@ export function useRemoveUnavailableEveryWeek(venueId: string, entry: Unavailabl
       removeFromUnavailableEveryWeek(queryClient, venueId, entry.id);
       forgetRotas(queryClient, venueId);
     },
-    onError: (error) => toast.error(apiErrorMessage(t, error)),
+    onError: (error) => toastApiError(t, error),
   });
 }
