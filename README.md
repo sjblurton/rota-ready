@@ -132,6 +132,7 @@ apps/
     src/features/      One folder per glossary area: components, queries and mutations
     __test__/          Checks that read the whole app, such as item placement and theme contrast
 packages/
+  eslint-config/       The lint config, split by concern, and the code-style rules with their tests
   shared/              Zod schemas and pure domain logic used by both apps
   tsconfig/            TypeScript presets: base, node and react
   vitest-config/       The Vitest preset: test report and coverage summary

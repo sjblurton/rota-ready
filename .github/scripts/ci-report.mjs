@@ -23,6 +23,7 @@ const packages = [
   { name: 'API', dir: 'apps/api' },
   { name: 'Web', dir: 'apps/web' },
   { name: 'Shared', dir: 'packages/shared' },
+  { name: 'ESLint config', dir: 'packages/eslint-config' },
 ];
 
 function readSummary(dir) {

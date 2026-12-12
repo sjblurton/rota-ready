@@ -1,6 +1,6 @@
 # Code carries no comments, and lint enforces it
 
-The old guidance was "keep comments rare, and write one only when the *why* isn't obvious". It was a judgement call, and it kept producing comments that reviewers didn't want (#87). Now TypeScript and JavaScript carry no comments at all. A local ESLint rule, `code-style/no-comments` in `eslint.config.js`, rejects every comment except `/// <reference>` directives. It skips generated code and `src/shadcn/`, which the shadcn CLI writes. `noInlineConfig` was already on, so `eslint-disable` directives don't work either.
+The old guidance was "keep comments rare, and write one only when the *why* isn't obvious". It was a judgement call, and it kept producing comments that reviewers didn't want (#87). Now TypeScript and JavaScript carry no comments at all. A local ESLint rule, `code-style/no-comments` (now in `packages/eslint-config/src/rules/no-comments.ts`), rejects every comment except `/// <reference>` directives. It skips generated code and `src/shadcn/`, which the shadcn CLI writes. `noInlineConfig` was already on, so `eslint-disable` directives don't work either.
 
 When code seems to need a comment, make the code say it instead:
 

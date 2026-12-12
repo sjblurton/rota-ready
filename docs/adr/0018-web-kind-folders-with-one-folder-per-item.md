@@ -46,7 +46,7 @@ Everything the shadcn CLI writes lives in `src/shadcn/` (`shadcn/components/ui/`
 
 ## Rollout
 
-The move was one PR of renames, so the codebase was never half moved. Every file kept its name. ADR-0017's sibling folders became the private parts of their item folders, and each item that only one other item used moved inside that item's folder. The let-off lists (`filesLetOffOneComponentPerFile` and `filesLetOffNoHooksInTsx` in `eslint.config.js`) name the same files at their new paths, and still only shrink.
+The move was one PR of renames, so the codebase was never half moved. Every file kept its name. ADR-0017's sibling folders became the private parts of their item folders, and each item that only one other item used moved inside that item's folder. The let-off lists (`filesLetOffOneComponentPerFile` and `filesLetOffNoHooksInTsx` in `packages/eslint-config/src/let-off/files-let-off.ts`) name the same files at their new paths, and still only shrink.
 
 ## Considered Options
 
