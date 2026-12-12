@@ -3,7 +3,7 @@ import { Flag } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Alert, AlertDescription, AlertTitle } from '@/shadcn/components/ui/alert';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { MakeBankHolidayASpecialDayDialog } from '@/features/special-days/components/special-day-dialog/special-day-dialog';
+import { MakeBankHolidayASpecialDayDialog } from '@/features/special-days/components/make-bank-holiday-a-special-day-dialog/make-bank-holiday-a-special-day-dialog';
 
 export function BankHolidaysThisWeekAlert({ rotaRef, today }: { rotaRef: RotaRef; today: string }) {
   const { t } = useTranslation();

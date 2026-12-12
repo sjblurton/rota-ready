@@ -2,7 +2,8 @@ import type { Weekday } from '@rota-ready/shared';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
-import { AddShiftNeedDialog, EditShiftNeedDialog } from './shift-need-dialog/shift-need-dialog';
+import { AddShiftNeedDialog } from './add-shift-need-dialog/add-shift-need-dialog';
+import { EditShiftNeedDialog } from './edit-shift-need-dialog/edit-shift-need-dialog';
 import { useShiftNeedsOn } from '@/features/shift-needs/queries/shift-need-queries/shift-need-queries';
 
 export function DayShiftNeeds({ department, weekday }: { department: DepartmentRef; weekday: Weekday }) {

@@ -1,0 +1,49 @@
+import { newShiftNeedFieldValues, type Weekday } from '@rota-ready/shared';
+import { FormProvider } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/shadcn/components/ui/button';
+import { DialogFooter } from '@/shadcn/components/ui/dialog';
+import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import { ShiftNeedFields } from '@/features/shift-needs/components/shift-need-fields/shift-need-fields';
+import { useDepartmentRoles } from '@/features/shift-needs/hooks/use-department-roles/use-department-roles';
+import { CancelButton } from '../../cancel-button/cancel-button';
+import { useAddShiftNeed } from '../../shift-need-mutations/shift-need-mutations';
+import { useShiftNeedForm } from '../../use-shift-need-form';
+import { NoRolesInDepartment } from './no-roles-in-department/no-roles-in-department';
+
+export function AddShiftNeedForm({
+  department,
+  weekday,
+  onDone,
+}: {
+  department: DepartmentRef;
+  weekday: Weekday;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const [firstRole] = useDepartmentRoles(department);
+  const form = useShiftNeedForm(weekday, {
+    shiftNeeds: [newShiftNeedFieldValues(firstRole?.id ?? '')],
+  });
+  const add = useAddShiftNeed(department, { onSuccess: onDone });
+
+  if (!firstRole) return <NoRolesInDepartment />;
+
+  return (
+    <FormProvider {...form}>
+      <form
+        noValidate
+        className="flex flex-col gap-6"
+        onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request))(event)}
+      >
+        <ShiftNeedFields department={department} name="shiftNeeds.0" />
+        <DialogFooter>
+          <CancelButton />
+          <Button type="submit" disabled={add.isPending}>
+            {t('shiftNeeds.form.save')}
+          </Button>
+        </DialogFooter>
+      </form>
+    </FormProvider>
+  );
+}

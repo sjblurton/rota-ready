@@ -14,7 +14,7 @@ import { Field, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { useSetBankHolidayArea } from './bank-holiday-mutations/bank-holiday-mutations';
 import { bankHolidaysQuery } from '@/features/bank-holidays/queries/bank-holiday-queries/bank-holiday-queries';
-import { MakeBankHolidayASpecialDayDialog } from '@/features/special-days/components/special-day-dialog/special-day-dialog';
+import { MakeBankHolidayASpecialDayDialog } from '@/features/special-days/components/make-bank-holiday-a-special-day-dialog/make-bank-holiday-a-special-day-dialog';
 
 export function BankHolidaysSection({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
