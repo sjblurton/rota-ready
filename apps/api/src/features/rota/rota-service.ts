@@ -34,7 +34,6 @@ import {
   RotaStatus,
   type Prisma,
   type Rota,
-  type Shift,
   type StaffMember,
   type Venue,
 } from '#src/generated/prisma/client.js';
@@ -59,13 +58,11 @@ import {
   findStaffMembers,
   hasRotaRow,
   lockRotaUntilCommit,
-  markShiftsOfRotaNotified,
   publishDraftRota,
   type RotaDepartment,
 } from './rota-data.js';
 import { findActiveDepartments } from '#src/features/departments/department-data.js';
 import {
-  findLiveAndNotifiedShiftsOfRota,
   createShifts,
   findLiveShiftsOfActiveStaffInWeek,
   findLiveShiftsOfStaffBetween,
@@ -73,20 +70,19 @@ import {
   findLiveShiftsOfStaffMemberOnRota,
   findShiftsOfRota,
   hasLiveShifts,
-  findNotifiedShiftsOfRota,
-  moveNotifiedSnapshotForward,
   type NotifiedShiftTimes,
   type ShiftTimes,
   type ShiftToCopy,
   type ShiftWithDepartment,
 } from './shift-data.js';
+import { deleteShift, isUntilCloseWithNoCloseTime } from './shift-service.js';
 import {
-  deleteShift,
-  isChangedOrRemovedShift,
-  isRemovedShift,
-  isUntilCloseWithNoCloseTime,
-  notifiedTimesOf,
-} from './shift-service.js';
+  findLiveAndNotifiedShiftsOfRota,
+  findNotifiedShiftsOfRota,
+  markShiftsOfRotaNotified,
+  writeSentUpdate,
+} from './shift-notification-data.js';
+import { notificationOf, sentUpdateOf, type SentUpdate } from './shift-notification.js';
 import {
   addStaffMemberRole,
   lockActiveStaffMemberUntilCommit,
@@ -215,21 +211,15 @@ export type ShiftUpdate =
       previous: NotifiedShiftTimes;
     };
 
-function updatesOf(shift: Shift): ShiftUpdate[] {
-  const notified = notifiedTimesOf(shift);
+function updatesOf({ nowNotified, notifiedBefore, removal }: SentUpdate): ShiftUpdate[] {
   const { added, changed, removed } = shiftUpdateKind;
-  if (shift.deletedAt !== null) {
-    return notified ? [{ kind: removed, staffMemberId: notified.staffMemberId, times: notified }] : [];
+  const toldRemoved = removal ? [{ kind: removed, staffMemberId: removal.staffMemberId, times: removal }] : [];
+  if (!nowNotified) return toldRemoved;
+  const { staffMemberId } = nowNotified;
+  if (notifiedBefore?.staffMemberId === staffMemberId) {
+    return [{ kind: changed, staffMemberId, times: nowNotified, previous: notifiedBefore }];
   }
-  const { staffMemberId } = shift;
-  if (!notified) return [{ kind: added, staffMemberId, times: shift }];
-  if (notified.staffMemberId !== staffMemberId) {
-    return [
-      { kind: removed, staffMemberId: notified.staffMemberId, times: notified },
-      { kind: added, staffMemberId, times: shift },
-    ];
-  }
-  return [{ kind: changed, staffMemberId, times: shift, previous: notified }];
+  return [...toldRemoved, { kind: added, staffMemberId, times: nowNotified }];
 }
 
 function formatUntilClose(start: string) {
@@ -390,7 +380,10 @@ export function createRotaService({
           shift,
           noCloseTime: isUntilCloseWithNoCloseTime(shift, departmentClose, now),
         })),
-        removedShifts: notified.filter(isRemovedShift),
+        removedShifts: notified.flatMap((shift) => {
+          const { removedFrom } = notificationOf(shift, rota.status);
+          return removedFrom ? [{ id: shift.id, ...removedFrom }] : [];
+        }),
         closedDates: closedDatesIn(weekStart, departmentClose),
         bankHolidays: bankHolidaysInWeek,
       };
@@ -512,11 +505,12 @@ export function createRotaService({
       if (rota.status !== RotaStatus.published) return refuse(apiErrorCode.rota_not_published);
       const unsent = await db.$transaction(async (tx) => {
         await lockRotaUntilCommit(tx, rota.id);
-        const shifts = (await findLiveAndNotifiedShiftsOfRota(tx, rota.id)).filter((shift) =>
-          isChangedOrRemovedShift(shift, rota.status),
-        );
-        for (const shift of shifts) await moveNotifiedSnapshotForward(tx, shift);
-        return shifts;
+        const toSend = (await findLiveAndNotifiedShiftsOfRota(tx, rota.id)).flatMap((shift) => {
+          const update = sentUpdateOf(shift, rota.status);
+          return update ? [{ shift, update }] : [];
+        });
+        for (const { shift, update } of toSend) await writeSentUpdate(tx, shift.id, update);
+        return toSend.map(({ update }) => update);
       });
       const updates = unsent.flatMap(updatesOf);
       const affected = await findStaffMembers(db, [

@@ -1,19 +1,15 @@
 import { apiErrorCode, shiftRequestSchema, shiftSchema, type ApiErrorCode } from '@rota-ready/shared';
 import type { Response } from 'express';
 import { z } from 'zod';
-import type { RotaStatus, Shift } from '#src/generated/prisma/client.js';
+import type { RotaStatus } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
 import type { Refused } from '#src/lib/service-result.js';
 import type { DepartmentRequestHandler } from '#src/features/departments/require-department.js';
 import type { RotaRequestHandler } from './rota-controller.js';
-import type { ShiftWithRole } from './shift-data.js';
-import {
-  isChangedShift,
-  notifiedTimesOf,
-  type OverlapInOtherDepartment,
-  type ShiftService,
-} from './shift-service.js';
+import type { NotifiedShiftTimes, ShiftWithRole } from './shift-data.js';
+import { notificationOf } from './shift-notification.js';
+import type { OverlapInOtherDepartment, ShiftService } from './shift-service.js';
 
 type ShiftRequestHandler = DepartmentRequestHandler<{ weekStart: string; shiftId: string }>;
 
@@ -59,7 +55,7 @@ export function toShift(
 ) {
   return shiftSchema.parse({
     ...shiftFields(shift, now),
-    changed: isChangedShift(shift, rotaStatus),
+    changed: notificationOf(shift, rotaStatus).changed,
     noCloseTime,
   });
 }
@@ -68,15 +64,14 @@ function toSavedShift(shift: ShiftWithRole, rotaStatus: RotaStatus, now: Date) {
   return toShift(shift, rotaStatus, now, false);
 }
 
-export function toRemovedShift(shift: Shift) {
-  const notified = notifiedTimesOf(shift);
-  return {
-    id: shift.id,
-    staffMemberId: notified?.staffMemberId,
-    startsAt: notified?.startsAt.toISOString(),
-    endsAt: notified?.endsAt.toISOString(),
-    untilClose: notified?.untilClose,
-  };
+export function toRemovedShift({
+  id,
+  staffMemberId,
+  startsAt,
+  endsAt,
+  untilClose,
+}: NotifiedShiftTimes & { id: string }) {
+  return { id, staffMemberId, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), untilClose };
 }
 
 function sendShiftRefusal(res: Response, refused: Refused<ApiErrorCode> | OverlapInOtherDepartment) {

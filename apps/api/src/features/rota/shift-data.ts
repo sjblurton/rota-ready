@@ -28,63 +28,6 @@ export function findShiftsOfRota(db: DbClient, rotaId: string) {
   });
 }
 
-export function findNotifiedShiftsOfRota(db: DbClient, rotaId: string) {
-  return db.shift.findMany({
-    where: { rotaId, notifiedStaffMemberId: { not: null } },
-    orderBy: [{ notifiedStartsAt: 'asc' }, { createdAt: 'asc' }],
-  });
-}
-
-export function findLiveAndNotifiedShiftsOfRota(db: DbClient, rotaId: string) {
-  return db.shift.findMany({
-    where: { rotaId, OR: [{ deletedAt: null }, { notifiedStaffMemberId: { not: null } }] },
-    orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
-  });
-}
-
-export async function moveNotifiedSnapshotForward(db: DbClient, shift: Shift) {
-  const { notifiedStaffMemberId, notifiedStartsAt, notifiedEndsAt, notifiedUntilClose } = shift;
-  const removedFromNotifiedStaffMember =
-    shift.deletedAt !== null || notifiedStaffMemberId !== shift.staffMemberId;
-  if (
-    notifiedStaffMemberId &&
-    notifiedStartsAt &&
-    notifiedEndsAt &&
-    removedFromNotifiedStaffMember
-  ) {
-    const removal = { startsAt: notifiedStartsAt, endsAt: notifiedEndsAt, untilClose: notifiedUntilClose };
-    await db.shiftRemoval.upsert({
-      where: { shiftId_staffMemberId: { shiftId: shift.id, staffMemberId: notifiedStaffMemberId } },
-      create: { shiftId: shift.id, staffMemberId: notifiedStaffMemberId, ...removal },
-      update: removal,
-    });
-  }
-  const notified =
-    shift.deletedAt === null
-      ? {
-          notifiedStaffMemberId: shift.staffMemberId,
-          notifiedStartsAt: shift.startsAt,
-          notifiedEndsAt: shift.endsAt,
-          notifiedUntilClose: shift.untilClose,
-        }
-      : {
-          notifiedStaffMemberId: null,
-          notifiedStartsAt: null,
-          notifiedEndsAt: null,
-          notifiedUntilClose: false,
-        };
-  await db.shift.update({
-    where: { id: shift.id },
-    data: {
-      previousStaffMemberId: notifiedStaffMemberId,
-      previousStartsAt: notifiedStartsAt,
-      previousEndsAt: notifiedEndsAt,
-      previousUntilClose: notifiedUntilClose,
-      ...notified,
-    },
-  });
-}
-
 export function findLiveShiftsOfActiveStaffInWeek(db: DbClient, departmentId: string, weekStart: string) {
   return db.shift.findMany({
     where: {
@@ -182,12 +125,4 @@ export function updateLiveShift(
   data: Prisma.ShiftUncheckedUpdateInput,
 ) {
   return db.shift.update({ where: { id, deletedAt: null }, data, include: withShiftRole });
-}
-
-export function hardDeleteShift(db: DbClient, id: string) {
-  return db.shift.delete({ where: { id } });
-}
-
-export function softDeleteShift(db: DbClient, id: string, deletedAt: Date) {
-  return db.shift.update({ where: { id }, data: { deletedAt } });
 }

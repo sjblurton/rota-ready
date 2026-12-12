@@ -7,8 +7,8 @@ import {
   type DepartmentClose,
 } from '@rota-ready/shared';
 import {
-  RotaStatus,
   ShiftResponse,
+  type RotaStatus,
   type Prisma,
   type Shift,
   type Venue,
@@ -33,8 +33,6 @@ import {
 } from './rota-data.js';
 import {
   createShift,
-  hardDeleteShift,
-  softDeleteShift,
   findShiftInWeek,
   findUntilCloseShiftsStartingAfter,
   type HoursOwner,
@@ -46,6 +44,8 @@ import {
   type ShiftTimes,
   type ShiftWithRole,
 } from './shift-data.js';
+import { hardDeleteShift, softDeleteShift } from './shift-notification-data.js';
+import { deletionOf, shiftDeletion } from './shift-notification.js';
 
 export type OverlapInOtherDepartment = Refused<'shift_overlaps_other_department'> & {
   otherDepartmentShift: NotifiedShiftTimes & { department: string };
@@ -65,76 +65,21 @@ function refuseOverlap(overlapping: OverlappingShift, departmentId: string) {
   };
 }
 
-function shownEndChanged(before: NotifiedShiftTimes, after: NotifiedShiftTimes) {
+function shownEndMoved(before: NotifiedShiftTimes, after: NotifiedShiftTimes) {
   if (before.untilClose || after.untilClose) return before.untilClose !== after.untilClose;
   return before.endsAt.getTime() !== after.endsAt.getTime();
 }
 
-function detailsChanged(before: NotifiedShiftTimes, after: NotifiedShiftTimes) {
+function editResetsResponse(before: NotifiedShiftTimes, after: NotifiedShiftTimes) {
   return (
     before.staffMemberId !== after.staffMemberId ||
     before.startsAt.getTime() !== after.startsAt.getTime() ||
-    shownEndChanged(before, after)
+    shownEndMoved(before, after)
   );
-}
-
-export function notifiedTimesOf({
-  notifiedStaffMemberId,
-  notifiedStartsAt,
-  notifiedEndsAt,
-  notifiedUntilClose,
-}: Shift): NotifiedShiftTimes | null {
-  if (notifiedStaffMemberId === null || notifiedStartsAt === null || notifiedEndsAt === null) {
-    return null;
-  }
-  return {
-    staffMemberId: notifiedStaffMemberId,
-    startsAt: notifiedStartsAt,
-    endsAt: notifiedEndsAt,
-    untilClose: notifiedUntilClose,
-  };
-}
-
-export function isChangedShift(shift: Shift, rotaStatus: RotaStatus) {
-  if (rotaStatus !== RotaStatus.published) return false;
-  const notified = notifiedTimesOf(shift);
-  return notified === null || detailsChanged(notified, shift);
-}
-
-export function isRemovedShift(shift: Shift) {
-  const notified = notifiedTimesOf(shift);
-  return (
-    notified !== null &&
-    (shift.deletedAt !== null || notified.staffMemberId !== shift.staffMemberId)
-  );
-}
-
-export function isChangedOrRemovedShift(shift: Shift, rotaStatus: RotaStatus) {
-  return (shift.deletedAt === null && isChangedShift(shift, rotaStatus)) || isRemovedShift(shift);
-}
-
-export function isChangedPublishedShift(shift: Shift) {
-  return isChangedShift(shift, RotaStatus.published);
-}
-
-export function previousTimesShownWith(shift: Shift) {
-  const {
-    staffMemberId,
-    notifiedStaffMemberId,
-    previousStaffMemberId,
-    previousStartsAt,
-    previousEndsAt,
-    previousUntilClose,
-  } = shift;
-  const notifiedSinceSent =
-    notifiedStaffMemberId === staffMemberId && previousStaffMemberId === staffMemberId;
-  if (!notifiedSinceSent || !previousStartsAt || !previousEndsAt) return null;
-  if (isChangedPublishedShift(shift)) return null;
-  return { startsAt: previousStartsAt, endsAt: previousEndsAt, untilClose: previousUntilClose };
 }
 
 export async function deleteShift(tx: Prisma.TransactionClient, shift: Shift, now: Date) {
-  if (notifiedTimesOf(shift)) await softDeleteShift(tx, shift.id, now);
+  if (deletionOf(shift) === shiftDeletion.soft) await softDeleteShift(tx, shift.id, now);
   else await hardDeleteShift(tx, shift.id);
 }
 
@@ -294,7 +239,7 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
         const checked = await checkShift(tx, venue, weekStart, request, existing);
         if (!checked.ok) return checked;
         const { role, times } = checked;
-        const resetResponse = detailsChanged(existing, { ...times, untilClose: request.untilClose })
+        const resetResponse = editResetsResponse(existing, { ...times, untilClose: request.untilClose })
           ? { response: ShiftResponse.pending, declineReason: null, respondedAt: null }
           : {};
         await addRotaRows(tx, existing.rotaId, [times.staffMemberId]);

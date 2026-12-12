@@ -13,10 +13,7 @@ import type { Clock } from '#src/lib/clock.js';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
 import { shiftFields } from '#src/features/rota/shift-controller.js';
 import type { StaffLinkShift } from './staff-link-data.js';
-import {
-  isChangedPublishedShift,
-  previousTimesShownWith,
-} from '#src/features/rota/shift-service.js';
+import { notificationOf } from '#src/features/rota/shift-notification.js';
 import type { StaffLinkService } from './staff-link-service.js';
 
 const shiftIdSchema = z.uuid();
@@ -27,11 +24,11 @@ function toIsoTimes({ startsAt, endsAt, untilClose }: ShownShiftTimes) {
 
 export function staffLinkController(staffLinks: StaffLinkService, clock: Clock) {
   function toStaffLinkShift(shift: StaffLinkShift) {
-    const previous = previousTimesShownWith(shift);
+    const { changed, previous } = notificationOf(shift, shift.rota.status);
     return staffLinkShiftSchema.parse({
       ...shiftFields(shift, clock.now()),
       department: shift.department.name,
-      changed: isChangedPublishedShift(shift),
+      changed,
       previous: previous && toIsoTimes(previous),
     });
   }
