@@ -10,18 +10,24 @@ Code is grouped by glossary term into feature folders (ADR-0008). Inside each on
 apps/web/src/
 ├── components/            app-wide UI with no glossary concept
 │   ├── ui/                shadcn components, flat as the CLI writes them
-│   ├── api-status-alert/
-│   │   ├── api-status-alert.tsx
-│   │   └── use-reload-on-recovery.ts   private to api-status-alert.tsx
+│   ├── app-shell/
+│   │   ├── app-shell.tsx
+│   │   └── api-status-alert/           private to app-shell: only it uses the alert
+│   │       ├── api-status-alert.tsx
+│   │       └── use-reload-on-recovery.ts
 │   ├── not-found-message/
 │   ├── page-load-error/
 │   └── page-loading/
 ├── features/
 │   ├── venues/            Venue, Venue Member, Owner, Member Role
 │   │   ├── components/
-│   │   │   ├── create-venue-form/create-venue-form.tsx
-│   │   │   ├── rename-venue-form/rename-venue-form.tsx
-│   │   │   └── venue-name-field/venue-name-field.tsx
+│   │   │   ├── onboarding-page/
+│   │   │   │   ├── onboarding-page.tsx
+│   │   │   │   └── create-venue-form/create-venue-form.tsx   private to onboarding-page
+│   │   │   ├── venue-settings-page/
+│   │   │   │   ├── venue-settings-page.tsx
+│   │   │   │   └── rename-venue-form/rename-venue-form.tsx   private to venue-settings-page
+│   │   │   └── venue-name-field/venue-name-field.tsx         both forms use it
 │   │   └── queries/
 │   │       ├── venue-queries/venue-queries.ts
 │   │       └── venue-mutations/venue-mutations.ts
@@ -97,33 +103,34 @@ A `.tsx` file holds one component and no hooks (ADR-0018). Each item has its own
 apps/web/src/features/special-days/
   components/
     special-days-card/
-      special-days-card.tsx          public
+      special-days-card.tsx          public: a route uses it
       special-days-card.test.tsx
       special-day-row/
         special-day-row.tsx          private to special-days-card
     add-special-day-dialog/
-      add-special-day-dialog.tsx     public; a dialog is a component named …-dialog
+      add-special-day-dialog.tsx     public: two items use it; a dialog is a component named …-dialog
     special-day-form/
-      special-day-form.tsx           public
+      special-day-form.tsx           public: two dialogs use it
       use-special-day-form.ts        private to special-day-form
       date-field/
         date-field.tsx               private to special-day-form
   hooks/
     use-special-days-of-week/
-      use-special-days-of-week.ts    public
+      use-special-days-of-week.ts    public: another feature uses it
   queries/
     special-day-queries/
-      special-day-queries.ts         public; mutations live in queries/ too
+      special-day-queries.ts         public: many items use it; mutations live in queries/ too
   utils/
     special-day-text/
-      special-day-text.ts            public
+      special-day-text.ts            public: two items use it
   schemas/
     special-day-schema/
-      special-day-schema.ts          public
+      special-day-schema.ts          public: two items use it
 ```
 
 - **Kind folders:** `components/`, `hooks/`, `queries/` (mutations too), `utils/` and `schemas/`. A dialog is a component, so there's no `dialogs/`. App-wide `components/` and `lib/` skip the kind folder: `components/page-loading/page-loading.tsx`, `lib/api/api.ts`. `code-style/item-folders` reports a file outside an item folder, or an item folder without a main file named after it.
 - **An item's main file is public; the rest of its folder is private to it.** Anything may import `special-day-form.tsx`, but only the files in `special-day-form/` can import `use-special-day-form.ts` or `date-field/date-field.tsx`. A folder inside an item, such as `date-field/`, follows the same rule: its main file is open to `special-day-form/`, and anything else in it only to `date-field/`. ESLint (`code-style/private-children`) reports any other import, from the feature, another feature, a route or a test outside the folder.
+- **An item sits in its kind folder only while it's shared.** An item stays at `features/<feature>/<kind>/<item>/` (or app-wide `components/<item>/` and `lib/<item>/`) only when two or more items in its feature (or app-wide) use it, a route or `main.tsx` uses it, or another feature does. Otherwise it moves inside the folder of the one item that uses it, deep enough to hold every file that imports it, still in its own `<item>/<item>.ts(x)` folder and now private there. This applies all the way down: `ask-events` sits inside the `ask-about-this-week` hook, which sits inside `ask-about-this-week-panel`, which sits inside `rota-page`. Queries and mutations follow the same rule, so `delete-shift-mutation` lives inside `delete-shift-dialog`. `apps/web/src/item-placement.test.ts` reports an item in a kind folder that none of these keeps there.
 - **Hooks go in `.ts` files.** A private hook goes in the item's folder; a feature's queries and mutations go in `queries/`.
 - **Plain helpers stay put** (a Zod schema, a pure function, a constant) while one file uses them. Once the item's private parts share them, move them to a private file in its folder.
 - **Tests go through the main file.** Give a private part its own test, next to it, only when its logic can't be reached sensibly from outside.
