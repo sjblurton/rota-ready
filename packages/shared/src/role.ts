@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { validationMessage } from './validation.js';
+import { venuePathSchema } from './venue.js';
 
 export const ROLE_NAME_MAX_LENGTH = 50;
 export const ROLE_LIMIT = 50;
@@ -39,6 +40,8 @@ export const staffMemberRoleSchema = roleSchema.pick({ id: true, name: true });
 export type StaffMemberRole = z.infer<typeof staffMemberRoleSchema>;
 
 export const roleListSchema = z.array(roleSchema);
+
+export const rolePathSchema = venuePathSchema.extend({ roleId: z.uuid() });
 
 export function roleNameKey(name: string): string {
   return name.trim().toLowerCase();

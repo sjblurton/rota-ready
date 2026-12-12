@@ -2,7 +2,7 @@ import { apiErrorCode, type ApiErrorCode, type ApiErrorResponse } from '@rota-re
 import type { ErrorRequestHandler, Response } from 'express';
 import type { z } from 'zod';
 
-const statusByCode = {
+export const apiErrorStatus = {
   invalid_request: 400,
   unauthorized: 401,
   forbidden: 403,
@@ -38,8 +38,10 @@ const statusByCode = {
   internal_error: 500,
 } as const satisfies Record<ApiErrorCode, number>;
 
+export type ErrorStatuses<Code extends ApiErrorCode> = { readonly [C in Code]: (typeof apiErrorStatus)[C] };
+
 export function sendError(res: Response, code: ApiErrorCode, details: Omit<ApiErrorResponse, 'code'> = {}): void {
-  res.status(statusByCode[code]).json({ code, ...details } satisfies ApiErrorResponse);
+  res.status(apiErrorStatus[code]).json({ code, ...details } satisfies ApiErrorResponse);
 }
 
 export function parseBody<Schema extends z.ZodType>(

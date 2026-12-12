@@ -438,6 +438,7 @@ CODING_STANDARDS.md    The judgement calls a reviewer checks in every diff
 - [ADR-0016](docs/adr/0016-special-days-set-hours-per-department.md): a Special Day can set each Department's hours on its own.
 - [ADR-0018](docs/adr/0018-web-kind-folders-with-one-folder-per-item.md): `apps/web` puts each item in its own folder, inside a kind folder.
 - [ADR-0019](docs/adr/0019-api-one-private-folder-per-endpoint.md): inside an `apps/api` feature, each endpoint gets a private folder holding its layers and tests, and only the feature's router and the dev seed import from it.
+- [ADR-0020](docs/adr/0020-endpoint-contracts-drive-mounting-parsing-and-docs.md): each endpoint declares a contract that mounts the route, parses its input and builds the OpenAPI document Scalar shows at `/api/docs`.
 
 ### Test seams
 

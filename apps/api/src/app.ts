@@ -2,6 +2,11 @@ import express, { type Express } from 'express';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import { apiErrorCode, healthResponseSchema } from '@rota-ready/shared';
+import { accessGuards } from '#src/contracts/access.js';
+import { apiDocsRouter } from '#src/contracts/api-docs-router.js';
+import { endpointRouter } from '#src/contracts/endpoint.js';
+import { openApiDocument } from '#src/contracts/openapi-document.js';
+import { roleEndpoints } from '#src/features/roles/role-router.js';
 import { staffLinkRouter } from '#src/features/staff-links/staff-link-router.js';
 import { withoutStaffLinkToken } from '#src/features/staff-links/staff-link-token.js';
 import { userRouter } from '#src/features/users/user-router.js';
@@ -57,6 +62,9 @@ export function createApp(dependencies: AppDependencies): Express {
     res.json(healthResponseSchema.parse({ api: 'ok', db: await checkDb(db) }));
   });
 
+  const endpointGroups = [roleEndpoints({ db, clock })];
+  app.use(apiDocsRouter(openApiDocument(endpointGroups)));
+  app.use(endpointRouter(endpointGroups, accessGuards({ db, authConfig })));
   app.use('/api/me', userRouter({ db, authConfig }));
   app.use('/api/venues', venueRouter(dependencies));
   app.use('/api/staff-links', staffLinkRouter({ db, clock }));
