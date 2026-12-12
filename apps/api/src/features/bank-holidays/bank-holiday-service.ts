@@ -18,7 +18,6 @@ import {
   delayBankHolidayRefresh,
   findBankHolidayCopy,
   saveBankHolidayCopy,
-  setBankHolidayArea,
 } from './bank-holiday-data.js';
 
 const HOUR_MS = 3_600_000;
@@ -51,7 +50,7 @@ const govUkBankHolidaysSchema = z
 
 type BankHolidaysByArea = z.infer<typeof bankHolidayCopySchema>;
 
-type BankHolidayVenue = Pick<Venue, 'id' | 'timeZone' | 'bankHolidayArea'>;
+export type BankHolidayVenue = Pick<Venue, 'id' | 'timeZone' | 'bankHolidayArea'>;
 
 function upcomingFrom(today: string, bankHolidays: BankHoliday[]): BankHoliday[] {
   const end = addDays(today, UPCOMING_DAYS);
@@ -108,10 +107,6 @@ export function createBankHolidayService({
 
   return {
     shownTo,
-
-    async setArea(venue: BankHolidayVenue, area: BankHolidayArea): Promise<BankHolidays> {
-      return shownTo(await setBankHolidayArea(db, venue.id, area));
-    },
 
     async inWeek(venue: BankHolidayVenue, weekStart: string): Promise<BankHoliday[]> {
       const days = weekDays(weekStart);

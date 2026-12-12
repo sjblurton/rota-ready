@@ -27,7 +27,3 @@ export function saveBankHolidayCopy(db: DbClient, bankHolidays: Prisma.InputJson
 export function delayBankHolidayRefresh(db: DbClient, refreshAfter: Date) {
   return db.bankHolidayCopy.updateMany({ where: { id: THE_ONE_COPY }, data: { refreshAfter } });
 }
-
-export function setBankHolidayArea(db: DbClient, venueId: string, bankHolidayArea: BankHolidayArea) {
-  return db.venue.update({ where: { id: venueId }, data: { bankHolidayArea } });
-}

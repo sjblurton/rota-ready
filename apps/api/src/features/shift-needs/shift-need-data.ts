@@ -8,7 +8,7 @@ export interface ShiftNeedKey {
   department: DepartmentKey;
 }
 
-const shiftNeedColumns = {
+export const shiftNeedColumns = {
   id: true,
   weekday: true,
   roleId: true,
@@ -26,7 +26,7 @@ interface ShiftNeedRow {
   headcount: number;
 }
 
-function shiftNeedOf({ id, weekday, roleId, startsAt, endsAt, headcount }: ShiftNeedRow): ShiftNeed {
+export function shiftNeedOf({ id, weekday, roleId, startsAt, endsAt, headcount }: ShiftNeedRow): ShiftNeed {
   return {
     id,
     weekday: weekdaySchema.parse(weekday),
@@ -37,7 +37,7 @@ function shiftNeedOf({ id, weekday, roleId, startsAt, endsAt, headcount }: Shift
   };
 }
 
-function columnsOf({ weekday, roleId, startTime, endTime, headcount }: ShiftNeedRequest) {
+export function columnsOf({ weekday, roleId, startTime, endTime, headcount }: ShiftNeedRequest) {
   return {
     weekday,
     roleId,
@@ -47,48 +47,8 @@ function columnsOf({ weekday, roleId, startTime, endTime, headcount }: ShiftNeed
   };
 }
 
-function ofActiveRoleIn({ id, venueId }: DepartmentKey) {
+export function ofActiveRoleIn({ id, venueId }: DepartmentKey) {
   return { venueId, role: { departmentId: id, archivedAt: null } };
-}
-
-export async function findShiftNeedsOfDepartment(db: DbClient, department: DepartmentKey): Promise<ShiftNeed[]> {
-  const rows = await db.shiftNeed.findMany({
-    where: ofActiveRoleIn(department),
-    orderBy: [{ weekday: 'asc' }, { startsAt: { sort: 'asc', nulls: 'first' } }, { createdAt: 'asc' }],
-    select: shiftNeedColumns,
-  });
-  return rows.map(shiftNeedOf);
-}
-
-export async function createShiftNeed(
-  db: DbClient,
-  department: DepartmentKey,
-  request: ShiftNeedRequest,
-): Promise<ShiftNeed> {
-  return shiftNeedOf(
-    await db.shiftNeed.create({
-      data: { venueId: department.venueId, ...columnsOf(request) },
-      select: shiftNeedColumns,
-    }),
-  );
-}
-
-export async function updateShiftNeed(
-  db: DbClient,
-  { id, department }: ShiftNeedKey,
-  request: ShiftNeedRequest,
-): Promise<ShiftNeed | null> {
-  const { count } = await db.shiftNeed.updateMany({
-    where: { id, ...ofActiveRoleIn(department) },
-    data: columnsOf(request),
-  });
-  if (count === 0) return null;
-  return shiftNeedOf(await db.shiftNeed.findUniqueOrThrow({ where: { id }, select: shiftNeedColumns }));
-}
-
-export async function deleteShiftNeed(db: DbClient, { id, department }: ShiftNeedKey): Promise<boolean> {
-  const { count } = await db.shiftNeed.deleteMany({ where: { id, ...ofActiveRoleIn(department) } });
-  return count === 1;
 }
 
 export async function replaceShiftNeedsOn(

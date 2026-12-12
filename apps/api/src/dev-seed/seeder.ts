@@ -24,19 +24,19 @@ import type { Db } from '#src/lib/db.js';
 import type { Refused } from '#src/lib/service-result.js';
 import { createBankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
 import { createDepartmentService } from '#src/features/departments/department-service.js';
-import { createOpeningHoursService } from '#src/features/opening-hours/opening-hours-service.js';
+import { createSetOpeningHoursService } from '#src/features/opening-hours/set-opening-hours/set-opening-hours-service.js';
 import { createAddRoleService } from '#src/features/roles/add-role/add-role-service.js';
 import { createMoveRoleService } from '#src/features/roles/move-role/move-role-service.js';
 import { createRotaService } from '#src/features/rota/rota-service.js';
 import { createShiftService } from '#src/features/rota/shift-service.js';
-import { createShiftNeedService } from '#src/features/shift-needs/shift-need-service.js';
+import { createAddShiftNeedService } from '#src/features/shift-needs/add-shift-need/add-shift-need-service.js';
 import { createSpecialDayService } from '#src/features/special-days/special-day-service.js';
 import { createStaffLinkService } from '#src/features/staff-links/staff-link-service.js';
 import { createStaffMemberService } from '#src/features/staff-members/staff-member-service.js';
-import { createUnavailableDateService } from '#src/features/unavailable-dates/unavailable-date-service.js';
-import { createUnavailableEveryWeekService } from '#src/features/unavailable-every-week/unavailable-every-week-service.js';
-import { createUserService } from '#src/features/users/user-service.js';
-import { createVenueService } from '#src/features/venues/venue-service.js';
+import { createAddUnavailableDateService } from '#src/features/unavailable-dates/add-unavailable-date/add-unavailable-date-service.js';
+import { createAddUnavailableEveryWeekService } from '#src/features/unavailable-every-week/add-unavailable-every-week/add-unavailable-every-week-service.js';
+import { createRecordSignInService } from '#src/features/users/record-sign-in/record-sign-in-service.js';
+import { createCreateVenueService } from '#src/features/venues/create-venue/create-venue-service.js';
 
 export interface SeedOwner {
   id: string;
@@ -78,17 +78,17 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     source: { fetchBankHolidays: async () => (govUkAnswer ? { ok: true, body: govUkAnswer } : { ok: false }) },
     logger,
   });
-  const venues = createVenueService({ db });
-  const users = createUserService({ db });
+  const createVenueService = createCreateVenueService({ db });
+  const recordSignInService = createRecordSignInService({ db });
   const departments = createDepartmentService({ db, clock });
-  const openingHours = createOpeningHoursService({ db, clock });
+  const setOpeningHoursService = createSetOpeningHoursService({ db, clock });
   const addRoleService = createAddRoleService({ db });
   const moveRoleService = createMoveRoleService({ db });
   const staffMembers = createStaffMemberService({ db, clock, staffLinkKey });
-  const unavailableDates = createUnavailableDateService({ db, clock });
-  const unavailableEveryWeek = createUnavailableEveryWeekService({ db, clock });
+  const addUnavailableDateService = createAddUnavailableDateService({ db, clock });
+  const addUnavailableEveryWeekService = createAddUnavailableEveryWeekService({ db, clock });
   const specialDays = createSpecialDayService({ db, clock });
-  const shiftNeeds = createShiftNeedService({ db });
+  const addShiftNeedService = createAddShiftNeedService({ db });
   const shifts = createShiftService({ db, clock });
   const staffLinks = createStaffLinkService({ db, clock });
   const rotas = createRotaService({
@@ -107,8 +107,8 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     },
 
     async createVenue(owner: SeedOwner, details: CreateVenueRequest) {
-      await users.recordSignIn({ userId: owner.id, email: owner.email });
-      return succeeded('create the Venue', await venues.create(owner.id, details)).venue;
+      await recordSignInService({ userId: owner.id, email: owner.email });
+      return succeeded('create the Venue', await createVenueService(owner.id, details)).venue;
     },
 
     putOnPlan(venue: Venue, plan: Plan): Promise<Venue> {
@@ -129,7 +129,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     },
 
     setOpeningHours(department: SeedDepartment, hours: OpeningHoursRequest) {
-      return openingHours.set(department, hours);
+      return setOpeningHoursService(department, hours);
     },
 
     async addRole(venue: Venue, role: NewRole) {
@@ -160,14 +160,14 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     async addUnavailableDate(venue: Venue, staffMember: StaffMember, request: UnavailableDateRequest) {
       succeeded(
         `add ${staffMember.name}'s Unavailable Date`,
-        await unavailableDates.add(staffMember, request, venue.timeZone),
+        await addUnavailableDateService(staffMember, request, venue.timeZone),
       );
     },
 
     async addUnavailableEveryWeek(venue: Venue, staffMember: StaffMember, request: UnavailableEveryWeekRequest) {
       succeeded(
         `add ${staffMember.name}'s Unavailable every week`,
-        await unavailableEveryWeek.add(staffMember, request, venue.timeZone),
+        await addUnavailableEveryWeekService(staffMember, request, venue.timeZone),
       );
     },
 
@@ -176,7 +176,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     },
 
     async addShiftNeed(department: SeedDepartment, request: ShiftNeedRequest) {
-      succeeded(`add ${department.name}'s Shift Need on weekday ${request.weekday}`, await shiftNeeds.add(department, request));
+      succeeded(`add ${department.name}'s Shift Need on weekday ${request.weekday}`, await addShiftNeedService(department, request));
     },
 
     async addSpecialDayOnBankHoliday(venue: Venue, request: SpecialDayRequest, bankHoliday: BankHoliday) {
