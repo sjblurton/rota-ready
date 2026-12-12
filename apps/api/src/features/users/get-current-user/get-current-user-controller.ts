@@ -1,10 +1,8 @@
-import type { Request, Response } from 'express';
-import type { User } from '#src/generated/prisma/client.js';
+import { handlerFor, reply } from '#src/contracts/endpoint.js';
 import { toCurrentUser } from '#src/features/users/current-user-response.js';
+import { getCurrentUserContract } from './get-current-user-contract.js';
 import type { GetCurrentUserService } from './get-current-user-service.js';
 
 export function getCurrentUserController(getCurrentUser: GetCurrentUserService) {
-  return (_req: Request, res: Response, user: User) => {
-    res.json(toCurrentUser(getCurrentUser(user)));
-  };
+  return handlerFor(getCurrentUserContract, ({ user }) => Promise.resolve(reply(toCurrentUser(getCurrentUser(user)))));
 }

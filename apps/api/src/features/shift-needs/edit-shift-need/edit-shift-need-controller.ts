@@ -1,19 +1,18 @@
-import { shiftNeedRequestSchema, shiftNeedSchema } from '@rota-ready/shared';
-import { parseBody, sendError } from '#src/lib/http-errors.js';
-import { shiftNeedKeyOrReject, type ShiftNeedRequestHandler } from '#src/features/shift-needs/shift-need-key-param.js';
+import { handlerFor, reply } from '#src/contracts/endpoint.js';
+import type { DepartmentService } from '#src/features/departments/department-service.js';
+import { departmentIfPlanHasShiftNeeds } from '#src/features/shift-needs/shift-need-department.js';
+import { editShiftNeedContract } from './edit-shift-need-contract.js';
 import type { EditShiftNeedService } from './edit-shift-need-service.js';
 
-export function editShiftNeedController(editShiftNeed: EditShiftNeedService): ShiftNeedRequestHandler {
-  return async (req, res) => {
-    const key = shiftNeedKeyOrReject(res, req.params.shiftNeedId);
-    if (!key) return;
-    const request = parseBody(shiftNeedRequestSchema, req.body, res);
-    if (!request) return;
-    const result = await editShiftNeed(key, request);
-    if (!result.ok) {
-      sendError(res, result.code);
-      return;
-    }
-    res.json(shiftNeedSchema.parse(result.shiftNeed));
-  };
+export function editShiftNeedController(editShiftNeed: EditShiftNeedService, departments: DepartmentService) {
+  return handlerFor(editShiftNeedContract, async ({ venue, params, body }) => {
+    const found = await departmentIfPlanHasShiftNeeds(
+      departments,
+      { venue, departmentId: params.departmentId },
+      { archived: 'refused' },
+    );
+    if (!found.ok) return found;
+    const result = await editShiftNeed({ id: params.shiftNeedId, department: found.department }, body);
+    return result.ok ? reply(result.shiftNeed) : result;
+  });
 }

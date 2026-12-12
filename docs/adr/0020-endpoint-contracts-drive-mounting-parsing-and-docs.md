@@ -1,6 +1,6 @@
 # Each API endpoint declares a contract, and the contract mounts the route, parses its input and builds the OpenAPI docs
 
-API docs written by hand drift from the code. So each endpoint now declares one contract, and the running API and its docs both read it (#466, decided in a grilling on 2026-12-12). Roles is the first feature converted; every other feature keeps its Express router until its own ticket converts it.
+API docs written by hand drift from the code. So each endpoint now declares one contract, and the running API and its docs both read it (#466, decided in a grilling on 2026-12-12). Roles was the first feature converted. Users, Venues, Bank Holidays, Unavailable Dates, Unavailable Every Week, Shift Needs, Opening Hours and Health followed (#467); every other feature keeps its Express router until its own ticket converts it.
 
 ## The contract
 
@@ -22,7 +22,7 @@ export const renameRoleContract = contract({
 
 - **`path`** uses OpenAPI's `{param}` form. `params` must parse every placeholder in it, or `contract()` fails typecheck.
 - **`params`, `body` and `response.schema`** are Zod schemas from `packages/shared`. A response with no body is `{ status: 204 }`.
-- **`access`** is one of `public`, `user`, `venueMember` or `staffLink`.
+- **`access`** is one of `public`, `identity`, `user`, `venueMember` or `staffLink`.
 - **`errors`** lists each `{ code }` the handler can return, with its status. The status must be the one `apiErrorStatus` in `lib/http-errors.ts` gives that code, so one code always means one status.
 - **`summary`** is a required one-line English sentence with no full stop, which Scalar shows as the heading and in its sidebar, and **`description`** an optional longer one.
 
@@ -30,7 +30,7 @@ The feature's router calls `endpoint(contract, controller(service))` for each en
 
 ## What `endpoint()` does for every request
 
-1. **Access:** runs the guard for `access` from `src/contracts/access.ts`. `user` needs a signed-in User (401, 403), `venueMember` also needs a membership of the path's Venue (404, ADR-0001), and `staffLink` needs the Staff Link token in the path to belong to an active Staff Member (404, ADR-0002). The guard always runs first, so a Staff Link token is checked before the body is parsed.
+1. **Access:** runs the guard for `access` from `src/contracts/access.ts`. `identity` needs a valid access token, whether or not its User exists yet (401), which only recording a sign-in (`PUT /api/me`) uses. `user` needs a signed-in User (401, 403), `venueMember` also needs a membership of the path's Venue (404, ADR-0001), and `staffLink` needs the Staff Link token in the path to belong to an active Staff Member (404, ADR-0002). The guard always runs first, so a Staff Link token is checked before the body is parsed.
 2. **Params:** parses them with `params`. A malformed id is a 404 `not_found`, as the routers did before.
 3. **Body:** parses it with `body`. A failure is a 400 `invalid_request`.
 4. **Handler:** calls the controller with `{ params, body, ...context }`, where the context is what the guard found (`venue` and `userId` for `venueMember`). The controller wraps its handler in `handlerFor(contract, handler)`, which types the handler's input from the contract with no annotation and keeps its inferred return type, so the errors check below still sees every code. It calls its service and returns `reply(body)`, `{ ok: true }` for a 204, or the service's `Refused` result.
@@ -46,7 +46,7 @@ The guard's codes (401, 403, 404), the params 404 and the body 400 are added by 
 
 ## The docs
 
-`openApiDocument` builds an OpenAPI 3.1 document from every contract when the API starts, so there is no generated file to commit or keep in step. Schemas come from Zod 4's `z.toJSONSchema`, which writes JSON Schema 2020-12, the dialect OpenAPI 3.1 uses: request schemas as `io: 'input'`, responses as `io: 'output'`. Each operation lists its summary, description, access (as text, as `x-access`, and as the bearer scheme for `user` and `venueMember`), path parameters, request body, response, and every error code grouped by status.
+`openApiDocument` builds an OpenAPI 3.1 document from every contract when the API starts, so there is no generated file to commit or keep in step. Schemas come from Zod 4's `z.toJSONSchema`, which writes JSON Schema 2020-12, the dialect OpenAPI 3.1 uses: request schemas as `io: 'input'`, responses as `io: 'output'`. Each operation lists its summary, description, access (as text, as `x-access`, and as the bearer scheme for `identity`, `user` and `venueMember`), path parameters, request body, response, and every error code grouped by status.
 
 The API serves the document at `/api/openapi.json` and Scalar (`@scalar/express-api-reference`) at `/api/docs`. Both are public in production, with no sign-in, because the API's shape is no secret and the docs are part of what this project shows. Render rewrites `/api/*` from the web app's domain to the API, so both work on the web app's domain too. Scalar's page loads its script from the jsDelivr CDN; the API sets no Content-Security-Policy, so nothing blocks it.
 
@@ -59,6 +59,8 @@ A test validates the served document against the OpenAPI 3.1 schema with `@serio
 ## Where the code lives
 
 `src/contracts/` holds `endpoint()`, the access guards, the document builder and the docs router. It sits beside `lib/` rather than in it, because the guards need the Venue Member and Staff Link checks from `features/`, which `lib/` may not import (ADR-0010). The checks themselves stay in their features: `venueMemberOf` in `features/venues/require-venue-member.ts`, `signedInUserOf` in `features/users/require-user.ts`, both returning a result, built with `found()` and `refuse()` from `lib/service-result.ts`, rather than sending a response.
+
+A check that needs more than the guard gives, such as the path's Department (`departmentOfVenue` in `features/departments/require-department.ts`) or a plan feature, runs in the controller and returns its refusal like a service, so its codes go in `errors`.
 
 ## Considered Options
 

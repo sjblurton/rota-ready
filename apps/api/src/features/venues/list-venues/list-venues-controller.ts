@@ -1,11 +1,11 @@
-import type { Request, Response } from 'express';
-import type { User } from '#src/generated/prisma/client.js';
+import { handlerFor, reply } from '#src/contracts/endpoint.js';
 import { toVenue, type CanAskAboutThisWeek } from '#src/features/venues/venue-response.js';
+import { listVenuesContract } from './list-venues-contract.js';
 import type { ListVenuesService } from './list-venues-service.js';
 
 export function listVenuesController(listVenues: ListVenuesService, canAskAboutThisWeek: CanAskAboutThisWeek) {
-  return async (_req: Request, res: Response, user: User) => {
+  return handlerFor(listVenuesContract, async ({ user }) => {
     const list = await listVenues(user.id);
-    res.json(list.map((venue) => toVenue(venue, canAskAboutThisWeek)));
-  };
+    return reply(list.map((venue) => toVenue(venue, canAskAboutThisWeek)));
+  });
 }
