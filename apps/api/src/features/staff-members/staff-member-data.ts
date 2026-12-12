@@ -15,28 +15,12 @@ export const withRoles = {
 
 export type StaffMemberWithRoles = Prisma.StaffMemberGetPayload<{ include: typeof withRoles }>;
 
-function active({ id, venueId }: StaffMemberKey) {
+export function activeStaffMember({ id, venueId }: StaffMemberKey) {
   return { id, venueId, archivedAt: null };
-}
-
-export function findActiveStaffMembers(db: DbClient, venueId: string) {
-  return db.staffMember.findMany({ where: { venueId, archivedAt: null }, include: withRoles });
-}
-
-export function countActiveStaffMembers(db: DbClient, venueId: string) {
-  return db.staffMember.count({ where: { venueId, archivedAt: null } });
-}
-
-export function findActiveStaffMember(db: DbClient, key: StaffMemberKey) {
-  return db.staffMember.findFirst({ where: active(key) });
 }
 
 export function findStaffMember(db: DbClient, id: string) {
   return db.staffMember.findUniqueOrThrow({ where: { id } });
-}
-
-export function createStaffMember(db: DbClient, data: Prisma.StaffMemberUncheckedCreateInput) {
-  return db.staffMember.create({ data, include: withRoles });
 }
 
 export async function isEmailTaken(db: DbClient, venueId: string, email: string, exceptId?: string) {
@@ -52,7 +36,7 @@ export function updateActiveStaffMember(
   key: StaffMemberKey,
   data: Prisma.StaffMemberUpdateInput,
 ) {
-  return db.staffMember.update({ where: active(key), data, include: withRoles });
+  return db.staffMember.update({ where: activeStaffMember(key), data, include: withRoles });
 }
 
 export async function setStaffLinkIfMissing(
@@ -69,11 +53,6 @@ export async function setStaffLinkIfMissing(
 
 export function addStaffMemberRole(db: DbClient, staffMemberId: string, roleId: string) {
   return db.staffMemberRole.createMany({ data: [{ staffMemberId, roleId }], skipDuplicates: true });
-}
-
-export async function hasShiftEndingAfter(db: DbClient, staffMemberId: string, instant: Date) {
-  const shift = await db.shift.findFirst({ where: { staffMemberId, deletedAt: null, endsAt: { gt: instant } } });
-  return shift !== null;
 }
 
 export async function lockActiveStaffMembersUntilCommit(

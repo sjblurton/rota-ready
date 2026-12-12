@@ -1,14 +1,12 @@
 import { emailStatusSchema, notifiedBy, planAllows, type EmailStatus } from '@rota-ready/shared';
 import type { Logger } from 'pino';
 import type { StaffMember, Venue } from '#src/generated/prisma/client.js';
-import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
 import { createStaffMemberService } from '#src/features/staff-members/staff-member-service.js';
 
 interface NotifyStaffDependencies {
   db: Db;
-  clock: Clock;
   staffLinkKey: Buffer;
   emailSender: EmailSender;
   webUrl: string;
@@ -44,8 +42,8 @@ type Notifier = <Recipient extends StaffMemberToNotify>(
   message: ComposeEmail<Recipient>,
 ) => Promise<NotifyResult<Recipient>>;
 
-export function createNotifyStaff({ db, clock, staffLinkKey, emailSender, webUrl, logger }: NotifyStaffDependencies) {
-  const { staffLinkTokenOf } = createStaffMemberService({ db, clock, staffLinkKey });
+export function createNotifyStaff({ db, staffLinkKey, emailSender, webUrl, logger }: NotifyStaffDependencies) {
+  const { staffLinkTokenOf } = createStaffMemberService({ db, staffLinkKey });
 
   async function emailStaffLink<Recipient extends StaffMemberToNotify>(
     recipient: Recipient,

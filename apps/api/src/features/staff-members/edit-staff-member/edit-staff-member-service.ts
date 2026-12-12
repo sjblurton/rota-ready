@@ -1,0 +1,18 @@
+import { apiErrorCode, type StaffMemberContact } from '@rota-ready/shared';
+import type { Db } from '#src/lib/db.js';
+import { refuse } from '#src/lib/service-result.js';
+import { isEmailTaken, type StaffMemberKey } from '#src/features/staff-members/staff-member-data.js';
+import { saveStaffMember, withStaffMemberLocked } from '#src/features/staff-members/staff-member-service.js';
+
+export function createEditStaffMemberService({ db }: { db: Db }) {
+  return function editStaffMember(key: StaffMemberKey, contact: StaffMemberContact) {
+    return withStaffMemberLocked(db, key, async (tx) => {
+      if (await isEmailTaken(tx, key.venueId, contact.email, key.id)) {
+        return refuse(apiErrorCode.staff_member_email_taken);
+      }
+      return saveStaffMember(tx, key, contact);
+    });
+  };
+}
+
+export type EditStaffMemberService = ReturnType<typeof createEditStaffMemberService>;

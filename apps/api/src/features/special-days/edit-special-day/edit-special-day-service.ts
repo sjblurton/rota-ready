@@ -1,0 +1,56 @@
+import { addDays, apiErrorCode, type SpecialDayRequest } from '@rota-ready/shared';
+import type { Prisma } from '#src/generated/prisma/client.js';
+import type { Clock } from '#src/lib/clock.js';
+import type { Db } from '#src/lib/db.js';
+import { refuse, type Refused } from '#src/lib/service-result.js';
+import { createSpecialDay, type StoredSpecialDay } from '#src/features/special-days/special-day-data.js';
+import {
+  changeHoursOf,
+  findUpcoming,
+  freeDateOrRefuse,
+  hasPassed,
+  hasRepeatedBefore,
+  shown,
+  todayAt,
+  toSaveOrRefuse,
+  type SavedSpecialDay,
+  type SpecialDayKey,
+  type SpecialDayVenue,
+} from '#src/features/special-days/special-day-service.js';
+import { replaceSpecialDay } from './edit-special-day-data.js';
+
+export function createEditSpecialDayService({ db, clock }: { db: Db; clock: Clock }) {
+  async function archivePastYears(tx: Prisma.TransactionClient, venue: SpecialDayVenue, specialDay: StoredSpecialDay) {
+    const { date, note, periods, departments, followsBankHoliday } = specialDay;
+    await createSpecialDay(
+      tx,
+      venue,
+      { date, note, periods, departments, repeatsEveryYear: true, followsBankHoliday: followsBankHoliday?.title ?? null },
+      addDays(todayAt(clock, venue), -1),
+    );
+  }
+
+  return function editSpecialDay(
+    key: SpecialDayKey,
+    request: SpecialDayRequest,
+  ): Promise<
+    SavedSpecialDay | Refused<'not_found' | 'special_day_taken' | 'special_day_past' | 'special_day_not_bank_holiday'>
+  > {
+    return changeHoursOf(db, clock, key.venue, async (tx) => {
+      const upcoming = await findUpcoming(tx, clock, key);
+      if (!upcoming.ok) return upcoming;
+      if (hasPassed(clock, request.date, key.venue)) return refuse(apiErrorCode.special_day_past);
+      const checked = await toSaveOrRefuse(tx, key.venue, request);
+      if (!checked.ok) return checked;
+      const taken = await freeDateOrRefuse(tx, key.venue, checked.toSave, key.id);
+      if (taken) return taken;
+      const specialDay = await replaceSpecialDay(tx, key.venue, key.id, checked.toSave);
+      if (hasRepeatedBefore(clock, upcoming.specialDay, key.venue)) {
+        await archivePastYears(tx, key.venue, upcoming.specialDay);
+      }
+      return { ok: true as const, specialDay: await shown(tx, clock, key.venue, specialDay) };
+    });
+  };
+}
+
+export type EditSpecialDayService = ReturnType<typeof createEditSpecialDayService>;
