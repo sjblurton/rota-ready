@@ -4,20 +4,22 @@
     "homeLink": "Rota Ready home"
   },
   "loading": {
-    "title": "Loading…",
-    "slow": "Still waking up. After a quiet spell this can take up to a minute."
+    "title": "Loading…"
   },
-  "health": {
-    "checking": "Checking API…",
-    "unreachable": "API unreachable",
-    "dbDown": "API ok · DB down",
-    "ok": "API ok · DB ok"
+  "apiStatus": {
+    "slow": "This is taking longer than usual.",
+    "unreachable": "Can't reach Rota Ready. Trying again…",
+    "dbDown": "Rota Ready is having trouble. Trying again…",
+    "offline": "You're offline. Rota Ready will reconnect when your connection is back.",
+    "tryAgainNow": "Try again now",
+    "backOnline": "Back online"
   },
   "notFound": {
     "goHome": "Go to home"
   },
   "pageLoadError": {
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "waitingForApi": "This page will load when Rota Ready is back"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",

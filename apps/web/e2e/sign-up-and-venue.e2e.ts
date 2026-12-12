@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep } from './journey-page';
 
 const email = `e2e-${Date.now()}@example.com`;
 const password = 'correct-horse-battery-staple';
@@ -15,7 +15,7 @@ test.describe.serial('Sign-up and the Venue', () => {
   }
 
   async function dismissToasts() {
-    await page.clock.fastForward(10_000);
+    await fastForwardOnceApiIsIdle(page, 10_000);
     await expect(toast()).toHaveCount(0);
   }
 
@@ -184,6 +184,8 @@ test.describe.serial('Sign-up and the Venue', () => {
     await expect(toast()).toHaveText('Something went wrong. Please try again.');
     await expect(page.locator('form').getByRole('alert')).toHaveCount(0);
     await page.unroute('**/api/venues/*');
+    await page.getByRole('button', { name: 'Try again now' }).click();
+    await expect(toast().filter({ hasText: 'Back online' })).toBeVisible();
     await dismissToasts();
   });
 

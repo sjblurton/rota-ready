@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep } from './journey-page';
 import {
   addRole,
   addShift,
@@ -134,7 +134,7 @@ test.describe.serial('Staff Link responses', () => {
   });
 
   test("shows the Decline and its reason on the Owner's grid within 30 seconds, without a reload", async () => {
-    await page.clock.fastForward(30_000);
+    await fastForwardOnceApiIsIdle(page, 30_000);
     const wednesday = rotaCell('Sam Jones', addDays(nextWeek, 2), nextWeek);
     await wednesday.getByRole('button', { name: 'Declined: see the Decline Reason' }).click();
     await expect(page.getByRole('dialog')).toHaveText('Dentist appointment');
@@ -145,7 +145,7 @@ test.describe.serial('Staff Link responses', () => {
   test("shows the Confirm on the Owner's grid after the next refresh", async () => {
     await page.getByRole('link', { name: 'Previous Week' }).click();
     await expect(weekHeading(plannedWeek)).toBeVisible();
-    await page.clock.fastForward(30_000);
+    await fastForwardOnceApiIsIdle(page, 30_000);
     await expect(rotaCell('Sam Jones', addDays(plannedWeek, 6))).toContainText('Confirmed');
   });
 });

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate, type Venue } from '@rota-ready/shared';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addShift,
   addStaffMember,
@@ -69,7 +69,7 @@ test.describe.serial('Staff Members', () => {
   }
 
   async function dismissToasts() {
-    await page.clock.fastForward(10_000);
+    await fastForwardOnceApiIsIdle(page, 10_000);
     await expect(toast()).toHaveCount(0);
   }
 
@@ -311,6 +311,8 @@ test.describe.serial('Staff Members', () => {
       await toast().evaluate((element) => element.closest('[aria-hidden="true"], [inert]') === null),
     ).toBe(true);
     await page.unroute('**/archive');
+    await page.clock.fastForward(5_000);
+    await expect(toast().filter({ hasText: 'Back online' })).toBeVisible({ timeout: 15_000 });
     await dismissToasts();
   });
 
@@ -328,11 +330,11 @@ test.describe.serial('Staff Members', () => {
 
   test('shows a translated message with Try again in place of the Staff page when it fails to load', async () => {
     await page.route('**/api/venues/*/staff-members', (route) =>
-      route.abort('internetdisconnected'),
+      route.fulfill({ status: 500, json: { code: 'internal_error' } }),
     );
     await page.reload();
     await expect(page.getByRole('tabpanel').getByRole('alert')).toHaveText(
-      'Something went wrong. Please try again.',
+      'Something went wrong on our side. Please try again.',
     );
     await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   });

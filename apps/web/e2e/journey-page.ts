@@ -1,8 +1,51 @@
 import { basename } from 'node:path';
-import { expect, type Browser, type Locator, type Page, type TestInfo } from '@playwright/test';
+import {
+  expect,
+  type Browser,
+  type BrowserContextOptions,
+  type Locator,
+  type Page,
+  type Request,
+  type TestInfo,
+} from '@playwright/test';
 
-export async function openJourneyPage(browser: Browser) {
-  const page = await browser.newPage();
+const API_QUIET_FOR_MS = 500;
+
+type ApiTraffic = { inFlight: Set<Request>; lastActivityAt: number };
+
+const apiTraffic = new WeakMap<Page, ApiTraffic>();
+
+function trackApiRequests(page: Page) {
+  const traffic: ApiTraffic = { inFlight: new Set(), lastActivityAt: performance.now() };
+  apiTraffic.set(page, traffic);
+  const isApi = (request: Request) => new URL(request.url()).pathname.startsWith('/api/');
+  const settle = (request: Request) => {
+    if (!traffic.inFlight.delete(request)) return;
+    traffic.lastActivityAt = performance.now();
+  };
+  page.on('request', (request) => {
+    if (!isApi(request)) return;
+    traffic.inFlight.add(request);
+    traffic.lastActivityAt = performance.now();
+  });
+  page.on('requestfinished', settle);
+  page.on('requestfailed', settle);
+}
+
+function isApiQuiet(page: Page) {
+  const traffic = apiTraffic.get(page);
+  if (!traffic) return true;
+  return traffic.inFlight.size === 0 && performance.now() - traffic.lastActivityAt >= API_QUIET_FOR_MS;
+}
+
+export async function fastForwardOnceApiIsIdle(page: Page, ms: number) {
+  await expect.poll(() => isApiQuiet(page)).toBe(true);
+  await page.clock.fastForward(ms);
+}
+
+export async function openJourneyPage(browser: Browser, options?: BrowserContextOptions) {
+  const page = await browser.newPage(options);
+  trackApiRequests(page);
   if (browser.browserType().name() === 'chromium') {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   }

@@ -6,9 +6,21 @@ import {
   type OtherDepartmentShift,
 } from '@rota-ready/shared';
 import type { z } from 'zod';
+import { apiBaseUrl } from './api-base-url';
+import {
+  API_GIVE_UP_AFTER_MS,
+  apiOutage,
+  type ApiOutage,
+  noteApiAnswered,
+  noteApiCalled,
+  outageBehindServerError,
+  reportApiOutage,
+  unreachableOutage,
+  whileTrackingSlowRequest,
+} from './api-status';
 import { accessToken, supabase } from './supabase';
 
-const apiBaseUrl: string = import.meta.env.VITE_API_URL ?? '';
+const GATEWAY_FAILURES = new Set([502, 503, 504]);
 
 export class ApiError extends Error {
   readonly status: number;
@@ -22,6 +34,17 @@ export class ApiError extends Error {
     this.code = code;
     this.otherDepartmentShift = otherDepartmentShift;
   }
+}
+
+export class ApiDownError extends Error {
+  constructor() {
+    super('The API is down');
+    this.name = 'ApiDownError';
+  }
+}
+
+export function isApiDown(error: unknown) {
+  return error instanceof ApiDownError;
 }
 
 export function hasErrorCode(error: unknown, code: ApiErrorCode) {
@@ -43,22 +66,51 @@ async function endSessionAndReloadAtLogin(): Promise<never> {
 
 type Method = 'GET' | 'PUT' | 'POST' | 'PATCH' | 'DELETE';
 
-async function apiFetch(method: Method, path: string, body?: unknown, signal?: AbortSignal) {
+const gaveUpWaiting = new DOMException('Gave up waiting for the API', 'TimeoutError');
+
+function cancelledByCaller(signal: AbortSignal) {
+  return signal.aborted && signal.reason !== gaveUpWaiting;
+}
+
+function outageFound(outage: ApiOutage): never {
+  reportApiOutage(outage);
+  throw new ApiDownError();
+}
+
+async function failureOf(response: Response) {
+  const body = await errorBodyOf(response);
+  if (body?.code === apiErrorCode.unauthorized) return endSessionAndReloadAtLogin();
+  if (GATEWAY_FAILURES.has(response.status) && !body) return outageFound(apiOutage.unreachable);
+  const outage = response.status === 500 ? await outageBehindServerError() : undefined;
+  if (outage) return outageFound(outage);
+  throw new ApiError(response.status, body?.code, body?.otherDepartmentShift);
+}
+
+async function apiFetch(method: Method, path: string, signal: AbortSignal, body?: unknown) {
   const token = await accessToken();
   const headers: Record<string, string> = {};
   if (token) headers.authorization = `Bearer ${token}`;
-  const init: RequestInit = { method, headers, ...(signal && { signal }) };
+  const init: RequestInit = { method, headers, signal };
   if (body !== undefined) {
     headers['content-type'] = 'application/json';
     init.body = JSON.stringify(body);
   }
-  const response = await fetch(`${apiBaseUrl}${path}`, init);
-  if (!response.ok) {
-    const body = await errorBodyOf(response);
-    if (body?.code === apiErrorCode.unauthorized) return endSessionAndReloadAtLogin();
-    throw new ApiError(response.status, body?.code, body?.otherDepartmentShift);
-  }
+  noteApiCalled();
+  const response = await fetch(`${apiBaseUrl}${path}`, init).catch((error: unknown) => {
+    if (cancelledByCaller(signal)) throw error;
+    return outageFound(unreachableOutage());
+  });
+  if (!response.ok) return failureOf(response);
+  noteApiAnswered();
   return response;
+}
+
+async function answerOf(response: Response, signal: AbortSignal): Promise<unknown> {
+  if (response.status === 204) return undefined;
+  return response.json().catch((error: unknown) => {
+    if (!signal.aborted) throw error;
+    return outageFound(unreachableOutage());
+  });
 }
 
 async function apiRequest<Schema extends z.ZodType>(
@@ -67,12 +119,17 @@ async function apiRequest<Schema extends z.ZodType>(
   schema: Schema,
   body?: unknown,
 ): Promise<z.infer<Schema>> {
-  const response = await apiFetch(method, path, body);
-  return schema.parse(response.status === 204 ? undefined : await response.json());
+  const controller = new AbortController();
+  const giveUp = setTimeout(() => controller.abort(gaveUpWaiting), API_GIVE_UP_AFTER_MS);
+  const answer = apiFetch(method, path, controller.signal, body).then((response) =>
+    answerOf(response, controller.signal),
+  );
+  const answered = await whileTrackingSlowRequest(answer).finally(() => clearTimeout(giveUp));
+  return schema.parse(answered);
 }
 
 export async function apiPostStream(path: string, body: unknown, signal: AbortSignal) {
-  const response = await apiFetch('POST', path, body, signal);
+  const response = await whileTrackingSlowRequest(apiFetch('POST', path, signal, body));
   if (!response.body) throw new ApiError(response.status, undefined);
   return response.body.pipeThrough(new TextDecoderStream());
 }

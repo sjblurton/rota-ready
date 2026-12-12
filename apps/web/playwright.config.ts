@@ -19,7 +19,7 @@ function listenOnFreePort() {
 }
 
 async function pickFreePorts() {
-  const servers = await Promise.all([listenOnFreePort(), listenOnFreePort(), listenOnFreePort(), listenOnFreePort()]);
+  const servers = await Promise.all(Array.from({ length: 4 }, () => listenOnFreePort()));
   const [api, web, anthropicStub, govUkStub] = servers.map((server) =>
     String((server.address() as AddressInfo).port),
   );
@@ -56,7 +56,6 @@ const apiCommand = againstBuilds
   ? 'pnpm --filter @rota-ready/api start'
   : 'pnpm --filter @rota-ready/api dev';
 const webCommand = againstBuilds ? 'vite preview' : 'vite';
-
 export function stackServers(apiCommand: string) {
   return [
     {
