@@ -66,3 +66,5 @@ export const closeDownTimeRequestSchema = z.object({
 });
 
 export type CloseDownTimeRequest = z.output<typeof closeDownTimeRequestSchema>;
+
+export const venuePathSchema = z.object({ venueId: z.uuid() });

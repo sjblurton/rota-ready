@@ -1,5 +1,7 @@
 # apps/api puts each endpoint in its own private folder inside its feature
 
+Extended by ADR-0020 (#466): an endpoint folder also holds `<endpoint>-contract.ts`, and a converted feature's router returns its endpoints for `createApp` to mount, rather than an Express router. Roles' `role-key-param.ts` went, because the contract's `params` schema checks `:roleId`.
+
 ADR-0010 kept each API feature flat: a few `<concept>-<layer>.ts` files and every test beside them. Two things went wrong as features grew. Test files far outnumber code files (55 to 13 in `rota/`), so a flat folder hid which test covers which endpoint. And one service per concept kept every endpoint's rules in one file: `rota-service.ts` grew to 555 lines. Now a feature is its router, and each endpoint the router mounts gets its own private folder holding its layers and its tests (#442, decided in a grilling on 2026-12-12).
 
 ```
@@ -21,9 +23,9 @@ features/roles/
   role-router.ts
   role-data.ts                   queries other endpoints and features share
   role-key.ts                    the { id, venueId } key four services take
-  role-key-param.ts              the :roleId check four controllers share
   picking-an-archived-role.test.ts
   add-role/
+    add-role-contract.ts         method, path, access, schemas and errors (ADR-0020)
     add-role-controller.ts
     add-role-service.ts
     add-role-data.ts
