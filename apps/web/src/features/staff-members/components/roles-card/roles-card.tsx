@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { rolesByDepartment } from '@/features/departments/utils/roles-by-department/roles-by-department';
-import { ManageRolesDialog } from '@/features/staff-members/components/manage-roles-dialog/manage-roles-dialog';
+import { ManageRolesDialog } from './manage-roles-dialog/manage-roles-dialog';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 
 export function RolesCard({ venueId }: { venueId: string }) {

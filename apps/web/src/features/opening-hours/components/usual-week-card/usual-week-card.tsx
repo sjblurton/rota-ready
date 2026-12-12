@@ -6,9 +6,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
-import { CloseDownTimeForm } from '@/features/opening-hours/components/close-down-time-form/close-down-time-form';
-import { EditOpeningHoursDialog } from '@/features/opening-hours/components/edit-opening-hours-dialog/edit-opening-hours-dialog';
-import { openingHoursBarSegments } from '@/features/opening-hours/utils/opening-hours-bar/opening-hours-bar';
+import { CloseDownTimeForm } from './close-down-time-form/close-down-time-form';
+import { EditOpeningHoursDialog } from './edit-opening-hours-dialog/edit-opening-hours-dialog';
+import { openingHoursBarSegments } from './opening-hours-bar/opening-hours-bar';
 import { useOpeningDay, type DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import { DayShiftNeeds } from '@/features/shift-needs/components/day-shift-needs/day-shift-needs';
 import { useVenueHasShiftNeeds } from '@/features/shift-needs/queries/shift-need-queries/shift-need-queries';

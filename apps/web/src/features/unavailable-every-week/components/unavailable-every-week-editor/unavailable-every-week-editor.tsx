@@ -28,7 +28,7 @@ import { UnavailableClashList } from '@/features/unavailable-dates/components/un
 import {
   useAddUnavailableEveryWeek,
   useRemoveUnavailableEveryWeek,
-} from '@/features/unavailable-every-week/queries/unavailable-every-week-mutations/unavailable-every-week-mutations';
+} from './unavailable-every-week-mutations/unavailable-every-week-mutations';
 import { useUnavailableEveryWeekOf } from '@/features/unavailable-every-week/queries/unavailable-every-week-queries/unavailable-every-week-queries';
 import { useUnavailableEveryWeekText } from '@/features/unavailable-every-week/hooks/unavailable-every-week-text/unavailable-every-week-text';
 

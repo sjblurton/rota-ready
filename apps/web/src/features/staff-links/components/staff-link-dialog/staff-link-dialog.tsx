@@ -15,7 +15,7 @@ import {
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCopyStaffLink } from '@/features/staff-links/hooks/copy-staff-link/copy-staff-link';
-import { RegenerateStaffLinkDialog } from '@/features/staff-links/components/regenerate-staff-link-dialog/regenerate-staff-link-dialog';
+import { RegenerateStaffLinkDialog } from './regenerate-staff-link-dialog/regenerate-staff-link-dialog';
 import { staffLinkQuery, staffLinkUrl } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 

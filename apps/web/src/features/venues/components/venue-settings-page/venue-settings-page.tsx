@@ -4,7 +4,7 @@ import { DepartmentsCard } from '@/features/departments/components/departments-c
 import { UsualWeekCard } from '@/features/opening-hours/components/usual-week-card/usual-week-card';
 import { SpecialDaysCard } from '@/features/special-days/components/special-days-card/special-days-card';
 import { RolesCard } from '@/features/staff-members/components/roles-card/roles-card';
-import { RenameVenueForm } from '@/features/venues/components/rename-venue-form/rename-venue-form';
+import { RenameVenueForm } from './rename-venue-form/rename-venue-form';
 
 export function VenueSettingsPage({ venueId }: { venueId: string }) {
   const { t } = useTranslation();

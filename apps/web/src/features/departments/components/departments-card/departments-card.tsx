@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { AddDepartmentDialog } from '@/features/departments/components/add-department-dialog/add-department-dialog';
+import { AddDepartmentDialog } from './add-department-dialog/add-department-dialog';
 import {
   useArchiveDepartment,
   useRenameDepartment,

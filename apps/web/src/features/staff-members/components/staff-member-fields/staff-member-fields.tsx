@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { RolePicker } from '@/features/staff-members/components/role-picker/role-picker';
+import { RolePicker } from './role-picker/role-picker';
 
 export function StaffMemberContactFields() {
   const { t } = useTranslation();

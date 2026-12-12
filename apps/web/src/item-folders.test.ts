@@ -59,7 +59,7 @@ describe('the code-style/item-folders lint rule', () => {
     ['straight in a feature folder', 'apps/web/src/features/rota/week-total.ts'],
     ['straight in components/', 'apps/web/src/components/week-total.tsx'],
     ['straight in lib/', 'apps/web/src/lib/week-total.ts'],
-    ['in a private folder with no main file', 'apps/web/src/features/rota/utils/shift-layout/helpers/overlap.ts'],
+    ['in a private folder with no main file', 'apps/web/src/features/rota/utils/last-viewed-week/helpers/overlap.ts'],
     ['in an app-wide item folder with no main file', 'apps/web/src/lib/week-total/week-total-of-shifts.ts'],
   ])('when a file sits %s', (_place, filePath) => {
     beforeEach(async () => {
@@ -72,10 +72,10 @@ describe('the code-style/item-folders lint rule', () => {
   });
 
   describe.each([
-    ['a main file', 'apps/web/src/features/rota/utils/shift-layout/shift-layout.ts'],
-    ['a test next to its file', 'apps/web/src/features/rota/utils/shift-layout/shift-layout.test.ts'],
-    ['a private file', 'apps/web/src/components/api-status-alert/use-reload-on-recovery.ts'],
-    ['a private item’s main file', 'apps/web/src/features/rota/utils/shift-layout/overlap/overlap.ts'],
+    ['a main file', 'apps/web/src/features/rota/utils/last-viewed-week/last-viewed-week.ts'],
+    ['a test next to its file', 'apps/web/src/features/users/utils/auth-error-message/auth-error-message.test.ts'],
+    ['a private file', 'apps/web/src/components/app-shell/api-status-alert/use-reload-on-recovery.ts'],
+    ['a private item’s main file', 'apps/web/src/features/rota/utils/last-viewed-week/overlap/overlap.ts'],
     ['a main file in schemas/', 'apps/web/src/features/rota/schemas/shift-schema/shift-schema.ts'],
     ['an app-wide main file', 'apps/web/src/lib/api/api.ts'],
     ['a shadcn component', 'apps/web/src/components/ui/button.tsx'],

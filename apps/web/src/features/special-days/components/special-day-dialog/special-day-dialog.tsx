@@ -50,7 +50,7 @@ import {
   useAddSpecialDay,
   useEditSpecialDay,
   useRemoveSpecialDay,
-} from '@/features/special-days/queries/special-day-mutations/special-day-mutations';
+} from './special-day-mutations/special-day-mutations';
 import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 
 const blankPeriod = { opensAt: '', closesAt: '' };

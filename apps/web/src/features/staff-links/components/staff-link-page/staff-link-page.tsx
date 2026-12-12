@@ -1,8 +1,8 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { RemovedShifts } from '@/features/staff-links/components/removed-shifts/removed-shifts';
+import { RemovedShifts } from './removed-shifts/removed-shifts';
 import { staffLinkPageQuery } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
-import { UpcomingShifts } from '@/features/staff-links/components/upcoming-shifts/upcoming-shifts';
+import { UpcomingShifts } from './upcoming-shifts/upcoming-shifts';
 
 export function StaffLinkPage({ token }: { token: string }) {
   const { t } = useTranslation();

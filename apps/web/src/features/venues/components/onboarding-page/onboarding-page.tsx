@@ -6,7 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { CreateVenueForm } from '@/features/venues/components/create-venue-form/create-venue-form';
+import { CreateVenueForm } from './create-venue-form/create-venue-form';
 
 export function OnboardingPage() {
   const { t } = useTranslation();

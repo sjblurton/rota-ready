@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { shownResponse, type ShownResponse } from '@/features/staff-links/utils/shown-response/shown-response';
+import { shownResponse, type ShownResponse } from './shown-response/shown-response';
 
 const variants = {
   pending: 'outline',

@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { UnavailableClashList } from '@/features/unavailable-dates/components/unavailable-clash-list/unavailable-clash-list';
-import { useAddUnavailableDate, useRemoveUnavailableDate } from '@/features/unavailable-dates/queries/unavailable-date-mutations/unavailable-date-mutations';
+import { useAddUnavailableDate, useRemoveUnavailableDate } from './unavailable-date-mutations/unavailable-date-mutations';
 import { useUnavailableDatesOf } from '@/features/unavailable-dates/queries/unavailable-date-queries/unavailable-date-queries';
 import { useUnavailableDateText } from '@/features/unavailable-dates/hooks/unavailable-date-text/unavailable-date-text';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
