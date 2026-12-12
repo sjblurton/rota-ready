@@ -41,6 +41,7 @@ apps/web/src/
 │   ├── rota/              Week, Rota, Shift, Overnight Shift, Draft, Published,
 │   │                      Publish, Copy Last Week, Changed Shift, Removed Shift,
 │   │                      Send Updates
+│   ├── shift-needs/       Shift Need
 │   ├── staff-links/       the Staff Link page, Shift Response, Decline Reason
 │   ├── plans/             Plan, Free, Pro and the landing page that shows them
 │   ├── help/              the Getting started page, a first week for a new Owner
@@ -51,15 +52,15 @@ apps/web/src/
 └── shadcn/                everything the shadcn CLI writes: components/ui/ and lib/utils.ts (cn)
 ```
 
-- **shadcn components**, in `shadcn/components/ui/`: primitives such as a button, an input or a field. Add them with the shadcn CLI (`pnpm dlx shadcn@latest add <name>` from `apps/web`), never by hand. `components.json` points every CLI alias into `src/shadcn/`, so whatever the CLI writes lands there. `src/shadcn/` belongs to the CLI: it is never edited by hand, and our layout rules (ADR-0018) and lint rules for our own code don't apply to it. They're typechecked through `apps/web/tsconfig.ui.json`, which turns off `exactOptionalPropertyTypes`, so they compile as the CLI writes them. App code sees them through that project's declarations and stays strict.
-- **shadcn recipes**: a shadcn docs page that shows a composition with nothing to install, such as Date Picker, Combobox or Data Table, is a recipe. Build a recipe as a product component (below) from components the CLI added, and leave `src/shadcn/` as the CLI wrote it. `components/date-picker/date-picker.tsx` is the example: it composes `Popover`, `Button` and `Calendar`.
+- **shadcn components** live in `shadcn/components/ui/`. They are the basic pieces, such as a button, an input or a field. Add them with the shadcn CLI (`pnpm dlx shadcn@latest add <name>` from `apps/web`), never by hand. `components.json` points every CLI alias into `src/shadcn/`, so whatever the CLI writes lands there. `src/shadcn/` belongs to the CLI. Nobody edits it by hand, and our layout rules (ADR-0018) and lint rules for our own code don't apply to it. `apps/web/tsconfig.ui.json` typechecks the shadcn components and turns off `exactOptionalPropertyTypes`, so they compile as the CLI writes them. App code sees them through that project's declarations and stays strict.
+- **shadcn recipes.** A shadcn docs page that shows a composition with nothing to install, such as Date Picker, Combobox or Data Table, is a recipe. Build a recipe as a product component (below) from components the CLI added, and leave `src/shadcn/` as the CLI wrote it. `components/date-picker/date-picker.tsx` is the example. It composes `Popover`, `Button` and `Calendar`.
 - **Product components** compose shadcn components into a product concept, such as a delete dialog or the application header. Name each one for what it does. If it names a glossary concept, it goes in that feature's folder, however many features use it. If it doesn't, it goes in `components/`.
-- **Queries and mutations** go in the `queries/` folder of the feature they belong to (`queries/venue-queries/venue-queries.ts`, `queries/venue-mutations/venue-mutations.ts`). See [Reading and changing data](#reading-and-changing-data).
-- **Routes** hold only their router config and, when the page needs route data, a small wrapper that reads it from `Route` and passes plain props to the page. The page itself, such as `RotaPage` in `features/rota/components/rota-page/rota-page.tsx`, lives in its feature and never imports `Route` (ADR-0008). The wrapper only reads from `Route`: no `useForm`, `useMutation` or other logic.
+- **Queries and mutations** go in the `queries/` folder of the feature they belong to, such as `queries/venue-queries/venue-queries.ts` and `queries/venue-mutations/venue-mutations.ts`. See [Reading and changing data](#reading-and-changing-data).
+- **Routes** hold only their router config and, when the page needs route data, a small wrapper that reads it from `Route` and passes plain props to the page. The page itself, such as `RotaPage` in `features/rota/components/rota-page/rota-page.tsx`, lives in its feature and never imports `Route` (ADR-0008). The wrapper only reads from `Route`, with no `useForm`, `useMutation` or other logic.
 
 Tests sit next to the file they cover, in its item folder. A feature can import any item's main file from another feature directly, without barrel files. ESLint stops `components/` and `lib/` importing from `features/`, and stops anything importing from `routes/`.
 
-Give a product component a closed API. Its props describe the product concept, such as what is being deleted and what happens on confirm. The component decides everything else itself: which shadcn components to use, how to lay them out and which Radix options to set. Consumers cannot reach inside it.
+Give a product component a closed API. Its props describe the product concept, such as what is being deleted and what happens on confirm. The component decides everything else itself: which shadcn components to use, how to lay them out and which Radix options to set. Consumers can't change those choices through its props.
 
 The thing to avoid is a wrapper whose props pass Radix props straight through, renamed to look generic (`side`, `disabled`, `onValueChange`). It looks reusable, but:
 
@@ -69,7 +70,7 @@ The thing to avoid is a wrapper whose props pass Radix props straight through, r
 If a consumer needs that level of control, it does not need a wrapper. Use the shadcn components directly.
 
 ```tsx
-// ❌ Bad: a generic wrapper. Its props only make sense if you know the select inside, and the next consumer will need `open` or a custom item renderer.
+// Bad: a generic wrapper. Its props only make sense if you know the select inside, and the next consumer will need `open` or a custom item renderer.
 type SharedSelectProps = {
   items: string[];
   disabled?: boolean;
@@ -79,7 +80,7 @@ type SharedSelectProps = {
 ```
 
 ```tsx
-// ✅ Good: named for its one use. The props describe the filter, and the component picks the select's settings.
+// Good: named for its one use. The props describe the filter, and the component picks the select's settings.
 type ShiftRoleFilterProps = {
   value: RoleId | null;
   onChange: (role: RoleId | null) => void;
@@ -87,7 +88,7 @@ type ShiftRoleFilterProps = {
 ```
 
 ```tsx
-// ✅ Good: a closed API that describes the product concept. The dialog owns its trigger, the confirmation and the archive request.
+// Good: a closed API that describes the product concept. The dialog owns its trigger, the confirmation and the archive request.
 type ArchiveStaffMemberDialogProps = {
   venueId: string;
   staffMember: StaffMember;
@@ -127,28 +128,28 @@ apps/web/src/features/special-days/
       special-day-schema.ts          public: two items use it
 ```
 
-- **Kind folders:** `components/`, `hooks/`, `queries/` (mutations too), `utils/` and `schemas/`. A dialog is a component, so there's no `dialogs/`. App-wide `components/` and `lib/` skip the kind folder: `components/page-loading/page-loading.tsx`, `lib/api/api.ts`. `code-style/item-folders` reports a file outside an item folder, or an item folder without a main file named after it.
-- **An item's main file is public; the rest of its folder is private to it.** Anything may import `special-day-form.tsx`, but only the files in `special-day-form/` can import `use-special-day-form.ts` or `date-field/date-field.tsx`. A folder inside an item, such as `date-field/`, follows the same rule: its main file is open to `special-day-form/`, and anything else in it only to `date-field/`. ESLint (`code-style/private-children`) reports any other import, from the feature, another feature, a route or a test outside the folder.
-- **An item sits in its kind folder only while it's shared.** An item stays at `features/<feature>/<kind>/<item>/` (or app-wide `components/<item>/` and `lib/<item>/`) only when two or more items in its feature (or app-wide) use it, a route or `main.tsx` uses it, or another feature does. Otherwise it moves inside the folder of the one item that uses it, deep enough to hold every file that imports it, still in its own `<item>/<item>.ts(x)` folder and now private there. This applies all the way down: `ask-events` sits inside the `ask-about-this-week` hook, which sits inside `ask-about-this-week-panel`, which sits inside `rota-page`. Queries and mutations follow the same rule, so `delete-shift-mutation` lives inside `delete-shift-dialog`. `apps/web/__test__/item-placement.test.ts` reports an item in a kind folder that none of these keeps there.
+- **Kind folders.** They are `components/`, `hooks/`, `queries/` (mutations too), `utils/` and `schemas/`. A dialog is a component, so there's no `dialogs/`. App-wide `components/` and `lib/` skip the kind folder: `components/page-loading/page-loading.tsx`, `lib/api/api.ts`. `code-style/item-folders` reports a file outside an item folder, or an item folder without a main file named after it.
+- **An item's main file is public; the rest of its folder is private to it.** Anything may import `special-day-form.tsx`, but only the files in `special-day-form/` can import `use-special-day-form.ts` or `date-field/date-field.tsx`. A folder inside an item, such as `date-field/`, follows the same rule. Its main file is open to `special-day-form/`, and anything else in it only to `date-field/`. ESLint (`code-style/private-children`) reports any other import, from the feature, another feature, a route or a test outside the folder.
+- **An item sits in its kind folder only while it's shared.** An item stays at `features/<feature>/<kind>/<item>/` only when two or more items in its feature use it, a route or `main.tsx` uses it, or another feature does. App-wide `components/<item>/` and `lib/<item>/` follow the same rule, counting users across the app in place of the feature. Otherwise it moves inside the folder of the one item that uses it, deep enough to hold every file that imports it, still in its own `<item>/<item>.ts(x)` folder and now private there. This applies all the way down: `ask-events` sits inside the `ask-about-this-week` hook, which sits inside `ask-about-this-week-panel`, which sits inside `rota-page`. Queries and mutations follow the same rule, so `delete-shift-mutation` lives inside `delete-shift-dialog`. `apps/web/__test__/item-placement.test.ts` reports an item in a kind folder that none of these keeps there.
 - **Hooks go in `.ts` files.** A private hook goes in the item's folder; a feature's queries and mutations go in `queries/`.
-- **Plain helpers stay put** (a Zod schema, a pure function, a constant) while one file uses them. Once the item's private parts share them, move them to a private file in its folder.
+- **Plain helpers stay in the one file that uses them.** A plain helper is a Zod schema, a pure function or a constant. Once the item's private parts share one, move it to a private file in its folder.
 - **Tests go through the main file.** Give a private part its own test, next to it, only when its logic can't be reached sensibly from outside.
-- **Splitting a file on the lists:** `filesLetOffOneComponentPerFile` and `filesLetOffNoHooksInTsx` in `packages/eslint-config/src/let-off/files-let-off.ts` name the files that broke each rule when it landed. Take a file off a list in the PR that fixes it; a test fails while a fixed file is still listed, and another fails when a list gets longer. New files never join them, except those of draft PR #382, which raises the cap in that test (ADR-0017).
+- **Splitting a file on the let-off lists.** `filesLetOffOneComponentPerFile` and `filesLetOffNoHooksInTsx` in `packages/eslint-config/src/let-off/files-let-off.ts` name the files that broke each rule when it landed. Take a file off a list in the PR that fixes it; a test fails while a fixed file is still listed, and another fails when a list gets longer. New files never join them, except those of draft PR #382, which raises the cap in that test (ADR-0017).
 
 ## Reading and changing data
 
 Three rules keep server data in TanStack Query's cache and out of props and state.
 
-**Read cached data through a hook that takes IDs.** A component that needs data its route has already loaded takes the IDs (or the Staff Link token) as props and reads the data itself with `useSuspenseQuery`, directly or through a feature hook such as `useRotaWeek`. The route still loads every query in its `loader`, so nothing fetches on mount. A route may read a query for its own layout, such as a heading or an empty state, but not only to pass the data down.
+**Read cached data through a hook that takes IDs.** A component that needs data its route has already loaded takes the IDs, or the Staff Link token, as props and reads the data itself with `useSuspenseQuery`, directly or through a feature hook such as `useRotaWeek`. The route still loads every query in its `loader`, so nothing fetches on mount. A route may read a query for its own layout, such as a heading or an empty state, but not only to pass the data down.
 
 ```tsx
-// ❌ Bad: the route reads the Venue only to hand it to the form.
+// Bad: the route reads the Venue only to hand it to the form.
 const { data: venue } = useSuspenseQuery(venueQuery(venueId));
 return <RenameVenueForm venue={venue} />;
 ```
 
 ```tsx
-// ✅ Good: the form takes the ID and reads the Venue from the cache the route's loader filled.
+// Good: the form takes the ID and reads the Venue from the cache the route's loader filled.
 export function RenameVenueForm({ venueId }: { venueId: string }) {
   const { data: venue } = useSuspenseQuery(venueQuery(venueId));
 ```
@@ -158,7 +159,7 @@ The exception is a list row handing its own object to a dialog or form for that 
 **Put each mutation in a `use<Action>` hook in its feature.** The hook, such as `useArchiveStaffMember` or `useRenameVenue`, owns the request, the cache update and the error toast. The component renders and calls `mutate`. A form that puts API error codes on its fields passes its form into the hook, as `useAddStaffMember(venueId, { form, onSuccess })` does. Anything that is only the component's UI, such as closing a dialog or focusing a field, goes in an `onSuccess` option. Navigating to the result, as `useCreateVenue` does, stays in the hook, so the button stays disabled until the next page opens.
 
 ```tsx
-// ❌ Bad: the dialog builds its own request, cache update and error handling.
+// Bad: the dialog builds its own request, cache update and error handling.
 const archive = useMutation({
   mutationFn: () => apiPost(`${staffMemberPath(venueId, staffMember.id)}/archive`, …),
   onSuccess: () => updateStaffMembers(queryClient, venueId, …),
@@ -167,7 +168,7 @@ const archive = useMutation({
 ```
 
 ```tsx
-// ✅ Good: the hook does the work. The dialog only says what happens to its own UI.
+// Good: the hook does the work. The dialog only says what happens to its own UI.
 const archive = useArchiveStaffMember(venueId, staffMember.id, {
   onSuccess: () => setOpen(false),
 });
@@ -176,13 +177,13 @@ const archive = useArchiveStaffMember(venueId, staffMember.id, {
 **Never copy query or mutation data into `useState`.** Read `query.data` or `mutation.data`, and call `mutation.reset()` to clear a result. `useState` is for UI state only, such as whether a dialog is open or which row is being edited.
 
 ```tsx
-// ❌ Bad: a second copy of the result, which has to be cleared by hand.
+// Bad: a second copy of the result, which has to be cleared by hand.
 const [result, setResult] = useState<SendUpdatesResult | null>(null);
 const sendUpdates = useMutation({ mutationFn: …, onSuccess: setResult });
 ```
 
 ```tsx
-// ✅ Good: the mutation already holds its result, and `reset()` clears it when the dialog reopens.
+// Good: the mutation already holds its result, and `reset()` clears it when the dialog reopens.
 const sendUpdates = useSendUpdates(venueId, weekStart);
 const result = sendUpdates.data;
 ```
@@ -192,7 +193,7 @@ const result = sendUpdates.data;
 Do not wrap shadcn components only to save markup.
 
 ```tsx
-// ❌ Bad: a wrapper that only saves markup. It already needs an escape hatch (`inputProps`).
+// Bad: a wrapper that only saves markup. It already needs `inputProps` to pass through anything its own props don't cover.
 type TextFieldProps = {
   label: string;
   error?: string;
@@ -202,7 +203,7 @@ type TextFieldProps = {
 ```
 
 ```tsx
-// ✅ Good: instead of `TextField`, compose the shadcn components where they are used. Every prop is available, including `ref`.
+// Good: instead of `TextField`, compose the shadcn components where they are used. Every prop is available, including `ref`.
 <Field data-invalid={!!errors.email}>
   <FieldLabel htmlFor="email">{t('auth.email')}</FieldLabel>
   <Input
@@ -218,14 +219,14 @@ type TextFieldProps = {
 
 Validation belongs to the form's Zod schema through React Hook Form (ADR-0007), so a field never sets `required`, `maxLength` or its own checks.
 
-Connect a native field (`Input`, `Textarea`, `NativeSelect`) with `register`, as above. Use `useController` only for a component that isn't a native field, such as shadcn's `Checkbox` or the `RolePicker` popover, or for a `NativeSelect` whose options depend on another field. `register` writes the value straight to the DOM, so setting a value before React has rendered its `<option>` leaves the select showing the wrong choice. The usual Role select in `staff-member-roles-form.tsx` is that case: its options are the ticked Roles.
+Connect a native field (`Input`, `Textarea`, `NativeSelect`) with `register`, as above. Use `useController` only for a component that isn't a native field, such as shadcn's `Checkbox` or the `RolePicker` popover, or for a `NativeSelect` whose options depend on another field. `register` writes the value straight to the DOM, so setting a value before React has rendered its `<option>` leaves the select showing the wrong choice. The usual Role select in `staff-member-roles-form.tsx` is that case. Its options are the ticked Roles.
 
 To focus a field when a form opens, call `useFocusOnMount(form.setFocus, 'name')` from `lib/use-focus-on-mount/use-focus-on-mount.ts`. For a field connected with `useController`, pass `field.ref` to the element so `setFocus` can reach it.
 
 If the same field is repeated across forms, wrap it so the wrapper makes the decisions.
 
 ```tsx
-// ✅ Good: the props describe what the field is for. The component sets the label, the show/hide toggle, `autoComplete` and error display, so every password field works the same way.
+// Good: the props describe what the field is for. The component sets the label, the show/hide toggle, `autoComplete` and error display, so every password field works the same way.
 type PasswordFieldProps = {
   name: string; // reads the value and error from the form context
   purpose: 'sign-in' | 'new-password'; // sets `autoComplete` and the hint
@@ -233,7 +234,7 @@ type PasswordFieldProps = {
 ```
 
 ```tsx
-// ❌ Bad: props for changing what it renders. Callers still make every decision, and it is becoming `TextField`.
+// Bad: props for changing what it renders. Callers still make every decision, and it is turning into `TextField`.
 type PasswordFieldProps = {
   label?: string;
   showToggle?: boolean;
@@ -250,9 +251,9 @@ If one form needs a different label or a description, compose `Field` there inst
 
 Each mutation handles its own errors in `onError` (ADR-0009). Put a code the form can fix on its field or on `root` with `setError`. Send everything else to a toast with `toast.error(apiErrorMessage(t, error))` from `sonner`. Don't render a catch-all API error inside the form. `<Toaster />` is rendered once, in `components/app-shell/app-shell.tsx`.
 
-When a route's data fails to load, its `errorComponent` replaces the page with `PageLoadError`, never a toast. Every route with a `loader` or a data-loading `beforeLoad` has one, or sits under a parent that has. `PageLoadError` shows the translated message and a **Try again** button that reloads the route. For `not_found`, where retrying won't help, it shows `NotFoundMessage` instead: the message and a **Go to home** link. The root route's `notFoundComponent` shows the same `NotFoundMessage` for an unknown address. A route whose error replaces the whole page uses `FullPageLoadError`, which wraps it in a `<main>`; under a parent layout that already has one, it uses `PageLoadError` on its own.
+When a route's data fails to load, its `errorComponent` replaces the page with `PageLoadError`, never a toast. Every route with a `loader` or a data-loading `beforeLoad` has one, or sits under a parent that has. `PageLoadError` shows the translated message and a **Try again** button that reloads the route. For `not_found`, where retrying won't help, it shows `NotFoundMessage` instead, with the message and a **Go to home** link. The root route's `notFoundComponent` shows the same `NotFoundMessage` for an unknown address. A route whose error replaces the whole page uses `FullPageLoadError`, which wraps it in a `<main>`; under a parent layout that already has one, it uses `PageLoadError` on its own.
 
-When the API is down, `lib/api/api.ts` throws an `ApiDownError` and `lib/api-status/api-status.ts` takes over: `ApiStatusAlert`, rendered once in `components/app-shell/app-shell.tsx`, shows the banner, checks `/api/health` until the API is back, then reloads every query and route. A page whose data failed for that reason shows `PageLoadError`'s quiet "This page will load when Rota Ready is back" line, never a red error, because the banner is the one warning. Mutations need nothing extra: their usual error toast shows, and the dialog stays open. Before any of the app's code has run, `index.html` shows a plain spinner inside `#root`, which React replaces on its first render. While a page is loading, `PageLoading` says "taking longer than usual" after 5 seconds, until the page arrives, and no banner shows. Otherwise, such as during a slow save, a request still waiting after 5 seconds shows the same line as a calm banner, which stays until no request has been in flight for 2 seconds, so a chain of slow requests doesn't make it flash. After 90 seconds with no answer, a request counts as down. Health checks get the same 90 seconds. Any successful answer clears the down banner. While the browser is offline, the banner says so and no health checks run until it's back online.
+When the API is down, `lib/api/api.ts` throws an `ApiDownError`, and `lib/api-status/api-status.ts` handles it. `ApiStatusAlert`, rendered once in `components/app-shell/app-shell.tsx`, shows the banner and checks `/api/health` until the API is back. Then it reloads every query and route. A page whose data failed for that reason shows `PageLoadError`'s muted "This page will load when Rota Ready is back" line, never a red error, because the banner already warns the user. Mutations need nothing extra. Their usual error toast shows, and the dialog stays open. Before any of the app's code has run, `index.html` shows a plain spinner inside `#root`, which React replaces on its first render. While a page is loading, `PageLoading` says "taking longer than usual" after 5 seconds, until the page arrives, and no banner shows. Otherwise, such as during a slow save, a request still waiting after 5 seconds shows the same line as a banner that isn't red. The banner stays until no request has been in flight for 2 seconds, so a chain of slow requests doesn't make it flash. After 90 seconds with no answer, a request counts as down. Health checks get the same 90 seconds. Any successful answer clears the down banner. While the browser is offline, the banner says so and no health checks run until it's back online.
 
 Show a success toast (`toast.success`) only when nothing on the page changes to show the result, such as an email being sent. When the page updates, that is the confirmation.
 
@@ -289,5 +290,5 @@ Errors and destructive actions keep shadcn's `destructive` token.
 - **Tints are flat.** Use `bg-x`, never a hatch, stripes or a gradient behind cells or text. A pattern breaks at each cell border, and axe skips text contrast over a background image, so the `accessibility` journey would no longer check it. A state that marks a column, such as a closed day, tints the heading and every cell of the column, and its heading carries the label and icon.
 - **Text on a tint uses its own foreground**, `text-x-foreground` on `bg-x`, never `text-muted-foreground` or another state's colour.
 - **Don't use Tailwind's palette classes** (`bg-blue-100`) in product code. If no token fits, add one to `index.css` with all three parts.
-- **Changing a token:** `apps/web/__test__/theme-contrast.test.ts` fails if text drops below 4.5:1 on its tint, or a border below 3:1 on its tint or the page. The `accessibility` journey runs axe on the main screens.
+- **Changing a token.** `apps/web/__test__/theme-contrast.test.ts` fails if text drops below 4.5:1 on its tint, or a border below 3:1 on its tint or the page. The `accessibility` journey runs axe on the main screens.
 - **Light mode only.** The tokens are in `:root` only; dark mode will be decided later. When it is, add the `.dark` values and list `.dark` in the contrast test's token sets.
