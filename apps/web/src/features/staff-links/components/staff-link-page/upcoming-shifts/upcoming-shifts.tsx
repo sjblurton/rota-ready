@@ -50,9 +50,7 @@ export function UpcomingShifts({ token }: { token: string }) {
                   </div>
                   <RespondToShift token={token} shift={shift} day={day} times={times} />
                 </div>
-                {shift.declineReason && (
-                  <p className="text-sm text-muted-foreground">{shift.declineReason}</p>
-                )}
+                {shift.declineReason && <p className="text-sm text-muted-foreground">{shift.declineReason}</p>}
               </CardContent>
             </Card>
           </li>

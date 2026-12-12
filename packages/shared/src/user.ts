@@ -7,11 +7,7 @@ export const currentUserSchema = z.object({
 });
 
 export const credentialsSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, validationMessage.required)
-    .pipe(z.email(validationMessage.invalidEmail)),
+  email: z.string().trim().min(1, validationMessage.required).pipe(z.email(validationMessage.invalidEmail)),
   password: z.string().min(1, validationMessage.required),
 });
 

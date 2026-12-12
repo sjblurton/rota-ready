@@ -1,12 +1,6 @@
 import { plan, type SendUpdatesResult } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  createActiveStaffMember,
-  createRotaFor,
-  createShift,
-  createUser,
-  createVenueFor,
-} from '#test/seed.js';
+import { createActiveStaffMember, createRotaFor, createShift, createUser, createVenueFor } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -117,14 +111,11 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
       });
 
       it('responds with 200 and no Staff Members for the Owner to notify', async () => {
-        expect([response.status, await response.json()]).toEqual([
-          200,
-          { notifiedBy: 'owner', staffMembers: [] },
-        ]);
+        expect([response.status, await response.json()]).toEqual([200, { notifiedBy: 'owner', staffMembers: [] }]);
       });
     });
 
-    describe('when only the notes on Sam\'s Monday Shift change', () => {
+    describe("when only the notes on Sam's Monday Shift change", () => {
       let result: OwnerNotifiesSendUpdatesResult;
 
       beforeEach(async () => {

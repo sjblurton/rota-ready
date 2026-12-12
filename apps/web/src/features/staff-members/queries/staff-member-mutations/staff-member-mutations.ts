@@ -48,8 +48,7 @@ export function useAddStaffMember(
   const queryClient = useQueryClient();
   const showError = useShowStaffMemberError(form);
   return useMutation({
-    mutationFn: (details: StaffMemberDetails) =>
-      apiPost(staffMembersPath(venueId), details, staffMemberSchema),
+    mutationFn: (details: StaffMemberDetails) => apiPost(staffMembersPath(venueId), details, staffMemberSchema),
     onSuccess: (added) => {
       updateStaffMembers(queryClient, venueId, (current) => [...current, added]);
       onSuccess(added);
@@ -97,8 +96,7 @@ function usePutStaffMemberPart<Part>(
   const { t } = useTranslation();
   const replaceStaffMember = useReplaceStaffMember(venueId);
   return useMutation({
-    mutationFn: (body: Part) =>
-      apiPut(`${staffMemberPath(venueId, staffMemberId)}/${part}`, body, staffMemberSchema),
+    mutationFn: (body: Part) => apiPut(`${staffMemberPath(venueId, staffMemberId)}/${part}`, body, staffMemberSchema),
     onSuccess: (edited) => {
       replaceStaffMember(edited);
       onSuccess();
@@ -113,7 +111,11 @@ export function useSetStaffMemberRoles(venueId: string, staffMemberId: string, o
   return usePutStaffMemberPart<StaffMemberRoles>(venueId, staffMemberId, staffMemberPart.roles, options);
 }
 
-export function useSetStaffMemberHours(venueId: string, staffMemberId: string, { onSuccess }: { onSuccess: () => void }) {
+export function useSetStaffMemberHours(
+  venueId: string,
+  staffMemberId: string,
+  { onSuccess }: { onSuccess: () => void },
+) {
   const queryClient = useQueryClient();
   return usePutStaffMemberPart<StaffMemberHours>(venueId, staffMemberId, staffMemberPart.hours, {
     onSuccess: () => {
@@ -139,8 +141,7 @@ export function useArchiveStaffMember(
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      apiPost(`${staffMemberPath(venueId, staffMemberId)}/archive`, undefined, z.undefined()),
+    mutationFn: () => apiPost(`${staffMemberPath(venueId, staffMemberId)}/archive`, undefined, z.undefined()),
     onSuccess: () => {
       onSuccess();
       updateStaffMembers(queryClient, venueId, (current) =>

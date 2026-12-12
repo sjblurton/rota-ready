@@ -110,7 +110,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
       });
     });
 
-    describe('when only the notes on Sam\'s Monday Shift change', () => {
+    describe("when only the notes on Sam's Monday Shift change", () => {
       beforeEach(async () => {
         await moveShift(samsMonday, { staffMemberId: sam.id, ...MONDAY_9_TO_5, notes: 'Lock up' });
         response = await app.request('POST', sendUpdatesPath(ownVenue), { as: OWNER });

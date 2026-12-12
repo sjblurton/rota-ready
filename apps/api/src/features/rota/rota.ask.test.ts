@@ -209,9 +209,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/ask', () => {
     });
 
     it("asks the model the trimmed question about the Week's Shifts", () => {
-      expect(modelRequestOf(app).prompt).toContain(
-        `<question>\n${QUESTION}\n</question>`,
-      );
+      expect(modelRequestOf(app).prompt).toContain(`<question>\n${QUESTION}\n</question>`);
     });
 
     it("gives the model Sam's Shift in the Venue's local time", () => {

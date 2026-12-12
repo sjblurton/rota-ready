@@ -7,13 +7,7 @@ const JO = 'a1b2c3d4-0000-4000-8000-000000000002';
 const LONDON = 'Europe/London';
 const format = { timeZone: LONDON, formatUntilClose: (start: string) => `${start}–close` };
 
-function shift(
-  id: string,
-  staffMemberId: string,
-  startsAt: string,
-  endsAt: string,
-  untilClose = false,
-): Shift {
+function shift(id: string, staffMemberId: string, startsAt: string, endsAt: string, untilClose = false): Shift {
   return {
     id,
     staffMemberId,
@@ -37,10 +31,7 @@ describe('layOutShifts', () => {
 
   describe('when a Shift starts and ends on the same day', () => {
     beforeEach(() => {
-      shiftsIn = layOutShifts(
-        [shift('day', SAM, '2026-11-16T09:00:00.000Z', '2026-11-16T17:00:00.000Z')],
-        format,
-      );
+      shiftsIn = layOutShifts([shift('day', SAM, '2026-11-16T09:00:00.000Z', '2026-11-16T17:00:00.000Z')], format);
     });
 
     it("shows it in the Staff Member's row on that day", () => {
@@ -75,10 +66,7 @@ describe('layOutShifts', () => {
 
   describe('when a Shift starts just after midnight in British Summer Time', () => {
     beforeEach(() => {
-      shiftsIn = layOutShifts(
-        [shift('early', SAM, '2026-07-12T23:30:00.000Z', '2026-07-13T07:30:00.000Z')],
-        format,
-      );
+      shiftsIn = layOutShifts([shift('early', SAM, '2026-07-12T23:30:00.000Z', '2026-07-13T07:30:00.000Z')], format);
     });
 
     it('shows it on the local day it starts', () => {
@@ -113,9 +101,7 @@ describe('layOutShifts', () => {
     });
 
     it('shows local wall-clock times on the Saturday it starts', () => {
-      expect(shiftsIn(SAM, day)).toEqual([
-        { shift: expect.objectContaining({ id: 'across' }), times },
-      ]);
+      expect(shiftsIn(SAM, day)).toEqual([{ shift: expect.objectContaining({ id: 'across' }), times }]);
     });
   });
 
@@ -131,10 +117,7 @@ describe('layOutShifts', () => {
     });
 
     it('lists them earliest first', () => {
-      expect(shiftsIn(SAM, '2026-11-16').map(({ shift }) => shift.id)).toEqual([
-        'morning',
-        'evening',
-      ]);
+      expect(shiftsIn(SAM, '2026-11-16').map(({ shift }) => shift.id)).toEqual(['morning', 'evening']);
     });
   });
 

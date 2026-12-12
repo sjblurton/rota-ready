@@ -16,7 +16,5 @@ export function LoginPage({ sessionEnded }: { sessionEnded: boolean }) {
     return null;
   }
 
-  return (
-    <AuthForm mode="logIn" authenticate={logIn} sessionEnded={sessionEnded} />
-  );
+  return <AuthForm mode="logIn" authenticate={logIn} sessionEnded={sessionEnded} />;
 }

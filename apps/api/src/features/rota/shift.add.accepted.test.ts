@@ -244,9 +244,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
     });
 
     it('adds the Shift to the existing Rota', async () => {
-      expect(await app.db.shift.findMany({ select: { rotaId: true } })).toEqual([
-        { rotaId: rota.id },
-      ]);
+      expect(await app.db.shift.findMany({ select: { rotaId: true } })).toEqual([{ rotaId: rota.id }]);
     });
   });
 });

@@ -87,9 +87,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     const otherVenue = await createVenue(otherOwner, { name: 'The Anchor', timeZone: 'Europe/London' });
     await otherOwner.api.dispose();
     await page.goto(`/venues/${otherVenue.id}/rota`);
-    await expect(page.getByRole('alert')).toHaveText(
-      "We couldn't find what you were looking for.",
-    );
+    await expect(page.getByRole('alert')).toHaveText("We couldn't find what you were looking for.");
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
     await screenshotCloseUp(page.locator('main'), 'venue-not-found', browserName, testInfo);
     await page.getByRole('link', { name: 'Go to home' }).click();
@@ -98,9 +96,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
 
   test('shows an unknown address as not found, with a way home', async ({ browserName }, testInfo) => {
     await page.goto('/no-such-page');
-    await expect(page.getByRole('alert')).toHaveText(
-      "We couldn't find what you were looking for.",
-    );
+    await expect(page.getByRole('alert')).toHaveText("We couldn't find what you were looking for.");
     await screenshotCloseUp(page.locator('body'), 'unknown-address', browserName, testInfo);
     await page.getByRole('link', { name: 'Go to home' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
@@ -127,9 +123,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   test('goes to the landing page from the app name when logged out', async () => {
     await page.goto('/help');
     await page.getByRole('link', { name: 'Rota Ready home' }).click();
-    await expect(
-      page.getByRole('heading', { name: 'Weekly staff rotas for UK bars and restaurants' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Weekly staff rotas for UK bars and restaurants' })).toBeVisible();
   });
 
   test('rejects a wrong password with a translated message', async () => {
@@ -137,9 +131,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill('not-the-password');
     await page.getByRole('button', { name: 'Log in' }).click();
-    await expect(page.getByRole('alert')).toHaveText(
-      "That email and password don't match an account.",
-    );
+    await expect(page.getByRole('alert')).toHaveText("That email and password don't match an account.");
   });
 
   test('logs back in and shows the email address in the header', async () => {
@@ -156,9 +148,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await invalidateSessionToken();
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
-    await expect(page.getByRole('status')).toHaveText(
-      'Your session has ended. Please log in again.',
-    );
+    await expect(page.getByRole('status')).toHaveText('Your session has ended. Please log in again.');
   });
 
   test('sends a User whose session the API rejects on a form submit to log in again', async () => {
@@ -166,9 +156,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await invalidateSessionToken();
     await page.getByRole('button', { name: 'Save name' }).click();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
-    await expect(page.getByRole('status')).toHaveText(
-      'Your session has ended. Please log in again.',
-    );
+    await expect(page.getByRole('status')).toHaveText('Your session has ended. Please log in again.');
   });
 
   test('logs back in after the session ended', async () => {

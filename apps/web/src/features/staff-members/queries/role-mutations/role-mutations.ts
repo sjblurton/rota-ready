@@ -20,7 +20,10 @@ import {
   rolePath,
   rolesPath,
 } from '@/features/staff-members/queries/role-queries/role-queries';
-import { moveRoleShiftNeeds, removeRoleFromShiftNeeds } from '@/features/shift-needs/queries/shift-need-queries/shift-need-queries';
+import {
+  moveRoleShiftNeeds,
+  removeRoleFromShiftNeeds,
+} from '@/features/shift-needs/queries/shift-need-queries/shift-need-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPatch, apiPost, hasErrorCode } from '@/lib/api/api';
 

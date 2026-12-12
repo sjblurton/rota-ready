@@ -31,11 +31,7 @@ export async function isEmailTaken(db: DbClient, venueId: string, email: string,
   return holder !== null;
 }
 
-export function updateActiveStaffMember(
-  db: DbClient,
-  key: StaffMemberKey,
-  data: Prisma.StaffMemberUpdateInput,
-) {
+export function updateActiveStaffMember(db: DbClient, key: StaffMemberKey, data: Prisma.StaffMemberUpdateInput) {
   return db.staffMember.update({ where: activeStaffMember(key), data, include: withRoles });
 }
 
@@ -55,11 +51,7 @@ export function addStaffMemberRole(db: DbClient, staffMemberId: string, roleId: 
   return db.staffMemberRole.createMany({ data: [{ staffMemberId, roleId }], skipDuplicates: true });
 }
 
-export async function lockActiveStaffMembersUntilCommit(
-  tx: Prisma.TransactionClient,
-  venueId: string,
-  ids: string[],
-) {
+export async function lockActiveStaffMembersUntilCommit(tx: Prisma.TransactionClient, venueId: string, ids: string[]) {
   const rows = await tx.$queryRaw<{ id: string }[]>`
     SELECT id FROM staff_members
     WHERE id = ANY(${ids}::uuid[]) AND venue_id = ${venueId}::uuid AND archived_at IS NULL
@@ -68,10 +60,7 @@ export async function lockActiveStaffMembersUntilCommit(
   return new Set(rows.map(({ id }) => id));
 }
 
-export async function lockActiveStaffMemberUntilCommit(
-  tx: Prisma.TransactionClient,
-  { id, venueId }: StaffMemberKey,
-) {
+export async function lockActiveStaffMemberUntilCommit(tx: Prisma.TransactionClient, { id, venueId }: StaffMemberKey) {
   const rows = await tx.$queryRaw<unknown[]>`
     SELECT 1 FROM staff_members
     WHERE id = ${id}::uuid AND venue_id = ${venueId}::uuid AND archived_at IS NULL

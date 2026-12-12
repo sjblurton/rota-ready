@@ -25,11 +25,7 @@ export async function authenticatedUser(
   return user;
 }
 
-export function withUser(
-  config: AuthConfig,
-  db: Db,
-  handler: HandlerWith<User>,
-): RequestHandler {
+export function withUser(config: AuthConfig, db: Db, handler: HandlerWith<User>): RequestHandler {
   return async (req, res) => {
     const user = await authenticatedUser(req, res, config, db);
     if (user) await handler(req, res, user);

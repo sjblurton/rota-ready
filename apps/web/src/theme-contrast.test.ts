@@ -92,7 +92,10 @@ describe('when a text colour is lightened below AA', () => {
   let checks: ContrastCheck[];
 
   beforeEach(() => {
-    const lightened = themeCss.replace(/--warning-foreground:[^;]+;/, '--warning-foreground: oklch(0.666 0.179 58.318);');
+    const lightened = themeCss.replace(
+      /--warning-foreground:[^;]+;/,
+      '--warning-foreground: oklch(0.666 0.179 58.318);',
+    );
     checks = contrastChecks(lightened, ':root');
   });
 

@@ -1,6 +1,12 @@
 import { plan, type SendUpdatesResult } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createActiveStaffMember, createUser, createVenueFor, moveVenueToPro, firstDepartmentPath } from '#test/seed.js';
+import {
+  createActiveStaffMember,
+  createUser,
+  createVenueFor,
+  moveVenueToPro,
+  firstDepartmentPath,
+} from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -119,7 +125,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates with Until Clo
       app.outbox.sent.length = 0;
     });
 
-    describe('when the Owner moves Sam\'s to 19:00, gives Jo\'s an end of 23:00 and sends updates', () => {
+    describe("when the Owner moves Sam's to 19:00, gives Jo's an end of 23:00 and sends updates", () => {
       beforeEach(async () => {
         await editShift(samsMonday, { staffMemberId: sam.id, startsAt: MONDAY_19_00, untilClose: true });
         await editShift(josTuesday, {
@@ -140,7 +146,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates with Until Clo
       });
     });
 
-    describe('when the Owner deletes Jo\'s Shift and sends updates', () => {
+    describe("when the Owner deletes Jo's Shift and sends updates", () => {
       beforeEach(async () => {
         await app.request('DELETE', `${rotaPath()}/shifts/${josTuesday.id}`, { as: OWNER });
         await app.request('POST', `${rotaPath()}/send-updates`, { as: OWNER });

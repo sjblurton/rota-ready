@@ -20,9 +20,7 @@ function listenOnFreePort() {
 
 async function pickFreePorts() {
   const servers = await Promise.all(Array.from({ length: 4 }, () => listenOnFreePort()));
-  const [api, web, anthropicStub, govUkStub] = servers.map((server) =>
-    String((server.address() as AddressInfo).port),
-  );
+  const [api, web, anthropicStub, govUkStub] = servers.map((server) => String((server.address() as AddressInfo).port));
   await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
   return {
     E2E_API_PORT: api,
@@ -52,9 +50,7 @@ const webPort = isolated ? Number(process.env.E2E_WEB_PORT) : 5173;
 const anthropicStubPort = isolated ? Number(process.env.E2E_ANTHROPIC_STUB_PORT) : 3001;
 const govUkStubPort = isolated ? Number(process.env.E2E_GOV_UK_STUB_PORT) : 3002;
 
-const apiCommand = againstBuilds
-  ? 'pnpm --filter @rota-ready/api start'
-  : 'pnpm --filter @rota-ready/api dev';
+const apiCommand = againstBuilds ? 'pnpm --filter @rota-ready/api start' : 'pnpm --filter @rota-ready/api dev';
 const webCommand = againstBuilds ? 'vite preview' : 'vite';
 export function stackServers(apiCommand: string) {
   return [

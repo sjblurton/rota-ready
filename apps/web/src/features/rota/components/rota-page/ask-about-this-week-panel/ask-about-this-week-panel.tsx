@@ -61,7 +61,6 @@ export function AskAboutThisWeekPanel({ venueId, weekStart }: AskAboutThisWeekPa
     form.setFocus('question');
   }
 
-
   function onStop() {
     stop();
     form.setFocus('question');
@@ -81,7 +80,11 @@ export function AskAboutThisWeekPanel({ venueId, weekStart }: AskAboutThisWeekPa
         <CardDescription>{t('rota.ask.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <form noValidate className="flex flex-col gap-3 sm:flex-row sm:items-start" onSubmit={form.handleSubmit(onSubmit)}>
+        <form
+          noValidate
+          className="flex flex-col gap-3 sm:flex-row sm:items-start"
+          onSubmit={form.handleSubmit(onSubmit)}
+        >
           <Field data-invalid={!!error} className="flex-1">
             <FieldLabel htmlFor="ask-question">{t('rota.ask.question')}</FieldLabel>
             <Input
@@ -108,9 +111,7 @@ export function AskAboutThisWeekPanel({ venueId, weekStart }: AskAboutThisWeekPa
               {t('rota.ask.answer')}
             </h4>
             <p className="text-sm whitespace-pre-wrap">{state.answer}</p>
-            {stopped && (
-              <p className="text-sm text-muted-foreground">{t('rota.ask.stopped')}</p>
-            )}
+            {stopped && <p className="text-sm text-muted-foreground">{t('rota.ask.stopped')}</p>}
           </section>
         )}
         {state.status === askStatus.failed && (

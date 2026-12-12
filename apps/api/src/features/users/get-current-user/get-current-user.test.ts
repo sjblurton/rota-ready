@@ -55,10 +55,7 @@ describe('/api/me', () => {
 
     describe('when the token was issued by another issuer', () => {
       beforeEach(async () => {
-        response = await request(
-          'GET',
-          await app.signToken(USER, { issuer: 'http://elsewhere.test/auth/v1' }),
-        );
+        response = await request('GET', await app.signToken(USER, { issuer: 'http://elsewhere.test/auth/v1' }));
       });
 
       it('responds with 401', () => {

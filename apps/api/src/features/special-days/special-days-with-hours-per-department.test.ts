@@ -236,7 +236,12 @@ describe('Special Days with their own hours per Department', () => {
       const otherKitchen = await firstDepartmentOf(app.db, otherVenue);
       response = await app.request('PUT', venuePath(`/special-days/${added.id}`), {
         as: OWNER,
-        body: { date: THIS_MONDAY, note: null, periods: [], departments: [{ departmentId: otherKitchen.id, hours: 'usual' }] },
+        body: {
+          date: THIS_MONDAY,
+          note: null,
+          periods: [],
+          departments: [{ departmentId: otherKitchen.id, hours: 'usual' }],
+        },
       });
     });
 

@@ -46,12 +46,7 @@ export function findLiveShiftsOfActiveStaffInWeek(db: DbClient, departmentId: st
 
 export type ShiftToCopy = Awaited<ReturnType<typeof findLiveShiftsOfActiveStaffInWeek>>[number];
 
-export function findLiveShiftsOfStaffBetween(
-  db: DbClient,
-  staffMemberIds: string[],
-  from: Date,
-  to: Date,
-) {
+export function findLiveShiftsOfStaffBetween(db: DbClient, staffMemberIds: string[], from: Date, to: Date) {
   return db.shift.findMany({
     where: { staffMemberId: { in: staffMemberIds }, deletedAt: null, startsAt: { lt: to }, endsAt: { gt: from } },
     include: { department: { select: { name: true } } },
@@ -120,10 +115,6 @@ export function createShift(db: DbClient, data: Prisma.ShiftUncheckedCreateInput
   return db.shift.create({ data, include: withShiftRole });
 }
 
-export function updateLiveShift(
-  db: DbClient,
-  id: string,
-  data: Prisma.ShiftUncheckedUpdateInput,
-) {
+export function updateLiveShift(db: DbClient, id: string, data: Prisma.ShiftUncheckedUpdateInput) {
   return db.shift.update({ where: { id, deletedAt: null }, data, include: withShiftRole });
 }

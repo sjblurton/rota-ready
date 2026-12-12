@@ -148,12 +148,19 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
 
   test('removes the single day', async () => {
     await samsUnavailableCell().click();
-    await samsList().getByRole('button', { name: `Remove ${formatLocalDate(dentist)}` }).click();
-    await expect(samsList().getByRole('listitem')).toHaveText([`${formatLocalDate(lastMonday)}Remove`, `${holiday}${note}Remove`]);
+    await samsList()
+      .getByRole('button', { name: `Remove ${formatLocalDate(dentist)}` })
+      .click();
+    await expect(samsList().getByRole('listitem')).toHaveText([
+      `${formatLocalDate(lastMonday)}Remove`,
+      `${holiday}${note}Remove`,
+    ]);
   });
 
   test('removes the day that has passed', async () => {
-    await samsList().getByRole('button', { name: `Remove ${formatLocalDate(lastMonday)}` }).click();
+    await samsList()
+      .getByRole('button', { name: `Remove ${formatLocalDate(lastMonday)}` })
+      .click();
     await expect(samsList().getByRole('listitem')).toHaveText([`${holiday}${note}Remove`]);
   });
 

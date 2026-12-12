@@ -17,7 +17,13 @@ interface UnavailableEveryWeekRow {
   endsAt: Date | null;
 }
 
-export function unavailableEveryWeekOf({ id, staffMemberId, days, startsAt, endsAt }: UnavailableEveryWeekRow): UnavailableEveryWeek {
+export function unavailableEveryWeekOf({
+  id,
+  staffMemberId,
+  days,
+  startsAt,
+  endsAt,
+}: UnavailableEveryWeekRow): UnavailableEveryWeek {
   return {
     id,
     staffMemberId,

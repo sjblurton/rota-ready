@@ -70,8 +70,17 @@ test.describe.serial('Staff Link responses', () => {
     plannedWeek = addDays(await thisWeekShownTo(page, venue.id), 14);
     nextWeek = addDays(plannedWeek, 7);
     const floor = await addRole(owner, venue.id, 'Floor');
-    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
-    await addShift(owner, venue, { staffMemberId: sam.id, date: addDays(plannedWeek, 6), startTime: '20:00', endTime: '02:00' });
+    const sam = await addStaffMember(owner, venue.id, {
+      name: 'Sam Jones',
+      roleId: floor.id,
+      email: 'sam@example.com',
+    });
+    await addShift(owner, venue, {
+      staffMemberId: sam.id,
+      date: addDays(plannedWeek, 6),
+      startTime: '20:00',
+      endTime: '02:00',
+    });
     await publishWeek(owner, venue.id, plannedWeek);
     samsNewLink = await staffLinkOf(owner, venue.id, sam.id);
     await page.goto(`/venues/${venue.id}`);
@@ -88,7 +97,9 @@ test.describe.serial('Staff Link responses', () => {
 
   test('Publishes next Week with a Wednesday Shift for Sam', async () => {
     await openRota(nextWeek);
-    await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(addDays(nextWeek, 2))}` }).click();
+    await page
+      .getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(addDays(nextWeek, 2))}` })
+      .click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     await dialog.getByLabel('Start').selectOption('12:00');
     await dialog.getByLabel('End').selectOption('18:00');
@@ -105,18 +116,14 @@ test.describe.serial('Staff Link responses', () => {
     privateWindow = await browser.newContext();
     staffLinkPage = await privateWindow.newPage();
     await staffLinkPage.goto(samsNewLink);
-    await staffLinkPage
-      .getByRole('button', { name: `Confirm your Shift on ${formatLocalDate(sunday)}` })
-      .click();
+    await staffLinkPage.getByRole('button', { name: `Confirm your Shift on ${formatLocalDate(sunday)}` }).click();
     await expect(staffLinkShift(sunday)).toContainText('Confirmed');
     await expect(staffLinkShift(sunday).getByRole('button', { name: /^Confirm/ })).toHaveCount(0);
   });
 
   test("Declines next Wednesday's Shift with a Decline Reason", async () => {
     const wednesday = addDays(plannedWeek, 9);
-    await staffLinkPage
-      .getByRole('button', { name: `Decline your Shift on ${formatLocalDate(wednesday)}` })
-      .click();
+    await staffLinkPage.getByRole('button', { name: `Decline your Shift on ${formatLocalDate(wednesday)}` }).click();
     const dialog = staffLinkPage.getByRole('dialog');
     await expect(dialog).toContainText(`Decline your Shift on ${formatLocalDate(wednesday)}?`);
     await dialog.getByLabel('Reason (optional)').fill('Dentist appointment');

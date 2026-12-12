@@ -2,7 +2,10 @@ import { bankHolidaysSchema, type BankHolidayAreaRequest } from '@rota-ready/sha
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { bankHolidaysPath, replaceBankHolidays } from '@/features/bank-holidays/queries/bank-holiday-queries/bank-holiday-queries';
+import {
+  bankHolidaysPath,
+  replaceBankHolidays,
+} from '@/features/bank-holidays/queries/bank-holiday-queries/bank-holiday-queries';
 import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
 import { refetchSpecialDays } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';

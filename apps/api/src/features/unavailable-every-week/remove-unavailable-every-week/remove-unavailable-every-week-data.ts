@@ -6,7 +6,10 @@ export interface UnavailableEveryWeekKey {
   venueId: string;
 }
 
-export async function deleteUnavailableEveryWeek(db: DbClient, { id, staffMemberId, venueId }: UnavailableEveryWeekKey) {
+export async function deleteUnavailableEveryWeek(
+  db: DbClient,
+  { id, staffMemberId, venueId }: UnavailableEveryWeekKey,
+) {
   const { count } = await db.unavailableEveryWeek.deleteMany({
     where: { id, staffMemberId, staffMember: { venueId, archivedAt: null } },
   });

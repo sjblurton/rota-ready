@@ -72,9 +72,9 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
 
   test('asks what the current Department should be called, prefilled Main', async () => {
     await page.getByRole('button', { name: 'Add a Department' }).click();
-    await expect(
-      dialog().getByLabel("You're splitting your Rota. What should the current one be called?"),
-    ).toHaveValue('Main');
+    await expect(dialog().getByLabel("You're splitting your Rota. What should the current one be called?")).toHaveValue(
+      'Main',
+    );
   });
 
   test('refuses a new Department with the name chosen for the current one', async () => {

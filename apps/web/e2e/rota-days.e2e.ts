@@ -68,13 +68,22 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
       periods: [{ opensAt: '11:00', closesAt: '23:00' }],
     });
     const floor = await addRole(owner, venue.id, 'Floor');
-    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
+    const sam = await addStaffMember(owner, venue.id, {
+      name: 'Sam Jones',
+      roleId: floor.id,
+      email: 'sam@example.com',
+    });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     thisWeek = await thisWeekShownTo(page, venue.id);
     lastWeek = addDays(thisWeek, -7);
     plannedWeek = addDays(thisWeek, 14);
-    await addShift(owner, venue, { staffMemberId: sam.id, date: addDays(plannedWeek, 1), startTime: '12:00', endTime: '18:00' });
+    await addShift(owner, venue, {
+      staffMemberId: sam.id,
+      date: addDays(plannedWeek, 1),
+      startTime: '12:00',
+      endTime: '18:00',
+    });
     await addClosedSpecialDay(owner, venue.id, addDays(plannedWeek, 2));
   });
 
@@ -106,7 +115,9 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
   test('marks Sunday Closed, from the Opening Hours, and every day of last Week as Past', async () => {
     await openWeek(lastWeek);
     await expect(dayHeaders()).toHaveText(
-      weekDays(lastWeek).map((day, index) => (index === 6 ? `${formatLocalDate(day)}PastClosed` : `${formatLocalDate(day)}Past`)),
+      weekDays(lastWeek).map((day, index) =>
+        index === 6 ? `${formatLocalDate(day)}PastClosed` : `${formatLocalDate(day)}Past`,
+      ),
     );
   });
 
@@ -124,7 +135,9 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
   });
 
   test('warns again when the started Shift is edited, and still saves the change', async () => {
-    await page.getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(lastWeek)}, 09:00–17:00` }).click();
+    await page
+      .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(lastWeek)}, 09:00–17:00` })
+      .click();
     await expect(editShiftDialog().getByRole('listitem')).toHaveText([
       'This Shift has already started. You can still save it.',
     ]);
@@ -159,9 +172,13 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
 
   test('warns about the closed Special Day when a Shift moves onto it', async () => {
     const tuesday = addDays(plannedWeek, 1);
-    await page.getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(tuesday)}, 12:00–18:00` }).click();
+    await page
+      .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(tuesday)}, 12:00–18:00` })
+      .click();
     await expect(editShiftDialog().getByRole('listitem')).toHaveCount(0);
-    await editShiftDialog().getByLabel('Day').selectOption({ label: formatLocalDate(addDays(plannedWeek, 2)) });
+    await editShiftDialog()
+      .getByLabel('Day')
+      .selectOption({ label: formatLocalDate(addDays(plannedWeek, 2)) });
     await expect(editShiftDialog().getByRole('listitem')).toHaveText([
       'Closed that day for a Special Day. You can still save this Shift.',
     ]);

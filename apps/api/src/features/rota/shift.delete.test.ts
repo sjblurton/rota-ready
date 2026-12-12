@@ -146,9 +146,9 @@ describe('DELETE /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
     });
 
     it('keeps the Shift, marked as deleted then, so Sam can see it was removed', async () => {
-      expect(
-        await app.db.shift.findUnique({ where: { id: notified.id }, select: { deletedAt: true } }),
-      ).toEqual({ deletedAt: new Date('2026-11-21T08:00:00.000Z') });
+      expect(await app.db.shift.findUnique({ where: { id: notified.id }, select: { deletedAt: true } })).toEqual({
+        deletedAt: new Date('2026-11-21T08:00:00.000Z'),
+      });
     });
 
     describe('when the Owner then loads the Rota', () => {

@@ -75,16 +75,28 @@ describe('GET /api/venues/:venueId/unavailable-dates', () => {
       expect([response.status, await response.json()]).toEqual([
         200,
         [
-          { id: expect.any(String), staffMemberId: sam.id, firstDate: '2026-02-25', lastDate: '2026-03-01', note: null },
+          {
+            id: expect.any(String),
+            staffMemberId: sam.id,
+            firstDate: '2026-02-25',
+            lastDate: '2026-03-01',
+            note: null,
+          },
           { id: expect.any(String), staffMemberId: jo.id, firstDate: '2026-02-27', lastDate: '2026-03-03', note: null },
           { id: expect.any(String), staffMemberId: jo.id, firstDate: '2026-04-01', lastDate: '2026-04-01', note: null },
-          { id: expect.any(String), staffMemberId: sam.id, firstDate: '2026-08-04', lastDate: '2026-08-10', note: 'Spain' },
+          {
+            id: expect.any(String),
+            staffMemberId: sam.id,
+            firstDate: '2026-08-04',
+            lastDate: '2026-08-10',
+            note: 'Spain',
+          },
         ],
       ]);
     });
   });
 
-  describe('when another venue has dates and one of the Owner\'s Staff Members is archived', () => {
+  describe("when another venue has dates and one of the Owner's Staff Members is archived", () => {
     beforeEach(async () => {
       const anchorSam = await createActiveStaffMember(app.db, otherVenue, SAM);
       await addUnavailableDate(otherVenue, anchorSam, { firstDate: '2026-08-04' }, OTHER_OWNER);

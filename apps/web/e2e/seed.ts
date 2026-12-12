@@ -87,9 +87,7 @@ export async function createVenue(owner: Owner, details: { name: string; timeZon
 }
 
 export async function addRole(owner: Owner, venueId: string, name: string) {
-  return roleSchema.parse(
-    await ok(await owner.api.post(`/api/venues/${venueId}/roles`, { data: { name } })),
-  );
+  return roleSchema.parse(await ok(await owner.api.post(`/api/venues/${venueId}/roles`, { data: { name } })));
 }
 
 export async function addDepartment(
@@ -97,7 +95,9 @@ export async function addDepartment(
   venueId: string,
   details: { name: string; currentDepartmentName?: string },
 ) {
-  return departmentSchema.parse(await ok(await owner.api.post(`/api/venues/${venueId}/departments`, { data: details })));
+  return departmentSchema.parse(
+    await ok(await owner.api.post(`/api/venues/${venueId}/departments`, { data: details })),
+  );
 }
 
 async function departmentNamed(owner: Owner, venueId: string, departmentName: string) {
@@ -109,7 +109,9 @@ async function departmentNamed(owner: Owner, venueId: string, departmentName: st
 
 export async function moveRole(owner: Owner, venueId: string, roleId: string, departmentName: string) {
   const department = await departmentNamed(owner, venueId, departmentName);
-  await ok(await owner.api.post(`/api/venues/${venueId}/roles/${roleId}/move`, { data: { departmentId: department.id } }));
+  await ok(
+    await owner.api.post(`/api/venues/${venueId}/roles/${roleId}/move`, { data: { departmentId: department.id } }),
+  );
 }
 
 export async function addRotaRow(
@@ -237,11 +239,7 @@ export async function staffMemberNamed(owner: Owner, venueId: string, name: stri
   return staffMember;
 }
 
-export async function addShift(
-  owner: Owner,
-  venue: { id: string; timeZone: string },
-  details: ShiftDetails,
-) {
+export async function addShift(owner: Owner, venue: { id: string; timeZone: string }, details: ShiftDetails) {
   const weekStart = weekStartOf(new Date(`${details.date}T12:00:00Z`), 'UTC');
   const shift = shiftFormSchema(() => ({ timeZone: venue.timeZone, closeDownMinutes: 0, days: [] })).parse({
     roleId: '',
@@ -249,9 +247,7 @@ export async function addShift(
     ...details,
   });
   return shiftSchema.parse(
-    await ok(
-      await owner.api.post(`/api/venues/${venue.id}/rotas/${weekStart}/shifts`, { data: shift }),
-    ),
+    await ok(await owner.api.post(`/api/venues/${venue.id}/rotas/${weekStart}/shifts`, { data: shift })),
   );
 }
 

@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createActiveStaffMember, createRotaFor, createShift, createUser, createVenueFor, firstDepartmentPath } from '#test/seed.js';
+import {
+  createActiveStaffMember,
+  createRotaFor,
+  createShift,
+  createUser,
+  createVenueFor,
+  firstDepartmentPath,
+} from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -92,7 +99,10 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId with Until
 
     describe("when Monday's Special Day closes at 21:00 with 30 minutes to close down, and the Owner makes it Until Close", () => {
       beforeEach(async () => {
-        await app.request('PATCH', await firstDepartmentPath(app.db, ownVenue), { as: OWNER, body: { closeDownMinutes: 30 } });
+        await app.request('PATCH', await firstDepartmentPath(app.db, ownVenue), {
+          as: OWNER,
+          body: { closeDownMinutes: 30 },
+        });
         await app.request('POST', `${venuePath(ownVenue)}/special-days`, {
           as: OWNER,
           body: { date: WEEK_START, note: null, periods: [{ opensAt: '18:00', closesAt: '21:00' }] },

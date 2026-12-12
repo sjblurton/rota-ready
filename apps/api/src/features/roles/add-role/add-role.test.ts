@@ -111,7 +111,10 @@ describe('/api/venues/:venueId/roles', () => {
     ])('when the Owner adds a Role to $scenario', ({ department }) => {
       beforeEach(async () => {
         const { id } = await department(app);
-        response = await app.request('POST', rolesPath(ownVenue), { as: OWNER, body: { name: 'Barista', departmentId: id } });
+        response = await app.request('POST', rolesPath(ownVenue), {
+          as: OWNER,
+          body: { name: 'Barista', departmentId: id },
+        });
       });
 
       it('responds with 404 and the not_found code', async () => {

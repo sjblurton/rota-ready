@@ -43,7 +43,10 @@ describe('the code-style/one-component-per-file lint rule', () => {
 
   describe('when a feature file defines a second component', () => {
     beforeEach(async () => {
-      messages = await lint(TWO_COMPONENTS, 'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx');
+      messages = await lint(
+        TWO_COMPONENTS,
+        'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx',
+      );
     });
 
     it('reports the second one as an error that points to the item’s folder', () => {
@@ -60,8 +63,16 @@ describe('the code-style/one-component-per-file lint rule', () => {
   });
 
   describe.each([
-    ['a feature file defines a second component as an arrow function', TWO_COMPONENTS_AS_ARROWS, 'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx'],
-    ['an app-wide component file defines a second component', TWO_COMPONENTS, 'apps/web/src/components/date-picker/date-picker.tsx'],
+    [
+      'a feature file defines a second component as an arrow function',
+      TWO_COMPONENTS_AS_ARROWS,
+      'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx',
+    ],
+    [
+      'an app-wide component file defines a second component',
+      TWO_COMPONENTS,
+      'apps/web/src/components/date-picker/date-picker.tsx',
+    ],
   ])('when %s', (_case, code, filePath) => {
     beforeEach(async () => {
       messages = await lint(code, filePath);
@@ -73,10 +84,18 @@ describe('the code-style/one-component-per-file lint rule', () => {
   });
 
   describe.each([
-    ['a feature file defines one component, its helpers and a render callback', ONE_COMPONENT_WITH_HELPERS, 'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx'],
+    [
+      'a feature file defines one component, its helpers and a render callback',
+      ONE_COMPONENT_WITH_HELPERS,
+      'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx',
+    ],
     ['a shadcn file defines two components', TWO_COMPONENTS, 'apps/web/src/shadcn/components/ui/dialog.tsx'],
     ['a route file defines two components', TWO_COMPONENTS, 'apps/web/src/routes/special-days.tsx'],
-    ['a test file defines two components', TWO_COMPONENTS, 'apps/web/src/features/special-days/components/note-dialog/note-dialog.test.tsx'],
+    [
+      'a test file defines two components',
+      TWO_COMPONENTS,
+      'apps/web/src/features/special-days/components/note-dialog/note-dialog.test.tsx',
+    ],
   ])('when %s', (_case, code, filePath) => {
     beforeEach(async () => {
       messages = await lint(code, filePath);

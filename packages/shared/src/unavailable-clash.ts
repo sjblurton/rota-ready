@@ -102,7 +102,12 @@ export const weekUnavailableSchema = z.object({
 
 export type WeekUnavailable = z.infer<typeof weekUnavailableSchema>;
 
-function clashOn(date: string, shift: Interval, unavailable: StaffMemberUnavailable, timeZone: string): UnavailableClash | null {
+function clashOn(
+  date: string,
+  shift: Interval,
+  unavailable: StaffMemberUnavailable,
+  timeZone: string,
+): UnavailableClash | null {
   const day = wholeDay(date, timeZone);
   const { dates, everyWeek } = unavailableOn(date, unavailable) ?? { dates: [], everyWeek: [] };
   const clashingEveryWeek = everyWeek.filter(({ startsAt, endsAt }) =>
@@ -120,7 +125,11 @@ function clashOn(date: string, shift: Interval, unavailable: StaffMemberUnavaila
   return { date, allDay, times: allDay ? [] : clashingEveryWeek.map(({ startsAt, endsAt }) => ({ startsAt, endsAt })) };
 }
 
-export function unavailableClashesOf(shift: Interval, unavailable: StaffMemberUnavailable, timeZone: string): UnavailableClash[] {
+export function unavailableClashesOf(
+  shift: Interval,
+  unavailable: StaffMemberUnavailable,
+  timeZone: string,
+): UnavailableClash[] {
   return localDatesOf(shift, timeZone).flatMap((date) => clashOn(date, shift, unavailable, timeZone) ?? []);
 }
 

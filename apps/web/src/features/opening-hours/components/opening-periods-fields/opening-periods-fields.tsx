@@ -32,12 +32,7 @@ export function OpeningPeriodsFields({ name = 'periods' }: { name?: PeriodsName 
   return (
     <>
       {periodFields.fields.map((field, index) => (
-        <OpeningPeriodFields
-          key={field.id}
-          name={name}
-          index={index}
-          onRemove={() => periodFields.remove(index)}
-        />
+        <OpeningPeriodFields key={field.id} name={name} index={index} onRemove={() => periodFields.remove(index)} />
       ))}
       <Button
         type="button"

@@ -22,12 +22,10 @@ describe('dailyRestBreaches', () => {
 
   describe('when a Tuesday Shift starts 10 hours after Monday’s ends', () => {
     beforeEach(() => {
-      breaches = dailyRestBreaches(
-        [
-          shift('tuesday', '2026-11-17T09:00:00.000Z', '2026-11-17T17:00:00.000Z'),
-          shift('monday', '2026-11-16T15:00:00.000Z', '2026-11-16T23:00:00.000Z'),
-        ],
-      );
+      breaches = dailyRestBreaches([
+        shift('tuesday', '2026-11-17T09:00:00.000Z', '2026-11-17T17:00:00.000Z'),
+        shift('monday', '2026-11-16T15:00:00.000Z', '2026-11-16T23:00:00.000Z'),
+      ]);
     });
 
     it('reports the Tuesday Shift with 10 hours’ rest after Monday’s', () => {
@@ -37,12 +35,10 @@ describe('dailyRestBreaches', () => {
 
   describe('when a Tuesday Shift starts exactly 11 hours after Monday’s ends', () => {
     beforeEach(() => {
-      breaches = dailyRestBreaches(
-        [
-          shift('monday', '2026-11-16T15:00:00.000Z', '2026-11-16T23:00:00.000Z'),
-          shift('tuesday', '2026-11-17T10:00:00.000Z', '2026-11-17T18:00:00.000Z'),
-        ],
-      );
+      breaches = dailyRestBreaches([
+        shift('monday', '2026-11-16T15:00:00.000Z', '2026-11-16T23:00:00.000Z'),
+        shift('tuesday', '2026-11-17T10:00:00.000Z', '2026-11-17T18:00:00.000Z'),
+      ]);
     });
 
     it('reports nothing', () => {
@@ -52,13 +48,11 @@ describe('dailyRestBreaches', () => {
 
   describe('when Tuesday is split into lunch and dinner, 12 hours after Monday’s Shift, within 13 hours', () => {
     beforeEach(() => {
-      breaches = dailyRestBreaches(
-        [
-          shift('monday', '2026-11-16T15:00:00.000Z', '2026-11-16T23:00:00.000Z'),
-          shift('lunch', '2026-11-17T11:00:00.000Z', '2026-11-17T15:00:00.000Z'),
-          shift('dinner', '2026-11-17T18:00:00.000Z', '2026-11-17T23:00:00.000Z'),
-        ],
-      );
+      breaches = dailyRestBreaches([
+        shift('monday', '2026-11-16T15:00:00.000Z', '2026-11-16T23:00:00.000Z'),
+        shift('lunch', '2026-11-17T11:00:00.000Z', '2026-11-17T15:00:00.000Z'),
+        shift('dinner', '2026-11-17T18:00:00.000Z', '2026-11-17T23:00:00.000Z'),
+      ]);
     });
 
     it('reports nothing for the 3-hour gap within the working day', () => {
@@ -81,12 +75,10 @@ describe('dailyRestBreaches', () => {
 
   describe('when a Tuesday Shift starts 9 hours after a Monday Overnight Shift ends at 03:00', () => {
     beforeEach(() => {
-      breaches = dailyRestBreaches(
-        [
-          shift('overnight', '2026-11-16T20:00:00.000Z', '2026-11-17T03:00:00.000Z'),
-          shift('tuesday', '2026-11-17T12:00:00.000Z', '2026-11-17T20:00:00.000Z'),
-        ],
-      );
+      breaches = dailyRestBreaches([
+        shift('overnight', '2026-11-16T20:00:00.000Z', '2026-11-17T03:00:00.000Z'),
+        shift('tuesday', '2026-11-17T12:00:00.000Z', '2026-11-17T20:00:00.000Z'),
+      ]);
     });
 
     it('reports 9 hours’ rest from the end of the Overnight Shift', () => {
@@ -96,12 +88,10 @@ describe('dailyRestBreaches', () => {
 
   describe('when a Monday Shift starts 7 hours after the previous Week’s Sunday Overnight Shift', () => {
     beforeEach(() => {
-      breaches = dailyRestBreaches(
-        [
-          shift('sunday', '2026-11-15T22:00:00.000Z', '2026-11-16T02:00:00.000Z'),
-          shift('monday', '2026-11-16T09:00:00.000Z', '2026-11-16T17:00:00.000Z'),
-        ],
-      );
+      breaches = dailyRestBreaches([
+        shift('sunday', '2026-11-15T22:00:00.000Z', '2026-11-16T02:00:00.000Z'),
+        shift('monday', '2026-11-16T09:00:00.000Z', '2026-11-16T17:00:00.000Z'),
+      ]);
     });
 
     it('reports the Monday Shift across the Week boundary', () => {

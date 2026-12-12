@@ -54,7 +54,10 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   const asks = createAskService({ db, answerModel, clock, askSettings });
   const venues = createVenueService({ db });
   const router = Router();
-  router.post('/', withUser(authConfig, db, createVenueController(createCreateVenueService({ db }), asks.isAvailableFor)));
+  router.post(
+    '/',
+    withUser(authConfig, db, createVenueController(createCreateVenueService({ db }), asks.isAvailableFor)),
+  );
   router.get('/', withUser(authConfig, db, listVenuesController(createListVenuesService({ db }), asks.isAvailableFor)));
 
   const venue = Router();

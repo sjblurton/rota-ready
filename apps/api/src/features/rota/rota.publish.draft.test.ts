@@ -1,12 +1,6 @@
 import { plan, type PublishResult } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  createActiveStaffMember,
-  createRotaFor,
-  createShift,
-  createUser,
-  createVenueFor,
-} from '#test/seed.js';
+import { createActiveStaffMember, createRotaFor, createShift, createUser, createVenueFor } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -64,9 +58,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/publish', () => {
     });
 
     it('stores the Rota as Published, with when it was published', async () => {
-      expect(
-        await app.db.rota.findMany({ select: { id: true, status: true, publishedAt: true } }),
-      ).toEqual([
+      expect(await app.db.rota.findMany({ select: { id: true, status: true, publishedAt: true } })).toEqual([
         { id: rota.id, status: 'published', publishedAt: new Date('2026-11-14T10:30:00.000Z') },
       ]);
     });
@@ -119,10 +111,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/publish', () => {
       });
 
       it('responds with 409 and the rota_already_published code', async () => {
-        expect([response.status, await response.json()]).toEqual([
-          409,
-          { code: 'rota_already_published' },
-        ]);
+        expect([response.status, await response.json()]).toEqual([409, { code: 'rota_already_published' }]);
       });
 
       it('keeps when it was first published', async () => {
@@ -142,16 +131,11 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/publish', () => {
     });
 
     it('responds with 200 and no Staff Members for the Owner to notify', async () => {
-      expect([response.status, await response.json()]).toEqual([
-        200,
-        { notifiedBy: 'owner', staffMembers: [] },
-      ]);
+      expect([response.status, await response.json()]).toEqual([200, { notifiedBy: 'owner', staffMembers: [] }]);
     });
 
     it('stores a Published Rota for that Week', async () => {
-      expect(
-        await app.db.rota.findMany({ select: { venueId: true, weekStart: true, status: true } }),
-      ).toEqual([
+      expect(await app.db.rota.findMany({ select: { venueId: true, weekStart: true, status: true } })).toEqual([
         {
           venueId: ownVenue.id,
           weekStart: new Date('2026-11-16T00:00:00.000Z'),
@@ -179,10 +163,10 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/publish', () => {
     });
 
     it('lists Sam to notify once, in the accepted response', async () => {
-      const results = (await Promise.all(responses.map((each) => each.json()))) as Partial<OwnerNotifiesPublishResult>[];
-      expect(results.flatMap(({ staffMembers = [] }) => staffMembers.map(({ name }) => name))).toEqual([
-        SAM.name,
-      ]);
+      const results = (await Promise.all(
+        responses.map((each) => each.json()),
+      )) as Partial<OwnerNotifiesPublishResult>[];
+      expect(results.flatMap(({ staffMembers = [] }) => staffMembers.map(({ name }) => name))).toEqual([SAM.name]);
     });
   });
 });

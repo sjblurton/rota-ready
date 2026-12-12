@@ -34,12 +34,17 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/ask across Departments', ()
     const sam = await createActiveStaffMember(app.db, venue, SAM);
     const alex = await createActiveStaffMember(app.db, venue, ALEX);
     await createShift(app.db, await createPublishedRotaFor(app.db, venue, WEEK_START), sam, FRIDAY_9_TO_5);
-    await createShift(app.db, await createRotaFor(app.db, venue, WEEK_START, { department: bar }), alex, THURSDAY_9_TO_5);
+    await createShift(
+      app.db,
+      await createRotaFor(app.db, venue, WEEK_START, { department: bar }),
+      alex,
+      THURSDAY_9_TO_5,
+    );
   });
 
   afterEach(() => app.close());
 
-  describe("when the Owner asks about a Week with a Published Kitchen Rota and a Draft Bar Rota", () => {
+  describe('when the Owner asks about a Week with a Published Kitchen Rota and a Draft Bar Rota', () => {
     beforeEach(async () => {
       app.answerModel.answerWith(['Alex and Sam.']);
       const response = await app.request('POST', `/api/venues/${venue.id}/rotas/${WEEK_START}/ask`, {

@@ -10,7 +10,5 @@ interface NotifyResultListProps {
 
 export function NotifyResultList({ rotaRef, result }: NotifyResultListProps) {
   if (result.notifiedBy === notifiedBy.rota_ready) return <StaffLinkEmailResults emails={result.emails} />;
-  return (
-    <StaffToNotifyList rotaRef={rotaRef} staffMembers={result.staffMembers} />
-  );
+  return <StaffToNotifyList rotaRef={rotaRef} staffMembers={result.staffMembers} />;
 }

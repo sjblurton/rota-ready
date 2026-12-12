@@ -7,7 +7,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sha
 import { Separator } from '@/shadcn/components/ui/separator';
 import { BankHolidaysSection } from '@/features/bank-holidays/components/bank-holidays-section/bank-holidays-section';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
-import { AddSpecialDayDialog, EditSpecialDayDialog } from '@/features/special-days/components/special-day-dialog/special-day-dialog';
+import {
+  AddSpecialDayDialog,
+  EditSpecialDayDialog,
+} from '@/features/special-days/components/special-day-dialog/special-day-dialog';
 import { periodsText } from '@/features/special-days/utils/special-day-hours-text/special-day-hours-text';
 import { shownDateOf } from '@/features/special-days/utils/special-day-shown-date/special-day-shown-date';
 import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
@@ -81,9 +84,7 @@ function SpecialDayRow({ venueId, specialDay, departments }: SpecialDayRowProps)
         )}
         {specialDay.note && <span className="break-words text-muted-foreground">{specialDay.note}</span>}
         {differingDepartments.length > 0 && (
-          <span className="basis-full text-sm text-muted-foreground">
-            {differingDepartments.join(' · ')}
-          </span>
+          <span className="basis-full text-sm text-muted-foreground">{differingDepartments.join(' · ')}</span>
         )}
       </span>
       <span className="flex items-center gap-2">

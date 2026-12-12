@@ -46,128 +46,126 @@ describe('/api/venues/:venueId/staff-members', () => {
     return `/api/venues/${venue.id}/staff-members`;
   }
 
-  describe.each([
-    { method: 'POST', route: '/staff-members/:staffMemberId/archive' },
-  ] as const)('$method $route', ({ method, route }) => {
-    let ownStaffMemberId: string;
-    let otherStaffMemberId: string;
-
-    beforeEach(async () => {
-      ownStaffMemberId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
-      otherStaffMemberId = (
-        await createActiveStaffMember(app.db, otherVenue, SAM)
-      ).id;
-    });
-
-    function send(venue: { id: string }, staffMemberId: string, as?: typeof OWNER) {
-      const path = `/api/venues/${venue.id}${route.replace(':staffMemberId', staffMemberId)}`;
-      return app.request(method, path, {
-        ...(as && { as }),
-        body: { ...ALEX, name: 'Taken Over' },
-      });
-    }
-
-    describe('when no token is sent', () => {
-      beforeEach(async () => {
-        response = await send(ownVenue, ownStaffMemberId);
-      });
-
-      it('responds with 401', () => {
-        expect(response.status).toBe(401);
-      });
-    });
-
-    describe('when a member of another venue requests it', () => {
-      beforeEach(async () => {
-        response = await send(otherVenue, otherStaffMemberId, OWNER);
-      });
-
-      it('responds with 404', () => {
-        expect(response.status).toBe(404);
-      });
-
-      it('carries the not_found code', async () => {
-        expect(await response.json()).toEqual({ code: 'not_found' });
-      });
-
-      it("leaves the other venue's Staff Members unchanged", async () => {
-        expect(
-          await app.db.staffMember.findMany({
-            where: { venueId: otherVenue.id },
-            select: { name: true, archivedAt: true },
-          }),
-        ).toEqual([{ name: SAM.name, archivedAt: null }]);
-      });
-    });
-  });
-
-  describe.each([
-    { method: 'POST', route: '/staff-members/:staffMemberId/archive' },
-  ] as const)('$method $route', ({ method, route }) => {
-    function send(staffMemberId: string) {
-      const path = `/api/venues/${ownVenue.id}${route.replace(':staffMemberId', staffMemberId)}`;
-      return app.request(method, path, { as: OWNER, body: ALEX });
-    }
-
-    describe("when the Owner sends another venue's Staff Member ID through their own venue's URL", () => {
+  describe.each([{ method: 'POST', route: '/staff-members/:staffMemberId/archive' }] as const)(
+    '$method $route',
+    ({ method, route }) => {
+      let ownStaffMemberId: string;
       let otherStaffMemberId: string;
 
       beforeEach(async () => {
-        otherStaffMemberId = (
-          await createActiveStaffMember(app.db, otherVenue, SAM)
-        ).id;
-        response = await send(otherStaffMemberId);
+        ownStaffMemberId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
+        otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue, SAM)).id;
       });
 
-      it('responds with 404', () => {
-        expect(response.status).toBe(404);
+      function send(venue: { id: string }, staffMemberId: string, as?: typeof OWNER) {
+        const path = `/api/venues/${venue.id}${route.replace(':staffMemberId', staffMemberId)}`;
+        return app.request(method, path, {
+          ...(as && { as }),
+          body: { ...ALEX, name: 'Taken Over' },
+        });
+      }
+
+      describe('when no token is sent', () => {
+        beforeEach(async () => {
+          response = await send(ownVenue, ownStaffMemberId);
+        });
+
+        it('responds with 401', () => {
+          expect(response.status).toBe(401);
+        });
       });
 
-      it('carries the not_found code', async () => {
-        expect(await response.json()).toEqual({ code: 'not_found' });
+      describe('when a member of another venue requests it', () => {
+        beforeEach(async () => {
+          response = await send(otherVenue, otherStaffMemberId, OWNER);
+        });
+
+        it('responds with 404', () => {
+          expect(response.status).toBe(404);
+        });
+
+        it('carries the not_found code', async () => {
+          expect(await response.json()).toEqual({ code: 'not_found' });
+        });
+
+        it("leaves the other venue's Staff Members unchanged", async () => {
+          expect(
+            await app.db.staffMember.findMany({
+              where: { venueId: otherVenue.id },
+              select: { name: true, archivedAt: true },
+            }),
+          ).toEqual([{ name: SAM.name, archivedAt: null }]);
+        });
+      });
+    },
+  );
+
+  describe.each([{ method: 'POST', route: '/staff-members/:staffMemberId/archive' }] as const)(
+    '$method $route',
+    ({ method, route }) => {
+      function send(staffMemberId: string) {
+        const path = `/api/venues/${ownVenue.id}${route.replace(':staffMemberId', staffMemberId)}`;
+        return app.request(method, path, { as: OWNER, body: ALEX });
+      }
+
+      describe("when the Owner sends another venue's Staff Member ID through their own venue's URL", () => {
+        let otherStaffMemberId: string;
+
+        beforeEach(async () => {
+          otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue, SAM)).id;
+          response = await send(otherStaffMemberId);
+        });
+
+        it('responds with 404', () => {
+          expect(response.status).toBe(404);
+        });
+
+        it('carries the not_found code', async () => {
+          expect(await response.json()).toEqual({ code: 'not_found' });
+        });
+
+        it('leaves that Staff Member unchanged', async () => {
+          expect(
+            await app.db.staffMember.findUnique({
+              where: { id: otherStaffMemberId },
+              select: { name: true, email: true, archivedAt: true },
+            }),
+          ).toEqual({ name: SAM.name, email: SAM.email, archivedAt: null });
+        });
       });
 
-      it('leaves that Staff Member unchanged', async () => {
-        expect(
-          await app.db.staffMember.findUnique({
-            where: { id: otherStaffMemberId },
-            select: { name: true, email: true, archivedAt: true },
-          }),
-        ).toEqual({ name: SAM.name, email: SAM.email, archivedAt: null });
-      });
-    });
+      describe('when the Staff Member does not exist', () => {
+        beforeEach(async () => {
+          response = await send(randomUUID());
+        });
 
-    describe('when the Staff Member does not exist', () => {
-      beforeEach(async () => {
-        response = await send(randomUUID());
+        it('responds with 404', () => {
+          expect(response.status).toBe(404);
+        });
       });
 
-      it('responds with 404', () => {
-        expect(response.status).toBe(404);
-      });
-    });
+      describe('when the Staff Member ID is not a UUID', () => {
+        beforeEach(async () => {
+          response = await send('not-a-uuid');
+        });
 
-    describe('when the Staff Member ID is not a UUID', () => {
-      beforeEach(async () => {
-        response = await send('not-a-uuid');
-      });
-
-      it('responds with 404', () => {
-        expect(response.status).toBe(404);
-      });
-    });
-
-    describe('when the Staff Member is archived', () => {
-      beforeEach(async () => {
-        const archived = await createArchivedStaffMember(app.db, ownVenue, ALEX);
-        response = await send(archived.id);
+        it('responds with 404', () => {
+          expect(response.status).toBe(404);
+        });
       });
 
-      it('responds with 404', () => {
-        expect(response.status).toBe(404);
+      describe('when the Staff Member is archived', () => {
+        beforeEach(async () => {
+          const archived = await createArchivedStaffMember(app.db, ownVenue, ALEX);
+          response = await send(archived.id);
+        });
+
+        it('responds with 404', () => {
+          expect(response.status).toBe(404);
+        });
       });
-    });
-  });
+    },
+  );
 
   describe('POST /api/venues/:venueId/staff-members/:staffMemberId/archive', () => {
     let staffMemberId: string;
@@ -236,7 +234,12 @@ describe('/api/venues/:venueId/staff-members', () => {
         beforeEach(async () => {
           response = await app.request('POST', staffMembersPath(ownVenue), {
             as: OWNER,
-            body: { name: ALEX.name, email: ALEX.email, phone: ALEX.phone, roleId: (await roleFor(app.db, ownVenue, ALEX.role)).id },
+            body: {
+              name: ALEX.name,
+              email: ALEX.email,
+              phone: ALEX.phone,
+              roleId: (await roleFor(app.db, ownVenue, ALEX.role)).id,
+            },
           });
         });
 
@@ -251,19 +254,21 @@ describe('/api/venues/:venueId/staff-members', () => {
 
       beforeEach(async () => {
         shiftId = (
-          await createShift(app.db, rota, { id: staffMemberId }, {
-            startsAt: '2026-11-19T09:00:00.000Z',
-            endsAt: '2026-11-19T17:00:00.000Z',
-          })
+          await createShift(
+            app.db,
+            rota,
+            { id: staffMemberId },
+            {
+              startsAt: '2026-11-19T09:00:00.000Z',
+              endsAt: '2026-11-19T17:00:00.000Z',
+            },
+          )
         ).id;
         response = await archive();
       });
 
       it('responds with 409 and the staff_member_has_upcoming_shifts code', async () => {
-        expect([response.status, await response.json()]).toEqual([
-          409,
-          { code: 'staff_member_has_upcoming_shifts' },
-        ]);
+        expect([response.status, await response.json()]).toEqual([409, { code: 'staff_member_has_upcoming_shifts' }]);
       });
 
       it('keeps them active with their email', async () => {
@@ -272,11 +277,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
       describe('when the Owner deletes the Shift and archives them again', () => {
         beforeEach(async () => {
-          await app.request(
-            'DELETE',
-            `/api/venues/${ownVenue.id}/rotas/2026-11-16/shifts/${shiftId}`,
-            { as: OWNER },
-          );
+          await app.request('DELETE', `/api/venues/${ownVenue.id}/rotas/2026-11-16/shifts/${shiftId}`, { as: OWNER });
           response = await archive();
         });
 
@@ -289,18 +290,19 @@ describe('/api/venues/:venueId/staff-members', () => {
     describe("when the Staff Member's only later Shift was published and then deleted", () => {
       beforeEach(async () => {
         const later = await createRotaFor(app.db, ownVenue, '2026-11-23');
-        const shift = await createShift(app.db, later, { id: staffMemberId }, {
-          startsAt: '2026-11-23T09:00:00.000Z',
-          endsAt: '2026-11-23T17:00:00.000Z',
-        });
+        const shift = await createShift(
+          app.db,
+          later,
+          { id: staffMemberId },
+          {
+            startsAt: '2026-11-23T09:00:00.000Z',
+            endsAt: '2026-11-23T17:00:00.000Z',
+          },
+        );
         await app.request('POST', `/api/venues/${ownVenue.id}/rotas/2026-11-23/publish`, {
           as: OWNER,
         });
-        await app.request(
-          'DELETE',
-          `/api/venues/${ownVenue.id}/rotas/2026-11-23/shifts/${shift.id}`,
-          { as: OWNER },
-        );
+        await app.request('DELETE', `/api/venues/${ownVenue.id}/rotas/2026-11-23/shifts/${shift.id}`, { as: OWNER });
         response = await archive();
       });
 
@@ -322,26 +324,23 @@ describe('/api/venues/:venueId/staff-members', () => {
       describe('when that request adds a Shift for them that starts later and commits', () => {
         beforeEach(async () => {
           await lock.commitAfter(async (tx) =>
-          tx.shift.create({
-            data: {
-              venueId: rota.venueId,
-              rotaId: rota.id,
-              departmentId: rota.departmentId,
-              staffMemberId: staffMemberId,
-              roleId: (await tx.staffMember.findUniqueOrThrow({ where: { id: staffMemberId } })).usualRoleId,
-              startsAt: new Date('2026-11-19T09:00:00.000Z'),
-              endsAt: new Date('2026-11-19T17:00:00.000Z'),
-            },
-          }),
-        );
+            tx.shift.create({
+              data: {
+                venueId: rota.venueId,
+                rotaId: rota.id,
+                departmentId: rota.departmentId,
+                staffMemberId: staffMemberId,
+                roleId: (await tx.staffMember.findUniqueOrThrow({ where: { id: staffMemberId } })).usualRoleId,
+                startsAt: new Date('2026-11-19T09:00:00.000Z'),
+                endsAt: new Date('2026-11-19T17:00:00.000Z'),
+              },
+            }),
+          );
           response = await pending;
         });
 
         it('responds with 409 and the staff_member_has_upcoming_shifts code', async () => {
-          expect([response.status, await response.json()]).toEqual([
-            409,
-            { code: 'staff_member_has_upcoming_shifts' },
-          ]);
+          expect([response.status, await response.json()]).toEqual([409, { code: 'staff_member_has_upcoming_shifts' }]);
         });
 
         it('keeps them active with their email', async () => {
@@ -352,27 +351,34 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when the Staff Member is partway through a Shift', () => {
       beforeEach(async () => {
-        await createShift(app.db, rota, { id: staffMemberId }, {
-          startsAt: '2026-11-18T09:00:00.000Z',
-          endsAt: '2026-11-18T17:00:00.000Z',
-        });
+        await createShift(
+          app.db,
+          rota,
+          { id: staffMemberId },
+          {
+            startsAt: '2026-11-18T09:00:00.000Z',
+            endsAt: '2026-11-18T17:00:00.000Z',
+          },
+        );
         response = await archive();
       });
 
       it('responds with 409 and the staff_member_has_upcoming_shifts code', async () => {
-        expect([response.status, await response.json()]).toEqual([
-          409,
-          { code: 'staff_member_has_upcoming_shifts' },
-        ]);
+        expect([response.status, await response.json()]).toEqual([409, { code: 'staff_member_has_upcoming_shifts' }]);
       });
     });
 
-    describe('when all of the Staff Member\'s Shifts have ended', () => {
+    describe("when all of the Staff Member's Shifts have ended", () => {
       beforeEach(async () => {
-        await createShift(app.db, rota, { id: staffMemberId }, {
-          startsAt: '2026-11-17T09:00:00.000Z',
-          endsAt: '2026-11-17T17:00:00.000Z',
-        });
+        await createShift(
+          app.db,
+          rota,
+          { id: staffMemberId },
+          {
+            startsAt: '2026-11-17T09:00:00.000Z',
+            endsAt: '2026-11-17T17:00:00.000Z',
+          },
+        );
         response = await archive();
       });
 
@@ -390,10 +396,15 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when another Staff Member has a Shift that starts later', () => {
       beforeEach(async () => {
-        await createShift(app.db, rota, { id: samId }, {
-          startsAt: '2026-11-19T09:00:00.000Z',
-          endsAt: '2026-11-19T17:00:00.000Z',
-        });
+        await createShift(
+          app.db,
+          rota,
+          { id: samId },
+          {
+            startsAt: '2026-11-19T09:00:00.000Z',
+            endsAt: '2026-11-19T17:00:00.000Z',
+          },
+        );
         response = await archive();
       });
 

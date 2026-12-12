@@ -1,14 +1,7 @@
 import { SparklesIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shadcn/components/ui/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/shadcn/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 import { PlanFeatureList } from '@/features/plans/components/plan-feature-list/plan-feature-list';
 
 export function ProPlanCard() {

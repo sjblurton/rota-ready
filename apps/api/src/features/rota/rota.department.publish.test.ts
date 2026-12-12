@@ -163,7 +163,9 @@ describe('GET /api/venues/:venueId/rotas/:weekStart/statuses', () => {
 
   describe('when the week is not a Monday', () => {
     beforeEach(async () => {
-      response = await app.request('GET', `/api/venues/${otherVenue.id}/rotas/2026-11-17/statuses`, { as: OTHER_OWNER });
+      response = await app.request('GET', `/api/venues/${otherVenue.id}/rotas/2026-11-17/statuses`, {
+        as: OTHER_OWNER,
+      });
     });
 
     it('responds with 404 not_found', async () => {

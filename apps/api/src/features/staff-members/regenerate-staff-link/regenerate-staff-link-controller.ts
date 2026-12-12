@@ -6,7 +6,9 @@ import {
 } from '#src/features/staff-members/staff-member-key-param.js';
 import type { RegenerateStaffLinkService } from './regenerate-staff-link-service.js';
 
-export function regenerateStaffLinkController(regenerateStaffLink: RegenerateStaffLinkService): StaffMemberRequestHandler {
+export function regenerateStaffLinkController(
+  regenerateStaffLink: RegenerateStaffLinkService,
+): StaffMemberRequestHandler {
   return async (req, res) => {
     const key = staffMemberKeyOrReject(res, req.params.staffMemberId);
     if (!key) return;

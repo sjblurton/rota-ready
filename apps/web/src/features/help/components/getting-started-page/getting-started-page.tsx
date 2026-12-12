@@ -121,7 +121,12 @@ export function GettingStartedPage({ loggedIn }: { loggedIn: boolean }) {
           </ol>
         </nav>
         {steps.map((step) => (
-          <section key={step.id} id={step.id} aria-labelledby={`${step.id}-title`} className="flex scroll-mt-6 flex-col gap-3">
+          <section
+            key={step.id}
+            id={step.id}
+            aria-labelledby={`${step.id}-title`}
+            className="flex scroll-mt-6 flex-col gap-3"
+          >
             <h2 id={`${step.id}-title`} className="text-xl font-semibold">
               {step.title}
             </h2>

@@ -38,7 +38,11 @@ describe('matchShiftNeeds', () => {
     describe.each([
       { case: 'at the same times', startsAt: '2026-07-17T17:00:00.000Z', endsAt: '2026-07-17T22:00:00.000Z' },
       { case: 'an hour early', startsAt: '2026-07-17T16:00:00.000Z', endsAt: '2026-07-17T21:00:00.000Z' },
-      { case: 'an hour late, ending at midnight', startsAt: '2026-07-17T18:00:00.000Z', endsAt: '2026-07-17T23:00:00.000Z' },
+      {
+        case: 'an hour late, ending at midnight',
+        startsAt: '2026-07-17T18:00:00.000Z',
+        endsAt: '2026-07-17T23:00:00.000Z',
+      },
     ])('when a Bar Shift runs $case', ({ startsAt, endsAt }) => {
       beforeEach(() => {
         matched = matchShiftNeeds([FRIDAY_DATE], [evening], [shift('a', startsAt, endsAt)], fridayOpenUntil23);
@@ -52,7 +56,11 @@ describe('matchShiftNeeds', () => {
     describe.each([
       { case: 'starts 75 minutes early', startsAt: '2026-07-17T15:45:00.000Z', endsAt: '2026-07-17T22:00:00.000Z' },
       { case: 'ends 75 minutes early', startsAt: '2026-07-17T17:00:00.000Z', endsAt: '2026-07-17T20:45:00.000Z' },
-      { case: 'starts on Saturday at the same times', startsAt: '2026-07-18T17:00:00.000Z', endsAt: '2026-07-18T22:00:00.000Z' },
+      {
+        case: 'starts on Saturday at the same times',
+        startsAt: '2026-07-18T17:00:00.000Z',
+        endsAt: '2026-07-18T22:00:00.000Z',
+      },
       {
         case: 'is a Floor Shift at the same times',
         startsAt: '2026-07-17T17:00:00.000Z',

@@ -93,9 +93,7 @@ function AddDepartmentForm({
             {...form.register('name')}
           />
           <FieldError id={`${id}-name-error`} errors={[errors.name]} />
-          {onlyDepartment && (
-            <FieldDescription>{t('departments.add.copiesCurrentHours')}</FieldDescription>
-          )}
+          {onlyDepartment && <FieldDescription>{t('departments.add.copiesCurrentHours')}</FieldDescription>}
         </Field>
         {!onlyDepartment && (
           <Field>

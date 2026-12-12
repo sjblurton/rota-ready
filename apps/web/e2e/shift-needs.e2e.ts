@@ -72,7 +72,9 @@ test.describe.serial('Shift Needs on the usual week', () => {
   test('shows an add button and no Shift Needs under each day of the usual week on Preview', async () => {
     await putVenueOnPlan(venueId, plan.preview);
     await page.reload();
-    await expect(page.getByRole('tabpanel', { name: department }).getByRole('button', { name: /^Add a Shift Need on / })).toHaveCount(7);
+    await expect(
+      page.getByRole('tabpanel', { name: department }).getByRole('button', { name: /^Add a Shift Need on / }),
+    ).toHaveCount(7);
     await expect(shiftNeedsOf('Friday')).toHaveCount(0);
   });
 
@@ -162,10 +164,9 @@ test.describe.serial('Shift Needs on the usual week', () => {
       'Glass collectoropen–18:00×1',
       'Bar staff18:00–close×3',
     ]);
-    await expect(dialog().getByRole('button', { name: 'Shift Need 1: Glass collector, open–18:00, 1 person' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
+    await expect(
+      dialog().getByRole('button', { name: 'Shift Need 1: Glass collector, open–18:00, 1 person' }),
+    ).toHaveAttribute('aria-expanded', 'false');
     await expect(dialog().getByRole('group', { name: /^Shift Need \d/ })).toHaveCount(0);
     await screenshotCloseUp(dialog().getByRole('group', { name: 'Shift Needs' }), 'collapsed', browserName, testInfo);
   });
@@ -213,7 +214,12 @@ test.describe.serial('Shift Needs on the usual week', () => {
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog().getByRole('group', { name: 'Shift Need 3' })).toContainText('This field is required.');
     await expect(dialog().getByRole('group', { name: /^Shift Need \d/ })).toHaveCount(1);
-    await screenshotCloseUp(dialog().getByRole('group', { name: 'Shift Needs' }), 'error-opened', browserName, testInfo);
+    await screenshotCloseUp(
+      dialog().getByRole('group', { name: 'Shift Needs' }),
+      'error-opened',
+      browserName,
+      testInfo,
+    );
   });
 
   test('adds a Glass collector from 19:00 to 23:00 and copies Friday, From opening included, to Saturday', async ({
@@ -223,13 +229,23 @@ test.describe.serial('Shift Needs on the usual week', () => {
     await glassCollector.getByLabel('Role').selectOption('Glass collector');
     await glassCollector.getByLabel('Start').selectOption('19:00');
     await glassCollector.getByLabel('End').selectOption({ label: '23:00 · 4 h' });
-    await expect(dialog().getByRole('button', { name: 'Shift Need 3: Glass collector, 19:00–23:00, 1 person' })).toBeVisible();
+    await expect(
+      dialog().getByRole('button', { name: 'Shift Need 3: Glass collector, 19:00–23:00, 1 person' }),
+    ).toBeVisible();
     await dialog().getByRole('checkbox', { name: 'Saturday' }).click();
     await screenshotCloseUp(dialog(), 'day-dialog', browserName, testInfo);
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
-    await expect(shiftNeedsOf('Friday')).toHaveText(['Glass collectoropen–18:00×1', 'Bar staff18:00–close×3', 'Glass collector19:00–23:00×1']);
-    await expect(shiftNeedsOf('Saturday')).toHaveText(['Glass collectoropen–18:00×1', 'Bar staff18:00–close×3', 'Glass collector19:00–23:00×1']);
+    await expect(shiftNeedsOf('Friday')).toHaveText([
+      'Glass collectoropen–18:00×1',
+      'Bar staff18:00–close×3',
+      'Glass collector19:00–23:00×1',
+    ]);
+    await expect(shiftNeedsOf('Saturday')).toHaveText([
+      'Glass collectoropen–18:00×1',
+      'Bar staff18:00–close×3',
+      'Glass collector19:00–23:00×1',
+    ]);
     await screenshotCloseUp(day('Saturday'), 'saturday', browserName, testInfo);
   });
 
@@ -240,7 +256,11 @@ test.describe.serial('Shift Needs on the usual week', () => {
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
     await expect(shiftNeedsOf('Saturday')).toHaveText(['Glass collectoropen–18:00×1', 'Bar staff18:00–close×3']);
-    await expect(shiftNeedsOf('Friday')).toHaveText(['Glass collectoropen–18:00×1', 'Bar staff18:00–close×3', 'Glass collector19:00–23:00×1']);
+    await expect(shiftNeedsOf('Friday')).toHaveText([
+      'Glass collectoropen–18:00×1',
+      'Bar staff18:00–close×3',
+      'Glass collector19:00–23:00×1',
+    ]);
   });
 
   test("keeps the Bar's Shift Needs off the Kitchen's tab, which offers only the Kitchen's Roles", async () => {

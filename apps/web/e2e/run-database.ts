@@ -22,9 +22,7 @@ function runDatabaseUrls() {
   }
   const runDatabase = new URL(runUrl).pathname.slice(1);
   if (runStartedAtSeconds(runDatabase) === null) {
-    throw new Error(
-      `The journey's database must be named ${RUN_PREFIX}<seconds>_<hex>, not ${runDatabase}`,
-    );
+    throw new Error(`The journey's database must be named ${RUN_PREFIX}<seconds>_<hex>, not ${runDatabase}`);
   }
   return { adminUrl, runUrl, runDatabase };
 }
@@ -53,11 +51,7 @@ async function dropAbandonedRuns(admin: pg.Client) {
   );
   const abandoned = rows.filter(({ datname, connected, now_seconds }) => {
     const startedAtSeconds = runStartedAtSeconds(datname);
-    return (
-      startedAtSeconds !== null &&
-      !connected &&
-      Number(now_seconds) - startedAtSeconds > ABANDONED_AFTER_SECONDS
-    );
+    return startedAtSeconds !== null && !connected && Number(now_seconds) - startedAtSeconds > ABANDONED_AFTER_SECONDS;
   });
   for (const { datname } of abandoned) await dropDatabase(admin, datname);
 }

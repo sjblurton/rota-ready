@@ -13,6 +13,9 @@ export function unavailableDateRouters({ db, clock }: { db: Db; clock: Clock }) 
   ofVenue.get('/', listUnavailableDatesController(createListUnavailableDatesService({ db })));
   const ofStaffMember = Router({ mergeParams: true });
   ofStaffMember.post('/', addUnavailableDateController(createAddUnavailableDateService({ db, clock })));
-  ofStaffMember.delete('/:unavailableDateId', removeUnavailableDateController(createRemoveUnavailableDateService({ db })));
+  ofStaffMember.delete(
+    '/:unavailableDateId',
+    removeUnavailableDateController(createRemoveUnavailableDateService({ db })),
+  );
   return { ofVenue, ofStaffMember };
 }

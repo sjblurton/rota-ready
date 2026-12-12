@@ -10,10 +10,12 @@ export const staffLinkSchema = z.object({
 
 export type StaffLink = z.infer<typeof staffLinkSchema>;
 
-export const staffLinkShiftSchema = shiftSchema.omit({ staffMemberId: true, noCloseTime: true, notFollowingClose: true }).extend({
-  department: z.string(),
-  previous: shiftTimesResponseSchema.nullable(),
-});
+export const staffLinkShiftSchema = shiftSchema
+  .omit({ staffMemberId: true, noCloseTime: true, notFollowingClose: true })
+  .extend({
+    department: z.string(),
+    previous: shiftTimesResponseSchema.nullable(),
+  });
 
 export type StaffLinkShift = z.infer<typeof staffLinkShiftSchema>;
 
@@ -37,10 +39,7 @@ export const staffLinkPageSchema = z.object({
 
 export type StaffLinkPage = z.infer<typeof staffLinkPageSchema>;
 
-const declineReasonSchema = optionalText(
-  DECLINE_REASON_MAX_LENGTH,
-  validationMessage.declineReasonTooLong,
-);
+const declineReasonSchema = optionalText(DECLINE_REASON_MAX_LENGTH, validationMessage.declineReasonTooLong);
 
 export const declineFormSchema = z.object({ declineReason: declineReasonSchema });
 

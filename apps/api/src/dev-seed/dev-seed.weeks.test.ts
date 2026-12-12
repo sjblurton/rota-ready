@@ -34,9 +34,9 @@ describe('seeding the busy Venue for the dev User: its Weeks', () => {
       await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, TODAY);
       const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as { id: string }[];
       const venuePath = `/api/venues/${venue?.id}`;
-      const departments = (await (
-        await app.request('GET', `${venuePath}/departments`, { as: DEV_USER })
-      ).json()) as { id: string }[];
+      const departments = (await (await app.request('GET', `${venuePath}/departments`, { as: DEV_USER })).json()) as {
+        id: string;
+      }[];
       weeks = await Promise.all(
         [LAST_WEEK, THIS_WEEK, NEXT_WEEK, WEEK_AFTER].map(async (weekStart) => {
           const rotas = await Promise.all(

@@ -17,7 +17,13 @@ interface UnavailableDateRow {
   note: string | null;
 }
 
-export function unavailableDateOf({ id, staffMemberId, firstDate, lastDate, note }: UnavailableDateRow): UnavailableDate {
+export function unavailableDateOf({
+  id,
+  staffMemberId,
+  firstDate,
+  lastDate,
+  note,
+}: UnavailableDateRow): UnavailableDate {
   return {
     id,
     staffMemberId,

@@ -73,7 +73,14 @@ async function startApiOn(databaseUrl: string, webUrl: string): Promise<BrokenAp
   });
   const url = `http://localhost:${port}`;
   await expect
-    .poll(() => fetch(`${url}/api/health`).then((response) => response.ok, () => false), { timeout: 60_000 })
+    .poll(
+      () =>
+        fetch(`${url}/api/health`).then(
+          (response) => response.ok,
+          () => false,
+        ),
+      { timeout: 60_000 },
+    )
     .toBe(true);
   return { url, process: apiProcess };
 }
@@ -445,7 +452,10 @@ test.describe.serial('When the API is down', () => {
     await expect(banner()).toContainText(cantReach);
     await dismissToasts();
     await restoreApi();
-    await page.route((url) => url.pathname === '/api/health', (route) => route.abort('connectionrefused'));
+    await page.route(
+      (url) => url.pathname === '/api/health',
+      (route) => route.abort('connectionrefused'),
+    );
     await openSamsDetails();
     await openRow().getByRole('button', { name: 'Save details' }).click();
     await expect(banner()).toHaveCount(0);

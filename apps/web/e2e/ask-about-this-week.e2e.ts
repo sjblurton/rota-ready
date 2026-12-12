@@ -50,8 +50,17 @@ test.describe.serial('Ask about this week', () => {
     await logIn(page, owner, venueName);
     const plannedWeek = addDays(await thisWeekShownTo(page, venue.id), 14);
     const floor = await addRole(owner, venue.id, 'Floor');
-    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
-    await addShift(owner, venue, { staffMemberId: sam.id, date: addDays(plannedWeek, 6), startTime: '20:00', endTime: '02:00' });
+    const sam = await addStaffMember(owner, venue.id, {
+      name: 'Sam Jones',
+      roleId: floor.id,
+      email: 'sam@example.com',
+    });
+    await addShift(owner, venue, {
+      staffMemberId: sam.id,
+      date: addDays(plannedWeek, 6),
+      startTime: '20:00',
+      endTime: '02:00',
+    });
     await publishWeek(owner, venue.id, plannedWeek);
     await page.goto(`/venues/${venue.id}/rota/${plannedWeek}`);
     await expect(page.getByRole('tabpanel').getByText('Published', { exact: true })).toBeVisible();
@@ -69,7 +78,6 @@ test.describe.serial('Ask about this week', () => {
   test('shows no Ask about this week panel while the Venue is on Free', async () => {
     await expect(page.getByRole('region', { name: 'Ask about this week' })).toHaveCount(0);
   });
-
 
   test('shows Ask about this week once the Venue is on Preview', async () => {
     await putVenueOnPlan(venueId, 'preview');
@@ -128,14 +136,10 @@ test.describe.serial('Ask about this week', () => {
 
   test('shows a translated message with no Retry when Ask about this week is unavailable', async () => {
     const panel = page.getByRole('region', { name: 'Ask about this week' });
-    await page.route('**/ask', (route) =>
-      route.fulfill({ status: 503, json: { code: 'ask_unavailable' } }),
-    );
+    await page.route('**/ask', (route) => route.fulfill({ status: 503, json: { code: 'ask_unavailable' } }));
     await panel.getByLabel('Your question').fill('Who works on Saturday?');
     await panel.getByRole('button', { name: 'Ask' }).click();
-    await expect(spokenBy(panel)).toHaveText(
-      "Ask about this week isn't available right now. Please try again later.",
-    );
+    await expect(spokenBy(panel)).toHaveText("Ask about this week isn't available right now. Please try again later.");
     await expect(panel.getByRole('button', { name: 'Retry' })).toHaveCount(0);
     await page.unroute('**/ask');
   });
@@ -143,9 +147,7 @@ test.describe.serial('Ask about this week', () => {
   test('asks the Owner to wait, with no Retry, after too many questions', async () => {
     const panel = page.getByRole('region', { name: 'Ask about this week' });
     const waitMessage = "You've asked a lot of questions recently. Please wait a while, then ask again.";
-    await page.route('**/ask', (route) =>
-      route.fulfill({ status: 429, json: { code: 'ask_rate_limited' } }),
-    );
+    await page.route('**/ask', (route) => route.fulfill({ status: 429, json: { code: 'ask_rate_limited' } }));
     await panel.getByLabel('Your question').fill('Who works on Saturday?');
     await panel.getByRole('button', { name: 'Ask' }).click();
     await expect(spokenBy(panel)).toHaveText(waitMessage);
@@ -209,7 +211,11 @@ test.describe.serial('Ask about this week', () => {
 
     test('reaches Retry with Tab after an error and asks again, back in the question box', async () => {
       await page.route('**/ask', (route) =>
-        route.fulfill({ status: 200, contentType: 'text/event-stream', body: 'event: error\ndata: {"code":"ask_failed"}\n\n' }),
+        route.fulfill({
+          status: 200,
+          contentType: 'text/event-stream',
+          body: 'event: error\ndata: {"code":"ask_failed"}\n\n',
+        }),
       );
       await page.keyboard.press('Enter');
       await expect(panel().getByRole('button', { name: 'Retry' })).toBeVisible();
@@ -225,7 +231,9 @@ test.describe.serial('Ask about this week', () => {
     test('moves focus from Stop to the question box when the answer finishes', async () => {
       await page.keyboard.press('Tab');
       await expect(panel().getByRole('button', { name: 'Stop' })).toBeFocused();
-      await expect(panel().getByRole('region', { name: 'Answer' })).toContainText(STUB_ANSWER_CHUNKS.slice(0, 2).join(''));
+      await expect(panel().getByRole('region', { name: 'Answer' })).toContainText(
+        STUB_ANSWER_CHUNKS.slice(0, 2).join(''),
+      );
       await expect(panel().getByRole('button', { name: 'Stop' })).toBeFocused();
       await expect(spokenBy(panel())).toHaveText(STUB_ANSWER_CHUNKS.join(''));
       await expect(panel().getByLabel('Your question')).toBeFocused();
@@ -240,7 +248,8 @@ test.describe.serial('Ask about this week', () => {
     await expect(panel.getByRole('region', { name: 'Answer' })).toContainText(STUB_ANSWER_CHUNKS[0] ?? '');
     try {
       const keyframeAnimations = await panel.evaluate(
-        (element) => element.getAnimations({ subtree: true }).filter((animation) => animation instanceof CSSAnimation).length,
+        (element) =>
+          element.getAnimations({ subtree: true }).filter((animation) => animation instanceof CSSAnimation).length,
       );
       await expect(spokenBy(panel)).toHaveText(STUB_ANSWER_CHUNKS.join(''));
       expect(keyframeAnimations).toBe(0);
@@ -262,7 +271,11 @@ test.describe.serial('Ask about this week', () => {
     async function askWithTheApiRefusing(code: string) {
       await page.route('**/ask', (route) =>
         code === 'ask_failed'
-          ? route.fulfill({ status: 200, contentType: 'text/event-stream', body: `event: error\ndata: {"code":"${code}"}\n\n` })
+          ? route.fulfill({
+              status: 200,
+              contentType: 'text/event-stream',
+              body: `event: error\ndata: {"code":"${code}"}\n\n`,
+            })
           : route.fulfill({ status: code === 'ask_rate_limited' ? 429 : 503, json: { code } }),
       );
       await page.keyboard.press('Enter');
@@ -285,7 +298,9 @@ test.describe.serial('Ask about this week', () => {
       await panel().getByLabel(pseudo.rota.ask.question).press('Enter');
       await expect(spokenBy(panel())).toHaveText(pseudo.rota.ask.answering);
       await expect(panel().getByRole('button', { name: pseudo.rota.ask.stop })).toBeVisible();
-      await expect(panel().getByRole('region', { name: pseudo.rota.ask.answer })).toContainText(STUB_ANSWER_CHUNKS[0] ?? '');
+      await expect(panel().getByRole('region', { name: pseudo.rota.ask.answer })).toContainText(
+        STUB_ANSWER_CHUNKS[0] ?? '',
+      );
       expect(await panelTextInPlainEnglishBesidesTheAnswer()).toEqual([]);
     });
 

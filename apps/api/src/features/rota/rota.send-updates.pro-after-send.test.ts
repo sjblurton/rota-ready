@@ -110,10 +110,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
               shifts: { changed: boolean }[];
               removedShifts: unknown[];
             };
-            expect([shifts.map(({ changed }) => changed), removedShifts]).toEqual([
-              [false, false, false, false],
-              [],
-            ]);
+            expect([shifts.map(({ changed }) => changed), removedShifts]).toEqual([[false, false, false, false], []]);
           });
         });
 
@@ -124,10 +121,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
           });
 
           it('responds with 200 and nobody emailed by Rota Ready', async () => {
-            expect([response.status, await response.json()]).toEqual([
-              200,
-              { notifiedBy: 'rota_ready', emails: [] },
-            ]);
+            expect([response.status, await response.json()]).toEqual([200, { notifiedBy: 'rota_ready', emails: [] }]);
           });
 
           it('sends no email', () => {

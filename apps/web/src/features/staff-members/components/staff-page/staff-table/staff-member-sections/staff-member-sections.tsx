@@ -1,12 +1,7 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/shadcn/components/ui/accordion';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/shadcn/components/ui/accordion';
 import { Button } from '@/shadcn/components/ui/button';
 import { StaffMemberDetailsForm } from './staff-member-details-form/staff-member-details-form';
 import { StaffMemberHoursForm } from './staff-member-hours-form/staff-member-hours-form';

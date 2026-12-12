@@ -76,12 +76,8 @@ describe('database security baseline', () => {
 
   describe('when a later migration creates a table', () => {
     beforeEach(async () => {
-      await client.query(
-        'CREATE TABLE public.later_table (id int PRIMARY KEY, seq int GENERATED ALWAYS AS IDENTITY)',
-      );
-      await client.query(
-        'CREATE FUNCTION public.later_function() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$',
-      );
+      await client.query('CREATE TABLE public.later_table (id int PRIMARY KEY, seq int GENERATED ALWAYS AS IDENTITY)');
+      await client.query('CREATE FUNCTION public.later_function() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$');
     });
 
     afterEach(async () => {

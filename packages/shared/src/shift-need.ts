@@ -56,14 +56,12 @@ const shiftNeedFieldsSchema = z
       }
     }
   })
-  .transform(
-    ({ roleId, startTime, fromOpening, endTime, untilClose, headcount }): DayShiftNeed => ({
-      roleId,
-      startTime: fromOpening ? null : startTime,
-      endTime: untilClose ? null : endTime,
-      headcount,
-    }),
-  )
+  .transform(({ roleId, startTime, fromOpening, endTime, untilClose, headcount }): DayShiftNeed => ({
+    roleId,
+    startTime: fromOpening ? null : startTime,
+    endTime: untilClose ? null : endTime,
+    headcount,
+  }))
   .superRefine(refineEndsAfterStart);
 
 export type ShiftNeedFieldValues = z.input<typeof shiftNeedFieldsSchema>;
@@ -104,13 +102,11 @@ export function usualDayFormSchema(weekday: Weekday) {
       shiftNeeds: z.array(shiftNeedFieldsSchema),
       copyTo: z.array(weekdaySchema),
     })
-    .transform(
-      ({ periods, shiftNeeds, copyTo }): UsualDayRequest => ({
-        weekdays: [weekday, ...copyTo.filter((other) => other !== weekday)],
-        periods,
-        shiftNeeds,
-      }),
-    );
+    .transform(({ periods, shiftNeeds, copyTo }): UsualDayRequest => ({
+      weekdays: [weekday, ...copyTo.filter((other) => other !== weekday)],
+      periods,
+      shiftNeeds,
+    }));
 }
 
 export type UsualDayForm = z.input<ReturnType<typeof usualDayFormSchema>>;

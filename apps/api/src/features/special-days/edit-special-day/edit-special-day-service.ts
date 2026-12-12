@@ -25,7 +25,14 @@ export function createEditSpecialDayService({ db, clock }: { db: Db; clock: Cloc
     await createSpecialDay(
       tx,
       venue,
-      { date, note, periods, departments, repeatsEveryYear: true, followsBankHoliday: followsBankHoliday?.title ?? null },
+      {
+        date,
+        note,
+        periods,
+        departments,
+        repeatsEveryYear: true,
+        followsBankHoliday: followsBankHoliday?.title ?? null,
+      },
       addDays(todayAt(clock, venue), -1),
     );
   }

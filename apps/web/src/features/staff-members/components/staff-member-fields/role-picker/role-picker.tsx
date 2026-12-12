@@ -74,7 +74,10 @@ export function RolePicker({
   }
 
   function isInDepartmentInView(role: StaffMemberRole) {
-    return departmentInView === undefined || activeRoles.some(({ id, departmentId }) => id === role.id && departmentId === departmentInView);
+    return (
+      departmentInView === undefined ||
+      activeRoles.some(({ id, departmentId }) => id === role.id && departmentId === departmentInView)
+    );
   }
 
   function nameOf(role: StaffMemberRole) {

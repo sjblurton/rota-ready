@@ -62,8 +62,7 @@ function previousShownWith(shift: Shift): ShownShiftTimes | null {
     previousEndsAt,
     previousUntilClose,
   } = shift;
-  const sentToTheSameStaffMember =
-    notifiedStaffMemberId === staffMemberId && previousStaffMemberId === staffMemberId;
+  const sentToTheSameStaffMember = notifiedStaffMemberId === staffMemberId && previousStaffMemberId === staffMemberId;
   if (!sentToTheSameStaffMember || !previousStartsAt || !previousEndsAt) return null;
   return { startsAt: previousStartsAt, endsAt: previousEndsAt, untilClose: previousUntilClose };
 }
@@ -75,8 +74,7 @@ export function notificationOf(shift: Shift, rotaStatus: RotaStatus): ShiftNotif
     live &&
     rotaStatus === RotaStatus.published &&
     (notified === null || differsFromNotified(notified, liveTimesOf(shift)));
-  const removedFrom =
-    notified !== null && (!live || notified.staffMemberId !== shift.staffMemberId) ? notified : null;
+  const removedFrom = notified !== null && (!live || notified.staffMemberId !== shift.staffMemberId) ? notified : null;
   return { notified, changed, removedFrom, previous: changed ? null : previousShownWith(shift) };
 }
 

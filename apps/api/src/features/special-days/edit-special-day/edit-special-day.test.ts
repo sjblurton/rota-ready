@@ -74,7 +74,11 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
 
     beforeEach(async () => {
       anchorChristmas = await addSpecialDay(otherVenue, { date: CHRISTMAS, note: null, periods: [] }, OTHER_OWNER);
-      response = await editSpecialDay(otherVenue, anchorChristmas, { date: CHRISTMAS, note: null, periods: [SHORT_DAY] });
+      response = await editSpecialDay(otherVenue, anchorChristmas, {
+        date: CHRISTMAS,
+        note: null,
+        periods: [SHORT_DAY],
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -125,7 +129,15 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
     it('responds with 200 and the changed Special Day', async () => {
       expect([response.status, await response.json()]).toEqual([
         200,
-        { id: christmas.id, date: CHRISTMAS_EVE, note: 'Christmas Eve', periods: [SHORT_DAY, PARTY_PAST_MIDNIGHT], departments: [], repeatsEveryYear: false, followsBankHoliday: null },
+        {
+          id: christmas.id,
+          date: CHRISTMAS_EVE,
+          note: 'Christmas Eve',
+          periods: [SHORT_DAY, PARTY_PAST_MIDNIGHT],
+          departments: [],
+          repeatsEveryYear: false,
+          followsBankHoliday: null,
+        },
       ]);
     });
 
@@ -136,7 +148,15 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
 
       it('lists it closed, with no note', async () => {
         expect(await specialDaysOf(ownVenue)).toEqual([
-          { id: christmas.id, date: CHRISTMAS_EVE, note: null, periods: [], departments: [], repeatsEveryYear: false, followsBankHoliday: null },
+          {
+            id: christmas.id,
+            date: CHRISTMAS_EVE,
+            note: null,
+            periods: [],
+            departments: [],
+            repeatsEveryYear: false,
+            followsBankHoliday: null,
+          },
         ]);
       });
     });
@@ -208,7 +228,15 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
 
     it('keeps it as it was', async () => {
       expect(await specialDaysOf(ownVenue)).toEqual([
-        { id: christmas.id, date: CHRISTMAS, note: 'Christmas Day', periods: [], departments: [], repeatsEveryYear: false, followsBankHoliday: null },
+        {
+          id: christmas.id,
+          date: CHRISTMAS,
+          note: 'Christmas Day',
+          periods: [],
+          departments: [],
+          repeatsEveryYear: false,
+          followsBankHoliday: null,
+        },
       ]);
     });
   });

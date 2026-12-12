@@ -193,13 +193,31 @@ interface PlannedShiftNeed {
 }
 
 const KITCHEN_SHIFT_NEEDS: PlannedShiftNeed[] = [
-  { role: 'Head Chef', days: [TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY], startTime: FROM_OPENING, endTime: '19:00', headcount: 1 },
-  { role: 'Chef', days: [TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY], startTime: '14:00', endTime: UNTIL_CLOSE, headcount: 1 },
+  {
+    role: 'Head Chef',
+    days: [TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY],
+    startTime: FROM_OPENING,
+    endTime: '19:00',
+    headcount: 1,
+  },
+  {
+    role: 'Chef',
+    days: [TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY],
+    startTime: '14:00',
+    endTime: UNTIL_CLOSE,
+    headcount: 1,
+  },
   { role: 'Kitchen Porter', days: [FRIDAY, SATURDAY], startTime: '17:00', endTime: UNTIL_CLOSE, headcount: 2 },
 ];
 
 const BAR_SHIFT_NEEDS: PlannedShiftNeed[] = [
-  { role: 'Bar Manager', days: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY], startTime: '11:30', endTime: '20:00', headcount: 1 },
+  {
+    role: 'Bar Manager',
+    days: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY],
+    startTime: '11:30',
+    endTime: '20:00',
+    headcount: 1,
+  },
   { role: 'Bartender', days: [FRIDAY, SATURDAY], startTime: '18:00', endTime: '01:00', headcount: 2 },
   { role: 'Glass Collector', days: [FRIDAY, SATURDAY], startTime: '19:00', endTime: '00:00', headcount: 1 },
 ];
@@ -311,7 +329,9 @@ async function addShiftsOfWeek(
     staff.map(async ({ staffMember, plan }) => {
       const shifts: Shift[] = [];
       for (const planned of shiftsOf(plan).filter(([day]) => !isChristmasDay(addDays(weekStart, day)))) {
-        shifts.push(await seeder.addShift(venue, weekStart, shiftRequestFor(staffMember, roleIdOf, weekStart, planned)));
+        shifts.push(
+          await seeder.addShift(venue, weekStart, shiftRequestFor(staffMember, roleIdOf, weekStart, planned)),
+        );
       }
       return shifts;
     }),
@@ -485,9 +505,18 @@ async function setUpVenue(seeder: Seeder, owner: Parameters<VenueSeed>[1], setUp
     periods: [{ opensAt: '12:00', closesAt: '22:00' }],
   });
   await seeder.updateDepartment(kitchen, { closeDownMinutes: 30 });
-  await seeder.setOpeningHours(bar, { weekdays: isoWeekdays([MONDAY, TUESDAY, WEDNESDAY, THURSDAY]), periods: [{ opensAt: '12:00', closesAt: '23:00' }] });
-  await seeder.setOpeningHours(bar, { weekdays: isoWeekdays([FRIDAY, SATURDAY]), periods: [{ opensAt: '12:00', closesAt: '01:00' }] });
-  await seeder.setOpeningHours(bar, { weekdays: isoWeekdays([SUNDAY]), periods: [{ opensAt: '12:00', closesAt: '22:30' }] });
+  await seeder.setOpeningHours(bar, {
+    weekdays: isoWeekdays([MONDAY, TUESDAY, WEDNESDAY, THURSDAY]),
+    periods: [{ opensAt: '12:00', closesAt: '23:00' }],
+  });
+  await seeder.setOpeningHours(bar, {
+    weekdays: isoWeekdays([FRIDAY, SATURDAY]),
+    periods: [{ opensAt: '12:00', closesAt: '01:00' }],
+  });
+  await seeder.setOpeningHours(bar, {
+    weekdays: isoWeekdays([SUNDAY]),
+    periods: [{ opensAt: '12:00', closesAt: '22:30' }],
+  });
   await seeder.updateDepartment(bar, { closeDownMinutes: 45 });
 
   const roleIds = new Map<string, string>();
@@ -495,7 +524,8 @@ async function setUpVenue(seeder: Seeder, owner: Parameters<VenueSeed>[1], setUp
     [kitchen, KITCHEN_ROLES],
     [bar, BAR_ROLES],
   ] as const) {
-    for (const name of names) roleIds.set(name, (await seeder.addRole(venue, { name, departmentId: department.id })).id);
+    for (const name of names)
+      roleIds.set(name, (await seeder.addRole(venue, { name, departmentId: department.id })).id);
   }
   const roleIdOf = (name: string) => {
     const id = roleIds.get(name);

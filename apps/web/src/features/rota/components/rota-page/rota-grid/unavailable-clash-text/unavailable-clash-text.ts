@@ -12,7 +12,9 @@ export function useUnavailableClashText() {
     const onAllDays = allDays.length > 0 ? [t('rota.unavailableWarning.onDays', { days: list(allDays) })] : [];
     const partDays = clashes
       .filter(({ allDay }) => !allDay)
-      .map(({ date, times }) => t('rota.unavailableWarning.partOfDay', { times: partDayTimes(times), day: formatLocalDate(date) }));
+      .map(({ date, times }) =>
+        t('rota.unavailableWarning.partOfDay', { times: partDayTimes(times), day: formatLocalDate(date) }),
+      );
     return list([...onAllDays, ...partDays]);
   };
 }

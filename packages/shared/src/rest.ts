@@ -28,7 +28,9 @@ function minutesBetween(from: Date, to: Date) {
   return Math.floor((to.getTime() - from.getTime()) / MINUTE_MS);
 }
 
-export function dailyRestBreaches<Worked extends WorkedTime>(shiftsOfOneStaffMember: Worked[]): DailyRestBreach<Worked>[] {
+export function dailyRestBreaches<Worked extends WorkedTime>(
+  shiftsOfOneStaffMember: Worked[],
+): DailyRestBreach<Worked>[] {
   const shifts = [...shiftsOfOneStaffMember].sort(byStart);
   const breaches: DailyRestBreach<Worked>[] = [];
   let workingDayStartsAt = shifts[0]?.startsAt;

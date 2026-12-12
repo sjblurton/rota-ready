@@ -17,7 +17,13 @@ import {
   DialogTrigger,
 } from '@/shadcn/components/ui/dialog';
 import { FieldError, FieldGroup } from '@/shadcn/components/ui/field';
-import { addShiftToRota, refetchRotaAfterShiftsChange, shiftsPath, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import {
+  addShiftToRota,
+  refetchRotaAfterShiftsChange,
+  shiftsPath,
+  useRotaWeek,
+  type RotaRef,
+} from '@/features/rota/queries/rota-queries/rota-queries';
 import { useCloseOfNewShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
@@ -53,12 +59,7 @@ export function AddShiftDialog({ rotaRef, staffMember, day }: AddShiftDialogProp
           <DialogTitle>{t('rota.addShift.title')}</DialogTitle>
           <DialogDescription>{t('rota.addShift.description', where)}</DialogDescription>
         </DialogHeader>
-        <AddShiftForm
-          rotaRef={rotaRef}
-          staffMember={staffMember}
-          day={day}
-          onDone={() => setOpen(false)}
-        />
+        <AddShiftForm rotaRef={rotaRef} staffMember={staffMember} day={day} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );

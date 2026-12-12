@@ -85,12 +85,7 @@ export function EditShiftDialog({ rotaRef, shift, times }: EditShiftDialogProps)
           <DialogDescription>{t('rota.editShift.description', summary)}</DialogDescription>
         </DialogHeader>
         <ShiftWarningNotes sentences={warnings.sentencesTheFormDoesNotShow} />
-        <EditShiftForm
-          rotaRef={rotaRef}
-          shift={shift}
-          summary={summary}
-          onDone={() => setOpen(false)}
-        />
+        <EditShiftForm rotaRef={rotaRef} shift={shift} summary={summary} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -142,11 +137,7 @@ function EditShiftForm({
           <FieldError errors={[form.formState.errors.root]} />
         </FieldGroup>
         <DialogFooter>
-          <DeleteShiftDialog
-            rotaRef={rotaRef}
-            shiftId={shift.id}
-            summary={summary}
-          />
+          <DeleteShiftDialog rotaRef={rotaRef} shiftId={shift.id} summary={summary} />
           <DialogClose asChild>
             <Button type="button" variant="outline">
               {t('rota.editShift.cancel')}

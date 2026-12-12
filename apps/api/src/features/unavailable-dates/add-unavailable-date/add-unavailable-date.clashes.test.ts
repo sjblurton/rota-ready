@@ -54,7 +54,10 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
         startsAt: '2026-08-03T20:00:00Z',
         endsAt: '2026-08-04T01:00:00Z',
       });
-      inHoliday = await createShift(app.db, rota, susan, { startsAt: '2026-08-05T08:00:00Z', endsAt: '2026-08-05T16:00:00Z' });
+      inHoliday = await createShift(app.db, rota, susan, {
+        startsAt: '2026-08-05T08:00:00Z',
+        endsAt: '2026-08-05T16:00:00Z',
+      });
       const deleted = await createShift(app.db, rota, susan, {
         startsAt: '2026-08-07T08:00:00Z',
         endsAt: '2026-08-07T16:00:00Z',
@@ -99,13 +102,22 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
       const rota: Rota = await createRotaFor(app.db, venue, '2026-03-02');
       const lastWeek: Rota = await createRotaFor(app.db, venue, '2026-02-23');
       await createShift(app.db, lastWeek, susan, { startsAt: '2026-03-01T09:00:00Z', endsAt: '2026-03-01T17:00:00Z' });
-      today = await createShift(app.db, rota, susan, { startsAt: '2026-03-02T09:00:00Z', endsAt: '2026-03-02T17:00:00Z' });
-      tomorrow = await createShift(app.db, rota, susan, { startsAt: '2026-03-03T09:00:00Z', endsAt: '2026-03-03T17:00:00Z' });
+      today = await createShift(app.db, rota, susan, {
+        startsAt: '2026-03-02T09:00:00Z',
+        endsAt: '2026-03-02T17:00:00Z',
+      });
+      tomorrow = await createShift(app.db, rota, susan, {
+        startsAt: '2026-03-03T09:00:00Z',
+        endsAt: '2026-03-03T17:00:00Z',
+      });
       response = await addUnavailableDate({ firstDate: '2026-03-01', lastDate: '2026-03-03' });
     });
 
     it("lists only the Shifts that haven't ended yet", async () => {
-      expect(((await clashingShiftsOf(response)) as { id: string }[]).map(({ id }) => id)).toEqual([today.id, tomorrow.id]);
+      expect(((await clashingShiftsOf(response)) as { id: string }[]).map(({ id }) => id)).toEqual([
+        today.id,
+        tomorrow.id,
+      ]);
     });
   });
 });

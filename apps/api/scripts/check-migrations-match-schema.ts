@@ -1,11 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import {
-  databaseUrlOnServer,
-  withClient,
-  withSecurityBaselineLock,
-} from '#test/fresh-database.js';
+import { databaseUrlOnServer, withClient, withSecurityBaselineLock } from '#test/fresh-database.js';
 
 const NO_DIFFERENCE = 0;
 const DIFFERENCE = 2;
@@ -65,9 +61,7 @@ async function compareMigrationsWithSchema(serverUrl: string) {
   const shadowDatabase = `rota_ready_migration_check_${randomBytes(6).toString('hex')}`;
   const shadowDatabaseUrl = databaseUrlOnServer(serverUrl, shadowDatabase);
   const adminUrl = databaseUrlOnServer(serverUrl, 'postgres');
-  await withClient(adminUrl, (admin) =>
-    admin.query(`CREATE DATABASE ${admin.escapeIdentifier(shadowDatabase)}`),
-  );
+  await withClient(adminUrl, (admin) => admin.query(`CREATE DATABASE ${admin.escapeIdentifier(shadowDatabase)}`));
   try {
     const statements = await withSecurityBaselineLock(serverUrl, async () =>
       diffMigrationsAgainstSchema(shadowDatabaseUrl),

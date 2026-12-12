@@ -56,11 +56,9 @@ describe('GET /api/staff-links/:token', () => {
     }
 
     async function staffLinkPageOf(staffMember: { id: string }) {
-      const link = await app.request(
-        'GET',
-        `/api/venues/${venue.id}/staff-members/${staffMember.id}/staff-link`,
-        { as: OWNER },
-      );
+      const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${staffMember.id}/staff-link`, {
+        as: OWNER,
+      });
       const { token: theirToken } = (await link.json()) as { token: string };
       const page = await app.request('GET', `/api/staff-links/${theirToken}`);
       return (await page.json()) as {
@@ -97,20 +95,16 @@ describe('GET /api/staff-links/:token', () => {
         });
       });
 
-      it("shows it to Sam as a Removed Shift, with the times Sam was notified of", async () => {
-        expect((await staffLinkPageOf(sam)).removedShifts).toEqual([
-          { id: thursday.id, ...THURSDAY_9_TO_5 },
-        ]);
+      it('shows it to Sam as a Removed Shift, with the times Sam was notified of', async () => {
+        expect((await staffLinkPageOf(sam)).removedShifts).toEqual([{ id: thursday.id, ...THURSDAY_9_TO_5 }]);
       });
 
       it("leaves it out of Sam's upcoming Shifts", async () => {
         expect((await staffLinkPageOf(sam)).shifts.map(({ id }) => id)).toEqual([friday.id]);
       });
 
-      it("shows it to Jo as Pending", async () => {
-        expect((await staffLinkPageOf(jo)).shifts).toMatchObject([
-          { id: thursday.id, response: 'pending' },
-        ]);
+      it('shows it to Jo as Pending', async () => {
+        expect((await staffLinkPageOf(jo)).shifts).toMatchObject([{ id: thursday.id, response: 'pending' }]);
       });
 
       it('shows Jo no Removed Shifts', async () => {
@@ -121,9 +115,7 @@ describe('GET /api/staff-links/:token', () => {
         beforeEach(sendUpdates);
 
         it('still shows it to Sam as a Removed Shift, with the times Sam was notified of', async () => {
-          expect((await staffLinkPageOf(sam)).removedShifts).toEqual([
-            { id: thursday.id, ...THURSDAY_9_TO_5 },
-          ]);
+          expect((await staffLinkPageOf(sam)).removedShifts).toEqual([{ id: thursday.id, ...THURSDAY_9_TO_5 }]);
         });
 
         it('shows it to Jo with no earlier times, since Jo was never notified of them', async () => {
@@ -144,9 +136,7 @@ describe('GET /api/staff-links/:token', () => {
           });
 
           it('still shows it to Sam as a Removed Shift, with the times Sam was notified of', async () => {
-            expect((await staffLinkPageOf(sam)).removedShifts).toEqual([
-              { id: thursday.id, ...THURSDAY_9_TO_5 },
-            ]);
+            expect((await staffLinkPageOf(sam)).removedShifts).toEqual([{ id: thursday.id, ...THURSDAY_9_TO_5 }]);
           });
         });
 
@@ -157,10 +147,7 @@ describe('GET /api/staff-links/:token', () => {
           });
 
           it('shows it to both Sam and Jo as a Removed Shift', async () => {
-            expect([
-              (await staffLinkPageOf(sam)).removedShifts,
-              (await staffLinkPageOf(jo)).removedShifts,
-            ]).toEqual([
+            expect([(await staffLinkPageOf(sam)).removedShifts, (await staffLinkPageOf(jo)).removedShifts]).toEqual([
               [{ id: thursday.id, ...THURSDAY_9_TO_5 }],
               [{ id: thursday.id, ...THURSDAY_9_TO_5 }],
             ]);

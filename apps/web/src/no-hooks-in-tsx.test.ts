@@ -36,7 +36,10 @@ describe('the code-style/no-hooks-in-tsx lint rule', () => {
 
   describe('when a feature component file defines a hook', () => {
     beforeEach(async () => {
-      messages = await lint(COMPONENT_WITH_A_HOOK, 'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx');
+      messages = await lint(
+        COMPONENT_WITH_A_HOOK,
+        'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx',
+      );
     });
 
     it('reports it as an error that points to a .ts file', () => {
@@ -65,7 +68,11 @@ describe('the code-style/no-hooks-in-tsx lint rule', () => {
   describe.each([
     ['a feature .ts file', HOOK_ON_ITS_OWN, 'apps/web/src/features/special-days/components/note-dialog/use-open.ts'],
     ['a shadcn file', HOOK_ON_ITS_OWN, 'apps/web/src/shadcn/components/ui/use-open.tsx'],
-    ['a test file', COMPONENT_WITH_A_HOOK, 'apps/web/src/features/special-days/components/note-dialog/note-dialog.test.tsx'],
+    [
+      'a test file',
+      COMPONENT_WITH_A_HOOK,
+      'apps/web/src/features/special-days/components/note-dialog/note-dialog.test.tsx',
+    ],
   ])('when %s defines a hook', (_case, code, filePath) => {
     beforeEach(async () => {
       messages = await lint(code, filePath);

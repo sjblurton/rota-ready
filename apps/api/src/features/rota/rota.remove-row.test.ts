@@ -221,7 +221,7 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
       expect([response.status, await response.json()]).toEqual([409, { code: 'rota_row_shift_started' }]);
     });
 
-    it("keeps Jo on the Rota with both Shifts", async () => {
+    it('keeps Jo on the Rota with both Shifts', async () => {
       expect(await rotaOf()).toMatchObject({ rows: [{}, { staffMemberId: jo.id }], shifts: [{}, {}] });
     });
   });

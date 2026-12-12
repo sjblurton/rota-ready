@@ -11,12 +11,8 @@ export function StaffLinkPage({ token }: { token: string }) {
   return (
     <main className="mx-auto flex max-w-md flex-col gap-6 p-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-xl font-semibold">
-          {t('staffLink.page.greeting', { firstName: page.firstName })}
-        </h1>
-        <p className="text-muted-foreground">
-          {t('staffLink.page.description', { venueName: page.venueName })}
-        </p>
+        <h1 className="text-xl font-semibold">{t('staffLink.page.greeting', { firstName: page.firstName })}</h1>
+        <p className="text-muted-foreground">{t('staffLink.page.description', { venueName: page.venueName })}</p>
       </div>
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">{t('staffLink.page.shifts')}</h2>

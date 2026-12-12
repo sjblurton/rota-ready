@@ -28,12 +28,7 @@ interface AnthropicAnswerModelOptions {
   baseURL?: string | undefined;
 }
 
-export function anthropicAnswerModel({
-  apiKey,
-  model,
-  maxTokens,
-  baseURL,
-}: AnthropicAnswerModelOptions): AnswerModel {
+export function anthropicAnswerModel({ apiKey, model, maxTokens, baseURL }: AnthropicAnswerModelOptions): AnswerModel {
   const client = new Anthropic({ apiKey, ...(baseURL && { baseURL }) });
   return {
     async *streamAnswer({ system, prompt, signal }) {

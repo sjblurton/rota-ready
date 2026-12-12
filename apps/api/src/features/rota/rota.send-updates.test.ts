@@ -106,10 +106,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
     });
 
     it('responds with 409 and the rota_not_published code', async () => {
-      expect([response.status, await response.json()]).toEqual([
-        409,
-        { code: 'rota_not_published' },
-      ]);
+      expect([response.status, await response.json()]).toEqual([409, { code: 'rota_not_published' }]);
     });
 
     it('sends no email', () => {

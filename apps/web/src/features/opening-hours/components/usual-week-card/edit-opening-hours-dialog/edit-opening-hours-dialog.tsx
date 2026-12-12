@@ -26,7 +26,10 @@ import {
 import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
 import { OpeningPeriodsFields } from '@/features/opening-hours/components/opening-periods-fields/opening-periods-fields';
 import { useSetOpeningHours } from './opening-hours-mutations/opening-hours-mutations';
-import { useOpeningDay, type DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import {
+  useOpeningDay,
+  type DepartmentRef,
+} from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import { DayShiftNeedsFields } from '@/features/shift-needs/components/day-shift-needs-fields/day-shift-needs-fields';
 import { useShiftNeedsOn } from '@/features/shift-needs/queries/shift-need-queries/shift-need-queries';
 
@@ -84,7 +87,12 @@ function EditDayWithShiftNeeds({ department, weekday, onDone }: EditDayProps) {
   return <EditDayForm department={department} weekday={weekday} shiftNeeds={shiftNeeds} onDone={onDone} />;
 }
 
-function EditDayForm({ department, weekday, shiftNeeds, onDone }: EditDayProps & { shiftNeeds: DayShiftNeed[] | null }) {
+function EditDayForm({
+  department,
+  weekday,
+  shiftNeeds,
+  onDone,
+}: EditDayProps & { shiftNeeds: DayShiftNeed[] | null }) {
   const { t } = useTranslation();
   const { periods } = useOpeningDay(department, weekday);
   const withShiftNeeds = shiftNeeds !== null;
@@ -138,7 +146,9 @@ function CopyToOtherDays({ weekday, withShiftNeeds }: { weekday: Weekday; withSh
     <FieldSet className="gap-3">
       <FieldLegend variant="label">{t('openingHours.edit.copyTo')}</FieldLegend>
       <FieldDescription>
-        {t(withShiftNeeds ? 'openingHours.edit.copyToDescriptionWithShiftNeeds' : 'openingHours.edit.copyToDescription')}
+        {t(
+          withShiftNeeds ? 'openingHours.edit.copyToDescriptionWithShiftNeeds' : 'openingHours.edit.copyToDescription',
+        )}
       </FieldDescription>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {WEEKDAYS.filter((other) => other !== weekday).map((other) => (

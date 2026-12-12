@@ -83,5 +83,4 @@ describe('/api/venues/:venueId/roles', () => {
       });
     });
   });
-
 });

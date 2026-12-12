@@ -52,12 +52,7 @@ export function StaffLinkDialog({ venueId, staffMember }: StaffLinkDialogProps) 
       <>
         <Field>
           <FieldLabel htmlFor={`${id}-url`}>{t('staffLink.url')}</FieldLabel>
-          <Input
-            id={`${id}-url`}
-            readOnly
-            value={url}
-            onFocus={(event) => event.currentTarget.select()}
-          />
+          <Input id={`${id}-url`} readOnly value={url} onFocus={(event) => event.currentTarget.select()} />
         </Field>
         <DialogFooter>
           <RegenerateStaffLinkDialog venueId={venueId} staffMember={staffMember} />
@@ -70,11 +65,7 @@ export function StaffLinkDialog({ venueId, staffMember }: StaffLinkDialogProps) 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={t('staffLink.label', { name: staffMember.name })}
-        >
+        <Button variant="outline" size="sm" aria-label={t('staffLink.label', { name: staffMember.name })}>
           {t('staffLink.button')}
         </Button>
       </DialogTrigger>

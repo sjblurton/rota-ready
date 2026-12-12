@@ -16,9 +16,7 @@ export function lengthLabel(t: TFunction, lengthMinutes: number): string {
 function optionLabel(t: TFunction, { time, nextDay, lengthMinutes }: EndTimeOption): string {
   if (lengthMinutes === null) return time;
   const length = lengthLabel(t, lengthMinutes);
-  return nextDay
-    ? t('endTimeOption.nextDay', { time, length })
-    : t('endTimeOption.sameDay', { time, length });
+  return nextDay ? t('endTimeOption.nextDay', { time, length }) : t('endTimeOption.sameDay', { time, length });
 }
 
 export function EndTimeOptions({ startTime }: { startTime: string }) {

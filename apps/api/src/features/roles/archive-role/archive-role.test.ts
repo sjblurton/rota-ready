@@ -157,7 +157,10 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
       });
 
       it('takes the Role off the Roles Sam can work', async () => {
-        const rows = await app.db.staffMemberRole.findMany({ where: { staffMemberId: sam.id }, include: { role: true } });
+        const rows = await app.db.staffMemberRole.findMany({
+          where: { staffMemberId: sam.id },
+          include: { role: true },
+        });
         expect(rows.map(({ role }) => role.name)).toEqual(['Kitchen']);
       });
 
@@ -231,7 +234,9 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
           body: { roleIds: [sam.usualRoleId, bar.id], usualRoleId: bar.id },
         });
         await lock.waitForBlockedRequest();
-        await lock.commitAfter((tx) => tx.role.update({ where: { id: bar.id }, data: { archivedAt: new Date('2026-01-05T11:00:00.000Z') } }));
+        await lock.commitAfter((tx) =>
+          tx.role.update({ where: { id: bar.id }, data: { archivedAt: new Date('2026-01-05T11:00:00.000Z') } }),
+        );
         response = await pending;
       });
 
@@ -241,9 +246,9 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
 
       it("keeps Kitchen as Sam's usual Role", async () => {
         const staff = await app.request('GET', `/api/venues/${ownVenue.id}/staff-members`, { as: OWNER });
-        expect(((await staff.json()) as { usualRole: { name: string } }[]).map(({ usualRole }) => usualRole.name)).toEqual(
-          ['Kitchen'],
-        );
+        expect(
+          ((await staff.json()) as { usualRole: { name: string } }[]).map(({ usualRole }) => usualRole.name),
+        ).toEqual(['Kitchen']);
       });
     });
   });

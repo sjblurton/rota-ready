@@ -1,4 +1,9 @@
-import { DEFAULT_CLOSE_DOWN_MINUTES, type ShiftDepartmentChoice, type StaffMember, type WeekCloses } from '@rota-ready/shared';
+import {
+  DEFAULT_CLOSE_DOWN_MINUTES,
+  type ShiftDepartmentChoice,
+  type StaffMember,
+  type WeekCloses,
+} from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';

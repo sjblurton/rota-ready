@@ -88,7 +88,11 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     nextWeek = addDays(plannedWeek, 7);
     const floor = await addRole(owner, venue.id, 'Floor');
     const kitchen = await addRole(owner, venue.id, 'Kitchen');
-    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
+    const sam = await addStaffMember(owner, venue.id, {
+      name: 'Sam Jones',
+      roleId: floor.id,
+      email: 'sam@example.com',
+    });
     const sunday = await addShift(owner, venue, {
       staffMemberId: sam.id,
       date: addDays(plannedWeek, 6),
@@ -141,7 +145,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(rotaCell('Sam Jones', sunday)).toHaveText('20:00–02:00 (+1)Lock upConfirmed');
   });
 
-  test("sends a Confirmed Shift back to Pending, marked Changed, when its time changes", async () => {
+  test('sends a Confirmed Shift back to Pending, marked Changed, when its time changes', async () => {
     const sunday = addDays(plannedWeek, 6);
     await editShiftButton('Sam Jones', sunday, '20:00–02:00 (+1)').click();
     const dialog = page.getByRole('dialog');
@@ -150,7 +154,6 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(dialog).toBeHidden();
     await expect(rotaCell('Sam Jones', sunday)).toHaveText('21:00–02:00 (+1)Lock upPendingChanged');
   });
-
 
   test('reassigns a published Shift, marking it Changed for the new Staff Member and Removed for Sam', async () => {
     const thursday = addDays(nextWeek, 3);
@@ -161,9 +164,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
     await expect(rotaCell('Sam Jones', thursday, nextWeek)).toHaveText('18:00–23:00Removed');
-    await expect(rotaCell('Jo Bloggs', thursday, nextWeek)).toHaveText(
-      '18:00–23:00Open up at 17:45PendingChanged',
-    );
+    await expect(rotaCell('Jo Bloggs', thursday, nextWeek)).toHaveText('18:00–23:00Open up at 17:45PendingChanged');
   });
 
   test("shows the reassigned Shift as Removed on Sam's Staff Link page", async ({ browser }) => {
@@ -171,12 +172,12 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     privateWindow = await browser.newContext();
     staffLinkPage = await privateWindow.newPage();
     await staffLinkPage.goto(samsNewLink);
-    await expect(
-      staffLinkPage.getByRole('list', { name: 'Removed Shifts' }).getByRole('listitem'),
-    ).toHaveText([`${formatLocalDate(thursday)}18:00–23:00Removed`]);
-    await expect(
-      staffLinkPage.getByRole('list', { name: 'Your upcoming Shifts' }),
-    ).not.toContainText(formatLocalDate(thursday));
+    await expect(staffLinkPage.getByRole('list', { name: 'Removed Shifts' }).getByRole('listitem')).toHaveText([
+      `${formatLocalDate(thursday)}18:00–23:00Removed`,
+    ]);
+    await expect(staffLinkPage.getByRole('list', { name: 'Your upcoming Shifts' })).not.toContainText(
+      formatLocalDate(thursday),
+    );
   });
 
   test("shows the reassigned Shift as Pending on Jo's Staff Link page", async () => {
@@ -217,22 +218,15 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     const thursday = formatLocalDate(addDays(nextWeek, 3));
     await page.getByRole('alertdialog').getByRole('button', { name: 'Send Updates' }).click();
     const dialog = page.getByRole('alertdialog');
-    await expect(dialog).toContainText(
-      `Updates for the Week of ${formatLocalDate(nextWeek, { withYear: true })}`,
-    );
-    await expect(
-      dialog.getByRole('list', { name: 'Staff Members to notify' }).getByRole('listitem'),
-    ).toHaveText([
+    await expect(dialog).toContainText(`Updates for the Week of ${formatLocalDate(nextWeek, { withYear: true })}`);
+    await expect(dialog.getByRole('list', { name: 'Staff Members to notify' }).getByRole('listitem')).toHaveText([
       `Jo Bloggs${thursday}, 18:00–23:00: newCopy link`,
       `Sam Jones${wednesday}, 13:00–18:00: was 12:00–18:00${thursday}, 18:00–23:00: removedCopy link`,
     ]);
   });
 
   test("copies Jo's Staff Link from the update list", async () => {
-    await page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: "Copy Jo Bloggs's Staff Link" })
-      .click();
+    await page.getByRole('alertdialog').getByRole('button', { name: "Copy Jo Bloggs's Staff Link" }).click();
     await expect(toast()).toHaveText('Link copied');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(josLink);
     await dismissToasts();
@@ -245,9 +239,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(rotaCell('Sam Jones', wednesday, nextWeek)).toHaveText('13:00–18:00Pending');
     await expect(rotaCell('Sam Jones', thursday, nextWeek)).toHaveText('');
-    await expect(rotaCell('Jo Bloggs', thursday, nextWeek)).toHaveText(
-      '18:00–23:00Open up at 17:45Pending',
-    );
+    await expect(rotaCell('Jo Bloggs', thursday, nextWeek)).toHaveText('18:00–23:00Open up at 17:45Pending');
     await expect(page.getByRole('button', { name: 'Send Updates' })).toHaveCount(0);
   });
 
@@ -260,12 +252,12 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await staffLinkPage.goto(samsNewLink);
     await expect(staffLinkShift(wednesday)).toContainText('13:00–18:00');
     await expect(staffLinkShift(wednesday)).toContainText('was 12:00–18:00');
-    await expect(
-      staffLinkPage.getByRole('list', { name: 'Removed Shifts' }).getByRole('listitem'),
-    ).toHaveText([`${formatLocalDate(addDays(nextWeek, 3))}18:00–23:00Removed`]);
+    await expect(staffLinkPage.getByRole('list', { name: 'Removed Shifts' }).getByRole('listitem')).toHaveText([
+      `${formatLocalDate(addDays(nextWeek, 3))}18:00–23:00Removed`,
+    ]);
   });
 
-  test("shows Jo the reassigned Shift without old times, since Jo was never notified of them", async () => {
+  test('shows Jo the reassigned Shift without old times, since Jo was never notified of them', async () => {
     const thursday = addDays(nextWeek, 3);
     await staffLinkPage.goto(josLink);
     await expect(staffLinkShift(thursday)).toContainText('18:00–23:00');

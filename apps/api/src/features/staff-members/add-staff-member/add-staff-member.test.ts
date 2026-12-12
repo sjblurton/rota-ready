@@ -65,17 +65,13 @@ describe('/api/venues/:venueId/staff-members', () => {
     return `/api/venues/${venue.id}/staff-members`;
   }
 
-  describe.each([
-    { method: 'POST', route: '/staff-members' },
-  ] as const)('$method $route', ({ method, route }) => {
+  describe.each([{ method: 'POST', route: '/staff-members' }] as const)('$method $route', ({ method, route }) => {
     let ownStaffMemberId: string;
     let otherStaffMemberId: string;
 
     beforeEach(async () => {
       ownStaffMemberId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
-      otherStaffMemberId = (
-        await createActiveStaffMember(app.db, otherVenue, SAM)
-      ).id;
+      otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue, SAM)).id;
     });
 
     function send(venue: { id: string }, staffMemberId: string, as?: typeof OWNER) {
@@ -143,7 +139,13 @@ describe('/api/venues/:venueId/staff-members', () => {
             select: { venueId: true, name: true, usualRole: { select: { name: true } }, email: true, phone: true },
           }),
         ).toEqual([
-          { venueId: ownVenue.id, name: ALEX.name, usualRole: { name: ALEX.role }, email: ALEX.email, phone: ALEX.phone },
+          {
+            venueId: ownVenue.id,
+            name: ALEX.name,
+            usualRole: { name: ALEX.role },
+            email: ALEX.email,
+            phone: ALEX.phone,
+          },
         ]);
       });
 

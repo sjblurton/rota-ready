@@ -212,7 +212,13 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/roles', () => {
     },
     {
       scenario: 'is archived',
-      roleId: async () => (await app.db.role.update({ where: { id: roles.Floor.id }, data: { archivedAt: new Date('2026-01-05T11:00:00.000Z') } })).id,
+      roleId: async () =>
+        (
+          await app.db.role.update({
+            where: { id: roles.Floor.id },
+            data: { archivedAt: new Date('2026-01-05T11:00:00.000Z') },
+          })
+        ).id,
     },
   ])('when one of the Roles $scenario', ({ roleId }) => {
     beforeEach(async () => {

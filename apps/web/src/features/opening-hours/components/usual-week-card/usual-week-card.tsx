@@ -9,7 +9,10 @@ import { departmentsQuery } from '@/features/departments/queries/department-quer
 import { CloseDownTimeForm } from './close-down-time-form/close-down-time-form';
 import { EditOpeningHoursDialog } from './edit-opening-hours-dialog/edit-opening-hours-dialog';
 import { openingHoursBarSegments } from './opening-hours-bar/opening-hours-bar';
-import { useOpeningDay, type DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import {
+  useOpeningDay,
+  type DepartmentRef,
+} from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import { DayShiftNeeds } from '@/features/shift-needs/components/day-shift-needs/day-shift-needs';
 import { useVenueHasShiftNeeds } from '@/features/shift-needs/queries/shift-need-queries/shift-need-queries';
 
@@ -36,9 +39,7 @@ export function UsualWeekCard({ venueId }: { venueId: string }) {
         <CardTitle>
           <h2>{t('openingHours.usualWeek.title')}</h2>
         </CardTitle>
-        <CardDescription>
-          {t(usualWeekDescriptionKey(departments.length > 1, hasShiftNeeds))}
-        </CardDescription>
+        <CardDescription>{t(usualWeekDescriptionKey(departments.length > 1, hasShiftNeeds))}</CardDescription>
       </CardHeader>
       <CardContent>
         {departments.length > 1 && shown ? (
@@ -99,10 +100,7 @@ function OpeningDayColumn({ department, weekday, hasShiftNeeds }: OpeningDayColu
   return (
     <li
       aria-label={t(`openingHours.weekday.${weekday}`)}
-      className={cn(
-        'flex min-w-0 flex-col gap-2 rounded-lg border p-2',
-        closed && 'bg-muted/50 text-muted-foreground',
-      )}
+      className={cn('flex min-w-0 flex-col gap-2 rounded-lg border p-2', closed && 'bg-muted/50 text-muted-foreground')}
     >
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h3 className="font-semibold break-words">{t(`openingHours.weekday.${weekday}`)}</h3>

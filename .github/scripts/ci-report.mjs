@@ -42,11 +42,7 @@ function formatRatio({ covered, total }) {
 
 function changedFiles() {
   try {
-    return execFileSync(
-      'git',
-      ['diff', '--name-only', '--diff-filter=AMR', `${baseRef}...HEAD`],
-      { encoding: 'utf8' },
-    )
+    return execFileSync('git', ['diff', '--name-only', '--diff-filter=AMR', `${baseRef}...HEAD`], { encoding: 'utf8' })
       .split('\n')
       .filter(Boolean);
   } catch {
@@ -94,11 +90,13 @@ function slowTestFileLines() {
 
 function slowJourneyFileLines() {
   const times = readJourneyFileTimes(repoRoot);
-  if (!times?.length) return ["The journey didn't report its times on this run, so slow journey files can't be listed."];
+  if (!times?.length)
+    return ["The journey didn't report its times on this run, so slow journey files can't be listed."];
   const { medianSeconds, files } = multiplesOfMedian(times);
   const slow = files.filter(isOverWarnMultiple);
   const median = `${medianSeconds.toFixed(1)} s`;
-  if (slow.length === 0) return [`No journey file took over ${WARN_MULTIPLE}× the median journey file time (${median}).`];
+  if (slow.length === 0)
+    return [`No journey file took over ${WARN_MULTIPLE}× the median journey file time (${median}).`];
   return [
     `Over ${WARN_MULTIPLE}× the median journey file time (${median}). This only warns. Split each one by area, or move rule variants into API tests (\`.claude/skills/scenario-tests/SKILL.md\`, **Playwright, where it fits**).`,
     '',
@@ -120,7 +118,9 @@ const screenChangeNames = { A: 'added', M: 'changed', D: 'removed' };
 const screensCommittedOutcomes = new Set(['pushed', 'confirmed', 'unchanged']);
 
 function changedScreensArtifact() {
-  return CHANGED_SCREENS_URL ? `the [changed-screens](${CHANGED_SCREENS_URL}) artifact` : 'the changed-screens artifact';
+  return CHANGED_SCREENS_URL
+    ? `the [changed-screens](${CHANGED_SCREENS_URL}) artifact`
+    : 'the changed-screens artifact';
 }
 
 function screensOutcomeLine({ outcome, commit, thisRun }) {
@@ -162,7 +162,9 @@ function keyScreenLines() {
           '',
           '| Screen | Change |',
           '|---|---|',
-          ...summary.sinceBase.map((change) => `| ${screenLink(change)} | ${screenChangeNames[change.status] ?? change.status} |`),
+          ...summary.sinceBase.map(
+            (change) => `| ${screenLink(change)} | ${screenChangeNames[change.status] ?? change.status} |`,
+          ),
         ]),
   ];
 }
@@ -227,6 +229,10 @@ if (summaries.every(({ summary }) => !summary)) {
 const footer = [HEAD_SHA && `commit ${HEAD_SHA.slice(0, 7)}`, RUN_URL && `[run](${RUN_URL})`]
   .filter(Boolean)
   .join(', ');
-lines.push('', `<sub>Coverage is for information only. A test file over ${FAIL_MULTIPLE}× the median file time, or over ${FAIL_SECONDS} s, fails the build.${footer ? ` From ${footer}.` : ''}</sub>`, '');
+lines.push(
+  '',
+  `<sub>Coverage is for information only. A test file over ${FAIL_MULTIPLE}× the median file time, or over ${FAIL_SECONDS} s, fails the build.${footer ? ` From ${footer}.` : ''}</sub>`,
+  '',
+);
 
 writeFileSync(outputFile, lines.join('\n'));

@@ -135,7 +135,11 @@ describe('Special Days that follow a Bank Holiday every year', () => {
         app.setClock('2026-04-10T12:00:00.000Z');
         response = await app.request('PUT', venuePath(`/special-days/${id}`), {
           as: OWNER,
-          body: { ...EASTER_MONDAY_CLOSED, date: EASTER_MONDAY_2027, periods: [{ opensAt: '12:00', closesAt: '16:00' }] },
+          body: {
+            ...EASTER_MONDAY_CLOSED,
+            date: EASTER_MONDAY_2027,
+            periods: [{ opensAt: '12:00', closesAt: '16:00' }],
+          },
         });
       });
 

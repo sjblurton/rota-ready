@@ -41,17 +41,11 @@ export function RegenerateStaffLinkDialog({ venueId, staffMember }: RegenerateSt
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t('staffLink.regenerate.title', { firstName })}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {t('staffLink.regenerate.description', { firstName })}
-          </AlertDialogDescription>
+          <AlertDialogDescription>{t('staffLink.regenerate.description', { firstName })}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t('staffLink.regenerate.cancel')}</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={regenerate.isPending}
-            onClick={confirm}
-          >
+          <AlertDialogAction variant="destructive" disabled={regenerate.isPending} onClick={confirm}>
             {t('staffLink.regenerate.confirm')}
           </AlertDialogAction>
         </AlertDialogFooter>

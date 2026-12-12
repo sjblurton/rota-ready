@@ -208,7 +208,11 @@ describe('sentUpdateOf', () => {
       'a Shift moved to a later start',
       { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, startsAt: TEN },
       RotaStatus.published,
-      { nowNotified: { ...NINE_TO_FIVE_FOR_ALEX, startsAt: TEN }, notifiedBefore: NINE_TO_FIVE_FOR_ALEX, removal: null },
+      {
+        nowNotified: { ...NINE_TO_FIVE_FOR_ALEX, startsAt: TEN },
+        notifiedBefore: NINE_TO_FIVE_FOR_ALEX,
+        removal: null,
+      },
     ],
     [
       'a Shift reassigned to someone else',
@@ -255,7 +259,11 @@ describe('deletionOf', () => {
   describe.each([
     ['nobody was told about', {}, shiftDeletion.hard],
     ['its staff were told about', NOTIFIED_NINE_TO_FIVE_FOR_ALEX, shiftDeletion.soft],
-    ['was reassigned after its staff were told', { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, staffMemberId: SAM }, shiftDeletion.soft],
+    [
+      'was reassigned after its staff were told',
+      { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, staffMemberId: SAM },
+      shiftDeletion.soft,
+    ],
   ])('when it deletes a Shift %s', (_situation, record, expected) => {
     beforeEach(() => {
       deletion = deletionOf(shiftOf(record));

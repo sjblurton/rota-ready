@@ -76,8 +76,17 @@ test.describe.serial('Publishing and Staff Links', () => {
     nextWeek = addDays(plannedWeek, 7);
     const floor = await addRole(owner, venue.id, 'Floor');
     const kitchen = await addRole(owner, venue.id, 'Kitchen');
-    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
-    await addShift(owner, venue, { staffMemberId: sam.id, date: addDays(plannedWeek, 6), startTime: '20:00', endTime: '02:00' });
+    const sam = await addStaffMember(owner, venue.id, {
+      name: 'Sam Jones',
+      roleId: floor.id,
+      email: 'sam@example.com',
+    });
+    await addShift(owner, venue, {
+      staffMemberId: sam.id,
+      date: addDays(plannedWeek, 6),
+      startTime: '20:00',
+      endTime: '02:00',
+    });
     await addShift(owner, venue, {
       staffMemberId: sam.id,
       date: addDays(nextWeek, 3),
@@ -109,21 +118,14 @@ test.describe.serial('Publishing and Staff Links', () => {
   test('Publishes the Week and lists Sam to notify, with a Copy link button', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
     const dialog = page.getByRole('alertdialog');
-    await expect(dialog).toContainText(
-      `Published the Week of ${formatLocalDate(plannedWeek, { withYear: true })}`,
-    );
-    await expect(
-      dialog.getByRole('list', { name: 'Staff Members to notify' }).getByRole('listitem'),
-    ).toHaveText(['Sam JonesCopy link']);
+    await expect(dialog).toContainText(`Published the Week of ${formatLocalDate(plannedWeek, { withYear: true })}`);
+    await expect(dialog.getByRole('list', { name: 'Staff Members to notify' }).getByRole('listitem')).toHaveText([
+      'Sam JonesCopy link',
+    ]);
   });
 
-  test("copies Sam's Staff Link from the Publish result, which opens Sam's page", async ({
-    browser,
-  }) => {
-    await page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: "Copy Sam Jones's Staff Link" })
-      .click();
+  test("copies Sam's Staff Link from the Publish result, which opens Sam's page", async ({ browser }) => {
+    await page.getByRole('alertdialog').getByRole('button', { name: "Copy Sam Jones's Staff Link" }).click();
     await expect(toast()).toHaveText('Link copied');
     samsPublishedLink = await page.evaluate(() => navigator.clipboard.readText());
     await dismissToasts();
@@ -174,9 +176,7 @@ test.describe.serial('Publishing and Staff Links', () => {
     await dismissToasts();
   });
 
-  test("opens Sam's page from the Staff Link in a private window, without logging in", async ({
-    browser,
-  }) => {
+  test("opens Sam's page from the Staff Link in a private window, without logging in", async ({ browser }) => {
     privateWindow = await browser.newContext();
     const privatePage = await privateWindow.newPage();
     await privatePage.goto(samsLink);
@@ -200,9 +200,7 @@ test.describe.serial('Publishing and Staff Links', () => {
   test("says the old Staff Link isn't valid once it's regenerated", async () => {
     const privatePage = await privateWindow.newPage();
     await privatePage.goto(samsLink);
-    await expect(privatePage.getByRole('heading', { level: 1 })).toHaveText(
-      "This link isn't valid",
-    );
+    await expect(privatePage.getByRole('heading', { level: 1 })).toHaveText("This link isn't valid");
     await expect(privatePage.getByText('Ask your manager for a new link.')).toBeVisible();
   });
 
@@ -214,9 +212,9 @@ test.describe.serial('Publishing and Staff Links', () => {
   });
 
   test("shows only Sam's upcoming Published Shift, not next Week's Draft ones", async () => {
-    await expect(
-      staffLinkPage.getByRole('list', { name: 'Your upcoming Shifts' }).getByRole('listitem'),
-    ).toContainText([`${formatLocalDate(addDays(plannedWeek, 6))}20:00–02:00 (+1)`]);
+    await expect(staffLinkPage.getByRole('list', { name: 'Your upcoming Shifts' }).getByRole('listitem')).toContainText(
+      [`${formatLocalDate(addDays(plannedWeek, 6))}20:00–02:00 (+1)`],
+    );
     await privateWindow.close();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();

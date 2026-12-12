@@ -25,9 +25,7 @@ describe('/api/venues', () => {
 
   afterEach(() => app.close());
 
-  describe.each([
-    { method: 'GET', route: '/api/venues' },
-  ] as const)('$method $route auth', ({ method, route }) => {
+  describe.each([{ method: 'GET', route: '/api/venues' }] as const)('$method $route auth', ({ method, route }) => {
     let path: string;
 
     beforeEach(async () => {
@@ -104,7 +102,13 @@ describe('/api/venues', () => {
 
       it('returns only the Venue the User is a member of', async () => {
         expect(await response.json()).toEqual([
-          { id: expect.any(String), name: 'The Crown', timeZone: 'Europe/London', plan: 'free', canAskAboutThisWeek: false },
+          {
+            id: expect.any(String),
+            name: 'The Crown',
+            timeZone: 'Europe/London',
+            plan: 'free',
+            canAskAboutThisWeek: false,
+          },
         ]);
       });
     });

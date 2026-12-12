@@ -1,7 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { openJourneyPage, pickDate, screenshotCloseUp, screenshotStep } from './journey-page';
-import { addRole, addShift, addStaffMember, createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  createVenue,
+  logIn,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
 
 const venueName = 'The Swan';
 const timeZone = 'Europe/London';
@@ -34,7 +43,11 @@ test.describe.serial('Unavailable time that clashes with Shifts', () => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
     const bar = await addRole(owner, venue.id, 'Bar');
-    const susan = await addStaffMember(owner, venue.id, { name: 'Susan Clarke', roleId: bar.id, email: 'susan@example.com' });
+    const susan = await addStaffMember(owner, venue.id, {
+      name: 'Susan Clarke',
+      roleId: bar.id,
+      email: 'susan@example.com',
+    });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     plannedWeek = addDays(await thisWeekShownTo(page, venue.id), 14);
@@ -73,7 +86,9 @@ test.describe.serial('Unavailable time that clashes with Shifts', () => {
 
   test('warns in the Add a Shift dialog that Susan is Unavailable that day', async ({ browserName }, testInfo) => {
     await addShiftButton(secondDay).click();
-    await expect(addShiftDialog().getByText(`Susan Clarke is Unavailable on ${formatLocalDate(secondDay)}`)).toBeVisible();
+    await expect(
+      addShiftDialog().getByText(`Susan Clarke is Unavailable on ${formatLocalDate(secondDay)}`),
+    ).toBeVisible();
     await screenshotCloseUp(addShiftDialog(), 'unavailable-warning', browserName, testInfo);
   });
 
@@ -88,7 +103,9 @@ test.describe.serial('Unavailable time that clashes with Shifts', () => {
   });
 
   test('warns in the Edit Shift dialog too', async () => {
-    await page.getByRole('button', { name: `Edit Susan Clarke's Shift on ${formatLocalDate(secondDay)}, 10:00–16:00` }).click();
+    await page
+      .getByRole('button', { name: `Edit Susan Clarke's Shift on ${formatLocalDate(secondDay)}, 10:00–16:00` })
+      .click();
     const editDialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await expect(editDialog.getByText(`Susan Clarke is Unavailable on ${formatLocalDate(secondDay)}`)).toBeVisible();
     await editDialog.getByRole('button', { name: 'Cancel' }).click();

@@ -61,22 +61,13 @@ describe('GET /api/staff-links/:token', () => {
     });
 
     it('never writes the token to the logs', () => {
-      expect([app.logs().includes('/api/staff-links/'), app.logs().includes(token)]).toEqual([
-        true,
-        false,
-      ]);
+      expect([app.logs().includes('/api/staff-links/'), app.logs().includes(token)]).toEqual([true, false]);
     });
   });
 
   describe('when it is Wednesday at noon and Sam has Shifts in Published and Draft Rotas', () => {
     let shifts: Record<
-      | 'monday'
-      | 'endedAtNoon'
-      | 'sunday'
-      | 'thursday'
-      | 'inProgress'
-      | 'joThursday'
-      | 'draftMonday',
+      'monday' | 'endedAtNoon' | 'sunday' | 'thursday' | 'inProgress' | 'joThursday' | 'draftMonday',
       { id: string }
     >;
 

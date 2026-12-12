@@ -33,7 +33,9 @@ test.describe.serial('Rest warnings on the Rota', () => {
   }
 
   function samsShift(offset: number, times: string) {
-    return samsRow().getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(day(offset))}, ${times}` });
+    return samsRow().getByRole('button', {
+      name: `Edit Sam Jones's Shift on ${formatLocalDate(day(offset))}, ${times}`,
+    });
   }
 
   function restBadges() {
@@ -131,7 +133,9 @@ test.describe.serial('Rest warnings on the Rota', () => {
 
   test('lists the warning under the summary, naming Sam and both Shifts, without announcing the list', async () => {
     await expect(
-      restWarningLine(`Sam Jones: only 10h between ${formatLocalDate(day(0))}, 15:00–23:00 and ${formatLocalDate(day(1))}, 09:00–17:00`),
+      restWarningLine(
+        `Sam Jones: only 10h between ${formatLocalDate(day(0))}, 15:00–23:00 and ${formatLocalDate(day(1))}, 09:00–17:00`,
+      ),
     ).toBeVisible();
     await expect(restWarningsStatus()).not.toContainText('Sam Jones');
   });
@@ -197,10 +201,15 @@ test.describe.serial('Rest warnings on the Rota', () => {
 
   test('shows the rest warnings as pseudo-text with ?lng=pseudo', async ({ browserName }, testInfo) => {
     await page.goto(`/venues/${venueId}/rota/${plannedWeek}?lng=pseudo`);
-    await expect(samsRow().getByRole('cell').nth(2).getByRole('button').first()).toHaveAccessibleDescription(/^\[Öñļý \[\d+ĥ ~\] ŕéšţ/);
-    await expect(samsRow().getByRole('cell').first().getByText(/^\[Ŕéšţ/)).toHaveAccessibleDescription(
-      /^\[Ñö 24-ĥöúŕ ƀŕéáķ/,
+    await expect(samsRow().getByRole('cell').nth(2).getByRole('button').first()).toHaveAccessibleDescription(
+      /^\[Öñļý \[\d+ĥ ~\] ŕéšţ/,
     );
+    await expect(
+      samsRow()
+        .getByRole('cell')
+        .first()
+        .getByText(/^\[Ŕéšţ/),
+    ).toHaveAccessibleDescription(/^\[Ñö 24-ĥöúŕ ƀŕéáķ/);
     await screenshotCloseUp(samsRow(), 'pseudo-locale', browserName, testInfo);
   });
 });

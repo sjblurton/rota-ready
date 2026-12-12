@@ -1,9 +1,4 @@
-import {
-  staffMemberRolesSchema,
-  type Role,
-  type StaffMember,
-  type StaffMemberRoles,
-} from '@rota-ready/shared';
+import { staffMemberRolesSchema, type Role, type StaffMember, type StaffMemberRoles } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId } from 'react';
@@ -74,11 +69,7 @@ export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemb
   useFocusOnMount(form.setFocus, 'roleIds');
 
   return (
-    <form
-      noValidate
-      className="flex flex-col gap-6"
-      onSubmit={form.handleSubmit((chosen) => setRoles.mutate(chosen))}
-    >
+    <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit((chosen) => setRoles.mutate(chosen))}>
       <FieldSet className="gap-3" data-invalid={!!errors.roleIds}>
         <FieldLegend variant="label">{t('staff.roles.legend')}</FieldLegend>
         <FieldDescription id={`${id}-roles-cover`}>{t('staff.roles.cover')}</FieldDescription>

@@ -37,8 +37,7 @@ export function useEditShiftNeed(
 ) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (request: ShiftNeedRequest) =>
-      apiPut(shiftNeedPath(department, shiftNeedId), request, shiftNeedSchema),
+    mutationFn: (request: ShiftNeedRequest) => apiPut(shiftNeedPath(department, shiftNeedId), request, shiftNeedSchema),
     onSuccess: (edited) => {
       putInShiftNeeds(queryClient, department, edited);
       onSuccess();

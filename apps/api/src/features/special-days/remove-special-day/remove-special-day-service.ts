@@ -12,7 +12,9 @@ import {
 import { deleteSpecialDay, stopRepeatingAfter } from './remove-special-day-data.js';
 
 export function createRemoveSpecialDayService({ db, clock }: { db: Db; clock: Clock }) {
-  return function removeSpecialDay(key: SpecialDayKey): Promise<{ ok: true } | Refused<'not_found' | 'special_day_past'>> {
+  return function removeSpecialDay(
+    key: SpecialDayKey,
+  ): Promise<{ ok: true } | Refused<'not_found' | 'special_day_past'>> {
     return changeHoursOf(db, clock, key.venue, async (tx) => {
       const upcoming = await findUpcoming(tx, clock, key);
       if (!upcoming.ok) return upcoming;

@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { nextRepeatDate, repeatsOnSameDay, specialDayOn, yearlyDatesFrom, type SpecialDayRule } from './special-day-rule.js';
+import {
+  nextRepeatDate,
+  repeatsOnSameDay,
+  specialDayOn,
+  yearlyDatesFrom,
+  type SpecialDayRule,
+} from './special-day-rule.js';
 
 const CLOSED = { date: '2026-12-25', periods: [], repeatsEveryYear: true };
 const OPEN_IN_2027 = { date: '2027-12-25', periods: [{ opensAt: '12:00', closesAt: '16:00' }] };

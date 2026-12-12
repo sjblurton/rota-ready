@@ -19,8 +19,7 @@ import {
 } from './staff-member-data.js';
 
 export type StaffMemberResult<Code extends ApiErrorCode> =
-  | { ok: true; staffMember: StaffMemberWithRoles }
-  | Refused<Code>;
+  { ok: true; staffMember: StaffMemberWithRoles } | Refused<Code>;
 
 export function newStaffLinkColumns(staffLinkKey: Buffer) {
   const token = generateStaffLinkToken();

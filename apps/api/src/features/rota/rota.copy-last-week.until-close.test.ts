@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createActiveStaffMember, createRotaFor, createShift, createUser, createVenueFor, firstDepartmentPath } from '#test/seed.js';
+import {
+  createActiveStaffMember,
+  createRotaFor,
+  createShift,
+  createUser,
+  createVenueFor,
+  firstDepartmentPath,
+} from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -41,11 +48,9 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week with Until C
         as: OWNER,
         body: { weekdays: [MONDAY], periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
       });
-      const response = await app.request(
-        'POST',
-        `/api/venues/${ownVenue.id}/rotas/${THIS_WEEK}/copy-last-week`,
-        { as: OWNER },
-      );
+      const response = await app.request('POST', `/api/venues/${ownVenue.id}/rotas/${THIS_WEEK}/copy-last-week`, {
+        as: OWNER,
+      });
       result = (await response.json()) as CopyResult;
     });
 
@@ -76,11 +81,9 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week with Until C
         as: OWNER,
         body: { date: THIS_WEEK, note: null, periods: [{ opensAt: '18:00', closesAt: '21:00' }] },
       });
-      const response = await app.request(
-        'POST',
-        `/api/venues/${ownVenue.id}/rotas/${THIS_WEEK}/copy-last-week`,
-        { as: OWNER },
-      );
+      const response = await app.request('POST', `/api/venues/${ownVenue.id}/rotas/${THIS_WEEK}/copy-last-week`, {
+        as: OWNER,
+      });
       result = (await response.json()) as CopyResult;
     });
 
@@ -103,11 +106,9 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week with Until C
         endsAt: '2026-11-16T23:00:00.000Z',
         untilClose: true,
       });
-      const response = await app.request(
-        'POST',
-        `/api/venues/${ownVenue.id}/rotas/${THIS_WEEK}/copy-last-week`,
-        { as: OWNER },
-      );
+      const response = await app.request('POST', `/api/venues/${ownVenue.id}/rotas/${THIS_WEEK}/copy-last-week`, {
+        as: OWNER,
+      });
       result = (await response.json()) as CopyResult;
     });
 

@@ -1,27 +1,12 @@
 import { apiErrorCode, shiftTimesIssue, weekStartOf, type ShiftRequest } from '@rota-ready/shared';
-import {
-  ShiftResponse,
-  type RotaStatus,
-  type Prisma,
-  type Shift,
-  type Venue,
-} from '#src/generated/prisma/client.js';
+import { ShiftResponse, type RotaStatus, type Prisma, type Shift, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import {
-  findUsualRole,
-  lockActiveStaffMemberUntilCommit,
-} from '#src/features/staff-members/staff-member-data.js';
+import { findUsualRole, lockActiveStaffMemberUntilCommit } from '#src/features/staff-members/staff-member-data.js';
 import { findActiveRole, findRole } from '#src/features/roles/role-data.js';
 import { shareVenueUntilCommit } from '#src/features/venues/venue-data.js';
-import {
-  addRotaRows,
-  findOrStartRota,
-  findRotaOfWeek,
-  lockRotaUntilCommit,
-  type RotaDepartment,
-} from './rota-data.js';
+import { addRotaRows, findOrStartRota, findRotaOfWeek, lockRotaUntilCommit, type RotaDepartment } from './rota-data.js';
 import {
   createShift,
   findShiftInWeek,

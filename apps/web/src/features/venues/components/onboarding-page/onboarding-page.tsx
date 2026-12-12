@@ -1,11 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/shadcn/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 import { CreateVenueForm } from './create-venue-form/create-venue-form';
 
 export function OnboardingPage() {

@@ -46,20 +46,25 @@ async function runMigrations(client: pg.Client, names: string[]) {
 async function runMigrationsFromScratch(client: pg.Client, names: string[]) {
   await withSecurityBaselineLock(databaseUrl('postgres'), async () => {
     await client.query(supabasePublicDefaults);
-    await runMigrations(client, names.filter((name) => name <= SECURITY_BASELINE_MIGRATION));
+    await runMigrations(
+      client,
+      names.filter((name) => name <= SECURITY_BASELINE_MIGRATION),
+    );
   });
-  await runMigrations(client, names.filter((name) => name > SECURITY_BASELINE_MIGRATION));
+  await runMigrations(
+    client,
+    names.filter((name) => name > SECURITY_BASELINE_MIGRATION),
+  );
 }
 
 async function seedVenueWithPastAndFutureRotas(client: pg.Client) {
   await client.query(`INSERT INTO venues (id, name, time_zone) VALUES ($1, 'The Crown', 'Europe/London')`, [VENUE]);
   const { rows } = await client.query<{ id: string }>('SELECT id FROM departments WHERE venue_id = $1', [VENUE]);
   const main = rows[0]?.id ?? '';
-  await client.query(`INSERT INTO roles (id, venue_id, department_id, name, name_key) VALUES ($1, $2, $3, 'Chef', 'chef')`, [
-    CHEF,
-    VENUE,
-    main,
-  ]);
+  await client.query(
+    `INSERT INTO roles (id, venue_id, department_id, name, name_key) VALUES ($1, $2, $3, 'Chef', 'chef')`,
+    [CHEF, VENUE, main],
+  );
   await client.query(
     `INSERT INTO staff_members (id, venue_id, name, usual_role_id, email, archived_at) VALUES
        ($1, $4, 'Sam Jones', $5, 'sam@example.com', NULL),
@@ -97,14 +102,20 @@ describe('the Rota Rows migration', () => {
   }
 
   async function migrate() {
-    await runMigrations(client, migrationNames.filter((name) => name >= ROTA_ROWS_MIGRATION));
+    await runMigrations(
+      client,
+      migrationNames.filter((name) => name >= ROTA_ROWS_MIGRATION),
+    );
   }
 
   beforeAll(async () => {
     templateDatabase = `rota_ready_migration_${randomBytes(6).toString('hex')}`;
     await withClient(databaseUrl('postgres'), (admin) => admin.query(`CREATE DATABASE ${templateDatabase}`));
     await withClient(databaseUrl(templateDatabase), (template) =>
-      runMigrationsFromScratch(template, migrationNames.filter((name) => name < ROTA_ROWS_MIGRATION)),
+      runMigrationsFromScratch(
+        template,
+        migrationNames.filter((name) => name < ROTA_ROWS_MIGRATION),
+      ),
     );
   });
 
@@ -126,7 +137,9 @@ describe('the Rota Rows migration', () => {
 
   afterEach(async () => {
     await client.end();
-    await withClient(databaseUrl('postgres'), (admin) => admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`));
+    await withClient(databaseUrl('postgres'), (admin) =>
+      admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`),
+    );
   });
 
   describe('when the current Week has no Rota yet', () => {

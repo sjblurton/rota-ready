@@ -249,9 +249,24 @@ describe('untilCloseEndIn', () => {
   let endsAt: Date | null;
 
   describe.each([
-    { startsAt: '2026-07-14T23:30:00.000Z', start: '00:30', expected: '2026-07-15T01:30:00.000Z', close: "the night before's 02:00 close" },
-    { startsAt: '2026-07-15T09:00:00.000Z', start: '10:00', expected: '2026-07-15T14:30:00.000Z', close: "lunch's 15:00 close" },
-    { startsAt: '2026-07-15T16:00:00.000Z', start: '17:00', expected: '2026-07-15T22:30:00.000Z', close: "dinner's 23:00 close" },
+    {
+      startsAt: '2026-07-14T23:30:00.000Z',
+      start: '00:30',
+      expected: '2026-07-15T01:30:00.000Z',
+      close: "the night before's 02:00 close",
+    },
+    {
+      startsAt: '2026-07-15T09:00:00.000Z',
+      start: '10:00',
+      expected: '2026-07-15T14:30:00.000Z',
+      close: "lunch's 15:00 close",
+    },
+    {
+      startsAt: '2026-07-15T16:00:00.000Z',
+      start: '17:00',
+      expected: '2026-07-15T22:30:00.000Z',
+      close: "dinner's 23:00 close",
+    },
   ])('when the Shift starts at $start, before $close', ({ startsAt, expected }) => {
     beforeEach(() => {
       endsAt = untilCloseEndIn(new Date(startsAt), weekCloses);
@@ -351,13 +366,16 @@ describe('shiftFormSchema with Until Close', () => {
 
   describe('when the Staff Member already has a Shift from 23:30 and adds an Until Close Shift at 17:00', () => {
     beforeEach(() => {
-      result = shiftFormSchema(() => weekCloses, [
-        {
-          staffMemberId: STAFF_MEMBER_ID,
-          startsAt: '2026-07-15T22:30:00.000Z',
-          endsAt: '2026-07-16T01:00:00.000Z',
-        },
-      ]).safeParse({
+      result = shiftFormSchema(
+        () => weekCloses,
+        [
+          {
+            staffMemberId: STAFF_MEMBER_ID,
+            startsAt: '2026-07-15T22:30:00.000Z',
+            endsAt: '2026-07-16T01:00:00.000Z',
+          },
+        ],
+      ).safeParse({
         staffMemberId: STAFF_MEMBER_ID,
         date: '2026-07-15',
         startTime: '17:00',
@@ -400,7 +418,7 @@ describe('shiftFormSchema with Until Close', () => {
       });
     }
 
-    it("accepts it in the Kitchen, which closes before the other Shift starts", () => {
+    it('accepts it in the Kitchen, which closes before the other Shift starts', () => {
       expect(untilCloseShiftWithRole('').success).toBe(true);
     });
 

@@ -16,6 +16,11 @@ export default defineConfig({
   expect: {
     toHaveScreenshot: { animations: 'disabled', caret: 'hide', scale: 'css', threshold: 0.2, maxDiffPixels: 20 },
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], colorScheme: 'light', locale: 'en-GB', timezoneId: 'Europe/London' } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], colorScheme: 'light', locale: 'en-GB', timezoneId: 'Europe/London' },
+    },
+  ],
   webServer: stackServers('pnpm --filter @rota-ready/api start:fixed-clock'),
 });

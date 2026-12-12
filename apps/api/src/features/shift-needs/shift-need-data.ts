@@ -1,4 +1,10 @@
-import { weekdaySchema, type DayShiftNeed, type ShiftNeed, type ShiftNeedRequest, type Weekday } from '@rota-ready/shared';
+import {
+  weekdaySchema,
+  type DayShiftNeed,
+  type ShiftNeed,
+  type ShiftNeedRequest,
+  type Weekday,
+} from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 import type { DepartmentKey } from '#src/features/departments/department-data.js';
 import { timeOfDay, wallClockTime } from '#src/features/opening-hours/opening-hours-data.js';

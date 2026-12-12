@@ -68,7 +68,7 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
       await createArchivedStaffMember(app.db, venue, LEE);
     });
 
-    describe('when Sam also works a second Kitchen Role and the Kitchen\'s first Week is opened', () => {
+    describe("when Sam also works a second Kitchen Role and the Kitchen's first Week is opened", () => {
       beforeEach(async () => {
         const porter = await createRole(app.db, venue, 'Porter', { department: kitchen });
         await app.db.staffMemberRole.create({ data: { staffMemberId: sam.id, roleId: porter.id } });
@@ -120,7 +120,10 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
 
     describe('when Jo is archived before this Week is opened', () => {
       beforeEach(async () => {
-        await app.db.staffMember.update({ where: { id: jo.id }, data: { archivedAt: new Date('2026-11-12T09:00:00Z'), email: null } });
+        await app.db.staffMember.update({
+          where: { id: jo.id },
+          data: { archivedAt: new Date('2026-11-12T09:00:00Z'), email: null },
+        });
       });
 
       it('leaves Jo off this Week', async () => {

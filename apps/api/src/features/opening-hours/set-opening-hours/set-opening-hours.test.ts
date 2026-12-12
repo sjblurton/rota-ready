@@ -130,5 +130,4 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours', () 
       ]);
     });
   });
-
 });

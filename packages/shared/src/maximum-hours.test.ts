@@ -16,7 +16,11 @@ describe('maximumHoursBreach', () => {
     describe.each([
       { maximum: 'no Maximum', maximumMinutes: null, expected: null },
       { maximum: 'a Maximum of 40 hours', maximumMinutes: 40 * 60, expected: null },
-      { maximum: 'a Maximum of 39 hours 45 minutes', maximumMinutes: 39 * 60 + 45, expected: { workedMinutes: 2400, maximumMinutes: 2385 } },
+      {
+        maximum: 'a Maximum of 39 hours 45 minutes',
+        maximumMinutes: 39 * 60 + 45,
+        expected: { workedMinutes: 2400, maximumMinutes: 2385 },
+      },
     ])('and has $maximum', ({ maximumMinutes, expected }) => {
       beforeEach(() => {
         breach = maximumHoursBreach(maximumMinutes, FIVE_EIGHT_HOUR_SHIFTS);

@@ -48,9 +48,7 @@ export function UnavailableEveryWeekEditor({ venueId, staffMember }: Unavailable
   return (
     <div className="flex flex-col gap-4">
       <h4 className="font-semibold">{t('unavailableEveryWeek.heading')}</h4>
-      <p className="text-sm text-muted-foreground">
-        {t('unavailableEveryWeek.explainer', { name: staffMember.name })}
-      </p>
+      <p className="text-sm text-muted-foreground">{t('unavailableEveryWeek.explainer', { name: staffMember.name })}</p>
       {entries.length > 0 && (
         <ul
           aria-label={t('unavailableEveryWeek.listLabel', { name: staffMember.name })}
@@ -107,11 +105,7 @@ function AddUnavailableEveryWeekForm({ venueId, staffMember }: UnavailableEveryW
   }
 
   return (
-    <form
-      noValidate
-      className="flex flex-col gap-4"
-      onSubmit={form.handleSubmit((request) => add.mutate(request))}
-    >
+    <form noValidate className="flex flex-col gap-4" onSubmit={form.handleSubmit((request) => add.mutate(request))}>
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <Field data-invalid={!!errors.days}>
           <FieldLabel htmlFor={`${id}-days`}>{t('unavailableEveryWeek.days')}</FieldLabel>
@@ -153,7 +147,11 @@ function AddUnavailableEveryWeekForm({ venueId, staffMember }: UnavailableEveryW
       <Button type="submit" variant="outline" className="self-start" disabled={add.isPending}>
         {t('unavailableEveryWeek.add')}
       </Button>
-      <UnavailableClashList venueId={venueId} staffMemberName={staffMember.name} clashingShifts={add.data?.clashingShifts} />
+      <UnavailableClashList
+        venueId={venueId}
+        staffMemberName={staffMember.name}
+        clashingShifts={add.data?.clashingShifts}
+      />
     </form>
   );
 }

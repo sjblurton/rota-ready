@@ -8,7 +8,9 @@ export function useUnavailableDateText(venueId: string) {
 
   function datesOf(unavailableDate: UnavailableDate): string {
     const { first, last } = formatLocalDateRange(unavailableDate, { today });
-    return unavailableDate.firstDate === unavailableDate.lastDate ? first : t('unavailableDates.range', { first, last });
+    return unavailableDate.firstDate === unavailableDate.lastDate
+      ? first
+      : t('unavailableDates.range', { first, last });
   }
 
   function withNoteOf(unavailableDate: UnavailableDate): string {

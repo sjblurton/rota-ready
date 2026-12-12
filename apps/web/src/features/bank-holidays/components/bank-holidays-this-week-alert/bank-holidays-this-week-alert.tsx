@@ -17,7 +17,9 @@ export function BankHolidaysThisWeekAlert({ rotaRef, today }: { rotaRef: RotaRef
         <ul className="flex flex-col">
           {bankHolidays.map((bankHoliday) => (
             <li key={bankHoliday.date} className="flex min-h-8 flex-wrap items-center gap-x-2">
-              <span>{t('bankHolidays.thisWeek.day', { title: bankHoliday.title, date: formatLocalDate(bankHoliday.date) })}</span>
+              <span>
+                {t('bankHolidays.thisWeek.day', { title: bankHoliday.title, date: formatLocalDate(bankHoliday.date) })}
+              </span>
               {bankHoliday.date >= today && (
                 <MakeBankHolidayASpecialDayDialog venueId={rotaRef.venueId} bankHoliday={bankHoliday} />
               )}

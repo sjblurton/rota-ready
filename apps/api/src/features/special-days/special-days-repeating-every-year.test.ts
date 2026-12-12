@@ -42,7 +42,10 @@ describe('Special Days that repeat every year', () => {
     beforeEach(async () => {
       await createUser(app.db, OTHER_OWNER);
       await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-      response = await addSpecialDay({ date: CHRISTMAS_2026, note: null, periods: [], repeatsEveryYear: true }, OTHER_OWNER);
+      response = await addSpecialDay(
+        { date: CHRISTMAS_2026, note: null, periods: [], repeatsEveryYear: true },
+        OTHER_OWNER,
+      );
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -64,7 +67,15 @@ describe('Special Days that repeat every year', () => {
     it('responds with 201 and the repeating Special Day', async () => {
       expect([response.status, await response.json()]).toEqual([
         201,
-        { id: expect.any(String), date: CHRISTMAS_2026, note: 'Christmas Day', periods: [], departments: [], repeatsEveryYear: true, followsBankHoliday: null },
+        {
+          id: expect.any(String),
+          date: CHRISTMAS_2026,
+          note: 'Christmas Day',
+          periods: [],
+          departments: [],
+          repeatsEveryYear: true,
+          followsBankHoliday: null,
+        },
       ]);
     });
 
@@ -159,7 +170,15 @@ describe('Special Days that repeat every year', () => {
       it('responds with 200 and the one-off Special Day', async () => {
         expect([response.status, await response.json()]).toEqual([
           200,
-          { id: christmas.id, date: CHRISTMAS_2026, note: 'Christmas Day', periods: [], departments: [], repeatsEveryYear: false, followsBankHoliday: null },
+          {
+            id: christmas.id,
+            date: CHRISTMAS_2026,
+            note: 'Christmas Day',
+            periods: [],
+            departments: [],
+            repeatsEveryYear: false,
+            followsBankHoliday: null,
+          },
         ]);
       });
 

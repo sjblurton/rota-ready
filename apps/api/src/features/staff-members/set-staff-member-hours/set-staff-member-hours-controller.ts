@@ -7,7 +7,9 @@ import {
 import { toStaffMember } from '#src/features/staff-members/staff-member-response.js';
 import type { SetStaffMemberHoursService } from './set-staff-member-hours-service.js';
 
-export function setStaffMemberHoursController(setStaffMemberHours: SetStaffMemberHoursService): StaffMemberRequestHandler {
+export function setStaffMemberHoursController(
+  setStaffMemberHours: SetStaffMemberHoursService,
+): StaffMemberRequestHandler {
   return async (req, res) => {
     const hours = parseBody(staffMemberHoursSchema, req.body, res);
     if (!hours) return;

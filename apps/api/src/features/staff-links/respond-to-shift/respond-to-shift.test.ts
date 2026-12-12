@@ -53,11 +53,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
       body: { name: SAM.name, email: SAM.email, phone: SAM.phone, roleId: (await roleFor(app.db, venue, SAM.role)).id },
     });
     sam = (await added.json()) as { id: string };
-    const link = await app.request(
-      'GET',
-      `/api/venues/${venue.id}/staff-members/${sam.id}/staff-link`,
-      { as: OWNER },
-    );
+    const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${sam.id}/staff-link`, { as: OWNER });
     ({ token } = (await link.json()) as { token: string });
     published = await createPublishedRotaFor(app.db, venue, '2026-11-16');
     thursday = await createShift(app.db, published, sam, THURSDAY_9_TO_5);
@@ -233,10 +229,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
     });
 
     it('responds with 400 and the invalid_request code', async () => {
-      expect([response.status, await response.json()]).toEqual([
-        400,
-        { code: 'invalid_request' },
-      ]);
+      expect([response.status, await response.json()]).toEqual([400, { code: 'invalid_request' }]);
     });
 
     it('leaves the Shift Pending', async () => {

@@ -25,20 +25,14 @@ export default defineConfig(({ mode }) => ({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      exclude: [
-        'src/**/*.test.{ts,tsx}',
-        'src/**/*.d.ts',
-        'src/routeTree.gen.ts',
-        'src/shadcn/**',
-      ],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/routeTree.gen.ts', 'src/shadcn/**'],
       reporter: ['text-summary', 'json-summary'],
     },
   },
   server: {
     warmup: { clientFiles: ['./src/main.tsx', './src/routes/**/*.tsx', './src/features/**/*.tsx'] },
     proxy: {
-      '/api':
-        loadEnv(mode, envDir, '').API_PROXY_TARGET || 'http://localhost:3000',
+      '/api': loadEnv(mode, envDir, '').API_PROXY_TARGET || 'http://localhost:3000',
     },
   },
 }));

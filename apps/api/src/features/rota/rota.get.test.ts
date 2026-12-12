@@ -135,9 +135,9 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
     });
 
     it('stores the Rota for the venue', async () => {
-      expect(
-        await app.db.rota.findMany({ select: { venueId: true, status: true } }),
-      ).toEqual([{ venueId: ownVenue.id, status: 'draft' }]);
+      expect(await app.db.rota.findMany({ select: { venueId: true, status: true } })).toEqual([
+        { venueId: ownVenue.id, status: 'draft' },
+      ]);
     });
 
     describe('when the Owner opens the same Week again', () => {

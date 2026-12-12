@@ -1,7 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
-import { addRole, addStaffMember, addUnavailableDate, createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
+import {
+  addRole,
+  addStaffMember,
+  addUnavailableDate,
+  createVenue,
+  logIn,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
 
 const venueName = 'The Plough';
 const timeZone = 'Europe/London';
@@ -35,7 +44,11 @@ test.describe.serial("A Staff Member's Unavailable every week", () => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
     const bar = await addRole(owner, venue.id, 'Bar');
-    const susan = await addStaffMember(owner, venue.id, { name: 'Susan Clarke', roleId: bar.id, email: 'susan@example.com' });
+    const susan = await addStaffMember(owner, venue.id, {
+      name: 'Susan Clarke',
+      roleId: bar.id,
+      email: 'susan@example.com',
+    });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     const thisWeek = await thisWeekShownTo(page, venue.id);
@@ -148,6 +161,11 @@ test.describe.serial("A Staff Member's Unavailable every week", () => {
       'Saturdays 09:00–13:30',
       formatLocalDate(holiday),
     ]);
-    await screenshotCloseUp(page.locator('[data-slot="tooltip-content"]'), 'unavailable-tooltip', browserName, testInfo);
+    await screenshotCloseUp(
+      page.locator('[data-slot="tooltip-content"]'),
+      'unavailable-tooltip',
+      browserName,
+      testInfo,
+    );
   });
 });

@@ -14,7 +14,10 @@ import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { UnavailableClashList } from '@/features/unavailable-dates/components/unavailable-clash-list/unavailable-clash-list';
-import { useAddUnavailableDate, useRemoveUnavailableDate } from './unavailable-date-mutations/unavailable-date-mutations';
+import {
+  useAddUnavailableDate,
+  useRemoveUnavailableDate,
+} from './unavailable-date-mutations/unavailable-date-mutations';
 import { useUnavailableDatesOf } from '@/features/unavailable-dates/queries/unavailable-date-queries/unavailable-date-queries';
 import { useUnavailableDateText } from '@/features/unavailable-dates/hooks/unavailable-date-text/unavailable-date-text';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
@@ -33,9 +36,7 @@ export function UnavailableDatesEditor({ venueId, staffMember }: UnavailableDate
   return (
     <div className="flex flex-col gap-4">
       <h4 className="font-semibold">{t('unavailableDates.onDatesHeading')}</h4>
-      <p className="text-sm text-muted-foreground">
-        {t('unavailableDates.explainer', { name: staffMember.name })}
-      </p>
+      <p className="text-sm text-muted-foreground">{t('unavailableDates.explainer', { name: staffMember.name })}</p>
       {unavailableDates.length > 0 && (
         <ul
           aria-label={t('unavailableDates.listLabel', { name: staffMember.name })}
@@ -85,16 +86,14 @@ function AddUnavailableDateForm({ venueId, staffMember }: UnavailableDatesEditor
   });
   const { errors } = form.formState;
   const firstDate = useWatch({ control: form.control, name: 'firstDate' });
-  const add = useAddUnavailableDate(venueId, staffMember.id, { onSuccess: () => form.reset(blankForm, { keepFieldsRef: true }) });
+  const add = useAddUnavailableDate(venueId, staffMember.id, {
+    onSuccess: () => form.reset(blankForm, { keepFieldsRef: true }),
+  });
 
   useFocusOnMount(form.setFocus, 'firstDate');
 
   return (
-    <form
-      noValidate
-      className="flex flex-col gap-4"
-      onSubmit={form.handleSubmit((request) => add.mutate(request))}
-    >
+    <form noValidate className="flex flex-col gap-4" onSubmit={form.handleSubmit((request) => add.mutate(request))}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field data-invalid={!!errors.firstDate}>
           <FieldLabel id={`${id}-first-label`} htmlFor={`${id}-first`}>
@@ -159,7 +158,11 @@ function AddUnavailableDateForm({ venueId, staffMember }: UnavailableDatesEditor
       <Button type="submit" variant="outline" className="self-start" disabled={add.isPending}>
         {t('unavailableDates.add')}
       </Button>
-      <UnavailableClashList venueId={venueId} staffMemberName={staffMember.name} clashingShifts={add.data?.clashingShifts} />
+      <UnavailableClashList
+        venueId={venueId}
+        staffMemberName={staffMember.name}
+        clashingShifts={add.data?.clashingShifts}
+      />
     </form>
   );
 }

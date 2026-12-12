@@ -57,20 +57,13 @@ async function dropAbandonedRuns(admin: pg.Client, nowSeconds: number) {
   );
   const abandoned = rows
     .map(({ datname }) => ({ datname, run: parseRunDatabase(datname) }))
-    .filter(
-      ({ run }) =>
-        run &&
-        !liveRuns.has(run.run) &&
-        nowSeconds - run.startedAtSeconds > ABANDONED_AFTER_SECONDS,
-    )
+    .filter(({ run }) => run && !liveRuns.has(run.run) && nowSeconds - run.startedAtSeconds > ABANDONED_AFTER_SECONDS)
     .map(({ datname }) => datname);
   await dropDatabases(admin, abandoned);
 }
 
 async function createTemplate(adminUrl: string, template: string) {
-  await withAdmin(adminUrl, (admin) =>
-    admin.query(`CREATE DATABASE ${admin.escapeIdentifier(template)}`),
-  );
+  await withAdmin(adminUrl, (admin) => admin.query(`CREATE DATABASE ${admin.escapeIdentifier(template)}`));
   await migrateFreshDatabase(urlForDatabase(adminUrl, template));
 }
 
@@ -91,10 +84,7 @@ export default async function setup(project: TestProject) {
   const nowSeconds = Math.floor(Date.now() / 1000);
   const run = newRunName(nowSeconds);
   const template = `${run}${TEMPLATE_SUFFIX}`;
-  const workerDatabases = Array.from(
-    { length: project.config.maxWorkers },
-    (_, index) => `${run}_w${index + 1}`,
-  );
+  const workerDatabases = Array.from({ length: project.config.maxWorkers }, (_, index) => `${run}_w${index + 1}`);
   const runDatabases = [template, ...workerDatabases];
   const liveRunMarker = new pg.Client({ connectionString: urlForDatabase(adminUrl, template) });
 
