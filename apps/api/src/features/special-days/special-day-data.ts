@@ -15,7 +15,7 @@ import { findCopiedBankHolidaysIn } from '#src/features/bank-holidays/bank-holid
 import { localDateColumn, localDateOfColumn } from '#src/lib/local-date-column.js';
 import { timeOfDay, wallClockTime } from '#src/features/opening-hours/opening-hours-data.js';
 
-const specialDayColumns = {
+export const specialDayColumns = {
   id: true,
   date: true,
   note: true,
@@ -110,7 +110,7 @@ async function storedSpecialDaysOf(
   return rows.map((row) => storedSpecialDayOf(row, bankHolidays));
 }
 
-async function storedSpecialDayOfRow(
+export async function storedSpecialDayOfRow(
   db: DbClient,
   venue: SpecialDayVenueKey,
   row: SpecialDayRow,
@@ -120,11 +120,11 @@ async function storedSpecialDayOfRow(
   return storedSpecialDayOf(row, bankHolidays);
 }
 
-function periodRows(periods: SpecialDayRequest['periods']) {
+export function periodRows(periods: SpecialDayRequest['periods']) {
   return periods.map(({ opensAt, closesAt }) => ({ opensAt: timeOfDay(opensAt), closesAt: timeOfDay(closesAt) }));
 }
 
-function departmentRows(departments: SpecialDayDepartment[]) {
+export function departmentRows(departments: SpecialDayDepartment[]) {
   return departments.map((department) => ({
     departmentId: department.departmentId,
     usualHours: department.hours === departmentHours.usual,
@@ -220,36 +220,6 @@ export async function createSpecialDay(
   return storedSpecialDayOfRow(db, venue, row);
 }
 
-export async function replaceSpecialDay(
-  db: DbClient,
-  venue: SpecialDayVenueKey,
-  id: string,
-  { date, note, periods, departments, repeatsEveryYear, followsBankHoliday }: SpecialDayToSave,
-): Promise<StoredSpecialDay> {
-  const row = await db.specialDay.update({
-    where: { id },
-    data: {
-      date: localDateColumn(date),
-      note,
-      repeatsEveryYear,
-      repeatsUntil: null,
-      followsBankHoliday,
-      periods: { deleteMany: {}, create: periodRows(periods) },
-      departments: { deleteMany: {}, create: departmentRows(departments) },
-    },
-    select: specialDayColumns,
-  });
-  return storedSpecialDayOfRow(db, venue, row);
-}
-
 export async function moveSpecialDayTo(db: DbClient, id: string, date: string) {
   await db.specialDay.update({ where: { id }, data: { date: localDateColumn(date) } });
-}
-
-export async function stopRepeatingAfter(db: DbClient, id: string, lastDate: string) {
-  await db.specialDay.update({ where: { id }, data: { repeatsUntil: localDateColumn(lastDate) } });
-}
-
-export async function deleteSpecialDay(db: DbClient, id: string) {
-  await db.specialDay.delete({ where: { id } });
 }

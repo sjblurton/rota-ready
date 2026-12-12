@@ -1,0 +1,33 @@
+import type { DbClient } from '#src/lib/db.js';
+import { localDateColumn } from '#src/lib/local-date-column.js';
+import {
+  departmentRows,
+  periodRows,
+  specialDayColumns,
+  storedSpecialDayOfRow,
+  type SpecialDayToSave,
+  type SpecialDayVenueKey,
+  type StoredSpecialDay,
+} from '#src/features/special-days/special-day-data.js';
+
+export async function replaceSpecialDay(
+  db: DbClient,
+  venue: SpecialDayVenueKey,
+  id: string,
+  { date, note, periods, departments, repeatsEveryYear, followsBankHoliday }: SpecialDayToSave,
+): Promise<StoredSpecialDay> {
+  const row = await db.specialDay.update({
+    where: { id },
+    data: {
+      date: localDateColumn(date),
+      note,
+      repeatsEveryYear,
+      repeatsUntil: null,
+      followsBankHoliday,
+      periods: { deleteMany: {}, create: periodRows(periods) },
+      departments: { deleteMany: {}, create: departmentRows(departments) },
+    },
+    select: specialDayColumns,
+  });
+  return storedSpecialDayOfRow(db, venue, row);
+}

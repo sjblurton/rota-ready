@@ -23,15 +23,23 @@ import type { Shift, StaffMember, Venue } from '#src/generated/prisma/client.js'
 import type { Db } from '#src/lib/db.js';
 import type { Refused } from '#src/lib/service-result.js';
 import { createBankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
+import { createAddDepartmentService } from '#src/features/departments/add-department/add-department-service.js';
 import { createDepartmentService } from '#src/features/departments/department-service.js';
+import { createUpdateDepartmentService } from '#src/features/departments/update-department/update-department-service.js';
 import { createSetOpeningHoursService } from '#src/features/opening-hours/set-opening-hours/set-opening-hours-service.js';
 import { createAddRoleService } from '#src/features/roles/add-role/add-role-service.js';
 import { createMoveRoleService } from '#src/features/roles/move-role/move-role-service.js';
 import { createRotaService } from '#src/features/rota/rota-service.js';
 import { createShiftService } from '#src/features/rota/shift-service.js';
 import { createAddShiftNeedService } from '#src/features/shift-needs/add-shift-need/add-shift-need-service.js';
-import { createSpecialDayService } from '#src/features/special-days/special-day-service.js';
+import { createAddSpecialDayService } from '#src/features/special-days/add-special-day/add-special-day-service.js';
+import { createRespondToShiftService } from '#src/features/staff-links/respond-to-shift/respond-to-shift-service.js';
 import { createStaffLinkService } from '#src/features/staff-links/staff-link-service.js';
+import { createAddStaffMemberService } from '#src/features/staff-members/add-staff-member/add-staff-member-service.js';
+import { createArchiveStaffMemberService } from '#src/features/staff-members/archive-staff-member/archive-staff-member-service.js';
+import { createGetStaffLinkService } from '#src/features/staff-members/get-staff-link/get-staff-link-service.js';
+import { createSetStaffMemberHoursService } from '#src/features/staff-members/set-staff-member-hours/set-staff-member-hours-service.js';
+import { createSetStaffMemberRolesService } from '#src/features/staff-members/set-staff-member-roles/set-staff-member-roles-service.js';
 import { createStaffMemberService } from '#src/features/staff-members/staff-member-service.js';
 import { createAddUnavailableDateService } from '#src/features/unavailable-dates/add-unavailable-date/add-unavailable-date-service.js';
 import { createAddUnavailableEveryWeekService } from '#src/features/unavailable-every-week/add-unavailable-every-week/add-unavailable-every-week-service.js';
@@ -80,17 +88,25 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
   });
   const createVenueService = createCreateVenueService({ db });
   const recordSignInService = createRecordSignInService({ db });
-  const departments = createDepartmentService({ db, clock });
+  const departments = createDepartmentService({ db });
+  const addDepartmentService = createAddDepartmentService({ db });
+  const updateDepartmentService = createUpdateDepartmentService({ db, clock });
   const setOpeningHoursService = createSetOpeningHoursService({ db, clock });
   const addRoleService = createAddRoleService({ db });
   const moveRoleService = createMoveRoleService({ db });
-  const staffMembers = createStaffMemberService({ db, clock, staffLinkKey });
+  const addStaffMemberService = createAddStaffMemberService({ db, staffLinkKey });
+  const setStaffMemberRolesService = createSetStaffMemberRolesService({ db });
+  const setStaffMemberHoursService = createSetStaffMemberHoursService({ db });
+  const archiveStaffMemberService = createArchiveStaffMemberService({ db, clock });
+  const staffMembers = createStaffMemberService({ db, staffLinkKey });
+  const getStaffLinkService = createGetStaffLinkService({ db, staffMembers });
   const addUnavailableDateService = createAddUnavailableDateService({ db, clock });
   const addUnavailableEveryWeekService = createAddUnavailableEveryWeekService({ db, clock });
-  const specialDays = createSpecialDayService({ db, clock });
+  const addSpecialDayService = createAddSpecialDayService({ db, clock });
   const addShiftNeedService = createAddShiftNeedService({ db });
   const shifts = createShiftService({ db, clock });
-  const staffLinks = createStaffLinkService({ db, clock });
+  const staffLinks = createStaffLinkService({ db });
+  const respondToShiftService = createRespondToShiftService({ db, clock });
   const rotas = createRotaService({
     db,
     clock,
@@ -120,12 +136,12 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     },
 
     async addDepartment(venue: Venue, department: NewDepartment): Promise<SeedDepartment> {
-      const added = succeeded(`add ${department.name}`, await departments.add(venue.id, department));
+      const added = succeeded(`add ${department.name}`, await addDepartmentService(venue.id, department));
       return { ...added.department, venueId: venue.id };
     },
 
     async updateDepartment(department: SeedDepartment, changes: UpdateDepartment) {
-      succeeded(`update ${department.name}`, await departments.update(department, changes));
+      succeeded(`update ${department.name}`, await updateDepartmentService(department, changes));
     },
 
     setOpeningHours(department: SeedDepartment, hours: OpeningHoursRequest) {
@@ -142,19 +158,19 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     },
 
     async addStaffMember(venue: Venue, details: StaffMemberDetails) {
-      return succeeded(`add ${details.name}`, await staffMembers.add(venue, details)).staffMember;
+      return succeeded(`add ${details.name}`, await addStaffMemberService(venue, details)).staffMember;
     },
 
     async setRoles(staffMember: StaffMember, staffMemberRoles: StaffMemberRoles) {
-      succeeded(`set ${staffMember.name}'s Roles`, await staffMembers.setRoles(staffMember, staffMemberRoles));
+      succeeded(`set ${staffMember.name}'s Roles`, await setStaffMemberRolesService(staffMember, staffMemberRoles));
     },
 
     async setHours(staffMember: StaffMember, hours: StaffMemberHours) {
-      succeeded(`set ${staffMember.name}'s Hours`, await staffMembers.setHours(staffMember, hours));
+      succeeded(`set ${staffMember.name}'s Hours`, await setStaffMemberHoursService(staffMember, hours));
     },
 
     async archive(staffMember: StaffMember) {
-      succeeded(`archive ${staffMember.name}`, await staffMembers.archive(staffMember));
+      succeeded(`archive ${staffMember.name}`, await archiveStaffMemberService(staffMember));
     },
 
     async addUnavailableDate(venue: Venue, staffMember: StaffMember, request: UnavailableDateRequest) {
@@ -172,7 +188,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     },
 
     async addSpecialDay(venue: Venue, request: SpecialDayRequest) {
-      succeeded(`add the Special Day on ${request.date}`, await specialDays.add(venue, request));
+      succeeded(`add the Special Day on ${request.date}`, await addSpecialDayService(venue, request));
     },
 
     async addShiftNeed(department: SeedDepartment, request: ShiftNeedRequest) {
@@ -184,7 +200,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
       govUkAnswer = { 'england-and-wales': division, scotland: division, 'northern-ireland': division };
       await bankHolidays.shownTo(venue);
       govUkAnswer = null;
-      const added = await specialDays.add(venue, request);
+      const added = await addSpecialDayService(venue, request);
       await db.bankHolidayCopy.deleteMany();
       succeeded(`add the Special Day on ${request.date}, the ${bankHoliday.title} Bank Holiday`, added);
     },
@@ -218,9 +234,9 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
 
     async respond(shift: Shift, request: ShiftResponseRequest) {
       const key = { id: shift.staffMemberId, venueId: shift.venueId };
-      const { token } = succeeded('find the Staff Link', await staffMembers.staffLink(key));
+      const { token } = succeeded('find the Staff Link', await getStaffLinkService(key));
       const { staffMember } = succeeded('open the Staff Link', await staffLinks.staffMemberFor(token));
-      succeeded(`answer the Shift ${shift.id}`, await staffLinks.respond(staffMember, shift.id, request));
+      succeeded(`answer the Shift ${shift.id}`, await respondToShiftService(staffMember, shift.id, request));
     },
   };
 }

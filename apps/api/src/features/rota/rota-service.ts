@@ -289,7 +289,7 @@ export function createRotaService({
   logger,
   bankHolidays,
 }: RotaServiceDependencies) {
-  const notifyStaff = createNotifyStaff({ db, clock, staffLinkKey, emailSender, webUrl, logger });
+  const notifyStaff = createNotifyStaff({ db, staffLinkKey, emailSender, webUrl, logger });
 
   function emailDetails(venue: Venue, weekStart: string, staffMember: StaffMember) {
     return {

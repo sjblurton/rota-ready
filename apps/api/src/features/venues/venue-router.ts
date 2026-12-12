@@ -60,7 +60,7 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   const venue = Router();
   venue.get('/', getVenueController(createGetVenueService(), asks.isAvailableFor));
   venue.patch('/', renameVenueController(createRenameVenueService({ db }), asks.isAvailableFor));
-  const departments = createDepartmentService({ db, clock });
+  const departments = createDepartmentService({ db });
   venue.use(
     '/departments/:departmentId/opening-hours',
     requireDepartmentOfVenue(departments),
