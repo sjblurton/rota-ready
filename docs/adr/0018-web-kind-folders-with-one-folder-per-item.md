@@ -1,6 +1,6 @@
 # apps/web puts each item in its own folder, inside a kind folder
 
-ADR-0017 put a component's private parts in a **sibling folder** named after it: `special-day-dialog.tsx` next to `special-day-dialog/`. In review (#437) the file and its folder didn't sit next to each other: in an editor's tree, every folder sorts above every file, so a long feature folder showed the private folders far from the files that own them. Now each item has one folder that holds its main file, its tests and its private parts, and a feature groups its items by kind (#438). This replaces ADR-0017 for `apps/web`; `apps/api` keeps ADR-0017 until its own ADR replaces it there.
+ADR-0017 put a component's private parts in a **sibling folder** named after it: `special-day-dialog.tsx` next to `special-day-dialog/`. In review (#437) the file and its folder didn't sit next to each other: in an editor's tree, every folder sorts above every file, so a long feature folder showed the private folders far from the files that own them. Now each item has one folder that holds its main file, its tests and its private parts, and a feature groups its items by kind (#438). This replaces ADR-0017 for `apps/web`; ADR-0019 replaces it for `apps/api`.
 
 ```
 apps/web/src/features/special-days/

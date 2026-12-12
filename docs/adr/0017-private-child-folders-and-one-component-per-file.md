@@ -1,6 +1,6 @@
 # Private child folders and one component per file
 
-For `apps/web`, ADR-0018's item folders replace the sibling folders below (#438). `apps/api` follows this ADR until its own ADR replaces it there.
+This ADR no longer covers either app. For `apps/web`, ADR-0018's item folders replace the sibling folders below (#438); for `apps/api`, ADR-0019's private endpoint folders do (#442).
 
 `manage-roles-dialog.tsx` grew to eight components and `special-day-dialog.tsx` to sixteen, all private to their file (#249, #376). Keeping them private was right, but one long file was hard to read and review. Now a component's private parts move into a **sibling folder** named after it, and ESLint keeps that folder private (#251):
 

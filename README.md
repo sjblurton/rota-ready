@@ -153,6 +153,7 @@ CODING_STANDARDS.md    The judgement calls a reviewer checks in every diff
 - [ADR-0010](docs/adr/0010-api-feature-folders-with-layers.md): `apps/api` uses the same feature folders, each split into router, controller, service and data layers, with lint enforcing the imports between them.
 - [ADR-0011](docs/adr/0011-no-code-comments.md): code carries no comments; names, structure and tests carry the meaning, and lint enforces it.
 - [ADR-0012](docs/adr/0012-ask-about-this-week-streams-over-sse-from-an-injected-model.md): Ask about this week streams its answer as server-sent events over a POST, from a model passed into `createApp`, and is on only with an API key and the Preview Plan.
+- [ADR-0019](docs/adr/0019-api-one-private-folder-per-endpoint.md): inside an `apps/api` feature, each endpoint gets a private folder holding its layers and tests, and only the feature's router and the dev seed import from it.
 
 ### Testing approach
 
