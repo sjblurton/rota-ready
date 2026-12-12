@@ -8,11 +8,11 @@ import { filesLetOffNoHooksInTsx, filesLetOffOneComponentPerFile } from './files
 const repoRoot = fileURLToPath(new URL('../../../..', import.meta.url));
 
 describe.each([
-  ['code-style/one-component-per-file', filesLetOffOneComponentPerFile, 28],
-  ['code-style/no-hooks-in-tsx', filesLetOffNoHooksInTsx, 12],
-])('the files let off %s', (rule, filesLetOff, filesLetOffWhenTheListsMoved) => {
-  it('are no more than when the lists moved into this package, so the list never gets longer', () => {
-    expect(filesLetOff.length).toBeLessThanOrEqual(filesLetOffWhenTheListsMoved);
+  ['code-style/one-component-per-file', filesLetOffOneComponentPerFile, 18],
+  ['code-style/no-hooks-in-tsx', filesLetOffNoHooksInTsx, 8],
+])('the files let off %s', (rule, filesLetOff, mostFilesLetOff) => {
+  it('are no more than the cap, lowered as each file is fixed, so the list never gets longer', () => {
+    expect(filesLetOff.length).toBeLessThanOrEqual(mostFilesLetOff);
   });
 
   describe('when each one is linted with the rule on', () => {

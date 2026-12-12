@@ -1,0 +1,54 @@
+import { type Department } from '@rota-ready/shared';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/shadcn/components/ui/button';
+import { ArchiveDepartmentConfirmation } from './archive-department-confirmation/archive-department-confirmation';
+import { RenameDepartmentForm } from './rename-department-form/rename-department-form';
+
+export type DepartmentEditAction = 'rename' | 'archive';
+
+export function DepartmentRow({
+  venueId,
+  department,
+  action,
+  onEdit,
+  onDone,
+}: {
+  venueId: string;
+  department: Department;
+  action: DepartmentEditAction | null;
+  onEdit: (action: DepartmentEditAction) => void;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+
+  if (action === 'rename') return <RenameDepartmentForm venueId={venueId} department={department} onDone={onDone} />;
+  if (action === 'archive') {
+    return <ArchiveDepartmentConfirmation venueId={venueId} department={department} onDone={onDone} />;
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span className="font-medium break-words">{department.name}</span>
+      <span className="flex gap-1">
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          aria-label={t('departments.rename.label', { name: department.name })}
+          onClick={() => onEdit('rename')}
+        >
+          {t('departments.rename.button')}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          aria-label={t('departments.archive.label', { name: department.name })}
+          onClick={() => onEdit('archive')}
+        >
+          {t('departments.archive.button')}
+        </Button>
+      </span>
+    </div>
+  );
+}
