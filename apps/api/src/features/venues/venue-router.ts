@@ -23,9 +23,16 @@ import { staffMemberRouter } from '#src/features/staff-members/staff-member-rout
 import { unavailableDateRouters } from '#src/features/unavailable-dates/unavailable-date-router.js';
 import { unavailableEveryWeekRouters } from '#src/features/unavailable-every-week/unavailable-every-week-router.js';
 import { withUser } from '#src/features/users/require-user.js';
+import { createVenueController } from '#src/features/venues/create-venue/create-venue-controller.js';
+import { createCreateVenueService } from '#src/features/venues/create-venue/create-venue-service.js';
+import { getVenueController } from '#src/features/venues/get-venue/get-venue-controller.js';
+import { createGetVenueService } from '#src/features/venues/get-venue/get-venue-service.js';
+import { listVenuesController } from '#src/features/venues/list-venues/list-venues-controller.js';
+import { createListVenuesService } from '#src/features/venues/list-venues/list-venues-service.js';
+import { renameVenueController } from '#src/features/venues/rename-venue/rename-venue-controller.js';
+import { createRenameVenueService } from '#src/features/venues/rename-venue/rename-venue-service.js';
 import { requirePlanFeature } from './require-plan-feature.js';
 import { requireVenueMember } from './require-venue-member.js';
-import { venueController } from './venue-controller.js';
 import { createVenueService } from './venue-service.js';
 
 interface VenueRouterDependencies {
@@ -46,14 +53,13 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   const bankHolidays = createBankHolidayService({ db, clock, source: bankHolidaySource, logger });
   const asks = createAskService({ db, answerModel, clock, askSettings });
   const venues = createVenueService({ db });
-  const controller = venueController(venues, asks.isAvailableFor);
   const router = Router();
-  router.post('/', withUser(authConfig, db, controller.createVenue));
-  router.get('/', withUser(authConfig, db, controller.listVenues));
+  router.post('/', withUser(authConfig, db, createVenueController(createCreateVenueService({ db }), asks.isAvailableFor)));
+  router.get('/', withUser(authConfig, db, listVenuesController(createListVenuesService({ db }), asks.isAvailableFor)));
 
   const venue = Router();
-  venue.get('/', controller.getVenue);
-  venue.patch('/', controller.updateVenue);
+  venue.get('/', getVenueController(createGetVenueService(), asks.isAvailableFor));
+  venue.patch('/', renameVenueController(createRenameVenueService({ db }), asks.isAvailableFor));
   const departments = createDepartmentService({ db, clock });
   venue.use(
     '/departments/:departmentId/opening-hours',
@@ -69,7 +75,7 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   venue.use('/departments', departmentRouter({ db, clock }));
   venue.use('/roles', roleRouter({ db, clock }));
   venue.use('/special-days', specialDayRouter({ db, clock }));
-  venue.use('/bank-holidays', bankHolidayRouter(bankHolidays));
+  venue.use('/bank-holidays', bankHolidayRouter({ db, bankHolidays }));
   const unavailableDates = unavailableDateRouters({ db, clock });
   venue.use('/unavailable-dates', unavailableDates.ofVenue);
   venue.use('/staff-members/:staffMemberId/unavailable-dates', unavailableDates.ofStaffMember);
