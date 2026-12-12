@@ -40,11 +40,15 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
   }
 
   function susansCell(offset: number) {
-    return susansRow().getByRole('cell').nth(offset + 1);
+    return susansRow()
+      .getByRole('cell')
+      .nth(offset + 1);
   }
 
   function susansShift(offset: number, times: string) {
-    return susansRow().getByRole('button', { name: `Edit Susan Clarke's Shift on ${formatLocalDate(day(offset))}, ${times}` });
+    return susansRow().getByRole('button', {
+      name: `Edit Susan Clarke's Shift on ${formatLocalDate(day(offset))}, ${times}`,
+    });
   }
 
   function badges(name: string) {
@@ -62,7 +66,11 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     const bar = await addRole(owner, venueId, 'Bar');
     await addDepartment(owner, venueId, { name: 'Kitchen', currentDepartmentName: 'Front of House' });
     const porter = await addRoleToDepartment(owner, venueId, 'Kitchen Porter', 'Kitchen');
-    const susan = await addStaffMember(owner, venueId, { name: 'Susan Clarke', roleId: bar.id, email: 'susan@example.com' });
+    const susan = await addStaffMember(owner, venueId, {
+      name: 'Susan Clarke',
+      roleId: bar.id,
+      email: 'susan@example.com',
+    });
     await setStaffMemberRoles(owner, venueId, susan.id, { roleIds: [bar.id, porter.id], usualRoleId: bar.id });
     await setStaffMemberHours(owner, venueId, susan.id, { targetHours: null, maximumHours: 20 });
     page = await openJourneyPage(browser);
@@ -71,7 +79,13 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await addUnavailableDate(owner, venueId, susan.id, { firstDate: day(WEDNESDAY), note: 'Holiday' });
     await addUnavailableEveryWeek(owner, venueId, susan.id, { days: 'monday', time: 'before', endsAt: '12:00' });
     const susansShiftOn = (offset: number, roleId: string) =>
-      addShift(owner, venue, { staffMemberId: susan.id, date: day(offset), startTime: '09:00', endTime: '17:00', roleId });
+      addShift(owner, venue, {
+        staffMemberId: susan.id,
+        date: day(offset),
+        startTime: '09:00',
+        endTime: '17:00',
+        roleId,
+      });
     await susansShiftOn(MONDAY, bar.id);
     await susansShiftOn(THURSDAY, bar.id);
     await susansShiftOn(FRIDAY, porter.id);
@@ -86,7 +100,9 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await screenshotStep(page, browserName, testInfo);
   });
 
-  test("marks Susan's Holiday all day and her Monday mornings part day, both in the key", async ({ browserName }, testInfo) => {
+  test("marks Susan's Holiday all day and her Monday mornings part day, both in the key", async ({
+    browserName,
+  }, testInfo) => {
     await page.goto(`/venues/${venueId}/rota/${plannedWeek}`);
     await expect(susansCell(WEDNESDAY).getByRole('button', { name: 'Unavailable', exact: true })).toBeVisible();
     await expect(susansCell(MONDAY).getByRole('button', { name: 'Unavailable before 12:00' })).toBeVisible();

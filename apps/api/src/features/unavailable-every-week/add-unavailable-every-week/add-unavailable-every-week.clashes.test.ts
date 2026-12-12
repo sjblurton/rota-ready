@@ -49,14 +49,23 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
       const nextWeek: Rota = await createRotaFor(app.db, venue, '2026-03-09');
       const weekAfter: Rota = await createRotaFor(app.db, venue, '2026-03-16');
       await createShift(app.db, thisWeek, susan, { startsAt: '2026-03-02T07:00:00Z', endsAt: '2026-03-02T11:00:00Z' });
-      laterToday = await createShift(app.db, thisWeek, susan, { startsAt: '2026-03-02T13:00:00Z', endsAt: '2026-03-02T17:00:00Z' });
+      laterToday = await createShift(app.db, thisWeek, susan, {
+        startsAt: '2026-03-02T13:00:00Z',
+        endsAt: '2026-03-02T17:00:00Z',
+      });
       await createShift(app.db, thisWeek, susan, { startsAt: '2026-03-03T09:00:00Z', endsAt: '2026-03-03T17:00:00Z' });
       overnightIntoMonday = await createShift(app.db, thisWeek, susan, {
         startsAt: '2026-03-08T21:00:00Z',
         endsAt: '2026-03-09T02:00:00Z',
       });
-      nextMonday = await createShift(app.db, nextWeek, susan, { startsAt: '2026-03-09T09:00:00Z', endsAt: '2026-03-09T17:00:00Z' });
-      mondayAfter = await createShift(app.db, weekAfter, susan, { startsAt: '2026-03-16T09:00:00Z', endsAt: '2026-03-16T17:00:00Z' });
+      nextMonday = await createShift(app.db, nextWeek, susan, {
+        startsAt: '2026-03-09T09:00:00Z',
+        endsAt: '2026-03-09T17:00:00Z',
+      });
+      mondayAfter = await createShift(app.db, weekAfter, susan, {
+        startsAt: '2026-03-16T09:00:00Z',
+        endsAt: '2026-03-16T17:00:00Z',
+      });
       response = await addEveryWeek({ days: 'monday', time: 'all_day' });
     });
 
@@ -65,30 +74,46 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
     });
 
     it("lists every Monday Shift that hasn't ended, including an Overnight Shift into Monday", async () => {
-      expect(await clashingShiftIdsOf(response)).toEqual([laterToday.id, overnightIntoMonday.id, nextMonday.id, mondayAfter.id]);
+      expect(await clashingShiftIdsOf(response)).toEqual([
+        laterToday.id,
+        overnightIntoMonday.id,
+        nextMonday.id,
+        mondayAfter.id,
+      ]);
     });
 
     it('gives each Shift its Week, so the list can link to it', async () => {
       const { clashingShifts } = (await response.json()) as { clashingShifts: { weekStart: string }[] };
-      expect(clashingShifts.map(({ weekStart }) => weekStart)).toEqual(['2026-03-02', '2026-03-02', '2026-03-09', '2026-03-16']);
+      expect(clashingShifts.map(({ weekStart }) => weekStart)).toEqual([
+        '2026-03-02',
+        '2026-03-02',
+        '2026-03-09',
+        '2026-03-16',
+      ]);
     });
   });
 
   describe.each([
     { change: 'go forward', weekStart: '2026-03-23', clashing: '2026-03-29T07:00:00Z', clear: '2026-03-29T08:00:00Z' },
     { change: 'go back', weekStart: '2026-10-19', clashing: '2026-10-25T08:30:00Z', clear: '2026-10-25T09:00:00Z' },
-  ])('when the clocks $change on a Sunday and Susan becomes Unavailable every Sunday before 09:00', ({ weekStart, clashing, clear }) => {
-    let fromBeforeNine: SeededShift;
+  ])(
+    'when the clocks $change on a Sunday and Susan becomes Unavailable every Sunday before 09:00',
+    ({ weekStart, clashing, clear }) => {
+      let fromBeforeNine: SeededShift;
 
-    beforeEach(async () => {
-      const rota: Rota = await createRotaFor(app.db, venue, weekStart);
-      fromBeforeNine = await createShift(app.db, rota, susan, { startsAt: clashing, endsAt: `${clashing.slice(0, 10)}T13:00:00Z` });
-      await createShift(app.db, rota, susan, { startsAt: clear, endsAt: `${clear.slice(0, 10)}T13:00:00Z` });
-      response = await addEveryWeek({ days: 'sunday', time: 'before', endsAt: '09:00' });
-    });
+      beforeEach(async () => {
+        const rota: Rota = await createRotaFor(app.db, venue, weekStart);
+        fromBeforeNine = await createShift(app.db, rota, susan, {
+          startsAt: clashing,
+          endsAt: `${clashing.slice(0, 10)}T13:00:00Z`,
+        });
+        await createShift(app.db, rota, susan, { startsAt: clear, endsAt: `${clear.slice(0, 10)}T13:00:00Z` });
+        response = await addEveryWeek({ days: 'sunday', time: 'before', endsAt: '09:00' });
+      });
 
-    it('lists only the Shift that starts before 09:00 on the clock in London', async () => {
-      expect(await clashingShiftIdsOf(response)).toEqual([fromBeforeNine.id]);
-    });
-  });
+      it('lists only the Shift that starts before 09:00 on the clock in London', async () => {
+        expect(await clashingShiftIdsOf(response)).toEqual([fromBeforeNine.id]);
+      });
+    },
+  );
 });

@@ -71,14 +71,12 @@ function splitIntoSimpleCommands(tokens) {
 
 function expand(word, variables) {
   let unresolved = false;
-  const expanded = word
-    .replace(/^~(?=\/|$)/, homedir())
-    .replace(/\$\{(\w+)\}|\$(\w+)/g, (_match, braced, bare) => {
-      const name = braced ?? bare;
-      const value = variables.get(name) ?? process.env[name];
-      if (value === undefined) unresolved = true;
-      return value ?? '';
-    });
+  const expanded = word.replace(/^~(?=\/|$)/, homedir()).replace(/\$\{(\w+)\}|\$(\w+)/g, (_match, braced, bare) => {
+    const name = braced ?? bare;
+    const value = variables.get(name) ?? process.env[name];
+    if (value === undefined) unresolved = true;
+    return value ?? '';
+  });
   if (unresolved || /\$\(|`/.test(word)) return unresolvable;
   return expanded;
 }

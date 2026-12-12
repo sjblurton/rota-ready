@@ -27,16 +27,7 @@ function localDateOfPicked(date: Date): string {
   return format(date, 'yyyy-MM-dd');
 }
 
-export function DatePicker({
-  id,
-  labelId,
-  ref,
-  value,
-  onChange,
-  notBefore,
-  invalid,
-  describedBy,
-}: DatePickerProps) {
+export function DatePicker({ id, labelId, ref, value, onChange, notBefore, invalid, describedBy }: DatePickerProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const selected = value ? dateOf(value) : undefined;

@@ -202,7 +202,10 @@ describe('POST /api/venues/:venueId/roles/:roleId/merge', () => {
       });
 
       it('responds with 200 and the Role kept', async () => {
-        expect([response.status, await response.json()]).toEqual([200, { id: bar.id, name: 'Bar', departmentId: bar.departmentId }]);
+        expect([response.status, await response.json()]).toEqual([
+          200,
+          { id: bar.id, name: 'Bar', departmentId: bar.departmentId },
+        ]);
       });
 
       it('removes the merged Role', async () => {
@@ -250,7 +253,9 @@ describe('POST /api/venues/:venueId/roles/:roleId/merge', () => {
     });
 
     it('moves the Shift Need to the kept Role', async () => {
-      const shiftNeeds = (await (await app.request('GET', shiftNeedsPath, { as: OWNER })).json()) as { roleId: string }[];
+      const shiftNeeds = (await (await app.request('GET', shiftNeedsPath, { as: OWNER })).json()) as {
+        roleId: string;
+      }[];
       expect(shiftNeeds.map(({ roleId }) => roleId)).toEqual([bar.id]);
     });
   });

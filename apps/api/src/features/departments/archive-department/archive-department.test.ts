@@ -78,7 +78,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
     });
   });
 
-  describe("when a member of another venue requests it", () => {
+  describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
       response = await app.request('POST', archivePath(venue, bar), { as: OTHER_OWNER });
     });

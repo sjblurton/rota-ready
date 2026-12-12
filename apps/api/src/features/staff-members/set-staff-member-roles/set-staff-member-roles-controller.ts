@@ -7,7 +7,9 @@ import {
 import { toStaffMember } from '#src/features/staff-members/staff-member-response.js';
 import type { SetStaffMemberRolesService } from './set-staff-member-roles-service.js';
 
-export function setStaffMemberRolesController(setStaffMemberRoles: SetStaffMemberRolesService): StaffMemberRequestHandler {
+export function setStaffMemberRolesController(
+  setStaffMemberRoles: SetStaffMemberRolesService,
+): StaffMemberRequestHandler {
   return async (req, res) => {
     const roles = parseBody(staffMemberRolesSchema, req.body, res);
     if (!roles) return;

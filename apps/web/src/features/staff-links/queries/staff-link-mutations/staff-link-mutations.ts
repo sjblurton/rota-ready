@@ -29,8 +29,7 @@ export function useRegenerateStaffLink(
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      apiPost(`${staffLinkPath(venueId, staffMemberId)}/regenerate`, undefined, staffLinkSchema),
+    mutationFn: () => apiPost(`${staffLinkPath(venueId, staffMemberId)}/regenerate`, undefined, staffLinkSchema),
     onSuccess: (staffLink) => {
       onSuccess();
       setStaffLink(queryClient, venueId, staffMemberId, staffLink);
@@ -45,11 +44,7 @@ interface UseRespondToShiftOptions {
   onSuccess?: () => void;
 }
 
-export function useRespondToShift(
-  token: string,
-  shift: StaffLinkShift,
-  { onSuccess }: UseRespondToShiftOptions = {},
-) {
+export function useRespondToShift(token: string, shift: StaffLinkShift, { onSuccess }: UseRespondToShiftOptions = {}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({

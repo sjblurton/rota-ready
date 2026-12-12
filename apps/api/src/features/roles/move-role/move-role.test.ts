@@ -80,7 +80,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
     });
   });
 
-  describe("when a member of another venue requests it", () => {
+  describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
       response = await app.request('POST', movePath(venue, runner), {
         as: OTHER_OWNER,
@@ -229,7 +229,12 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
 
     beforeEach(async () => {
       app.setClock('2026-11-20T10:00:00.000Z');
-      await createShift(app.db, await createRotaFor(app.db, venue, LAST_WEEK, { department: bar }), sam, LAST_MONDAY_9_TO_5);
+      await createShift(
+        app.db,
+        await createRotaFor(app.db, venue, LAST_WEEK, { department: bar }),
+        sam,
+        LAST_MONDAY_9_TO_5,
+      );
       await app.request('POST', movePath(venue, runner), { as: OWNER, body: { departmentId: floor.id } });
       response = await app.request('POST', `${rotaPath(bar)}/copy-last-week`, { as: OWNER });
       copy = (await response.json()) as typeof copy;

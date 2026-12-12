@@ -5,14 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/shadcn/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shadcn/components/ui/table';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { StaffLinkDialog } from '@/features/staff-links/components/staff-link-dialog/staff-link-dialog';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
@@ -21,10 +14,7 @@ import {
   StaffMemberHoursSummary,
   useStaffMemberHoursText,
 } from './staff-member-hours-summary/staff-member-hours-summary';
-import {
-  StaffMemberRoleBadges,
-  useStaffMemberRolesText,
-} from './staff-member-role-badges/staff-member-role-badges';
+import { StaffMemberRoleBadges, useStaffMemberRolesText } from './staff-member-role-badges/staff-member-role-badges';
 import {
   StaffMemberSections,
   staffMemberSection,

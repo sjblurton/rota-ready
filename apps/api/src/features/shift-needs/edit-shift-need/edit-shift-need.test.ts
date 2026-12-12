@@ -27,7 +27,11 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
     ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Main', plan: plan.preview });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Main', plan: plan.preview });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER, {
+      name: 'The Anchor',
+      firstDepartment: 'Main',
+      plan: plan.preview,
+    });
     main = await firstDepartmentOf(app.db, ownVenue);
     bar = await createRole(app.db, ownVenue, 'Bar', { department: main });
     floor = await createRole(app.db, ownVenue, 'Floor', { department: main });

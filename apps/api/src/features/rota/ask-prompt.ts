@@ -17,7 +17,7 @@ interface ShiftToAskAbout {
 
 export const ASK_SYSTEM_PROMPT = [
   'You answer an Owner of a bar or restaurant who is asking about one Week of their Rota.',
-  'The Rota is given inside <rota> tags and the Owner\'s question inside <question> tags.',
+  "The Rota is given inside <rota> tags and the Owner's question inside <question> tags.",
   'Answer only from the Rota. If the answer is not in it, say so plainly.',
   'Never invent Staff Members, Shifts, times or Roles.',
   'Times are already in the Venue\'s local time; a "(+1)" after a time means the Shift ends the next day.',

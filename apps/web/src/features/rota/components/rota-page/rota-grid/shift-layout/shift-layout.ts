@@ -1,9 +1,4 @@
-import {
-  formatShownShiftTimes,
-  localDateOf,
-  type Shift,
-  type ShownShiftTimesFormatOptions,
-} from '@rota-ready/shared';
+import { formatShownShiftTimes, localDateOf, type Shift, type ShownShiftTimesFormatOptions } from '@rota-ready/shared';
 
 type PlacedShift = Pick<Shift, 'staffMemberId' | 'startsAt' | 'endsAt' | 'untilClose'>;
 
@@ -12,10 +7,7 @@ export interface ShiftInCell<T extends PlacedShift = Shift> {
   times: string;
 }
 
-export function layOutShifts<T extends PlacedShift>(
-  shifts: T[],
-  format: ShownShiftTimesFormatOptions,
-) {
+export function layOutShifts<T extends PlacedShift>(shifts: T[], format: ShownShiftTimesFormatOptions) {
   const cells = new Map<string, ShiftInCell<T>[]>();
   const byStart = shifts.toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
   for (const shift of byStart) {
@@ -27,8 +19,7 @@ export function layOutShifts<T extends PlacedShift>(
     );
     cells.set(key, [...(cells.get(key) ?? []), { shift, times }]);
   }
-  return (staffMemberId: string, day: string): ShiftInCell<T>[] =>
-    cells.get(cellKey(staffMemberId, day)) ?? [];
+  return (staffMemberId: string, day: string): ShiftInCell<T>[] => cells.get(cellKey(staffMemberId, day)) ?? [];
 }
 
 function cellKey(staffMemberId: string, day: string) {

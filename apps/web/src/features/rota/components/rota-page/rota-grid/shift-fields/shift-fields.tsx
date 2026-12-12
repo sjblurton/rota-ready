@@ -41,20 +41,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shadcn/components/ui/dialog';
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-  FieldTitle,
-} from '@/shadcn/components/ui/field';
+import { Field, FieldDescription, FieldError, FieldLabel, FieldTitle } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { Textarea } from '@/shadcn/components/ui/textarea';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { useAddRow } from '@/features/rota/components/rota-page/add-row-mutation/add-row-mutation';
 import { addRowToRota, rowsPath, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import type { CloseOfShiftDepartment, ShiftDepartmentClose } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
+import type {
+  CloseOfShiftDepartment,
+  ShiftDepartmentClose,
+} from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { shiftRoleChoices } from '@/features/rota/components/rota-page/rota-grid/shift-roles/shift-roles';
 import { useUnavailableClashText } from '@/features/rota/components/rota-page/rota-grid/unavailable-clash-text/unavailable-clash-text';
 import { useShowRoleError, type RoleNameForm } from '@/features/staff-members/queries/role-mutations/role-mutations';
@@ -77,8 +74,7 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole }: Sh
   const id = useId();
   const { staffMembers } = useRotaWeek(rotaRef);
   const { data: venueRoles } = useSuspenseQuery(rolesQuery(venueId));
-  const { register, formState, control } =
-    useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
+  const { register, formState, control } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const { errors } = formState;
   const role = useController({ control, name: 'roleId' });
   const [addingRole, setAddingRole] = useState(false);
@@ -201,7 +197,10 @@ function isTime(time: string) {
   return wallClockTimeSchema.safeParse(time).success;
 }
 
-function shiftTimesOrWholeDay({ date, startTime, endTime, untilClose }: ShiftFormTimes, departmentClose: ShiftDepartmentClose) {
+function shiftTimesOrWholeDay(
+  { date, startTime, endTime, untilClose }: ShiftFormTimes,
+  departmentClose: ShiftDepartmentClose,
+) {
   const { timeZone } = departmentClose;
   const wholeDay = wholeDaysOf(date, date, timeZone);
   if (!isTime(startTime)) return wholeDay;
@@ -290,8 +289,7 @@ function ShiftNotices({
 function ShiftEndField({ closeOfShiftDepartment }: { closeOfShiftDepartment: CloseOfShiftDepartment }) {
   const { t } = useTranslation();
   const id = useId();
-  const { control, formState, clearErrors } =
-    useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
+  const { control, formState, clearErrors } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const untilClose = useController({ control, name: 'untilClose' });
   const [date, startTime, staffMemberId, roleId] = useWatch({
     control,

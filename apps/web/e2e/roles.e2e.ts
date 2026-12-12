@@ -77,7 +77,11 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
     const bar = await addRole(owner, venue.id, 'Bar');
     const barista = await addRole(owner, venue.id, 'Barista');
     const door = await addRole(owner, venue.id, 'Door');
-    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: kitchen.id, email: 'sam@example.com' });
+    const sam = await addStaffMember(owner, venue.id, {
+      name: 'Sam Jones',
+      roleId: kitchen.id,
+      email: 'sam@example.com',
+    });
     await setStaffMemberRoles(owner, venue.id, sam.id, { roleIds: [kitchen.id, door.id], usualRoleId: kitchen.id });
     await addStaffMember(owner, venue.id, { name: 'Jo Bloggs', roleId: bar.id, email: 'jo@example.com' });
     page = await openJourneyPage(browser);
@@ -205,7 +209,7 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
   test('archives Door, and it leaves the Roles and the badges', async () => {
     await dialog().getByRole('button', { name: 'Cancel' }).click();
     await dialog().getByRole('button', { name: 'Archive Door' }).click();
-    await expect(dialog()).toContainText("Shifts that already have it keep it.");
+    await expect(dialog()).toContainText('Shifts that already have it keep it.');
     await dialog().getByRole('button', { name: 'Archive', exact: true }).click();
     await expect(dialog()).toContainText('2 of 50 Roles');
     await expect(dialog().getByRole('list', { name: 'Roles' }).getByRole('listitem')).toHaveText([
@@ -223,7 +227,9 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
 
   test("leaves Door out of the Roles for Sam's new Shift, though Sam works it", async () => {
     await openRota(plannedWeek);
-    await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(addDays(plannedWeek, 3))}` }).click();
+    await page
+      .getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(addDays(plannedWeek, 3))}` })
+      .click();
     await expect(dialog().getByLabel('Role', { exact: true }).getByRole('option')).toHaveText([
       'Kitchen (usual)',
       'Bar staff',
@@ -234,7 +240,9 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
 
   test("still shows Door as the Role of Sam's planned Door Shift", async () => {
     await page
-      .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(addDays(plannedWeek, 2))}, 18:00–23:00` })
+      .getByRole('button', {
+        name: `Edit Sam Jones's Shift on ${formatLocalDate(addDays(plannedWeek, 2))}, 18:00–23:00`,
+      })
       .click();
     await expect(dialog().getByLabel('Role', { exact: true }).locator('option:checked')).toHaveText('Door');
     await dialog().getByRole('button', { name: 'Cancel' }).click();

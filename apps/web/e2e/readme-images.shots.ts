@@ -8,7 +8,13 @@ const IMAGES = new URL('../../../docs/images/', import.meta.url);
 const SEEDED_OWNER = { email: 'dev@seeded.com', password: 'seeded' };
 const SEEDED_VENUE = 'The Red Lion';
 const DESKTOP = { viewport: { width: 1280, height: 960 }, deviceScaleFactor: 2, colorScheme: 'light' as const };
-const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'light' as const };
+const PHONE = {
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 2,
+  isMobile: true,
+  hasTouch: true,
+  colorScheme: 'light' as const,
+};
 const WEBP_QUALITY = 0.8;
 const MAX_IMAGE_BYTES = 200_000;
 

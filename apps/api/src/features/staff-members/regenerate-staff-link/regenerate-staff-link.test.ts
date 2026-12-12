@@ -1,12 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  createActiveStaffMember,
-  createArchivedStaffMember,
-  createUser,
-  createVenueFor,
-  roleFor,
-} from '#test/seed.js';
+import { createActiveStaffMember, createArchivedStaffMember, createUser, createVenueFor, roleFor } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -100,126 +94,124 @@ describe('/api/venues/:venueId/staff-members', () => {
 
   afterEach(() => app.close());
 
-  describe.each([
-    { method: 'POST', route: '/staff-members/:staffMemberId/staff-link/regenerate' },
-  ] as const)('$method $route', ({ method, route }) => {
-    let ownStaffMemberId: string;
-    let otherStaffMemberId: string;
-
-    beforeEach(async () => {
-      ownStaffMemberId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
-      otherStaffMemberId = (
-        await createActiveStaffMember(app.db, otherVenue, SAM)
-      ).id;
-    });
-
-    function send(venue: { id: string }, staffMemberId: string, as?: typeof OWNER) {
-      const path = `/api/venues/${venue.id}${route.replace(':staffMemberId', staffMemberId)}`;
-      return app.request(method, path, {
-        ...(as && { as }),
-        body: { ...ALEX, name: 'Taken Over' },
-      });
-    }
-
-    describe('when no token is sent', () => {
-      beforeEach(async () => {
-        response = await send(ownVenue, ownStaffMemberId);
-      });
-
-      it('responds with 401', () => {
-        expect(response.status).toBe(401);
-      });
-    });
-
-    describe('when a member of another venue requests it', () => {
-      beforeEach(async () => {
-        response = await send(otherVenue, otherStaffMemberId, OWNER);
-      });
-
-      it('responds with 404', () => {
-        expect(response.status).toBe(404);
-      });
-
-      it('carries the not_found code', async () => {
-        expect(await response.json()).toEqual({ code: 'not_found' });
-      });
-
-      it("leaves the other venue's Staff Members unchanged", async () => {
-        expect(
-          await app.db.staffMember.findMany({
-            where: { venueId: otherVenue.id },
-            select: { name: true, archivedAt: true },
-          }),
-        ).toEqual([{ name: SAM.name, archivedAt: null }]);
-      });
-    });
-  });
-
-  describe.each([
-    { method: 'POST', route: '/staff-members/:staffMemberId/staff-link/regenerate' },
-  ] as const)('$method $route', ({ method, route }) => {
-    function send(staffMemberId: string) {
-      const path = `/api/venues/${ownVenue.id}${route.replace(':staffMemberId', staffMemberId)}`;
-      return app.request(method, path, { as: OWNER, body: ALEX });
-    }
-
-    describe("when the Owner sends another venue's Staff Member ID through their own venue's URL", () => {
+  describe.each([{ method: 'POST', route: '/staff-members/:staffMemberId/staff-link/regenerate' }] as const)(
+    '$method $route',
+    ({ method, route }) => {
+      let ownStaffMemberId: string;
       let otherStaffMemberId: string;
 
       beforeEach(async () => {
-        otherStaffMemberId = (
-          await createActiveStaffMember(app.db, otherVenue, SAM)
-        ).id;
-        response = await send(otherStaffMemberId);
+        ownStaffMemberId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
+        otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue, SAM)).id;
       });
 
-      it('responds with 404', () => {
-        expect(response.status).toBe(404);
+      function send(venue: { id: string }, staffMemberId: string, as?: typeof OWNER) {
+        const path = `/api/venues/${venue.id}${route.replace(':staffMemberId', staffMemberId)}`;
+        return app.request(method, path, {
+          ...(as && { as }),
+          body: { ...ALEX, name: 'Taken Over' },
+        });
+      }
+
+      describe('when no token is sent', () => {
+        beforeEach(async () => {
+          response = await send(ownVenue, ownStaffMemberId);
+        });
+
+        it('responds with 401', () => {
+          expect(response.status).toBe(401);
+        });
       });
 
-      it('carries the not_found code', async () => {
-        expect(await response.json()).toEqual({ code: 'not_found' });
+      describe('when a member of another venue requests it', () => {
+        beforeEach(async () => {
+          response = await send(otherVenue, otherStaffMemberId, OWNER);
+        });
+
+        it('responds with 404', () => {
+          expect(response.status).toBe(404);
+        });
+
+        it('carries the not_found code', async () => {
+          expect(await response.json()).toEqual({ code: 'not_found' });
+        });
+
+        it("leaves the other venue's Staff Members unchanged", async () => {
+          expect(
+            await app.db.staffMember.findMany({
+              where: { venueId: otherVenue.id },
+              select: { name: true, archivedAt: true },
+            }),
+          ).toEqual([{ name: SAM.name, archivedAt: null }]);
+        });
+      });
+    },
+  );
+
+  describe.each([{ method: 'POST', route: '/staff-members/:staffMemberId/staff-link/regenerate' }] as const)(
+    '$method $route',
+    ({ method, route }) => {
+      function send(staffMemberId: string) {
+        const path = `/api/venues/${ownVenue.id}${route.replace(':staffMemberId', staffMemberId)}`;
+        return app.request(method, path, { as: OWNER, body: ALEX });
+      }
+
+      describe("when the Owner sends another venue's Staff Member ID through their own venue's URL", () => {
+        let otherStaffMemberId: string;
+
+        beforeEach(async () => {
+          otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue, SAM)).id;
+          response = await send(otherStaffMemberId);
+        });
+
+        it('responds with 404', () => {
+          expect(response.status).toBe(404);
+        });
+
+        it('carries the not_found code', async () => {
+          expect(await response.json()).toEqual({ code: 'not_found' });
+        });
+
+        it('leaves that Staff Member unchanged', async () => {
+          expect(
+            await app.db.staffMember.findUnique({
+              where: { id: otherStaffMemberId },
+              select: { name: true, email: true, archivedAt: true },
+            }),
+          ).toEqual({ name: SAM.name, email: SAM.email, archivedAt: null });
+        });
       });
 
-      it('leaves that Staff Member unchanged', async () => {
-        expect(
-          await app.db.staffMember.findUnique({
-            where: { id: otherStaffMemberId },
-            select: { name: true, email: true, archivedAt: true },
-          }),
-        ).toEqual({ name: SAM.name, email: SAM.email, archivedAt: null });
-      });
-    });
+      describe('when the Staff Member does not exist', () => {
+        beforeEach(async () => {
+          response = await send(randomUUID());
+        });
 
-    describe('when the Staff Member does not exist', () => {
-      beforeEach(async () => {
-        response = await send(randomUUID());
+        it('responds with 404', () => {
+          expect(response.status).toBe(404);
+        });
       });
 
-      it('responds with 404', () => {
-        expect(response.status).toBe(404);
-      });
-    });
+      describe('when the Staff Member ID is not a UUID', () => {
+        beforeEach(async () => {
+          response = await send('not-a-uuid');
+        });
 
-    describe('when the Staff Member ID is not a UUID', () => {
-      beforeEach(async () => {
-        response = await send('not-a-uuid');
-      });
-
-      it('responds with 404', () => {
-        expect(response.status).toBe(404);
-      });
-    });
-
-    describe('when the Staff Member is archived', () => {
-      beforeEach(async () => {
-        const archived = await createArchivedStaffMember(app.db, ownVenue, ALEX);
-        response = await send(archived.id);
+        it('responds with 404', () => {
+          expect(response.status).toBe(404);
+        });
       });
 
-      it('responds with 404', () => {
-        expect(response.status).toBe(404);
+      describe('when the Staff Member is archived', () => {
+        beforeEach(async () => {
+          const archived = await createArchivedStaffMember(app.db, ownVenue, ALEX);
+          response = await send(archived.id);
+        });
+
+        it('responds with 404', () => {
+          expect(response.status).toBe(404);
+        });
       });
-    });
-  });
+    },
+  );
 });

@@ -37,10 +37,14 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Un
   }
 
   async function addUnavailableDates(staffMember: { id: string }, body: object) {
-    const response = await app.request('POST', `/api/venues/${venue.id}/staff-members/${staffMember.id}/unavailable-dates`, {
-      as: OWNER,
-      body,
-    });
+    const response = await app.request(
+      'POST',
+      `/api/venues/${venue.id}/staff-members/${staffMember.id}/unavailable-dates`,
+      {
+        as: OWNER,
+        body,
+      },
+    );
     return (await response.json()) as { id: string };
   }
 
@@ -57,7 +61,11 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Un
     app = await startTestApp();
     app.setClock('2026-11-02T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London', firstDepartment: 'Kitchen' });
+    venue = await createVenueFor(app.db, OWNER, {
+      name: 'The Crown',
+      timeZone: 'Europe/London',
+      firstDepartment: 'Kitchen',
+    });
     kitchen = await firstDepartmentOf(app.db, venue);
     sam = await createActiveStaffMember(app.db, venue, SAM);
     jo = await createActiveStaffMember(app.db, venue, JO);
@@ -109,9 +117,13 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Un
 
     describe('and the Owner removes it', () => {
       beforeEach(async () => {
-        await app.request('DELETE', `/api/venues/${venue.id}/staff-members/${sam.id}/unavailable-dates/${fridayOff.id}`, {
-          as: OWNER,
-        });
+        await app.request(
+          'DELETE',
+          `/api/venues/${venue.id}/staff-members/${sam.id}/unavailable-dates/${fridayOff.id}`,
+          {
+            as: OWNER,
+          },
+        );
       });
 
       it('clears the warning', async () => {

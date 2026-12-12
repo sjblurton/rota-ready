@@ -147,9 +147,7 @@ test.describe.serial('Until Close Shifts', () => {
     await expect(rotaCell('Sam Jones', plannedWeek)).toHaveText('17:00–close');
   });
 
-  test("Publishes the Week and shows the Shift on Sam's Staff Link as 17:00–close", async ({
-    browser,
-  }) => {
+  test("Publishes the Week and shows the Shift on Sam's Staff Link as 17:00–close", async ({ browser }) => {
     await page.getByRole('button', { name: 'Publish' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
@@ -171,10 +169,7 @@ test.describe.serial('Until Close Shifts', () => {
     await page.getByRole('button', { name: 'Send Updates' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Send Updates' }).click();
     await expect(
-      page
-        .getByRole('alertdialog')
-        .getByRole('list', { name: 'Staff Members to notify' })
-        .getByRole('listitem'),
+      page.getByRole('alertdialog').getByRole('list', { name: 'Staff Members to notify' }).getByRole('listitem'),
     ).toHaveText([`Sam Jones${formatLocalDate(plannedWeek)}, 17:00–22:00: was 17:00–closeCopy link`]);
   });
 
@@ -194,11 +189,7 @@ test.describe.serial('Until Close Shifts follow changes to Opening Hours', () =>
   let plannedWeek: string;
 
   function mondayCell() {
-    return page
-      .getByRole('table', { name: 'Rota' })
-      .getByRole('row', { name: 'Sam Jones' })
-      .getByRole('cell')
-      .nth(1);
+    return page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' }).getByRole('cell').nth(1);
   }
 
   function dialog() {
@@ -312,11 +303,7 @@ test.describe.serial('The Rota follows Special Days', () => {
   }
 
   function mondayCell() {
-    return page
-      .getByRole('table', { name: 'Rota' })
-      .getByRole('row', { name: 'Sam Jones' })
-      .getByRole('cell')
-      .nth(1);
+    return page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' }).getByRole('cell').nth(1);
   }
 
   function dialog() {
@@ -416,7 +403,11 @@ test.describe.serial('The Rota follows Special Days', () => {
     const { endsAt } = (await (await alexsShiftAdded).json()) as { endsAt: string };
     expect(formatTime(new Date(endsAt), { timeZone: 'Europe/London' })).toBe('21:30');
     await expect(dialog()).toHaveCount(0);
-    const alexsMonday = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Alex Smith' }).getByRole('cell').nth(1);
+    const alexsMonday = page
+      .getByRole('table', { name: 'Rota' })
+      .getByRole('row', { name: 'Alex Smith' })
+      .getByRole('cell')
+      .nth(1);
     await expect(alexsMonday).toHaveText('17:00–close');
   });
 
@@ -445,11 +436,7 @@ test.describe.serial('An Until Close Shift that would overlap another Shift keep
   let plannedWeek: string;
 
   function mondayCell() {
-    return page
-      .getByRole('table', { name: 'Rota' })
-      .getByRole('row', { name: 'Sam Jones' })
-      .getByRole('cell')
-      .nth(1);
+    return page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' }).getByRole('cell').nth(1);
   }
 
   function dialog() {
@@ -482,7 +469,7 @@ test.describe.serial('An Until Close Shift that would overlap another Shift keep
     await screenshotStep(page, browserName, testInfo);
   });
 
-  test('adds a 17:00–close Shift before Sam\'s 23:45 Shift', async () => {
+  test("adds a 17:00–close Shift before Sam's 23:45 Shift", async () => {
     await page.goto(`/venues/${venueId}/rota/${plannedWeek}`);
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(plannedWeek)}` }).click();
     const form = page.getByRole('dialog', { name: 'Add a Shift' });

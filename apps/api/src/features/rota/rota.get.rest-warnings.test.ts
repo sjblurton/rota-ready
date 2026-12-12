@@ -42,7 +42,11 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart re
     app = await startTestApp();
     app.setClock('2026-11-02T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London', firstDepartment: 'Kitchen' });
+    venue = await createVenueFor(app.db, OWNER, {
+      name: 'The Crown',
+      timeZone: 'Europe/London',
+      firstDepartment: 'Kitchen',
+    });
     kitchen = await firstDepartmentOf(app.db, venue);
     bar = await createDepartment(app.db, venue, 'Bar');
     await createRole(app.db, venue, 'Chef', { department: kitchen });
@@ -56,8 +60,14 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart re
 
   describe('when Sam has 12 hours between Shifts and two days off', () => {
     beforeEach(async () => {
-      await createShift(app.db, kitchenRota, sam, { startsAt: '2026-11-16T12:00:00.000Z', endsAt: '2026-11-16T22:00:00.000Z' });
-      await createShift(app.db, kitchenRota, sam, { startsAt: '2026-11-17T10:00:00.000Z', endsAt: '2026-11-17T18:00:00.000Z' });
+      await createShift(app.db, kitchenRota, sam, {
+        startsAt: '2026-11-16T12:00:00.000Z',
+        endsAt: '2026-11-16T22:00:00.000Z',
+      });
+      await createShift(app.db, kitchenRota, sam, {
+        startsAt: '2026-11-17T10:00:00.000Z',
+        endsAt: '2026-11-17T18:00:00.000Z',
+      });
     });
 
     it('returns no rest warnings', async () => {
@@ -69,7 +79,10 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart re
     let tuesday: { id: string };
 
     beforeEach(async () => {
-      await createShift(app.db, kitchenRota, sam, { startsAt: '2026-11-16T15:00:00.000Z', endsAt: '2026-11-16T23:00:00.000Z' });
+      await createShift(app.db, kitchenRota, sam, {
+        startsAt: '2026-11-16T15:00:00.000Z',
+        endsAt: '2026-11-16T23:00:00.000Z',
+      });
       tuesday = await createShift(app.db, kitchenRota, sam, {
         startsAt: '2026-11-17T09:00:00.000Z',
         endsAt: '2026-11-17T17:00:00.000Z',
@@ -173,7 +186,10 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart re
   describe('when Sam works 09:00–17:00 every day of the Week, Sunday in Bar', () => {
     beforeEach(async () => {
       for (const date of ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21']) {
-        await createShift(app.db, kitchenRota, sam, { startsAt: `${date}T09:00:00.000Z`, endsAt: `${date}T17:00:00.000Z` });
+        await createShift(app.db, kitchenRota, sam, {
+          startsAt: `${date}T09:00:00.000Z`,
+          endsAt: `${date}T17:00:00.000Z`,
+        });
       }
       await createShift(app.db, barRota, sam, {
         startsAt: '2026-11-22T09:00:00.000Z',

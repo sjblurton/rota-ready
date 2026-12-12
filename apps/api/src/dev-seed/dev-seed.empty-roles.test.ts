@@ -27,12 +27,19 @@ describe('seeding the busy Venue for the dev User: a Staff Member with no Role i
       await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, TODAY);
       const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as { id: string }[];
       const venuePath = `/api/venues/${venue?.id}`;
-      const getJson = async (path: string) => (await app.request('GET', `${venuePath}${path}`, { as: DEV_USER })).json();
+      const getJson = async (path: string) =>
+        (await app.request('GET', `${venuePath}${path}`, { as: DEV_USER })).json();
       const departments = (await getJson('/departments')) as { id: string; name: string }[];
       const roles = (await getJson('/roles')) as { name: string; departmentId: string }[];
-      const staffMembers = (await getJson('/staff-members')) as { id: string; name: string; roles: { name: string }[] }[];
+      const staffMembers = (await getJson('/staff-members')) as {
+        id: string;
+        name: string;
+        roles: { name: string }[];
+      }[];
       const bar = departments.find(({ name }) => name === 'Bar');
-      const barDraft = (await getJson(`/departments/${bar?.id}/rotas/${WEEK_AFTER}`)) as { rows: { staffMemberId: string }[] };
+      const barDraft = (await getJson(`/departments/${bar?.id}/rotas/${WEEK_AFTER}`)) as {
+        rows: { staffMemberId: string }[];
+      };
       const nia = staffMembers.find(({ name }) => name === 'Nia Evans');
       const departmentNameOf = (roleName: string) =>
         departments.find(({ id }) => id === roles.find(({ name }) => name === roleName)?.departmentId)?.name;

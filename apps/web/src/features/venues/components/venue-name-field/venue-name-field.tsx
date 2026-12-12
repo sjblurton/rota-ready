@@ -10,12 +10,7 @@ export function VenueNameField() {
   return (
     <Field data-invalid={!!error}>
       <FieldLabel htmlFor="name">{t('venue.name')}</FieldLabel>
-      <Input
-        id="name"
-        aria-invalid={!!error}
-        aria-describedby="name-error"
-        {...register('name')}
-      />
+      <Input id="name" aria-invalid={!!error} aria-describedby="name-error" {...register('name')} />
       <FieldError id="name-error" errors={[error]} />
     </Field>
   );

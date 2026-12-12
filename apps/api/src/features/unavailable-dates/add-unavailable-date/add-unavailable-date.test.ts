@@ -100,7 +100,11 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
 
   describe('when the Staff Member is archived', () => {
     beforeEach(async () => {
-      const archived = await createArchivedStaffMember(app.db, ownVenue, { name: 'Jo Bloggs', role: 'Kitchen', phone: null });
+      const archived = await createArchivedStaffMember(app.db, ownVenue, {
+        name: 'Jo Bloggs',
+        role: 'Kitchen',
+        phone: null,
+      });
       response = await addUnavailableDate(ownVenue, archived, { firstDate: HOLIDAY_START });
     });
 
@@ -117,7 +121,14 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
     it('responds with 201 and the entry, ending on the same date, with the note trimmed', async () => {
       expect([response.status, await response.json()]).toEqual([
         201,
-        { id: expect.any(String), staffMemberId: sam.id, firstDate: HOLIDAY_START, lastDate: HOLIDAY_START, note: 'Dentist', clashingShifts: [] },
+        {
+          id: expect.any(String),
+          staffMemberId: sam.id,
+          firstDate: HOLIDAY_START,
+          lastDate: HOLIDAY_START,
+          note: 'Dentist',
+          clashingShifts: [],
+        },
       ]);
     });
 
@@ -137,7 +148,14 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
     it('responds with 201 and the range, with no note', async () => {
       expect([response.status, await response.json()]).toEqual([
         201,
-        { id: expect.any(String), staffMemberId: sam.id, firstDate: HOLIDAY_START, lastDate: HOLIDAY_END, note: null, clashingShifts: [] },
+        {
+          id: expect.any(String),
+          staffMemberId: sam.id,
+          firstDate: HOLIDAY_START,
+          lastDate: HOLIDAY_END,
+          note: null,
+          clashingShifts: [],
+        },
       ]);
     });
   });
@@ -150,7 +168,14 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
     it('responds with 201 and the range', async () => {
       expect([response.status, await response.json()]).toEqual([
         201,
-        { id: expect.any(String), staffMemberId: sam.id, firstDate: LAST_MONTH_START, lastDate: LAST_MONTH_END, note: null, clashingShifts: [] },
+        {
+          id: expect.any(String),
+          staffMemberId: sam.id,
+          firstDate: LAST_MONTH_START,
+          lastDate: LAST_MONTH_END,
+          note: null,
+          clashingShifts: [],
+        },
       ]);
     });
   });

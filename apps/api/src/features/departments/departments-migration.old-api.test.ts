@@ -47,9 +47,15 @@ async function runMigrations(client: pg.Client, names: string[]) {
 async function runMigrationsFromScratch(client: pg.Client, names: string[]) {
   await withSecurityBaselineLock(databaseUrl('postgres'), async () => {
     await client.query(supabasePublicDefaults);
-    await runMigrations(client, names.filter((name) => name <= SECURITY_BASELINE_MIGRATION));
+    await runMigrations(
+      client,
+      names.filter((name) => name <= SECURITY_BASELINE_MIGRATION),
+    );
   });
-  await runMigrations(client, names.filter((name) => name > SECURITY_BASELINE_MIGRATION));
+  await runMigrations(
+    client,
+    names.filter((name) => name > SECURITY_BASELINE_MIGRATION),
+  );
 }
 
 async function seedVenueWithRotasShiftsAndArchivedRoles(client: pg.Client) {
@@ -96,7 +102,9 @@ describe('the Departments migrations', () => {
 
   afterEach(async () => {
     await client.end();
-    await withClient(databaseUrl('postgres'), (admin) => admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`));
+    await withClient(databaseUrl('postgres'), (admin) =>
+      admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`),
+    );
   });
 
   async function departmentsOf(venueId: string) {
@@ -132,10 +140,10 @@ describe('the Departments migrations', () => {
         await client.query(`INSERT INTO venues (id, name, time_zone) VALUES ($1, 'The Bell', 'Europe/London')`, [
           NEW_VENUE,
         ]);
-        await client.query(
-          `INSERT INTO roles (id, venue_id, name, name_key) VALUES ($1, $2, 'Chef', 'chef')`,
-          [NEW_ROLE, NEW_VENUE],
-        );
+        await client.query(`INSERT INTO roles (id, venue_id, name, name_key) VALUES ($1, $2, 'Chef', 'chef')`, [
+          NEW_ROLE,
+          NEW_VENUE,
+        ]);
         await client.query(`INSERT INTO rotas (id, venue_id, week_start) VALUES ($1, $2, '2026-01-05')`, [
           NEW_ROTA,
           NEW_VENUE,

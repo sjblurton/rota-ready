@@ -317,25 +317,24 @@ describe('shiftFormSchema', () => {
     });
   });
 
-  describe.each([
-    { field: 'notes', value: 'N'.repeat(501), message: 'validation.shiftNotesTooLong' },
-  ])('when the $field is longer than allowed', ({ field, value, message }) => {
-    beforeEach(() => {
-      result = schema.safeParse({
-        staffMemberId,
-        date: '2026-07-15',
-        startTime: '18:00',
-        endTime: '23:00',
-        [field]: value,
+  describe.each([{ field: 'notes', value: 'N'.repeat(501), message: 'validation.shiftNotesTooLong' }])(
+    'when the $field is longer than allowed',
+    ({ field, value, message }) => {
+      beforeEach(() => {
+        result = schema.safeParse({
+          staffMemberId,
+          date: '2026-07-15',
+          startTime: '18:00',
+          endTime: '23:00',
+          [field]: value,
+        });
       });
-    });
 
-    it('puts the too-long message on that field', () => {
-      expect(result.error?.issues).toEqual([
-        expect.objectContaining({ path: [field], message }),
-      ]);
-    });
-  });
+      it('puts the too-long message on that field', () => {
+        expect(result.error?.issues).toEqual([expect.objectContaining({ path: [field], message })]);
+      });
+    },
+  );
 
   describe('when the form has a 17-hour Shift', () => {
     beforeEach(() => {
@@ -412,10 +411,7 @@ describe('shiftFormSchema', () => {
       startsAt: '2026-07-15T11:00:00.000Z',
       endsAt: '2026-07-15T17:00:00.000Z',
     };
-    const schemaWithShift = shiftFormSchema(
-      () => ({ timeZone: LONDON, closeDownMinutes: 60, days: [] }),
-      [existing],
-    );
+    const schemaWithShift = shiftFormSchema(() => ({ timeZone: LONDON, closeDownMinutes: 60, days: [] }), [existing]);
 
     describe('when the new Shift overlaps it', () => {
       beforeEach(() => {
@@ -544,8 +540,7 @@ describe('rotaSchema', () => {
 
   describe('when weekStart is a Tuesday', () => {
     beforeEach(() => {
-      success = rotaSchema.safeParse({ weekStart: '2026-11-17', status: 'draft', shifts: [] })
-        .success;
+      success = rotaSchema.safeParse({ weekStart: '2026-11-17', status: 'draft', shifts: [] }).success;
     });
 
     it('rejects it', () => {
@@ -595,10 +590,7 @@ describe('endTimeOptions', () => {
     });
 
     it('ends at 17:45 the next day, leaving out the start itself', () => {
-      expect([times.length, times.at(-1)]).toEqual([
-        95,
-        { time: '17:45', nextDay: true, lengthMinutes: 1425 },
-      ]);
+      expect([times.length, times.at(-1)]).toEqual([95, { time: '17:45', nextDay: true, lengthMinutes: 1425 }]);
     });
   });
 

@@ -40,6 +40,17 @@ jobs:
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || steps.deployed.outputs.sha }}
 
+  format:
+    name: Formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jdx/mise-action@v2
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+
   static:
     name: Lint, typecheck, build
     needs: changes
@@ -340,7 +351,7 @@ jobs:
 
   checks:
     name: Lint, typecheck, test, build, e2e
-    needs: [changes, static, test, migrations, e2e, screens]
+    needs: [changes, format, static, test, migrations, e2e, screens]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
@@ -351,7 +362,7 @@ jobs:
         env:
           DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
           RESULTS: >-
-            ${{ needs.changes.result }} ${{ needs.static.result }} ${{ needs.test.result }}
+            ${{ needs.changes.result }} ${{ needs.format.result }} ${{ needs.static.result }} ${{ needs.test.result }}
             ${{ needs.migrations.result }} ${{ needs.e2e.result }}
             ${{ github.event_name == 'pull_request' && needs.screens.result || 'success' }}
 

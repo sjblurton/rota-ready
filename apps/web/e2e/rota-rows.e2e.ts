@@ -92,7 +92,7 @@ test.describe.serial('Add row brings in anyone at the Venue', () => {
     await expect(rotaRow('Alex Smith')).toBeVisible();
   });
 
-  test('asks which of Bar\'s Roles to give Sam, who works only in Kitchen', async () => {
+  test("asks which of Bar's Roles to give Sam, who works only in Kitchen", async () => {
     await openBar();
     await addRowSelect().selectOption({ label: 'Show everyone at the Venue' });
     await addRowSelect().selectOption({ label: 'Sam Jones (Chef)' });

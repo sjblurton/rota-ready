@@ -6,9 +6,7 @@ describe('createEventStreamParser', () => {
 
   describe('when one chunk holds two whole events', () => {
     beforeEach(() => {
-      messages = createEventStreamParser().push(
-        'event: delta\ndata: {"text":"Sam"}\n\nevent: done\ndata: {}\n\n',
-      );
+      messages = createEventStreamParser().push('event: delta\ndata: {"text":"Sam"}\n\nevent: done\ndata: {}\n\n');
     });
 
     it('returns both, in order', () => {

@@ -48,9 +48,15 @@ async function runMigrations(client: pg.Client, names: string[]) {
 async function runMigrationsFromScratch(client: pg.Client, names: string[]) {
   await withSecurityBaselineLock(databaseUrl('postgres'), async () => {
     await client.query(supabasePublicDefaults);
-    await runMigrations(client, names.filter((name) => name <= SECURITY_BASELINE_MIGRATION));
+    await runMigrations(
+      client,
+      names.filter((name) => name <= SECURITY_BASELINE_MIGRATION),
+    );
   });
-  await runMigrations(client, names.filter((name) => name > SECURITY_BASELINE_MIGRATION));
+  await runMigrations(
+    client,
+    names.filter((name) => name > SECURITY_BASELINE_MIGRATION),
+  );
 }
 
 async function seedVenuesWithHours(client: pg.Client) {
@@ -90,7 +96,9 @@ describe('the Department Opening Hours migration', () => {
 
   afterEach(async () => {
     await client.end();
-    await withClient(databaseUrl('postgres'), (admin) => admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`));
+    await withClient(databaseUrl('postgres'), (admin) =>
+      admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`),
+    );
   });
 
   async function closeDownOf(departmentId: string) {
@@ -164,7 +172,9 @@ describe('the Department Opening Hours migration', () => {
       });
 
       it("keeps each Department's Close-down Time", async () => {
-        expect([await closeDownOf(KITCHEN), await closeDownOf(BAR), await closeDownOf(OTHER_MAIN)]).toEqual([30, 30, 45]);
+        expect([await closeDownOf(KITCHEN), await closeDownOf(BAR), await closeDownOf(OTHER_MAIN)]).toEqual([
+          30, 30, 45,
+        ]);
       });
 
       it('refuses an opening period without a Department', async () => {

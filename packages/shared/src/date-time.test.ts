@@ -88,11 +88,7 @@ describe('formatShiftTimes', () => {
 
   describe('when the Shift starts and ends on the same day', () => {
     beforeEach(() => {
-      formatted = formatShiftTimes(
-        new Date('2026-07-01T08:00:00Z'),
-        new Date('2026-07-01T16:00:00Z'),
-        london,
-      );
+      formatted = formatShiftTimes(new Date('2026-07-01T08:00:00Z'), new Date('2026-07-01T16:00:00Z'), london);
     });
 
     it('shows the start and end times', () => {
@@ -102,11 +98,7 @@ describe('formatShiftTimes', () => {
 
   describe('when the Shift is an Overnight Shift', () => {
     beforeEach(() => {
-      formatted = formatShiftTimes(
-        new Date('2026-07-05T19:00:00Z'),
-        new Date('2026-07-06T01:00:00Z'),
-        london,
-      );
+      formatted = formatShiftTimes(new Date('2026-07-05T19:00:00Z'), new Date('2026-07-06T01:00:00Z'), london);
     });
 
     it('marks the end as the next day', () => {
@@ -116,11 +108,9 @@ describe('formatShiftTimes', () => {
 
   describe('when the Shift crosses midnight in UTC but not in the given time zone', () => {
     beforeEach(() => {
-      formatted = formatShiftTimes(
-        new Date('2026-07-01T20:00:00Z'),
-        new Date('2026-07-02T02:00:00Z'),
-        { timeZone: 'America/New_York' },
-      );
+      formatted = formatShiftTimes(new Date('2026-07-01T20:00:00Z'), new Date('2026-07-02T02:00:00Z'), {
+        timeZone: 'America/New_York',
+      });
     });
 
     it('does not mark the end as the next day', () => {

@@ -35,7 +35,10 @@ describe("GET a Rota with each Department's closes", () => {
   }
 
   function setHours(department: { id: string }, weekdays: number[], periods: object[]) {
-    return app.request('PUT', `${departmentPath(department)}/opening-hours`, { as: OWNER, body: { weekdays, periods } });
+    return app.request('PUT', `${departmentPath(department)}/opening-hours`, {
+      as: OWNER,
+      body: { weekdays, periods },
+    });
   }
 
   function dayOf(department: { id: string }, date: string) {
@@ -54,10 +57,14 @@ describe("GET a Rota with each Department's closes", () => {
     });
     kitchen = await firstDepartmentOf(app.db, venue);
     bar = await createDepartment(app.db, venue, 'Bar', { closeDownMinutes: 60 });
-    await setHours(kitchen, [1, 2, 3, 4, 5], [
-      { opensAt: '12:00', closesAt: '15:00' },
-      { opensAt: '18:00', closesAt: '22:00' },
-    ]);
+    await setHours(
+      kitchen,
+      [1, 2, 3, 4, 5],
+      [
+        { opensAt: '12:00', closesAt: '15:00' },
+        { opensAt: '18:00', closesAt: '22:00' },
+      ],
+    );
     await setHours(kitchen, [6], [{ opensAt: '18:00', closesAt: '02:00' }]);
     await setHours(bar, [1], [{ opensAt: '12:00', closesAt: '23:00' }]);
     await app.request('POST', `/api/venues/${venue.id}/special-days`, {
@@ -97,7 +104,7 @@ describe("GET a Rota with each Department's closes", () => {
       });
     });
 
-    it("gives the Bar its own Monday close", () => {
+    it('gives the Bar its own Monday close', () => {
       expect(dayOf(bar, MONDAY)?.closesAt).toEqual(['2026-11-16T23:00:00.000Z']);
     });
 

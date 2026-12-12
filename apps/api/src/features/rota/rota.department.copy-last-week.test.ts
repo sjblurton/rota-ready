@@ -47,7 +47,12 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
     sam = await createActiveStaffMember(app.db, venue, SAM);
     const alex = await createActiveStaffMember(app.db, venue, ALEX);
     await createShift(app.db, await createRotaFor(app.db, venue, LAST_WEEK), sam, LAST_MONDAY_9_TO_5);
-    await createShift(app.db, await createRotaFor(app.db, venue, LAST_WEEK, { department: bar }), alex, LAST_MONDAY_9_TO_5);
+    await createShift(
+      app.db,
+      await createRotaFor(app.db, venue, LAST_WEEK, { department: bar }),
+      alex,
+      LAST_MONDAY_9_TO_5,
+    );
   });
 
   afterEach(() => app.close());

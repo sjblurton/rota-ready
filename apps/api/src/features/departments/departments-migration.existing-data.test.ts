@@ -47,9 +47,15 @@ async function runMigrations(client: pg.Client, names: string[]) {
 async function runMigrationsFromScratch(client: pg.Client, names: string[]) {
   await withSecurityBaselineLock(databaseUrl('postgres'), async () => {
     await client.query(supabasePublicDefaults);
-    await runMigrations(client, names.filter((name) => name <= SECURITY_BASELINE_MIGRATION));
+    await runMigrations(
+      client,
+      names.filter((name) => name <= SECURITY_BASELINE_MIGRATION),
+    );
   });
-  await runMigrations(client, names.filter((name) => name > SECURITY_BASELINE_MIGRATION));
+  await runMigrations(
+    client,
+    names.filter((name) => name > SECURITY_BASELINE_MIGRATION),
+  );
 }
 
 async function seedVenueWithRotasShiftsAndArchivedRoles(client: pg.Client) {
@@ -96,7 +102,9 @@ describe('the Departments migrations', () => {
 
   afterEach(async () => {
     await client.end();
-    await withClient(databaseUrl('postgres'), (admin) => admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`));
+    await withClient(databaseUrl('postgres'), (admin) =>
+      admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`),
+    );
   });
 
   async function departmentsOf(venueId: string) {
@@ -140,7 +148,7 @@ describe('the Departments migrations', () => {
       expect(await departmentIdsIn('shifts', VENUE)).toEqual([main.id, main.id]);
     });
 
-    it("gives the other Venue its own Main, holding only its own Roles", async () => {
+    it('gives the other Venue its own Main, holding only its own Roles', async () => {
       const [otherMain] = await departmentsOf(OTHER_VENUE);
       expect([otherMain?.name, await departmentIdsIn('roles', OTHER_VENUE)]).toEqual(['Main', [otherMain?.id]]);
     });

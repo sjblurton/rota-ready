@@ -140,10 +140,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
       });
 
       it('responds with 409 and the rota_already_published code', async () => {
-        expect([response.status, await response.json()]).toEqual([
-          409,
-          { code: 'rota_already_published' },
-        ]);
+        expect([response.status, await response.json()]).toEqual([409, { code: 'rota_already_published' }]);
       });
 
       it('copies no Shifts', async () => {
@@ -254,9 +251,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
       });
 
       it("doesn't copy Pat's Shift", async () => {
-        expect(
-          await app.db.shift.count({ where: { staffMemberId: pat.id, ...inWeek(THIS_WEEK) } }),
-        ).toBe(0);
+        expect(await app.db.shift.count({ where: { staffMemberId: pat.id, ...inWeek(THIS_WEEK) } })).toBe(0);
       });
 
       it('leaves last Week unchanged', async () => {
@@ -359,9 +354,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
       });
 
       it('stores no Shift for Sam this Week', async () => {
-        expect(
-          await app.db.shift.count({ where: { staffMemberId: sam.id, ...inWeek(THIS_WEEK) } }),
-        ).toBe(0);
+        expect(await app.db.shift.count({ where: { staffMemberId: sam.id, ...inWeek(THIS_WEEK) } })).toBe(0);
       });
     });
 

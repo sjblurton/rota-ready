@@ -68,9 +68,17 @@ test.describe.serial('Accessibility of the main screens', () => {
       periods: [{ opensAt: '11:00', closesAt: '23:00' }],
     });
     const floor = await addRole(owner, venue.id, 'Floor');
-    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
+    const sam = await addStaffMember(owner, venue.id, {
+      name: 'Sam Jones',
+      roleId: floor.id,
+      email: 'sam@example.com',
+    });
     const jo = await addStaffMember(owner, venue.id, { name: 'Jo Bloggs', roleId: floor.id, email: 'jo@example.com' });
-    await addUnavailableEveryWeek(owner, venue.id, sam.id, { days: 'monday_to_friday', time: 'before', endsAt: '12:00' });
+    await addUnavailableEveryWeek(owner, venue.id, sam.id, {
+      days: 'monday_to_friday',
+      time: 'before',
+      endsAt: '12:00',
+    });
     const samsShift = await addShift(owner, venue, {
       staffMemberId: sam.id,
       date: addDays(plannedWeek, 1),
@@ -135,7 +143,9 @@ test.describe.serial('Accessibility of the main screens', () => {
       page.getByRole('heading', { name: `Week of ${formatLocalDate(plannedWeek, { withYear: true })}` }),
     ).toBeVisible();
     await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Jo Bloggs' })).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: `${formatLocalDate(addDays(plannedWeek, 6))} Closed` })).toBeVisible();
+    await expect(
+      page.getByRole('columnheader', { name: `${formatLocalDate(addDays(plannedWeek, 6))} Closed` }),
+    ).toBeVisible();
     await expect(page.getByRole('table', { name: 'Rota' }).getByText('Stock take')).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
   });

@@ -86,7 +86,9 @@ test.describe.serial("A Staff Member's hours and note", () => {
   });
 
   test('clears the Target and keeps the Maximum', async () => {
-    await samsSections().getByRole('button', { name: /^Hours/ }).click();
+    await samsSections()
+      .getByRole('button', { name: /^Hours/ })
+      .click();
     await page.getByLabel('Target Hours (optional)').clear();
     await page.getByRole('button', { name: 'Save hours' }).click();
     await expect(samsSections().getByRole('button', { name: /^Hours/ })).toHaveText('Hours40 max');
@@ -111,9 +113,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
     await screenshotCloseUp(samsSections(), 'long-note-editing', browserName, testInfo);
   });
 
-  test("counts 501 characters as over the limit and doesn't save them", async ({
-    browserName,
-  }, testInfo) => {
+  test("counts 501 characters as over the limit and doesn't save them", async ({ browserName }, testInfo) => {
     const noteBox = page.getByLabel('Note for the AI (optional)');
     await noteBox.fill(` ${longestNote}s `);
     await page.getByRole('button', { name: 'Save note' }).click();

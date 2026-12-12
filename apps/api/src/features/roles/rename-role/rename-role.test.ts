@@ -128,7 +128,10 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
       });
 
       it('responds with 200 and the Role, trimmed', async () => {
-        expect([response.status, await response.json()]).toEqual([200, { id: bar.id, name: 'Bar staff', departmentId: bar.departmentId }]);
+        expect([response.status, await response.json()]).toEqual([
+          200,
+          { id: bar.id, name: 'Bar staff', departmentId: bar.departmentId },
+        ]);
       });
 
       it("changes the Staff Member's usual Role", async () => {
@@ -152,11 +155,14 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
     });
 
     it('responds with 200 and the new spelling', async () => {
-      expect([response.status, await response.json()]).toEqual([200, { id: bar.id, name: 'BAR', departmentId: bar.departmentId }]);
+      expect([response.status, await response.json()]).toEqual([
+        200,
+        { id: bar.id, name: 'BAR', departmentId: bar.departmentId },
+      ]);
     });
   });
 
-  describe('when another of the venue\'s Roles has the name in another case', () => {
+  describe("when another of the venue's Roles has the name in another case", () => {
     beforeEach(async () => {
       await createRole(app.db, ownVenue, 'Floor');
       response = await app.request('PATCH', rolePath(ownVenue, bar), { as: OWNER, body: { name: 'floor' } });

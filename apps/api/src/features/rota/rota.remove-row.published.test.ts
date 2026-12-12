@@ -87,7 +87,9 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
     });
 
     it('deletes the Friday Shift, which Jo was never told about', async () => {
-      expect(await app.db.shift.count({ where: { staffMemberId: jo.id, startsAt: new Date(FRIDAY_9_TO_5.startsAt) } })).toBe(0);
+      expect(
+        await app.db.shift.count({ where: { staffMemberId: jo.id, startsAt: new Date(FRIDAY_9_TO_5.startsAt) } }),
+      ).toBe(0);
     });
 
     describe('when the Owner sends updates', () => {

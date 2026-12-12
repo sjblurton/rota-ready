@@ -2,11 +2,7 @@ import { pino } from 'pino';
 import { createApp } from './app.js';
 import { defaultAskSettings } from '#src/features/rota/ask-settings.js';
 import { parseStaffLinkKey } from '#src/features/staff-links/staff-link-token.js';
-import {
-  anthropicAnswerModel,
-  DEFAULT_ASK_MAX_TOKENS,
-  DEFAULT_ASK_MODEL,
-} from '#src/lib/answer-model.js';
+import { anthropicAnswerModel, DEFAULT_ASK_MAX_TOKENS, DEFAULT_ASK_MODEL } from '#src/lib/answer-model.js';
 import { supabaseAuthConfig } from '#src/lib/auth.js';
 import { GOV_UK_BANK_HOLIDAYS_URL, govUkBankHolidaySource } from '#src/lib/bank-holiday-source.js';
 import type { Clock } from '#src/lib/clock.js';

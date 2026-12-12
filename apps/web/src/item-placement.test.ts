@@ -20,10 +20,12 @@ function codeFilesIn(folder: string): string[] {
 
 function resolveFrom(importer: string, specifier: string) {
   if (!specifier.startsWith('@/') && !specifier.startsWith('.')) return null;
-  const base = specifier.startsWith('@/')
-    ? specifier.slice(2)
-    : path.join(path.dirname(importer), specifier);
-  return [base, `${base}.ts`, `${base}.tsx`].find((file) => fs.statSync(path.join(webSrc, file), { throwIfNoEntry: false })?.isFile()) ?? null;
+  const base = specifier.startsWith('@/') ? specifier.slice(2) : path.join(path.dirname(importer), specifier);
+  return (
+    [base, `${base}.ts`, `${base}.tsx`].find((file) =>
+      fs.statSync(path.join(webSrc, file), { throwIfNoEntry: false })?.isFile(),
+    ) ?? null
+  );
 }
 
 function importGraphOfTheWebApp(): ImportGraph {
@@ -31,7 +33,9 @@ function importGraphOfTheWebApp(): ImportGraph {
   return Object.fromEntries(
     files.map((file) => {
       const source = fs.readFileSync(path.join(webSrc, file), 'utf8');
-      const imported = [...source.matchAll(importSpecifier)].flatMap(([, specifier]) => resolveFrom(file, specifier ?? '') ?? []);
+      const imported = [...source.matchAll(importSpecifier)].flatMap(
+        ([, specifier]) => resolveFrom(file, specifier ?? '') ?? [],
+      );
       return [file, imported];
     }),
   );
@@ -39,7 +43,8 @@ function importGraphOfTheWebApp(): ImportGraph {
 
 function topLevelItemOf(file: string) {
   const [top, second, third, item, ...rest] = file.split('/');
-  if (top === 'features' && rest.length > 0) return { scope: `features/${second}`, item: [top, second, third, item].join('/') };
+  if (top === 'features' && rest.length > 0)
+    return { scope: `features/${second}`, item: [top, second, third, item].join('/') };
   const isAppWide = top === 'components' || top === 'lib';
   if (isAppWide && third !== undefined) return { scope: 'app', item: `${top}/${second}` };
   return null;
@@ -133,13 +138,26 @@ describe('where an item sits', () => {
   describe.each([
     ['two items in the feature use it', { [panel]: [hook], [grid]: [hook], 'routes/rota.tsx': [panel, grid] }],
     ['a route uses it', { [hook]: [], 'routes/rota.tsx': [hook] }],
-    ['main.tsx uses it', { 'components/page-loading/page-loading.tsx': [], 'main.tsx': ['components/page-loading/page-loading.tsx'] }],
+    [
+      'main.tsx uses it',
+      { 'components/page-loading/page-loading.tsx': [], 'main.tsx': ['components/page-loading/page-loading.tsx'] },
+    ],
     [
       'another feature uses it',
-      { [hook]: [], 'features/staff-members/components/staff-page/staff-page.tsx': [hook], 'routes/staff.tsx': ['features/staff-members/components/staff-page/staff-page.tsx'] },
+      {
+        [hook]: [],
+        'features/staff-members/components/staff-page/staff-page.tsx': [hook],
+        'routes/staff.tsx': ['features/staff-members/components/staff-page/staff-page.tsx'],
+      },
     ],
-    ['a feature uses an app-wide item', { 'lib/api/api.ts': [], [hook]: ['lib/api/api.ts'], 'routes/rota.tsx': [hook] }],
-    ['one item uses a private item inside it', { [panel]: [`${rota}/ask-panel/use-ask/use-ask.ts`], 'routes/rota.tsx': [panel] }],
+    [
+      'a feature uses an app-wide item',
+      { 'lib/api/api.ts': [], [hook]: ['lib/api/api.ts'], 'routes/rota.tsx': [hook] },
+    ],
+    [
+      'one item uses a private item inside it',
+      { [panel]: [`${rota}/ask-panel/use-ask/use-ask.ts`], 'routes/rota.tsx': [panel] },
+    ],
   ])('when %s', (_case, graph: ImportGraph) => {
     beforeEach(() => {
       misplaced = itemsInTheWrongPlace(graph);

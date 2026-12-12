@@ -1,12 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  addDays,
-  isWeekStart,
-  localDateOf,
-  weekDays,
-  weekStartOf,
-  zonedTimeToUtc,
-} from './week.js';
+import { addDays, isWeekStart, localDateOf, weekDays, weekStartOf, zonedTimeToUtc } from './week.js';
 
 const LONDON = 'Europe/London';
 

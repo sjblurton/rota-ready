@@ -1,11 +1,4 @@
-import {
-  planAllows,
-  rotaSchema,
-  rotaStatusesSchema,
-  rotaStatus,
-  type Rota,
-  type Shift,
-} from '@rota-ready/shared';
+import { planAllows, rotaSchema, rotaStatusesSchema, rotaStatus, type Rota, type Shift } from '@rota-ready/shared';
 import { hashKey, queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
@@ -35,8 +28,7 @@ export function rotaQuery({ venueId, departmentId, weekStart }: RotaRef) {
     queryKey: [...allRotasKey(venueId), departmentId, weekStart],
     queryFn: () => apiGet(rotaPath({ venueId, departmentId, weekStart }), rotaSchema),
     staleTime: 'static',
-    refetchInterval: (query) =>
-      query.state.data?.status === rotaStatus.published ? PUBLISHED_ROTA_REFRESH_MS : false,
+    refetchInterval: (query) => (query.state.data?.status === rotaStatus.published ? PUBLISHED_ROTA_REFRESH_MS : false),
   });
 }
 
@@ -94,12 +86,14 @@ export function hasGridRows(rota: Rota) {
 }
 
 export function removeRowFromRota(queryClient: QueryClient, rotaRef: RotaRef, staffMemberId: string) {
-  queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) =>
-    rota && {
-      ...rota,
-      rows: rota.rows.filter((row) => row.staffMemberId !== staffMemberId),
-      shifts: rota.shifts.filter((shift) => shift.staffMemberId !== staffMemberId),
-    },
+  queryClient.setQueryData(
+    rotaQuery(rotaRef).queryKey,
+    (rota) =>
+      rota && {
+        ...rota,
+        rows: rota.rows.filter((row) => row.staffMemberId !== staffMemberId),
+        shifts: rota.shifts.filter((shift) => shift.staffMemberId !== staffMemberId),
+      },
   );
 }
 
@@ -117,8 +111,9 @@ export function addShiftToRota(queryClient: QueryClient, rotaRef: RotaRef, shift
     queryClient.removeQueries({ queryKey: rotaQuery({ ...rotaRef, departmentId: shift.departmentId }).queryKey });
     return;
   }
-  queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) =>
-    rota && { ...withRow(rota, shift.staffMemberId), shifts: [...rota.shifts, shift] },
+  queryClient.setQueryData(
+    rotaQuery(rotaRef).queryKey,
+    (rota) => rota && { ...withRow(rota, shift.staffMemberId), shifts: [...rota.shifts, shift] },
   );
 }
 
@@ -127,17 +122,20 @@ export function shiftPath(rotaRef: RotaRef, shiftId: string) {
 }
 
 export function replaceShiftInRota(queryClient: QueryClient, rotaRef: RotaRef, shift: Shift) {
-  queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) =>
-    rota && {
-      ...withRow(rota, shift.staffMemberId),
-      shifts: rota.shifts.map((existing) => (existing.id === shift.id ? shift : existing)),
-    },
+  queryClient.setQueryData(
+    rotaQuery(rotaRef).queryKey,
+    (rota) =>
+      rota && {
+        ...withRow(rota, shift.staffMemberId),
+        shifts: rota.shifts.map((existing) => (existing.id === shift.id ? shift : existing)),
+      },
   );
 }
 
 export function removeShiftFromRota(queryClient: QueryClient, rotaRef: RotaRef, shiftId: string) {
-  queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) =>
-    rota && { ...rota, shifts: rota.shifts.filter((existing) => existing.id !== shiftId) },
+  queryClient.setQueryData(
+    rotaQuery(rotaRef).queryKey,
+    (rota) => rota && { ...rota, shifts: rota.shifts.filter((existing) => existing.id !== shiftId) },
   );
 }
 
@@ -179,9 +177,7 @@ export function useHasUnsentChanges(rotaRef: RotaRef) {
 }
 
 export function markRotaPublished(queryClient: QueryClient, rotaRef: RotaRef) {
-  queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) =>
-    rota && { ...rota, status: rotaStatus.published },
-  );
+  queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) => rota && { ...rota, status: rotaStatus.published });
   queryClient.setQueryData(rotaStatusesQuery(rotaRef.venueId, rotaRef.weekStart).queryKey, (statuses) =>
     statuses?.map((each) =>
       each.departmentId === rotaRef.departmentId ? { ...each, status: rotaStatus.published } : each,

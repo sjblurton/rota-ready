@@ -1,11 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  createRotaFor,
-  createShift,
-  createUser,
-  createVenueFor,
-  roleFor,
-} from '#test/seed.js';
+import { createRotaFor, createShift, createUser, createVenueFor, roleFor } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -52,11 +46,9 @@ describe('GET /api/staff-links/:token', () => {
     }
 
     async function staffLinkPageOf(staffMember: { id: string }) {
-      const link = await app.request(
-        'GET',
-        `/api/venues/${venue.id}/staff-members/${staffMember.id}/staff-link`,
-        { as: OWNER },
-      );
+      const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${staffMember.id}/staff-link`, {
+        as: OWNER,
+      });
       const { token: theirToken } = (await link.json()) as { token: string };
       const page = await app.request('GET', `/api/staff-links/${theirToken}`);
       return (await page.json()) as {

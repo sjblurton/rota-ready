@@ -18,9 +18,10 @@ function routerOfWeeks(): Router {
   return router;
 }
 
-export function rotaRouters(
-  dependencies: RotaServiceDependencies & { asks: AskService; askSettings: AskSettings },
-): { weekOfVenue: Router; rotaOfDepartment: Router } {
+export function rotaRouters(dependencies: RotaServiceDependencies & { asks: AskService; askSettings: AskSettings }): {
+  weekOfVenue: Router;
+  rotaOfDepartment: Router;
+} {
   const { db, clock } = dependencies;
   const rotas = rotaController(createRotaService(dependencies), clock);
   const shifts = shiftController(createShiftService({ db, clock }), clock);

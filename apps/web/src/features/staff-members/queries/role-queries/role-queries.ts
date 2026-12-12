@@ -21,9 +21,7 @@ export function rolesQuery(venueId: string) {
 }
 
 export function addToRoles(queryClient: QueryClient, venueId: string, role: Role) {
-  queryClient.setQueryData(rolesQuery(venueId).queryKey, (current = []) =>
-    [...current, role].sort(byRoleName),
-  );
+  queryClient.setQueryData(rolesQuery(venueId).queryKey, (current = []) => [...current, role].sort(byRoleName));
 }
 
 export function removeRoleEverywhere(queryClient: QueryClient, venueId: string, roleId: string) {
@@ -63,12 +61,14 @@ export function replaceRoleEverywhere(
       };
     }),
   );
-  queryClient.setQueriesData<Rota>({ queryKey: allRotasKey(venueId) }, (rota) =>
-    rota && {
-      ...rota,
-      shifts: rota.shifts.map((shift) =>
-        shift.roleId === replacedId ? { ...shift, roleId: replacement.id, role: replacement.name } : shift,
-      ),
-    },
+  queryClient.setQueriesData<Rota>(
+    { queryKey: allRotasKey(venueId) },
+    (rota) =>
+      rota && {
+        ...rota,
+        shifts: rota.shifts.map((shift) =>
+          shift.roleId === replacedId ? { ...shift, roleId: replacement.id, role: replacement.name } : shift,
+        ),
+      },
   );
 }

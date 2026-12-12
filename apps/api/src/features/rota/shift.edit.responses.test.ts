@@ -27,7 +27,6 @@ function shiftPath(venue: { id: string }, weekStart: string, shift: { id: string
   return `/api/venues/${venue.id}/rotas/${weekStart}/shifts/${shift.id}`;
 }
 
-
 describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
   let app: TestApp;
   let response: Response;

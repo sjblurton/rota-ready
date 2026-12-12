@@ -36,7 +36,8 @@ describe('seeding the busy Venue for the dev User: Unavailable time over Shifts'
       await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, TODAY);
       const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as { id: string }[];
       const venuePath = `/api/venues/${venue?.id}`;
-      const getJson = async (path: string) => (await app.request('GET', `${venuePath}${path}`, { as: DEV_USER })).json();
+      const getJson = async (path: string) =>
+        (await app.request('GET', `${venuePath}${path}`, { as: DEV_USER })).json();
       const departments = (await getJson('/departments')) as { id: string }[];
       const rotas = (await Promise.all(
         departments.map(({ id }) => getJson(`/departments/${id}/rotas/${NEXT_WEEK}`)),

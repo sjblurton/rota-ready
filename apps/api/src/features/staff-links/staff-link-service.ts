@@ -8,9 +8,7 @@ export type LinkedStaffMember = NonNullable<Awaited<ReturnType<typeof findStaffM
 
 export function createStaffLinkService({ db }: { db: Db }) {
   return {
-    async staffMemberFor(
-      token: string,
-    ): Promise<{ ok: true; staffMember: LinkedStaffMember } | Refused<'not_found'>> {
+    async staffMemberFor(token: string): Promise<{ ok: true; staffMember: LinkedStaffMember } | Refused<'not_found'>> {
       const staffMember = await findStaffMemberByTokenHash(db, hashStaffLinkToken(token));
       if (!staffMember || staffMember.archivedAt) return refuse(apiErrorCode.not_found);
       return { ok: true, staffMember };

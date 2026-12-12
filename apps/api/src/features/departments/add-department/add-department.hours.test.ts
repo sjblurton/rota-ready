@@ -57,7 +57,9 @@ describe('POST /api/venues/:venueId/departments copies Opening Hours and Close-d
   }
 
   async function departmentNames() {
-    const departments = (await (await app.request('GET', departmentsPath(ownVenue), { as: OWNER })).json()) as Department[];
+    const departments = (await (
+      await app.request('GET', departmentsPath(ownVenue), { as: OWNER })
+    ).json()) as Department[];
     return departments.map(({ name }) => name);
   }
 

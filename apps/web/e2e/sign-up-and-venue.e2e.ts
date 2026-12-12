@@ -54,9 +54,7 @@ test.describe.serial('Sign-up and the Venue', () => {
     }));
     expect(natural).toEqual(declared);
     await expect(page.getByRole('heading', { name: 'Free' })).toBeVisible();
-    const proPlan = page
-      .locator('[data-slot="card"]')
-      .filter({ has: page.getByRole('heading', { name: 'Pro' }) });
+    const proPlan = page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { name: 'Pro' }) });
     await expect(proPlan.getByText('Coming soon')).toBeVisible();
     await expect(proPlan.getByText('An email Reminder the day before each Shift')).toBeVisible();
     await expect(proPlan.getByText(/^Coming later: Draft with AI/)).toBeVisible();
@@ -108,17 +106,13 @@ test.describe.serial('Sign-up and the Venue', () => {
 
   test('describes an empty Venue name with a translated error', async () => {
     await page.getByRole('button', { name: 'Create venue' }).click();
-    await expect(page.getByLabel('Venue name')).toHaveAccessibleDescription(
-      'This field is required.',
-    );
+    await expect(page.getByLabel('Venue name')).toHaveAccessibleDescription('This field is required.');
   });
 
   test('describes a Venue name over the limit with the limit from the shared schema', async () => {
     await page.getByLabel('Venue name').fill('x'.repeat(101));
     await page.getByRole('button', { name: 'Create venue' }).click();
-    await expect(page.getByLabel('Venue name')).toHaveAccessibleDescription(
-      'Use 100 characters or fewer.',
-    );
+    await expect(page.getByLabel('Venue name')).toHaveAccessibleDescription('Use 100 characters or fewer.');
   });
 
   test('creates the Venue and shows its name', async () => {
@@ -161,9 +155,7 @@ test.describe.serial('Sign-up and the Venue', () => {
     await page.getByRole('banner').getByRole('button', { name: 'Upgrade to Pro' }).click();
     const dialog = page.getByRole('dialog', { name: 'Upgrade to Pro' });
     await expect(dialog.getByText('Coming soon', { exact: true })).toBeVisible();
-    await dialog.evaluate((element) =>
-      Promise.all(element.getAnimations().map((animation) => animation.finished)),
-    );
+    await dialog.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
   });
 
   test('closes the Pro dialog with Escape', async () => {

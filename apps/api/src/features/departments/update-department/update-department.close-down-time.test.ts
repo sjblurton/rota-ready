@@ -5,7 +5,7 @@ import { startTestApp, type TestApp } from '#test/test-app.js';
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'other@example.com' };
 
-describe("PATCH /api/venues/:venueId/departments/:departmentId with a Close-down Time", () => {
+describe('PATCH /api/venues/:venueId/departments/:departmentId with a Close-down Time', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
@@ -17,8 +17,16 @@ describe("PATCH /api/venues/:venueId/departments/:departmentId with a Close-down
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Kitchen', closeDownMinutes: 60 });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Main', closeDownMinutes: 60 });
+    ownVenue = await createVenueFor(app.db, OWNER, {
+      name: 'The Crown',
+      firstDepartment: 'Kitchen',
+      closeDownMinutes: 60,
+    });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER, {
+      name: 'The Anchor',
+      firstDepartment: 'Main',
+      closeDownMinutes: 60,
+    });
     bar = await createDepartment(app.db, ownVenue, 'Bar', { closeDownMinutes: 60 });
     otherMain = await firstDepartmentOf(app.db, otherVenue);
   });
@@ -54,7 +62,7 @@ describe("PATCH /api/venues/:venueId/departments/:departmentId with a Close-down
     });
   });
 
-  describe("when the Owner gives the Bar 30 minutes", () => {
+  describe('when the Owner gives the Bar 30 minutes', () => {
     beforeEach(async () => {
       response = await app.request('PATCH', departmentPath(ownVenue, bar), {
         as: OWNER,
@@ -76,7 +84,10 @@ describe("PATCH /api/venues/:venueId/departments/:departmentId with a Close-down
 
   describe('when a request sets a Close-down Time on the Venue itself', () => {
     beforeEach(async () => {
-      response = await app.request('PATCH', `/api/venues/${ownVenue.id}`, { as: OWNER, body: { closeDownMinutes: 20 } });
+      response = await app.request('PATCH', `/api/venues/${ownVenue.id}`, {
+        as: OWNER,
+        body: { closeDownMinutes: 20 },
+      });
     });
 
     it('responds with 400 and the invalid_request code', async () => {

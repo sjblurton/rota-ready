@@ -37,11 +37,9 @@ function publishPath(venue: { id: string }, weekStart: string) {
 type OwnerNotifiesPublishResult = Extract<PublishResult, { notifiedBy: 'owner' }>;
 
 async function staffLinkTokenOf(app: TestApp, venue: { id: string }, staffMember: { id: string }) {
-  const response = await app.request(
-    'GET',
-    `/api/venues/${venue.id}/staff-members/${staffMember.id}/staff-link`,
-    { as: OWNER },
-  );
+  const response = await app.request('GET', `/api/venues/${venue.id}/staff-members/${staffMember.id}/staff-link`, {
+    as: OWNER,
+  });
   const { token } = (await response.json()) as { token: string };
   return token;
 }
@@ -116,9 +114,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/publish', () => {
       });
 
       it('keeps the Staff Link tokens out of the log', () => {
-        expect(
-          result.staffMembers.filter(({ staffLinkToken }) => app.logs().includes(staffLinkToken)),
-        ).toEqual([]);
+        expect(result.staffMembers.filter(({ staffLinkToken }) => app.logs().includes(staffLinkToken))).toEqual([]);
       });
     });
   });

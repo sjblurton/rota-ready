@@ -172,8 +172,7 @@ function itemFolderProblem(file) {
 
 const startsWithCapital = (name) => /^[A-Z]/.test(name);
 const isHookName = (name) => /^use[A-Z0-9]/.test(name);
-const isFunction = (node) =>
-  node?.type === 'ArrowFunctionExpression' || node?.type === 'FunctionExpression';
+const isFunction = (node) => node?.type === 'ArrowFunctionExpression' || node?.type === 'FunctionExpression';
 
 function namedFunctionOf(node) {
   if (node.type === 'FunctionDeclaration') return node.id && { name: node.id.name, fn: node };
@@ -197,8 +196,7 @@ const codeStyle = {
         return {
           Program() {
             for (const comment of context.sourceCode.getAllComments()) {
-              const isTripleSlashDirective =
-                comment.type === 'Line' && comment.value.startsWith('/ <reference ');
+              const isTripleSlashDirective = comment.type === 'Line' && comment.value.startsWith('/ <reference ');
               if (!isTripleSlashDirective) context.report({ loc: comment.loc, messageId: 'comment' });
             }
           },
@@ -235,8 +233,7 @@ const codeStyle = {
         messages: {
           privateToEndpoint:
             "'{{source}}' is private to the {{endpoint}} endpoint. Only the files in {{endpoint}}/, the {{feature}} router and dev-seed/ can import it (ADR-0019).",
-          privateToItem:
-            "'{{source}}' is private to {{owner}}. Only the files in {{owner}}/ can import it (ADR-0018).",
+          privateToItem: "'{{source}}' is private to {{owner}}. Only the files in {{owner}}/ can import it (ADR-0018).",
         },
       },
       create(context) {
@@ -282,9 +279,9 @@ const codeStyle = {
         messages: {
           notInKindFolder:
             "A feature's files sit in its components/, hooks/, queries/, utils/ or schemas/ folder, each in its item's folder (ADR-0018).",
-          notInItemFolder: 'Every file sits in its item\'s folder, such as {{suggested}} (ADR-0018).',
+          notInItemFolder: "Every file sits in its item's folder, such as {{suggested}} (ADR-0018).",
           noMainFile:
-            "The item folder {{folder}}/ needs a main file named after it, {{folder}}.ts or {{folder}}.tsx (ADR-0018).",
+            'The item folder {{folder}}/ needs a main file named after it, {{folder}}.ts or {{folder}}.tsx (ADR-0018).',
         },
       },
       create(context) {
@@ -461,10 +458,7 @@ export default defineConfig([
   {
     files: ['apps/api/**/*.ts'],
     rules: {
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        { patterns: [noCrossFolderRelativeImport] },
-      ],
+      '@typescript-eslint/no-restricted-imports': ['error', { patterns: [noCrossFolderRelativeImport] }],
     },
   },
   {
@@ -477,12 +471,7 @@ export default defineConfig([
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {
-          patterns: [
-            noCrossFolderRelativeImport,
-            noPrismaClientImport,
-            noDbImport,
-            noApiLayerImport('data'),
-          ],
+          patterns: [noCrossFolderRelativeImport, noPrismaClientImport, noDbImport, noApiLayerImport('data')],
         },
       ],
     },
@@ -496,11 +485,7 @@ export default defineConfig([
         'error',
         {
           paths: [noExpressImport],
-          patterns: [
-            noCrossFolderRelativeImport,
-            noApiLayerImport('controller'),
-            noApiLayerImport('router'),
-          ],
+          patterns: [noCrossFolderRelativeImport, noApiLayerImport('controller'), noApiLayerImport('router')],
         },
       ],
     },
@@ -512,10 +497,7 @@ export default defineConfig([
         'error',
         {
           paths: [noExpressImport],
-          patterns: [
-            noCrossFolderRelativeImport,
-            ...['service', 'controller', 'router'].map(noApiLayerImport),
-          ],
+          patterns: [noCrossFolderRelativeImport, ...['service', 'controller', 'router'].map(noApiLayerImport)],
         },
       ],
     },
@@ -541,9 +523,7 @@ export default defineConfig([
     files: ['apps/web/**/*.{ts,tsx}'],
     ...reactHooksRecommended,
     languageOptions: { globals: globals.browser },
-    rules: Object.fromEntries(
-      Object.keys(reactHooksRecommended.rules).map((rule) => [rule, 'error']),
-    ),
+    rules: Object.fromEntries(Object.keys(reactHooksRecommended.rules).map((rule) => [rule, 'error'])),
   },
   {
     files: ['apps/web/src/**/*.{ts,tsx}'],
@@ -552,10 +532,7 @@ export default defineConfig([
   {
     files: ['apps/web/src/routes/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        { patterns: [noRoutesImport, { ...noRoutesImport, regex: '^\\.\\.?/' }] },
-      ],
+      'no-restricted-imports': ['error', { patterns: [noRoutesImport, { ...noRoutesImport, regex: '^\\.\\.?/' }] }],
     },
   },
   {

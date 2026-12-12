@@ -101,9 +101,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/publish', () => {
         });
 
         it('keeps the Rota Published', async () => {
-          expect(await app.db.rota.findMany({ select: { status: true } })).toEqual([
-            { status: 'published' },
-          ]);
+          expect(await app.db.rota.findMany({ select: { status: true } })).toEqual([{ status: 'published' }]);
         });
 
         it('logs the failure', () => {

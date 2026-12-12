@@ -96,7 +96,11 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
 
   describe('when the Staff Member is archived', () => {
     beforeEach(async () => {
-      const archived = await createArchivedStaffMember(app.db, ownVenue, { name: 'Jo Bloggs', role: 'Kitchen', phone: null });
+      const archived = await createArchivedStaffMember(app.db, ownVenue, {
+        name: 'Jo Bloggs',
+        role: 'Kitchen',
+        phone: null,
+      });
       response = await addEveryWeek(ownVenue, archived, SCHOOL_RUN);
     });
 
@@ -113,7 +117,14 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
     it('responds with 201 and the entry', async () => {
       expect([response.status, await response.json()]).toEqual([
         201,
-        { id: expect.any(String), staffMemberId: susan.id, days: 'monday_to_friday', startsAt: null, endsAt: '12:00', clashingShifts: [] },
+        {
+          id: expect.any(String),
+          staffMemberId: susan.id,
+          days: 'monday_to_friday',
+          startsAt: null,
+          endsAt: '12:00',
+          clashingShifts: [],
+        },
       ]);
     });
 
@@ -170,8 +181,14 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
     { case: 'a time is not on a quarter hour', body: { days: 'monday', time: 'after', startsAt: '18:10' } },
     { case: 'before is midnight, which is never', body: { days: 'monday', time: 'before', endsAt: '00:00' } },
     { case: 'after is midnight, which is all day', body: { days: 'monday', time: 'after', startsAt: '00:00' } },
-    { case: 'between ends before it starts', body: { days: 'monday', time: 'between', startsAt: '14:00', endsAt: '09:00' } },
-    { case: 'between starts and ends together', body: { days: 'monday', time: 'between', startsAt: '14:00', endsAt: '14:00' } },
+    {
+      case: 'between ends before it starts',
+      body: { days: 'monday', time: 'between', startsAt: '14:00', endsAt: '09:00' },
+    },
+    {
+      case: 'between starts and ends together',
+      body: { days: 'monday', time: 'between', startsAt: '14:00', endsAt: '14:00' },
+    },
   ])('when $case', ({ body }) => {
     beforeEach(async () => {
       response = await addEveryWeek(ownVenue, susan, body);

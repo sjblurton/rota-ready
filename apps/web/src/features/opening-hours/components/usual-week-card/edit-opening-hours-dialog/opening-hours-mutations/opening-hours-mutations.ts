@@ -19,8 +19,7 @@ export function useSetOpeningHours(
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (request: UsualDayRequest) =>
-      apiPut(openingHoursPath(department), request, openingHoursSchema),
+    mutationFn: (request: UsualDayRequest) => apiPut(openingHoursPath(department), request, openingHoursSchema),
     onSuccess: async (openingHours) => {
       queryClient.setQueryData(openingHoursQuery(department).queryKey, openingHours);
       forgetRotas(queryClient, department.venueId);

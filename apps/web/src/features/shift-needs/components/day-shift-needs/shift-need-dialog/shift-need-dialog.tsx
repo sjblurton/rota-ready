@@ -24,7 +24,10 @@ import {
   DialogTrigger,
 } from '@/shadcn/components/ui/dialog';
 import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
-import { ShiftNeedFields, useDepartmentRoles } from '@/features/shift-needs/components/shift-need-fields/shift-need-fields';
+import {
+  ShiftNeedFields,
+  useDepartmentRoles,
+} from '@/features/shift-needs/components/shift-need-fields/shift-need-fields';
 import { useAddShiftNeed, useEditShiftNeed, useRemoveShiftNeed } from './shift-need-mutations/shift-need-mutations';
 import { useShiftNeedText } from '@/features/shift-needs/hooks/shift-need-text/shift-need-text';
 

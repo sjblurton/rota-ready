@@ -36,10 +36,7 @@ export function decryptStaffLinkToken(ciphertext: string, key: Buffer): string {
   const authTag = bytes.subarray(IV_BYTES, IV_BYTES + AUTH_TAG_BYTES);
   const decipher = createDecipheriv(CIPHER, key, iv);
   decipher.setAuthTag(authTag);
-  return Buffer.concat([
-    decipher.update(bytes.subarray(IV_BYTES + AUTH_TAG_BYTES)),
-    decipher.final(),
-  ]).toString('utf8');
+  return Buffer.concat([decipher.update(bytes.subarray(IV_BYTES + AUTH_TAG_BYTES)), decipher.final()]).toString('utf8');
 }
 
 export function withoutStaffLinkToken(url: string): string {

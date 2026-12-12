@@ -192,7 +192,10 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     },
 
     async addShiftNeed(department: SeedDepartment, request: ShiftNeedRequest) {
-      succeeded(`add ${department.name}'s Shift Need on weekday ${request.weekday}`, await addShiftNeedService(department, request));
+      succeeded(
+        `add ${department.name}'s Shift Need on weekday ${request.weekday}`,
+        await addShiftNeedService(department, request),
+      );
     },
 
     async addSpecialDayOnBankHoliday(venue: Venue, request: SpecialDayRequest, bankHoliday: BankHoliday) {
@@ -225,7 +228,10 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     },
 
     async addRow(venue: Venue, department: SeedDepartment, weekStart: string, row: NewRotaRow) {
-      succeeded(`add a row to ${department.name}'s Week of ${weekStart}`, await rotas.addRow(venue, department, weekStart, row));
+      succeeded(
+        `add a row to ${department.name}'s Week of ${weekStart}`,
+        await rotas.addRow(venue, department, weekStart, row),
+      );
     },
 
     async copyLastWeek(venue: Venue, department: SeedDepartment, weekStart: string) {

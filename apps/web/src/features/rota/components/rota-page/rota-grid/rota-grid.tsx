@@ -2,19 +2,20 @@ import { rotaStatus, type StaffMember } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
 import { Badge } from '@/shadcn/components/ui/badge';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/shadcn/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shadcn/components/ui/table';
 import { AddShiftDialog } from './add-shift-dialog/add-shift-dialog';
 import { EditShiftDialog } from './edit-shift-dialog/edit-shift-dialog';
 import { RemoveFromRotaButton } from './remove-from-rota-button/remove-from-rota-button';
-import { WeeklyRestBadge, rotaRowNameId, weeklyRestWarningsOf } from '@/features/rota/components/rota-page/rest-warnings/rest-warnings';
-import { RotaDayHead, rotaDayCellClassName, rotaDaysOf } from '@/features/rota/components/rota-page/rota-days/rota-days';
+import {
+  WeeklyRestBadge,
+  rotaRowNameId,
+  weeklyRestWarningsOf,
+} from '@/features/rota/components/rota-page/rest-warnings/rest-warnings';
+import {
+  RotaDayHead,
+  rotaDayCellClassName,
+  rotaDaysOf,
+} from '@/features/rota/components/rota-page/rota-days/rota-days';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { layOutShifts } from './shift-layout/shift-layout';
 import { WarningBadge } from '@/features/rota/components/rota-page/warning-badge/warning-badge';
@@ -76,7 +77,11 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                 <span
                   id={rotaRowNameId(staffMember.id)}
                   tabIndex={-1}
-                  className={removedFromRota.has(staffMember.id) ? 'font-medium text-muted-foreground line-through' : 'font-medium'}
+                  className={
+                    removedFromRota.has(staffMember.id)
+                      ? 'font-medium text-muted-foreground line-through'
+                      : 'font-medium'
+                  }
                 >
                   {staffMember.name}
                 </span>
@@ -93,60 +98,51 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
             {days.map((day) => {
               const unavailable = unavailableOn(staffMember.id, day.date);
               return (
-              <TableCell
-                key={day.date}
-                className={cn('h-full align-top', rotaDayCellClassName(day, unavailableDayCellClassName(unavailable)))}
-              >
-                <div className="flex h-full min-w-24 flex-col items-start gap-1">
-                {unavailable && <UnavailableDayCue venueId={rotaRef.venueId} unavailable={unavailable} />}
-                {shiftsIn(staffMember.id, day.date).map(({ shift, times }) => (
-                  <div key={shift.id} className="flex flex-col items-start gap-1">
-                    <EditShiftDialog
-                      rotaRef={rotaRef}
-                      shift={shift}
-                      times={times}
-                    />
-                    <ShiftWarningBadges rotaRef={rotaRef} shift={shift} />
-                    {shift.roleId !== staffMember.usualRole.id && (
-                      <span className="text-xs font-medium">{shift.role}</span>
-                    )}
-                    {day.isClosed && (
-                      <Badge variant="outline">{t('rota.venueClosed')}</Badge>
-                    )}
-                    {shift.noCloseTime && (
-                      <Badge variant="destructive">{t('rota.noCloseTime')}</Badge>
-                    )}
-                    {shift.notFollowingClose && <WarningBadge label={t('rota.notFollowingClose')} />}
-                    {shift.notes && (
-                      <p className="text-xs whitespace-pre-line text-muted-foreground">
-                        {shift.notes}
-                      </p>
-                    )}
-                    {showResponses && (
-                      <div className="flex flex-wrap items-center gap-1">
-                        <ShiftResponseWithReason
-                          response={shift.response}
-                          started={shift.started}
-                          declineReason={shift.declineReason}
-                        />
-                        {shift.changed && (
-                          <Badge variant="secondary">{t('rota.changed')}</Badge>
+                <TableCell
+                  key={day.date}
+                  className={cn(
+                    'h-full align-top',
+                    rotaDayCellClassName(day, unavailableDayCellClassName(unavailable)),
+                  )}
+                >
+                  <div className="flex h-full min-w-24 flex-col items-start gap-1">
+                    {unavailable && <UnavailableDayCue venueId={rotaRef.venueId} unavailable={unavailable} />}
+                    {shiftsIn(staffMember.id, day.date).map(({ shift, times }) => (
+                      <div key={shift.id} className="flex flex-col items-start gap-1">
+                        <EditShiftDialog rotaRef={rotaRef} shift={shift} times={times} />
+                        <ShiftWarningBadges rotaRef={rotaRef} shift={shift} />
+                        {shift.roleId !== staffMember.usualRole.id && (
+                          <span className="text-xs font-medium">{shift.role}</span>
+                        )}
+                        {day.isClosed && <Badge variant="outline">{t('rota.venueClosed')}</Badge>}
+                        {shift.noCloseTime && <Badge variant="destructive">{t('rota.noCloseTime')}</Badge>}
+                        {shift.notFollowingClose && <WarningBadge label={t('rota.notFollowingClose')} />}
+                        {shift.notes && (
+                          <p className="text-xs whitespace-pre-line text-muted-foreground">{shift.notes}</p>
+                        )}
+                        {showResponses && (
+                          <div className="flex flex-wrap items-center gap-1">
+                            <ShiftResponseWithReason
+                              response={shift.response}
+                              started={shift.started}
+                              declineReason={shift.declineReason}
+                            />
+                            {shift.changed && <Badge variant="secondary">{t('rota.changed')}</Badge>}
+                          </div>
                         )}
                       </div>
+                    ))}
+                    {removedShiftsIn(staffMember.id, day.date).map(({ shift, times }) => (
+                      <div key={shift.id} className="flex flex-col items-start gap-1">
+                        <span className="text-sm text-muted-foreground line-through">{times}</span>
+                        <Badge variant="secondary">{t('rota.removed')}</Badge>
+                      </div>
+                    ))}
+                    {!removedFromRota.has(staffMember.id) && (
+                      <AddShiftDialog rotaRef={rotaRef} staffMember={staffMember} day={day.date} />
                     )}
                   </div>
-                ))}
-                {removedShiftsIn(staffMember.id, day.date).map(({ shift, times }) => (
-                  <div key={shift.id} className="flex flex-col items-start gap-1">
-                    <span className="text-sm text-muted-foreground line-through">{times}</span>
-                    <Badge variant="secondary">{t('rota.removed')}</Badge>
-                  </div>
-                ))}
-                {!removedFromRota.has(staffMember.id) && (
-                  <AddShiftDialog rotaRef={rotaRef} staffMember={staffMember} day={day.date} />
-                )}
-                </div>
-              </TableCell>
+                </TableCell>
               );
             })}
           </TableRow>

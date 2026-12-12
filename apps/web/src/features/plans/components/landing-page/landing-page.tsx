@@ -2,14 +2,7 @@ import { Link } from '@tanstack/react-router';
 import rotaScreenshot from '../../../../../../../docs/images/rota-grid.webp';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/shadcn/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 import { PlanFeatureList } from '@/features/plans/components/plan-feature-list/plan-feature-list';
 import { ProPlanCard } from '@/features/plans/components/pro-plan-card/pro-plan-card';
 import { PublicHeader } from '@/features/users/components/public-header/public-header';
@@ -34,9 +27,7 @@ export function LandingPage() {
       <PublicHeader loggedIn={false} />
       <main className="mx-auto flex max-w-app flex-col gap-16 px-6 py-12 sm:px-10 sm:py-20">
         <section className="flex max-w-2xl flex-col items-start gap-6">
-          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-            {t('landing.title')}
-          </h1>
+          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{t('landing.title')}</h1>
           <p className="text-lg text-muted-foreground">{t('landing.pitch')}</p>
           <Button asChild size="lg">
             <Link to="/signup">{t('landing.startFree')}</Link>
@@ -90,4 +81,3 @@ export function LandingPage() {
     </>
   );
 }
-

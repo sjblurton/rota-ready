@@ -30,7 +30,6 @@ export function weeklyRestWarningsOf(restWarnings: RestWarning[], staffMemberId:
   );
 }
 
-
 function useDailyRestSentence(timeZone: string) {
   const { t } = useTranslation();
   const restDuration = useDurationText();

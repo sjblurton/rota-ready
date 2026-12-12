@@ -142,13 +142,15 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     await expect(bankHolidaysSection().getByLabel('Part of the UK')).toHaveValue('scotland');
   });
 
-  test('names both of next Week\'s Bank Holidays at the top of the Rota', async () => {
+  test("names both of next Week's Bank Holidays at the top of the Rota", async () => {
     await page.goto(`/venues/${venueId}/rota/${addDays(thisWeek, 7)}`);
     await expect(bankHolidaysThisWeek().getByText('2 Bank Holidays this week')).toBeVisible();
     await expect(bankHolidaysThisWeekListed()).toHaveText([inAlert(stAndrews()), inAlert(spring())]);
   });
 
-  test('flags each Bank Holiday by its date, without its name or closing the day', async ({ browserName }, testInfo) => {
+  test('flags each Bank Holiday by its date, without its name or closing the day', async ({
+    browserName,
+  }, testInfo) => {
     const day = page.getByRole('columnheader', { name: /Bank Holiday: St Andrew’s Day/ });
     await expect(day.getByRole('img', { name: 'Bank Holiday: St Andrew’s Day' })).toBeVisible();
     await expect(day).toHaveText(formatLocalDate(stAndrews().date));
@@ -163,7 +165,9 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
 
   test('shows no Bank Holiday note on a Week without one', async () => {
     await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
-    await expect(page.getByRole('heading', { name: `Week of ${formatLocalDate(thisWeek, { withYear: true })}` })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: `Week of ${formatLocalDate(thisWeek, { withYear: true })}` }),
+    ).toBeVisible();
     await expect(bankHolidaysThisWeek()).toHaveCount(0);
   });
 
@@ -177,7 +181,9 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     await expect(dialog().getByLabel('Date', { exact: true })).toHaveText(date);
     await expect(dialog().getByLabel('Note (optional)')).toHaveValue('Easter Monday');
     await expect(dialog().getByRole('radio', { name: 'Closed all day' })).toBeChecked();
-    await expect(dialog().getByRole('checkbox', { name: 'Repeat every year on Easter Monday, wherever it falls' })).toBeChecked();
+    await expect(
+      dialog().getByRole('checkbox', { name: 'Repeat every year on Easter Monday, wherever it falls' }),
+    ).toBeChecked();
     await screenshotCloseUp(dialog(), 'make-it-a-special-day', browserName, testInfo);
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
@@ -211,7 +217,9 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     await expect(dialog().getByRole('heading', { name: 'Make St Andrew’s Day a Special Day' })).toBeVisible();
     await expect(dialog().getByLabel('Date', { exact: true })).toHaveText(date);
     await expect(dialog().getByLabel('Note (optional)')).toHaveValue('St Andrew’s Day');
-    await expect(dialog().getByRole('checkbox', { name: 'Repeat every year on St Andrew’s Day, wherever it falls' })).toBeChecked();
+    await expect(
+      dialog().getByRole('checkbox', { name: 'Repeat every year on St Andrew’s Day, wherever it falls' }),
+    ).toBeChecked();
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
     await expect(rotaCell(stAndrews().date)).toHaveText('12:00–14:00Venue closed');
@@ -226,13 +234,21 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
 
   test("stops offering it for St Andrew's Day in Settings", async () => {
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await expect(bankHolidays()).toHaveText([shownWithoutOffer(stAndrews()), shown(spring()), shownWithoutOffer(easter())]);
+    await expect(bankHolidays()).toHaveText([
+      shownWithoutOffer(stAndrews()),
+      shown(spring()),
+      shownWithoutOffer(easter()),
+    ]);
   });
 
   test('stops offering it for a Bank Holiday once any Special Day is on its date, on Settings and the Rota', async () => {
     await addClosedSpecialDay(owner, venueId, spring().date);
     await page.reload();
-    await expect(bankHolidays()).toHaveText([shownWithoutOffer(stAndrews()), shownWithoutOffer(spring()), shownWithoutOffer(easter())]);
+    await expect(bankHolidays()).toHaveText([
+      shownWithoutOffer(stAndrews()),
+      shownWithoutOffer(spring()),
+      shownWithoutOffer(easter()),
+    ]);
     await page.goto(`/venues/${venueId}/rota/${addDays(thisWeek, 7)}`);
     await expect(bankHolidaysThisWeekListed()).toHaveText([
       inAlertWithoutOffer(stAndrews()),

@@ -63,11 +63,9 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
   }
 
   async function staffLinkTokenOf(staffMember: { id: string }) {
-    const link = await app.request(
-      'GET',
-      `/api/venues/${ownVenue.id}/staff-members/${staffMember.id}/staff-link`,
-      { as: OWNER },
-    );
+    const link = await app.request('GET', `/api/venues/${ownVenue.id}/staff-members/${staffMember.id}/staff-link`, {
+      as: OWNER,
+    });
     const { token } = (await link.json()) as { token: string };
     return token;
   }
@@ -137,11 +135,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
         });
 
         it('emails Alex, Jo and Sam once each', () => {
-          expect(recipients(app)).toEqual([
-            'alex@example.com',
-            'jo@example.com',
-            'sam@example.com',
-          ]);
+          expect(recipients(app)).toEqual(['alex@example.com', 'jo@example.com', 'sam@example.com']);
         });
 
         it('does not email Kim, whose Shift is unchanged', () => {
@@ -167,9 +161,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
         });
 
         it("tells Sam the Monday Shift's new times and what it was", () => {
-          expect(emailTo(app, 'sam@example.com')?.text).toContain(
-            '- Mon 16 Nov, 10:00–17:00: was 09:00–17:00',
-          );
+          expect(emailTo(app, 'sam@example.com')?.text).toContain('- Mon 16 Nov, 10:00–17:00: was 09:00–17:00');
         });
 
         it('tells Jo the Tuesday Shift was removed', () => {

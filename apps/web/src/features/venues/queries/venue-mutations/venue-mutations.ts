@@ -1,9 +1,4 @@
-import {
-  venueSchema,
-  type CreateVenueRequest,
-  type RenameVenueRequest,
-  type Venue,
-} from '@rota-ready/shared';
+import { venueSchema, type CreateVenueRequest, type RenameVenueRequest, type Venue } from '@rota-ready/shared';
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';

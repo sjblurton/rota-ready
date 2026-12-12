@@ -31,9 +31,7 @@ export interface AppDependencies {
 const DB_HEALTH_TIMEOUT_MS = 1_000;
 
 function checkDb(db: Db): Promise<'ok' | 'down'> {
-  const timeout = new Promise<'down'>((resolve) =>
-    setTimeout(() => resolve('down'), DB_HEALTH_TIMEOUT_MS).unref(),
-  );
+  const timeout = new Promise<'down'>((resolve) => setTimeout(() => resolve('down'), DB_HEALTH_TIMEOUT_MS).unref());
   const query = db.$queryRaw`SELECT 1`.then(
     () => 'ok' as const,
     () => 'down' as const,

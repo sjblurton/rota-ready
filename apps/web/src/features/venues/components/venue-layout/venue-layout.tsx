@@ -21,9 +21,7 @@ export function VenueLayout({ venueId, children }: { venueId: string; children: 
     <main className="mx-auto flex max-w-app flex-col gap-6 p-6 sm:p-10">
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{venue.name}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t('venue.timeZoneValue', { timeZone: venue.timeZone })}
-        </p>
+        <p className="text-sm text-muted-foreground">{t('venue.timeZoneValue', { timeZone: venue.timeZone })}</p>
       </div>
       <Tabs value={tab} activationMode="manual">
         <TabsList aria-label={t('venue.nav.label')}>

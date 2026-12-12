@@ -66,128 +66,126 @@ describe('/api/venues/:venueId/staff-members', () => {
     return `/api/venues/${venue.id}/staff-members`;
   }
 
-  describe.each([
-    { method: 'PATCH', route: '/staff-members/:staffMemberId' },
-  ] as const)('$method $route', ({ method, route }) => {
-    let ownStaffMemberId: string;
-    let otherStaffMemberId: string;
-
-    beforeEach(async () => {
-      ownStaffMemberId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
-      otherStaffMemberId = (
-        await createActiveStaffMember(app.db, otherVenue, SAM)
-      ).id;
-    });
-
-    function send(venue: { id: string }, staffMemberId: string, as?: typeof OWNER) {
-      const path = `/api/venues/${venue.id}${route.replace(':staffMemberId', staffMemberId)}`;
-      return app.request(method, path, {
-        ...(as && { as }),
-        body: { ...asContact(ALEX), name: 'Taken Over' },
-      });
-    }
-
-    describe('when no token is sent', () => {
-      beforeEach(async () => {
-        response = await send(ownVenue, ownStaffMemberId);
-      });
-
-      it('responds with 401', () => {
-        expect(response.status).toBe(401);
-      });
-    });
-
-    describe('when a member of another venue requests it', () => {
-      beforeEach(async () => {
-        response = await send(otherVenue, otherStaffMemberId, OWNER);
-      });
-
-      it('responds with 404', () => {
-        expect(response.status).toBe(404);
-      });
-
-      it('carries the not_found code', async () => {
-        expect(await response.json()).toEqual({ code: 'not_found' });
-      });
-
-      it("leaves the other venue's Staff Members unchanged", async () => {
-        expect(
-          await app.db.staffMember.findMany({
-            where: { venueId: otherVenue.id },
-            select: { name: true, archivedAt: true },
-          }),
-        ).toEqual([{ name: SAM.name, archivedAt: null }]);
-      });
-    });
-  });
-
-  describe.each([
-    { method: 'PATCH', route: '/staff-members/:staffMemberId' },
-  ] as const)('$method $route', ({ method, route }) => {
-    function send(staffMemberId: string) {
-      const path = `/api/venues/${ownVenue.id}${route.replace(':staffMemberId', staffMemberId)}`;
-      return app.request(method, path, { as: OWNER, body: asContact(ALEX) });
-    }
-
-    describe("when the Owner sends another venue's Staff Member ID through their own venue's URL", () => {
+  describe.each([{ method: 'PATCH', route: '/staff-members/:staffMemberId' }] as const)(
+    '$method $route',
+    ({ method, route }) => {
+      let ownStaffMemberId: string;
       let otherStaffMemberId: string;
 
       beforeEach(async () => {
-        otherStaffMemberId = (
-          await createActiveStaffMember(app.db, otherVenue, SAM)
-        ).id;
-        response = await send(otherStaffMemberId);
+        ownStaffMemberId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
+        otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue, SAM)).id;
       });
 
-      it('responds with 404', () => {
-        expect(response.status).toBe(404);
+      function send(venue: { id: string }, staffMemberId: string, as?: typeof OWNER) {
+        const path = `/api/venues/${venue.id}${route.replace(':staffMemberId', staffMemberId)}`;
+        return app.request(method, path, {
+          ...(as && { as }),
+          body: { ...asContact(ALEX), name: 'Taken Over' },
+        });
+      }
+
+      describe('when no token is sent', () => {
+        beforeEach(async () => {
+          response = await send(ownVenue, ownStaffMemberId);
+        });
+
+        it('responds with 401', () => {
+          expect(response.status).toBe(401);
+        });
       });
 
-      it('carries the not_found code', async () => {
-        expect(await response.json()).toEqual({ code: 'not_found' });
+      describe('when a member of another venue requests it', () => {
+        beforeEach(async () => {
+          response = await send(otherVenue, otherStaffMemberId, OWNER);
+        });
+
+        it('responds with 404', () => {
+          expect(response.status).toBe(404);
+        });
+
+        it('carries the not_found code', async () => {
+          expect(await response.json()).toEqual({ code: 'not_found' });
+        });
+
+        it("leaves the other venue's Staff Members unchanged", async () => {
+          expect(
+            await app.db.staffMember.findMany({
+              where: { venueId: otherVenue.id },
+              select: { name: true, archivedAt: true },
+            }),
+          ).toEqual([{ name: SAM.name, archivedAt: null }]);
+        });
+      });
+    },
+  );
+
+  describe.each([{ method: 'PATCH', route: '/staff-members/:staffMemberId' }] as const)(
+    '$method $route',
+    ({ method, route }) => {
+      function send(staffMemberId: string) {
+        const path = `/api/venues/${ownVenue.id}${route.replace(':staffMemberId', staffMemberId)}`;
+        return app.request(method, path, { as: OWNER, body: asContact(ALEX) });
+      }
+
+      describe("when the Owner sends another venue's Staff Member ID through their own venue's URL", () => {
+        let otherStaffMemberId: string;
+
+        beforeEach(async () => {
+          otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue, SAM)).id;
+          response = await send(otherStaffMemberId);
+        });
+
+        it('responds with 404', () => {
+          expect(response.status).toBe(404);
+        });
+
+        it('carries the not_found code', async () => {
+          expect(await response.json()).toEqual({ code: 'not_found' });
+        });
+
+        it('leaves that Staff Member unchanged', async () => {
+          expect(
+            await app.db.staffMember.findUnique({
+              where: { id: otherStaffMemberId },
+              select: { name: true, email: true, archivedAt: true },
+            }),
+          ).toEqual({ name: SAM.name, email: SAM.email, archivedAt: null });
+        });
       });
 
-      it('leaves that Staff Member unchanged', async () => {
-        expect(
-          await app.db.staffMember.findUnique({
-            where: { id: otherStaffMemberId },
-            select: { name: true, email: true, archivedAt: true },
-          }),
-        ).toEqual({ name: SAM.name, email: SAM.email, archivedAt: null });
-      });
-    });
+      describe('when the Staff Member does not exist', () => {
+        beforeEach(async () => {
+          response = await send(randomUUID());
+        });
 
-    describe('when the Staff Member does not exist', () => {
-      beforeEach(async () => {
-        response = await send(randomUUID());
+        it('responds with 404', () => {
+          expect(response.status).toBe(404);
+        });
       });
 
-      it('responds with 404', () => {
-        expect(response.status).toBe(404);
-      });
-    });
+      describe('when the Staff Member ID is not a UUID', () => {
+        beforeEach(async () => {
+          response = await send('not-a-uuid');
+        });
 
-    describe('when the Staff Member ID is not a UUID', () => {
-      beforeEach(async () => {
-        response = await send('not-a-uuid');
-      });
-
-      it('responds with 404', () => {
-        expect(response.status).toBe(404);
-      });
-    });
-
-    describe('when the Staff Member is archived', () => {
-      beforeEach(async () => {
-        const archived = await createArchivedStaffMember(app.db, ownVenue, ALEX);
-        response = await send(archived.id);
+        it('responds with 404', () => {
+          expect(response.status).toBe(404);
+        });
       });
 
-      it('responds with 404', () => {
-        expect(response.status).toBe(404);
+      describe('when the Staff Member is archived', () => {
+        beforeEach(async () => {
+          const archived = await createArchivedStaffMember(app.db, ownVenue, ALEX);
+          response = await send(archived.id);
+        });
+
+        it('responds with 404', () => {
+          expect(response.status).toBe(404);
+        });
       });
-    });
-  });
+    },
+  );
 
   describe('PATCH /api/venues/:venueId/staff-members/:staffMemberId', () => {
     let staffMemberId: string;
@@ -200,11 +198,10 @@ describe('/api/venues/:venueId/staff-members', () => {
       const edited = { ...ALEX, name: 'Alex Brown', phone: '+44 7700 900456' };
 
       beforeEach(async () => {
-        response = await app.request(
-          'PATCH',
-          `${staffMembersPath(ownVenue)}/${staffMemberId}`,
-          { as: OWNER, body: asContact(edited) },
-        );
+        response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
+          as: OWNER,
+          body: asContact(edited),
+        });
       });
 
       it('responds with 200', () => {
@@ -245,11 +242,10 @@ describe('/api/venues/:venueId/staff-members', () => {
     describe("when the Owner changes the email to another active Staff Member's", () => {
       beforeEach(async () => {
         await createActiveStaffMember(app.db, ownVenue, SAM);
-        response = await app.request(
-          'PATCH',
-          `${staffMembersPath(ownVenue)}/${staffMemberId}`,
-          { as: OWNER, body: { ...asContact(ALEX), email: SAM.email } },
-        );
+        response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
+          as: OWNER,
+          body: { ...asContact(ALEX), email: SAM.email },
+        });
       });
 
       it('responds with 409', () => {
@@ -278,11 +274,10 @@ describe('/api/venues/:venueId/staff-members', () => {
       beforeEach(async () => {
         samId = (await createActiveStaffMember(app.db, ownVenue, SAM)).id;
         lock = await app.holdVenueLock(ownVenue.id);
-        const pending = app.request(
-          'PATCH',
-          `${staffMembersPath(ownVenue)}/${staffMemberId}`,
-          { as: OWNER, body: { ...asContact(ALEX), email: NEW_EMAIL } },
-        );
+        const pending = app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
+          as: OWNER,
+          body: { ...asContact(ALEX), email: NEW_EMAIL },
+        });
         await lock.waitForBlockedRequest();
         await lock.commitAfter((tx) => tx.staffMember.update({ where: { id: samId }, data: { email: NEW_EMAIL } }));
         response = await pending;
@@ -293,19 +288,18 @@ describe('/api/venues/:venueId/staff-members', () => {
       });
 
       it('keeps the old email', async () => {
-        expect(
-          await app.db.staffMember.findUnique({ where: { id: staffMemberId }, select: { email: true } }),
-        ).toEqual({ email: ALEX.email });
+        expect(await app.db.staffMember.findUnique({ where: { id: staffMemberId }, select: { email: true } })).toEqual({
+          email: ALEX.email,
+        });
       });
     });
 
     describe('when the Owner changes only the case of the email', () => {
       beforeEach(async () => {
-        response = await app.request(
-          'PATCH',
-          `${staffMembersPath(ownVenue)}/${staffMemberId}`,
-          { as: OWNER, body: { ...asContact(ALEX), email: 'Alex@Example.com' } },
-        );
+        response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
+          as: OWNER,
+          body: { ...asContact(ALEX), email: 'Alex@Example.com' },
+        });
       });
 
       it('responds with 200', () => {
@@ -319,11 +313,10 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when the Owner sends an invalid email', () => {
       beforeEach(async () => {
-        response = await app.request(
-          'PATCH',
-          `${staffMembersPath(ownVenue)}/${staffMemberId}`,
-          { as: OWNER, body: { ...asContact(ALEX), email: 'alex-at-example' } },
-        );
+        response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
+          as: OWNER,
+          body: { ...asContact(ALEX), email: 'alex-at-example' },
+        });
       });
 
       it('responds with 400', () => {
@@ -342,11 +335,10 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when the Owner removes the email', () => {
       beforeEach(async () => {
-        response = await app.request(
-          'PATCH',
-          `${staffMembersPath(ownVenue)}/${staffMemberId}`,
-          { as: OWNER, body: { ...asContact(ALEX), email: '' } },
-        );
+        response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
+          as: OWNER,
+          body: { ...asContact(ALEX), email: '' },
+        });
       });
 
       it('responds with 400', () => {

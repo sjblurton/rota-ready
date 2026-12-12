@@ -8,7 +8,10 @@ interface WorkedTime {
 }
 
 export function minutesWorked(shifts: WorkedTime[]): number {
-  return shifts.reduce((total, { startsAt, endsAt }) => total + Math.round((endsAt.getTime() - startsAt.getTime()) / MINUTE_MS), 0);
+  return shifts.reduce(
+    (total, { startsAt, endsAt }) => total + Math.round((endsAt.getTime() - startsAt.getTime()) / MINUTE_MS),
+    0,
+  );
 }
 
 export function maximumHoursBreach(

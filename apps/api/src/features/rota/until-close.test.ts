@@ -54,7 +54,12 @@ describe('untilCloseEnd', () => {
 });
 
 describe('untilCloseIssue', () => {
-  describe.each<{ when: string; shift: { untilClose: boolean; startsAt: Date; endsAt: Date }; close: DepartmentClose; issue: UntilCloseIssue | null }>([
+  describe.each<{
+    when: string;
+    shift: { untilClose: boolean; startsAt: Date; endsAt: Date };
+    close: DepartmentClose;
+    issue: UntilCloseIssue | null;
+  }>([
     {
       when: 'an Until Close Shift ends at its close',
       shift: { untilClose: true, startsAt: MONDAY_18_00, endsAt: new Date('2026-11-17T01:30:00.000Z') },

@@ -89,7 +89,10 @@ export type UnavailableEveryWeek = z.infer<typeof unavailableEveryWeekSchema>;
 
 export const unavailableEveryWeekListSchema = z.array(unavailableEveryWeekSchema);
 
-export function unavailableTimeOf({ startsAt, endsAt }: Pick<UnavailableEveryWeek, 'startsAt' | 'endsAt'>): UnavailableTime {
+export function unavailableTimeOf({
+  startsAt,
+  endsAt,
+}: Pick<UnavailableEveryWeek, 'startsAt' | 'endsAt'>): UnavailableTime {
   if (startsAt && endsAt) return 'between';
   if (startsAt) return 'after';
   if (endsAt) return 'before';

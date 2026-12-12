@@ -158,10 +158,7 @@ export async function startTestApp({
   const { port } = server.address() as AddressInfo;
   const baseUrl = `http://localhost:${port}`;
 
-  function signToken(
-    user: TokenSubject,
-    { key = privateKey, issuer = ISSUER, expiresAt = '1h' }: TokenOptions = {},
-  ) {
+  function signToken(user: TokenSubject, { key = privateKey, issuer = ISSUER, expiresAt = '1h' }: TokenOptions = {}) {
     return new SignJWT({ email: user.email, role: 'authenticated' })
       .setProtectedHeader({ alg: 'ES256', kid: KEY_ID })
       .setSubject(user.id)
@@ -208,7 +205,9 @@ export async function startTestApp({
         await lockRow(tx);
         const [{ pid }] = await tx.$queryRaw<[{ pid: number }]>`SELECT pg_backend_pid() AS pid`;
         lockTaken(pid);
-        await (await changeReady)(tx);
+        await (
+          await changeReady
+        )(tx);
       },
       { timeout: 10_000 },
     );
@@ -286,24 +285,16 @@ export async function startTestApp({
   }
 
   function holdRotaLock(rotaId: string) {
-    return holdRowLock(
-      'Rota',
-      (tx) => tx.$queryRaw`SELECT 1 FROM rotas WHERE id = ${rotaId}::uuid FOR NO KEY UPDATE`,
-    );
+    return holdRowLock('Rota', (tx) => tx.$queryRaw`SELECT 1 FROM rotas WHERE id = ${rotaId}::uuid FOR NO KEY UPDATE`);
   }
 
   function holdUserLock(userId: string) {
-    return holdRowLock(
-      'User',
-      (tx) => tx.$queryRaw`SELECT 1 FROM users WHERE id = ${userId}::uuid FOR NO KEY UPDATE`,
-    );
+    return holdRowLock('User', (tx) => tx.$queryRaw`SELECT 1 FROM users WHERE id = ${userId}::uuid FOR NO KEY UPDATE`);
   }
 
   async function close() {
     await Promise.all([...unfinishedLocks].map((rollBack) => rollBack()));
-    await new Promise<void>((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve())),
-    );
+    await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
     await db.$disconnect();
   }
 

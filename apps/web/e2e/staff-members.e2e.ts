@@ -91,7 +91,9 @@ test.describe.serial('Staff Members', () => {
   }
 
   function staffRows() {
-    return staffTable().getByRole('row').filter({ has: page.getByRole('cell') });
+    return staffTable()
+      .getByRole('row')
+      .filter({ has: page.getByRole('cell') });
   }
 
   function staffRow(name: string) {
@@ -152,9 +154,7 @@ test.describe.serial('Staff Members', () => {
     await addForm.getByLabel('Name').fill('Alex Smith');
     await chooseRole(addForm, 'Bar');
     await addForm.getByRole('button', { name: 'Add staff member' }).click();
-    await expect(addForm.getByLabel('Email')).toHaveAccessibleDescription(
-      'This field is required.',
-    );
+    await expect(addForm.getByLabel('Email')).toHaveAccessibleDescription('This field is required.');
   });
 
   test('adds three Staff Members with Enter, returning focus to Name, and lists them by name', async () => {
@@ -223,7 +223,7 @@ test.describe.serial('Staff Members', () => {
     await expect(page.getByRole('button', { name: 'Edit Sam Jones', exact: true })).toBeFocused();
   });
 
-  test('opens Roles from the Roles cell, with the Venue\'s Roles as checkboxes and a hint about cover', async () => {
+  test("opens Roles from the Roles cell, with the Venue's Roles as checkboxes and a hint about cover", async () => {
     await staffRow('Sam Jones').getByRole('button', { name: "Kitchen, edit Sam Jones's Roles", exact: true }).click();
     await expect(sectionTrigger('Roles')).toHaveAttribute('aria-expanded', 'true');
     await expect(sectionTrigger('Details')).toHaveAttribute('aria-expanded', 'false');
@@ -307,9 +307,7 @@ test.describe.serial('Staff Members', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
     await expect(toast()).toHaveText('Something went wrong. Please try again.');
     await expect(page.getByRole('alertdialog')).toBeVisible();
-    expect(
-      await toast().evaluate((element) => element.closest('[aria-hidden="true"], [inert]') === null),
-    ).toBe(true);
+    expect(await toast().evaluate((element) => element.closest('[aria-hidden="true"], [inert]') === null)).toBe(true);
     await page.unroute('**/archive');
     await page.clock.fastForward(5_000);
     await expect(toast().filter({ hasText: 'Back online' })).toBeVisible({ timeout: 15_000 });
@@ -398,9 +396,7 @@ test.describe.serial('Staff Members', () => {
     await addForm.getByLabel('Email').press('Enter');
     await expect(staffTable().getByText('Staff Member 15', { exact: true })).toBeVisible();
     await expect(staffRows()).toHaveCount(15);
-    await expect(
-      page.getByRole('heading', { name: "This Venue's Plan allows up to 15 Staff Members" }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: "This Venue's Plan allows up to 15 Staff Members" })).toBeVisible();
     await expect(
       page.getByText(
         'You have 15 Staff Members. Archive someone who has left to add someone new. Pro, coming soon, removes the limit.',
@@ -414,9 +410,7 @@ test.describe.serial('Staff Members', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
     await expect(staffRows()).toHaveCount(14);
     await expect(page.getByRole('button', { name: 'Add staff member' })).toBeVisible();
-    await expect(
-      page.getByRole('heading', { name: "This Venue's Plan allows up to 15 Staff Members" }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: "This Venue's Plan allows up to 15 Staff Members" })).toHaveCount(0);
   });
 
   test("shows an opened row as pseudo-text with ?lng=pseudo, apart from Sam's details and the Role names", async () => {
@@ -427,8 +421,6 @@ test.describe.serial('Staff Members', () => {
     await expect(opened.getByRole('checkbox')).toHaveCount(3);
     const enteredByTheOwner = ['Sam Jones', 'Bar', 'Floor', 'Kitchen'];
     expect(await textLeftInPlainEnglish(table.getByRole('row').first())).toEqual([]);
-    expect(
-      (await textLeftInPlainEnglish(opened)).filter((text) => !enteredByTheOwner.includes(text)),
-    ).toEqual([]);
+    expect((await textLeftInPlainEnglish(opened)).filter((text) => !enteredByTheOwner.includes(text))).toEqual([]);
   });
 });

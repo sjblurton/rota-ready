@@ -1,13 +1,11 @@
-import {
-  apiErrorCode,
-  wholeDaysOf,
-  type AddedUnavailableDate,
-  type UnavailableDateRequest,
-} from '@rota-ready/shared';
+import { apiErrorCode, wholeDaysOf, type AddedUnavailableDate, type UnavailableDateRequest } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { lockActiveStaffMemberUntilCommit, type StaffMemberKey } from '#src/features/staff-members/staff-member-data.js';
+import {
+  lockActiveStaffMemberUntilCommit,
+  type StaffMemberKey,
+} from '#src/features/staff-members/staff-member-data.js';
 import { findClashingShifts } from '#src/features/unavailable-dates/clashing-shift-data.js';
 import { createUnavailableDate } from './add-unavailable-date-data.js';
 

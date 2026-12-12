@@ -26,7 +26,11 @@ describe('GET /api/venues/:venueId/departments/:departmentId/shift-needs', () =>
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
     ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Bar', plan: plan.preview });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Main', plan: plan.preview });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER, {
+      name: 'The Anchor',
+      firstDepartment: 'Main',
+      plan: plan.preview,
+    });
     bar = await firstDepartmentOf(app.db, ownVenue);
     kitchen = await createDepartment(app.db, ownVenue, 'Kitchen');
     barStaff = await createRole(app.db, ownVenue, 'Bar staff', { department: bar });
@@ -49,7 +53,13 @@ describe('GET /api/venues/:venueId/departments/:departmentId/shift-needs', () =>
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      await addShiftNeed(bar, { weekday: FRIDAY, roleId: barStaff.id, startTime: '18:00', endTime: null, headcount: 2 });
+      await addShiftNeed(bar, {
+        weekday: FRIDAY,
+        roleId: barStaff.id,
+        startTime: '18:00',
+        endTime: null,
+        headcount: 2,
+      });
       response = await app.request('GET', shiftNeedsPath(ownVenue, bar), { as: OTHER_OWNER });
     });
 
@@ -71,11 +81,41 @@ describe('GET /api/venues/:venueId/departments/:departmentId/shift-needs', () =>
 
   describe('when the Bar and the Kitchen each have Shift Needs', () => {
     beforeEach(async () => {
-      await addShiftNeed(bar, { weekday: FRIDAY, roleId: barStaff.id, startTime: '18:00', endTime: null, headcount: 2 });
-      await addShiftNeed(bar, { weekday: FRIDAY, roleId: barStaff.id, startTime: '12:00', endTime: '18:00', headcount: 1 });
-      await addShiftNeed(bar, { weekday: FRIDAY, roleId: barStaff.id, startTime: null, endTime: '14:00', headcount: 1 });
-      await addShiftNeed(bar, { weekday: MONDAY, roleId: barStaff.id, startTime: '17:00', endTime: '23:00', headcount: 1 });
-      await addShiftNeed(kitchen, { weekday: MONDAY, roleId: chef.id, startTime: '10:00', endTime: '15:00', headcount: 1 });
+      await addShiftNeed(bar, {
+        weekday: FRIDAY,
+        roleId: barStaff.id,
+        startTime: '18:00',
+        endTime: null,
+        headcount: 2,
+      });
+      await addShiftNeed(bar, {
+        weekday: FRIDAY,
+        roleId: barStaff.id,
+        startTime: '12:00',
+        endTime: '18:00',
+        headcount: 1,
+      });
+      await addShiftNeed(bar, {
+        weekday: FRIDAY,
+        roleId: barStaff.id,
+        startTime: null,
+        endTime: '14:00',
+        headcount: 1,
+      });
+      await addShiftNeed(bar, {
+        weekday: MONDAY,
+        roleId: barStaff.id,
+        startTime: '17:00',
+        endTime: '23:00',
+        headcount: 1,
+      });
+      await addShiftNeed(kitchen, {
+        weekday: MONDAY,
+        roleId: chef.id,
+        startTime: '10:00',
+        endTime: '15:00',
+        headcount: 1,
+      });
       response = await app.request('GET', shiftNeedsPath(ownVenue, bar), { as: OWNER });
     });
 
@@ -103,7 +143,13 @@ describe('GET /api/venues/:venueId/departments/:departmentId/shift-needs', () =>
 
       it('shows its Shift Needs in the Kitchen', async () => {
         const shiftNeeds = (await shiftNeedsOf(kitchen)) as { roleId: string }[];
-        expect(shiftNeeds.map(({ roleId }) => roleId)).toEqual([chef.id, barStaff.id, barStaff.id, barStaff.id, barStaff.id]);
+        expect(shiftNeeds.map(({ roleId }) => roleId)).toEqual([
+          chef.id,
+          barStaff.id,
+          barStaff.id,
+          barStaff.id,
+          barStaff.id,
+        ]);
       });
     });
 

@@ -71,7 +71,10 @@ describe('POST /api/venues/:venueId/departments', () => {
       });
 
       it('responds with 201 and the new Department, trimmed', async () => {
-        expect([response.status, await response.json()]).toEqual([201, { id: expect.any(String), name: 'Bar', closeDownMinutes: expect.any(Number) }]);
+        expect([response.status, await response.json()]).toEqual([
+          201,
+          { id: expect.any(String), name: 'Bar', closeDownMinutes: expect.any(Number) },
+        ]);
       });
 
       it('renames the first Department', async () => {
@@ -106,7 +109,7 @@ describe('POST /api/venues/:venueId/departments', () => {
       });
     });
 
-    describe('when the new name is the first Department\'s, in another case', () => {
+    describe("when the new name is the first Department's, in another case", () => {
       beforeEach(async () => {
         response = await app.request('POST', departmentsPath(ownVenue), { as: OWNER, body: { name: 'MAIN' } });
       });

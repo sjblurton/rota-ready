@@ -23,12 +23,7 @@ export function staffLinkQuery(venueId: string, staffMemberId: string) {
   });
 }
 
-export function setStaffLink(
-  queryClient: QueryClient,
-  venueId: string,
-  staffMemberId: string,
-  staffLink: StaffLink,
-) {
+export function setStaffLink(queryClient: QueryClient, venueId: string, staffMemberId: string, staffLink: StaffLink) {
   queryClient.setQueryData(staffLinkQuery(venueId, staffMemberId).queryKey, staffLink);
 }
 
@@ -54,15 +49,13 @@ export function shiftResponsePath(token: string, shiftId: string) {
   return `${staffLinkPagePath(token)}/shifts/${shiftId}/response`;
 }
 
-export function replaceStaffLinkShift(
-  queryClient: QueryClient,
-  token: string,
-  shift: StaffLinkShift,
-) {
-  queryClient.setQueryData(staffLinkPageQuery(token).queryKey, (page) =>
-    page && {
-      ...page,
-      shifts: page.shifts.map((existing) => (existing.id === shift.id ? shift : existing)),
-    },
+export function replaceStaffLinkShift(queryClient: QueryClient, token: string, shift: StaffLinkShift) {
+  queryClient.setQueryData(
+    staffLinkPageQuery(token).queryKey,
+    (page) =>
+      page && {
+        ...page,
+        shifts: page.shifts.map((existing) => (existing.id === shift.id ? shift : existing)),
+      },
   );
 }

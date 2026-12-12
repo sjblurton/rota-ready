@@ -62,7 +62,7 @@ describe('PUT /api/venues/:venueId/bank-holidays', () => {
       expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
     });
 
-    describe('when the other venue\'s Owner looks', () => {
+    describe("when the other venue's Owner looks", () => {
       beforeEach(async () => {
         response = await app.request('GET', `/api/venues/${otherVenue.id}/bank-holidays`, { as: OTHER_OWNER });
       });

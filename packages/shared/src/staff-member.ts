@@ -22,11 +22,7 @@ export const staffMemberContactSchema = z.object({
     .trim()
     .toLowerCase()
     .min(1, validationMessage.required)
-    .pipe(
-      z
-        .email(validationMessage.invalidEmail)
-        .max(STAFF_MEMBER_EMAIL_MAX_LENGTH, validationMessage.invalidEmail),
-    ),
+    .pipe(z.email(validationMessage.invalidEmail).max(STAFF_MEMBER_EMAIL_MAX_LENGTH, validationMessage.invalidEmail)),
   phone: z
     .string()
     .trim()
@@ -70,8 +66,7 @@ const weeklyHours = z
 export const staffMemberHoursSchema = z
   .object({ targetHours: weeklyHours, maximumHours: weeklyHours })
   .refine(
-    ({ targetHours, maximumHours }) =>
-      targetHours === null || maximumHours === null || targetHours <= maximumHours,
+    ({ targetHours, maximumHours }) => targetHours === null || maximumHours === null || targetHours <= maximumHours,
     { path: ['targetHours'], message: validationMessage.targetHoursOverMaximum },
   );
 

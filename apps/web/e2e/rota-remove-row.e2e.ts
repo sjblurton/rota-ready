@@ -90,7 +90,9 @@ test.describe.serial('Remove from Rota', () => {
     await publishWeek(owner, venueId, plannedWeek);
     await page.reload();
     await removeButton('Kim Lee').click();
-    await expect(confirmDialog()).toContainText("Their Shift on this Rota is deleted too, and they're told when you Send Updates.");
+    await expect(confirmDialog()).toContainText(
+      "Their Shift on this Rota is deleted too, and they're told when you Send Updates.",
+    );
     await confirmDialog().getByRole('button', { name: 'Remove' }).click();
     await expect(rotaRow('Kim Lee')).toContainText('Removed from Rota');
     await expect(rotaRow('Kim Lee')).toContainText('09:00–17:00Removed');

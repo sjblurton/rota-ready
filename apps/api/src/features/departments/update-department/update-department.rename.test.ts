@@ -87,7 +87,10 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
     });
 
     it('responds with 200 and the Department, trimmed', async () => {
-      expect([response.status, await response.json()]).toEqual([200, { id: main.id, name: 'Kitchen', closeDownMinutes: expect.any(Number) }]);
+      expect([response.status, await response.json()]).toEqual([
+        200,
+        { id: main.id, name: 'Kitchen', closeDownMinutes: expect.any(Number) },
+      ]);
     });
 
     it('keeps the new name', async () => {
@@ -101,7 +104,10 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
     });
 
     it('responds with 200 and the new spelling', async () => {
-      expect([response.status, await response.json()]).toEqual([200, { id: main.id, name: 'MAIN', closeDownMinutes: expect.any(Number) }]);
+      expect([response.status, await response.json()]).toEqual([
+        200,
+        { id: main.id, name: 'MAIN', closeDownMinutes: expect.any(Number) },
+      ]);
     });
   });
 
@@ -124,7 +130,9 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
     let terrace: { id: string };
 
     beforeEach(async () => {
-      terrace = await createDepartment(app.db, ownVenue, 'Terrace', { archivedAt: new Date('2026-01-01T00:00:00.000Z') });
+      terrace = await createDepartment(app.db, ownVenue, 'Terrace', {
+        archivedAt: new Date('2026-01-01T00:00:00.000Z'),
+      });
       response = await app.request('PATCH', departmentPath(ownVenue, terrace), { as: OWNER, body: { name: 'Garden' } });
     });
 

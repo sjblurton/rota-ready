@@ -1,4 +1,9 @@
-import { newShiftNeedFieldValues, type DayShiftNeed, type ShiftNeedFieldValues, type UsualDayForm } from '@rota-ready/shared';
+import {
+  newShiftNeedFieldValues,
+  type DayShiftNeed,
+  type ShiftNeedFieldValues,
+  type UsualDayForm,
+} from '@rota-ready/shared';
 import { useState } from 'react';
 import { useFieldArray, useFormContext, useFormState, useWatch, type FieldArrayWithId } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -33,7 +38,14 @@ function useExpandedShiftNeeds(rows: ShiftNeedRow[]) {
   return { expanded, setExpanded };
 }
 
-function dayShiftNeedOf({ roleId, startTime, fromOpening, endTime, untilClose, headcount }: ShiftNeedFieldValues): DayShiftNeed {
+function dayShiftNeedOf({
+  roleId,
+  startTime,
+  fromOpening,
+  endTime,
+  untilClose,
+  headcount,
+}: ShiftNeedFieldValues): DayShiftNeed {
   return {
     roleId,
     startTime: fromOpening ? null : startTime,
@@ -96,7 +108,15 @@ export function DayShiftNeedsFields({ department }: { department: DepartmentRef 
   );
 }
 
-function ShiftNeedSummary({ department, name, number }: { department: DepartmentRef; name: ShiftNeedName; number: number }) {
+function ShiftNeedSummary({
+  department,
+  name,
+  number,
+}: {
+  department: DepartmentRef;
+  name: ShiftNeedName;
+  number: number;
+}) {
   const { t } = useTranslation();
   const { control } = useFormContext<FormWithShiftNeeds>();
   const shiftNeed = dayShiftNeedOf(useWatch({ control, name }));

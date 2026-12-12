@@ -101,9 +101,12 @@ test.describe('when a new Owner has no Venue yet', () => {
   });
 
   test('onboarding asks for the Venue', async () => {
-    await page.getByRole('banner').getByText(email).evaluate((shownEmail, sameEveryRun) => {
-      shownEmail.textContent = sameEveryRun;
-    }, NEW_OWNER_SHOWN_EMAIL);
+    await page
+      .getByRole('banner')
+      .getByText(email)
+      .evaluate((shownEmail, sameEveryRun) => {
+        shownEmail.textContent = sameEveryRun;
+      }, NEW_OWNER_SHOWN_EMAIL);
     await readyForScreenshot(page);
     await expect(page).toHaveScreenshot('onboarding.png');
   });
@@ -128,7 +131,9 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
   async function openWeek(weekStart: string, department = 'Kitchen') {
     await page.goto(`/venues/${venueId}/rota/${weekStart}`);
     await page.getByRole('tablist', { name: 'Departments' }).getByRole('tab', { name: department }).click();
-    await expect(page.getByRole('heading', { name: `Week of ${formatLocalDate(weekStart, { withYear: true })}` })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: `Week of ${formatLocalDate(weekStart, { withYear: true })}` }),
+    ).toBeVisible();
     await expect(rotaGrid()).toBeVisible();
   }
 
@@ -165,7 +170,11 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
 
   test('editing a Shift', async () => {
     await openWeek(thisWeek);
-    await rotaGrid().getByRole('row', { name: 'Priya Shah' }).getByRole('button', { name: /^Edit Priya Shah's Shift/ }).first().click();
+    await rotaGrid()
+      .getByRole('row', { name: 'Priya Shah' })
+      .getByRole('button', { name: /^Edit Priya Shah's Shift/ })
+      .first()
+      .click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await screenshotAndClose(page.getByRole('dialog'), 'edit-shift.png');
   });

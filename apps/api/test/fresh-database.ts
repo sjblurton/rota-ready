@@ -4,10 +4,7 @@ import pg from 'pg';
 
 export const SECURITY_BASELINE_LOCK = 20261117;
 
-export const supabasePublicDefaults = readFileSync(
-  new URL('./supabase-public-defaults.sql', import.meta.url),
-  'utf8',
-);
+export const supabasePublicDefaults = readFileSync(new URL('./supabase-public-defaults.sql', import.meta.url), 'utf8');
 
 export function databaseUrlOnServer(serverUrl: string, database: string) {
   const url = new URL(serverUrl);

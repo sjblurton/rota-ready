@@ -21,7 +21,15 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
-import { Controller, FormProvider, useController, useForm, useFormContext, useFormState, useWatch } from 'react-hook-form';
+import {
+  Controller,
+  FormProvider,
+  useController,
+  useForm,
+  useFormContext,
+  useFormState,
+  useWatch,
+} from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { DatePicker } from '@/components/date-picker/date-picker';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/shadcn/components/ui/accordion';
@@ -44,7 +52,10 @@ import { RadioGroup, RadioGroupItem } from '@/shadcn/components/ui/radio-group';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { openingHoursQuery } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import { OpeningPeriodsFields } from '@/features/opening-hours/components/opening-periods-fields/opening-periods-fields';
-import { chosenPeriods, periodsText } from '@/features/special-days/utils/special-day-hours-text/special-day-hours-text';
+import {
+  chosenPeriods,
+  periodsText,
+} from '@/features/special-days/utils/special-day-hours-text/special-day-hours-text';
 import { shownDateOf } from '@/features/special-days/utils/special-day-shown-date/special-day-shown-date';
 import {
   useAddSpecialDay,
@@ -78,13 +89,14 @@ function withBankHoliday(request: SpecialDayRequest, bankHoliday: BankHoliday | 
 
 type DepartmentFormValues = SpecialDayForm['departments'][number];
 
-function departmentFormValues(
-  { id }: Department,
-  specialDay: SpecialDay | null,
-): DepartmentFormValues {
+function departmentFormValues({ id }: Department, specialDay: SpecialDay | null): DepartmentFormValues {
   const choice = specialDay?.departments.find(({ departmentId }) => departmentId === id);
   if (choice?.hours === departmentHours.open) return { departmentId: id, hours: choice.hours, periods: choice.periods };
-  return { departmentId: id, hours: choice?.hours ?? departmentFormHours.sameAsEveryDepartment, periods: [blankPeriod] };
+  return {
+    departmentId: id,
+    hours: choice?.hours ?? departmentFormHours.sameAsEveryDepartment,
+    periods: [blankPeriod],
+  };
 }
 
 function departmentsFormValues(departments: Department[], specialDay: SpecialDay | null): DepartmentFormValues[] {
@@ -144,7 +156,13 @@ export function AddSpecialDayDialog({ venueId }: { venueId: string }) {
   );
 }
 
-export function MakeBankHolidayASpecialDayDialog({ venueId, bankHoliday }: { venueId: string; bankHoliday: BankHoliday }) {
+export function MakeBankHolidayASpecialDayDialog({
+  venueId,
+  bankHoliday,
+}: {
+  venueId: string;
+  bankHoliday: BankHoliday;
+}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { data: specialDays } = useSuspenseQuery(specialDaysQuery(venueId));
@@ -154,7 +172,11 @@ export function MakeBankHolidayASpecialDayDialog({ venueId, bankHoliday }: { ven
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" aria-label={t('specialDays.fromBankHoliday.label', { title: bankHoliday.title, date })}>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={t('specialDays.fromBankHoliday.label', { title: bankHoliday.title, date })}
+        >
           {t('specialDays.fromBankHoliday.button')}
         </Button>
       </DialogTrigger>
@@ -553,7 +575,15 @@ function useHoursOfEachChoice(venueId: string, department: Department, index: nu
   } satisfies Record<DepartmentHoursChoice, string>;
 }
 
-function DepartmentHoursFields({ venueId, department, index }: { venueId: string; department: Department; index: number }) {
+function DepartmentHoursFields({
+  venueId,
+  department,
+  index,
+}: {
+  venueId: string;
+  department: Department;
+  index: number;
+}) {
   const { t } = useTranslation();
   const id = useId();
   const { control, formState } = useFormContext<SpecialDayForm>();
@@ -604,7 +634,9 @@ function DepartmentHoursFields({ venueId, department, index }: { venueId: string
         </Field>
         {hours.field.value === departmentFormHours.open && (
           <FieldSet className="gap-4 rounded-md border p-3">
-            <FieldLegend variant="label">{t('specialDays.form.departmentPeriods', { department: department.name })}</FieldLegend>
+            <FieldLegend variant="label">
+              {t('specialDays.form.departmentPeriods', { department: department.name })}
+            </FieldLegend>
             <OpeningPeriodsFields name={`departments.${index}.periods`} />
             <FieldError errors={[periodsError?.root ?? periodsError]} />
           </FieldSet>

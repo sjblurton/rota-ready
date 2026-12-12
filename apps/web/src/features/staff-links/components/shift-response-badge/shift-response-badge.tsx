@@ -27,11 +27,7 @@ interface ShiftResponseWithReasonProps extends ShiftResponseBadgeProps {
   declineReason: string | null;
 }
 
-export function ShiftResponseWithReason({
-  response,
-  started,
-  declineReason,
-}: ShiftResponseWithReasonProps) {
+export function ShiftResponseWithReason({ response, started, declineReason }: ShiftResponseWithReasonProps) {
   const { t } = useTranslation();
   if (!declineReason) return <ShiftResponseBadge response={response} started={started} />;
 

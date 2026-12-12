@@ -30,7 +30,5 @@ export function SignupPage() {
     );
   }
 
-  return (
-    <AuthForm mode="signUp" authenticate={signUp} />
-  );
+  return <AuthForm mode="signUp" authenticate={signUp} />;
 }

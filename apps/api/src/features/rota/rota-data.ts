@@ -87,7 +87,9 @@ export function deleteRotaRow(db: DbClient, rotaId: string, staffMemberId: strin
 }
 
 export function findRotaOfWeek(db: DbClient, departmentId: string, weekStart: string) {
-  return db.rota.findUnique({ where: { departmentId_weekStart: { departmentId, weekStart: weekStartDate(weekStart) } } });
+  return db.rota.findUnique({
+    where: { departmentId_weekStart: { departmentId, weekStart: weekStartDate(weekStart) } },
+  });
 }
 
 export async function lockRotaUntilCommit(tx: Prisma.TransactionClient, rotaId: string) {

@@ -76,7 +76,9 @@ describe('seeding the busy Venue for the dev User: its Rota history in mid-Decem
       const staffMembers = (await getJson('/staff-members')) as { id: string; name: string }[];
       const liam = staffMembers.find(({ name }) => name === 'Liam Byrne');
       const unavailableDates = (await getJson('/unavailable-dates')) as { staffMemberId: string; note: string }[];
-      liamsHoliday = unavailableDates.find(({ staffMemberId, note }) => staffMemberId === liam?.id && note === 'Holiday');
+      liamsHoliday = unavailableDates.find(
+        ({ staffMemberId, note }) => staffMemberId === liam?.id && note === 'Holiday',
+      );
     });
 
     it("leaves Christmas Day empty in next Week and puts Liam's Holiday on the next free Christmas Week", () => {

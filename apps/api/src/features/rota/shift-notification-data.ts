@@ -51,7 +51,11 @@ export function findLiveAndNotifiedShiftsOfRota(db: DbClient, rotaId: string) {
   });
 }
 
-export async function writeSentUpdate(db: DbClient, shiftId: string, { nowNotified, notifiedBefore, removal }: SentUpdate) {
+export async function writeSentUpdate(
+  db: DbClient,
+  shiftId: string,
+  { nowNotified, notifiedBefore, removal }: SentUpdate,
+) {
   if (removal) {
     const { staffMemberId, startsAt, endsAt, untilClose } = removal;
     await db.shiftRemoval.upsert({

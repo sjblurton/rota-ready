@@ -16,13 +16,7 @@ import {
   type DepartmentClose,
 } from '@rota-ready/shared';
 import type { Logger } from 'pino';
-import {
-  RotaStatus,
-  type Prisma,
-  type Rota,
-  type StaffMember,
-  type Venue,
-} from '#src/generated/prisma/client.js';
+import { RotaStatus, type Prisma, type Rota, type StaffMember, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db, DbClient } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
@@ -272,9 +266,7 @@ export function createRotaService({
       venue: Venue,
       department: RotaDepartment,
       weekStart: string,
-    ): Promise<
-      ({ ok: true } & NotifyResult<StaffMemberToNotify>) | Refused<'rota_already_published'>
-    > {
+    ): Promise<({ ok: true } & NotifyResult<StaffMemberToNotify>) | Refused<'rota_already_published'>> {
       const rota = await findOrStartRota(db, department, weekStart);
       const published = await db.$transaction(async (tx) => {
         if (!(await publishDraftRota(tx, rota.id, clock.now()))) return false;
@@ -301,9 +293,7 @@ export function createRotaService({
       venue: Venue,
       department: RotaDepartment,
       weekStart: string,
-    ): Promise<
-      { ok: true; skippedShifts: number } | Refused<'rota_already_published' | 'rota_has_shifts'>
-    > {
+    ): Promise<{ ok: true; skippedShifts: number } | Refused<'rota_already_published' | 'rota_has_shifts'>> {
       const rota = await findOrStartRota(db, department, weekStart);
       return db.$transaction(async (tx) => {
         await lockRotaUntilCommit(tx, rota.id);
@@ -315,9 +305,7 @@ export function createRotaService({
         const lastWeekRows = await findRowsOfWeek(tx, department.id, lastWeekStart);
         const activeOnLastWeek = await lockActiveStaffMembersUntilCommit(tx, venue.id, lastWeekRows);
         const departmentClose = await closesOf(tx, venue, department.id);
-        const copies = lastWeek
-          .map((shift) => copyOneWeekLater(shift, rota, departmentClose))
-          .filter(fitsInOneShift);
+        const copies = lastWeek.map((shift) => copyOneWeekLater(shift, rota, departmentClose)).filter(fitsInOneShift);
         const toCreate = await withoutClashes(tx, venue.id, copies);
         await addRotaRows(tx, rota.id, [...activeOnLastWeek, ...toCreate.map(({ staffMemberId }) => staffMemberId)]);
         await createShifts(tx, toCreate);
@@ -374,9 +362,7 @@ export function createRotaService({
       venue: Venue,
       department: RotaDepartment,
       weekStart: string,
-    ): Promise<
-      ({ ok: true } & NotifyResult<StaffMemberToUpdate>) | Refused<'rota_not_published'>
-    > {
+    ): Promise<({ ok: true } & NotifyResult<StaffMemberToUpdate>) | Refused<'rota_not_published'>> {
       const rota = await findOrStartRota(db, department, weekStart);
       if (rota.status !== RotaStatus.published) return refuse(apiErrorCode.rota_not_published);
       const unsent = await db.$transaction(async (tx) => {
@@ -389,9 +375,7 @@ export function createRotaService({
         return toSend.map(({ update }) => update);
       });
       const updates = unsent.flatMap(updatesOf);
-      const affected = await findStaffMembers(db, [
-        ...new Set(updates.map(({ staffMemberId }) => staffMemberId)),
-      ]);
+      const affected = await findStaffMembers(db, [...new Set(updates.map(({ staffMemberId }) => staffMemberId))]);
       const notified = await notifyStaff(
         venue,
         affected.map((staffMember) => ({ staffMember, updates: updatesFor(staffMember, updates) })),

@@ -158,11 +158,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
         });
 
         it('emails each affected Staff Member once', () => {
-          expect(recipients(app)).toEqual([
-            'alex@example.com',
-            'jo@example.com',
-            'sam@example.com',
-          ]);
+          expect(recipients(app)).toEqual(['alex@example.com', 'jo@example.com', 'sam@example.com']);
         });
       });
     });

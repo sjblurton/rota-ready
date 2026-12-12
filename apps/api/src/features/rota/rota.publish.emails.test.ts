@@ -35,11 +35,9 @@ function publishPath(venue: { id: string }, weekStart: string) {
 }
 
 async function staffLinkTokenOf(app: TestApp, venue: { id: string }, staffMember: { id: string }) {
-  const response = await app.request(
-    'GET',
-    `/api/venues/${venue.id}/staff-members/${staffMember.id}/staff-link`,
-    { as: OWNER },
-  );
+  const response = await app.request('GET', `/api/venues/${venue.id}/staff-members/${staffMember.id}/staff-link`, {
+    as: OWNER,
+  });
   const { token } = (await response.json()) as { token: string };
   return token;
 }

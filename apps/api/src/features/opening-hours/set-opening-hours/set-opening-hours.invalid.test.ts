@@ -42,9 +42,18 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
       scenario: 'a period past midnight overlaps a later one',
       body: { weekdays: [MONDAY], periods: [{ opensAt: '12:00', closesAt: '02:00' }, DINNER_PAST_MIDNIGHT] },
     },
-    { scenario: 'a period closes when it opens', body: { weekdays: [MONDAY], periods: [{ opensAt: '12:00', closesAt: '12:00' }] } },
-    { scenario: 'a time is not on a quarter hour', body: { weekdays: [MONDAY], periods: [{ opensAt: '12:10', closesAt: '15:00' }] } },
-    { scenario: 'a time is not a time', body: { weekdays: [MONDAY], periods: [{ opensAt: '25:00', closesAt: '15:00' }] } },
+    {
+      scenario: 'a period closes when it opens',
+      body: { weekdays: [MONDAY], periods: [{ opensAt: '12:00', closesAt: '12:00' }] },
+    },
+    {
+      scenario: 'a time is not on a quarter hour',
+      body: { weekdays: [MONDAY], periods: [{ opensAt: '12:10', closesAt: '15:00' }] },
+    },
+    {
+      scenario: 'a time is not a time',
+      body: { weekdays: [MONDAY], periods: [{ opensAt: '25:00', closesAt: '15:00' }] },
+    },
     {
       scenario: 'a day has more than 4 periods',
       body: {
@@ -69,5 +78,4 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
       expect(await periodsOn(ownVenue, MONDAY)).toEqual([{ opensAt: '09:00', closesAt: '10:00' }]);
     });
   });
-
 });

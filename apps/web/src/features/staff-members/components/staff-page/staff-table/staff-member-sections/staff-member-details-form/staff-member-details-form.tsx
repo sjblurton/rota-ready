@@ -1,8 +1,4 @@
-import {
-  staffMemberContactSchema,
-  type StaffMember,
-  type StaffMemberContact,
-} from '@rota-ready/shared';
+import { staffMemberContactSchema, type StaffMember, type StaffMemberContact } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';

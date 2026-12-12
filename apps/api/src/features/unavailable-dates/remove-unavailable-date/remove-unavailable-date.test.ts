@@ -45,10 +45,14 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-d
     body: object,
     as = OWNER,
   ): Promise<UnavailableDate> {
-    const added = await app.request('POST', `/api/venues/${venue.id}/staff-members/${staffMember.id}/unavailable-dates`, {
-      as,
-      body,
-    });
+    const added = await app.request(
+      'POST',
+      `/api/venues/${venue.id}/staff-members/${staffMember.id}/unavailable-dates`,
+      {
+        as,
+        body,
+      },
+    );
     return added.json() as Promise<UnavailableDate>;
   }
 
@@ -57,7 +61,9 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-d
   }
 
   async function firstDatesOf(venue: Venue, as = OWNER) {
-    const list = (await (await app.request('GET', `/api/venues/${venue.id}/unavailable-dates`, { as })).json()) as UnavailableDate[];
+    const list = (await (
+      await app.request('GET', `/api/venues/${venue.id}/unavailable-dates`, { as })
+    ).json()) as UnavailableDate[];
     return list.map(({ firstDate }) => firstDate);
   }
 

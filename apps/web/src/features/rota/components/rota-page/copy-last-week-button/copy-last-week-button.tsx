@@ -17,12 +17,7 @@ export function CopyLastWeekButton({ rotaRef }: CopyLastWeekButtonProps) {
   if (rota.status !== rotaSchema.shape.status.enum.draft || rota.shifts.length > 0) return null;
 
   return (
-    <Button
-      size="sm"
-      variant="outline"
-      disabled={copyLastWeek.isPending}
-      onClick={() => copyLastWeek.mutate()}
-    >
+    <Button size="sm" variant="outline" disabled={copyLastWeek.isPending} onClick={() => copyLastWeek.mutate()}>
       {t('rota.copyLastWeek.button')}
     </Button>
   );

@@ -69,11 +69,7 @@ export function AddRowForm({ rotaRef }: AddRowFormProps) {
   return (
     <div className="flex flex-col gap-3">
       {onlyRole && notOnRota.length > 0 && (
-        <form
-          noValidate
-          className="flex flex-col gap-3"
-          onSubmit={form.handleSubmit(onSubmit)}
-        >
+        <form noValidate className="flex flex-col gap-3" onSubmit={form.handleSubmit(onSubmit)}>
           <div className="flex flex-wrap items-end gap-2">
             <Field data-invalid={!!errors.staffMemberId} className="w-auto">
               <FieldLabel htmlFor="add-row-staff-member">{t('rota.addRow.label')}</FieldLabel>

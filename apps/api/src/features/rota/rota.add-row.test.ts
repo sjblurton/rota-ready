@@ -90,7 +90,11 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
     });
 
     it('stores no Rota for the Week', async () => {
-      expect(await app.db.rota.count({ where: { departmentId: kitchen.id, weekStart: new Date(`${WEEK_START}T00:00:00Z`) } })).toBe(0);
+      expect(
+        await app.db.rota.count({
+          where: { departmentId: kitchen.id, weekStart: new Date(`${WEEK_START}T00:00:00Z`) },
+        }),
+      ).toBe(0);
     });
 
     it('lists nobody on the Rota', async () => {

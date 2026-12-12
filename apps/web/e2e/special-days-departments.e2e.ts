@@ -178,9 +178,7 @@ test.describe.serial('Special Days with their own hours per Department', () => {
     await screenshotCloseUp(dialog(), 'department-own-hours', browserName, testInfo);
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
-    await expect(specialDays()).toHaveText([
-      `${shown(partyDate)}Private partyKitchen 12:00–20:00Open 12:00–01:00Edit`,
-    ]);
+    await expect(specialDays()).toHaveText([`${shown(partyDate)}Private partyKitchen 12:00–20:00Open 12:00–01:00Edit`]);
     await screenshotCloseUp(specialDays().first(), 'department-summary', browserName, testInfo);
   });
 });

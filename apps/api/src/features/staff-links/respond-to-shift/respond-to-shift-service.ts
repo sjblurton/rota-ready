@@ -21,8 +21,7 @@ export function createRespondToShiftService({ db, clock }: { db: Db; clock: Cloc
         { staffMemberId: staffMember.id, shiftId, instant: now },
         {
           response: request.response,
-          declineReason:
-            request.response === ShiftResponse.declined ? request.declineReason : null,
+          declineReason: request.response === ShiftResponse.declined ? request.declineReason : null,
           respondedAt: now,
         },
       );

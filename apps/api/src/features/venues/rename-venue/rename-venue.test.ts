@@ -26,60 +26,61 @@ describe('/api/venues', () => {
 
   afterEach(() => app.close());
 
-  describe.each([
-    { method: 'PATCH', route: '/api/venues/:venueId' },
-  ] as const)('$method $route auth', ({ method, route }) => {
-    let path: string;
+  describe.each([{ method: 'PATCH', route: '/api/venues/:venueId' }] as const)(
+    '$method $route auth',
+    ({ method, route }) => {
+      let path: string;
 
-    beforeEach(async () => {
-      const venue = await createVenueFor(app.db, OWNER, {
-        name: 'The Crown',
-        timeZone: 'Europe/London',
-      });
-      path = route.replace(':venueId', venue.id);
-    });
-
-    function send(token: string) {
-      return app.request(method, path, {
-        token,
-        body: { name: 'The Anchor', timeZone: 'Europe/London' },
-      });
-    }
-
-    describe('when the token is signed with the wrong key', () => {
       beforeEach(async () => {
-        response = await send(await app.signTokenWithAnotherKey(OWNER));
+        const venue = await createVenueFor(app.db, OWNER, {
+          name: 'The Crown',
+          timeZone: 'Europe/London',
+        });
+        path = route.replace(':venueId', venue.id);
       });
 
-      it('responds with 401', () => {
-        expect(response.status).toBe(401);
-      });
-    });
+      function send(token: string) {
+        return app.request(method, path, {
+          token,
+          body: { name: 'The Anchor', timeZone: 'Europe/London' },
+        });
+      }
 
-    describe('when the token has expired', () => {
-      beforeEach(async () => {
-        response = await send(await app.signExpiredToken(OWNER));
-      });
+      describe('when the token is signed with the wrong key', () => {
+        beforeEach(async () => {
+          response = await send(await app.signTokenWithAnotherKey(OWNER));
+        });
 
-      it('responds with 401', () => {
-        expect(response.status).toBe(401);
-      });
-    });
-
-    describe('when the token is valid but no User row exists', () => {
-      beforeEach(async () => {
-        response = await send(await app.signToken(USER_WITHOUT_ROW));
+        it('responds with 401', () => {
+          expect(response.status).toBe(401);
+        });
       });
 
-      it('responds with 403', () => {
-        expect(response.status).toBe(403);
+      describe('when the token has expired', () => {
+        beforeEach(async () => {
+          response = await send(await app.signExpiredToken(OWNER));
+        });
+
+        it('responds with 401', () => {
+          expect(response.status).toBe(401);
+        });
       });
 
-      it('carries the forbidden code', async () => {
-        expect(await response.json()).toEqual({ code: 'forbidden' });
+      describe('when the token is valid but no User row exists', () => {
+        beforeEach(async () => {
+          response = await send(await app.signToken(USER_WITHOUT_ROW));
+        });
+
+        it('responds with 403', () => {
+          expect(response.status).toBe(403);
+        });
+
+        it('carries the forbidden code', async () => {
+          expect(await response.json()).toEqual({ code: 'forbidden' });
+        });
       });
-    });
-  });
+    },
+  );
 
   describe('venue-scoped routes', () => {
     let ownVenueId: string;
@@ -93,9 +94,7 @@ describe('/api/venues', () => {
           plan: plan.free,
         })
       ).id;
-      otherVenueId = (
-        await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' })
-      ).id;
+      otherVenueId = (await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' })).id;
     });
 
     describe('PATCH /api/venues/:venueId', () => {

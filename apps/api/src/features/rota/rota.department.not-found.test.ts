@@ -58,29 +58,32 @@ describe('/api/venues/:venueId/departments/:departmentId/rotas/:weekStart', () =
 
   afterEach(() => app.close());
 
-  describe.each(routes)("when the Owner sends %s for another Venue's Department under their own Venue", (_name, method, path) => {
-    beforeEach(async () => {
-      const body = method === 'GET' ? {} : { body: { staffMemberId: sam.id, ...MONDAY_9_TO_5 } };
-      response = await app.request(method, `${rotaPath(ownVenue, theirDepartment)}${path(theirShift)}`, {
-        as: OWNER,
-        ...body,
+  describe.each(routes)(
+    "when the Owner sends %s for another Venue's Department under their own Venue",
+    (_name, method, path) => {
+      beforeEach(async () => {
+        const body = method === 'GET' ? {} : { body: { staffMemberId: sam.id, ...MONDAY_9_TO_5 } };
+        response = await app.request(method, `${rotaPath(ownVenue, theirDepartment)}${path(theirShift)}`, {
+          as: OWNER,
+          ...body,
+        });
       });
-    });
 
-    it('responds with 404 not_found', async () => {
-      expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
-    });
+      it('responds with 404 not_found', async () => {
+        expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
+      });
 
-    it("leaves the other Venue's Rota without Shifts of the Owner's", async () => {
-      expect(await app.db.shift.findMany({ where: { departmentId: theirDepartment.id }, select: { id: true } })).toEqual([
-        { id: theirShift.id },
-      ]);
-    });
+      it("leaves the other Venue's Rota without Shifts of the Owner's", async () => {
+        expect(
+          await app.db.shift.findMany({ where: { departmentId: theirDepartment.id }, select: { id: true } }),
+        ).toEqual([{ id: theirShift.id }]);
+      });
 
-    it("lists none of the Owner's Staff Members on any Rota", async () => {
-      expect(await app.db.rotaRow.count({ where: { staffMemberId: sam.id } })).toBe(0);
-    });
-  });
+      it("lists none of the Owner's Staff Members on any Rota", async () => {
+        expect(await app.db.rotaRow.count({ where: { staffMemberId: sam.id } })).toBe(0);
+      });
+    },
+  );
 
   describe.each(routes)("when a member of another Venue sends %s for the Owner's Department", (_name, method, path) => {
     beforeEach(async () => {
@@ -124,7 +127,20 @@ describe('/api/venues/:venueId/departments/:departmentId/rotas/:weekStart', () =
     it('responds with 200 and a Draft listing Sam, who works one of its Roles', async () => {
       expect([response.status, await response.json()]).toEqual([
         200,
-        { weekStart: WEEK_START, status: 'draft', rows: [{ staffMemberId: sam.id }], shifts: [], removedShifts: [], closedDates: [], bankHolidays: [], restWarnings: [], maximumHoursWarnings: [], unavailableWarnings: [], unavailable: { dates: [], everyWeek: [] }, closes: expect.any(Array) },
+        {
+          weekStart: WEEK_START,
+          status: 'draft',
+          rows: [{ staffMemberId: sam.id }],
+          shifts: [],
+          removedShifts: [],
+          closedDates: [],
+          bankHolidays: [],
+          restWarnings: [],
+          maximumHoursWarnings: [],
+          unavailableWarnings: [],
+          unavailable: { dates: [], everyWeek: [] },
+          closes: expect.any(Array),
+        },
       ]);
     });
   });

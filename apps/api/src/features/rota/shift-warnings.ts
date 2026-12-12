@@ -31,7 +31,10 @@ export type RestWarning =
     }
   | { rule: typeof restRule.weekly_rest; staffMemberId: string; longestRestMinutes: number };
 
-function dailyRestWarningOn(rota: Rota, { before, after, restMinutes }: DailyRestBreach<ShiftWithDepartment>): RestWarning[] {
+function dailyRestWarningOn(
+  rota: Rota,
+  { before, after, restMinutes }: DailyRestBreach<ShiftWithDepartment>,
+): RestWarning[] {
   const daily = { rule: restRule.daily_rest, restMinutes };
   if (after.rotaId === rota.id) {
     return [{ ...daily, shiftId: after.id, otherShiftComes: otherShiftComes.before, otherShift: before }];
@@ -90,7 +93,9 @@ async function findMaximumHoursWarnings(
   return staff.flatMap(({ id, maximumMinutes }) => {
     const ofStaffMember = shifts.filter(({ staffMemberId }) => staffMemberId === id);
     const breach = maximumHoursBreach(maximumMinutes, ofStaffMember);
-    return breach ? [{ staffMemberId: id, ...breach, otherDepartments: minutesInOtherDepartments(rota, ofStaffMember) }] : [];
+    return breach
+      ? [{ staffMemberId: id, ...breach, otherDepartments: minutesInOtherDepartments(rota, ofStaffMember) }]
+      : [];
   });
 }
 
@@ -100,7 +105,11 @@ function unavailableWarningsOf(
   timeZone: string,
 ): UnavailableWarning[] {
   return shifts.flatMap(({ id, staffMemberId, startsAt, endsAt }) => {
-    const clashes = unavailableClashesOf({ startsAt, endsAt }, unavailableOfStaffMember(staffMemberId, unavailable), timeZone);
+    const clashes = unavailableClashesOf(
+      { startsAt, endsAt },
+      unavailableOfStaffMember(staffMemberId, unavailable),
+      timeZone,
+    );
     return clashes.length > 0 ? [{ shiftId: id, clashes }] : [];
   });
 }

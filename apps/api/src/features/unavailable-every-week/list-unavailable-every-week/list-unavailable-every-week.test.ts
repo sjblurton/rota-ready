@@ -77,7 +77,13 @@ describe('GET /api/venues/:venueId/unavailable-every-week', () => {
         200,
         [
           { id: expect.any(String), staffMemberId: jo.id, days: 'every_day', startsAt: '22:00', endsAt: null },
-          { id: expect.any(String), staffMemberId: susan.id, days: 'monday_to_friday', startsAt: null, endsAt: '12:00' },
+          {
+            id: expect.any(String),
+            staffMemberId: susan.id,
+            days: 'monday_to_friday',
+            startsAt: null,
+            endsAt: '12:00',
+          },
           { id: expect.any(String), staffMemberId: jo.id, days: 'tuesday', startsAt: null, endsAt: null },
           { id: expect.any(String), staffMemberId: susan.id, days: 'saturday', startsAt: '09:00', endsAt: '13:00' },
           { id: expect.any(String), staffMemberId: susan.id, days: 'saturday', startsAt: '20:00', endsAt: null },

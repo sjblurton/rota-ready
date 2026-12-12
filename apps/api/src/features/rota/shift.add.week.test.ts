@@ -1,9 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  createActiveStaffMember,
-  createUser,
-  createVenueFor,
-} from '#test/seed.js';
+import { createActiveStaffMember, createUser, createVenueFor } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -110,10 +106,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
     });
 
     it('responds with 400 and the invalid_request code', async () => {
-      expect([response.status, await response.json()]).toEqual([
-        400,
-        { code: 'invalid_request' },
-      ]);
+      expect([response.status, await response.json()]).toEqual([400, { code: 'invalid_request' }]);
     });
 
     it('stores no Shift', async () => {

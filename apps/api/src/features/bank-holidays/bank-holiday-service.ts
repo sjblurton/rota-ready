@@ -40,13 +40,11 @@ const govUkBankHolidaysSchema = z
     scotland: govUkDivisionSchema,
     'northern-ireland': govUkDivisionSchema,
   })
-  .transform(
-    (divisions): BankHolidaysByArea => ({
-      england_and_wales: bankHolidaysOf(divisions['england-and-wales']),
-      scotland: bankHolidaysOf(divisions.scotland),
-      northern_ireland: bankHolidaysOf(divisions['northern-ireland']),
-    }),
-  );
+  .transform((divisions): BankHolidaysByArea => ({
+    england_and_wales: bankHolidaysOf(divisions['england-and-wales']),
+    scotland: bankHolidaysOf(divisions.scotland),
+    northern_ireland: bankHolidaysOf(divisions['northern-ireland']),
+  }));
 
 type BankHolidaysByArea = z.infer<typeof bankHolidayCopySchema>;
 

@@ -11,7 +11,11 @@ interface WeekLinkProps {
 export function WeekLink({ venueId, weekStart, department, children }: WeekLinkProps) {
   return (
     <Button variant="outline" size="sm" asChild>
-      <Link to="/venues/$venueId/rota/$weekStart" params={{ venueId, weekStart }} search={department ? { department } : {}}>
+      <Link
+        to="/venues/$venueId/rota/$weekStart"
+        params={{ venueId, weekStart }}
+        search={department ? { department } : {}}
+      >
         {children}
       </Link>
     </Button>

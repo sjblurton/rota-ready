@@ -3,7 +3,10 @@ import { PageLoadError } from '@/components/page-load-error/page-load-error';
 import { bankHolidaysQuery } from '@/features/bank-holidays/queries/bank-holiday-queries/bank-holiday-queries';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { openingHoursQuery } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
-import { planHasShiftNeeds, shiftNeedsQuery } from '@/features/shift-needs/queries/shift-need-queries/shift-need-queries';
+import {
+  planHasShiftNeeds,
+  shiftNeedsQuery,
+} from '@/features/shift-needs/queries/shift-need-queries/shift-need-queries';
 import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { VenueSettingsPage } from '@/features/venues/components/venue-settings-page/venue-settings-page';

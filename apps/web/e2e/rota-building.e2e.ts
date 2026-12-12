@@ -68,8 +68,15 @@ test.describe.serial('Building the Rota', () => {
     kitchenRoleId = (await addRole(owner, venue.id, 'Kitchen')).id;
     const floor = await addRole(owner, venue.id, 'Floor');
     const bar = await addRole(owner, venue.id, 'Bar');
-    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
-    await setStaffMemberRoles(owner, venue.id, sam.id, { roleIds: [floor.id, bar.id, kitchenRoleId], usualRoleId: floor.id });
+    const sam = await addStaffMember(owner, venue.id, {
+      name: 'Sam Jones',
+      roleId: floor.id,
+      email: 'sam@example.com',
+    });
+    await setStaffMemberRoles(owner, venue.id, sam.id, {
+      roleIds: [floor.id, bar.id, kitchenRoleId],
+      usualRoleId: floor.id,
+    });
     await addStaffMember(owner, venue.id, { name: 'Alex Smith', roleId: bar.id, email: 'alex@example.com' });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
@@ -93,7 +100,9 @@ test.describe.serial('Building the Rota', () => {
     await expect(weekHeading(thisWeek)).toBeVisible();
     await expect(page.getByRole('tabpanel').getByText('Draft', { exact: true })).toBeVisible();
     await expect(
-      rotaGrid().getByRole('row').filter({ has: page.getByRole('cell') }),
+      rotaGrid()
+        .getByRole('row')
+        .filter({ has: page.getByRole('cell') }),
     ).toHaveText([/Alex Smith/, /Sam Jones/]);
     await expect(page.getByLabel('Add a row')).toHaveCount(0);
   });
@@ -105,7 +114,9 @@ test.describe.serial('Building the Rota', () => {
     await page.getByLabel('Add a row').selectOption({ label: 'Jo Bloggs' });
     await page.getByRole('button', { name: 'Add row' }).click();
     await expect(
-      rotaGrid().getByRole('row').filter({ has: page.getByRole('cell') }),
+      rotaGrid()
+        .getByRole('row')
+        .filter({ has: page.getByRole('cell') }),
     ).toHaveText([/Alex Smith/, /Jo Bloggs/, /Sam Jones/]);
     await expect(page.getByLabel('Add a row')).toHaveCount(0);
   });
@@ -114,7 +125,9 @@ test.describe.serial('Building the Rota', () => {
     await page.getByRole('link', { name: 'Next Week' }).click();
     await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
     await expect(
-      rotaGrid().getByRole('row').filter({ has: page.getByRole('cell') }),
+      rotaGrid()
+        .getByRole('row')
+        .filter({ has: page.getByRole('cell') }),
     ).toHaveText([/Alex Smith/, /Jo Bloggs/, /Sam Jones/]);
     await page.getByRole('link', { name: 'Previous Week' }).click();
     await expect(weekHeading(thisWeek)).toBeVisible();
@@ -158,9 +171,7 @@ test.describe.serial('Building the Rota', () => {
 
   test('offers a way back to this Week from a Week address that is not a Monday', async () => {
     await page.goto(page.url().replace(thisWeek, addDays(thisWeek, 1)));
-    await expect(page.getByRole('alert')).toHaveText(
-      "We couldn't find what you were looking for.",
-    );
+    await expect(page.getByRole('alert')).toHaveText("We couldn't find what you were looking for.");
     await page.getByRole('link', { name: 'Go to this Week' }).click();
     await expect(weekHeading(thisWeek)).toBeVisible();
   });
@@ -199,7 +210,9 @@ test.describe.serial('Building the Rota', () => {
     await expect(addShiftDialog()).toContainText(`Sam Jones, ${formatLocalDate(addDays(plannedWeek, 6))}`);
     await expect(addShiftDialog().getByLabel('Staff Member')).toHaveCount(0);
     await expect(addShiftDialog().getByLabel('Day')).toHaveCount(0);
-    await expect(addShiftDialog().getByLabel('Role', { exact: true }).locator('option:checked')).toHaveText('Floor (usual)');
+    await expect(addShiftDialog().getByLabel('Role', { exact: true }).locator('option:checked')).toHaveText(
+      'Floor (usual)',
+    );
   });
 
   test('lists End times from a quarter hour after the Start, running past midnight as the next day', async () => {
@@ -250,9 +263,7 @@ test.describe.serial('Building the Rota', () => {
     await addShiftDialog().getByLabel('Start').selectOption('06:00');
     await addShiftDialog().getByLabel('End').selectOption('23:00');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
-    await expect(addShiftDialog().getByLabel('End')).toHaveAccessibleDescription(
-      'Shifts can be at most 16 hours.',
-    );
+    await expect(addShiftDialog().getByLabel('End')).toHaveAccessibleDescription('Shifts can be at most 16 hours.');
     await addShiftDialog().getByRole('button', { name: 'Cancel' }).click();
     await expect(rotaCell('Alex Smith', plannedWeek)).toHaveText('');
   });
@@ -316,9 +327,7 @@ test.describe.serial('Building the Rota', () => {
   test("opens a Shift's details from the grid", async () => {
     await editShiftButton('Sam Jones', nextWeek).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByLabel('Staff Member').locator('option:checked')).toHaveText(
-      'Sam Jones',
-    );
+    await expect(dialog.getByLabel('Staff Member').locator('option:checked')).toHaveText('Sam Jones');
     await expect(dialog.getByLabel('Day')).toHaveValue(nextWeek);
     await expect(dialog.getByLabel('Start')).toHaveValue('09:00');
     await expect(dialog.getByLabel('End')).toHaveValue('17:00');
@@ -328,9 +337,7 @@ test.describe.serial('Building the Rota', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Staff Member').selectOption({ label: 'Alex Smith' });
     await dialog.getByRole('button', { name: 'Save changes' }).click();
-    await expect(
-      dialog.getByText('This Staff Member already has a Shift at that time.'),
-    ).toBeVisible();
+    await expect(dialog.getByText('This Staff Member already has a Shift at that time.')).toBeVisible();
   });
 
   test('moves the Shift to another Staff Member and another day', async () => {
@@ -383,12 +390,10 @@ test.describe.serial('Building the Rota', () => {
     await role.selectOption({ label: 'Bar' });
     await addShiftDialog().getByLabel('Notes (optional)').fill('Cash up at close');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
-    await expect(rotaCell('Sam Jones', thursday, nextWeek)).toHaveText(
-      '18:00–23:00BarCash up at close',
+    await expect(rotaCell('Sam Jones', thursday, nextWeek)).toHaveText('18:00–23:00BarCash up at close');
+    await expect(rotaGrid().getByRole('row', { name: 'Sam Jones' }).getByRole('cell').first()).toHaveText(
+      'Sam JonesFloorRemove',
     );
-    await expect(
-      rotaGrid().getByRole('row', { name: 'Sam Jones' }).getByRole('cell').first(),
-    ).toHaveText('Sam JonesFloorRemove');
   });
 
   test('edits the Role and notes and shows the change on the grid', async () => {
@@ -400,12 +405,10 @@ test.describe.serial('Building the Rota', () => {
     await dialog.getByLabel('Notes (optional)').fill('Open up at 17:45');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
-    await expect(rotaCell('Sam Jones', thursday, nextWeek)).toHaveText(
-      '18:00–23:00KitchenOpen up at 17:45',
-    );
+    await expect(rotaCell('Sam Jones', thursday, nextWeek)).toHaveText('18:00–23:00KitchenOpen up at 17:45');
   });
 
-  test("fills the empty Week after next with Copy Last Week, keeping times, Role and notes", async () => {
+  test('fills the empty Week after next with Copy Last Week, keeping times, Role and notes', async () => {
     const weekAfter = addDays(nextWeek, 7);
     await openRota(weekAfter);
     await page.getByRole('button', { name: 'Copy Last Week' }).click();

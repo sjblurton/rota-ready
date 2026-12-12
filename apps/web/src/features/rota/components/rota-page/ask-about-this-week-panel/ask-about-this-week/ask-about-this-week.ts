@@ -77,12 +77,10 @@ export function useAskAboutThisWeek(venueId: string, weekStart: string) {
     const controller = new AbortController();
     inFlight.current = controller;
     dispatch({ event: askActionName.asked, question });
-    streamAnswer(askPath(venueId, weekStart), question, controller.signal, dispatch).catch(
-      (error: unknown) => {
-        if (controller.signal.aborted) return;
-        dispatch(failedWith(error instanceof ApiError ? error.code : undefined));
-      },
-    );
+    streamAnswer(askPath(venueId, weekStart), question, controller.signal, dispatch).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      dispatch(failedWith(error instanceof ApiError ? error.code : undefined));
+    });
   }
 
   function stop() {

@@ -1,7 +1,16 @@
 import { addDays } from '@rota-ready/shared';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openJourneyPage } from './journey-page';
-import { addRole, addShift, addStaffMember, createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  createVenue,
+  logIn,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
 
 const venueName = 'The Plough';
 const timeZone = 'Europe/London';
@@ -30,12 +39,22 @@ test.describe.serial('Rota day cells grow with their Shifts', () => {
     const venue = await createVenue(owner, { name: venueName, timeZone });
     const chef = await addRole(owner, venue.id, 'Chef');
     const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });
-    const alex = await addStaffMember(owner, venue.id, { name: 'Alex Smith', roleId: chef.id, email: 'alex@example.com' });
+    const alex = await addStaffMember(owner, venue.id, {
+      name: 'Alex Smith',
+      roleId: chef.id,
+      email: 'alex@example.com',
+    });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     const nextWeek = addDays(await thisWeekShownTo(page, venue.id), 7);
     tuesday = addDays(nextWeek, 1);
-    await addShift(owner, venue, { staffMemberId: alex.id, date: tuesday, startTime: '09:00', endTime: '12:00', notes: 'Deliveries' });
+    await addShift(owner, venue, {
+      staffMemberId: alex.id,
+      date: tuesday,
+      startTime: '09:00',
+      endTime: '12:00',
+      notes: 'Deliveries',
+    });
     await addShift(owner, venue, { staffMemberId: alex.id, date: tuesday, startTime: '17:00', endTime: '22:00' });
     await addShift(owner, venue, { staffMemberId: sam.id, date: tuesday, startTime: '12:00', endTime: '18:00' });
     await page.goto(`/venues/${venue.id}/rota/${nextWeek}`);
@@ -58,7 +77,9 @@ test.describe.serial('Rota day cells grow with their Shifts', () => {
   });
 
   test("lets the + fill the empty space in Alex's Monday, the full height of the row", async () => {
-    const monday = rotaRow(/Alex Smith/).getByRole('cell').nth(1);
+    const monday = rotaRow(/Alex Smith/)
+      .getByRole('cell')
+      .nth(1);
     const cell = await boxOf(monday);
     const add = await boxOf(monday.getByRole('button', { name: /^Add Shift for Alex Smith/ }));
     expect(add.height).toBeGreaterThan(cell.height / 2);

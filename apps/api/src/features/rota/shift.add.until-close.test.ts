@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createActiveStaffMember, createRotaFor, createShift, createUser, createVenueFor, firstDepartmentPath } from '#test/seed.js';
+import {
+  createActiveStaffMember,
+  createRotaFor,
+  createShift,
+  createUser,
+  createVenueFor,
+  firstDepartmentPath,
+} from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -53,7 +60,10 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts with Until Close', (
       as: OWNER,
       body: { weekdays: [FRIDAY], periods: [{ opensAt: '18:00', closesAt: '02:00' }] },
     });
-    await app.request('PATCH', await firstDepartmentPath(app.db, ownVenue), { as: OWNER, body: { closeDownMinutes: 30 } });
+    await app.request('PATCH', await firstDepartmentPath(app.db, ownVenue), {
+      as: OWNER,
+      body: { closeDownMinutes: 30 },
+    });
   });
 
   afterEach(() => app.close());

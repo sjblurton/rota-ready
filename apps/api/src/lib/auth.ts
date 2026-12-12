@@ -23,11 +23,7 @@ export interface Identity {
   email: string;
 }
 
-export type HandlerWith<Context> = (
-  req: Request,
-  res: Response,
-  context: Context,
-) => void | Promise<void>;
+export type HandlerWith<Context> = (req: Request, res: Response, context: Context) => void | Promise<void>;
 
 function bearerToken(req: Request): string | undefined {
   return /^Bearer (\S+)$/.exec(req.get('authorization') ?? '')?.[1];
@@ -52,10 +48,7 @@ export async function identify(req: Request, config: AuthConfig): Promise<Identi
   }
 }
 
-export function withIdentity(
-  config: AuthConfig,
-  handler: HandlerWith<Identity>,
-): RequestHandler {
+export function withIdentity(config: AuthConfig, handler: HandlerWith<Identity>): RequestHandler {
   return async (req, res) => {
     const identity = await identify(req, config);
     if (!identity) return sendError(res, apiErrorCode.unauthorized);

@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+*.md
+apps/web/src/shadcn/
+apps/web/src/routeTree.gen.ts
+**/generated/
+apps/api/prisma/migrations/
+supabase/
+apps/web/e2e/__screens__/
+docs/images/

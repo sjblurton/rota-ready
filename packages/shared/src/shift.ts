@@ -17,12 +17,7 @@ export const SHIFT_NOTES_MAX_LENGTH = 500;
 const HOUR_MS = 3_600_000;
 const MINUTE_MS = 60_000;
 
-export function shiftEndsAt(
-  localDate: string,
-  startTime: string,
-  endTime: string,
-  timeZone: string,
-): Date {
+export function shiftEndsAt(localDate: string, startTime: string, endTime: string, timeZone: string): Date {
   const startsAt = zonedTimeToUtc(localDate, startTime, timeZone);
   const nextDay = zonedTimeToUtc(addDays(localDate, 1), endTime, timeZone);
   const sameDay = [
@@ -69,8 +64,7 @@ export function firstOpeningTimeOn(localDate: string, departmentClose: Departmen
 export const closedBy = { specialDay: 'specialDay', usualWeek: 'usualWeek' } as const;
 
 export type ClosedDay =
-  | { closedBy: typeof closedBy.specialDay }
-  | { closedBy: typeof closedBy.usualWeek; weekday: number };
+  { closedBy: typeof closedBy.specialDay } | { closedBy: typeof closedBy.usualWeek; weekday: number };
 
 export function closedDayOn(localDate: string, departmentClose: DepartmentClose): ClosedDay | null {
   const specialDayPeriods = specialDayPeriodsOn(localDate, departmentClose);
@@ -179,9 +173,7 @@ function quarterHourTime(quarterHour: number): string {
 }
 
 export function quarterHourTimes(): string[] {
-  return Array.from({ length: QUARTER_HOURS_PER_DAY }, (_, quarterHour) =>
-    quarterHourTime(quarterHour),
-  );
+  return Array.from({ length: QUARTER_HOURS_PER_DAY }, (_, quarterHour) => quarterHourTime(quarterHour));
 }
 
 export interface EndTimeOption {
@@ -223,9 +215,7 @@ function refineShiftTimes(path: string) {
 const shiftInstantSchema = z.iso.datetime().refine((value) => {
   const instant = new Date(value);
   return (
-    instant.getUTCSeconds() === 0 &&
-    instant.getUTCMilliseconds() === 0 &&
-    isOnQuarterHour(instant.getUTCMinutes())
+    instant.getUTCSeconds() === 0 && instant.getUTCMilliseconds() === 0 && isOnQuarterHour(instant.getUTCMinutes())
   );
 }, validationMessage.shiftQuarterHour);
 
@@ -307,8 +297,7 @@ export function shiftFormSchema(
     .superRefine((shift, context) => {
       refineShiftTimes(shift.untilClose ? 'untilClose' : 'endTime')(shift, context);
       const overlaps = existingShifts.some(
-        (existing) =>
-          existing.staffMemberId === shift.staffMemberId && shiftsOverlap(existing, shift),
+        (existing) => existing.staffMemberId === shift.staffMemberId && shiftsOverlap(existing, shift),
       );
       if (overlaps) {
         context.addIssue({

@@ -19,7 +19,9 @@ function print(line) {
 function readOrFlagMissing(reportFile) {
   const times = readTestFileTimes(repoRoot, reportFile);
   if (times) return times;
-  print(`::error file=${reportFile}::${reportFile} is missing, so test file times can't be checked. Run the tests first.`);
+  print(
+    `::error file=${reportFile}::${reportFile} is missing, so test file times can't be checked. Run the tests first.`,
+  );
   process.exitCode = 1;
   return [];
 }

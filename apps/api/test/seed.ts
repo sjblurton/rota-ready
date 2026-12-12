@@ -119,11 +119,7 @@ export function createActiveStaffMember(db: Db, venue: { id: string }, details: 
   return createStaffMemberWithUsualRole(db, venue, details);
 }
 
-export function createArchivedStaffMember(
-  db: Db,
-  venue: { id: string },
-  details: Omit<SeedStaffMember, 'email'>,
-) {
+export function createArchivedStaffMember(db: Db, venue: { id: string }, details: Omit<SeedStaffMember, 'email'>) {
   return createStaffMemberWithUsualRole(db, venue, {
     ...details,
     email: null,

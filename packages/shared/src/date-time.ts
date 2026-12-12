@@ -8,10 +8,7 @@ export interface DateTimeFormatOptions {
 
 const DEFAULT_LOCALE = 'en-GB';
 
-export function formatTime(
-  instant: Date,
-  { timeZone, locale = DEFAULT_LOCALE }: DateTimeFormatOptions,
-): string {
+export function formatTime(instant: Date, { timeZone, locale = DEFAULT_LOCALE }: DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat(locale, {
     timeZone,
     hour: '2-digit',
@@ -20,10 +17,7 @@ export function formatTime(
   }).format(instant);
 }
 
-export function formatDate(
-  instant: Date,
-  { timeZone, locale = DEFAULT_LOCALE }: DateTimeFormatOptions,
-): string {
+export function formatDate(instant: Date, { timeZone, locale = DEFAULT_LOCALE }: DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat(locale, {
     timeZone,
     weekday: 'short',
@@ -32,15 +26,8 @@ export function formatDate(
   }).format(instant);
 }
 
-export function formatShiftTimes(
-  startsAt: Date,
-  endsAt: Date,
-  options: DateTimeFormatOptions,
-): string {
-  const extraDays = daysBetween(
-    localDateOf(startsAt, options.timeZone),
-    localDateOf(endsAt, options.timeZone),
-  );
+export function formatShiftTimes(startsAt: Date, endsAt: Date, options: DateTimeFormatOptions): string {
+  const extraDays = daysBetween(localDateOf(startsAt, options.timeZone), localDateOf(endsAt, options.timeZone));
   const range = `${formatTime(startsAt, options)}–${formatTime(endsAt, options)}`;
   return extraDays > 0 ? `${range} (+${extraDays})` : range;
 }
@@ -59,9 +46,7 @@ export function formatShownShiftTimes(
   { startsAt, endsAt, untilClose }: ShownShiftTimes,
   { formatUntilClose, ...options }: ShownShiftTimesFormatOptions,
 ): string {
-  return untilClose
-    ? formatUntilClose(formatTime(startsAt, options))
-    : formatShiftTimes(startsAt, endsAt, options);
+  return untilClose ? formatUntilClose(formatTime(startsAt, options)) : formatShiftTimes(startsAt, endsAt, options);
 }
 
 export function formatPreviousShiftTimes(
@@ -70,8 +55,7 @@ export function formatPreviousShiftTimes(
   options: ShownShiftTimesFormatOptions,
 ): string {
   const times = formatShownShiftTimes(previous, options);
-  const sameDay =
-    localDateOf(previous.startsAt, options.timeZone) === localDateOf(currentStartsAt, options.timeZone);
+  const sameDay = localDateOf(previous.startsAt, options.timeZone) === localDateOf(currentStartsAt, options.timeZone);
   return sameDay ? times : `${formatDate(previous.startsAt, options)}, ${times}`;
 }
 

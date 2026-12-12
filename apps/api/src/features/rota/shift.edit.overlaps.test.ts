@@ -1,11 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  createActiveStaffMember,
-  createRotaFor,
-  createShift,
-  createUser,
-  createVenueFor,
-} from '#test/seed.js';
+import { createActiveStaffMember, createRotaFor, createShift, createUser, createVenueFor } from '#test/seed.js';
 import { startTestApp, type StaffMemberLock, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -24,7 +18,6 @@ const MONDAY_9_TO_5 = {
 function shiftPath(venue: { id: string }, weekStart: string, shift: { id: string }) {
   return `/api/venues/${venue.id}/rotas/${weekStart}/shifts/${shift.id}`;
 }
-
 
 describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
   let app: TestApp;
@@ -72,10 +65,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
       });
 
       it('responds with 409 and the shift_overlaps code', async () => {
-        expect([response.status, await response.json()]).toEqual([
-          409,
-          { code: 'shift_overlaps' },
-        ]);
+        expect([response.status, await response.json()]).toEqual([409, { code: 'shift_overlaps' }]);
       });
 
       it("leaves Sam's Shift with Sam", async () => {
@@ -146,10 +136,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
       });
 
       it('responds with 409 and the shift_overlaps code', async () => {
-        expect([response.status, await response.json()]).toEqual([
-          409,
-          { code: 'shift_overlaps' },
-        ]);
+        expect([response.status, await response.json()]).toEqual([409, { code: 'shift_overlaps' }]);
       });
 
       it("leaves Sam's Shift on Monday", async () => {

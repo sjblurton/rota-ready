@@ -126,7 +126,10 @@ test.describe.serial('A Rota for each Department', () => {
 
   test("offers only Bartender, Sam's one Role in Bar, for Sam's Tuesday Shift there", async () => {
     await openSamsDay(addDays(nextWeek, 1));
-    await expect(shiftDialog().getByLabel('Role', { exact: true }).getByRole('option')).toHaveText(['Bartender', 'New Role…']);
+    await expect(shiftDialog().getByLabel('Role', { exact: true }).getByRole('option')).toHaveText([
+      'Bartender',
+      'New Role…',
+    ]);
     await shiftDialog().getByRole('button', { name: 'Cancel' }).click();
   });
 
@@ -165,7 +168,9 @@ test.describe.serial('A Rota for each Department', () => {
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
     await expect(addShiftDialog()).toHaveCount(0);
     await expect(
-      page.getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(addDays(nextWeek, 3))}, 09:00–17:00` }),
+      page.getByRole('button', {
+        name: `Edit Sam Jones's Shift on ${formatLocalDate(addDays(nextWeek, 3))}, 09:00–17:00`,
+      }),
     ).toBeVisible();
     await expect(page.getByRole('table', { name: 'Rota' })).toContainText('Runner');
   });
@@ -186,7 +191,11 @@ test.describe.serial('A Rota for each Department', () => {
     browserName,
   }, testInfo) => {
     const barback = await addRoleToDepartment(owner, venueId, 'Barback', 'Bar');
-    const nia = await addStaffMember(owner, venueId, { name: 'Nia Evans', roleId: barback.id, email: 'nia@example.com' });
+    const nia = await addStaffMember(owner, venueId, {
+      name: 'Nia Evans',
+      roleId: barback.id,
+      email: 'nia@example.com',
+    });
     await addRotaRow(owner, venueId, { departmentName: 'Bar', weekStart: nextWeek, staffMemberId: nia.id });
     await moveRole(owner, venueId, barback.id, 'Kitchen');
     await page.reload();
@@ -200,7 +209,7 @@ test.describe.serial('A Rota for each Department', () => {
     await screenshotCloseUp(addShiftDialog(), 'no-role-here', browserName, testInfo);
   });
 
-  test("gives Nia Bartender from the Shift dialog, still offers Runner to give her, and adds her Monday Shift as a Bartender", async () => {
+  test('gives Nia Bartender from the Shift dialog, still offers Runner to give her, and adds her Monday Shift as a Bartender', async () => {
     const role = addShiftDialog().getByLabel('Role', { exact: true });
     await role.selectOption({ label: 'Bartender' });
     await expect(role.getByRole('option')).toHaveText(['Bartender', 'Runner', 'New Role…']);
@@ -221,7 +230,9 @@ test.describe.serial('A Rota for each Department', () => {
   }, testInfo) => {
     await addRoleToDepartment(owner, venueId, 'Glass Collector', 'Bar');
     await page.reload();
-    await page.getByRole('button', { name: `Add Shift for Nia Evans, ${formatLocalDate(addDays(nextWeek, 1))}` }).click();
+    await page
+      .getByRole('button', { name: `Add Shift for Nia Evans, ${formatLocalDate(addDays(nextWeek, 1))}` })
+      .click();
     const role = addShiftDialog().getByLabel('Role', { exact: true });
     await expect(role.getByRole('option')).toHaveText(['Bartender', 'Glass Collector', 'Runner', 'New Role…']);
     await expect(role.locator('optgroup[label="Give Nia Evans a Role"]').getByRole('option')).toHaveText([
@@ -250,7 +261,9 @@ test.describe.serial('A Rota for each Department', () => {
 
   test("offers Bartender and Glass Collector as Nia's Roles in Bar after a reload, and Runner to give her", async () => {
     await page.reload();
-    await page.getByRole('button', { name: `Add Shift for Nia Evans, ${formatLocalDate(addDays(nextWeek, 2))}` }).click();
+    await page
+      .getByRole('button', { name: `Add Shift for Nia Evans, ${formatLocalDate(addDays(nextWeek, 2))}` })
+      .click();
     const role = addShiftDialog().getByLabel('Role', { exact: true });
     await expect(role.getByRole('option')).toHaveText(['Bartender', 'Glass Collector', 'Runner', 'New Role…']);
     await expect(role.locator('optgroup[label="Give Nia Evans a Role"]').getByRole('option')).toHaveText(['Runner']);
@@ -276,7 +289,9 @@ test.describe.serial('A Rota for each Department', () => {
     await shiftDialog().getByRole('checkbox', { name: 'Until close' }).click();
     await expect(shiftDialog()).toContainText("Ends at 01:30: close plus 30 minutes' Close-down Time.");
     await shiftDialog().getByRole('button', { name: 'Cancel' }).click();
-    await departmentTabs().getByRole('tab', { name: /^Kitchen/ }).click();
+    await departmentTabs()
+      .getByRole('tab', { name: /^Kitchen/ })
+      .click();
     await expect(departmentTabs().getByRole('tab', { name: /^Kitchen/ })).toHaveAttribute('aria-selected', 'true');
     await openSamsDay(addDays(nextWeek, 2));
     await shiftDialog().getByLabel('Start').selectOption('18:00');
@@ -294,7 +309,9 @@ test.describe.serial('A Rota for each Department', () => {
   });
 
   test("offers Chef, Sam's one Role in Kitchen, and Barback to give them, when editing Sam's Kitchen Shift", async () => {
-    await departmentTabs().getByRole('tab', { name: /^Kitchen/ }).click();
+    await departmentTabs()
+      .getByRole('tab', { name: /^Kitchen/ })
+      .click();
     await page.getByRole('button', { name: /^Edit Sam Jones's Shift/ }).click();
     const role = shiftDialog().getByLabel('Role', { exact: true });
     await expect(role.getByRole('option')).toHaveText(['Chef (usual)', 'Barback', 'New Role…']);

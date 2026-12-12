@@ -47,9 +47,7 @@ describe('/api/me', () => {
       });
 
       it('stores the User keyed by the token subject', async () => {
-        expect(await app.db.user.findMany({ select: { id: true, email: true } })).toEqual([
-          USER,
-        ]);
+        expect(await app.db.user.findMany({ select: { id: true, email: true } })).toEqual([USER]);
       });
 
       describe('when it is called again', () => {

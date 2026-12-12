@@ -16,10 +16,7 @@ interface UsePublishRotaOptions {
   onAlreadyPublished: () => void;
 }
 
-export function usePublishRota(
-  rotaRef: RotaRef,
-  { onAlreadyPublished }: UsePublishRotaOptions,
-) {
+export function usePublishRota(rotaRef: RotaRef, { onAlreadyPublished }: UsePublishRotaOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
@@ -42,8 +39,7 @@ export function useSendUpdates(rotaRef: RotaRef) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      apiPost(sendUpdatesPath(rotaRef), undefined, sendUpdatesResultSchema),
+    mutationFn: () => apiPost(sendUpdatesPath(rotaRef), undefined, sendUpdatesResultSchema),
     onSuccess: () => {
       refetchRota(queryClient, rotaRef);
     },

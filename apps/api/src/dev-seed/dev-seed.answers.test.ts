@@ -41,10 +41,10 @@ describe('seeding the busy Venue for the dev User: its answers', () => {
       await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, TODAY);
       const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as { id: string }[];
       const venuePath = `/api/venues/${venue?.id}`;
-      const departments = (await (
-        await app.request('GET', `${venuePath}/departments`, { as: DEV_USER })
-      ).json()) as { id: string }[];
-      [lastWeek, thisWeek] = await Promise.all(
+      const departments = (await (await app.request('GET', `${venuePath}/departments`, { as: DEV_USER })).json()) as {
+        id: string;
+      }[];
+      [lastWeek, thisWeek] = (await Promise.all(
         [LAST_WEEK, THIS_WEEK].map((weekStart) =>
           Promise.all(
             departments.map(
@@ -55,7 +55,7 @@ describe('seeding the busy Venue for the dev User: its answers', () => {
             ),
           ),
         ),
-      ) as [Rota[], Rota[]];
+      )) as [Rota[], Rota[]];
     });
 
     it('answers every Shift last Week, and mixes answers this Week with one Changed and one Removed Shift among Overnight and Until Close Shifts', () => {

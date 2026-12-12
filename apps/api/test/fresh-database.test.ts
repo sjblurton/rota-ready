@@ -2,11 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  migrateFreshDatabase,
-  SECURITY_BASELINE_LOCK,
-  withSecurityBaselineLock,
-} from './fresh-database.js';
+import { migrateFreshDatabase, SECURITY_BASELINE_LOCK, withSecurityBaselineLock } from './fresh-database.js';
 
 const MIGRATION_COUNT = readdirSync(new URL('../prisma/migrations/', import.meta.url), {
   withFileTypes: true,
@@ -57,9 +53,7 @@ describe('migrating a fresh database', () => {
 
   beforeEach(async () => {
     database = `rota_ready_fresh_${randomBytes(6).toString('hex')}`;
-    await withClient(databaseUrl('postgres'), (client) =>
-      client.query(`CREATE DATABASE ${database}`),
-    );
+    await withClient(databaseUrl('postgres'), (client) => client.query(`CREATE DATABASE ${database}`));
   });
 
   afterEach(async () => {
@@ -84,10 +78,9 @@ describe('migrating a fresh database', () => {
       await lockTaken.promise;
       const waitingBefore = await waitingAdvisoryLockCount();
       migration = migrateFreshDatabase(databaseUrl(database));
-      await vi.waitFor(
-        async () => expect(await waitingAdvisoryLockCount()).toBeGreaterThan(waitingBefore),
-        { timeout: 10_000 },
-      );
+      await vi.waitFor(async () => expect(await waitingAdvisoryLockCount()).toBeGreaterThan(waitingBefore), {
+        timeout: 10_000,
+      });
     });
 
     afterEach(async () => {

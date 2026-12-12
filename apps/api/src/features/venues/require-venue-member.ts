@@ -23,18 +23,12 @@ export type VenueRequestHandler<Params = { venueId: string }> = RequestHandler<
 
 const venueIdSchema = z.uuid();
 
-export function requireVenueMember(
-  config: AuthConfig,
-  db: Db,
-  venues: VenueService,
-): VenueRequestHandler {
+export function requireVenueMember(config: AuthConfig, db: Db, venues: VenueService): VenueRequestHandler {
   return async (req, res, next) => {
     const user = await authenticatedUser(req, res, config, db);
     if (!user) return;
     const venueId = venueIdSchema.safeParse(req.params.venueId);
-    const membership = venueId.success
-      ? await venues.membershipOf(user.id, venueId.data)
-      : null;
+    const membership = venueId.success ? await venues.membershipOf(user.id, venueId.data) : null;
     if (!membership) return sendError(res, apiErrorCode.not_found);
     res.locals.venue = membership.venue;
     res.locals.userId = user.id;

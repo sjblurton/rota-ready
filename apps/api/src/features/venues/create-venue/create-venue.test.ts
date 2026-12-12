@@ -24,9 +24,7 @@ describe('/api/venues', () => {
 
   afterEach(() => app.close());
 
-  describe.each([
-    { method: 'POST', route: '/api/venues' },
-  ] as const)('$method $route auth', ({ method, route }) => {
+  describe.each([{ method: 'POST', route: '/api/venues' }] as const)('$method $route auth', ({ method, route }) => {
     let path: string;
 
     beforeEach(async () => {
@@ -119,9 +117,9 @@ describe('/api/venues', () => {
       });
 
       it('makes the User its Owner', async () => {
-        expect(
-          await app.db.venueMember.findMany({ select: { userId: true, role: true } }),
-        ).toEqual([{ userId: OWNER.id, role: 'owner' }]);
+        expect(await app.db.venueMember.findMany({ select: { userId: true, role: true } })).toEqual([
+          { userId: OWNER.id, role: 'owner' },
+        ]);
       });
 
       it('starts the Venue with one Department, Main', async () => {
@@ -149,9 +147,7 @@ describe('/api/venues', () => {
       });
 
       it('creates no second Venue', async () => {
-        expect(await app.db.venue.findMany({ select: { name: true } })).toEqual([
-          { name: 'The Crown' },
-        ]);
+        expect(await app.db.venue.findMany({ select: { name: true } })).toEqual([{ name: 'The Crown' }]);
       });
     });
 

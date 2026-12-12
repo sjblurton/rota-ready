@@ -54,11 +54,7 @@ export function RotaDayHead({ day }: { day: RotaDay }) {
   const { t } = useTranslation();
   return (
     <TableHead
-      className={cn(
-        'h-auto py-2 align-top',
-        tintOf(day),
-        day.isToday && cn('border-t-4 border-x-2', todayClassName),
-      )}
+      className={cn('h-auto py-2 align-top', tintOf(day), day.isToday && cn('border-t-4 border-x-2', todayClassName))}
     >
       <span className="flex flex-col gap-1">
         <span className="flex items-center gap-1">
@@ -81,7 +77,10 @@ export function RotaDayHead({ day }: { day: RotaDay }) {
 
 function KeySwatch({ className, icon: Icon }: { className: string; icon: LucideIcon }) {
   return (
-    <span aria-hidden="true" className={cn('flex size-6 shrink-0 items-center justify-center rounded border', className)}>
+    <span
+      aria-hidden="true"
+      className={cn('flex size-6 shrink-0 items-center justify-center rounded border', className)}
+    >
       <Icon className="size-3.5" />
     </span>
   );

@@ -4,5 +4,5 @@ packages:
 
 allowBuilds:
   esbuild: true
-  "@prisma/engines": true
+  '@prisma/engines': true
   prisma: true

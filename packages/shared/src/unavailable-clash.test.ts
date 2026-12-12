@@ -18,10 +18,18 @@ describe('unavailableClashDays', () => {
   let clashDays: string[];
 
   describe('when Susan is Unavailable on 8 to 10 December', () => {
-    const unavailable: StaffMemberUnavailable = { ...NOTHING, dates: [{ firstDate: '2026-12-08', lastDate: '2026-12-10' }] };
+    const unavailable: StaffMemberUnavailable = {
+      ...NOTHING,
+      dates: [{ firstDate: '2026-12-08', lastDate: '2026-12-10' }],
+    };
 
     describe.each([
-      { case: 'a Shift on the 9th', startsAt: '2026-12-09T09:00:00Z', endsAt: '2026-12-09T17:00:00Z', expected: ['2026-12-09'] },
+      {
+        case: 'a Shift on the 9th',
+        startsAt: '2026-12-09T09:00:00Z',
+        endsAt: '2026-12-09T17:00:00Z',
+        expected: ['2026-12-09'],
+      },
       { case: 'a Shift on the 7th', startsAt: '2026-12-07T09:00:00Z', endsAt: '2026-12-07T17:00:00Z', expected: [] },
       { case: 'a Shift on the 11th', startsAt: '2026-12-11T09:00:00Z', endsAt: '2026-12-11T17:00:00Z', expected: [] },
       {
@@ -48,7 +56,10 @@ describe('unavailableClashDays', () => {
   });
 
   describe('when Susan is Unavailable on 1 July, in summer time', () => {
-    const unavailable: StaffMemberUnavailable = { ...NOTHING, dates: [{ firstDate: '2026-07-01', lastDate: '2026-07-01' }] };
+    const unavailable: StaffMemberUnavailable = {
+      ...NOTHING,
+      dates: [{ firstDate: '2026-07-01', lastDate: '2026-07-01' }],
+    };
 
     describe('and she has a Shift ending at 00:30 on 1 July in London, which is 23:30 UTC on 30 June', () => {
       beforeEach(() => {
@@ -68,9 +79,24 @@ describe('unavailableClashDays', () => {
     };
 
     describe.each([
-      { case: 'a Monday Shift from 09:00', startsAt: '2026-12-07T09:00:00Z', endsAt: '2026-12-07T17:00:00Z', expected: ['2026-12-07'] },
-      { case: 'a Monday Shift from 12:00', startsAt: '2026-12-07T12:00:00Z', endsAt: '2026-12-07T17:00:00Z', expected: [] },
-      { case: 'a Saturday Shift from 09:00', startsAt: '2026-12-12T09:00:00Z', endsAt: '2026-12-12T17:00:00Z', expected: [] },
+      {
+        case: 'a Monday Shift from 09:00',
+        startsAt: '2026-12-07T09:00:00Z',
+        endsAt: '2026-12-07T17:00:00Z',
+        expected: ['2026-12-07'],
+      },
+      {
+        case: 'a Monday Shift from 12:00',
+        startsAt: '2026-12-07T12:00:00Z',
+        endsAt: '2026-12-07T17:00:00Z',
+        expected: [],
+      },
+      {
+        case: 'a Saturday Shift from 09:00',
+        startsAt: '2026-12-12T09:00:00Z',
+        endsAt: '2026-12-12T17:00:00Z',
+        expected: [],
+      },
     ])('and she has $case', ({ startsAt, endsAt, expected }) => {
       beforeEach(() => {
         clashDays = unavailableClashDays(shiftOf(startsAt, endsAt), unavailable, LONDON);
@@ -83,11 +109,24 @@ describe('unavailableClashDays', () => {
   });
 
   describe('when Susan is Unavailable every Tuesday after 22:00', () => {
-    const unavailable: StaffMemberUnavailable = { ...NOTHING, everyWeek: [{ days: 'tuesday', startsAt: '22:00', endsAt: null }] };
+    const unavailable: StaffMemberUnavailable = {
+      ...NOTHING,
+      everyWeek: [{ days: 'tuesday', startsAt: '22:00', endsAt: null }],
+    };
 
     describe.each([
-      { case: 'a Tuesday Shift until 23:00', startsAt: '2026-12-08T18:00:00Z', endsAt: '2026-12-08T23:00:00Z', expected: ['2026-12-08'] },
-      { case: 'a Tuesday Shift until 22:00', startsAt: '2026-12-08T18:00:00Z', endsAt: '2026-12-08T22:00:00Z', expected: [] },
+      {
+        case: 'a Tuesday Shift until 23:00',
+        startsAt: '2026-12-08T18:00:00Z',
+        endsAt: '2026-12-08T23:00:00Z',
+        expected: ['2026-12-08'],
+      },
+      {
+        case: 'a Tuesday Shift until 22:00',
+        startsAt: '2026-12-08T18:00:00Z',
+        endsAt: '2026-12-08T22:00:00Z',
+        expected: [],
+      },
       {
         case: 'an Overnight Monday Shift until 02:00 on Tuesday',
         startsAt: '2026-12-07T20:00:00Z',
@@ -106,7 +145,10 @@ describe('unavailableClashDays', () => {
   });
 
   describe('when Susan is Unavailable every Monday, all day', () => {
-    const unavailable: StaffMemberUnavailable = { ...NOTHING, everyWeek: [{ days: 'monday', startsAt: null, endsAt: null }] };
+    const unavailable: StaffMemberUnavailable = {
+      ...NOTHING,
+      everyWeek: [{ days: 'monday', startsAt: null, endsAt: null }],
+    };
 
     describe('and she has an Overnight Sunday Shift into Monday', () => {
       beforeEach(() => {
@@ -131,7 +173,10 @@ describe('unavailableClashDays', () => {
       clear: { at: '09:00 GMT', startsAt: '2026-10-25T09:00:00Z', endsAt: '2026-10-25T12:00:00Z' },
     },
   ])('when Susan is Unavailable every Sunday before 09:00 and $change', ({ clashing, clear }) => {
-    const unavailable: StaffMemberUnavailable = { ...NOTHING, everyWeek: [{ days: 'sunday', startsAt: null, endsAt: '09:00' }] };
+    const unavailable: StaffMemberUnavailable = {
+      ...NOTHING,
+      everyWeek: [{ days: 'sunday', startsAt: null, endsAt: '09:00' }],
+    };
 
     describe(`and she has a Shift from ${clashing.at}`, () => {
       beforeEach(() => {
@@ -172,18 +217,35 @@ describe('unavailableOn', () => {
   let onDay: ReturnType<typeof unavailableOn<typeof holiday, typeof mornings | typeof tuesdays>>;
 
   describe.each([
-    { case: 'Monday 7th, a weekday morning', date: '2026-12-07', expected: { allDay: false, dates: [], everyWeek: [mornings] } },
-    { case: 'Tuesday 8th, on holiday', date: '2026-12-08', expected: { allDay: true, dates: [holiday], everyWeek: [mornings, tuesdays] } },
+    {
+      case: 'Monday 7th, a weekday morning',
+      date: '2026-12-07',
+      expected: { allDay: false, dates: [], everyWeek: [mornings] },
+    },
+    {
+      case: 'Tuesday 8th, on holiday',
+      date: '2026-12-08',
+      expected: { allDay: true, dates: [holiday], everyWeek: [mornings, tuesdays] },
+    },
     { case: 'Saturday 12th, a free weekend day', date: '2026-12-12', expected: null },
-    { case: 'Tuesday 15th, every Tuesday', date: '2026-12-15', expected: { allDay: true, dates: [], everyWeek: [mornings, tuesdays] } },
+    {
+      case: 'Tuesday 15th, every Tuesday',
+      date: '2026-12-15',
+      expected: { allDay: true, dates: [], everyWeek: [mornings, tuesdays] },
+    },
   ])('when Susan has a holiday, weekday mornings and every Tuesday, on $case', ({ date, expected }) => {
     beforeEach(() => {
       onDay = unavailableOn(date, { dates: [holiday], everyWeek: [mornings, tuesdays] });
     });
 
-    it(expected === null ? 'finds nothing' : `marks the day ${expected.allDay ? 'all day' : 'part day'} with its entries`, () => {
-      expect(onDay).toEqual(expected);
-    });
+    it(
+      expected === null
+        ? 'finds nothing'
+        : `marks the day ${expected.allDay ? 'all day' : 'part day'} with its entries`,
+      () => {
+        expect(onDay).toEqual(expected);
+      },
+    );
   });
 });
 

@@ -46,9 +46,15 @@ async function runMigrations(client: pg.Client, names: string[]) {
 async function runMigrationsFromScratch(client: pg.Client, names: string[]) {
   await withSecurityBaselineLock(databaseUrl('postgres'), async () => {
     await client.query(supabasePublicDefaults);
-    await runMigrations(client, names.filter((name) => name <= SECURITY_BASELINE_MIGRATION));
+    await runMigrations(
+      client,
+      names.filter((name) => name <= SECURITY_BASELINE_MIGRATION),
+    );
   });
-  await runMigrations(client, names.filter((name) => name > SECURITY_BASELINE_MIGRATION));
+  await runMigrations(
+    client,
+    names.filter((name) => name > SECURITY_BASELINE_MIGRATION),
+  );
 }
 
 async function seedBarShiftOnMainsRota(client: pg.Client) {
@@ -92,7 +98,10 @@ describe('the Rotas per Department migration', () => {
     templateDatabase = `rota_ready_migration_${randomBytes(6).toString('hex')}`;
     await withClient(databaseUrl('postgres'), (admin) => admin.query(`CREATE DATABASE ${templateDatabase}`));
     await withClient(databaseUrl(templateDatabase), (template) =>
-      runMigrationsFromScratch(template, migrationNames.filter((name) => name < ROTAS_PER_DEPARTMENT_MIGRATION)),
+      runMigrationsFromScratch(
+        template,
+        migrationNames.filter((name) => name < ROTAS_PER_DEPARTMENT_MIGRATION),
+      ),
     );
   });
 
@@ -113,7 +122,9 @@ describe('the Rotas per Department migration', () => {
 
   afterEach(async () => {
     await client.end();
-    await withClient(databaseUrl('postgres'), (admin) => admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`));
+    await withClient(databaseUrl('postgres'), (admin) =>
+      admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`),
+    );
   });
 
   describe("when a Bar Shift sits on Main's Rota, as #275 left it", () => {
@@ -121,7 +132,10 @@ describe('the Rotas per Department migration', () => {
 
     beforeEach(async () => {
       main = await seedBarShiftOnMainsRota(client);
-      await runMigrations(client, migrationNames.filter((name) => name >= ROTAS_PER_DEPARTMENT_MIGRATION));
+      await runMigrations(
+        client,
+        migrationNames.filter((name) => name >= ROTAS_PER_DEPARTMENT_MIGRATION),
+      );
     });
 
     async function rotaOfShift(shiftId: string) {
@@ -134,11 +148,19 @@ describe('the Rotas per Department migration', () => {
     }
 
     it("moves it to a Rota of Bar's for the same Week, Published like Main's", async () => {
-      expect(await rotaOfShift(BAR_SHIFT)).toEqual({ department_id: BAR, week_start: '2026-01-05', status: 'published' });
+      expect(await rotaOfShift(BAR_SHIFT)).toEqual({
+        department_id: BAR,
+        week_start: '2026-01-05',
+        status: 'published',
+      });
     });
 
     it("leaves the Kitchen Shift on Main's Rota", async () => {
-      expect(await rotaOfShift(KITCHEN_SHIFT)).toEqual({ department_id: main, week_start: '2026-01-05', status: 'published' });
+      expect(await rotaOfShift(KITCHEN_SHIFT)).toEqual({
+        department_id: main,
+        week_start: '2026-01-05',
+        status: 'published',
+      });
     });
 
     describe('when the API from before this migration opens the Week', () => {

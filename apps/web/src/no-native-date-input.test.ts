@@ -28,7 +28,10 @@ describe('the code-style/no-native-date-input lint rule', () => {
     ['Input', 'date'],
   ])('when a feature file has an %s of type %s', (element, type) => {
     beforeEach(async () => {
-      messages = await lint(componentWith(element, type), 'apps/web/src/features/special-days/components/when-field/when-field.tsx');
+      messages = await lint(
+        componentWith(element, type),
+        'apps/web/src/features/special-days/components/when-field/when-field.tsx',
+      );
     });
 
     it('reports it as an error that points to the date picker', () => {
@@ -49,7 +52,10 @@ describe('the code-style/no-native-date-input lint rule', () => {
     ['ShiftTimeLabel', 'time'],
   ])('when a feature file has a %s of type %s', (element, type) => {
     beforeEach(async () => {
-      messages = await lint(componentWith(element, type), 'apps/web/src/features/special-days/components/when-field/when-field.tsx');
+      messages = await lint(
+        componentWith(element, type),
+        'apps/web/src/features/special-days/components/when-field/when-field.tsx',
+      );
     });
 
     it('reports nothing', () => {

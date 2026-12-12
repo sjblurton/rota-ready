@@ -46,14 +46,21 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
   }
 
   async function addKitchenShift(day: string) {
-    await createShift(app.db, kitchenRota, sam, { startsAt: `2026-11-${day}T09:00:00.000Z`, endsAt: `2026-11-${day}T17:00:00.000Z` });
+    await createShift(app.db, kitchenRota, sam, {
+      startsAt: `2026-11-${day}T09:00:00.000Z`,
+      endsAt: `2026-11-${day}T17:00:00.000Z`,
+    });
   }
 
   beforeEach(async () => {
     app = await startTestApp();
     app.setClock('2026-11-02T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London', firstDepartment: 'Kitchen' });
+    venue = await createVenueFor(app.db, OWNER, {
+      name: 'The Crown',
+      timeZone: 'Europe/London',
+      firstDepartment: 'Kitchen',
+    });
     kitchen = await firstDepartmentOf(app.db, venue);
     bar = await createDepartment(app.db, venue, 'Bar');
     await createRole(app.db, venue, 'Chef', { department: kitchen });
@@ -79,7 +86,10 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
     describe('and a Sunday Shift last Week ends inside this Week', () => {
       beforeEach(async () => {
         const previousRota = await createRotaFor(app.db, venue, PREVIOUS_WEEK_START, { department: kitchen });
-        await createShift(app.db, previousRota, sam, { startsAt: '2026-11-15T20:00:00.000Z', endsAt: '2026-11-16T02:00:00.000Z' });
+        await createShift(app.db, previousRota, sam, {
+          startsAt: '2026-11-15T20:00:00.000Z',
+          endsAt: '2026-11-16T02:00:00.000Z',
+        });
       });
 
       it('counts it in the Week it starts, so still warns of nothing', async () => {
@@ -125,13 +135,23 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
 
     it("warns on the Kitchen Rota, naming the Bar's 6 hours", async () => {
       expect(await maximumHoursWarningsOf(kitchen)).toEqual([
-        { staffMemberId: sam.id, workedMinutes: 1800, maximumMinutes: 1680, otherDepartments: [{ department: 'Bar', minutes: 360 }] },
+        {
+          staffMemberId: sam.id,
+          workedMinutes: 1800,
+          maximumMinutes: 1680,
+          otherDepartments: [{ department: 'Bar', minutes: 360 }],
+        },
       ]);
     });
 
     it("warns on the Bar Rota, naming the Kitchen's 24 hours", async () => {
       expect(await maximumHoursWarningsOf(bar)).toEqual([
-        { staffMemberId: sam.id, workedMinutes: 1800, maximumMinutes: 1680, otherDepartments: [{ department: 'Kitchen', minutes: 1440 }] },
+        {
+          staffMemberId: sam.id,
+          workedMinutes: 1800,
+          maximumMinutes: 1680,
+          otherDepartments: [{ department: 'Kitchen', minutes: 1440 }],
+        },
       ]);
     });
 

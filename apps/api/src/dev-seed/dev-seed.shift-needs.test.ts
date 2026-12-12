@@ -48,7 +48,9 @@ describe('seeding the busy Venue for the dev User: Shift Needs', () => {
       staffMembers = (await getJson('/staff-members')) as typeof staffMembers;
       shiftNeedsByDepartment = new Map(
         await Promise.all(
-          departments.map(async ({ id, name }) => [name, (await getJson(`/departments/${id}/shift-needs`)) as ShiftNeed[]] as const),
+          departments.map(
+            async ({ id, name }) => [name, (await getJson(`/departments/${id}/shift-needs`)) as ShiftNeed[]] as const,
+          ),
         ),
       );
     });

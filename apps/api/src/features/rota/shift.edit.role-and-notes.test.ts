@@ -122,10 +122,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
     });
 
     it('responds with 400 and the invalid_request code', async () => {
-      expect([response.status, await response.json()]).toEqual([
-        400,
-        { code: 'invalid_request' },
-      ]);
+      expect([response.status, await response.json()]).toEqual([400, { code: 'invalid_request' }]);
     });
 
     it("leaves the Shift with Sam's usual Role and no notes", async () => {

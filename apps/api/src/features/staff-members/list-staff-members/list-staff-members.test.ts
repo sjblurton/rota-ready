@@ -1,12 +1,6 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  createActiveStaffMember,
-  createArchivedStaffMember,
-  createUser,
-  createVenueFor,
-  roleFor,
-} from '#test/seed.js';
+import { createActiveStaffMember, createArchivedStaffMember, createUser, createVenueFor, roleFor } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -49,17 +43,13 @@ describe('/api/venues/:venueId/staff-members', () => {
     return `/api/venues/${venue.id}/staff-members`;
   }
 
-  describe.each([
-    { method: 'GET', route: '/staff-members' },
-  ] as const)('$method $route', ({ method, route }) => {
+  describe.each([{ method: 'GET', route: '/staff-members' }] as const)('$method $route', ({ method, route }) => {
     let ownStaffMemberId: string;
     let otherStaffMemberId: string;
 
     beforeEach(async () => {
       ownStaffMemberId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
-      otherStaffMemberId = (
-        await createActiveStaffMember(app.db, otherVenue, SAM)
-      ).id;
+      otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue, SAM)).id;
     });
 
     function send(venue: { id: string }, staffMemberId: string, as?: typeof OWNER) {

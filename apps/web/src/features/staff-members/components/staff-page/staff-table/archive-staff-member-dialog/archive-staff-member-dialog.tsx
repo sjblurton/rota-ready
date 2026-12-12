@@ -35,11 +35,7 @@ export function ArchiveStaffMemberDialog({ venueId, staffMember }: ArchiveStaffM
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button
-          variant="destructive"
-          size="sm"
-          aria-label={t('staff.archive.label', { name: staffMember.name })}
-        >
+        <Button variant="destructive" size="sm" aria-label={t('staff.archive.label', { name: staffMember.name })}>
           {t('staff.archive.button')}
         </Button>
       </AlertDialogTrigger>

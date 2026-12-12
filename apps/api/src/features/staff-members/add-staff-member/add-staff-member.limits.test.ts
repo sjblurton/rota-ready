@@ -90,17 +90,20 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
         await lock.waitForBlockedRequest();
         await lock.commitAfter((tx) =>
           tx.staffMember.create({
-            data: { name: SAM.name, email: SAM.email, phone: SAM.phone, venueId: ownVenue.id, usualRoleId: roleNamed(SAM.role).id },
+            data: {
+              name: SAM.name,
+              email: SAM.email,
+              phone: SAM.phone,
+              venueId: ownVenue.id,
+              usualRoleId: roleNamed(SAM.role).id,
+            },
           }),
         );
         response = await pending;
       });
 
       it('refuses the Owner with 409 and the staff_member_limit_reached code', async () => {
-        expect([response.status, await response.json()]).toEqual([
-          409,
-          { code: 'staff_member_limit_reached' },
-        ]);
+        expect([response.status, await response.json()]).toEqual([409, { code: 'staff_member_limit_reached' }]);
       });
 
       it('leaves the Venue with 15 Staff Members on its list', async () => {
@@ -164,10 +167,7 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
       });
 
       it('refuses the Owner with 409 and the staff_member_limit_reached code, as on Free', async () => {
-        expect([response.status, await response.json()]).toEqual([
-          409,
-          { code: 'staff_member_limit_reached' },
-        ]);
+        expect([response.status, await response.json()]).toEqual([409, { code: 'staff_member_limit_reached' }]);
       });
     });
 
@@ -181,10 +181,7 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
       });
 
       it('refuses the Owner with 409 and the staff_member_limit_reached code, as on Free', async () => {
-        expect([response.status, await response.json()]).toEqual([
-          409,
-          { code: 'staff_member_limit_reached' },
-        ]);
+        expect([response.status, await response.json()]).toEqual([409, { code: 'staff_member_limit_reached' }]);
       });
     });
 
@@ -198,10 +195,7 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
       });
 
       it('refuses them like anyone new, with the staff_member_limit_reached code', async () => {
-        expect([response.status, await response.json()]).toEqual([
-          409,
-          { code: 'staff_member_limit_reached' },
-        ]);
+        expect([response.status, await response.json()]).toEqual([409, { code: 'staff_member_limit_reached' }]);
       });
     });
 
@@ -230,10 +224,7 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
     });
 
     it('refuses the 21st with 409 and the staff_member_limit_reached code', async () => {
-      expect([response.status, await response.json()]).toEqual([
-        409,
-        { code: 'staff_member_limit_reached' },
-      ]);
+      expect([response.status, await response.json()]).toEqual([409, { code: 'staff_member_limit_reached' }]);
     });
   });
 });

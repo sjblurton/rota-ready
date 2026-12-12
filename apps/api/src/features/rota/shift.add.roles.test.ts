@@ -1,11 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  createActiveStaffMember,
-  createUser,
-  createVenueFor,
-  createRole,
-  createDepartment,
-} from '#test/seed.js';
+import { createActiveStaffMember, createUser, createVenueFor, createRole, createDepartment } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -48,7 +42,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
 
   afterEach(() => app.close());
 
-  describe('when the Owner adds a Shift with another of the Venue\'s Roles and notes', () => {
+  describe("when the Owner adds a Shift with another of the Venue's Roles and notes", () => {
     let bar: { id: string };
 
     beforeEach(async () => {
@@ -73,9 +67,10 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
     });
 
     it('stores the Role and notes', async () => {
-      expect(
-        await app.db.shift.findFirst({ select: { roleId: true, notes: true } }),
-      ).toEqual({ roleId: bar.id, notes: 'Cash up at close' });
+      expect(await app.db.shift.findFirst({ select: { roleId: true, notes: true } })).toEqual({
+        roleId: bar.id,
+        notes: 'Cash up at close',
+      });
     });
 
     it('leaves the Roles Sam can work unchanged', async () => {
