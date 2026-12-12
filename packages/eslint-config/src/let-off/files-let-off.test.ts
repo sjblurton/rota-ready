@@ -23,6 +23,7 @@ describe.each([
         overrideConfigFile: true,
         baseConfig: rotaReady({ root: repoRoot }),
         overrideConfig: { files: filesLetOff, rules: { [rule]: 'error' } },
+        ruleFilter: ({ ruleId }) => ruleId === rule,
       });
       const results = await eslint.lintFiles(filesLetOff);
       filesStillBreakingTheRule = results
