@@ -17,7 +17,6 @@ import {
   maximumHoursBreach,
   minutesWorked,
   zonedTimeToUtc,
-  untilCloseEndsAt,
   weekDays,
   weekStartOf,
   type DailyRestBreach,
@@ -38,7 +37,6 @@ import type { Db, DbClient } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { t } from '#src/i18n/i18n.js';
-import { findDepartmentClose } from '#src/features/opening-hours/opening-hours-data.js';
 import type { BankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
 import {
   addRotaRows,
@@ -70,7 +68,8 @@ import {
   type ShiftToCopy,
   type ShiftWithDepartment,
 } from './shift-data.js';
-import { deleteShift, isUntilCloseWithNoCloseTime } from './shift-service.js';
+import { deleteShift } from './shift-service.js';
+import { closesOf, untilCloseEnd, untilCloseIssue, untilCloseIssueKind } from './until-close.js';
 import {
   findLiveAndNotifiedShiftsOfRota,
   findNotifiedShiftsOfRota,
@@ -247,7 +246,7 @@ function copyOneWeekLater(shift: ShiftToCopy, rota: Rota, departmentClose: Depar
   const role = shift.role.archivedAt ? shift.staffMember.usualRole : shift.role;
   if (role.departmentId !== rota.departmentId) return null;
   const times = shiftTimesOneWeekLater(shift, departmentClose.timeZone);
-  const endsAt = shift.untilClose ? untilCloseEndsAt(times.startsAt, departmentClose) : times.endsAt;
+  const endsAt = shift.untilClose ? untilCloseEnd(times.startsAt, departmentClose) : times.endsAt;
   if (!endsAt) return null;
   return {
     staffMemberId: shift.staffMemberId,
@@ -318,7 +317,7 @@ export function createRotaService({
         findRowsOfRota(db, rota.id),
         findShiftsOfRota(db, rota.id),
         findNotifiedShiftsOfRota(db, rota.id),
-        findDepartmentClose(db, venue, department.id),
+        closesOf(db, venue, department.id),
         bankHolidays.inWeek(venue, weekStart),
       ]);
       const now = clock.now();
@@ -327,10 +326,14 @@ export function createRotaService({
         rows,
         restWarnings: await findRestWarnings(db, rota, weekStart, rows, venue.timeZone),
         maximumHoursWarnings: await findMaximumHoursWarnings(db, rota, weekStart, rows),
-        shifts: shifts.map((shift) => ({
-          shift,
-          noCloseTime: isUntilCloseWithNoCloseTime(shift, departmentClose, now),
-        })),
+        shifts: shifts.map((shift) => {
+          const issue = untilCloseIssue(shift, departmentClose, now);
+          return {
+            shift,
+            noCloseTime: issue === untilCloseIssueKind.no_close,
+            notFollowingClose: issue === untilCloseIssueKind.not_following_close,
+          };
+        }),
         removedShifts: notified.flatMap((shift) => {
           const { removedFrom } = notificationOf(shift, rota.status);
           return removedFrom ? [{ id: shift.id, ...removedFrom }] : [];
@@ -386,7 +389,7 @@ export function createRotaService({
         const lastWeek = await findLiveShiftsOfActiveStaffInWeek(tx, department.id, lastWeekStart);
         const lastWeekRows = await findRowsOfWeek(tx, department.id, lastWeekStart);
         const activeOnLastWeek = await lockActiveStaffMembersUntilCommit(tx, venue.id, lastWeekRows);
-        const departmentClose = await findDepartmentClose(tx, venue, department.id);
+        const departmentClose = await closesOf(tx, venue, department.id);
         const copies = lastWeek
           .map((shift) => copyOneWeekLater(shift, rota, departmentClose))
           .filter(fitsInOneShift);

@@ -72,6 +72,7 @@ export type HoursOwner = { venueId: string } | { venueId: string; departmentId: 
 export function findUntilCloseShiftsStartingAfter(db: DbClient, hoursOwner: HoursOwner, after: Date) {
   return db.shift.findMany({
     where: { ...hoursOwner, untilClose: true, deletedAt: null, startsAt: { gt: after } },
+    orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
   });
 }
 

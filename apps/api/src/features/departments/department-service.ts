@@ -12,7 +12,7 @@ import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { lockVenueUntilCommit } from '#src/features/venues/venue-data.js';
 import { copyOpeningPeriods } from '#src/features/opening-hours/opening-hours-data.js';
-import { moveUntilCloseShiftsToClose } from '#src/features/rota/shift-service.js';
+import { afterHoursChange } from '#src/features/rota/until-close.js';
 import {
   archiveDepartment,
   createDepartment,
@@ -169,7 +169,7 @@ export function createDepartmentService({ db, clock }: { db: Db; clock: Clock })
         if (refused) return refused;
         const department = await updateDepartment(tx, key.id, changes);
         if (changes.closeDownMinutes !== undefined) {
-          await moveUntilCloseShiftsToClose(tx, { venueId: key.venueId, departmentId: key.id }, now);
+          await afterHoursChange(tx, { venueId: key.venueId, departmentId: key.id }, now);
         }
         return { ok: true, department };
       });

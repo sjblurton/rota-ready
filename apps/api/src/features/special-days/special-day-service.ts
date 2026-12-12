@@ -14,7 +14,8 @@ import type { Clock } from '#src/lib/clock.js';
 import type { Prisma } from '#src/generated/prisma/client.js';
 import type { Db, DbClient } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { changeHoursAndMoveUntilCloseShifts } from '#src/features/rota/shift-service.js';
+import { afterHoursChange } from '#src/features/rota/until-close.js';
+import { lockVenueUntilCommit } from '#src/features/venues/venue-data.js';
 import { findCopiedBankHolidaysIn } from '#src/features/bank-holidays/bank-holiday-data.js';
 import {
   countActiveDepartmentsOf,
@@ -107,11 +108,17 @@ export function createSpecialDayService({ db, clock }: { db: Db; clock: Clock })
     return { ok: true, toSave: { ...request, followsBankHoliday: bankHoliday.title } };
   }
 
-  function changeHoursOf<Changed>(
+  function changeHoursOf<Changed extends { ok: boolean }>(
     venue: SpecialDayVenue,
     change: (tx: Prisma.TransactionClient) => Promise<Changed>,
   ): Promise<Changed> {
-    return changeHoursAndMoveUntilCloseShifts(db, { venueId: venue.id }, clock.now(), change);
+    const now = clock.now();
+    return db.$transaction(async (tx) => {
+      await lockVenueUntilCommit(tx, venue.id);
+      const changed = await change(tx);
+      if (changed.ok) await afterHoursChange(tx, { venueId: venue.id }, now);
+      return changed;
+    });
   }
 
   async function findUpcoming(tx: Prisma.TransactionClient, { id, venue }: SpecialDayKey) {

@@ -51,17 +51,18 @@ export function toShift(
   shift: ShiftWithRole,
   rotaStatus: RotaStatus,
   now: Date,
-  noCloseTime: boolean,
+  { noCloseTime, notFollowingClose }: { noCloseTime: boolean; notFollowingClose: boolean },
 ) {
   return shiftSchema.parse({
     ...shiftFields(shift, now),
     changed: notificationOf(shift, rotaStatus).changed,
     noCloseTime,
+    ...(notFollowingClose && { notFollowingClose }),
   });
 }
 
 function toSavedShift(shift: ShiftWithRole, rotaStatus: RotaStatus, now: Date) {
-  return toShift(shift, rotaStatus, now, false);
+  return toShift(shift, rotaStatus, now, { noCloseTime: false, notFollowingClose: false });
 }
 
 export function toRemovedShift({

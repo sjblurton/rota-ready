@@ -328,6 +328,7 @@ export const shiftSchema = z.object({
   started: z.boolean(),
   changed: z.boolean(),
   noCloseTime: z.boolean(),
+  notFollowingClose: z.literal(true).optional(),
 });
 
 export type Shift = z.infer<typeof shiftSchema>;
