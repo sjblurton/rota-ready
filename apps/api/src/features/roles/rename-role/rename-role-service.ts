@@ -1,0 +1,35 @@
+import { apiErrorCode, roleNameKey, type RenameRole, type Role } from '@rota-ready/shared';
+import type { Db, DbClient } from '#src/lib/db.js';
+import { refuse, type Refused } from '#src/lib/service-result.js';
+import { lockVenueUntilCommit } from '#src/features/venues/venue-data.js';
+import { findActiveRole, findRoleNamed } from '#src/features/roles/role-data.js';
+import type { RoleKey } from '#src/features/roles/role-key.js';
+import { renameRole } from './rename-role-data.js';
+
+async function renameUnlessTaken(
+  db: DbClient,
+  venueId: string,
+  id: string,
+  name: string,
+): Promise<{ ok: true; role: Role } | Refused<'role_name_taken'>> {
+  const nameKey = roleNameKey(name);
+  const holder = await findRoleNamed(db, venueId, nameKey);
+  if (holder && holder.id !== id) return refuse(apiErrorCode.role_name_taken);
+  return { ok: true, role: await renameRole(db, id, name, nameKey) };
+}
+
+export function createRenameRoleService({ db }: { db: Db }) {
+  return function renameRoleInVenue(
+    { id, venueId }: RoleKey,
+    { name }: RenameRole,
+  ): Promise<{ ok: true; role: Role } | Refused<'not_found' | 'role_name_taken'>> {
+    return db.$transaction(async (tx) => {
+      await lockVenueUntilCommit(tx, venueId);
+      const role = await findActiveRole(tx, venueId, id);
+      if (!role) return refuse(apiErrorCode.not_found);
+      return renameUnlessTaken(tx, venueId, role.id, name);
+    });
+  };
+}
+
+export type RenameRoleService = ReturnType<typeof createRenameRoleService>;

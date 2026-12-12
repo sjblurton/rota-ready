@@ -1,0 +1,43 @@
+import { apiErrorCode, ROLE_LIMIT, roleNameKey, type NewRole, type Role } from '@rota-ready/shared';
+import type { Db, DbClient } from '#src/lib/db.js';
+import { refuse, type Refused } from '#src/lib/service-result.js';
+import { lockVenueUntilCommit } from '#src/features/venues/venue-data.js';
+import { findActiveDepartment, findFirstActiveDepartment } from '#src/features/departments/department-data.js';
+import { findRoleNamed } from '#src/features/roles/role-data.js';
+import { countActiveRoles, createRole, restoreRole } from './add-role-data.js';
+
+async function createOrRestoreRole(
+  db: DbClient,
+  venueId: string,
+  departmentId: string,
+  name: string,
+): Promise<{ ok: true; role: Role } | Refused<'role_name_taken'>> {
+  const nameKey = roleNameKey(name);
+  const existing = await findRoleNamed(db, venueId, nameKey);
+  if (!existing) return { ok: true, role: await createRole(db, venueId, departmentId, name, nameKey) };
+  if (!existing.archivedAt) return refuse(apiErrorCode.role_name_taken);
+  return { ok: true, role: await restoreRole(db, existing.id, departmentId, name) };
+}
+
+function findDepartmentForNewRole(db: DbClient, venueId: string, departmentId: string | undefined) {
+  return departmentId === undefined
+    ? findFirstActiveDepartment(db, venueId)
+    : findActiveDepartment(db, venueId, departmentId);
+}
+
+export function createAddRoleService({ db }: { db: Db }) {
+  return function addRole(
+    venueId: string,
+    { name, departmentId }: NewRole,
+  ): Promise<{ ok: true; role: Role } | Refused<'not_found' | 'role_name_taken' | 'role_limit_reached'>> {
+    return db.$transaction(async (tx) => {
+      await lockVenueUntilCommit(tx, venueId);
+      const department = await findDepartmentForNewRole(tx, venueId, departmentId);
+      if (!department) return refuse(apiErrorCode.not_found);
+      if ((await countActiveRoles(tx, venueId)) >= ROLE_LIMIT) return refuse(apiErrorCode.role_limit_reached);
+      return createOrRestoreRole(tx, venueId, department.id, name);
+    });
+  };
+}
+
+export type AddRoleService = ReturnType<typeof createAddRoleService>;

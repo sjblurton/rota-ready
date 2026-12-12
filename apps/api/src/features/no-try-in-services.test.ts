@@ -23,7 +23,7 @@ describe('the code-style/no-try-in-services lint rule', () => {
 
   describe('when a service file has a try statement', () => {
     beforeEach(async () => {
-      messages = await lint('apps/api/src/features/roles/role-service.ts');
+      messages = await lint('apps/api/src/features/roles/add-role/add-role-service.ts');
     });
 
     it('reports it as an error that names the lock, check, write order', () => {

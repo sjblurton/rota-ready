@@ -85,6 +85,7 @@ const repoRoot = import.meta.dirname;
 const webSrc = path.join(repoRoot, 'apps/web/src');
 const apiSrc = path.join(repoRoot, 'apps/api/src');
 const apiFeatures = path.join(apiSrc, 'features');
+const apiDevSeed = path.join(apiSrc, 'dev-seed');
 const featureKinds = ['components', 'hooks', 'queries', 'utils', 'schemas'];
 const shadcnFiles = 'apps/web/src/shadcn/**';
 const webItemScopes = [
@@ -105,18 +106,22 @@ function foldersBetween(root, file) {
   return folders.map((_folder, index) => path.join(root, ...folders.slice(0, index + 1)));
 }
 
-function privateFoldersHolding(file) {
-  if (!file.startsWith(apiFeatures + path.sep)) return [];
-  const [, ...belowFeature] = foldersBetween(apiFeatures, file);
-  return belowFeature;
+function endpointFolderHolding(file) {
+  if (!file.startsWith(apiFeatures + path.sep)) return null;
+  const [feature, endpoint] = foldersBetween(apiFeatures, file);
+  return endpoint ? { feature, endpoint } : null;
 }
 
-function withoutExtension(file) {
-  return file.slice(0, file.length - path.extname(file).length);
+function isRouterOf(file, feature) {
+  return path.dirname(file) === feature && file.endsWith('-router.ts');
 }
 
-function mayImportFrom(importer, folder) {
-  return importer.startsWith(folder + path.sep) || withoutExtension(importer) === folder;
+function mayImportEndpoint(importer, { feature, endpoint }) {
+  return (
+    importer.startsWith(endpoint + path.sep) ||
+    isRouterOf(importer, feature) ||
+    importer.startsWith(apiDevSeed + path.sep)
+  );
 }
 
 const moduleName = (file) => path.basename(file).replace(/\.tsx?$/, '');
@@ -228,8 +233,8 @@ const codeStyle = {
       meta: {
         type: 'problem',
         messages: {
-          privateChild:
-            "'{{source}}' is private to {{owner}}. Only {{owner}} and the files in {{owner}}/ can import it (ADR-0017).",
+          privateToEndpoint:
+            "'{{source}}' is private to the {{endpoint}} endpoint. Only the files in {{endpoint}}/, the {{feature}} router and dev-seed/ can import it (ADR-0019).",
           privateToItem:
             "'{{source}}' is private to {{owner}}. Only the files in {{owner}}/ can import it (ADR-0018).",
         },
@@ -250,14 +255,16 @@ const codeStyle = {
             }
             return;
           }
-          const closedFolder = privateFoldersHolding(target).find(
-            (folder) => !mayImportFrom(context.filename, folder),
-          );
-          if (closedFolder) {
+          const endpointFolder = endpointFolderHolding(target);
+          if (endpointFolder && !mayImportEndpoint(context.filename, endpointFolder)) {
             context.report({
               node: sourceNode,
-              messageId: 'privateChild',
-              data: { source: sourceNode.value, owner: path.basename(closedFolder) },
+              messageId: 'privateToEndpoint',
+              data: {
+                source: sourceNode.value,
+                endpoint: path.basename(endpointFolder.endpoint),
+                feature: path.basename(endpointFolder.feature),
+              },
             });
           }
         }

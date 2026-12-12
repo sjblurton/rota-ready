@@ -25,7 +25,8 @@ import type { Refused } from '#src/lib/service-result.js';
 import { createBankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
 import { createDepartmentService } from '#src/features/departments/department-service.js';
 import { createOpeningHoursService } from '#src/features/opening-hours/opening-hours-service.js';
-import { createRoleService } from '#src/features/roles/role-service.js';
+import { createAddRoleService } from '#src/features/roles/add-role/add-role-service.js';
+import { createMoveRoleService } from '#src/features/roles/move-role/move-role-service.js';
 import { createRotaService } from '#src/features/rota/rota-service.js';
 import { createShiftService } from '#src/features/rota/shift-service.js';
 import { createShiftNeedService } from '#src/features/shift-needs/shift-need-service.js';
@@ -81,7 +82,8 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
   const users = createUserService({ db });
   const departments = createDepartmentService({ db, clock });
   const openingHours = createOpeningHoursService({ db, clock });
-  const roles = createRoleService({ db, clock });
+  const addRoleService = createAddRoleService({ db });
+  const moveRoleService = createMoveRoleService({ db });
   const staffMembers = createStaffMemberService({ db, clock, staffLinkKey });
   const unavailableDates = createUnavailableDateService({ db, clock });
   const unavailableEveryWeek = createUnavailableEveryWeekService({ db, clock });
@@ -131,12 +133,12 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     },
 
     async addRole(venue: Venue, role: NewRole) {
-      return succeeded(`add the ${role.name} Role`, await roles.add(venue.id, role)).role;
+      return succeeded(`add the ${role.name} Role`, await addRoleService(venue.id, role)).role;
     },
 
     async moveRole(role: { id: string; name: string }, department: SeedDepartment) {
       const key = { id: role.id, venueId: department.venueId };
-      succeeded(`move ${role.name} to ${department.name}`, await roles.move(key, { departmentId: department.id }));
+      succeeded(`move ${role.name} to ${department.name}`, await moveRoleService(key, { departmentId: department.id }));
     },
 
     async addStaffMember(venue: Venue, details: StaffMemberDetails) {
