@@ -111,9 +111,9 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
           response = await app.request('POST', sendUpdatesPath(ownVenue), { as: OWNER });
         });
 
-        it('lists Jo as having no email', async () => {
+        it('lists only Alex and Sam', async () => {
           const { emails } = (await response.json()) as { emails: { name: string; status: string }[] };
-          expect(emails.find(({ name }) => name === 'Jo Bloggs')?.status).toBe('no_email');
+          expect(emails.map(({ name }) => name)).toEqual(['Alex Smith', 'Sam Jones']);
         });
 
         it('emails Alex and Sam', () => {
