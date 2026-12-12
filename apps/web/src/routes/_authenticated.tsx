@@ -1,8 +1,8 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
-import { FullPageLoadError } from '@/components/full-page-load-error';
-import { AuthenticatedLayout } from '@/features/users/authenticated-layout';
-import { bootstrapCurrentUserQuery } from '@/features/users/current-user';
-import { accessToken } from '@/lib/supabase';
+import { FullPageLoadError } from '@/components/full-page-load-error/full-page-load-error';
+import { AuthenticatedLayout } from '@/features/users/components/authenticated-layout/authenticated-layout';
+import { bootstrapCurrentUserQuery } from '@/features/users/queries/current-user/current-user';
+import { accessToken } from '@/lib/supabase/supabase';
 
 export const Route = createFileRoute('/_authenticated')({
   beforeLoad: async ({ context }) => {

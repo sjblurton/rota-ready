@@ -3,7 +3,7 @@ import { useRouter } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { onApiRecovered, watchBrowserConnection } from '@/lib/api-status';
+import { onApiRecovered, watchBrowserConnection } from '@/lib/api-status/api-status';
 
 function reloadEveryQuery(queryClient: QueryClient) {
   queryClient.removeQueries({ type: 'inactive' });

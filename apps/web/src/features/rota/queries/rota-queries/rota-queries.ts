@@ -1,0 +1,187 @@
+import {
+  planAllows,
+  rotaSchema,
+  rotaStatusesSchema,
+  rotaStatus,
+  type Rota,
+  type Shift,
+} from '@rota-ready/shared';
+import { hashKey, queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
+import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
+import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
+import { apiGet } from '@/lib/api/api';
+
+const PUBLISHED_ROTA_REFRESH_MS = 30_000;
+
+export interface RotaRef {
+  venueId: string;
+  departmentId: string;
+  weekStart: string;
+}
+
+export function allRotasKey(venueId: string) {
+  return ['venues', venueId, 'rotas'] as const;
+}
+
+export function forgetRotas(queryClient: QueryClient, venueId: string) {
+  queryClient.removeQueries({ queryKey: allRotasKey(venueId), type: 'inactive' });
+  for (const shownRota of queryClient.getQueryCache().findAll({ queryKey: allRotasKey(venueId), type: 'active' })) {
+    void shownRota.fetch();
+  }
+}
+
+export function rotaQuery({ venueId, departmentId, weekStart }: RotaRef) {
+  return queryOptions({
+    queryKey: [...allRotasKey(venueId), departmentId, weekStart],
+    queryFn: () => apiGet(rotaPath({ venueId, departmentId, weekStart }), rotaSchema),
+    staleTime: 'static',
+    refetchInterval: (query) =>
+      query.state.data?.status === rotaStatus.published ? PUBLISHED_ROTA_REFRESH_MS : false,
+  });
+}
+
+export function rotaStatusesQuery(venueId: string, weekStart: string) {
+  return queryOptions({
+    queryKey: ['venues', venueId, 'rota-statuses', weekStart],
+    queryFn: () => apiGet(`/api/venues/${venueId}/rotas/${weekStart}/statuses`, rotaStatusesSchema),
+    staleTime: 'static',
+  });
+}
+
+export function useRotaWeek(rotaRef: RotaRef) {
+  const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
+  const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(rotaRef.venueId));
+  const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
+  const onRota = new Set(rota.rows.map(({ staffMemberId }) => staffMemberId));
+  const withRemovedShifts = new Set(rota.removedShifts.map(({ staffMemberId }) => staffMemberId));
+  return {
+    status: rota.status,
+    staffMembersOnRota: staffMembers.filter(({ id }) => onRota.has(id)),
+    staffMembersRemovedFromRota: staffMembers.filter(({ id }) => !onRota.has(id) && withRemovedShifts.has(id)),
+    shifts: rota.shifts,
+    removedShifts: rota.removedShifts,
+    closedDates: rota.closedDates,
+    bankHolidays: rota.bankHolidays,
+    restWarnings: rota.restWarnings,
+    maximumHoursWarnings: rota.maximumHoursWarnings,
+    staffMembers,
+    timeZone: venue.timeZone,
+    staffNotifiedBy: planAllows[venue.plan].staffNotifiedBy,
+  };
+}
+
+function rotaPath({ venueId, departmentId, weekStart }: RotaRef) {
+  return `/api/venues/${venueId}/departments/${departmentId}/rotas/${weekStart}`;
+}
+
+export function shiftsPath(rotaRef: RotaRef) {
+  return `${rotaPath(rotaRef)}/shifts`;
+}
+
+export function rowsPath(rotaRef: RotaRef) {
+  return `${rotaPath(rotaRef)}/rows`;
+}
+
+export function rowPath(rotaRef: RotaRef, staffMemberId: string) {
+  return `${rowsPath(rotaRef)}/${staffMemberId}`;
+}
+
+export function hasGridRows(rota: Rota) {
+  return rota.rows.length > 0 || rota.removedShifts.length > 0;
+}
+
+export function removeRowFromRota(queryClient: QueryClient, rotaRef: RotaRef, staffMemberId: string) {
+  queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) =>
+    rota && {
+      ...rota,
+      rows: rota.rows.filter((row) => row.staffMemberId !== staffMemberId),
+      shifts: rota.shifts.filter((shift) => shift.staffMemberId !== staffMemberId),
+    },
+  );
+}
+
+function withRow(rota: Rota, staffMemberId: string): Rota {
+  if (rota.rows.some((row) => row.staffMemberId === staffMemberId)) return rota;
+  return { ...rota, rows: [...rota.rows, { staffMemberId }] };
+}
+
+export function addRowToRota(queryClient: QueryClient, rotaRef: RotaRef, staffMemberId: string) {
+  queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) => rota && withRow(rota, staffMemberId));
+}
+
+export function addShiftToRota(queryClient: QueryClient, rotaRef: RotaRef, shift: Shift) {
+  if (shift.departmentId !== rotaRef.departmentId) {
+    queryClient.removeQueries({ queryKey: rotaQuery({ ...rotaRef, departmentId: shift.departmentId }).queryKey });
+    return;
+  }
+  queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) =>
+    rota && { ...withRow(rota, shift.staffMemberId), shifts: [...rota.shifts, shift] },
+  );
+}
+
+export function shiftPath(rotaRef: RotaRef, shiftId: string) {
+  return `${shiftsPath(rotaRef)}/${shiftId}`;
+}
+
+export function replaceShiftInRota(queryClient: QueryClient, rotaRef: RotaRef, shift: Shift) {
+  queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) =>
+    rota && {
+      ...withRow(rota, shift.staffMemberId),
+      shifts: rota.shifts.map((existing) => (existing.id === shift.id ? shift : existing)),
+    },
+  );
+}
+
+export function removeShiftFromRota(queryClient: QueryClient, rotaRef: RotaRef, shiftId: string) {
+  queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) =>
+    rota && { ...rota, shifts: rota.shifts.filter((existing) => existing.id !== shiftId) },
+  );
+}
+
+export function refetchRota(queryClient: QueryClient, rotaRef: RotaRef) {
+  queryClient.query({ ...rotaQuery(rotaRef), staleTime: 0 }).catch(() => undefined);
+}
+
+export function forgetOtherRotas(queryClient: QueryClient, rotaRef: RotaRef) {
+  const shownRota = hashKey(rotaQuery(rotaRef).queryKey);
+  queryClient.removeQueries({
+    queryKey: allRotasKey(rotaRef.venueId),
+    predicate: (query) => query.queryHash !== shownRota,
+  });
+}
+
+export function refetchRotaAfterShiftsChange(queryClient: QueryClient, rotaRef: RotaRef) {
+  forgetOtherRotas(queryClient, rotaRef);
+  refetchRota(queryClient, rotaRef);
+}
+
+export function publishPath(rotaRef: RotaRef) {
+  return `${rotaPath(rotaRef)}/publish`;
+}
+
+export function copyLastWeekPath(rotaRef: RotaRef) {
+  return `${rotaPath(rotaRef)}/copy-last-week`;
+}
+
+export function sendUpdatesPath(rotaRef: RotaRef) {
+  return `${rotaPath(rotaRef)}/send-updates`;
+}
+
+export function useHasUnsentChanges(rotaRef: RotaRef) {
+  const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
+  return (
+    rota.status === rotaSchema.shape.status.enum.published &&
+    (rota.shifts.some(({ changed }) => changed) || rota.removedShifts.length > 0)
+  );
+}
+
+export function markRotaPublished(queryClient: QueryClient, rotaRef: RotaRef) {
+  queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) =>
+    rota && { ...rota, status: rotaStatus.published },
+  );
+  queryClient.setQueryData(rotaStatusesQuery(rotaRef.venueId, rotaRef.weekStart).queryKey, (statuses) =>
+    statuses?.map((each) =>
+      each.departmentId === rotaRef.departmentId ? { ...each, status: rotaStatus.published } : each,
+    ),
+  );
+}

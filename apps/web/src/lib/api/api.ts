@@ -1,0 +1,155 @@
+import {
+  apiErrorCode,
+  apiErrorResponseSchema,
+  type ApiErrorCode,
+  type ApiErrorResponse,
+  type OtherDepartmentShift,
+} from '@rota-ready/shared';
+import type { z } from 'zod';
+import { apiBaseUrl } from '@/lib/api-base-url/api-base-url';
+import {
+  API_GIVE_UP_AFTER_MS,
+  apiOutage,
+  type ApiOutage,
+  noteApiAnswered,
+  noteApiCalled,
+  outageBehindServerError,
+  reportApiOutage,
+  unreachableOutage,
+  whileTrackingSlowRequest,
+} from '@/lib/api-status/api-status';
+import { accessToken, supabase } from '@/lib/supabase/supabase';
+
+const GATEWAY_FAILURES = new Set([502, 503, 504]);
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: ApiErrorCode | undefined;
+  readonly otherDepartmentShift: OtherDepartmentShift | undefined;
+
+  constructor(status: number, code: ApiErrorCode | undefined, otherDepartmentShift?: OtherDepartmentShift) {
+    super(`API request failed with ${status}${code ? ` (${code})` : ''}`);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.otherDepartmentShift = otherDepartmentShift;
+  }
+}
+
+export class ApiDownError extends Error {
+  constructor() {
+    super('The API is down');
+    this.name = 'ApiDownError';
+  }
+}
+
+export function isApiDown(error: unknown) {
+  return error instanceof ApiDownError;
+}
+
+export function hasErrorCode(error: unknown, code: ApiErrorCode) {
+  return error instanceof ApiError && error.code === code;
+}
+
+async function errorBodyOf(response: Response): Promise<ApiErrorResponse | undefined> {
+  const body: unknown = await response.json().catch(() => undefined);
+  const parsed = apiErrorResponseSchema.safeParse(body);
+  return parsed.success ? parsed.data : undefined;
+}
+
+async function endSessionAndReloadAtLogin(): Promise<never> {
+  await supabase.auth.signOut({ scope: 'local' });
+  window.location.assign('/login?sessionEnded=true');
+  const untilThePageUnloads = new Promise<never>(() => {});
+  return untilThePageUnloads;
+}
+
+type Method = 'GET' | 'PUT' | 'POST' | 'PATCH' | 'DELETE';
+
+const gaveUpWaiting = new DOMException('Gave up waiting for the API', 'TimeoutError');
+
+function cancelledByCaller(signal: AbortSignal) {
+  return signal.aborted && signal.reason !== gaveUpWaiting;
+}
+
+function outageFound(outage: ApiOutage): never {
+  reportApiOutage(outage);
+  throw new ApiDownError();
+}
+
+async function failureOf(response: Response) {
+  const body = await errorBodyOf(response);
+  if (body?.code === apiErrorCode.unauthorized) return endSessionAndReloadAtLogin();
+  if (GATEWAY_FAILURES.has(response.status) && !body) return outageFound(apiOutage.unreachable);
+  const outage = response.status === 500 ? await outageBehindServerError() : undefined;
+  if (outage) return outageFound(outage);
+  throw new ApiError(response.status, body?.code, body?.otherDepartmentShift);
+}
+
+async function apiFetch(method: Method, path: string, signal: AbortSignal, body?: unknown) {
+  const token = await accessToken();
+  const headers: Record<string, string> = {};
+  if (token) headers.authorization = `Bearer ${token}`;
+  const init: RequestInit = { method, headers, signal };
+  if (body !== undefined) {
+    headers['content-type'] = 'application/json';
+    init.body = JSON.stringify(body);
+  }
+  noteApiCalled();
+  const response = await fetch(`${apiBaseUrl}${path}`, init).catch((error: unknown) => {
+    if (cancelledByCaller(signal)) throw error;
+    return outageFound(unreachableOutage());
+  });
+  if (!response.ok) return failureOf(response);
+  noteApiAnswered();
+  return response;
+}
+
+async function answerOf(response: Response, signal: AbortSignal): Promise<unknown> {
+  if (response.status === 204) return undefined;
+  return response.json().catch((error: unknown) => {
+    if (!signal.aborted) throw error;
+    return outageFound(unreachableOutage());
+  });
+}
+
+async function apiRequest<Schema extends z.ZodType>(
+  method: Method,
+  path: string,
+  schema: Schema,
+  body?: unknown,
+): Promise<z.infer<Schema>> {
+  const controller = new AbortController();
+  const giveUp = setTimeout(() => controller.abort(gaveUpWaiting), API_GIVE_UP_AFTER_MS);
+  const answer = apiFetch(method, path, controller.signal, body).then((response) =>
+    answerOf(response, controller.signal),
+  );
+  const answered = await whileTrackingSlowRequest(answer).finally(() => clearTimeout(giveUp));
+  return schema.parse(answered);
+}
+
+export async function apiPostStream(path: string, body: unknown, signal: AbortSignal) {
+  const response = await whileTrackingSlowRequest(apiFetch('POST', path, signal, body));
+  if (!response.body) throw new ApiError(response.status, undefined);
+  return response.body.pipeThrough(new TextDecoderStream());
+}
+
+export function apiGet<Schema extends z.ZodType>(path: string, schema: Schema) {
+  return apiRequest('GET', path, schema);
+}
+
+export function apiPut<Schema extends z.ZodType>(path: string, body: unknown, schema: Schema) {
+  return apiRequest('PUT', path, schema, body);
+}
+
+export function apiPost<Schema extends z.ZodType>(path: string, body: unknown, schema: Schema) {
+  return apiRequest('POST', path, schema, body);
+}
+
+export function apiPatch<Schema extends z.ZodType>(path: string, body: unknown, schema: Schema) {
+  return apiRequest('PATCH', path, schema, body);
+}
+
+export function apiDelete<Schema extends z.ZodType>(path: string, schema: Schema) {
+  return apiRequest('DELETE', path, schema);
+}

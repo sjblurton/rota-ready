@@ -1,0 +1,32 @@
+import { Link } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { AppNameHomeLink } from '@/features/users/components/app-name-home-link/app-name-home-link';
+import { UpgradeToProDialog } from '@/features/plans/components/upgrade-to-pro-dialog/upgrade-to-pro-dialog';
+
+interface AppHeaderProps {
+  email: string;
+  onLogOut: () => void;
+}
+
+export function AppHeader({ email, onLogOut }: AppHeaderProps) {
+  const { t } = useTranslation();
+
+  return (
+    <header className="border-b">
+      <div className="mx-auto flex max-w-app items-center justify-between gap-4 px-6 py-3 sm:px-10">
+        <AppNameHomeLink />
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <span className="truncate text-sm text-muted-foreground">{email}</span>
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/help">{t('help.link')}</Link>
+          </Button>
+          <UpgradeToProDialog />
+          <Button variant="outline" size="sm" onClick={onLogOut}>
+            {t('auth.logOut')}
+          </Button>
+        </div>
+      </div>
+    </header>
+  );
+}

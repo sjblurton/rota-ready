@@ -1,0 +1,59 @@
+import {
+  createVenueRequestSchema,
+  DEFAULT_TIME_ZONE,
+  type CreateVenueRequest,
+} from '@rota-ready/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { FormProvider, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { VenueNameField } from '@/features/venues/components/venue-name-field/venue-name-field';
+import { useCreateVenue } from '@/features/venues/queries/venue-mutations/venue-mutations';
+
+const timeZones = Intl.supportedValuesOf('timeZone');
+
+export function CreateVenueForm() {
+  const { t } = useTranslation();
+  const form = useForm({
+    resolver: zodResolver(createVenueRequestSchema),
+    defaultValues: { name: '', timeZone: DEFAULT_TIME_ZONE },
+  });
+  const { errors } = form.formState;
+  const createVenue = useCreateVenue();
+
+  function onSubmit(request: CreateVenueRequest) {
+    createVenue.mutate(request);
+  }
+
+  return (
+    <FormProvider {...form}>
+      <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
+        <FieldGroup>
+          <VenueNameField />
+          <Field data-invalid={!!errors.timeZone}>
+            <FieldLabel htmlFor="timeZone">{t('venue.timeZone')}</FieldLabel>
+            <NativeSelect
+              id="timeZone"
+              className="w-full"
+              aria-invalid={!!errors.timeZone}
+              aria-describedby="timeZone-error"
+              {...form.register('timeZone')}
+            >
+              {timeZones.map((timeZone) => (
+                <NativeSelectOption key={timeZone} value={timeZone}>
+                  {timeZone}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <FieldError id="timeZone-error" errors={[errors.timeZone]} />
+          </Field>
+        </FieldGroup>
+        <Button type="submit" disabled={createVenue.isPending}>
+          {t('onboarding.submit')}
+        </Button>
+      </form>
+    </FormProvider>
+  );
+}

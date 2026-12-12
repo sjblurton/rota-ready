@@ -1,0 +1,122 @@
+import {
+  apiErrorCode,
+  roleSchema,
+  validationMessage,
+  type MergeRole,
+  type MoveRole,
+  type NewRole,
+  type RenameRole,
+  type Role,
+} from '@rota-ready/shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { UseFormSetError } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { z } from 'zod';
+import {
+  addToRoles,
+  removeRoleEverywhere,
+  replaceRoleEverywhere,
+  rolePath,
+  rolesPath,
+} from '@/features/staff-members/queries/role-queries/role-queries';
+import { moveRoleShiftNeeds, removeRoleFromShiftNeeds } from '@/features/shift-needs/queries/shift-need-queries/shift-need-queries';
+import { apiErrorMessage } from '@/i18n/api-error-message';
+import { apiPatch, apiPost, hasErrorCode } from '@/lib/api/api';
+
+export interface RoleNameForm {
+  setError: UseFormSetError<{ name: string }>;
+}
+
+export function useShowRoleError(form?: RoleNameForm) {
+  const { t } = useTranslation();
+  return (error: Error) => {
+    if (form && hasErrorCode(error, apiErrorCode.role_name_taken)) {
+      form.setError('name', { message: validationMessage.roleNameTaken });
+    } else {
+      toast.error(apiErrorMessage(t, error));
+    }
+  };
+}
+
+export function useAddRole(
+  venueId: string,
+  { form, onSuccess }: { form?: RoleNameForm; onSuccess: (role: Role) => void },
+) {
+  const queryClient = useQueryClient();
+  const showError = useShowRoleError(form);
+  return useMutation({
+    mutationFn: (newRole: NewRole) => apiPost(rolesPath(venueId), newRole, roleSchema),
+    onSuccess: (role) => {
+      addToRoles(queryClient, venueId, role);
+      onSuccess(role);
+    },
+    onError: showError,
+  });
+}
+
+export function useRenameRole(
+  venueId: string,
+  roleId: string,
+  { form, onSuccess }: { form: RoleNameForm; onSuccess: () => void },
+) {
+  const queryClient = useQueryClient();
+  const showError = useShowRoleError(form);
+  return useMutation({
+    mutationFn: (request: RenameRole) => apiPatch(rolePath(venueId, roleId), request, roleSchema),
+    onSuccess: (renamed) => {
+      replaceRoleEverywhere(queryClient, venueId, roleId, renamed);
+      onSuccess();
+    },
+    onError: showError,
+  });
+}
+
+export function useMergeRole(venueId: string, roleId: string, { onSuccess }: { onSuccess: () => void }) {
+  const queryClient = useQueryClient();
+  const showError = useShowRoleError();
+  return useMutation({
+    mutationFn: (request: MergeRole) => apiPost(`${rolePath(venueId, roleId)}/merge`, request, roleSchema),
+    onSuccess: (kept) => {
+      replaceRoleEverywhere(queryClient, venueId, roleId, kept);
+      moveRoleShiftNeeds(queryClient, venueId, roleId, kept);
+      onSuccess();
+    },
+    onError: showError,
+  });
+}
+
+export function useMoveRole(venueId: string, roleId: string, { onSuccess }: { onSuccess: () => void }) {
+  const queryClient = useQueryClient();
+  const showError = useShowRoleError();
+  return useMutation({
+    mutationFn: (request: MoveRole) => apiPost(`${rolePath(venueId, roleId)}/move`, request, roleSchema),
+    onSuccess: (moved) => {
+      replaceRoleEverywhere(queryClient, venueId, roleId, moved);
+      moveRoleShiftNeeds(queryClient, venueId, roleId, moved);
+      onSuccess();
+    },
+    onError: showError,
+  });
+}
+
+export function useArchiveRole(
+  venueId: string,
+  roleId: string,
+  { onSuccess, onUsualRole }: { onSuccess: () => void; onUsualRole: () => void },
+) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost(`${rolePath(venueId, roleId)}/archive`, undefined, z.undefined()),
+    onSuccess: () => {
+      onSuccess();
+      removeRoleEverywhere(queryClient, venueId, roleId);
+      removeRoleFromShiftNeeds(queryClient, venueId, roleId);
+    },
+    onError: (error) => {
+      if (hasErrorCode(error, apiErrorCode.role_is_usual_role)) onUsualRole();
+      else toast.error(apiErrorMessage(t, error));
+    },
+  });
+}
