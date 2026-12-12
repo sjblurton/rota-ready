@@ -418,7 +418,9 @@ jobs:
   deploy:
     name: Migrate and deploy to production
     needs: [changes, checks]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.docs_only != 'true'
+    if: >-
+      ${{ !cancelled() && needs.checks.result == 'success' && github.event_name == 'push'
+      && github.ref == 'refs/heads/main' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     environment:
       name: production
@@ -453,3 +455,17 @@ jobs:
           DEPLOY_HOOK: ${{ secrets.RENDER_WEB_DEPLOY_HOOK }}
           SERVICE_ID: ${{ vars.RENDER_WEB_SERVICE_ID }}
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+
+  deployed:
+    name: Production deploy ran
+    needs: [changes, deploy]
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fail when code changed but the deploy didn't run
+        run: .github/scripts/deploy-gate.sh "$DOCS_ONLY" "$DEPLOY"
+        env:
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+          DEPLOY: ${{ needs.deploy.result }}
