@@ -33,7 +33,7 @@ The feature's router calls `endpoint(contract, controller(service))` for each en
 1. **Access:** runs the guard for `access` from `src/contracts/access.ts`. `user` needs a signed-in User (401, 403), `venueMember` also needs a membership of the path's Venue (404, ADR-0001), and `staffLink` needs the Staff Link token in the path to belong to an active Staff Member (404, ADR-0002). The guard always runs first, so a Staff Link token is checked before the body is parsed.
 2. **Params:** parses them with `params`. A malformed id is a 404 `not_found`, as the routers did before.
 3. **Body:** parses it with `body`. A failure is a 400 `invalid_request`.
-4. **Handler:** calls the controller with `{ params, body, ...context }`, where the context is what the guard found (`venue` and `userId` for `venueMember`). The controller calls its service and returns `reply(body)`, `{ ok: true }` for a 204, or the service's `Refused` result.
+4. **Handler:** calls the controller with `{ params, body, ...context }`, where the context is what the guard found (`venue` and `userId` for `venueMember`). The controller wraps its handler in `handlerFor(contract, handler)`, which types the handler's input from the contract with no annotation and keeps its inferred return type, so the errors check below still sees every code. It calls its service and returns `reply(body)`, `{ ok: true }` for a 204, or the service's `Refused` result.
 5. **Response:** a refusal is sent as `{ code }` with its status. A reply is parsed with `response.schema` before it's sent, so a response that breaks its schema is a 500, not a silent change to the API.
 
 ADR-0010's layers stay: the controller still turns a service result into a response, and the service and data layers don't change. The controller no longer touches Express.
@@ -58,7 +58,7 @@ A test validates the served document against the OpenAPI 3.1 schema with `@serio
 
 ## Where the code lives
 
-`src/contracts/` holds `endpoint()`, the access guards, the document builder and the docs router. It sits beside `lib/` rather than in it, because the guards need the Venue Member and Staff Link checks from `features/`, which `lib/` may not import (ADR-0010). The checks themselves stay in their features: `venueMemberOf` in `features/venues/require-venue-member.ts`, `signedInUserOf` in `features/users/require-user.ts`, both returning a result rather than sending a response.
+`src/contracts/` holds `endpoint()`, the access guards, the document builder and the docs router. It sits beside `lib/` rather than in it, because the guards need the Venue Member and Staff Link checks from `features/`, which `lib/` may not import (ADR-0010). The checks themselves stay in their features: `venueMemberOf` in `features/venues/require-venue-member.ts`, `signedInUserOf` in `features/users/require-user.ts`, both returning a result, built with `found()` and `refuse()` from `lib/service-result.ts`, rather than sending a response.
 
 ## Considered Options
 

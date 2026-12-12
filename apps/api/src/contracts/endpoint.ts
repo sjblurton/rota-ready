@@ -39,7 +39,7 @@ export function contract<const C extends AnyContract>(
 
 type Parsed<Schema> = Schema extends z.ZodType ? z.output<Schema> : undefined;
 
-export type EndpointInput<C extends AnyContract> = {
+type EndpointInput<C extends AnyContract> = {
   params: Parsed<C['params']>;
   body: Parsed<C['body']>;
 } & AccessContext<C['access']>;
@@ -61,6 +61,10 @@ export type ErrorsMismatch<C extends AnyContract, H> = [Exclude<HandlerCode<H>, 
     ? []
     : [`the contract lists codes the handler never returns: ${Exclude<ContractCode<C>, HandlerCode<H>>}`]
   : [`the handler returns codes the contract does not list: ${Exclude<HandlerCode<H>, ContractCode<C>>}`];
+
+export function handlerFor<C extends AnyContract, H extends Handler<C>>(_declared: C, handler: H): H {
+  return handler;
+}
 
 export function reply<Body>(body: Body): { ok: true; body: Body } {
   return { ok: true, body };
