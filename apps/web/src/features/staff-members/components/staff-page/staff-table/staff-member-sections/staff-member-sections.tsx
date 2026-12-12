@@ -6,8 +6,8 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from '@/components/ui/accordion';
-import { Button } from '@/components/ui/button';
+} from '@/shadcn/components/ui/accordion';
+import { Button } from '@/shadcn/components/ui/button';
 import { StaffMemberDetailsForm } from './staff-member-details-form/staff-member-details-form';
 import { StaffMemberHoursForm } from './staff-member-hours-form/staff-member-hours-form';
 import { StaffMemberHoursSummary } from '@/features/staff-members/components/staff-page/staff-table/staff-member-hours-summary/staff-member-hours-summary';

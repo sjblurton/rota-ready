@@ -11,8 +11,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
+} from '@/shadcn/components/ui/alert-dialog';
+import { Button } from '@/shadcn/components/ui/button';
 import { useRegenerateStaffLink } from '@/features/staff-links/queries/staff-link-mutations/staff-link-mutations';
 
 interface RegenerateStaffLinkDialogProps {

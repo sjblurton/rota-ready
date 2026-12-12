@@ -11,8 +11,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
+} from '@/shadcn/components/ui/alert-dialog';
+import { Button } from '@/shadcn/components/ui/button';
 import { useRemoveRow } from './remove-row-mutation/remove-row-mutation';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 

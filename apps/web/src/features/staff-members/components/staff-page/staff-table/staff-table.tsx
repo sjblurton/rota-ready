@@ -2,9 +2,9 @@ import type { Role, StaffMember } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Field, FieldLabel } from '@/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Button } from '@/shadcn/components/ui/button';
+import { Field, FieldLabel } from '@/shadcn/components/ui/field';
+import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import {
   Table,
   TableBody,
@@ -12,7 +12,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
+} from '@/shadcn/components/ui/table';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { StaffLinkDialog } from '@/features/staff-links/components/staff-link-dialog/staff-link-dialog';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';

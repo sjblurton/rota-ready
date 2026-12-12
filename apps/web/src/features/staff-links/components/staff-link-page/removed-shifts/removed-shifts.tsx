@@ -1,8 +1,8 @@
 import { formatDate } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/shadcn/components/ui/badge';
+import { Card, CardContent } from '@/shadcn/components/ui/card';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { staffLinkPageQuery } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 

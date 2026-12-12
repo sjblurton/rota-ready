@@ -1,5 +1,5 @@
 import { TriangleAlert } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@/shadcn/components/ui/badge';
 
 export function WarningBadge({ label, describedBy }: { label: string; describedBy?: string | undefined }) {
   return (

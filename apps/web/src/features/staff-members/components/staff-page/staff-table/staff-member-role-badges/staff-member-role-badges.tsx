@@ -2,7 +2,7 @@ import type { Department, Role, StaffMember, StaffMemberRole } from '@rota-ready
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@/shadcn/components/ui/badge';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 

@@ -12,7 +12,7 @@ import { PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/shadcn/components/ui/button';
 import {
   Dialog,
   DialogClose,
@@ -22,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
+} from '@/shadcn/components/ui/dialog';
 import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import { ShiftNeedFields, useDepartmentRoles } from '@/features/shift-needs/components/shift-need-fields/shift-need-fields';
 import { useAddShiftNeed, useEditShiftNeed, useRemoveShiftNeed } from './shift-need-mutations/shift-need-mutations';

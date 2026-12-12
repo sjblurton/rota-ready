@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
+import { Button } from '@/shadcn/components/ui/button';
 
 export function NotFoundMessage({ otherWayForward }: { otherWayForward?: ReactNode }) {
   const { t } = useTranslation();

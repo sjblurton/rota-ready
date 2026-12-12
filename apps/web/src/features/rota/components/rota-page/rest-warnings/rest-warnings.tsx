@@ -9,7 +9,7 @@ import {
 import { TriangleAlert } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/shadcn/components/ui/button';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { WarningBadge } from '@/features/rota/components/rota-page/warning-badge/warning-badge';

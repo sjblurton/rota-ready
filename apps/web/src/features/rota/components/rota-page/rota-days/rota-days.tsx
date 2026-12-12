@@ -2,8 +2,8 @@ import { formatLocalDate, weekDays, type BankHoliday } from '@rota-ready/shared'
 import { CalendarCheck, CalendarX, Clock, Flag, History, Lock, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TableHead } from '@/components/ui/table';
-import { cn } from '@/lib/utils';
+import { TableHead } from '@/shadcn/components/ui/table';
+import { cn } from '@/shadcn/lib/utils';
 
 const markerIcon = { today: CalendarCheck, past: History, closed: Lock } as const;
 const todayClassName = 'border-today-border bg-today text-today-foreground';

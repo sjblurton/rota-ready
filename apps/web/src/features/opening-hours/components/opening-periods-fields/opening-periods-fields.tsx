@@ -4,10 +4,10 @@ import { useId, type ChangeEvent } from 'react';
 import { useController, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { EndTimeOptions, lengthLabel } from '@/components/end-time-options/end-time-options';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
+import { Button } from '@/shadcn/components/ui/button';
+import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
+import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 
 interface OpeningPeriod {
   opensAt: string;

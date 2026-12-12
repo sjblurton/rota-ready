@@ -1,7 +1,7 @@
 import { formatLocalDate } from '@rota-ready/shared';
 import { Flag } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/shadcn/components/ui/alert';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { MakeBankHolidayASpecialDayDialog } from '@/features/special-days/components/special-day-dialog/special-day-dialog';
 

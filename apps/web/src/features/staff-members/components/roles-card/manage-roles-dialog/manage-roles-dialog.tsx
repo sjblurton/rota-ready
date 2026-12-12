@@ -12,7 +12,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/shadcn/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -20,10 +20,10 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+} from '@/shadcn/components/ui/dialog';
+import { Field, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
+import { Input } from '@/shadcn/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { rolesByDepartment } from '@/features/departments/utils/roles-by-department/roles-by-department';
 import {

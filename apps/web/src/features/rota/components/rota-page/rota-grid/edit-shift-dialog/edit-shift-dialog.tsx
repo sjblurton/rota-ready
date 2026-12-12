@@ -13,7 +13,7 @@ import { useId, useState, type ChangeEvent } from 'react';
 import { FormProvider, useForm, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/shadcn/components/ui/button';
 import {
   Dialog,
   DialogClose,
@@ -23,9 +23,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+} from '@/shadcn/components/ui/dialog';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
+import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { DeleteShiftDialog, type ShiftSummary } from './delete-shift-dialog/delete-shift-dialog';
 import { shiftButtonId } from '@/features/rota/components/rota-page/rest-warnings/rest-warnings';
 import {

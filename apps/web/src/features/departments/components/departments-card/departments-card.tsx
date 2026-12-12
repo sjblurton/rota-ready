@@ -4,10 +4,10 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/shadcn/components/ui/button';
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Field, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
+import { Input } from '@/shadcn/components/ui/input';
 import { AddDepartmentDialog } from './add-department-dialog/add-department-dialog';
 import {
   useArchiveDepartment,

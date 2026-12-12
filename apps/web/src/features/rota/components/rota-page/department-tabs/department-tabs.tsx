@@ -3,7 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shadcn/components/ui/tabs';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { rotaStatusesQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { RotaStatusBadge } from '@/features/rota/components/rota-page/rota-status-badge/rota-status-badge';

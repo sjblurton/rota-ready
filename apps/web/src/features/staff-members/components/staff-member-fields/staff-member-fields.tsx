@@ -3,8 +3,8 @@ import { useId } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Field, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
+import { Input } from '@/shadcn/components/ui/input';
 import { RolePicker } from './role-picker/role-picker';
 
 export function StaffMemberContactFields() {

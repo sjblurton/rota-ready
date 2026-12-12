@@ -3,11 +3,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
+import { Button } from '@/shadcn/components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
+import { Input } from '@/shadcn/components/ui/input';
 
 interface AuthFormProps {
   mode: 'logIn' | 'signUp';

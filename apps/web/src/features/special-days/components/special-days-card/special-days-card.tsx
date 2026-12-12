@@ -2,9 +2,9 @@ import { departmentHours, type Department, type SpecialDay } from '@rota-ready/s
 import { useSuspenseQuery } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/shadcn/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Separator } from '@/shadcn/components/ui/separator';
 import { BankHolidaysSection } from '@/features/bank-holidays/components/bank-holidays-section/bank-holidays-section';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { AddSpecialDayDialog, EditSpecialDayDialog } from '@/features/special-days/components/special-day-dialog/special-day-dialog';

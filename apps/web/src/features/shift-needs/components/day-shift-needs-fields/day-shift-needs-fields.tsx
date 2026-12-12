@@ -2,9 +2,9 @@ import { newShiftNeedFieldValues, type DayShiftNeed, type ShiftNeedFieldValues, 
 import { useState } from 'react';
 import { useFieldArray, useFormContext, useFormState, useWatch, type FieldArrayWithId } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Button } from '@/components/ui/button';
-import { FieldDescription, FieldLegend, FieldSet } from '@/components/ui/field';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/shadcn/components/ui/accordion';
+import { Button } from '@/shadcn/components/ui/button';
+import { FieldDescription, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
 import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import {
   ShiftNeedFields,

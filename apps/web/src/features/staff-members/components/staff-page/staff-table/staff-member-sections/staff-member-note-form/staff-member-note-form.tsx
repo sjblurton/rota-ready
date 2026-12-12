@@ -10,9 +10,9 @@ import { useId } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
-import { Button } from '@/components/ui/button';
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/shadcn/components/ui/button';
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
+import { Textarea } from '@/shadcn/components/ui/textarea';
 import { useSetStaffMemberNote } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 

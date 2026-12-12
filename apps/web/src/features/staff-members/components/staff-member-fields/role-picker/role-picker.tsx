@@ -3,7 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { Check, ChevronsUpDown, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/shadcn/components/ui/button';
 import {
   Command,
   CommandEmpty,
@@ -11,12 +11,12 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from '@/components/ui/command';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+} from '@/shadcn/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@/shadcn/components/ui/popover';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { useAddRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
-import { cn } from '@/lib/utils';
+import { cn } from '@/shadcn/lib/utils';
 
 interface RolePickerProps {
   venueId: string;

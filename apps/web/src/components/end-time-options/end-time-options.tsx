@@ -1,7 +1,7 @@
 import { endTimeOptions, type EndTimeOption } from '@rota-ready/shared';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { NativeSelectOption } from '@/components/ui/native-select';
+import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 
 const MINUTES_PER_HOUR = 60;
 

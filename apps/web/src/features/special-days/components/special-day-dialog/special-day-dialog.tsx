@@ -24,9 +24,9 @@ import { useId, useState } from 'react';
 import { Controller, FormProvider, useController, useForm, useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { DatePicker } from '@/components/date-picker/date-picker';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/shadcn/components/ui/accordion';
+import { Button } from '@/shadcn/components/ui/button';
+import { Checkbox } from '@/shadcn/components/ui/checkbox';
 import {
   Dialog,
   DialogClose,
@@ -36,11 +36,11 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
-import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+} from '@/shadcn/components/ui/dialog';
+import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
+import { Input } from '@/shadcn/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { RadioGroup, RadioGroupItem } from '@/shadcn/components/ui/radio-group';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { openingHoursQuery } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import { OpeningPeriodsFields } from '@/features/opening-hours/components/opening-periods-fields/opening-periods-fields';

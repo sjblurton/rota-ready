@@ -5,7 +5,7 @@ import { BankHolidaysThisWeekAlert } from '@/features/bank-holidays/components/b
 import { RotaDayKey } from './rota-days/rota-days';
 import { RestWarningsSummary } from './rest-warnings/rest-warnings';
 import { RotaGrid } from './rota-grid/rota-grid';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/shadcn/components/ui/card';
 import { AddRowForm } from './add-row-form/add-row-form';
 import { AskAboutThisWeekPanel } from './ask-about-this-week-panel/ask-about-this-week-panel';
 import { CopyLastWeekButton } from './copy-last-week-button/copy-last-week-button';

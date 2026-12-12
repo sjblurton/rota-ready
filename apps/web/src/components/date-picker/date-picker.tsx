@@ -4,9 +4,9 @@ import { CalendarIcon } from 'lucide-react';
 import { useState, type Ref } from 'react';
 import { enGB } from 'react-day-picker/locale';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Button } from '@/shadcn/components/ui/button';
+import { Calendar } from '@/shadcn/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/shadcn/components/ui/popover';
 
 interface DatePickerProps {
   id: string;

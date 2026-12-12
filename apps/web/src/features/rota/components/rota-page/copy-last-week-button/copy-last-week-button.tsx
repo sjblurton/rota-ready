@@ -1,7 +1,7 @@
 import { rotaSchema } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/shadcn/components/ui/button';
 import { useCopyLastWeek } from './copy-last-week-mutation/copy-last-week-mutation';
 import { rotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 

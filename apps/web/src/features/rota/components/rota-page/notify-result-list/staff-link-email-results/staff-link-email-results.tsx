@@ -1,8 +1,8 @@
 import { emailStatusSchema, type EmailStatus, type StaffLinkEmail } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from '@/components/ui/item';
+import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
+import { Badge } from '@/shadcn/components/ui/badge';
+import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from '@/shadcn/components/ui/item';
 
 const variants = {
   sent: 'secondary',

@@ -1,7 +1,7 @@
 import { Link, useParams, type ErrorComponentProps } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PageLoadError } from '@/components/page-load-error/page-load-error';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/shadcn/components/ui/button';
 
 export function RotaLoadError({ error }: ErrorComponentProps) {
   const { t } = useTranslation();

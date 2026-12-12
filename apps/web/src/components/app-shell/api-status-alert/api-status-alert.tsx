@@ -1,8 +1,8 @@
 import { LoaderCircleIcon, WifiOffIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useReloadOnRecovery } from './use-reload-on-recovery';
-import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { Alert, AlertAction, AlertDescription } from '@/shadcn/components/ui/alert';
+import { Button } from '@/shadcn/components/ui/button';
 import { apiOutage, checkApiNow, useApiStatus } from '@/lib/api-status/api-status';
 
 const outageMessageKey = {

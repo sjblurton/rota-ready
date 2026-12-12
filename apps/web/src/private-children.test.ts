@@ -92,8 +92,8 @@ describe('the code-style/private-children lint rule in the web app', () => {
     ['another feature', '@/features/special-days/components/special-day-form/special-day-form', 'apps/web/src/features/rota/components/rota-page/rota-page.tsx'],
     ['an app-wide main file, using its private file', './calendar-footer', 'apps/web/src/components/date-picker/date-picker.tsx'],
     ['a feature, using an app-wide component', '@/components/date-picker/date-picker', 'apps/web/src/features/rota/components/rota-page/rota-page.tsx'],
-    ['a feature, using a shadcn component', '@/components/ui/button', 'apps/web/src/features/rota/components/rota-page/rota-page.tsx'],
-    ['a feature, using cn', '@/lib/utils', 'apps/web/src/features/rota/components/rota-page/rota-page.tsx'],
+    ['a feature, using a shadcn component', '@/shadcn/components/ui/button', 'apps/web/src/features/rota/components/rota-page/rota-page.tsx'],
+    ['a feature, using cn', '@/shadcn/lib/utils', 'apps/web/src/features/rota/components/rota-page/rota-page.tsx'],
   ])('when %s imports it', (_importer, source, filePath) => {
     beforeEach(async () => {
       messages = await lint(importing(source), filePath);

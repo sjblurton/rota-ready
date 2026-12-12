@@ -4,10 +4,10 @@ import { useId, type ChangeEvent } from 'react';
 import { useController, useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { EndTimeOptions } from '@/components/end-time-options/end-time-options';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Checkbox } from '@/shadcn/components/ui/checkbox';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
+import { Input } from '@/shadcn/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 

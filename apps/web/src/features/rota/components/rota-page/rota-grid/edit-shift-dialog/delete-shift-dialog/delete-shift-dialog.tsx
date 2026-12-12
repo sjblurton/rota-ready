@@ -10,8 +10,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
+} from '@/shadcn/components/ui/alert-dialog';
+import { Button } from '@/shadcn/components/ui/button';
 import { useDeleteShift } from './delete-shift-mutation/delete-shift-mutation';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 

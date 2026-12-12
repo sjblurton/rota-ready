@@ -31,8 +31,8 @@ import { useController, useForm, useFormContext, useWatch } from 'react-hook-for
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { EndTimeOptions } from '@/components/end-time-options/end-time-options';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Button } from '@/shadcn/components/ui/button';
+import { Checkbox } from '@/shadcn/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -40,17 +40,17 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
+} from '@/shadcn/components/ui/dialog';
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
   FieldTitle,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from '@/components/ui/native-select';
-import { Textarea } from '@/components/ui/textarea';
+} from '@/shadcn/components/ui/field';
+import { Input } from '@/shadcn/components/ui/input';
+import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { Textarea } from '@/shadcn/components/ui/textarea';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { useAddRow } from '@/features/rota/components/rota-page/add-row-mutation/add-row-mutation';
 import { addRowToRota, rowsPath, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';

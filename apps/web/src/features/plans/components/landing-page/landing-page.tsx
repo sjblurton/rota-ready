@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import rotaScreenshot from '../../../../../../../docs/images/rota-grid.webp';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/shadcn/components/ui/button';
 import {
   Card,
   CardContent,
@@ -9,7 +9,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from '@/shadcn/components/ui/card';
 import { PlanFeatureList } from '@/features/plans/components/plan-feature-list/plan-feature-list';
 import { ProPlanCard } from '@/features/plans/components/pro-plan-card/pro-plan-card';
 import { PublicHeader } from '@/features/users/components/public-header/public-header';

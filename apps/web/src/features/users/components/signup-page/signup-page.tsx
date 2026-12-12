@@ -2,7 +2,7 @@ import type { Credentials } from '@rota-ready/shared';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
 import { AuthForm } from '@/features/users/components/auth-form/auth-form';
 import { formMessageOrToast } from '@/features/users/utils/auth-error-message/auth-error-message';
 import { supabase } from '@/lib/supabase/supabase';

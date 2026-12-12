@@ -1,7 +1,7 @@
 import { rotaStatus, type StaffMember } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
+import { cn } from '@/shadcn/lib/utils';
+import { Badge } from '@/shadcn/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -9,7 +9,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
+} from '@/shadcn/components/ui/table';
 import { AddShiftDialog } from './add-shift-dialog/add-shift-dialog';
 import { EditShiftDialog } from './edit-shift-dialog/edit-shift-dialog';
 import { RemoveFromRotaButton } from './remove-from-rota-button/remove-from-rota-button';

@@ -3,8 +3,8 @@ import { useRouter } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NotFoundMessage } from '@/components/not-found-message/not-found-message';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
+import { Button } from '@/shadcn/components/ui/button';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { hasErrorCode, isApiDown } from '@/lib/api/api';
 

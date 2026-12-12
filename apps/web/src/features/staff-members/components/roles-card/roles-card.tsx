@@ -1,8 +1,8 @@
 import type { Role } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/shadcn/components/ui/badge';
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { rolesByDepartment } from '@/features/departments/utils/roles-by-department/roles-by-department';
 import { ManageRolesDialog } from './manage-roles-dialog/manage-roles-dialog';

@@ -1,8 +1,8 @@
 import type { ShiftResponse } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Badge } from '@/shadcn/components/ui/badge';
+import { Button } from '@/shadcn/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/shadcn/components/ui/popover';
 import { shownResponse, type ShownResponse } from './shown-response/shown-response';
 
 const variants = {

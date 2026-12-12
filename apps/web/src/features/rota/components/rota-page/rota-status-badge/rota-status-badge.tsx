@@ -1,6 +1,6 @@
 import { rotaStatus, type Rota } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@/shadcn/components/ui/badge';
 
 export function RotaStatusBadge({ status }: { status: Rota['status'] }) {
   const { t } = useTranslation();

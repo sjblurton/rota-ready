@@ -3,9 +3,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/shadcn/components/ui/button';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
+import { Input } from '@/shadcn/components/ui/input';
 import { useSetCloseDownTime } from '@/features/departments/queries/department-mutations/department-mutations';
 
 export function CloseDownTimeForm({ venueId, department }: { venueId: string; department: Department }) {
