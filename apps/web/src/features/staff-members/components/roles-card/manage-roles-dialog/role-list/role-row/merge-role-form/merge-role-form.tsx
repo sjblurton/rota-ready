@@ -1,0 +1,65 @@
+import { mergeRoleSchema, type Role } from '@rota-ready/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useId } from 'react';
+import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/shadcn/components/ui/button';
+import { Field, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
+import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { useMergeRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
+import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
+
+interface MergeRoleFormProps {
+  venueId: string;
+  role: Role;
+  others: Role[];
+  onDone: () => void;
+}
+
+export function MergeRoleForm({ venueId, role, others, onDone }: MergeRoleFormProps) {
+  const { t } = useTranslation();
+  const id = useId();
+  const form = useForm({ resolver: zodResolver(mergeRoleSchema), defaultValues: { intoRoleId: '' } });
+  const merge = useMergeRole(venueId, role.id, { onSuccess: onDone });
+  const error = form.formState.errors.intoRoleId;
+
+  useFocusOnMount(form.setFocus, 'intoRoleId');
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-3"
+      onSubmit={(event) => void form.handleSubmit((request) => merge.mutate(request))(event)}
+    >
+      <Field data-invalid={!!error}>
+        <FieldLabel htmlFor={id}>{t('roles.manage.mergeInto', { name: role.name })}</FieldLabel>
+        <NativeSelect
+          id={id}
+          className="w-full"
+          aria-invalid={!!error}
+          aria-describedby={`${id}-hint ${id}-error`}
+          {...form.register('intoRoleId')}
+        >
+          <NativeSelectOption value="">{t('roles.manage.chooseRole')}</NativeSelectOption>
+          {others.map((other) => (
+            <NativeSelectOption key={other.id} value={other.id}>
+              {other.name}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+          {t('roles.manage.mergeHint', { name: role.name })}
+        </p>
+        <FieldError id={`${id}-error`} errors={[error]} />
+      </Field>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onDone}>
+          {t('roles.manage.cancel')}
+        </Button>
+        <Button type="submit" disabled={merge.isPending}>
+          {t('roles.manage.mergeSubmit')}
+        </Button>
+      </div>
+    </form>
+  );
+}

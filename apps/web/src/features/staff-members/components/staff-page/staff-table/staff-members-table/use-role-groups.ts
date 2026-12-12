@@ -1,0 +1,31 @@
+import type { Department, Role, StaffMember, StaffMemberRole } from '@rota-ready/shared';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
+import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
+
+interface RoleGroup {
+  department: Department | null;
+  roles: StaffMemberRole[];
+}
+
+export function useRoleGroups(venueId: string, staffMember: StaffMember): RoleGroup[] {
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
+
+  if (departments.length < 2) return [{ department: null, roles: usualRoleFirst(staffMember) }];
+  return departmentsWorkedBy(staffMember, departments, roles);
+}
+
+function usualRoleFirst(staffMember: StaffMember): StaffMemberRole[] {
+  return [staffMember.usualRole, ...staffMember.roles.filter((role) => role.id !== staffMember.usualRole.id)];
+}
+
+function departmentsWorkedBy(staffMember: StaffMember, departments: Department[], roles: Role[]): RoleGroup[] {
+  const departmentIdOf = new Map(roles.map((role) => [role.id, role.departmentId]));
+  return departments
+    .map((department) => ({
+      department,
+      roles: usualRoleFirst(staffMember).filter((role) => departmentIdOf.get(role.id) === department.id),
+    }))
+    .filter(({ roles: worked }) => worked.length > 0);
+}

@@ -8,8 +8,8 @@ import { filesLetOffNoHooksInTsx, filesLetOffOneComponentPerFile } from './files
 const repoRoot = fileURLToPath(new URL('../../../..', import.meta.url));
 
 describe.each([
-  ['code-style/one-component-per-file', filesLetOffOneComponentPerFile, 18],
-  ['code-style/no-hooks-in-tsx', filesLetOffNoHooksInTsx, 8],
+  ['code-style/one-component-per-file', filesLetOffOneComponentPerFile, 6],
+  ['code-style/no-hooks-in-tsx', filesLetOffNoHooksInTsx, 4],
 ])('the files let off %s', (rule, filesLetOff, mostFilesLetOff) => {
   it('are no more than the cap, lowered as each file is fixed, so the list never gets longer', () => {
     expect(filesLetOff.length).toBeLessThanOrEqual(mostFilesLetOff);

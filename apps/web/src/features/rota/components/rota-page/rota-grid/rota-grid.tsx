@@ -26,7 +26,7 @@ import {
   unavailableDayCellClassName,
   useUnavailableOnRota,
 } from './unavailable-on-rota/unavailable-on-rota';
-import { ShiftResponseWithReason } from '@/features/staff-links/components/shift-response-badge/shift-response-badge';
+import { ShiftResponseWithReason } from '@/features/staff-links/components/shift-response-with-reason/shift-response-with-reason';
 
 interface RotaGridProps {
   rotaRef: RotaRef;
