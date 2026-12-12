@@ -258,7 +258,7 @@ describe('shiftRequestSchema', () => {
 
 describe('shiftFormSchema', () => {
   const staffMemberId = STAFF_MEMBER_ID;
-  const schema = shiftFormSchema(() => ({ timeZone: LONDON, periods: [], specialDays: [], closeDownMinutes: 60 }));
+  const schema = shiftFormSchema(() => ({ timeZone: LONDON, closeDownMinutes: 60, days: [] }));
   let result: ReturnType<typeof schema.safeParse>;
 
   describe('when the form has a 20:00–02:00 Shift on a summer day', () => {
@@ -413,7 +413,7 @@ describe('shiftFormSchema', () => {
       endsAt: '2026-07-15T17:00:00.000Z',
     };
     const schemaWithShift = shiftFormSchema(
-      () => ({ timeZone: LONDON, periods: [], specialDays: [], closeDownMinutes: 60 }),
+      () => ({ timeZone: LONDON, closeDownMinutes: 60, days: [] }),
       [existing],
     );
 

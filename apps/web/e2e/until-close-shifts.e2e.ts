@@ -1,5 +1,5 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
+import { addDays, formatLocalDate, formatTime } from '@rota-ready/shared';
 import { openJourneyPage, pickDate, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
@@ -305,6 +305,11 @@ test.describe.serial('The Rota follows Special Days', () => {
   let owner: Owner;
   let venueId: string;
   let plannedWeek: string;
+  const closeQueries: string[] = [];
+
+  function recordCloseQueries(request: Request) {
+    if (/\/(opening-hours|special-days)$/.test(new URL(request.url()).pathname)) closeQueries.push(request.url());
+  }
 
   function mondayCell() {
     return page
@@ -337,6 +342,7 @@ test.describe.serial('The Rota follows Special Days', () => {
     venueId = venue.id;
     const bar = await addRole(owner, venueId, 'Bar');
     await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: bar.id, email: 'sam@example.com' });
+    await addStaffMember(owner, venueId, { name: 'Alex Smith', roleId: bar.id, email: 'alex@example.com' });
     await setOpeningHours(owner, venueId, {
       weekdays: [MONDAY],
       periods: [{ opensAt: '18:00', closesAt: '23:00' }],
@@ -385,6 +391,33 @@ test.describe.serial('The Rota follows Special Days', () => {
     await editSamsShift().click();
     await expect(dialog()).toContainText("Ends at 21:30: close plus 30 minutes' Close-down Time.");
     await dialog().getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  test("shows the Special Day's close when adding Alex's Until Close Shift, without loading Opening Hours or Special Days", async ({
+    browserName,
+  }, testInfo) => {
+    page.on('request', recordCloseQueries);
+    await page.reload();
+    await page.getByRole('button', { name: `Add Shift for Alex Smith, ${formatLocalDate(plannedWeek)}` }).click();
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
+    await form.getByLabel('Start').selectOption('17:00');
+    await form.getByRole('checkbox', { name: 'Until close' }).click();
+    await expect(form).toContainText("Ends at 21:30: close plus 30 minutes' Close-down Time.");
+    await screenshotCloseUp(form, 'until-close-on-a-special-day', browserName, testInfo);
+    page.off('request', recordCloseQueries);
+    expect(closeQueries).toEqual([]);
+  });
+
+  test("saves Alex's Shift ending at the Special Day's 21:30 end", async () => {
+    const alexsShiftAdded = page.waitForResponse(
+      (response) => response.request().method() === 'POST' && response.url().endsWith('/shifts'),
+    );
+    await page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('button', { name: 'Add Shift' }).click();
+    const { endsAt } = (await (await alexsShiftAdded).json()) as { endsAt: string };
+    expect(formatTime(new Date(endsAt), { timeZone: 'Europe/London' })).toBe('21:30');
+    await expect(dialog()).toHaveCount(0);
+    const alexsMonday = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Alex Smith' }).getByRole('cell').nth(1);
+    await expect(alexsMonday).toHaveText('17:00–close');
   });
 
   test('closes the Venue that Monday instead', async () => {

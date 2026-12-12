@@ -124,7 +124,7 @@ describe('/api/venues/:venueId/departments/:departmentId/rotas/:weekStart', () =
     it('responds with 200 and a Draft listing Sam, who works one of its Roles', async () => {
       expect([response.status, await response.json()]).toEqual([
         200,
-        { weekStart: WEEK_START, status: 'draft', rows: [{ staffMemberId: sam.id }], shifts: [], removedShifts: [], closedDates: [], bankHolidays: [], restWarnings: [], maximumHoursWarnings: [] },
+        { weekStart: WEEK_START, status: 'draft', rows: [{ staffMemberId: sam.id }], shifts: [], removedShifts: [], closedDates: [], bankHolidays: [], restWarnings: [], maximumHoursWarnings: [], closes: expect.any(Array) },
       ]);
     });
   });

@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { shiftFormSchema, shiftRequestSchema, untilCloseEndsAt, type DepartmentClose } from './shift.js';
+import {
+  closesOn,
+  shiftFormSchema,
+  shiftRequestSchema,
+  untilCloseEndIn,
+  untilCloseEndsAt,
+  type DepartmentClose,
+  type WeekCloses,
+} from './shift.js';
 
 const LONDON = 'Europe/London';
 const WEDNESDAY = 3;
@@ -186,18 +194,106 @@ describe('untilCloseEndsAt', () => {
   });
 });
 
-describe('shiftFormSchema with Until Close', () => {
-  const departmentClose: DepartmentClose = {
+describe('closesOn', () => {
+  let closes: string[];
+
+  describe('when Tuesday is open 18:00–02:00 and Wednesday has lunch 12:00–15:00 and dinner 18:00–23:00', () => {
+    const departmentClose: DepartmentClose = {
+      timeZone: LONDON,
+      specialDays: [],
+      closeDownMinutes: 60,
+      periods: [
+        { weekday: 2, opensAt: '18:00', closesAt: '02:00' },
+        { weekday: WEDNESDAY, opensAt: '12:00', closesAt: '15:00' },
+        { weekday: WEDNESDAY, opensAt: '18:00', closesAt: '23:00' },
+      ],
+    };
+
+    beforeEach(() => {
+      closes = closesOn('2026-07-15', departmentClose).map((closeAt) => closeAt.toISOString());
+    });
+
+    it("lists Tuesday night's 02:00 close, then lunch's and dinner's closes, in order", () => {
+      expect(closes).toEqual(['2026-07-15T01:00:00.000Z', '2026-07-15T14:00:00.000Z', '2026-07-15T22:00:00.000Z']);
+    });
+  });
+
+  describe("when Tuesday's only period closes at 23:00", () => {
+    beforeEach(() => {
+      closes = closesOn('2026-07-15', {
+        timeZone: LONDON,
+        specialDays: [],
+        closeDownMinutes: 60,
+        periods: [{ weekday: 2, opensAt: '18:00', closesAt: '23:00' }],
+      }).map((closeAt) => closeAt.toISOString());
+    });
+
+    it('lists no close on Wednesday', () => {
+      expect(closes).toEqual([]);
+    });
+  });
+});
+
+describe('untilCloseEndIn', () => {
+  const weekCloses: WeekCloses = {
     timeZone: LONDON,
-    specialDays: [],
+    closeDownMinutes: 30,
+    days: [
+      {
+        date: '2026-07-15',
+        closedDay: null,
+        closesAt: ['2026-07-15T01:00:00.000Z', '2026-07-15T14:00:00.000Z', '2026-07-15T22:00:00.000Z'],
+      },
+    ],
+  };
+  let endsAt: Date | null;
+
+  describe.each([
+    { startsAt: '2026-07-14T23:30:00.000Z', start: '00:30', expected: '2026-07-15T01:30:00.000Z', close: "the night before's 02:00 close" },
+    { startsAt: '2026-07-15T09:00:00.000Z', start: '10:00', expected: '2026-07-15T14:30:00.000Z', close: "lunch's 15:00 close" },
+    { startsAt: '2026-07-15T16:00:00.000Z', start: '17:00', expected: '2026-07-15T22:30:00.000Z', close: "dinner's 23:00 close" },
+  ])('when the Shift starts at $start, before $close', ({ startsAt, expected }) => {
+    beforeEach(() => {
+      endsAt = untilCloseEndIn(new Date(startsAt), weekCloses);
+    });
+
+    it('ends 30 minutes after the next close', () => {
+      expect(endsAt?.toISOString()).toBe(expected);
+    });
+  });
+
+  describe('when the Shift starts after the last close', () => {
+    beforeEach(() => {
+      endsAt = untilCloseEndIn(new Date('2026-07-15T22:30:00.000Z'), weekCloses);
+    });
+
+    it('has no close to end at', () => {
+      expect(endsAt).toBeNull();
+    });
+  });
+
+  describe('when the Shift starts on a day the Week does not hold', () => {
+    beforeEach(() => {
+      endsAt = untilCloseEndIn(new Date('2026-07-16T16:00:00.000Z'), weekCloses);
+    });
+
+    it('has no close to end at', () => {
+      expect(endsAt).toBeNull();
+    });
+  });
+});
+
+describe('shiftFormSchema with Until Close', () => {
+  const weekCloses: WeekCloses = {
+    timeZone: LONDON,
     closeDownMinutes: 60,
-    periods: [{ weekday: WEDNESDAY, opensAt: '18:00', closesAt: '23:00' }],
+    days: [{ date: '2026-07-15', closedDay: null, closesAt: ['2026-07-15T22:00:00.000Z'] }],
   };
   let result: ReturnType<ReturnType<typeof shiftFormSchema>['safeParse']>;
 
   describe('when an Until Close Shift starts at 17:00 with no end time chosen', () => {
     beforeEach(() => {
-      result = shiftFormSchema(() => departmentClose).safeParse({
+      result = shiftFormSchema(() => weekCloses).safeParse({
         staffMemberId: STAFF_MEMBER_ID,
         date: '2026-07-15',
         startTime: '17:00',
@@ -219,7 +315,7 @@ describe('shiftFormSchema with Until Close', () => {
 
   describe('when an Until Close Shift starts after the last period', () => {
     beforeEach(() => {
-      result = shiftFormSchema(() => departmentClose).safeParse({
+      result = shiftFormSchema(() => weekCloses).safeParse({
         staffMemberId: STAFF_MEMBER_ID,
         date: '2026-07-15',
         startTime: '23:30',
@@ -237,7 +333,7 @@ describe('shiftFormSchema with Until Close', () => {
 
   describe('when an Until Close Shift would run from 06:00 to midnight', () => {
     beforeEach(() => {
-      result = shiftFormSchema(() => departmentClose).safeParse({
+      result = shiftFormSchema(() => weekCloses).safeParse({
         staffMemberId: STAFF_MEMBER_ID,
         date: '2026-07-15',
         startTime: '06:00',
@@ -255,7 +351,7 @@ describe('shiftFormSchema with Until Close', () => {
 
   describe('when the Staff Member already has a Shift from 23:30 and adds an Until Close Shift at 17:00', () => {
     beforeEach(() => {
-      result = shiftFormSchema(() => departmentClose, [
+      result = shiftFormSchema(() => weekCloses, [
         {
           staffMemberId: STAFF_MEMBER_ID,
           startsAt: '2026-07-15T22:30:00.000Z',
@@ -279,10 +375,10 @@ describe('shiftFormSchema with Until Close', () => {
 
   describe("when the Staff Member already has a Shift from 23:30, and the Until Close Shift's Role decides its Department", () => {
     const BAR_ROLE_ID = '0f9e8d7c-6b5a-4c3d-8e1f-2a3b4c5d6e7f';
-    const kitchenClose: DepartmentClose = {
-      ...departmentClose,
+    const kitchenClose: WeekCloses = {
+      ...weekCloses,
       closeDownMinutes: 30,
-      periods: [{ weekday: WEDNESDAY, opensAt: '12:00', closesAt: '22:00' }],
+      days: [{ date: '2026-07-15', closedDay: null, closesAt: ['2026-07-15T21:00:00.000Z'] }],
     };
     const lateShift = {
       staffMemberId: STAFF_MEMBER_ID,
@@ -292,7 +388,7 @@ describe('shiftFormSchema with Until Close', () => {
 
     function untilCloseShiftWithRole(roleId: string) {
       return shiftFormSchema(
-        ({ roleId: chosen }) => (chosen === BAR_ROLE_ID ? departmentClose : kitchenClose),
+        ({ roleId: chosen }) => (chosen === BAR_ROLE_ID ? weekCloses : kitchenClose),
         [lateShift],
       ).safeParse({
         staffMemberId: STAFF_MEMBER_ID,
@@ -317,7 +413,7 @@ describe('shiftFormSchema with Until Close', () => {
 
   describe('when the Shift is not Until Close and has no end time', () => {
     beforeEach(() => {
-      result = shiftFormSchema(() => departmentClose).safeParse({
+      result = shiftFormSchema(() => weekCloses).safeParse({
         staffMemberId: STAFF_MEMBER_ID,
         date: '2026-07-15',
         startTime: '17:00',

@@ -1,4 +1,11 @@
-import { shiftTimesIssue, untilCloseEndsAt, type DepartmentClose } from '@rota-ready/shared';
+import {
+  closedDayOn,
+  closesOn,
+  shiftTimesIssue,
+  untilCloseEndsAt,
+  weekDays,
+  type DepartmentClose,
+} from '@rota-ready/shared';
 import type { Prisma, Shift, Venue } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { findCloseDownMinutes } from '#src/features/departments/department-data.js';
@@ -32,6 +39,17 @@ export async function closesOf(
     periods: await findOpeningPeriods(db, departmentId),
     specialDays: await findSpecialDayCloses(db, venue, departmentId),
     closeDownMinutes: await findCloseDownMinutes(db, { id: departmentId, venueId: venue.id }),
+  };
+}
+
+export function weekClosesOf(weekStart: string, close: DepartmentClose) {
+  return {
+    closeDownMinutes: close.closeDownMinutes,
+    days: weekDays(weekStart).map((date) => ({
+      date,
+      closedDay: closedDayOn(date, close),
+      closesAt: closesOn(date, close),
+    })),
   };
 }
 

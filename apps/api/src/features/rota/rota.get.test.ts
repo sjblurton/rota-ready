@@ -128,6 +128,7 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
         bankHolidays: [],
         restWarnings: [],
         maximumHoursWarnings: [],
+        closes: [expect.objectContaining({ days: expect.any(Array) })],
       });
     });
 

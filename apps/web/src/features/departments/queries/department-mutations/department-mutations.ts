@@ -52,6 +52,7 @@ export function useAddDepartment(
     },
     onSuccess: (department, request) => {
       addToDepartments(queryClient, venueId, department, request);
+      forgetRotas(queryClient, venueId);
       onSuccess();
     },
     onError: showError,
