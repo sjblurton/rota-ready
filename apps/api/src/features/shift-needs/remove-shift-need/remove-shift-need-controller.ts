@@ -1,16 +1,16 @@
-import { sendError } from '#src/lib/http-errors.js';
-import { shiftNeedKeyOrReject, type ShiftNeedRequestHandler } from '#src/features/shift-needs/shift-need-key-param.js';
+import { handlerFor } from '#src/contracts/endpoint.js';
+import type { DepartmentService } from '#src/features/departments/department-service.js';
+import { departmentIfPlanHasShiftNeeds } from '#src/features/shift-needs/shift-need-department.js';
+import { removeShiftNeedContract } from './remove-shift-need-contract.js';
 import type { RemoveShiftNeedService } from './remove-shift-need-service.js';
 
-export function removeShiftNeedController(removeShiftNeed: RemoveShiftNeedService): ShiftNeedRequestHandler {
-  return async (req, res) => {
-    const key = shiftNeedKeyOrReject(res, req.params.shiftNeedId);
-    if (!key) return;
-    const result = await removeShiftNeed(key);
-    if (!result.ok) {
-      sendError(res, result.code);
-      return;
-    }
-    res.status(204).end();
-  };
+export function removeShiftNeedController(removeShiftNeed: RemoveShiftNeedService, departments: DepartmentService) {
+  return handlerFor(removeShiftNeedContract, async ({ venue, params }) => {
+    const found = await departmentIfPlanHasShiftNeeds(
+      departments,
+      { venue, departmentId: params.departmentId },
+      { archived: 'refused' },
+    );
+    return found.ok ? removeShiftNeed({ id: params.shiftNeedId, department: found.department }) : found;
+  });
 }

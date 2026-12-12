@@ -8,6 +8,7 @@ const BEARER_SCHEME = 'supabaseAccessToken';
 
 const accessDocs: Record<Access, { description: string; bearerToken: boolean }> = {
   public: { description: 'Anyone.', bearerToken: false },
+  identity: { description: 'Anyone with a valid access token, before their User exists.', bearerToken: true },
   user: { description: 'A signed-in User.', bearerToken: true },
   venueMember: {
     description: "A signed-in User who is a member of the path's Venue. Another Venue's ids get a 404.",

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ROLE_LIMIT, staffMemberRoleSchema } from './role.js';
 import { optionalText, validationMessage } from './validation.js';
+import { venuePathSchema } from './venue.js';
 
 export const STAFF_MEMBER_NAME_MAX_LENGTH = 100;
 export const STAFF_MEMBER_EMAIL_MAX_LENGTH = 254;
@@ -99,3 +100,5 @@ const nameCollator = new Intl.Collator('en-GB', { sensitivity: 'base', numeric: 
 export function byStaffMemberName(a: { name: string }, b: { name: string }): number {
   return nameCollator.compare(a.name, b.name);
 }
+
+export const staffMemberPathSchema = venuePathSchema.extend({ staffMemberId: z.uuid() });
