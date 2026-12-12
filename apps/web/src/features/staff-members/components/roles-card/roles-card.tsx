@@ -1,11 +1,10 @@
-import type { Role } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/shadcn/components/ui/badge';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { rolesByDepartment } from '@/features/departments/utils/roles-by-department/roles-by-department';
 import { ManageRolesDialog } from './manage-roles-dialog/manage-roles-dialog';
+import { RoleBadges } from './role-badges/role-badges';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 
 export function RolesCard({ venueId }: { venueId: string }) {
@@ -49,19 +48,5 @@ export function RolesCard({ venueId }: { venueId: string }) {
         )}
       </CardContent>
     </Card>
-  );
-}
-
-function RoleBadges({ label, roles }: { label: string; roles: Role[] }) {
-  return (
-    <ul aria-label={label} className="flex flex-wrap gap-2">
-      {roles.map((role) => (
-        <li key={role.id}>
-          <Badge variant="secondary" className="h-auto text-sm">
-            {role.name}
-          </Badge>
-        </li>
-      ))}
-    </ul>
   );
 }

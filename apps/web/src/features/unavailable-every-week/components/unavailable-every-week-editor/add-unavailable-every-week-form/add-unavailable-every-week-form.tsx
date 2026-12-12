@@ -1,0 +1,102 @@
+import {
+  needsEndsAt,
+  needsStartsAt,
+  UNAVAILABLE_DAYS,
+  UNAVAILABLE_TIMES,
+  unavailableEveryWeekRequestSchema,
+  type StaffMember,
+  type UnavailableEveryWeekForm,
+  type UnavailableEveryWeekRequest,
+} from '@rota-ready/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useId, type ChangeEvent } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/shadcn/components/ui/button';
+import { Field, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
+import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { UnavailableClashList } from '@/features/unavailable-dates/components/unavailable-clash-list/unavailable-clash-list';
+import { useAddUnavailableEveryWeek } from '../unavailable-every-week-mutations/unavailable-every-week-mutations';
+import { EndsAtField } from './ends-at-field/ends-at-field';
+import { StartsAtField } from './starts-at-field/starts-at-field';
+
+interface AddUnavailableEveryWeekFormProps {
+  venueId: string;
+  staffMember: StaffMember;
+}
+
+const blankForm: UnavailableEveryWeekForm = { days: '', time: 'all_day', startsAt: '', endsAt: '' };
+
+export function AddUnavailableEveryWeekForm({ venueId, staffMember }: AddUnavailableEveryWeekFormProps) {
+  const { t } = useTranslation();
+  const id = useId();
+  const form = useForm<UnavailableEveryWeekForm, unknown, UnavailableEveryWeekRequest>({
+    resolver: zodResolver(unavailableEveryWeekRequestSchema),
+    defaultValues: blankForm,
+  });
+  const { errors } = form.formState;
+  const time = useWatch({ control: form.control, name: 'time' });
+  const add = useAddUnavailableEveryWeek(venueId, staffMember.id, {
+    onSuccess: () => form.reset(blankForm, { keepFieldsRef: true }),
+  });
+
+  function clearEndsAtNotAfter(event: ChangeEvent<HTMLSelectElement>) {
+    const endsAt = form.getValues('endsAt');
+    if (endsAt && endsAt <= event.target.value) form.setValue('endsAt', '');
+  }
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request))(event)}
+    >
+      <div className="grid items-start gap-4 sm:grid-cols-2">
+        <Field data-invalid={!!errors.days}>
+          <FieldLabel htmlFor={`${id}-days`}>{t('unavailableEveryWeek.days')}</FieldLabel>
+          <NativeSelect
+            id={`${id}-days`}
+            className="w-full"
+            aria-invalid={!!errors.days}
+            aria-describedby={`${id}-days-error`}
+            {...form.register('days')}
+          >
+            <NativeSelectOption value="">{t('unavailableEveryWeek.chooseDays')}</NativeSelectOption>
+            {UNAVAILABLE_DAYS.map((days) => (
+              <NativeSelectOption key={days} value={days}>
+                {t(`unavailableEveryWeek.daysOption.${days}`)}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <FieldError id={`${id}-days-error`} errors={[errors.days]} />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={`${id}-time`}>{t('unavailableEveryWeek.time')}</FieldLabel>
+          <NativeSelect id={`${id}-time`} className="w-full" {...form.register('time')}>
+            {UNAVAILABLE_TIMES.map((option) => (
+              <NativeSelectOption key={option} value={option}>
+                {t(`unavailableEveryWeek.timeOption.${option}`)}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        {needsStartsAt(time) && (
+          <StartsAtField
+            time={time}
+            registration={form.register('startsAt', { onChange: clearEndsAtNotAfter })}
+            error={errors.startsAt}
+          />
+        )}
+        {needsEndsAt(time) && <EndsAtField time={time} control={form.control} />}
+      </div>
+      <Button type="submit" variant="outline" className="self-start" disabled={add.isPending}>
+        {t('unavailableEveryWeek.add')}
+      </Button>
+      <UnavailableClashList
+        venueId={venueId}
+        staffMemberName={staffMember.name}
+        clashingShifts={add.data?.clashingShifts}
+      />
+    </form>
+  );
+}

@@ -1,0 +1,32 @@
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Field, FieldLabel } from '@/shadcn/components/ui/field';
+import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
+
+interface DepartmentFilterProps {
+  venueId: string;
+  departmentId: string;
+  onChange: (departmentId: string) => void;
+}
+
+export function DepartmentFilter({ venueId, departmentId, onChange }: DepartmentFilterProps) {
+  const { t } = useTranslation();
+  const id = useId();
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+
+  return (
+    <Field className="sm:w-56">
+      <FieldLabel htmlFor={id}>{t('staff.filter.label')}</FieldLabel>
+      <NativeSelect id={id} className="w-full" value={departmentId} onChange={(event) => onChange(event.target.value)}>
+        <NativeSelectOption value="">{t('staff.filter.all')}</NativeSelectOption>
+        {departments.map((department) => (
+          <NativeSelectOption key={department.id} value={department.id}>
+            {department.name}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </Field>
+  );
+}

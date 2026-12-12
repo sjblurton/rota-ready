@@ -2,7 +2,7 @@ import { staffMemberDetailsSchema, type StaffMember, type StaffMemberDetails } f
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { NewStaffMemberFields } from '@/features/staff-members/components/staff-member-fields/staff-member-fields';
+import { NewStaffMemberFields } from './new-staff-member-fields/new-staff-member-fields';
 import { useAddStaffMember } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import { Button } from '@/shadcn/components/ui/button';
 import { FieldGroup } from '@/shadcn/components/ui/field';
