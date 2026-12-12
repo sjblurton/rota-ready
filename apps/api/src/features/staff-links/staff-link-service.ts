@@ -1,21 +1,23 @@
 import { apiErrorCode, type ShiftResponseRequest, type ShownShiftTimes } from '@rota-ready/shared';
-import { ShiftResponse } from '#src/generated/prisma/client.js';
+import { RotaStatus, ShiftResponse } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import {
   answerPublishedShiftStartingAfter,
-  clearPreviousTimesShownTo,
   findPublishedShiftsEndingAfter,
-  findRemovedShiftsStartingAfter,
-  findSentRemovalsStartingAfter,
   findShift,
   findStaffMemberByTokenHash,
   publishedShiftExists,
   type StaffLinkShift,
 } from './staff-link-data.js';
 import { hasSeveralActiveDepartments } from '#src/features/departments/department-data.js';
-import { notifiedTimesOf } from '#src/features/rota/shift-service.js';
+import {
+  clearPreviousTimesShownTo,
+  findRemovedShiftsStartingAfter,
+  findSentRemovalsStartingAfter,
+} from '#src/features/rota/shift-notification-data.js';
+import { notificationOf } from '#src/features/rota/shift-notification.js';
 import { hashStaffLinkToken } from './staff-link-token.js';
 
 type LinkedStaffMember = NonNullable<Awaited<ReturnType<typeof findStaffMemberByTokenHash>>>;
@@ -49,8 +51,8 @@ export function createStaffLinkService({ db, clock }: { db: Db; clock: Clock }) 
         removed.set(shiftId, { startsAt, endsAt, untilClose });
       }
       for (const shift of unsent) {
-        const notified = notifiedTimesOf(shift);
-        if (notified) removed.set(shift.id, notified);
+        const { removedFrom } = notificationOf(shift, RotaStatus.published);
+        if (removedFrom) removed.set(shift.id, removedFrom);
       }
       return [...removed]
         .map(([id, times]) => ({ id, ...times }))
