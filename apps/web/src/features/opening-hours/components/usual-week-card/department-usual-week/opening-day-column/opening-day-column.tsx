@@ -1,8 +1,8 @@
 import { type Weekday } from '@rota-ready/shared';
+import { Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
 import { EditOpeningHoursDialog } from './edit-opening-hours-dialog/edit-opening-hours-dialog';
-import { openingHoursBarSegments } from './opening-hours-bar/opening-hours-bar';
 import {
   useOpeningDay,
   type DepartmentRef,
@@ -23,23 +23,17 @@ export function OpeningDayColumn({ department, weekday, hasShiftNeeds }: Opening
   return (
     <li
       aria-label={t(`openingHours.weekday.${weekday}`)}
-      className={cn('flex min-w-0 flex-col gap-2 rounded-lg border p-2', closed && 'bg-muted/50 text-muted-foreground')}
+      className={cn('flex min-w-0 flex-col gap-2 rounded-lg border p-2', closed && 'day-closed border-closed-border')}
     >
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h3 className="font-semibold break-words">{t(`openingHours.weekday.${weekday}`)}</h3>
         <EditOpeningHoursDialog department={department} weekday={weekday} hasShiftNeeds={hasShiftNeeds} />
       </div>
-      <div aria-hidden className="relative h-3 overflow-hidden rounded-sm bg-muted">
-        {openingHoursBarSegments(periods).map(({ leftPercent, widthPercent }) => (
-          <div
-            key={leftPercent}
-            className="absolute inset-y-0 rounded-sm bg-primary"
-            style={{ left: `${leftPercent}%`, width: `${widthPercent}%` }}
-          />
-        ))}
-      </div>
       {closed ? (
-        <p className="text-sm">{t('openingHours.closedEveryWeek')}</p>
+        <p className="flex items-center gap-1 text-sm">
+          <Lock aria-hidden className="size-3.5 shrink-0" />
+          {t('openingHours.closedEveryWeek')}
+        </p>
       ) : (
         <ul className="flex flex-col text-sm">
           {periods.map(({ opensAt, closesAt }) => (

@@ -139,10 +139,10 @@
   "openingHours": {
     "usualWeek": {
       "title": "A usual week",
-      "description": "Each day's Opening Hours, when customers are served. The bars run from 06:00 to 03:00.",
-      "description_shiftNeeds": "Each day's Opening Hours, when customers are served. Staffing outside them, for prep and close-down, comes from Shift Needs. The bars run from 06:00 to 03:00.",
-      "departmentsDescription": "Each Department's Opening Hours, when customers are served, and its Close-down Time. A Special Day below can change every Department or just one. The bars run from 06:00 to 03:00.",
-      "departmentsDescription_shiftNeeds": "Each Department's Opening Hours, when customers are served, and its Close-down Time. A Special Day below can change every Department or just one. Staffing outside the Opening Hours, for prep and close-down, comes from Shift Needs. The bars run from 06:00 to 03:00.",
+      "description": "Each day's Opening Hours, when customers are served.",
+      "description_shiftNeeds": "Each day's Opening Hours, when customers are served. Staffing outside them, for prep and close-down, comes from Shift Needs.",
+      "departmentsDescription": "Each Department's Opening Hours, when customers are served, and its Close-down Time. A Special Day below can change every Department or just one.",
+      "departmentsDescription_shiftNeeds": "Each Department's Opening Hours, when customers are served, and its Close-down Time. A Special Day below can change every Department or just one. Staffing outside the Opening Hours, for prep and close-down, comes from Shift Needs.",
       "departmentTabs": "Departments"
     },
     "weekday": {
@@ -154,8 +154,34 @@
       "6": "Saturday",
       "7": "Sunday"
     },
+    "weekdayShort": {
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat",
+      "7": "Sun"
+    },
     "period": "{{opensAt}}–{{closesAt}}",
     "closedEveryWeek": "Closed every week",
+    "glance": {
+      "label": "The week at a glance",
+      "days": "Days of the week",
+      "tick": "{{time}}",
+      "midnight": "Midnight",
+      "closed": "Closed",
+      "period": "Open {{opensAt}} to {{closesAt}}, {{length}}.",
+      "periodNextDay": "Open {{opensAt}} to {{closesAt}} the next day, {{length}}.",
+      "closeDown": "Close-down Time: {{length}} after each close.",
+      "key": {
+        "label": "Key",
+        "open": "Open",
+        "closeDown": "Close-down Time",
+        "closed": "Closed",
+        "pastMidnight": "Open past midnight"
+      }
+    },
     "edit": {
       "button": "Edit",
       "label": "Edit {{weekday}}'s Opening Hours",
