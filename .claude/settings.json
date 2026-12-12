@@ -1,4 +1,7 @@
 {
+  "env": {
+    "GH_REPO": "sjblurton/rota-ready"
+  },
   "permissions": {
     "deny": [
       "Bash(gh pr merge *)",

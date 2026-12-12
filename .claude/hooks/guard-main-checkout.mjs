@@ -10,6 +10,29 @@ const gitRepositoryOptions = { '--git-dir': 'GIT_DIR', '--work-tree': 'GIT_WORK_
 const controlOperators = new Set(['&&', '||', ';', '|', '&', '\n', '(', ')', '{', '}']);
 const commandPrefixes = new Set(['command', 'exec', 'nohup', 'time', 'sudo', 'env', 'export']);
 const shells = new Set(['bash', 'sh', 'zsh']);
+const configReadOptions = new Set([
+  '--get',
+  '--get-all',
+  '--get-regexp',
+  '--get-urlmatch',
+  '--get-color',
+  '--get-colorbool',
+  '--list',
+  '-l',
+]);
+const configReadSubcommands = new Set(['get', 'list']);
+const configWriteSubcommands = new Set(['set', 'unset', 'edit', 'rename-section', 'remove-section']);
+const configWriteOptions = new Set([
+  '--add',
+  '--replace-all',
+  '--unset',
+  '--unset-all',
+  '--rename-section',
+  '--remove-section',
+  '--edit',
+  '-e',
+]);
+const configOptionsWithValue = new Set(['--file', '-f', '--blob', '--type', '--default', '--comment']);
 const unresolvable = Symbol('unresolvable');
 
 function tokenize(command) {
@@ -122,6 +145,19 @@ function isAllowedInMainCheckout({ subcommand, args, runsIn, repositoryEnv }) {
   return onlyPullsMain && currentBranch(runsIn, repositoryEnv) === 'main';
 }
 
+function isConfigRead(args) {
+  if (args.some((arg) => configWriteOptions.has(arg))) return false;
+  if (args.some((arg) => configReadOptions.has(arg))) return true;
+  const operands = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const [option, inlineValue] = args[index].split(/=(.*)/s);
+    if (configOptionsWithValue.has(option) && inlineValue === undefined) index += 1;
+    else if (!args[index].startsWith('-')) operands.push(args[index]);
+  }
+  if (configReadSubcommands.has(operands[0])) return true;
+  return operands.length === 1 && !configWriteSubcommands.has(operands[0]);
+}
+
 function parseGitInvocation(words, directory, variables, assignments) {
   let runsIn = directory;
   const repositoryEnv = {};
@@ -193,13 +229,24 @@ function findBlockedGitCommand(shellCommand, startDirectory) {
     }
     if (program !== 'git') continue;
     const invocation = parseGitInvocation(words, directory, variables, assignments);
+    if (invocation.subcommand === 'config' && !isConfigRead(invocation.args)) {
+      return {
+        words,
+        reason: 'it writes git config, which the user owns and every worktree of a clone shares',
+        kind: 'config',
+      };
+    }
     if (!subcommandsThatMoveTheCheckout.has(invocation.subcommand)) continue;
     const paths = [invocation.runsIn, ...Object.values(invocation.repositoryEnv)];
     if (paths.includes(unresolvable)) {
-      return { words, reason: 'its directory depends on a variable or command substitution this hook cannot resolve' };
+      return {
+        words,
+        reason: 'its directory depends on a variable or command substitution this hook cannot resolve',
+        kind: 'checkout',
+      };
     }
     if (isMainCheckout(invocation.runsIn, invocation.repositoryEnv) && !isAllowedInMainCheckout(invocation)) {
-      return { words, reason: `it would run in the main checkout at ${invocation.runsIn}` };
+      return { words, reason: `it would run in the main checkout at ${invocation.runsIn}`, kind: 'checkout' };
     }
   }
   return null;
@@ -210,14 +257,21 @@ for await (const chunk of process.stdin) stdin += chunk;
 const input = JSON.parse(stdin);
 const blocked = findBlockedGitCommand(input.tool_input?.command ?? '', input.cwd ?? process.cwd());
 
+const advice = {
+  checkout: [
+    'Agents never switch, merge into, reset or rebase the main checkout, because the user may be working in it.',
+    'Run it in a worktree instead (`git worktree add <scratchpad>/<slug>-wt ...`), using a literal path in `cd` or `git -C`.',
+    'The exceptions are `git merge --abort`, `git rebase --abort`, and `git pull --ff-only` while `main` is checked out.',
+  ],
+  config: [
+    'Agents leave git config as the user set it. Reading it (`git config --get <key>`, `git config --list`) is fine.',
+    'For one command, pass a setting with `git -c <key>=<value> <command>`.',
+  ],
+};
+
 if (blocked) {
   process.stderr.write(
-    [
-      `Blocked \`${blocked.words.join(' ')}\`: ${blocked.reason}.`,
-      'Agents never switch, merge into, reset or rebase the main checkout, because the user may be working in it.',
-      'Run it in a worktree instead (`git worktree add <scratchpad>/<slug>-wt ...`), using a literal path in `cd` or `git -C`.',
-      'The exceptions are `git merge --abort`, `git rebase --abort`, and `git pull --ff-only` while `main` is checked out.',
-    ].join('\n') + '\n',
+    [`Blocked \`${blocked.words.join(' ')}\`: ${blocked.reason}.`, ...advice[blocked.kind]].join('\n') + '\n',
   );
   process.exit(2);
 }
