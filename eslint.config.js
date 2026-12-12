@@ -79,7 +79,7 @@ const noRealClockInTests = [
   message:
     "Tests don't read the real clock. In API tests use the app's clock (DEFAULT_NOW, or app.setClock(...) in beforeEach); in React and shared tests pass the instant in. To wait with a deadline use performance.now(); for a unique value interpolate Date.now() straight into a string.",
 }));
-const testRunnerSetupOnRealTime = ['apps/api/test/global-setup.ts'];
+const testRunnerSetupOnRealTime = ['apps/api/__test__/global-setup.ts'];
 
 const repoRoot = import.meta.dirname;
 const webSrc = path.join(repoRoot, 'apps/web/src');
@@ -451,7 +451,7 @@ export default defineConfig([
     rules: { 'no-restricted-syntax': ['error', ...noLiteralErrorCode, ...noLiteralFixedSetValue] },
   },
   {
-    files: ['**/*.test.{ts,tsx}', 'apps/*/test/**/*.ts', 'apps/*/e2e/**/*.ts'],
+    files: ['**/*.test.{ts,tsx}', 'apps/*/__test__/**/*.ts', 'apps/*/e2e/**/*.ts'],
     ignores: testRunnerSetupOnRealTime,
     rules: { 'no-restricted-syntax': ['error', ...noRealClockInTests] },
   },
@@ -570,7 +570,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['apps/*/src/**/*.{ts,tsx}', 'apps/*/test/**/*.ts', 'apps/web/e2e/**/*.ts'],
+    files: ['apps/*/src/**/*.{ts,tsx}', 'apps/*/__test__/**/*.ts', 'apps/web/e2e/**/*.ts'],
     plugins: { 'code-style': codeStyle },
     rules: { 'code-style/private-children': 'error' },
   },

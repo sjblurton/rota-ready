@@ -127,10 +127,14 @@ apps/
   api/                 Express API, built by createApp()
     src/features/      One folder per glossary area, split into router, controller, service and data
     src/lib/           Infrastructure: database client, clock, HTTP errors, auth
+    __test__/          Test app, seed factories and test databases the API tests share
   web/                 Vite + React single-page app
     src/features/      One folder per glossary area: components, queries and mutations
+    __test__/          Checks that read the whole app, such as item placement and theme contrast
 packages/
   shared/              Zod schemas and pure domain logic used by both apps
+  tsconfig/            TypeScript presets: base, node and react
+  vitest-config/       The Vitest preset: test report and coverage summary
 docs/
   adr/                 Architecture decision records
   agents/              Configuration for the agent skills
@@ -219,7 +223,7 @@ Every email sent locally lands in the local Supabase inbox (Mailpit) at http://1
 
 The one-off Prettier reformat is listed in `.git-blame-ignore-revs`, which GitHub's blame view already skips. To make local `git blame` skip it too, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once in your clone.
 
-API integration tests run their files in parallel. Each run migrates a template database once and clones one database per Vitest worker from it, named after the run so checkouts can test at the same time, then drops them when the run ends. A run waits for a server-wide advisory lock before migrating, since the security baseline migration changes roles that every database on the server shares; the journey's run database and the migration tests take the same lock, through `apps/api/test/fresh-database.ts`. Every table is truncated before each test. They check tokens against a key pair generated in the test, through the same verifier production uses.
+API integration tests run their files in parallel. Each run migrates a template database once and clones one database per Vitest worker from it, named after the run so checkouts can test at the same time, then drops them when the run ends. A run waits for a server-wide advisory lock before migrating, since the security baseline migration changes roles that every database on the server shares; the journey's run database and the migration tests take the same lock, through `apps/api/__test__/fresh-database.ts`. Every table is truncated before each test. They check tokens against a key pair generated in the test, through the same verifier production uses.
 
 When the journey starts its own API (`e2e:isolated`, and `e2e` in CI), it creates a database named after the run, `rota_ready_e2e_run_<start seconds>_<random hex>`, applies this checkout's migrations to it, and drops it when the run ends, so the journey's Venues, Staff Members and Roles never land in the dev database. Supabase Auth still keeps its users in the stack's own database, which the API never reads: it only checks tokens against Auth's public keys.
 

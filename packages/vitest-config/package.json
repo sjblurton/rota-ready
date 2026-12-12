@@ -1,0 +1,18 @@
+{
+  "name": "@rota-ready/vitest-config",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/test-config.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "vitest": "^5.1.0"
+  },
+  "devDependencies": {
+    "@rota-ready/tsconfig": "workspace:*",
+    "vitest": "^5.1.0"
+  }
+}

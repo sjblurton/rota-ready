@@ -1,4 +1,4 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "extends": "@rota-ready/tsconfig/base.json",
   "include": ["src"]
 }

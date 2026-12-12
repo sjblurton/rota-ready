@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 type ImportGraph = Record<string, string[]>;
 
-const webSrc = fileURLToPath(new URL('.', import.meta.url));
+const webSrc = fileURLToPath(new URL('../src/', import.meta.url));
 const importSpecifier = /(?:from|import)\s*\(?\s*'([^']+)'/g;
 const entryUser = 'a route or main.tsx';
 const otherScopeUser = 'another feature';

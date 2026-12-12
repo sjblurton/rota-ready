@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
-import { migrateFreshDatabase } from '../../api/test/fresh-database.ts';
+import { migrateFreshDatabase } from '../../api/__test__/fresh-database.ts';
 
 const RUN_PREFIX = 'rota_ready_e2e_run_';
 const ABANDONED_AFTER_SECONDS = 60 * 60;
