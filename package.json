@@ -17,6 +17,8 @@
     "dev:seed": "sh -c 'pnpm db:seed \"$@\" && pnpm dev' dev:seed",
     "wt": ".github/scripts/worktree.sh",
     "wt:done": ".github/scripts/worktree.sh --done",
+    "ci:wait": ".github/scripts/ci-wait.sh",
+    "test:hooks": "vitest run --dir .claude/hooks",
     "build": "pnpm -r build",
     "screenshots": "pnpm --filter @rota-ready/web screenshots",
     "lint": "eslint . --max-warnings 0",
