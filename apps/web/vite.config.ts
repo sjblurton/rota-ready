@@ -3,8 +3,9 @@ import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import { testConfig } from '@rota-ready/vitest-config';
 import { loadEnv } from 'vite';
-import { configDefaults, defineConfig } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
 
 const envDir = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -19,16 +20,10 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-  test: {
-    reporters: [...configDefaults.reporters, 'json'],
-    outputFile: { json: 'test-report.json' },
-    coverage: {
-      provider: 'v8',
-      include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/routeTree.gen.ts', 'src/shadcn/**'],
-      reporter: ['text-summary', 'json-summary'],
-    },
-  },
+  test: testConfig({
+    include: ['src/**/*.{ts,tsx}'],
+    exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/routeTree.gen.ts', 'src/shadcn/**'],
+  }),
   server: {
     warmup: { clientFiles: ['./src/main.tsx', './src/routes/**/*.tsx', './src/features/**/*.tsx'] },
     proxy: {

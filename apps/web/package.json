@@ -44,6 +44,8 @@
     "@babel/core": "^8.1.2",
     "@playwright/test": "^1.65.1",
     "@rolldown/plugin-babel": "^0.3.1",
+    "@rota-ready/tsconfig": "workspace:*",
+    "@rota-ready/vitest-config": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/router-plugin": "^1.169.0",
     "@types/node": "^26.6.6",

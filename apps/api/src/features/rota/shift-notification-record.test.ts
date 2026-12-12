@@ -12,7 +12,7 @@ const NOT_CHECKED = [
   '**/dist/**',
   'apps/api/src/generated/**',
   'apps/api/prisma/migrations/**',
-  'apps/*/test/**',
+  'apps/*/__test__/**',
   'apps/web/e2e/**',
   '**/*.test.{ts,tsx}',
   ...MODULE_FILES,

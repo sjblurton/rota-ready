@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-const themeCss = readFileSync(new URL('./index.css', import.meta.url), 'utf8');
+const themeCss = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
 const tokenSets = [':root'];
 const semanticColours = ['today', 'past', 'closed', 'unavailable', 'unavailable-part', 'warning', 'success', 'info'];
 const minimumRatio = { text: 4.5, nonText: 3 } as const;

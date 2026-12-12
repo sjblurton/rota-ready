@@ -16,7 +16,7 @@ The UI was monochrome shadcn, so today, past days, closed days, Unavailable, war
 
 - Text and icons (`--x-foreground` on `--x`) reach at least 4.5:1.
 - Borders (`--x-border`) reach at least 3:1 on their own tint and on the page `--background`, the non-text contrast minimum.
-- `apps/web/src/theme-contrast.test.ts` reads the tokens from `index.css`, works out each ratio, and fails when an edit breaks one. A dark set is checked by adding `.dark` to its list of token sets.
+- `apps/web/__test__/theme-contrast.test.ts` reads the tokens from `index.css`, works out each ratio, and fails when an edit breaks one. A dark set is checked by adding `.dark` to its list of token sets.
 - The `accessibility` journey runs axe's WCAG 2 A and AA rules, `color-contrast` included, on the Rota, the Staff tab, Settings and `/help`, and fails on any serious or critical violation.
 
 The first axe run found shadcn's destructive badge and button text (`text-destructive` on `bg-destructive/10`) at 4:1, so `--destructive` moved from Tailwind's `red-600` to `red-700`.

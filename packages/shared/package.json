@@ -13,5 +13,9 @@
   "dependencies": {
     "temporal-polyfill": "^1.0.8",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@rota-ready/tsconfig": "workspace:*",
+    "@rota-ready/vitest-config": "workspace:*"
   }
 }

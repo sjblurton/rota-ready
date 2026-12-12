@@ -27,7 +27,7 @@ describe('the code-style/private-children lint rule in the API', () => {
     ['a test at the feature root', `${rota}/rota-week-rules.test.ts`],
     ["another feature's router", 'apps/api/src/features/staff-links/staff-link-router.ts'],
     ["another feature's endpoint", 'apps/api/src/features/staff-links/respond-to-shift/respond-to-shift-service.ts'],
-    ['a test helper', 'apps/api/test/seed.ts'],
+    ['a test helper', 'apps/api/__test__/seed.ts'],
   ])("when %s imports a file in an endpoint's folder", (_importer, filePath) => {
     beforeEach(async () => {
       messages = await lint(importing(ENDPOINT_FILE), filePath);

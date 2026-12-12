@@ -1,22 +1,18 @@
 import { fileURLToPath } from 'node:url';
+import { testConfig } from '@rota-ready/vitest-config';
 import { loadEnv } from 'vite';
-import { configDefaults, defineConfig } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 
 export default defineConfig(({ mode }) => ({
-  test: {
-    env: loadEnv(mode, repoRoot, ''),
-    globalSetup: ['./test/global-setup.ts'],
-    setupFiles: ['./test/truncate-tables.ts'],
-    hookTimeout: 30_000,
-    reporters: [...configDefaults.reporters, 'json'],
-    outputFile: { json: 'test-report.json' },
-    coverage: {
-      provider: 'v8',
-      include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/generated/**'],
-      reporter: ['text-summary', 'json-summary'],
+  test: testConfig(
+    { include: ['src/**/*.ts'], exclude: ['src/**/*.test.ts', 'src/generated/**'] },
+    {
+      env: loadEnv(mode, repoRoot, ''),
+      globalSetup: ['./__test__/global-setup.ts'],
+      setupFiles: ['./__test__/truncate-tables.ts'],
+      hookTimeout: 30_000,
     },
-  },
+  ),
 }));
