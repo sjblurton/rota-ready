@@ -43,25 +43,25 @@ describe('the code-style/one-component-per-file lint rule', () => {
 
   describe('when a feature file defines a second component', () => {
     beforeEach(async () => {
-      messages = await lint(TWO_COMPONENTS, 'apps/web/src/features/special-days/note-dialog.tsx');
+      messages = await lint(TWO_COMPONENTS, 'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx');
     });
 
-    it('reports the second one as an error that points to the owner’s folder', () => {
+    it('reports the second one as an error that points to the item’s folder', () => {
       expect(messages).toEqual([
         expect.objectContaining({
           ruleId: 'code-style/one-component-per-file',
           severity: 2,
           line: 5,
           message:
-            "A .tsx file holds one component. Move NoteField into its own file: a private one goes in the owner's folder (ADR-0017).",
+            "A .tsx file holds one component. Move NoteField into its own file: a private one goes in the item's folder (ADR-0018).",
         }),
       ]);
     });
   });
 
   describe.each([
-    ['a feature file defines a second component as an arrow function', TWO_COMPONENTS_AS_ARROWS, 'apps/web/src/features/special-days/note-dialog.tsx'],
-    ['an app-wide component file defines a second component', TWO_COMPONENTS, 'apps/web/src/components/date-picker.tsx'],
+    ['a feature file defines a second component as an arrow function', TWO_COMPONENTS_AS_ARROWS, 'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx'],
+    ['an app-wide component file defines a second component', TWO_COMPONENTS, 'apps/web/src/components/date-picker/date-picker.tsx'],
   ])('when %s', (_case, code, filePath) => {
     beforeEach(async () => {
       messages = await lint(code, filePath);
@@ -73,10 +73,10 @@ describe('the code-style/one-component-per-file lint rule', () => {
   });
 
   describe.each([
-    ['a feature file defines one component, its helpers and a render callback', ONE_COMPONENT_WITH_HELPERS, 'apps/web/src/features/special-days/note-dialog.tsx'],
-    ['a shadcn file defines two components', TWO_COMPONENTS, 'apps/web/src/components/ui/dialog.tsx'],
+    ['a feature file defines one component, its helpers and a render callback', ONE_COMPONENT_WITH_HELPERS, 'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx'],
+    ['a shadcn file defines two components', TWO_COMPONENTS, 'apps/web/src/shadcn/components/ui/dialog.tsx'],
     ['a route file defines two components', TWO_COMPONENTS, 'apps/web/src/routes/special-days.tsx'],
-    ['a test file defines two components', TWO_COMPONENTS, 'apps/web/src/features/special-days/note-dialog.test.tsx'],
+    ['a test file defines two components', TWO_COMPONENTS, 'apps/web/src/features/special-days/components/note-dialog/note-dialog.test.tsx'],
   ])('when %s', (_case, code, filePath) => {
     beforeEach(async () => {
       messages = await lint(code, filePath);

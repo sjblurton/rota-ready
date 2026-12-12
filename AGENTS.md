@@ -17,7 +17,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 - The React Compiler is on (ADR-0004). Don't add `useMemo`, `useCallback` or `React.memo` by default. Only add one when the compiler isn't enough, and say why in the PR description.
 - Follow the Rules of React: components and hooks are pure, so never mutate props, state or values used in render while rendering. `eslint-plugin-react-hooks` enforces this as errors; fix the code rather than disabling the rule.
 - Before adding or changing a component, read `docs/building-ui.md`: compose shadcn components rather than wrapping them, and give product components a closed API.
-- One component per `.tsx` file and hooks in `.ts` files; a component's private parts go in its sibling folder (ADR-0017).
+- One component per `.tsx` file and hooks in `.ts` files. In `apps/web`, each item has its own folder inside a kind folder (`components/`, `hooks/`, `queries/`, `utils/`, `schemas/`), and the rest of that folder is private to its main file. An item only one other item uses lives inside that item's folder (ADR-0018). `src/shadcn/` is the shadcn CLI's: never edit it by hand.
 
 ## Database migrations
 
@@ -38,7 +38,7 @@ All UI text through `t()`; dates through the shared format helpers in `packages/
 
 ## Getting started page
 
-`/help` (`apps/web/src/features/help/getting-started-page.tsx`) walks a new Owner through their first week. When a change alters a screen or step it describes, or adds something a new Owner needs, update the page and `apps/web/e2e/getting-started.e2e.ts` in the same PR.
+`/help` (`apps/web/src/features/help/components/getting-started-page/getting-started-page.tsx`) walks a new Owner through their first week. When a change alters a screen or step it describes, or adds something a new Owner needs, update the page and `apps/web/e2e/getting-started.e2e.ts` in the same PR.
 
 ## Testing
 

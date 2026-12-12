@@ -1,13 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { PageLoadError } from '@/components/page-load-error';
-import { bankHolidaysQuery } from '@/features/bank-holidays/bank-holiday-queries';
-import { departmentsQuery } from '@/features/departments/department-queries';
-import { openingHoursQuery } from '@/features/opening-hours/opening-hours-queries';
-import { planHasShiftNeeds, shiftNeedsQuery } from '@/features/shift-needs/shift-need-queries';
-import { specialDaysQuery } from '@/features/special-days/special-day-queries';
-import { rolesQuery } from '@/features/staff-members/role-queries';
-import { VenueSettingsPage } from '@/features/venues/venue-settings-page';
-import { venueQuery } from '@/features/venues/venue-queries';
+import { PageLoadError } from '@/components/page-load-error/page-load-error';
+import { bankHolidaysQuery } from '@/features/bank-holidays/queries/bank-holiday-queries/bank-holiday-queries';
+import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
+import { openingHoursQuery } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import { planHasShiftNeeds, shiftNeedsQuery } from '@/features/shift-needs/queries/shift-need-queries/shift-need-queries';
+import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
+import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
+import { VenueSettingsPage } from '@/features/venues/components/venue-settings-page/venue-settings-page';
+import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
 export const Route = createFileRoute('/_authenticated/venues/$venueId/')({
   loader: async ({ context, params: { venueId } }) => {

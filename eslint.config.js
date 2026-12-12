@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import js from '@eslint/js';
 import i18next from 'eslint-plugin-i18next';
@@ -83,10 +84,13 @@ const testRunnerSetupOnRealTime = ['apps/api/test/global-setup.ts'];
 const repoRoot = import.meta.dirname;
 const webSrc = path.join(repoRoot, 'apps/web/src');
 const apiSrc = path.join(repoRoot, 'apps/api/src');
-const privateFolderScopes = [
-  { root: path.join(webSrc, 'features'), publicDepth: 1 },
-  { root: path.join(webSrc, 'components'), publicDepth: 0, notPrivate: 'ui' },
-  { root: path.join(apiSrc, 'features'), publicDepth: 1 },
+const apiFeatures = path.join(apiSrc, 'features');
+const featureKinds = ['components', 'hooks', 'queries', 'utils', 'schemas'];
+const shadcnFiles = 'apps/web/src/shadcn/**';
+const webItemScopes = [
+  { root: path.join(webSrc, 'features'), hasKindFolders: true },
+  { root: path.join(webSrc, 'components') },
+  { root: path.join(webSrc, 'lib') },
 ];
 
 function resolveImport(importer, source) {
@@ -96,14 +100,15 @@ function resolveImport(importer, source) {
   return null;
 }
 
+function foldersBetween(root, file) {
+  const folders = path.relative(root, file).split(path.sep).slice(0, -1);
+  return folders.map((_folder, index) => path.join(root, ...folders.slice(0, index + 1)));
+}
+
 function privateFoldersHolding(file) {
-  const scope = privateFolderScopes.find(({ root }) => file.startsWith(root + path.sep));
-  if (!scope) return [];
-  const folders = path.relative(scope.root, file).split(path.sep).slice(0, -1);
-  if (scope.notPrivate && folders[0] === scope.notPrivate) return [];
-  return folders
-    .map((_folder, index) => path.join(scope.root, ...folders.slice(0, index + 1)))
-    .slice(scope.publicDepth);
+  if (!file.startsWith(apiFeatures + path.sep)) return [];
+  const [, ...belowFeature] = foldersBetween(apiFeatures, file);
+  return belowFeature;
 }
 
 function withoutExtension(file) {
@@ -112,6 +117,52 @@ function withoutExtension(file) {
 
 function mayImportFrom(importer, folder) {
   return importer.startsWith(folder + path.sep) || withoutExtension(importer) === folder;
+}
+
+const moduleName = (file) => path.basename(file).replace(/\.tsx?$/, '');
+const itemNameOf = (file) => moduleName(file).replace(/\.test$/, '');
+
+function webPlacement(file) {
+  const scope = webItemScopes.find(({ root }) => file.startsWith(root + path.sep));
+  if (!scope) return null;
+  const folders = foldersBetween(scope.root, file);
+  const [feature, kindFolder, ...itemFolders] = folders;
+  if (!scope.hasKindFolders) return { folders, itemFolders: folders };
+  return { feature, kindFolder, itemFolders };
+}
+
+function itemFoldersHolding(file) {
+  return webPlacement(file)?.itemFolders ?? [];
+}
+
+function isMainFileOf(file, folder) {
+  return path.dirname(file) === folder && moduleName(file) === path.basename(folder);
+}
+
+function closedItemFolder(target) {
+  const folders = itemFoldersHolding(target);
+  const innermost = folders.at(-1);
+  if (!innermost) return null;
+  return isMainFileOf(target, innermost) ? (folders.at(-2) ?? null) : innermost;
+}
+
+function hasMainFile(folder, file) {
+  const main = path.join(folder, path.basename(folder));
+  return isMainFileOf(file, folder) || fs.existsSync(`${main}.ts`) || fs.existsSync(`${main}.tsx`);
+}
+
+function itemFolderProblem(file) {
+  const placement = webPlacement(file);
+  if (!placement) return null;
+  const { feature, kindFolder, itemFolders } = placement;
+  if (feature && !featureKinds.includes(path.basename(kindFolder ?? ''))) return { messageId: 'notInKindFolder' };
+  if (itemFolders.length === 0) {
+    const item = itemNameOf(file);
+    const suggested = path.join(path.basename(path.dirname(file)), item, path.basename(file));
+    return { messageId: 'notInItemFolder', data: { suggested } };
+  }
+  const folderWithoutMain = itemFolders.find((folder) => !hasMainFile(folder, file));
+  return folderWithoutMain ? { messageId: 'noMainFile', data: { folder: path.basename(folderWithoutMain) } } : null;
 }
 
 const startsWithCapital = (name) => /^[A-Z]/.test(name);
@@ -154,7 +205,7 @@ const codeStyle = {
         type: 'problem',
         messages: {
           nativeDateInput:
-            "A native date or time input shows the browser's own format, not the shared format helpers. Pick a date with the date picker (components/date-picker.tsx), and a time with a NativeSelect of times.",
+            "A native date or time input shows the browser's own format, not the shared format helpers. Pick a date with the date picker (components/date-picker/date-picker.tsx), and a time with a NativeSelect of times.",
         },
       },
       create(context) {
@@ -179,6 +230,8 @@ const codeStyle = {
         messages: {
           privateChild:
             "'{{source}}' is private to {{owner}}. Only {{owner}} and the files in {{owner}}/ can import it (ADR-0017).",
+          privateToItem:
+            "'{{source}}' is private to {{owner}}. Only the files in {{owner}}/ can import it (ADR-0018).",
         },
       },
       create(context) {
@@ -186,6 +239,17 @@ const codeStyle = {
           if (sourceNode?.type !== 'Literal' || typeof sourceNode.value !== 'string') return;
           const target = resolveImport(context.filename, sourceNode.value);
           if (!target) return;
+          if (target.startsWith(webSrc + path.sep)) {
+            const closedItem = closedItemFolder(target);
+            if (closedItem && !context.filename.startsWith(closedItem + path.sep)) {
+              context.report({
+                node: sourceNode,
+                messageId: 'privateToItem',
+                data: { source: sourceNode.value, owner: path.basename(closedItem) },
+              });
+            }
+            return;
+          }
           const closedFolder = privateFoldersHolding(target).find(
             (folder) => !mayImportFrom(context.filename, folder),
           );
@@ -205,12 +269,32 @@ const codeStyle = {
         };
       },
     },
+    'item-folders': {
+      meta: {
+        type: 'problem',
+        messages: {
+          notInKindFolder:
+            "A feature's files sit in its components/, hooks/, queries/, utils/ or schemas/ folder, each in its item's folder (ADR-0018).",
+          notInItemFolder: 'Every file sits in its item\'s folder, such as {{suggested}} (ADR-0018).',
+          noMainFile:
+            "The item folder {{folder}}/ needs a main file named after it, {{folder}}.ts or {{folder}}.tsx (ADR-0018).",
+        },
+      },
+      create(context) {
+        return {
+          Program(node) {
+            const problem = itemFolderProblem(context.filename);
+            if (problem) context.report({ node, loc: { line: 1, column: 0 }, ...problem });
+          },
+        };
+      },
+    },
     'one-component-per-file': {
       meta: {
         type: 'suggestion',
         messages: {
           secondComponent:
-            "A .tsx file holds one component. Move {{name}} into its own file: a private one goes in the owner's folder (ADR-0017).",
+            "A .tsx file holds one component. Move {{name}} into its own file: a private one goes in the item's folder (ADR-0018).",
         },
       },
       create(context) {
@@ -244,7 +328,7 @@ const codeStyle = {
         type: 'suggestion',
         messages: {
           hookInTsx:
-            "A .tsx file defines no hooks. Move {{name}} into a .ts file: a private one goes in the component's folder (ADR-0017).",
+            "A .tsx file defines no hooks. Move {{name}} into a .ts file: a private one goes in the item's folder (ADR-0018).",
         },
       },
       create(context) {
@@ -277,49 +361,49 @@ const codeStyle = {
 };
 
 export const filesLetOffOneComponentPerFile = [
-  'apps/web/src/features/departments/add-department-dialog.tsx',
-  'apps/web/src/features/departments/departments-card.tsx',
-  'apps/web/src/features/opening-hours/edit-opening-hours-dialog.tsx',
-  'apps/web/src/features/opening-hours/opening-periods-fields.tsx',
-  'apps/web/src/features/opening-hours/usual-week-card.tsx',
-  'apps/web/src/features/rota/add-shift-dialog.tsx',
-  'apps/web/src/features/rota/edit-shift-dialog.tsx',
-  'apps/web/src/features/rota/rest-warnings.tsx',
-  'apps/web/src/features/rota/rota-days.tsx',
-  'apps/web/src/features/rota/shift-fields.tsx',
-  'apps/web/src/features/rota/shift-warnings.tsx',
-  'apps/web/src/features/shift-needs/day-shift-needs-fields.tsx',
-  'apps/web/src/features/shift-needs/shift-need-dialog.tsx',
-  'apps/web/src/features/shift-needs/shift-need-fields.tsx',
-  'apps/web/src/features/special-days/special-day-dialog.tsx',
-  'apps/web/src/features/special-days/special-days-card.tsx',
-  'apps/web/src/features/staff-links/respond-to-shift.tsx',
-  'apps/web/src/features/staff-links/shift-response-badge.tsx',
-  'apps/web/src/features/staff-members/manage-roles-dialog.tsx',
-  'apps/web/src/features/staff-members/roles-card.tsx',
-  'apps/web/src/features/staff-members/staff-member-fields.tsx',
-  'apps/web/src/features/staff-members/staff-member-hours-form.tsx',
-  'apps/web/src/features/staff-members/staff-member-role-badges.tsx',
-  'apps/web/src/features/staff-members/staff-table.tsx',
-  'apps/web/src/features/unavailable-dates/unavailable-clash-list.tsx',
-  'apps/web/src/features/unavailable-dates/unavailable-dates-editor.tsx',
-  'apps/web/src/features/unavailable-dates/unavailable-dates-summary.tsx',
-  'apps/web/src/features/unavailable-every-week/unavailable-every-week-editor.tsx',
+  'apps/web/src/features/departments/components/departments-card/add-department-dialog/add-department-dialog.tsx',
+  'apps/web/src/features/departments/components/departments-card/departments-card.tsx',
+  'apps/web/src/features/opening-hours/components/usual-week-card/edit-opening-hours-dialog/edit-opening-hours-dialog.tsx',
+  'apps/web/src/features/opening-hours/components/opening-periods-fields/opening-periods-fields.tsx',
+  'apps/web/src/features/opening-hours/components/usual-week-card/usual-week-card.tsx',
+  'apps/web/src/features/rota/components/rota-page/rota-grid/add-shift-dialog/add-shift-dialog.tsx',
+  'apps/web/src/features/rota/components/rota-page/rota-grid/edit-shift-dialog/edit-shift-dialog.tsx',
+  'apps/web/src/features/rota/components/rota-page/rest-warnings/rest-warnings.tsx',
+  'apps/web/src/features/rota/components/rota-page/rota-days/rota-days.tsx',
+  'apps/web/src/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields.tsx',
+  'apps/web/src/features/rota/components/rota-page/rota-grid/shift-warnings/shift-warnings.tsx',
+  'apps/web/src/features/shift-needs/components/day-shift-needs-fields/day-shift-needs-fields.tsx',
+  'apps/web/src/features/shift-needs/components/day-shift-needs/shift-need-dialog/shift-need-dialog.tsx',
+  'apps/web/src/features/shift-needs/components/shift-need-fields/shift-need-fields.tsx',
+  'apps/web/src/features/special-days/components/special-day-dialog/special-day-dialog.tsx',
+  'apps/web/src/features/special-days/components/special-days-card/special-days-card.tsx',
+  'apps/web/src/features/staff-links/components/staff-link-page/upcoming-shifts/respond-to-shift/respond-to-shift.tsx',
+  'apps/web/src/features/staff-links/components/shift-response-badge/shift-response-badge.tsx',
+  'apps/web/src/features/staff-members/components/roles-card/manage-roles-dialog/manage-roles-dialog.tsx',
+  'apps/web/src/features/staff-members/components/roles-card/roles-card.tsx',
+  'apps/web/src/features/staff-members/components/staff-member-fields/staff-member-fields.tsx',
+  'apps/web/src/features/staff-members/components/staff-page/staff-table/staff-member-sections/staff-member-hours-form/staff-member-hours-form.tsx',
+  'apps/web/src/features/staff-members/components/staff-page/staff-table/staff-member-role-badges/staff-member-role-badges.tsx',
+  'apps/web/src/features/staff-members/components/staff-page/staff-table/staff-table.tsx',
+  'apps/web/src/features/unavailable-dates/components/unavailable-clash-list/unavailable-clash-list.tsx',
+  'apps/web/src/features/unavailable-dates/components/unavailable-dates-editor/unavailable-dates-editor.tsx',
+  'apps/web/src/features/unavailable-dates/components/unavailable-dates-summary/unavailable-dates-summary.tsx',
+  'apps/web/src/features/unavailable-every-week/components/unavailable-every-week-editor/unavailable-every-week-editor.tsx',
 ];
 
 export const filesLetOffNoHooksInTsx = [
-  'apps/web/src/features/rota/rest-warnings.tsx',
-  'apps/web/src/features/rota/shift-fields.tsx',
-  'apps/web/src/features/rota/shift-warnings.tsx',
-  'apps/web/src/features/rota/unavailable-on-rota.tsx',
-  'apps/web/src/features/shift-needs/day-shift-needs-fields.tsx',
-  'apps/web/src/features/shift-needs/shift-need-dialog.tsx',
-  'apps/web/src/features/shift-needs/shift-need-fields.tsx',
-  'apps/web/src/features/special-days/special-day-dialog.tsx',
-  'apps/web/src/features/staff-members/staff-member-hours-summary.tsx',
-  'apps/web/src/features/staff-members/staff-member-role-badges.tsx',
-  'apps/web/src/features/staff-members/staff-member-roles-form.tsx',
-  'apps/web/src/features/unavailable-dates/unavailable-dates-summary.tsx',
+  'apps/web/src/features/rota/components/rota-page/rest-warnings/rest-warnings.tsx',
+  'apps/web/src/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields.tsx',
+  'apps/web/src/features/rota/components/rota-page/rota-grid/shift-warnings/shift-warnings.tsx',
+  'apps/web/src/features/rota/components/rota-page/rota-grid/unavailable-on-rota/unavailable-on-rota.tsx',
+  'apps/web/src/features/shift-needs/components/day-shift-needs-fields/day-shift-needs-fields.tsx',
+  'apps/web/src/features/shift-needs/components/day-shift-needs/shift-need-dialog/shift-need-dialog.tsx',
+  'apps/web/src/features/shift-needs/components/shift-need-fields/shift-need-fields.tsx',
+  'apps/web/src/features/special-days/components/special-day-dialog/special-day-dialog.tsx',
+  'apps/web/src/features/staff-members/components/staff-page/staff-table/staff-member-hours-summary/staff-member-hours-summary.tsx',
+  'apps/web/src/features/staff-members/components/staff-page/staff-table/staff-member-role-badges/staff-member-role-badges.tsx',
+  'apps/web/src/features/staff-members/components/staff-page/staff-table/staff-member-sections/staff-member-roles-form/staff-member-roles-form.tsx',
+  'apps/web/src/features/unavailable-dates/components/unavailable-dates-summary/unavailable-dates-summary.tsx',
 ];
 
 function noApiLayerImport(layer) {
@@ -336,7 +420,7 @@ export default defineConfig([
   js.configs.recommended,
   tseslint.configs.strict,
   {
-    ignores: ['apps/web/src/components/ui/**'],
+    ignores: [shadcnFiles],
     plugins: { 'code-style': codeStyle },
     rules: { 'code-style/no-comments': 'error' },
   },
@@ -475,7 +559,7 @@ export default defineConfig([
   },
   {
     files: ['apps/web/src/**/*.tsx'],
-    ignores: ['apps/web/src/components/ui/**'],
+    ignores: [shadcnFiles],
     plugins: { i18next, 'code-style': codeStyle },
     rules: {
       'code-style/no-native-date-input': 'error',
@@ -507,14 +591,19 @@ export default defineConfig([
     rules: { 'code-style/private-children': 'error' },
   },
   {
+    files: ['apps/web/src/{features,components,lib}/**/*.{ts,tsx}'],
+    plugins: { 'code-style': codeStyle },
+    rules: { 'code-style/item-folders': 'error' },
+  },
+  {
     files: ['apps/web/src/features/**/*.tsx', 'apps/web/src/components/**/*.tsx'],
-    ignores: ['apps/web/src/components/ui/**', '**/*.test.tsx', ...filesLetOffOneComponentPerFile],
+    ignores: ['**/*.test.tsx', ...filesLetOffOneComponentPerFile],
     plugins: { 'code-style': codeStyle },
     rules: { 'code-style/one-component-per-file': 'error' },
   },
   {
     files: ['apps/web/src/features/**/*.tsx', 'apps/web/src/components/**/*.tsx'],
-    ignores: ['apps/web/src/components/ui/**', '**/*.test.tsx', ...filesLetOffNoHooksInTsx],
+    ignores: ['**/*.test.tsx', ...filesLetOffNoHooksInTsx],
     plugins: { 'code-style': codeStyle },
     rules: { 'code-style/no-hooks-in-tsx': 'error' },
   },

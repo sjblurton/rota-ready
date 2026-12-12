@@ -1,0 +1,68 @@
+import {
+  apiErrorCode,
+  staffLinkPageSchema,
+  staffLinkSchema,
+  type StaffLink,
+  type StaffLinkShift,
+} from '@rota-ready/shared';
+import { queryOptions, type QueryClient } from '@tanstack/react-query';
+import { staffMemberPath } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
+import { apiGet, hasErrorCode, isApiDown } from '@/lib/api/api';
+
+const MAX_RETRIES = 3;
+
+export function staffLinkPath(venueId: string, staffMemberId: string) {
+  return `${staffMemberPath(venueId, staffMemberId)}/staff-link`;
+}
+
+export function staffLinkQuery(venueId: string, staffMemberId: string) {
+  return queryOptions({
+    queryKey: ['venues', venueId, 'staff-members', staffMemberId, 'staff-link'],
+    queryFn: () => apiGet(staffLinkPath(venueId, staffMemberId), staffLinkSchema),
+    staleTime: 'static',
+  });
+}
+
+export function setStaffLink(
+  queryClient: QueryClient,
+  venueId: string,
+  staffMemberId: string,
+  staffLink: StaffLink,
+) {
+  queryClient.setQueryData(staffLinkQuery(venueId, staffMemberId).queryKey, staffLink);
+}
+
+export function staffLinkUrl(token: string) {
+  return new URL(`/s/${token}`, window.location.origin).href;
+}
+
+function staffLinkPagePath(token: string) {
+  return `/api/staff-links/${encodeURIComponent(token)}`;
+}
+
+export function staffLinkPageQuery(token: string) {
+  return queryOptions({
+    queryKey: ['staff-links', token],
+    queryFn: () => apiGet(staffLinkPagePath(token), staffLinkPageSchema),
+    staleTime: 'static',
+    retry: (failureCount, error) =>
+      !hasErrorCode(error, apiErrorCode.not_found) && !isApiDown(error) && failureCount < MAX_RETRIES,
+  });
+}
+
+export function shiftResponsePath(token: string, shiftId: string) {
+  return `${staffLinkPagePath(token)}/shifts/${shiftId}/response`;
+}
+
+export function replaceStaffLinkShift(
+  queryClient: QueryClient,
+  token: string,
+  shift: StaffLinkShift,
+) {
+  queryClient.setQueryData(staffLinkPageQuery(token).queryKey, (page) =>
+    page && {
+      ...page,
+      shifts: page.shifts.map((existing) => (existing.id === shift.id ? shift : existing)),
+    },
+  );
+}

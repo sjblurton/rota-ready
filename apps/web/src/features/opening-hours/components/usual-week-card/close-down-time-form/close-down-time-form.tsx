@@ -1,0 +1,55 @@
+import { closeDownTimeRequestSchema, type CloseDownTimeRequest, type Department } from '@rota-ready/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useId } from 'react';
+import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/shadcn/components/ui/button';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
+import { Input } from '@/shadcn/components/ui/input';
+import { useSetCloseDownTime } from '@/features/departments/queries/department-mutations/department-mutations';
+
+export function CloseDownTimeForm({ venueId, department }: { venueId: string; department: Department }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const form = useForm({
+    resolver: zodResolver(closeDownTimeRequestSchema),
+    defaultValues: { closeDownMinutes: department.closeDownMinutes },
+  });
+  const save = useSetCloseDownTime(venueId, department.id);
+  const error = form.formState.errors.closeDownMinutes;
+
+  function onSubmit(request: CloseDownTimeRequest) {
+    save.mutate(request);
+  }
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-3 rounded-md border bg-muted/30 p-3"
+      onSubmit={form.handleSubmit(onSubmit)}
+    >
+      <Field data-invalid={!!error}>
+        <FieldLabel htmlFor={`${id}-minutes`}>{t('closeDownTime.label')}</FieldLabel>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            id={`${id}-minutes`}
+            type="number"
+            inputMode="numeric"
+            className="w-24"
+            aria-invalid={!!error}
+            aria-describedby={`${id}-unit ${id}-description ${id}-error`}
+            {...form.register('closeDownMinutes', { valueAsNumber: true })}
+          />
+          <span id={`${id}-unit`} className="text-sm">
+            {t('closeDownTime.unit')}
+          </span>
+        </div>
+        <FieldDescription id={`${id}-description`}>{t('closeDownTime.description')}</FieldDescription>
+        <FieldError id={`${id}-error`} errors={[error]} />
+      </Field>
+      <Button type="submit" className="self-start" disabled={save.isPending}>
+        {t('closeDownTime.submit')}
+      </Button>
+    </form>
+  );
+}

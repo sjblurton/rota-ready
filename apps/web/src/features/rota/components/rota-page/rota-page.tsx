@@ -1,0 +1,80 @@
+import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { BankHolidaysThisWeekAlert } from '@/features/bank-holidays/components/bank-holidays-this-week-alert/bank-holidays-this-week-alert';
+import { RotaDayKey } from './rota-days/rota-days';
+import { RestWarningsSummary } from './rest-warnings/rest-warnings';
+import { RotaGrid } from './rota-grid/rota-grid';
+import { Card, CardContent } from '@/shadcn/components/ui/card';
+import { AddRowForm } from './add-row-form/add-row-form';
+import { AskAboutThisWeekPanel } from './ask-about-this-week-panel/ask-about-this-week-panel';
+import { CopyLastWeekButton } from './copy-last-week-button/copy-last-week-button';
+import { DepartmentTabs } from './department-tabs/department-tabs';
+import { RotaStatusBadge } from './rota-status-badge/rota-status-badge';
+import { PublishRotaDialog } from './publish-rota-dialog/publish-rota-dialog';
+import { SendUpdatesDialog } from './send-updates-dialog/send-updates-dialog';
+import { WeekLink } from './week-link/week-link';
+import { hasGridRows, rotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
+
+interface RotaPageProps {
+  rotaRef: RotaRef;
+  department: string | undefined;
+  thisWeekStart: string;
+  today: string;
+}
+
+export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPageProps) {
+  const { t } = useTranslation();
+  const { venueId, weekStart } = rotaRef;
+  const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
+  const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(venueId));
+  const rotaKey = `${rotaRef.departmentId}-${weekStart}`;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">
+          {t('rota.weekOf', {
+            date: formatLocalDate(rota.weekStart, { withYear: true }),
+          })}
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          <WeekLink venueId={venueId} weekStart={addDays(weekStart, -7)} department={department}>
+            {t('rota.previousWeek')}
+          </WeekLink>
+          {weekStart !== thisWeekStart && (
+            <WeekLink venueId={venueId} weekStart={thisWeekStart} department={department}>
+              {t('rota.today')}
+            </WeekLink>
+          )}
+          <WeekLink venueId={venueId} weekStart={addDays(weekStart, 7)} department={department}>
+            {t('rota.nextWeek')}
+          </WeekLink>
+        </div>
+      </div>
+      <DepartmentTabs rotaRef={rotaRef}>
+        <div key={rotaKey} className="flex flex-wrap items-center gap-2">
+          <RotaStatusBadge status={rota.status} />
+          <PublishRotaDialog rotaRef={rotaRef} />
+          <SendUpdatesDialog rotaRef={rotaRef} />
+          <CopyLastWeekButton rotaRef={rotaRef} />
+        </div>
+        <Card>
+          <CardContent className="flex flex-col gap-4">
+            <BankHolidaysThisWeekAlert rotaRef={rotaRef} today={today} />
+            {staffMembers.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.noStaff')}</p>}
+            {staffMembers.length > 0 && !hasGridRows(rota) && (
+              <p className="text-sm text-muted-foreground">{t('rota.noRows')}</p>
+            )}
+            {hasGridRows(rota) && <RotaDayKey />}
+            {hasGridRows(rota) && <RestWarningsSummary rotaRef={rotaRef} />}
+            {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} />}
+            <AddRowForm key={rotaKey} rotaRef={rotaRef} />
+          </CardContent>
+        </Card>
+      </DepartmentTabs>
+      <AskAboutThisWeekPanel key={weekStart} venueId={venueId} weekStart={weekStart} />
+    </div>
+  );
+}

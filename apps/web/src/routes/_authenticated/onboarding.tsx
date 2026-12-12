@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { OnboardingPage } from '@/features/venues/onboarding-page';
-import { myVenuesQuery } from '@/features/venues/venue-queries';
+import { OnboardingPage } from '@/features/venues/components/onboarding-page/onboarding-page';
+import { myVenuesQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
 export const Route = createFileRoute('/_authenticated/onboarding')({
   beforeLoad: async ({ context }) => {

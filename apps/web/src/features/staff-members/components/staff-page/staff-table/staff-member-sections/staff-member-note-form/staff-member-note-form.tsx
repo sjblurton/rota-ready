@@ -1,0 +1,68 @@
+import {
+  STAFF_MEMBER_NOTE_MAX_LENGTH,
+  toSavedText,
+  staffMemberNoteSchema,
+  type StaffMember,
+  type StaffMemberNote,
+} from '@rota-ready/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useId } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import type { z } from 'zod';
+import { Button } from '@/shadcn/components/ui/button';
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
+import { Textarea } from '@/shadcn/components/ui/textarea';
+import { useSetStaffMemberNote } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
+import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
+
+interface StaffMemberNoteFormProps {
+  venueId: string;
+  staffMember: StaffMember;
+  onDone: () => void;
+}
+
+export function StaffMemberNoteForm({ venueId, staffMember, onDone }: StaffMemberNoteFormProps) {
+  const { t } = useTranslation();
+  const id = useId();
+  const form = useForm<z.input<typeof staffMemberNoteSchema>, unknown, StaffMemberNote>({
+    resolver: zodResolver(staffMemberNoteSchema),
+    defaultValues: { note: staffMember.note ?? '' },
+  });
+  const note = useWatch({ control: form.control, name: 'note' }) ?? '';
+  const { errors } = form.formState;
+  const save = useSetStaffMemberNote(venueId, staffMember.id, { onSuccess: onDone });
+
+  useFocusOnMount(form.setFocus, 'note');
+
+  return (
+    <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit((saved) => save.mutate(saved))}>
+      <FieldGroup>
+        <Field data-invalid={!!errors.note}>
+          <FieldLabel htmlFor={`${id}-note`}>{t('staff.note.label')}</FieldLabel>
+          <FieldDescription id={`${id}-note-ai`}>{t('staff.note.aiCopy')}</FieldDescription>
+          <Textarea
+            id={`${id}-note`}
+            placeholder={t('staff.note.placeholder')}
+            aria-invalid={!!errors.note}
+            aria-describedby={`${id}-note-ai ${id}-note-count ${id}-note-error`}
+            {...form.register('note')}
+          />
+          <FieldDescription id={`${id}-note-count`} className="text-right tabular-nums">
+            {t('staff.note.count', { length: toSavedText(note).length, max: STAFF_MEMBER_NOTE_MAX_LENGTH })}
+          </FieldDescription>
+          <FieldError id={`${id}-note-error`} errors={[errors.note]} />
+          <FieldDescription>{t('staff.note.under18')}</FieldDescription>
+        </Field>
+      </FieldGroup>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={save.isPending}>
+          {t('staff.note.submit')}
+        </Button>
+        <Button type="button" variant="outline" onClick={onDone}>
+          {t('staff.sections.cancel')}
+        </Button>
+      </div>
+    </form>
+  );
+}

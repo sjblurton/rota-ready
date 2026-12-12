@@ -4,24 +4,32 @@ The web app's components are based on [shadcn/ui](https://ui.shadcn.com) and bui
 
 ## Where files go
 
-Code is grouped by glossary term into feature folders (ADR-0008):
+Code is grouped by glossary term into feature folders (ADR-0008). Inside each one, every item has its own folder, in a folder for its kind (ADR-0018):
 
 ```
 apps/web/src/
 ├── components/            app-wide UI with no glossary concept
-│   ├── ui/                shadcn components
-│   ├── api-status-alert.tsx
-│   ├── api-status-alert/  private to api-status-alert.tsx (ADR-0017)
-│   ├── not-found-message.tsx
-│   ├── page-load-error.tsx
-│   └── page-loading.tsx
+│   ├── app-shell/
+│   │   ├── app-shell.tsx
+│   │   └── api-status-alert/           private to app-shell: only it uses the alert
+│   │       ├── api-status-alert.tsx
+│   │       └── use-reload-on-recovery.ts
+│   ├── not-found-message/
+│   ├── page-load-error/
+│   └── page-loading/
 ├── features/
 │   ├── venues/            Venue, Venue Member, Owner, Member Role
-│   │   ├── venue-queries.ts
-│   │   ├── venue-mutations.ts
-│   │   ├── venue-name-field.tsx
-│   │   ├── create-venue-form.tsx
-│   │   └── rename-venue-form.tsx
+│   │   ├── components/
+│   │   │   ├── onboarding-page/
+│   │   │   │   ├── onboarding-page.tsx
+│   │   │   │   └── create-venue-form/create-venue-form.tsx   private to onboarding-page
+│   │   │   ├── venue-settings-page/
+│   │   │   │   ├── venue-settings-page.tsx
+│   │   │   │   └── rename-venue-form/rename-venue-form.tsx   private to venue-settings-page
+│   │   │   └── venue-name-field/venue-name-field.tsx         both forms use it
+│   │   └── queries/
+│   │       ├── venue-queries/venue-queries.ts
+│   │       └── venue-mutations/venue-mutations.ts
 │   ├── departments/       Department, and the Roles grouped under each
 │   ├── staff-members/     Staff Member, Role, Archive
 │   ├── opening-hours/     Opening Hours, and the usual week that shows them
@@ -38,17 +46,18 @@ apps/web/src/
 │   ├── help/              the Getting started page, a first week for a new Owner
 │   └── users/             logging in, signing up, the current User and the header
 ├── i18n/                  translations, shared by every feature
-├── lib/                   infrastructure: the API client, Supabase, cn
-└── routes/                route config and a wrapper that passes route data to a page
+├── lib/                   infrastructure: the API client, Supabase
+├── routes/                route config and a wrapper that passes route data to a page
+└── shadcn/                everything the shadcn CLI writes: components/ui/ and lib/utils.ts (cn)
 ```
 
-- **shadcn components**, in `components/ui/`: primitives such as a button, an input or a field. Add them with the shadcn CLI (`pnpm dlx shadcn@latest add <name>` from `apps/web`), never by hand. They're typechecked through `apps/web/tsconfig.ui.json`, which turns off `exactOptionalPropertyTypes`, so they compile as the CLI writes them. App code sees them through that project's declarations and stays strict.
-- **shadcn recipes**: a shadcn docs page that shows a composition with nothing to install, such as Date Picker, Combobox or Data Table, is a recipe. Build a recipe as a product component (below) from components the CLI added, and leave `components/ui/` as the CLI wrote it. `components/date-picker.tsx` is the example: it composes `Popover`, `Button` and `Calendar`.
+- **shadcn components**, in `shadcn/components/ui/`: primitives such as a button, an input or a field. Add them with the shadcn CLI (`pnpm dlx shadcn@latest add <name>` from `apps/web`), never by hand. `components.json` points every CLI alias into `src/shadcn/`, so whatever the CLI writes lands there. `src/shadcn/` belongs to the CLI: it is never edited by hand, and our layout rules (ADR-0018) and lint rules for our own code don't apply to it. They're typechecked through `apps/web/tsconfig.ui.json`, which turns off `exactOptionalPropertyTypes`, so they compile as the CLI writes them. App code sees them through that project's declarations and stays strict.
+- **shadcn recipes**: a shadcn docs page that shows a composition with nothing to install, such as Date Picker, Combobox or Data Table, is a recipe. Build a recipe as a product component (below) from components the CLI added, and leave `src/shadcn/` as the CLI wrote it. `components/date-picker/date-picker.tsx` is the example: it composes `Popover`, `Button` and `Calendar`.
 - **Product components** compose shadcn components into a product concept, such as a delete dialog or the application header. Name each one for what it does. If it names a glossary concept, it goes in that feature's folder, however many features use it. If it doesn't, it goes in `components/`.
-- **Queries and mutations** go in the feature they belong to (`venue-queries.ts`, `venue-mutations.ts`). See [Reading and changing data](#reading-and-changing-data).
-- **Routes** hold only their router config and, when the page needs route data, a small wrapper that reads it from `Route` and passes plain props to the page. The page itself, such as `RotaPage` in `features/rota/rota-page.tsx`, lives in its feature and never imports `Route` (ADR-0008). The wrapper only reads from `Route`: no `useForm`, `useMutation` or other logic.
+- **Queries and mutations** go in the `queries/` folder of the feature they belong to (`queries/venue-queries/venue-queries.ts`, `queries/venue-mutations/venue-mutations.ts`). See [Reading and changing data](#reading-and-changing-data).
+- **Routes** hold only their router config and, when the page needs route data, a small wrapper that reads it from `Route` and passes plain props to the page. The page itself, such as `RotaPage` in `features/rota/components/rota-page/rota-page.tsx`, lives in its feature and never imports `Route` (ADR-0008). The wrapper only reads from `Route`: no `useForm`, `useMutation` or other logic.
 
-Tests sit next to the file they cover. A feature can import any file from another feature directly, without barrel files. ESLint stops `components/` and `lib/` importing from `features/`, and stops anything importing from `routes/`.
+Tests sit next to the file they cover, in its item folder. A feature can import any item's main file from another feature directly, without barrel files. ESLint stops `components/` and `lib/` importing from `features/`, and stops anything importing from `routes/`.
 
 Give a product component a closed API. Its props describe the product concept, such as what is being deleted and what happens on confirm. The component decides everything else itself: which shadcn components to use, how to lay them out and which Radix options to set. Consumers cannot reach inside it.
 
@@ -87,24 +96,43 @@ type ArchiveStaffMemberDialogProps = {
 
 ## Splitting a component
 
-A `.tsx` file holds one component and no hooks (ADR-0017). When a component grows private parts, move them into a sibling folder named after it:
+A `.tsx` file holds one component and no hooks (ADR-0018). Each item has its own folder, in a folder for its kind, and the folder holds the item's main file, its tests and its private parts:
 
 ```
-features/special-days/
-├── special-day-dialog.tsx            the owner: what the rest of the app imports
-├── special-day-dialog/               private to special-day-dialog.tsx
-│   ├── date-field.tsx
-│   ├── note-field.tsx
-│   ├── use-special-day-form.ts       a hook goes in a .ts file
-│   └── date-field/                   private to date-field.tsx
-│       └── date-input.tsx
-└── special-days-card.tsx             imports special-day-dialog.tsx, never its folder
+apps/web/src/features/special-days/
+  components/
+    special-days-card/
+      special-days-card.tsx          public: a route uses it
+      special-days-card.test.tsx
+      special-day-row/
+        special-day-row.tsx          private to special-days-card
+    add-special-day-dialog/
+      add-special-day-dialog.tsx     public: two items use it; a dialog is a component named …-dialog
+    special-day-form/
+      special-day-form.tsx           public: two dialogs use it
+      use-special-day-form.ts        private to special-day-form
+      date-field/
+        date-field.tsx               private to special-day-form
+  hooks/
+    use-special-days-of-week/
+      use-special-days-of-week.ts    public: another feature uses it
+  queries/
+    special-day-queries/
+      special-day-queries.ts         public: many items use it; mutations live in queries/ too
+  utils/
+    special-day-text/
+      special-day-text.ts            public: two items use it
+  schemas/
+    special-day-schema/
+      special-day-schema.ts          public: two items use it
 ```
 
-- **Only the owner and its folder can import the folder.** `special-day-dialog.tsx` imports `date-field.tsx`; `note-field.tsx` can import `date-field.tsx` too, but only `date-field.tsx` and its own folder can reach `date-input.tsx`. ESLint (`code-style/private-children`) reports any other import, from the feature, another feature, a route or a test outside the folder.
-- **Hooks go in `.ts` files.** A private hook goes in the owner's folder; a feature's queries and mutations stay in its `*-queries.ts` and `*-mutations.ts`.
-- **Plain helpers stay put** (a Zod schema, a pure function, a constant) while one component uses them. Once its children share them, move them to a file in the folder.
-- **Tests go through the owner.** Give a child its own test, in its folder, only when its logic can't be reached sensibly from outside.
+- **Kind folders:** `components/`, `hooks/`, `queries/` (mutations too), `utils/` and `schemas/`. A dialog is a component, so there's no `dialogs/`. App-wide `components/` and `lib/` skip the kind folder: `components/page-loading/page-loading.tsx`, `lib/api/api.ts`. `code-style/item-folders` reports a file outside an item folder, or an item folder without a main file named after it.
+- **An item's main file is public; the rest of its folder is private to it.** Anything may import `special-day-form.tsx`, but only the files in `special-day-form/` can import `use-special-day-form.ts` or `date-field/date-field.tsx`. A folder inside an item, such as `date-field/`, follows the same rule: its main file is open to `special-day-form/`, and anything else in it only to `date-field/`. ESLint (`code-style/private-children`) reports any other import, from the feature, another feature, a route or a test outside the folder.
+- **An item sits in its kind folder only while it's shared.** An item stays at `features/<feature>/<kind>/<item>/` (or app-wide `components/<item>/` and `lib/<item>/`) only when two or more items in its feature (or app-wide) use it, a route or `main.tsx` uses it, or another feature does. Otherwise it moves inside the folder of the one item that uses it, deep enough to hold every file that imports it, still in its own `<item>/<item>.ts(x)` folder and now private there. This applies all the way down: `ask-events` sits inside the `ask-about-this-week` hook, which sits inside `ask-about-this-week-panel`, which sits inside `rota-page`. Queries and mutations follow the same rule, so `delete-shift-mutation` lives inside `delete-shift-dialog`. `apps/web/src/item-placement.test.ts` reports an item in a kind folder that none of these keeps there.
+- **Hooks go in `.ts` files.** A private hook goes in the item's folder; a feature's queries and mutations go in `queries/`.
+- **Plain helpers stay put** (a Zod schema, a pure function, a constant) while one file uses them. Once the item's private parts share them, move them to a private file in its folder.
+- **Tests go through the main file.** Give a private part its own test, next to it, only when its logic can't be reached sensibly from outside.
 - **Splitting a file on the lists:** `filesLetOffOneComponentPerFile` and `filesLetOffNoHooksInTsx` in `eslint.config.js` name the files that broke each rule when it landed. Take a file off a list in the PR that fixes it; a test fails while a fixed file is still listed. New files never join them, except those of draft PR #382 (ADR-0017).
 
 ## Reading and changing data
@@ -192,7 +220,7 @@ Validation belongs to the form's Zod schema through React Hook Form (ADR-0007), 
 
 Connect a native field (`Input`, `Textarea`, `NativeSelect`) with `register`, as above. Use `useController` only for a component that isn't a native field, such as shadcn's `Checkbox` or the `RolePicker` popover, or for a `NativeSelect` whose options depend on another field. `register` writes the value straight to the DOM, so setting a value before React has rendered its `<option>` leaves the select showing the wrong choice. The usual Role select in `staff-member-roles-form.tsx` is that case: its options are the ticked Roles.
 
-To focus a field when a form opens, call `useFocusOnMount(form.setFocus, 'name')` from `lib/use-focus-on-mount.ts`. For a field connected with `useController`, pass `field.ref` to the element so `setFocus` can reach it.
+To focus a field when a form opens, call `useFocusOnMount(form.setFocus, 'name')` from `lib/use-focus-on-mount/use-focus-on-mount.ts`. For a field connected with `useController`, pass `field.ref` to the element so `setFocus` can reach it.
 
 If the same field is repeated across forms, wrap it so the wrapper makes the decisions.
 
@@ -220,11 +248,11 @@ If one form needs a different label or a description, compose `Field` there inst
 
 ## Showing errors
 
-Each mutation handles its own errors in `onError` (ADR-0009). Put a code the form can fix on its field or on `root` with `setError`. Send everything else to a toast with `toast.error(apiErrorMessage(t, error))` from `sonner`. Don't render a catch-all API error inside the form. `<Toaster />` is rendered once, in `components/app-shell.tsx`.
+Each mutation handles its own errors in `onError` (ADR-0009). Put a code the form can fix on its field or on `root` with `setError`. Send everything else to a toast with `toast.error(apiErrorMessage(t, error))` from `sonner`. Don't render a catch-all API error inside the form. `<Toaster />` is rendered once, in `components/app-shell/app-shell.tsx`.
 
 When a route's data fails to load, its `errorComponent` replaces the page with `PageLoadError`, never a toast. Every route with a `loader` or a data-loading `beforeLoad` has one, or sits under a parent that has. `PageLoadError` shows the translated message and a **Try again** button that reloads the route. For `not_found`, where retrying won't help, it shows `NotFoundMessage` instead: the message and a **Go to home** link. The root route's `notFoundComponent` shows the same `NotFoundMessage` for an unknown address. A route whose error replaces the whole page uses `FullPageLoadError`, which wraps it in a `<main>`; under a parent layout that already has one, it uses `PageLoadError` on its own.
 
-When the API is down, `lib/api.ts` throws an `ApiDownError` and `lib/api-status.ts` takes over: `ApiStatusAlert`, rendered once in `components/app-shell.tsx`, shows the banner, checks `/api/health` until the API is back, then reloads every query and route. A page whose data failed for that reason shows `PageLoadError`'s quiet "This page will load when Rota Ready is back" line, never a red error, because the banner is the one warning. Mutations need nothing extra: their usual error toast shows, and the dialog stays open. Before any of the app's code has run, `index.html` shows a plain spinner inside `#root`, which React replaces on its first render. While a page is loading, `PageLoading` says "taking longer than usual" after 5 seconds, until the page arrives, and no banner shows. Otherwise, such as during a slow save, a request still waiting after 5 seconds shows the same line as a calm banner, which stays until no request has been in flight for 2 seconds, so a chain of slow requests doesn't make it flash. After 90 seconds with no answer, a request counts as down. Health checks get the same 90 seconds. Any successful answer clears the down banner. While the browser is offline, the banner says so and no health checks run until it's back online.
+When the API is down, `lib/api/api.ts` throws an `ApiDownError` and `lib/api-status/api-status.ts` takes over: `ApiStatusAlert`, rendered once in `components/app-shell/app-shell.tsx`, shows the banner, checks `/api/health` until the API is back, then reloads every query and route. A page whose data failed for that reason shows `PageLoadError`'s quiet "This page will load when Rota Ready is back" line, never a red error, because the banner is the one warning. Mutations need nothing extra: their usual error toast shows, and the dialog stays open. Before any of the app's code has run, `index.html` shows a plain spinner inside `#root`, which React replaces on its first render. While a page is loading, `PageLoading` says "taking longer than usual" after 5 seconds, until the page arrives, and no banner shows. Otherwise, such as during a slow save, a request still waiting after 5 seconds shows the same line as a calm banner, which stays until no request has been in flight for 2 seconds, so a chain of slow requests doesn't make it flash. After 90 seconds with no answer, a request counts as down. Health checks get the same 90 seconds. Any successful answer clears the down banner. While the browser is offline, the banner says so and no health checks run until it's back online.
 
 Show a success toast (`toast.success`) only when nothing on the page changes to show the result, such as an email being sent. When the page updates, that is the confirmation.
 
@@ -238,7 +266,7 @@ Use the first option that works. Each one costs more at upgrade time than the on
 4. **Add to the component file.** For example, a new `cva` variant or size.
 5. **Change the component's existing code.** Avoid this.
 
-Options 4 and 5 change generated shadcn code, which the CLI overwrites when a component is re-added or upgraded. CI fails a pull request that edits an existing file in `components/ui/`, so take option 4 or 5 only with the user's agreement. A pull request that upgrades components with the CLI carries the `shadcn-upgrade` label, which skips that check.
+Options 4 and 5 change generated shadcn code, which the CLI overwrites when a component is re-added or upgraded. CI fails a pull request that edits an existing file in `src/shadcn/`, so take option 4 or 5 only with the user's agreement. A pull request that upgrades components with the CLI carries the `shadcn-upgrade` label, which skips that check.
 
 ## Colour
 

@@ -36,7 +36,7 @@ describe('the code-style/no-hooks-in-tsx lint rule', () => {
 
   describe('when a feature component file defines a hook', () => {
     beforeEach(async () => {
-      messages = await lint(COMPONENT_WITH_A_HOOK, 'apps/web/src/features/special-days/note-dialog.tsx');
+      messages = await lint(COMPONENT_WITH_A_HOOK, 'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx');
     });
 
     it('reports it as an error that points to a .ts file', () => {
@@ -46,7 +46,7 @@ describe('the code-style/no-hooks-in-tsx lint rule', () => {
           severity: 2,
           line: 3,
           message:
-            "A .tsx file defines no hooks. Move useOpen into a .ts file: a private one goes in the component's folder (ADR-0017).",
+            "A .tsx file defines no hooks. Move useOpen into a .ts file: a private one goes in the item's folder (ADR-0018).",
         }),
       ]);
     });
@@ -54,7 +54,7 @@ describe('the code-style/no-hooks-in-tsx lint rule', () => {
 
   describe('when an app-wide .tsx file defines a hook as an arrow function', () => {
     beforeEach(async () => {
-      messages = await lint(HOOK_AS_AN_ARROW, 'apps/web/src/components/date-picker.tsx');
+      messages = await lint(HOOK_AS_AN_ARROW, 'apps/web/src/components/date-picker/date-picker.tsx');
     });
 
     it('reports it', () => {
@@ -63,9 +63,9 @@ describe('the code-style/no-hooks-in-tsx lint rule', () => {
   });
 
   describe.each([
-    ['a feature .ts file', HOOK_ON_ITS_OWN, 'apps/web/src/features/special-days/note-dialog/use-open.ts'],
-    ['a shadcn file', HOOK_ON_ITS_OWN, 'apps/web/src/components/ui/use-open.tsx'],
-    ['a test file', COMPONENT_WITH_A_HOOK, 'apps/web/src/features/special-days/note-dialog.test.tsx'],
+    ['a feature .ts file', HOOK_ON_ITS_OWN, 'apps/web/src/features/special-days/components/note-dialog/use-open.ts'],
+    ['a shadcn file', HOOK_ON_ITS_OWN, 'apps/web/src/shadcn/components/ui/use-open.tsx'],
+    ['a test file', COMPONENT_WITH_A_HOOK, 'apps/web/src/features/special-days/components/note-dialog/note-dialog.test.tsx'],
   ])('when %s defines a hook', (_case, code, filePath) => {
     beforeEach(async () => {
       messages = await lint(code, filePath);

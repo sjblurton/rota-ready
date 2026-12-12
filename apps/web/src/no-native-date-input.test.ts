@@ -28,7 +28,7 @@ describe('the code-style/no-native-date-input lint rule', () => {
     ['Input', 'date'],
   ])('when a feature file has an %s of type %s', (element, type) => {
     beforeEach(async () => {
-      messages = await lint(componentWith(element, type), 'apps/web/src/features/special-days/when-field.tsx');
+      messages = await lint(componentWith(element, type), 'apps/web/src/features/special-days/components/when-field/when-field.tsx');
     });
 
     it('reports it as an error that points to the date picker', () => {
@@ -38,7 +38,7 @@ describe('the code-style/no-native-date-input lint rule', () => {
           severity: 2,
           line: 3,
           message:
-            "A native date or time input shows the browser's own format, not the shared format helpers. Pick a date with the date picker (components/date-picker.tsx), and a time with a NativeSelect of times.",
+            "A native date or time input shows the browser's own format, not the shared format helpers. Pick a date with the date picker (components/date-picker/date-picker.tsx), and a time with a NativeSelect of times.",
         }),
       ]);
     });
@@ -49,7 +49,7 @@ describe('the code-style/no-native-date-input lint rule', () => {
     ['ShiftTimeLabel', 'time'],
   ])('when a feature file has a %s of type %s', (element, type) => {
     beforeEach(async () => {
-      messages = await lint(componentWith(element, type), 'apps/web/src/features/special-days/when-field.tsx');
+      messages = await lint(componentWith(element, type), 'apps/web/src/features/special-days/components/when-field/when-field.tsx');
     });
 
     it('reports nothing', () => {
@@ -59,7 +59,7 @@ describe('the code-style/no-native-date-input lint rule', () => {
 
   describe('when a shadcn component has a native date input', () => {
     beforeEach(async () => {
-      messages = await lint(componentWith('input', 'date'), 'apps/web/src/components/ui/when-input.tsx');
+      messages = await lint(componentWith('input', 'date'), 'apps/web/src/shadcn/components/ui/when-input.tsx');
     });
 
     it('reports nothing', () => {

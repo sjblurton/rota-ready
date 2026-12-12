@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ApiError } from '@/lib/api';
+import { ApiError } from '@/lib/api/api';
 import { apiErrorMessage } from './api-error-message';
 import { i18n } from './i18n';
 

@@ -1,6 +1,6 @@
 import type { ApiErrorCode } from '@rota-ready/shared';
 import type { ParseKeys, TFunction } from 'i18next';
-import { ApiError } from '@/lib/api';
+import { ApiError } from '@/lib/api/api';
 
 const messageKeys = {
   invalid_request: 'errors.invalidRequest',
