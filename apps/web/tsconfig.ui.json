@@ -15,5 +15,5 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src/components/ui"]
+  "include": ["src/shadcn"]
 }

@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => ({
         'src/**/*.test.{ts,tsx}',
         'src/**/*.d.ts',
         'src/routeTree.gen.ts',
-        'src/components/ui/**',
+        'src/shadcn/**',
       ],
       reporter: ['text-summary', 'json-summary'],
     },

@@ -64,7 +64,7 @@ describe('the code-style/no-hooks-in-tsx lint rule', () => {
 
   describe.each([
     ['a feature .ts file', HOOK_ON_ITS_OWN, 'apps/web/src/features/special-days/components/note-dialog/use-open.ts'],
-    ['a shadcn file', HOOK_ON_ITS_OWN, 'apps/web/src/components/ui/use-open.tsx'],
+    ['a shadcn file', HOOK_ON_ITS_OWN, 'apps/web/src/shadcn/components/ui/use-open.tsx'],
     ['a test file', COMPONENT_WITH_A_HOOK, 'apps/web/src/features/special-days/components/note-dialog/note-dialog.test.tsx'],
   ])('when %s defines a hook', (_case, code, filePath) => {
     beforeEach(async () => {

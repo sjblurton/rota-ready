@@ -86,9 +86,10 @@ const webSrc = path.join(repoRoot, 'apps/web/src');
 const apiSrc = path.join(repoRoot, 'apps/api/src');
 const apiFeatures = path.join(apiSrc, 'features');
 const featureKinds = ['components', 'hooks', 'queries', 'utils', 'schemas'];
+const shadcnFiles = 'apps/web/src/shadcn/**';
 const webItemScopes = [
   { root: path.join(webSrc, 'features'), hasKindFolders: true },
-  { root: path.join(webSrc, 'components'), notItems: 'ui' },
+  { root: path.join(webSrc, 'components') },
   { root: path.join(webSrc, 'lib') },
 ];
 
@@ -125,7 +126,6 @@ function webPlacement(file) {
   const scope = webItemScopes.find(({ root }) => file.startsWith(root + path.sep));
   if (!scope) return null;
   const folders = foldersBetween(scope.root, file);
-  if (scope.notItems && folders[0] === path.join(scope.root, scope.notItems)) return null;
   const [feature, kindFolder, ...itemFolders] = folders;
   if (!scope.hasKindFolders) return { folders, itemFolders: folders };
   return { feature, kindFolder, itemFolders };
@@ -360,8 +360,6 @@ const codeStyle = {
   },
 };
 
-const shadcnOwnedFiles = ['apps/web/src/components/ui/**', 'apps/web/src/lib/utils.ts'];
-
 export const filesLetOffOneComponentPerFile = [
   'apps/web/src/features/departments/components/departments-card/add-department-dialog/add-department-dialog.tsx',
   'apps/web/src/features/departments/components/departments-card/departments-card.tsx',
@@ -422,7 +420,7 @@ export default defineConfig([
   js.configs.recommended,
   tseslint.configs.strict,
   {
-    ignores: ['apps/web/src/components/ui/**'],
+    ignores: [shadcnFiles],
     plugins: { 'code-style': codeStyle },
     rules: { 'code-style/no-comments': 'error' },
   },
@@ -561,7 +559,7 @@ export default defineConfig([
   },
   {
     files: ['apps/web/src/**/*.tsx'],
-    ignores: ['apps/web/src/components/ui/**'],
+    ignores: [shadcnFiles],
     plugins: { i18next, 'code-style': codeStyle },
     rules: {
       'code-style/no-native-date-input': 'error',
@@ -594,19 +592,18 @@ export default defineConfig([
   },
   {
     files: ['apps/web/src/{features,components,lib}/**/*.{ts,tsx}'],
-    ignores: shadcnOwnedFiles,
     plugins: { 'code-style': codeStyle },
     rules: { 'code-style/item-folders': 'error' },
   },
   {
     files: ['apps/web/src/features/**/*.tsx', 'apps/web/src/components/**/*.tsx'],
-    ignores: ['apps/web/src/components/ui/**', '**/*.test.tsx', ...filesLetOffOneComponentPerFile],
+    ignores: ['**/*.test.tsx', ...filesLetOffOneComponentPerFile],
     plugins: { 'code-style': codeStyle },
     rules: { 'code-style/one-component-per-file': 'error' },
   },
   {
     files: ['apps/web/src/features/**/*.tsx', 'apps/web/src/components/**/*.tsx'],
-    ignores: ['apps/web/src/components/ui/**', '**/*.test.tsx', ...filesLetOffNoHooksInTsx],
+    ignores: ['**/*.test.tsx', ...filesLetOffNoHooksInTsx],
     plugins: { 'code-style': codeStyle },
     rules: { 'code-style/no-hooks-in-tsx': 'error' },
   },

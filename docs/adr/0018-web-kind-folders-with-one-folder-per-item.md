@@ -42,7 +42,7 @@ apps/web/src/features/special-days/
 - **One component per `.tsx` file, and no hooks in `.tsx` files** (`code-style/one-component-per-file` and `code-style/no-hooks-in-tsx`), as ADR-0017 set them. A file of queries or mutations may still hold several hooks.
 - **Plain helpers** (Zod schemas, pure functions, constants) stay in the item's main file while only it uses them, and move to a private file in its folder once its private parts share them.
 
-`components/ui/` is shadcn's, so it keeps the CLI's flat layout, and so does `lib/utils.ts`, which the shadcn components import as `@/lib/utils`. `routes/` and `i18n/` are unchanged.
+Everything the shadcn CLI writes lives in `src/shadcn/` (`shadcn/components/ui/`, `shadcn/lib/utils.ts`), where `components.json` points every CLI alias. It belongs to the CLI, is never edited by hand, and sits outside these rules. `routes/` and `i18n/` are unchanged.
 
 ## Rollout
 

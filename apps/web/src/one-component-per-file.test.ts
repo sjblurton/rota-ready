@@ -74,7 +74,7 @@ describe('the code-style/one-component-per-file lint rule', () => {
 
   describe.each([
     ['a feature file defines one component, its helpers and a render callback', ONE_COMPONENT_WITH_HELPERS, 'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx'],
-    ['a shadcn file defines two components', TWO_COMPONENTS, 'apps/web/src/components/ui/dialog.tsx'],
+    ['a shadcn file defines two components', TWO_COMPONENTS, 'apps/web/src/shadcn/components/ui/dialog.tsx'],
     ['a route file defines two components', TWO_COMPONENTS, 'apps/web/src/routes/special-days.tsx'],
     ['a test file defines two components', TWO_COMPONENTS, 'apps/web/src/features/special-days/components/note-dialog/note-dialog.test.tsx'],
   ])('when %s', (_case, code, filePath) => {

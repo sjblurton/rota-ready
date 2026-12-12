@@ -27,7 +27,7 @@ function resolveFrom(importer: string, specifier: string) {
 }
 
 function importGraphOfTheWebApp(): ImportGraph {
-  const files = codeFilesIn(webSrc).filter((file) => !file.startsWith('components/ui/') && file !== 'routeTree.gen.ts');
+  const files = codeFilesIn(webSrc).filter((file) => !file.startsWith('shadcn/') && file !== 'routeTree.gen.ts');
   return Object.fromEntries(
     files.map((file) => {
       const source = fs.readFileSync(path.join(webSrc, file), 'utf8');
@@ -40,7 +40,7 @@ function importGraphOfTheWebApp(): ImportGraph {
 function topLevelItemOf(file: string) {
   const [top, second, third, item, ...rest] = file.split('/');
   if (top === 'features' && rest.length > 0) return { scope: `features/${second}`, item: [top, second, third, item].join('/') };
-  const isAppWide = (top === 'components' && second !== 'ui') || top === 'lib';
+  const isAppWide = top === 'components' || top === 'lib';
   if (isAppWide && third !== undefined) return { scope: 'app', item: `${top}/${second}` };
   return null;
 }

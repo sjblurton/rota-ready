@@ -59,7 +59,7 @@ describe('the code-style/no-native-date-input lint rule', () => {
 
   describe('when a shadcn component has a native date input', () => {
     beforeEach(async () => {
-      messages = await lint(componentWith('input', 'date'), 'apps/web/src/components/ui/when-input.tsx');
+      messages = await lint(componentWith('input', 'date'), 'apps/web/src/shadcn/components/ui/when-input.tsx');
     });
 
     it('reports nothing', () => {

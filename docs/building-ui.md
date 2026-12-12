@@ -9,7 +9,6 @@ Code is grouped by glossary term into feature folders (ADR-0008). Inside each on
 ```
 apps/web/src/
 ├── components/            app-wide UI with no glossary concept
-│   ├── ui/                shadcn components, flat as the CLI writes them
 │   ├── app-shell/
 │   │   ├── app-shell.tsx
 │   │   └── api-status-alert/           private to app-shell: only it uses the alert
@@ -47,13 +46,13 @@ apps/web/src/
 │   ├── help/              the Getting started page, a first week for a new Owner
 │   └── users/             logging in, signing up, the current User and the header
 ├── i18n/                  translations, shared by every feature
-├── lib/                   infrastructure: the API client, Supabase, and shadcn's cn
-│                          in utils.ts, which stays where the shadcn CLI expects it
-└── routes/                route config and a wrapper that passes route data to a page
+├── lib/                   infrastructure: the API client, Supabase
+├── routes/                route config and a wrapper that passes route data to a page
+└── shadcn/                everything the shadcn CLI writes: components/ui/ and lib/utils.ts (cn)
 ```
 
-- **shadcn components**, in `components/ui/`: primitives such as a button, an input or a field. Add them with the shadcn CLI (`pnpm dlx shadcn@latest add <name>` from `apps/web`), never by hand. They're typechecked through `apps/web/tsconfig.ui.json`, which turns off `exactOptionalPropertyTypes`, so they compile as the CLI writes them. App code sees them through that project's declarations and stays strict.
-- **shadcn recipes**: a shadcn docs page that shows a composition with nothing to install, such as Date Picker, Combobox or Data Table, is a recipe. Build a recipe as a product component (below) from components the CLI added, and leave `components/ui/` as the CLI wrote it. `components/date-picker/date-picker.tsx` is the example: it composes `Popover`, `Button` and `Calendar`.
+- **shadcn components**, in `shadcn/components/ui/`: primitives such as a button, an input or a field. Add them with the shadcn CLI (`pnpm dlx shadcn@latest add <name>` from `apps/web`), never by hand. `components.json` points every CLI alias into `src/shadcn/`, so whatever the CLI writes lands there. `src/shadcn/` belongs to the CLI: it is never edited by hand, and our layout rules (ADR-0018) and lint rules for our own code don't apply to it. They're typechecked through `apps/web/tsconfig.ui.json`, which turns off `exactOptionalPropertyTypes`, so they compile as the CLI writes them. App code sees them through that project's declarations and stays strict.
+- **shadcn recipes**: a shadcn docs page that shows a composition with nothing to install, such as Date Picker, Combobox or Data Table, is a recipe. Build a recipe as a product component (below) from components the CLI added, and leave `src/shadcn/` as the CLI wrote it. `components/date-picker/date-picker.tsx` is the example: it composes `Popover`, `Button` and `Calendar`.
 - **Product components** compose shadcn components into a product concept, such as a delete dialog or the application header. Name each one for what it does. If it names a glossary concept, it goes in that feature's folder, however many features use it. If it doesn't, it goes in `components/`.
 - **Queries and mutations** go in the `queries/` folder of the feature they belong to (`queries/venue-queries/venue-queries.ts`, `queries/venue-mutations/venue-mutations.ts`). See [Reading and changing data](#reading-and-changing-data).
 - **Routes** hold only their router config and, when the page needs route data, a small wrapper that reads it from `Route` and passes plain props to the page. The page itself, such as `RotaPage` in `features/rota/components/rota-page/rota-page.tsx`, lives in its feature and never imports `Route` (ADR-0008). The wrapper only reads from `Route`: no `useForm`, `useMutation` or other logic.
@@ -267,7 +266,7 @@ Use the first option that works. Each one costs more at upgrade time than the on
 4. **Add to the component file.** For example, a new `cva` variant or size.
 5. **Change the component's existing code.** Avoid this.
 
-Options 4 and 5 change generated shadcn code, which the CLI overwrites when a component is re-added or upgraded. CI fails a pull request that edits an existing file in `components/ui/`, so take option 4 or 5 only with the user's agreement. A pull request that upgrades components with the CLI carries the `shadcn-upgrade` label, which skips that check.
+Options 4 and 5 change generated shadcn code, which the CLI overwrites when a component is re-added or upgraded. CI fails a pull request that edits an existing file in `src/shadcn/`, so take option 4 or 5 only with the user's agreement. A pull request that upgrades components with the CLI carries the `shadcn-upgrade` label, which skips that check.
 
 ## Colour
 

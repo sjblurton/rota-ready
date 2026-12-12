@@ -78,8 +78,8 @@ describe('the code-style/item-folders lint rule', () => {
     ['a private item’s main file', 'apps/web/src/features/rota/utils/last-viewed-week/overlap/overlap.ts'],
     ['a main file in schemas/', 'apps/web/src/features/rota/schemas/shift-schema/shift-schema.ts'],
     ['an app-wide main file', 'apps/web/src/lib/api/api.ts'],
-    ['a shadcn component', 'apps/web/src/components/ui/button.tsx'],
-    ['shadcn’s cn', 'apps/web/src/lib/utils.ts'],
+    ['a shadcn component', 'apps/web/src/shadcn/components/ui/button.tsx'],
+    ['shadcn’s cn', 'apps/web/src/shadcn/lib/utils.ts'],
     ['a route', 'apps/web/src/routes/help.tsx'],
   ])('when %s is linted', (_file, filePath) => {
     beforeEach(async () => {

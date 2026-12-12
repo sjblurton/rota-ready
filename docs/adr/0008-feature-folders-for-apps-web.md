@@ -2,7 +2,7 @@
 
 `apps/web/src/features/` holds one folder per area of the glossary: `venues/` (Venue, Venue Member, Owner, Member Role), `staff-members/` (Staff Member, Role, Archive), `rota/` (Week, Rota, Shift, Overnight Shift, Draft and Published, Publish, Copy Last Week, Changed Shift, Removed Shift, Send Updates), `staff-links/` (the Staff Link page, Shift Response, Decline Reason), `plans/` (Plan, Free, Pro and the landing page that shows them) and `users/` (logging in, signing up, the current User and the header that shows them). A feature folder holds its components, queries and mutations together, each kind in its own folder (ADR-0018).
 
-Anything that names a glossary concept lives in its feature, however many features use it. `components/` holds app-wide UI with no domain concept, such as `PageLoading`. `components/ui/` stays shadcn. `lib/` is infrastructure: the API client, Supabase and `cn`. `i18n/` stays app-wide.
+Anything that names a glossary concept lives in its feature, however many features use it. `components/` holds app-wide UI with no domain concept, such as `PageLoading`. Everything the shadcn CLI writes lives in `shadcn/` (ADR-0018). `lib/` is infrastructure: the API client and Supabase. `i18n/` stays app-wide.
 
 Each filename says what the file is (`venue-queries.ts`, `create-venue-form.tsx`), and tests sit next to the file they cover. Inside a feature, each item has its own folder in a folder for its kind (`components/create-venue-form/create-venue-form.tsx`, `queries/venue-queries/venue-queries.ts`), and everything in an item folder apart from its main file is private to it (ADR-0018).
 
