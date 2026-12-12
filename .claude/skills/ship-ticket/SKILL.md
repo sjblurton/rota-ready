@@ -49,7 +49,7 @@ Done when `pnpm typecheck` passes in the worktree.
 
 ## 4. Build it
 
-Read the ticket, its parent spec (#1), and every ADR and glossary term it touches. Follow `AGENTS.md` and `.claude/skills/scenario-tests/SKILL.md`. Write each test so it fails without the change. For any test that could pass by accident, prove it: break the code, watch the test go red, then restore the code.
+Read the ticket, its parent spec (#1), and every ADR and glossary term it touches. Follow `AGENTS.md` and `.claude/skills/scenario-tests/SKILL.md`. Write each test so it fails without the change. For any test that could pass by accident, prove it: break the code, watch the test go red, then restore the code. `pnpm prove-red <file> <old> <new> -- <test command>`, with paths from the repo root, does all three and restores the file even on Ctrl-C or a crash.
 
 - **Test databases:** each API test run creates and drops its own databases, so two checkouts never share test data.
 - **The journey:** run it with `pnpm --filter @rota-ready/web e2e:isolated`. Other worktrees can run it at the same time: it picks its own free ports and its own database migrated from this worktree, so it never tests the user's dev servers on `:3000` and `:5173` or changes the dev database (the README's *Getting started* section explains how). Never apply a branch's migrations to the dev database by hand.

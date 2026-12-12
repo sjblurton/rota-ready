@@ -75,6 +75,7 @@ jobs:
         run: pnpm lint:migrations "origin/${{ github.base_ref }}"
 
       - run: pnpm typecheck
+      - run: pnpm test:scripts
       - run: pnpm build
 
   test:
