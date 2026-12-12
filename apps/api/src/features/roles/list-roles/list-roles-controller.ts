@@ -1,10 +1,7 @@
-import { roleSchema } from '@rota-ready/shared';
-import type { VenueRequestHandler } from '#src/features/venues/require-venue-member.js';
+import { handlerFor, reply } from '#src/contracts/endpoint.js';
+import { listRolesContract } from './list-roles-contract.js';
 import type { ListRolesService } from './list-roles-service.js';
 
-export function listRolesController(listRoles: ListRolesService): VenueRequestHandler<object> {
-  return async (_req, res) => {
-    const list = await listRoles(res.locals.venue.id);
-    res.json(list.map((role) => roleSchema.parse(role)));
-  };
+export function listRolesController(listRoles: ListRolesService) {
+  return handlerFor(listRolesContract, async ({ venue }) => reply(await listRoles(venue.id)));
 }

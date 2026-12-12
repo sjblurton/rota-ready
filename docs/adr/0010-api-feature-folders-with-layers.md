@@ -2,6 +2,8 @@
 
 Partly superseded by ADR-0019 (#442): a feature is now its router, with one private folder per endpoint holding that endpoint's layers and tests. This ADR's folder layout (one file per concept and layer, one service per concept) and its test file names are replaced. Its layers, their import rules, lock → check → write and its testing rules stand.
 
+In a feature converted to contracts (ADR-0020), `endpoint()` parses the params and body and applies the access check, so the controller receives parsed input and returns a result rather than writing to Express.
+
 `apps/api/src/features/` holds one folder per area of the glossary, matching `apps/web` (ADR-0008): `venues/`, `staff-members/`, `rota/`, `staff-links/` and `users/`. Inside a feature, each glossary concept gets up to four files, named `<concept>-<layer>.ts`. A feature has one router, which mounts its paths and middleware.
 
 - **Router** (`rota-router.ts`): paths, middleware and param checks. Nothing else.
