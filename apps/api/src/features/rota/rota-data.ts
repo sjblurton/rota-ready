@@ -1,5 +1,14 @@
+import { addDays } from '@rota-ready/shared';
 import { RotaStatus, type Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
+import { localDateColumn } from '#src/lib/local-date-column.js';
+import { unavailableDateColumns, unavailableDateOf } from '#src/features/unavailable-dates/unavailable-date-data.js';
+import {
+  unavailableEveryWeekColumns,
+  unavailableEveryWeekOf,
+} from '#src/features/unavailable-every-week/unavailable-every-week-data.js';
+
+const DAYS_IN_WEEK = 7;
 
 export function weekStartDate(weekStart: string): Date {
   return new Date(`${weekStart}T00:00:00Z`);
@@ -112,4 +121,20 @@ export function findActiveStaffMembersOnRota(db: DbClient, rotaId: string) {
 
 export function findStaffMembers(db: DbClient, ids: string[]) {
   return db.staffMember.findMany({ where: { id: { in: ids } } });
+}
+
+export async function findUnavailableOfVenueInWeek(db: DbClient, venueId: string, weekStart: string) {
+  const ofActiveStaff = { staffMember: { venueId, archivedAt: null } };
+  const [dates, everyWeek] = await Promise.all([
+    db.unavailableDate.findMany({
+      where: {
+        ...ofActiveStaff,
+        lastDate: { gte: localDateColumn(weekStart) },
+        firstDate: { lte: localDateColumn(addDays(weekStart, DAYS_IN_WEEK)) },
+      },
+      select: unavailableDateColumns,
+    }),
+    db.unavailableEveryWeek.findMany({ where: ofActiveStaff, select: unavailableEveryWeekColumns }),
+  ]);
+  return { dates: dates.map(unavailableDateOf), everyWeek: everyWeek.map(unavailableEveryWeekOf) };
 }

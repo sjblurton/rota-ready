@@ -9,6 +9,7 @@ export * from './department.js';
 export * from './role.js';
 export * from './staff-member.js';
 export * from './week.js';
+export * from './wall-clock-time.js';
 export * from './shift.js';
 export * from './opening-hours.js';
 export * from './special-day.js';

@@ -1,4 +1,5 @@
 import {
+  unavailableOfStaffMember,
   unavailableOn,
   unavailableTimeOf,
   type UnavailableDate,
@@ -7,29 +8,19 @@ import {
   type UnavailableTimes,
   unavailableTimeSchema,
 } from '@rota-ready/shared';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { CalendarX, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shadcn/components/ui/tooltip';
-import { unavailableDatesQuery } from '@/features/unavailable-dates/queries/unavailable-date-queries/unavailable-date-queries';
+import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useUnavailableDateText } from '@/features/unavailable-dates/hooks/unavailable-date-text/unavailable-date-text';
-import { unavailableEveryWeekQuery } from '@/features/unavailable-every-week/queries/unavailable-every-week-queries/unavailable-every-week-queries';
 import { useUnavailableEveryWeekText } from '@/features/unavailable-every-week/hooks/unavailable-every-week-text/unavailable-every-week-text';
 
 export type UnavailableDay = UnavailableOnDay<UnavailableDate, UnavailableEveryWeek>;
 
-export function useUnavailableOnRota(venueId: string) {
-  const { data: dates } = useSuspenseQuery(unavailableDatesQuery(venueId));
-  const { data: everyWeek } = useSuspenseQuery(unavailableEveryWeekQuery(venueId));
-  return {
-    dates,
-    everyWeek,
-    on: (staffMemberId: string, localDate: string): UnavailableDay | null =>
-      unavailableOn(localDate, {
-        dates: dates.filter((entry) => entry.staffMemberId === staffMemberId),
-        everyWeek: everyWeek.filter((entry) => entry.staffMemberId === staffMemberId),
-      }),
-  };
+export function useUnavailableOnRota(rotaRef: RotaRef) {
+  const { unavailable } = useRotaWeek(rotaRef);
+  return (staffMemberId: string, localDate: string): UnavailableDay | null =>
+    unavailableOn(localDate, unavailableOfStaffMember(staffMemberId, unavailable));
 }
 
 export function unavailableDayCellClassName(unavailable: UnavailableDay | null) {

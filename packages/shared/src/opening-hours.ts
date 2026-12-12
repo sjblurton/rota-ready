@@ -1,6 +1,6 @@
 import { Temporal } from 'temporal-polyfill';
 import { z } from 'zod';
-import { wallClockTimeSchema } from './shift.js';
+import { wallClockTimeSchema } from './wall-clock-time.js';
 import { validationMessage } from './validation.js';
 
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
