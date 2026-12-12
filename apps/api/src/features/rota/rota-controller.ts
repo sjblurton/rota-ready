@@ -19,15 +19,13 @@ import type { Clock } from '#src/lib/clock.js';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
 import type { VenueRequestHandler } from '#src/features/venues/require-venue-member.js';
 import type { DepartmentLocals, DepartmentRequestHandler } from '#src/features/departments/require-department.js';
+import type { RestWarning, RotaService, ShiftUpdate, StaffMemberToUpdate } from './rota-service.js';
 import type {
   NotifyResult,
-  RestWarning,
-  RotaService,
-  ShiftUpdate,
   StaffLinkEmailResult,
+  StaffMemberWithStaffLink,
   StaffMemberToNotify,
-  StaffMemberToUpdate,
-} from './rota-service.js';
+} from './notify-staff-service.js';
 import { toRemovedShift, toShift } from './shift-controller.js';
 
 export type RotaRequestHandler = DepartmentRequestHandler<{ weekStart: string }>;
@@ -36,7 +34,7 @@ type RowRequestHandler = DepartmentRequestHandler<{ weekStart: string; staffMemb
 
 const staffMemberIdSchema = z.uuid();
 
-function toStaffMemberToNotify({ staffMember: { id, name }, staffLinkToken }: StaffMemberToNotify) {
+function toStaffMemberToNotify({ staffMember: { id, name }, staffLinkToken }: StaffMemberWithStaffLink) {
   return { staffMemberId: id, name, staffLinkToken };
 }
 

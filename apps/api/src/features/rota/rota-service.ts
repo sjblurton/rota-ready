@@ -1,14 +1,11 @@
 import {
   apiErrorCode,
-  emailStatusSchema,
   firstNameOf,
   formatDate,
   formatPreviousShiftTimes,
   formatLocalDate,
   formatShownShiftTimes,
   addDays,
-  notifiedBy,
-  planAllows,
   shiftTimesIssue,
   shiftTimesOneWeekLater,
   shiftUpdateKind,
@@ -25,7 +22,6 @@ import {
   weekStartOf,
   type DailyRestBreach,
   type MaximumHoursWarning,
-  type EmailStatus,
   type NewRotaRow,
   type DepartmentClose,
 } from '@rota-ready/shared';
@@ -42,7 +38,6 @@ import type { Db, DbClient } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { t } from '#src/i18n/i18n.js';
-import { createStaffMemberService } from '#src/features/staff-members/staff-member-service.js';
 import { findDepartmentClose } from '#src/features/opening-hours/opening-hours-data.js';
 import type { BankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
 import {
@@ -83,6 +78,7 @@ import {
   writeSentUpdate,
 } from './shift-notification-data.js';
 import { notificationOf, sentUpdateOf, type SentUpdate } from './shift-notification.js';
+import { createNotifyStaff, type NotifyResult, type StaffMemberToNotify } from './notify-staff-service.js';
 import {
   addStaffMemberRole,
   lockActiveStaffMemberUntilCommit,
@@ -175,28 +171,9 @@ export interface RotaServiceDependencies {
   bankHolidays: BankHolidayService;
 }
 
-export interface StaffLinkEmailResult {
-  staffMember: StaffMember;
-  status: EmailStatus;
-}
-
-interface Email {
-  subject: string;
-  text: string;
-}
-
-export interface StaffMemberToNotify {
-  staffMember: StaffMember;
-  staffLinkToken: string;
-}
-
 export interface StaffMemberToUpdate extends StaffMemberToNotify {
   updates: ShiftUpdate[];
 }
-
-export type NotifyResult<StaffMemberToTell> =
-  | { notifiedBy: typeof notifiedBy.owner; staffMembers: StaffMemberToTell[] }
-  | { notifiedBy: typeof notifiedBy.rota_ready; emails: StaffLinkEmailResult[] };
 
 export type ShiftUpdate =
   | {
@@ -313,24 +290,7 @@ export function createRotaService({
   logger,
   bankHolidays,
 }: RotaServiceDependencies) {
-  const staffMembers = createStaffMemberService({ db, clock, staffLinkKey });
-
-  async function emailStaffLink(
-    staffMember: StaffMember,
-    compose: (staffLinkUrl: string) => Email,
-  ): Promise<StaffLinkEmailResult> {
-    if (!staffMember.email || staffMember.archivedAt) {
-      return { staffMember, status: emailStatusSchema.enum.no_email };
-    }
-    const token = await staffMembers.staffLinkTokenOf(staffMember);
-    const email = compose(new URL(`/s/${token}`, webUrl).href);
-    const sent = await emailSender.send({ to: staffMember.email, ...email });
-    if (!sent.ok) {
-      logger.warn({ staffMemberId: staffMember.id }, 'Staff Link email failed');
-      return { staffMember, status: emailStatusSchema.enum.failed };
-    }
-    return { staffMember, status: emailStatusSchema.enum.sent };
-  }
+  const notifyStaff = createNotifyStaff({ db, clock, staffLinkKey, emailSender, webUrl, logger });
 
   function emailDetails(venue: Venue, weekStart: string, staffMember: StaffMember) {
     return {
@@ -338,15 +298,6 @@ export function createRotaService({
       venueName: venue.name,
       week: formatLocalDate(weekStart, { withYear: true }),
     };
-  }
-
-  async function withStaffLinkTokens(toNotify: StaffMember[]): Promise<StaffMemberToNotify[]> {
-    return Promise.all(
-      toNotify.map(async (staffMember) => ({
-        staffMember,
-        staffLinkToken: await staffMembers.staffLinkTokenOf(staffMember),
-      })),
-    );
   }
 
   return {
@@ -404,21 +355,18 @@ export function createRotaService({
       });
       if (!published) return refuse(apiErrorCode.rota_already_published);
       const onRota = await findActiveStaffMembersOnRota(db, rota.id);
-      if (planAllows[venue.plan].staffNotifiedBy === notifiedBy.owner) {
-        return { ok: true, notifiedBy: notifiedBy.owner, staffMembers: await withStaffLinkTokens(onRota) };
-      }
-      const emails = await Promise.all(
-        onRota.map((staffMember) =>
-          emailStaffLink(staffMember, (staffLinkUrl) => {
-            const details = { ...emailDetails(venue, weekStart, staffMember), staffLinkUrl };
-            return {
-              subject: t('staffLinkEmail.subject', details),
-              text: t('staffLinkEmail.body', details),
-            };
-          }),
-        ),
+      const notified = await notifyStaff(
+        venue,
+        onRota.map((staffMember) => ({ staffMember })),
+        ({ staffMember }, staffLinkUrl) => {
+          const details = { ...emailDetails(venue, weekStart, staffMember), staffLinkUrl };
+          return {
+            subject: t('staffLinkEmail.subject', details),
+            text: t('staffLinkEmail.body', details),
+          };
+        },
       );
-      return { ok: true, notifiedBy: notifiedBy.rota_ready, emails };
+      return { ok: true, ...notified };
     },
 
     async copyLastWeek(
@@ -516,32 +464,19 @@ export function createRotaService({
       const affected = await findStaffMembers(db, [
         ...new Set(updates.map(({ staffMemberId }) => staffMemberId)),
       ]);
-      if (planAllows[venue.plan].staffNotifiedBy === notifiedBy.owner) {
-        const toNotify = await withStaffLinkTokens(affected.filter(({ archivedAt }) => !archivedAt));
-        return {
-          ok: true,
-          notifiedBy: notifiedBy.owner,
-          staffMembers: toNotify.map((each) => ({
-            ...each,
-            updates: updatesFor(each.staffMember, updates),
-          })),
-        };
-      }
-      const emails = await Promise.all(
-        affected.map((staffMember) =>
-          emailStaffLink(staffMember, (staffLinkUrl) => {
-            const changes = updatesFor(staffMember, updates)
-              .map((update) => describeUpdate(update, venue.timeZone))
-              .join('\n');
-            const details = { ...emailDetails(venue, weekStart, staffMember), staffLinkUrl, changes };
-            return {
-              subject: t('shiftUpdatesEmail.subject', details),
-              text: t('shiftUpdatesEmail.body', details),
-            };
-          }),
-        ),
+      const notified = await notifyStaff(
+        venue,
+        affected.map((staffMember) => ({ staffMember, updates: updatesFor(staffMember, updates) })),
+        ({ staffMember, updates: theirUpdates }, staffLinkUrl) => {
+          const changes = theirUpdates.map((update) => describeUpdate(update, venue.timeZone)).join('\n');
+          const details = { ...emailDetails(venue, weekStart, staffMember), staffLinkUrl, changes };
+          return {
+            subject: t('shiftUpdatesEmail.subject', details),
+            text: t('shiftUpdatesEmail.body', details),
+          };
+        },
       );
-      return { ok: true, notifiedBy: notifiedBy.rota_ready, emails };
+      return { ok: true, ...notified };
     },
   };
 }
