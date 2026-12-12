@@ -25,7 +25,7 @@ The owner's import path doesn't change. A folder appears only when there is some
 
 ## Rollout
 
-All three rules are errors. The files that broke a rule when it landed are let off by name, one list per rule (`filesLetOffOneComponentPerFile` and `filesLetOffNoHooksInTsx` in `eslint.config.js`), because ADR-0011 rules out `eslint-disable` comments. One list per rule keeps a file let off one rule from quietly breaking the other. The lists only shrink: `files-let-off-component-rules.test.ts` fails while a listed file no longer breaks its rule, so a fixed file leaves its list in the same PR. Clean-up tickets #424–#430 split the files. The one exception is draft PR #382 (Draft with AI), which may add its own files to the lists because it may be thrown away; if it is rebuilt properly, those entries go.
+All three rules are errors. The files that broke a rule when it landed are let off by name, one list per rule (`filesLetOffOneComponentPerFile` and `filesLetOffNoHooksInTsx` in `packages/eslint-config/src/let-off/files-let-off.ts`), because ADR-0011 rules out `eslint-disable` comments. One list per rule keeps a file let off one rule from quietly breaking the other. The lists only shrink: `files-let-off.test.ts` fails while a listed file no longer breaks its rule, or when a list gets longer, so a fixed file leaves its list in the same PR. Clean-up tickets #424–#430 split the files. The one exception is draft PR #382 (Draft with AI), which may add its own files to the lists because it may be thrown away, raising the cap in `files-let-off.test.ts` to match; if it is rebuilt properly, those entries go.
 
 ## Considered Options
 
