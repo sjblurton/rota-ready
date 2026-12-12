@@ -107,7 +107,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           mkdir -p coverage-summaries
-          for file in apps/api apps/web packages/shared; do
+          for file in apps/api apps/web packages/shared packages/eslint-config; do
             [ -f "$file/coverage/coverage-summary.json" ] && cp --parents "$file/coverage/coverage-summary.json" coverage-summaries/
             [ -f "$file/test-report.json" ] && cp --parents "$file/test-report.json" coverage-summaries/
           done

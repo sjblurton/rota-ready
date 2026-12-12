@@ -7,7 +7,9 @@ export const FAIL_SECONDS = 30;
 
 export const verdict = { pass: 'pass', warn: 'warn', fail: 'fail' };
 
-export const testReportFiles = ['apps/api', 'apps/web', 'packages/shared'].map((dir) => `${dir}/test-report.json`);
+export const testReportFiles = ['apps/api', 'apps/web', 'packages/shared', 'packages/eslint-config'].map(
+  (dir) => `${dir}/test-report.json`,
+);
 
 const journeyReportFile = 'apps/web/journey-report.json';
 const journeyDir = 'apps/web/e2e';
