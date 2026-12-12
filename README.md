@@ -177,7 +177,7 @@ The Red Lion has these parts:
 ### Sign up as a new Owner
 
 1. Open http://localhost:5173 and choose **Start free** or **Sign up**.
-2. Create an account. Local sign-ups need no email confirmation. Your email address appears in the header.
+2. Create an account. Sign-up needs no email confirmation, locally or in production, so Rota Ready logs you in and asks for your Venue's name and timezone. Your email address appears in the header.
 
 ### See what happens when the API is down
 

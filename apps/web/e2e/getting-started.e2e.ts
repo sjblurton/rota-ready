@@ -60,6 +60,13 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByRole('banner').getByRole('link', { name: 'Log in' })).toBeVisible();
   });
 
+  test('explains that creating an account logs the Owner in, with no email to confirm', async () => {
+    const accountStep = page.getByText(/Create an account with your email and a password/);
+    await expect(accountStep).toHaveText(/and Rota Ready logs you in\. Give your Venue its name and timezone/);
+    await expect(accountStep).not.toContainText('confirm your email');
+    await expect(accountStep).not.toContainText('then log in');
+  });
+
   test('jumps to a step from the list of steps', async () => {
     await page.getByRole('navigation', { name: 'Steps' }).getByRole('link', { name: 'Free and Pro' }).click();
     await expect(page).toHaveURL(/\/help#plans$/);
