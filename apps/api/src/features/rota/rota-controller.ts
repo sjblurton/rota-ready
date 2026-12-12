@@ -101,7 +101,7 @@ export function rotaController(rotas: RotaService, clock: Clock) {
       weekStart,
       status: rota.status,
       rows: rows.map((staffMemberId) => ({ staffMemberId })),
-      shifts: shifts.map(({ shift, noCloseTime }) => toShift(shift, rota.status, now, noCloseTime)),
+      shifts: shifts.map(({ shift, ...closeWarnings }) => toShift(shift, rota.status, now, closeWarnings)),
       removedShifts: removedShifts.map(toRemovedShift),
       closedDates,
       bankHolidays,

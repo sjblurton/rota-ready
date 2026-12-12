@@ -36,6 +36,14 @@ export function findDepartmentOfVenue(db: DbClient, venueId: string, id: string)
   });
 }
 
+export async function findCloseDownMinutes(db: DbClient, { id, venueId }: DepartmentKey) {
+  const { closeDownMinutes } = await db.department.findUniqueOrThrow({
+    where: { id, venueId },
+    select: { closeDownMinutes: true },
+  });
+  return closeDownMinutes;
+}
+
 export async function hasSeveralActiveDepartments(db: DbClient, venueId: string) {
   return (await db.department.count({ where: { venueId, archivedAt: null }, take: 2 })) > 1;
 }

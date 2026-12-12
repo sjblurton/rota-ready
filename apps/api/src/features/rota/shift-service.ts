@@ -1,11 +1,4 @@
-import {
-  apiErrorCode,
-  shiftTimesIssue,
-  untilCloseEndsAt,
-  weekStartOf,
-  type ShiftRequest,
-  type DepartmentClose,
-} from '@rota-ready/shared';
+import { apiErrorCode, shiftTimesIssue, weekStartOf, type ShiftRequest } from '@rota-ready/shared';
 import {
   ShiftResponse,
   type RotaStatus,
@@ -21,9 +14,7 @@ import {
   lockActiveStaffMemberUntilCommit,
 } from '#src/features/staff-members/staff-member-data.js';
 import { findActiveRole, findRole } from '#src/features/roles/role-data.js';
-import { findDepartmentClose, findDepartmentCloseOf } from '#src/features/opening-hours/opening-hours-data.js';
-import type { DepartmentKey } from '#src/features/departments/department-data.js';
-import { findVenue, lockVenueUntilCommit, shareVenueUntilCommit } from '#src/features/venues/venue-data.js';
+import { shareVenueUntilCommit } from '#src/features/venues/venue-data.js';
 import {
   addRotaRows,
   findOrStartRota,
@@ -34,10 +25,7 @@ import {
 import {
   createShift,
   findShiftInWeek,
-  findUntilCloseShiftsStartingAfter,
-  type HoursOwner,
   findOverlappingShift,
-  moveShiftEnd,
   updateLiveShift,
   type NotifiedShiftTimes,
   type OverlappingShift,
@@ -46,6 +34,7 @@ import {
 } from './shift-data.js';
 import { hardDeleteShift, softDeleteShift } from './shift-notification-data.js';
 import { deletionOf, shiftDeletion } from './shift-notification.js';
+import { closesOf, untilCloseEnd } from './until-close.js';
 
 export type OverlapInOtherDepartment = Refused<'shift_overlaps_other_department'> & {
   otherDepartmentShift: NotifiedShiftTimes & { department: string };
@@ -83,69 +72,26 @@ export async function deleteShift(tx: Prisma.TransactionClient, shift: Shift, no
   else await hardDeleteShift(tx, shift.id);
 }
 
-function validCloseToEndAt(startsAt: Date, departmentClose: DepartmentClose): Date | null {
-  const endsAt = untilCloseEndsAt(startsAt, departmentClose);
-  return endsAt && shiftTimesIssue(startsAt, endsAt) === null ? endsAt : null;
-}
-
-export function isUntilCloseWithNoCloseTime(
-  { untilClose, startsAt }: Pick<Shift, 'untilClose' | 'startsAt'>,
-  departmentClose: DepartmentClose,
-  now: Date,
-) {
-  return untilClose && startsAt > now && validCloseToEndAt(startsAt, departmentClose) === null;
-}
-
-export async function moveUntilCloseShiftsToClose(
-  tx: Prisma.TransactionClient,
-  hoursOwner: HoursOwner,
-  now: Date,
-) {
-  const venue = await findVenue(tx, hoursOwner.venueId);
-  const upcoming = await findUntilCloseShiftsStartingAfter(tx, hoursOwner, now);
-  const closes = new Map<string, DepartmentClose>();
-  for (const shift of upcoming) {
-    const departmentClose =
-      closes.get(shift.departmentId) ?? (await findDepartmentClose(tx, venue, shift.departmentId));
-    closes.set(shift.departmentId, departmentClose);
-    const endsAt = validCloseToEndAt(shift.startsAt, departmentClose);
-    if (endsAt && endsAt.getTime() !== shift.endsAt.getTime()) await moveShiftEnd(tx, shift.id, endsAt);
-  }
-}
-
-export function changeHoursAndMoveUntilCloseShifts<Changed>(
-  db: Db,
-  hoursOwner: HoursOwner,
-  now: Date,
-  change: (tx: Prisma.TransactionClient) => Promise<Changed>,
-): Promise<Changed> {
-  return db.$transaction(async (tx) => {
-    await lockVenueUntilCommit(tx, hoursOwner.venueId);
-    const changed = await change(tx);
-    await moveUntilCloseShiftsToClose(tx, hoursOwner, now);
-    return changed;
-  });
-}
-
 export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
   async function resolveEnd(
     tx: Prisma.TransactionClient,
-    department: DepartmentKey,
+    venue: Venue,
+    departmentId: string,
     startsAt: Date,
     request: ShiftRequest,
   ) {
     if (!request.untilClose) return new Date(request.endsAt);
-    await shareVenueUntilCommit(tx, department.venueId);
-    return untilCloseEndsAt(startsAt, await findDepartmentCloseOf(tx, department));
+    return untilCloseEnd(startsAt, await closesOf(tx, venue, departmentId));
   }
 
   async function resolveTimes(
     tx: Prisma.TransactionClient,
-    department: DepartmentKey,
+    venue: Venue,
+    departmentId: string,
     startsAt: Date,
     request: ShiftRequest,
   ): Promise<{ ok: true; times: ShiftTimes } | Refused<'invalid_request' | 'shift_no_close'>> {
-    const endsAt = await resolveEnd(tx, department, startsAt, request);
+    const endsAt = await resolveEnd(tx, venue, departmentId, startsAt, request);
     if (!endsAt) return refuse(apiErrorCode.shift_no_close);
     if (shiftTimesIssue(startsAt, endsAt)) return refuse(apiErrorCode.invalid_request);
     return { ok: true, times: { staffMemberId: request.staffMemberId, startsAt, endsAt } };
@@ -187,10 +133,11 @@ export function createShiftService({ db, clock }: { db: Db; clock: Clock }) {
   ) {
     const startsAt = startInWeek(venue, weekStart, request);
     if (!startsAt) return refuse(apiErrorCode.invalid_request);
+    if (request.untilClose) await shareVenueUntilCommit(tx, venue.id);
     const role = await lockStaffMemberAndFindRole(tx, venue.id, request, existing?.roleId);
     if (!role) return refuse(apiErrorCode.not_found);
     const departmentId = existing?.departmentId ?? role.departmentId;
-    const resolvedTimes = await resolveTimes(tx, { id: departmentId, venueId: venue.id }, startsAt, request);
+    const resolvedTimes = await resolveTimes(tx, venue, departmentId, startsAt, request);
     if (!resolvedTimes.ok) return resolvedTimes;
     const { times } = resolvedTimes;
     const overlapping = await findOverlappingShift(tx, times, existing?.id);

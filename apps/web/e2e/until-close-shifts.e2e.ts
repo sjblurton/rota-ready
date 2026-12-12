@@ -1,8 +1,9 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { openJourneyPage, pickDate, screenshotStep } from './journey-page';
+import { openJourneyPage, pickDate, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
+  addShift,
   addStaffMember,
   createVenue,
   logIn,
@@ -401,5 +402,75 @@ test.describe.serial('The Rota follows Special Days', () => {
     await expect(mondayCell()).toContainText('17:00–close');
     await expect(mondayCell()).toContainText('Venue closed');
     await expect(mondayCell()).toContainText('No close time');
+  });
+});
+
+test.describe.serial('An Until Close Shift that would overlap another Shift keeps its end', () => {
+  let page: Page;
+  let owner: Owner;
+  let venueId: string;
+  let plannedWeek: string;
+
+  function mondayCell() {
+    return page
+      .getByRole('table', { name: 'Rota' })
+      .getByRole('row', { name: 'Sam Jones' })
+      .getByRole('cell')
+      .nth(1);
+  }
+
+  function dialog() {
+    return page.getByRole('dialog');
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    venueId = venue.id;
+    const bar = await addRole(owner, venueId, 'Bar');
+    const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: bar.id, email: 'sam@example.com' });
+    await setOpeningHours(owner, venueId, {
+      weekdays: [MONDAY],
+      periods: [{ opensAt: '18:00', closesAt: '23:00' }],
+    });
+    await setCloseDownTime(owner, venueId, 30);
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    plannedWeek = addDays(await thisWeekShownTo(page, venueId), 14);
+    await addShift(owner, venue, { staffMemberId: sam.id, date: plannedWeek, startTime: '23:45', endTime: '02:00' });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, browserName, testInfo);
+  });
+
+  test('adds a 17:00–close Shift before Sam\'s 23:45 Shift', async () => {
+    await page.goto(`/venues/${venueId}/rota/${plannedWeek}`);
+    await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(plannedWeek)}` }).click();
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
+    await form.getByLabel('Start').selectOption('17:00');
+    await form.getByRole('checkbox', { name: 'Until close' }).click();
+    await form.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(mondayCell()).toContainText('17:00–close');
+  });
+
+  test("moves Monday's close to midnight on Settings", async () => {
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
+    await dialog().getByRole('group', { name: 'Opening period 1' }).getByLabel('Closes').selectOption('00:00');
+    await dialog().getByRole('button', { name: 'Save' }).click();
+    await expect(dialog()).toHaveCount(0);
+  });
+
+  test('marks the Shift as not following close on the Rota', async ({ browserName }, testInfo) => {
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await expect(mondayCell()).toContainText('Not following close');
+    await expect(mondayCell()).not.toContainText('No close time');
+    await screenshotCloseUp(mondayCell(), 'not-following-close', browserName, testInfo);
   });
 });

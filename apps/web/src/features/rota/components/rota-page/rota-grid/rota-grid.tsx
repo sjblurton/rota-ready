@@ -17,6 +17,7 @@ import { WeeklyRestBadge, rotaRowNameId, weeklyRestWarningsOf } from '@/features
 import { RotaDayHead, rotaDayCellClassName, rotaDaysOf } from '@/features/rota/components/rota-page/rota-days/rota-days';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { layOutShifts } from './shift-layout/shift-layout';
+import { WarningBadge } from '@/features/rota/components/rota-page/warning-badge/warning-badge';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { ShiftWarningBadges } from './shift-warnings/shift-warnings';
 import {
@@ -115,6 +116,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                     {shift.noCloseTime && (
                       <Badge variant="destructive">{t('rota.noCloseTime')}</Badge>
                     )}
+                    {shift.notFollowingClose && <WarningBadge label={t('rota.notFollowingClose')} />}
                     {shift.notes && (
                       <p className="text-xs whitespace-pre-line text-muted-foreground">
                         {shift.notes}

@@ -1,0 +1,77 @@
+import { shiftTimesIssue, untilCloseEndsAt, type DepartmentClose } from '@rota-ready/shared';
+import type { Prisma, Shift, Venue } from '#src/generated/prisma/client.js';
+import type { DbClient } from '#src/lib/db.js';
+import { findCloseDownMinutes } from '#src/features/departments/department-data.js';
+import { lockActiveStaffMembersUntilCommit } from '#src/features/staff-members/staff-member-data.js';
+import { findOpeningPeriods } from '#src/features/opening-hours/opening-hours-data.js';
+import { findSpecialDayCloses } from '#src/features/special-days/special-day-data.js';
+import { findVenue } from '#src/features/venues/venue-data.js';
+import {
+  findOverlappingShift,
+  findUntilCloseShiftsStartingAfter,
+  moveShiftEnd,
+  type HoursOwner,
+} from './shift-data.js';
+
+export const untilCloseIssueKind = {
+  no_close: 'no_close',
+  not_following_close: 'not_following_close',
+} as const;
+
+export type UntilCloseIssue = (typeof untilCloseIssueKind)[keyof typeof untilCloseIssueKind];
+
+type UntilCloseShift = Pick<Shift, 'untilClose' | 'startsAt' | 'endsAt'>;
+
+export async function closesOf(
+  db: DbClient,
+  venue: Pick<Venue, 'id' | 'timeZone' | 'bankHolidayArea'>,
+  departmentId: string,
+): Promise<DepartmentClose> {
+  return {
+    timeZone: venue.timeZone,
+    periods: await findOpeningPeriods(db, departmentId),
+    specialDays: await findSpecialDayCloses(db, venue, departmentId),
+    closeDownMinutes: await findCloseDownMinutes(db, { id: departmentId, venueId: venue.id }),
+  };
+}
+
+export function untilCloseEnd(startsAt: Date, close: DepartmentClose): Date | null {
+  return untilCloseEndsAt(startsAt, close);
+}
+
+function closeToFollow(startsAt: Date, close: DepartmentClose): Date | null {
+  const endsAt = untilCloseEnd(startsAt, close);
+  return endsAt && shiftTimesIssue(startsAt, endsAt) === null ? endsAt : null;
+}
+
+function endsAtClose(shift: UntilCloseShift, closeEnd: Date) {
+  return closeEnd.getTime() === shift.endsAt.getTime();
+}
+
+export function untilCloseIssue(shift: UntilCloseShift, close: DepartmentClose, now: Date): UntilCloseIssue | null {
+  if (!shift.untilClose || shift.startsAt <= now) return null;
+  const endsAt = closeToFollow(shift.startsAt, close);
+  if (!endsAt) return untilCloseIssueKind.no_close;
+  return endsAtClose(shift, endsAt) ? null : untilCloseIssueKind.not_following_close;
+}
+
+async function overlapsAnotherShift(tx: Prisma.TransactionClient, shift: Shift, endsAt: Date) {
+  const { staffMemberId, startsAt } = shift;
+  return (await findOverlappingShift(tx, { staffMemberId, startsAt, endsAt }, shift.id)) !== null;
+}
+
+export async function afterHoursChange(tx: Prisma.TransactionClient, hoursOwner: HoursOwner, now: Date) {
+  const venue = await findVenue(tx, hoursOwner.venueId);
+  const upcoming = await findUntilCloseShiftsStartingAfter(tx, hoursOwner, now);
+  const staffMemberIds = [...new Set(upcoming.map(({ staffMemberId }) => staffMemberId))];
+  await lockActiveStaffMembersUntilCommit(tx, hoursOwner.venueId, staffMemberIds);
+  const closes = new Map<string, DepartmentClose>();
+  for (const shift of upcoming) {
+    const close = closes.get(shift.departmentId) ?? (await closesOf(tx, venue, shift.departmentId));
+    closes.set(shift.departmentId, close);
+    const endsAt = closeToFollow(shift.startsAt, close);
+    if (!endsAt || endsAtClose(shift, endsAt)) continue;
+    if (await overlapsAnotherShift(tx, shift, endsAt)) continue;
+    await moveShiftEnd(tx, shift.id, endsAt);
+  }
+}
