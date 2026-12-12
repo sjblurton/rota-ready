@@ -46,7 +46,7 @@ describe('seeding the busy Venue for the dev User: its Special Days', () => {
       specialDays = await getJson('/special-days');
     });
 
-    it('opens Boxing Day late, with the Kitchen closing earlier than the Bar', () => {
+    it('opens Boxing Day late, with the Kitchen closing earlier than the Bar, and has a Quiz night a week after another, to show the same-note warning', () => {
       expect(specialDays).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
@@ -61,6 +61,8 @@ describe('seeding the busy Venue for the dev User: its Special Days', () => {
               },
             ],
           }),
+          expect.objectContaining({ date: '2026-12-16', note: 'Quiz night' }),
+          expect.objectContaining({ date: '2026-12-23', note: 'Quiz night' }),
         ]),
       );
     });

@@ -269,6 +269,7 @@
       "date": "Date",
       "note": "Note (optional)",
       "notePlaceholder": "Christmas Day",
+      "sameNoteNearby": "There's already a Special Day called {{note}} on {{date}}.",
       "hours": "Hours",
       "hoursForEveryDepartment": "Hours for every Department",
       "closed": "Closed all day",

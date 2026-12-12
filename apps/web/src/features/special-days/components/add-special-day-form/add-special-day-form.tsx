@@ -7,6 +7,7 @@ import { CancelButton } from '@/features/special-days/components/cancel-button/c
 import { DateField } from '@/features/special-days/components/date-field/date-field';
 import { NoteField } from '@/features/special-days/components/note-field/note-field';
 import { RepeatEveryYearField } from '@/features/special-days/components/repeat-every-year-field/repeat-every-year-field';
+import { SameNoteWarning } from '@/features/special-days/components/same-note-warning/same-note-warning';
 import { SaveButton } from '@/features/special-days/components/save-button/save-button';
 import { SpecialDayHoursFields } from '@/features/special-days/components/special-day-hours-fields/special-day-hours-fields';
 import { useSpecialDayForm } from '@/features/special-days/hooks/use-special-day-form/use-special-day-form';
@@ -36,6 +37,7 @@ export function AddSpecialDayForm({ venueId, bankHoliday, onDone }: AddSpecialDa
           <DateField />
           <NoteField />
         </div>
+        <SameNoteWarning venueId={venueId} editedSpecialDayId={null} />
         <SpecialDayHoursFields venueId={venueId} departments={departments} />
         <RepeatEveryYearField bankHoliday={bankHoliday} />
         <DialogFooter>

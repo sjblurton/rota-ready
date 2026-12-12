@@ -161,6 +161,37 @@ test.describe.serial('Special Days on the Settings tab', () => {
     await expect(specialDays()).toHaveText([`${shown(closedDate)}Christmas DayOpen 11:00–16:00Edit`]);
   });
 
+  test('warns about the same note within 30 days, and not about a day far apart', async ({ browserName }, testInfo) => {
+    const nearDate = addDays(closedDate, 3);
+    const withYear = nearDate.slice(0, 4) !== closedDate.slice(0, 4);
+    const warning = dialog()
+      .getByRole('status')
+      .filter({
+        hasText: `There's already a Special Day called Christmas Day on ${formatLocalDate(closedDate, { withYear })}.`,
+      });
+    await page.getByRole('button', { name: 'Add Special Day' }).click();
+    await pickDate(dialog().getByLabel('Date'), nearDate);
+    await dialog().getByLabel('Note (optional)').fill(' christmas day ');
+    await expect(warning).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await screenshotCloseUp(dialog(), 'same-note-warning-phone', browserName, testInfo);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await screenshotCloseUp(dialog(), 'same-note-warning-desktop', browserName, testInfo);
+    await pickDate(dialog().getByLabel('Date'), addDays(closedDate, 40));
+    await expect(warning).toHaveCount(0);
+    await dialog().getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog()).toHaveCount(0);
+  });
+
+  test('never warns about the Special Day being edited', async () => {
+    await page.getByRole('button', { name: `Edit the Special Day on ${shown(closedDate)}` }).click();
+    await pickDate(dialog().getByLabel('Date'), addDays(closedDate, 1));
+    await expect(dialog().getByLabel('Date')).toHaveText(shown(addDays(closedDate, 1)));
+    await expect(dialog().getByText("There's already a Special Day")).toHaveCount(0);
+    await dialog().getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog()).toHaveCount(0);
+  });
+
   test('adds Christmas Day as closed, repeating every year, shown as every year', async () => {
     await page.getByRole('button', { name: 'Add Special Day' }).click();
     await pickDate(dialog().getByLabel('Date'), repeatDate);

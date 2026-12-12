@@ -467,14 +467,16 @@ function rotaHistoryBefore(lastWeek: string, lastChristmasDay: string): RotaHist
 
 async function seedDraftWeek(seeder: Seeder, { venue, departments }: World, weekStart: string) {
   seeder.setClock(instantAt(addDays(weekStart, -5), '10:00'));
-  await seeder.addSpecialDay(venue, {
-    date: addDays(weekStart, WEDNESDAY),
-    note: 'Quiz night',
-    periods: [{ opensAt: '12:00', closesAt: '00:00' }],
-    departments: [],
-    repeatsEveryYear: false,
-    followsBankHoliday: false,
-  });
+  for (const quizWeek of [weekStart, addDays(weekStart, 7)]) {
+    await seeder.addSpecialDay(venue, {
+      date: addDays(quizWeek, WEDNESDAY),
+      note: 'Quiz night',
+      periods: [{ opensAt: '12:00', closesAt: '00:00' }],
+      departments: [],
+      repeatsEveryYear: false,
+      followsBankHoliday: false,
+    });
+  }
   for (const department of departments) await seeder.copyLastWeek(venue, department, weekStart);
 }
 
