@@ -62,7 +62,7 @@ Read the ticket, its parent spec (#1), and every ADR and glossary term it touche
 
 - **Key screens:** `e2e/key-screens.screens.ts` keeps about 20 curated screens as committed PNGs in `e2e/__screens__/` (README, **Key screens**). Don't rewrite them locally: CI takes them on its own runner and commits any that changed to your PR branch. When the ticket adds a screen a reviewer should see, add a `toHaveScreenshot('<screen>.png')` step for it; when it renames a button or heading a step uses, fix the step.
 
-Done when every acceptance criterion in the ticket is met, every changed screen and close-up passes the checks above, and lint, typecheck, `pnpm test`, build and the journey all pass.
+Done when every acceptance criterion in the ticket is met, every changed screen and close-up passes the checks above, and `pnpm format`, lint, typecheck, `pnpm test`, build and the journey all pass.
 
 ## 5. Review and fix
 
@@ -113,7 +113,7 @@ When the user is away and asks for several tickets shipped, the main session coo
 - **Order:** step 1's ranking, with audits (tickets that only review or report) last.
 - **Brief:** one line is enough: "Read `.claude/skills/ship-ticket/SKILL.md` and follow it for #<n>, running unattended." The skill has `disable-model-invocation`, so a sub-agent reads the file rather than invoking it. Add only what this skill can't know: the scratchpad path, answers the user already gave, other agents running at the same time.
 - **Coordinator:** its one exception to step 3 is `git pull --ff-only` to keep local `main` current. It watches each handed-back PR's CI in the background (`gh pr checks <n> --watch`) and sends a failure back to that PR's sub-agent. It sends the stderr of its `gh pr checks`, `gh pr view` and `gh api` commands to `/dev/null` (`2>/dev/null`), which keeps gh's ten-line "gh event listen" hint out of its context.
-- **After the user merges a PR:** first watch `main`'s run for the merge (`gh run list --branch main -L1`, then `gh run watch <id>`). Red `main` means the deploy was skipped: fixing it comes before anything else. Then merge `origin/main` into each other open PR (as in **Update an open PR**), run lint, typecheck and `pnpm test`, push, and confirm CI runs and passes on the combined code. A PR green on its own can still fail once `main` moves: a test file over its time limit, a changed seed or schema. A file the CI report lists under **Slow test files** only warns: leave it, and raise no split ticket for it. Split only a file that fails CI.
+- **After the user merges a PR:** first watch `main`'s run for the merge (`gh run list --branch main -L1`, then `gh run watch <id>`). Red `main` means the deploy was skipped: fixing it comes before anything else. Then merge `origin/main` into each other open PR (as in **Update an open PR**), run `pnpm format`, lint, typecheck and `pnpm test`, push, and confirm CI runs and passes on the combined code. A PR green on its own can still fail once `main` moves: a test file over its time limit, a changed seed or schema. A file the CI report lists under **Slow test files** only warns: leave it, and raise no split ticket for it. Split only a file that fails CI.
 
 Briefs need not repeat the rules the steps already hold: worktree and `.env` (step 3), own `<slug>-` folders (step 4), `## Review` section, overlapping PRs and CI (step 6). Unattended sub-agents add:
 

@@ -44,6 +44,10 @@ All UI text through `t()`; dates through the shared format helpers in `packages/
 
 Every Vitest and Playwright test follows `.claude/skills/scenario-tests/SKILL.md`, including its *Rota Ready specifics* section (no fakes of our own system, a cross-venue 404 test for each venue route, real Postgres).
 
+## Formatting
+
+Prettier formats the code (`.prettierrc.json`). Run `pnpm format` before you commit; CI fails a PR that `pnpm format:check` rejects. Don't reformat by hand or change the options in a feature PR.
+
 ## Code comments
 
 Code carries its own meaning, and TS/JS has no comments (ADR-0011, enforced by `code-style/no-comments`). When something needs explaining, rename it, split it, restructure so the constraint can't be broken, or add a test that goes red when it is. Put any reason the code can't hold in the PR description or `docs/`. New migrations add no comments beyond Prisma's generated headers.
