@@ -69,7 +69,7 @@ import {
   type ShiftWithDepartment,
 } from './shift-data.js';
 import { deleteShift } from './shift-service.js';
-import { closesOf, untilCloseEnd, untilCloseIssue, untilCloseIssueKind } from './until-close.js';
+import { closesOf, untilCloseEnd, untilCloseIssue, untilCloseIssueKind, weekClosesOf } from './until-close.js';
 import {
   findLiveAndNotifiedShiftsOfRota,
   findNotifiedShiftsOfRota,
@@ -242,6 +242,13 @@ function closedDatesIn(weekStart: string, departmentClose: DepartmentClose): str
   return weekDays(weekStart).filter((day) => closedDayOn(day, departmentClose) !== null);
 }
 
+export type RotaCloses = { departmentId: string } & ReturnType<typeof weekClosesOf>;
+
+async function closesOfOtherDepartments(db: DbClient, venue: Venue, departmentId: string) {
+  const others = (await findActiveDepartments(db, venue.id)).filter(({ id }) => id !== departmentId);
+  return Promise.all(others.map(async ({ id }) => ({ departmentId: id, close: await closesOf(db, venue, id) })));
+}
+
 function copyOneWeekLater(shift: ShiftToCopy, rota: Rota, departmentClose: DepartmentClose): ShiftCopy | null {
   const role = shift.role.archivedAt ? shift.staffMember.usualRole : shift.role;
   if (role.departmentId !== rota.departmentId) return null;
@@ -313,12 +320,13 @@ export function createRotaService({
 
     async get(venue: Venue, department: RotaDepartment, weekStart: string) {
       const rota = await findOrStartRota(db, department, weekStart);
-      const [rows, shifts, notified, departmentClose, bankHolidaysInWeek] = await Promise.all([
+      const [rows, shifts, notified, departmentClose, bankHolidaysInWeek, otherCloses] = await Promise.all([
         findRowsOfRota(db, rota.id),
         findShiftsOfRota(db, rota.id),
         findNotifiedShiftsOfRota(db, rota.id),
         closesOf(db, venue, department.id),
         bankHolidays.inWeek(venue, weekStart),
+        closesOfOtherDepartments(db, venue, department.id),
       ]);
       const now = clock.now();
       return {
@@ -340,6 +348,9 @@ export function createRotaService({
         }),
         closedDates: closedDatesIn(weekStart, departmentClose),
         bankHolidays: bankHolidaysInWeek,
+        closes: [{ departmentId: department.id, close: departmentClose }, ...otherCloses].map(
+          ({ departmentId, close }) => ({ departmentId, ...weekClosesOf(weekStart, close) }),
+        ),
       };
     },
 

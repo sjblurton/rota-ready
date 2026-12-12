@@ -90,18 +90,64 @@ export function hasShiftStarted(
   return zonedTimeToUtc(date, startTime, timeZone) <= now;
 }
 
+export function closesOn(localDate: string, departmentClose: DepartmentClose): Date[] {
+  const { timeZone } = departmentClose;
+  const dayStarts = zonedTimeToUtc(localDate, '00:00', timeZone);
+  return [addDays(localDate, -1), localDate]
+    .flatMap((date) =>
+      openingPeriodsOn(date, departmentClose).map(({ opensAt, closesAt }) =>
+        shiftEndsAt(date, opensAt, closesAt, timeZone),
+      ),
+    )
+    .filter((closesAt) => closesAt > dayStarts)
+    .sort((a, b) => a.getTime() - b.getTime());
+}
+
+function endAfterFirstClose(startsAt: Date, closesAt: Date[], closeDownMinutes: number): Date | null {
+  const close = closesAt.find((closeAt) => closeAt > startsAt);
+  return close ? new Date(close.getTime() + closeDownMinutes * MINUTE_MS) : null;
+}
+
 export function untilCloseEndsAt(startsAt: Date, departmentClose: DepartmentClose): Date | null {
-  const { timeZone, closeDownMinutes } = departmentClose;
-  const startDate = localDateOf(startsAt, timeZone);
-  const periodEnds = [addDays(startDate, -1), startDate].flatMap((date) =>
-    openingPeriodsOn(date, departmentClose).map(({ opensAt, closesAt }) =>
-      shiftEndsAt(date, opensAt, closesAt, timeZone),
-    ),
-  );
-  const closesAt = periodEnds
-    .filter((endsAt) => endsAt > startsAt)
-    .reduce<Date | null>((first, endsAt) => (first && first <= endsAt ? first : endsAt), null);
-  return closesAt && new Date(closesAt.getTime() + closeDownMinutes * MINUTE_MS);
+  const startDate = localDateOf(startsAt, departmentClose.timeZone);
+  return endAfterFirstClose(startsAt, closesOn(startDate, departmentClose), departmentClose.closeDownMinutes);
+}
+
+const closedDaySchema = z.discriminatedUnion('closedBy', [
+  z.object({ closedBy: z.literal(closedBy.specialDay) }),
+  z.object({ closedBy: z.literal(closedBy.usualWeek), weekday: z.number().int().min(1).max(7) }),
+]);
+
+const dayClosesSchema = z.object({
+  date: z.string().refine(isLocalDate),
+  closedDay: closedDaySchema.nullable(),
+  closesAt: z.array(z.iso.datetime()),
+});
+
+const departmentClosesSchema = z.object({
+  departmentId: z.uuid(),
+  closeDownMinutes: z.number().int().nonnegative(),
+  days: z.array(dayClosesSchema),
+});
+
+type DepartmentCloses = z.infer<typeof departmentClosesSchema>;
+
+export interface WeekCloses extends Omit<DepartmentCloses, 'departmentId'> {
+  timeZone: string;
+}
+
+function closesOfDay(localDate: string, weekCloses: WeekCloses) {
+  return weekCloses.days.find(({ date }) => date === localDate);
+}
+
+export function untilCloseEndIn(startsAt: Date, weekCloses: WeekCloses): Date | null {
+  const day = closesOfDay(localDateOf(startsAt, weekCloses.timeZone), weekCloses);
+  const closesAt = (day?.closesAt ?? []).map((closeAt) => new Date(closeAt));
+  return endAfterFirstClose(startsAt, closesAt, weekCloses.closeDownMinutes);
+}
+
+export function closedDayIn(localDate: string, weekCloses: WeekCloses): ClosedDay | null {
+  return closesOfDay(localDate, weekCloses)?.closedDay ?? null;
 }
 
 export function shiftTimesOneWeekLater(
@@ -228,7 +274,7 @@ export interface ShiftDepartmentChoice {
 }
 
 export function shiftFormSchema(
-  closeOfShiftDepartment: (choice: ShiftDepartmentChoice) => DepartmentClose,
+  closesOfShiftDepartment: (choice: ShiftDepartmentChoice) => WeekCloses,
   existingShifts: Pick<Shift, 'staffMemberId' | 'startsAt' | 'endsAt'>[] = [],
 ) {
   return z
@@ -248,11 +294,11 @@ export function shiftFormSchema(
       }
     })
     .transform(({ staffMemberId, date, startTime, endTime, untilClose, roleId, notes }, context) => {
-      const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId });
-      const { timeZone } = departmentClose;
+      const weekCloses = closesOfShiftDepartment({ staffMemberId, roleId });
+      const { timeZone } = weekCloses;
       const startsAt = zonedTimeToUtc(date, startTime, timeZone);
       const endsAt = untilClose
-        ? untilCloseEndsAt(startsAt, departmentClose)
+        ? untilCloseEndIn(startsAt, weekCloses)
         : shiftEndsAt(date, startTime, endTime, timeZone);
       if (!endsAt) {
         context.addIssue({
@@ -365,6 +411,7 @@ export const rotaSchema = z.object({
   bankHolidays: z.array(bankHolidaySchema),
   restWarnings: z.array(restWarningSchema),
   maximumHoursWarnings: z.array(maximumHoursWarningSchema),
+  closes: z.array(departmentClosesSchema),
 });
 
 export type Rota = z.infer<typeof rotaSchema>;

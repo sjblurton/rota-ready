@@ -1,6 +1,6 @@
 import {
   closedBy,
-  closedDayOn,
+  closedDayIn,
   formatTime,
   shiftEndsAt,
   unavailableClashesOf,
@@ -10,7 +10,7 @@ import {
   hasShiftStarted,
   isLocalDate,
   quarterHourTimes,
-  untilCloseEndsAt,
+  untilCloseEndIn,
   wallClockTimeSchema,
   zonedTimeToUtc,
   renameRoleSchema,
@@ -209,7 +209,7 @@ function shiftTimesOrWholeDay({ date, startTime, endTime, untilClose }: ShiftFor
   if (!isTime(startTime)) return wholeDay;
   const startsAt = zonedTimeToUtc(date, startTime, timeZone);
   if (untilClose) {
-    const closesAt = untilCloseEndsAt(startsAt, departmentClose);
+    const closesAt = untilCloseEndIn(startsAt, departmentClose);
     return closesAt ? { startsAt, endsAt: closesAt } : wholeDay;
   }
   return isTime(endTime) ? { startsAt, endsAt: shiftEndsAt(date, startTime, endTime, timeZone) } : wholeDay;
@@ -259,7 +259,7 @@ function ShiftNotices({
     department === null
       ? t('rota.shiftNotice.closedUsualWeek', { weekdays })
       : t('rota.shiftNotice.departmentClosedUsualWeek', { weekdays, department });
-  const closedDay = isLocalDate(date) ? closedDayOn(date, departmentClose) : null;
+  const closedDay = isLocalDate(date) ? closedDayIn(date, departmentClose) : null;
   const started = hasShiftStarted({ date, startTime }, departmentClose.timeZone, openedAt);
   const notices = [
     closedDay?.closedBy === closedBy.usualWeek &&
@@ -306,7 +306,7 @@ function ShiftEndField({ closeOfShiftDepartment }: { closeOfShiftDepartment: Clo
     isLocalDate(date) && wallClockTimeSchema.safeParse(startTime).success
       ? zonedTimeToUtc(date, startTime, departmentClose.timeZone)
       : null;
-  const closesAt = startsAt && untilCloseEndsAt(startsAt, departmentClose);
+  const closesAt = startsAt && untilCloseEndIn(startsAt, departmentClose);
 
   function onCheckedChange(checked: boolean | 'indeterminate') {
     clearErrors('root');

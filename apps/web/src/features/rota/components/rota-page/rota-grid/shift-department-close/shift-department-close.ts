@@ -1,28 +1,32 @@
-import type { DepartmentClose, ShiftDepartmentChoice, StaffMember } from '@rota-ready/shared';
+import { DEFAULT_CLOSE_DOWN_MINUTES, type ShiftDepartmentChoice, type StaffMember, type WeekCloses } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
-import { useDepartmentCloses } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
-import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 
-export interface ShiftDepartmentClose extends DepartmentClose {
+export interface ShiftDepartmentClose extends WeekCloses {
   departmentNameIfSeveral: string | null;
 }
 
 export type CloseOfShiftDepartment = (choice: ShiftDepartmentChoice) => ShiftDepartmentClose;
 
-function useShiftDepartmentCloses(venueId: string): (departmentId: string) => ShiftDepartmentClose {
-  const closeOf = useDepartmentCloses(venueId);
-  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
-  return (departmentId) => ({
-    ...closeOf(departmentId),
-    departmentNameIfSeveral:
-      departments.length > 1 ? (departments.find(({ id }) => id === departmentId)?.name ?? null) : null,
-  });
+function useShiftDepartmentCloses(rotaRef: RotaRef): (departmentId: string) => ShiftDepartmentClose {
+  const { closes, timeZone } = useRotaWeek(rotaRef);
+  const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
+  return (departmentId) => {
+    const departmentCloses = closes.find((each) => each.departmentId === departmentId);
+    return {
+      timeZone,
+      closeDownMinutes: departmentCloses?.closeDownMinutes ?? DEFAULT_CLOSE_DOWN_MINUTES,
+      days: departmentCloses?.days ?? [],
+      departmentNameIfSeveral:
+        departments.length > 1 ? (departments.find(({ id }) => id === departmentId)?.name ?? null) : null,
+    };
+  };
 }
 
 export function useCloseOfNewShiftDepartment(rotaRef: RotaRef, staffMembers: StaffMember[]): CloseOfShiftDepartment {
-  const closeOf = useShiftDepartmentCloses(rotaRef.venueId);
+  const closeOf = useShiftDepartmentCloses(rotaRef);
   const { data: roles } = useSuspenseQuery(rolesQuery(rotaRef.venueId));
   return ({ staffMemberId, roleId }) => {
     const usualRoleId = staffMembers.find(({ id }) => id === staffMemberId)?.usualRole.id;
@@ -32,6 +36,6 @@ export function useCloseOfNewShiftDepartment(rotaRef: RotaRef, staffMembers: Sta
 }
 
 export function useCloseOfRotaDepartment(rotaRef: RotaRef): CloseOfShiftDepartment {
-  const closeOf = useShiftDepartmentCloses(rotaRef.venueId);
+  const closeOf = useShiftDepartmentCloses(rotaRef);
   return () => closeOf(rotaRef.departmentId);
 }
