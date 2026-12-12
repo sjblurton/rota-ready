@@ -105,7 +105,11 @@ function AddUnavailableEveryWeekForm({ venueId, staffMember }: UnavailableEveryW
   }
 
   return (
-    <form noValidate className="flex flex-col gap-4" onSubmit={form.handleSubmit((request) => add.mutate(request))}>
+    <form
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request))(event)}
+    >
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <Field data-invalid={!!errors.days}>
           <FieldLabel htmlFor={`${id}-days`}>{t('unavailableEveryWeek.days')}</FieldLabel>

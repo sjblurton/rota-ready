@@ -109,7 +109,7 @@ function EditDayForm({
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
+      <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
         <div className="flex flex-col gap-4">
           {closed && <p className="text-sm text-muted-foreground">{t('openingHours.closedEveryWeek')}</p>}
           <OpeningPeriodsFields />

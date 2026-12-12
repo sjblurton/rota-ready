@@ -16,7 +16,7 @@ export function AuthenticatedLayout({ email, children }: { email: string; childr
 
   return (
     <>
-      <AppHeader email={email} onLogOut={logOut} />
+      <AppHeader email={email} onLogOut={() => void logOut()} />
       {children}
     </>
   );

@@ -14,7 +14,10 @@ export function editStaffMemberController(editStaffMember: EditStaffMemberServic
     const key = staffMemberKeyOrReject(res, req.params.staffMemberId);
     if (!key) return;
     const result = await editStaffMember(key, contact);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.json(toStaffMember(result.staffMember));
   };
 }

@@ -29,7 +29,10 @@ export function requireVenueMember(config: AuthConfig, db: Db, venues: VenueServ
     if (!user) return;
     const venueId = venueIdSchema.safeParse(req.params.venueId);
     const membership = venueId.success ? await venues.membershipOf(user.id, venueId.data) : null;
-    if (!membership) return sendError(res, apiErrorCode.not_found);
+    if (!membership) {
+      sendError(res, apiErrorCode.not_found);
+      return;
+    }
     res.locals.venue = membership.venue;
     res.locals.userId = user.id;
     next();

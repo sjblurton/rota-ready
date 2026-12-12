@@ -37,7 +37,11 @@ export function BankHolidaysSection({ venueId }: { venueId: string }) {
         {t('bankHolidays.title')}
       </h3>
       <p className="text-sm text-muted-foreground">{t('bankHolidays.description')}</p>
-      <form noValidate className="flex flex-wrap items-end gap-2" onSubmit={form.handleSubmit(onSubmit)}>
+      <form
+        noValidate
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+      >
         <Field data-invalid={!!error} className="w-auto">
           <FieldLabel htmlFor={`${id}-area`}>{t('bankHolidays.area')}</FieldLabel>
           <NativeSelect

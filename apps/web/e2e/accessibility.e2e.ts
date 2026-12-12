@@ -41,7 +41,9 @@ async function seriousViolations(page: Page) {
   return violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .flatMap((violation) =>
-      violation.nodes.map((node) => `${violation.id}: ${node.target.join(' ')} ${node.html}\n${node.failureSummary}`),
+      violation.nodes.map(
+        (node) => `${violation.id}: ${node.target.join(' ')} ${node.html}\n${String(node.failureSummary)}`,
+      ),
     );
 }
 

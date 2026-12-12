@@ -83,7 +83,7 @@ export function AskAboutThisWeekPanel({ venueId, weekStart }: AskAboutThisWeekPa
         <form
           noValidate
           className="flex flex-col gap-3 sm:flex-row sm:items-start"
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
         >
           <Field data-invalid={!!error} className="flex-1">
             <FieldLabel htmlFor="ask-question">{t('rota.ask.question')}</FieldLabel>

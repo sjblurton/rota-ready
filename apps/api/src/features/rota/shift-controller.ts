@@ -76,7 +76,10 @@ export function toRemovedShift({
 }
 
 function sendShiftRefusal(res: Response, refused: Refused<ApiErrorCode> | OverlapInOtherDepartment) {
-  if (!('otherDepartmentShift' in refused)) return sendError(res, refused.code);
+  if (!('otherDepartmentShift' in refused)) {
+    sendError(res, refused.code);
+    return;
+  }
   const { department, startsAt, endsAt, untilClose } = refused.otherDepartmentShift;
   sendError(res, refused.code, {
     otherDepartmentShift: { department, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), untilClose },
@@ -88,7 +91,10 @@ export function shiftController(shifts: ShiftService, clock: Clock) {
     const request = parseBody(shiftRequestSchema, req.body, res);
     if (!request) return;
     const result = await shifts.add(res.locals.venue, req.params.weekStart, request);
-    if (!result.ok) return sendShiftRefusal(res, result);
+    if (!result.ok) {
+      sendShiftRefusal(res, result);
+      return;
+    }
     res.status(201).json(toSavedShift(result.shift, result.rotaStatus, clock.now()));
   };
 
@@ -96,18 +102,30 @@ export function shiftController(shifts: ShiftService, clock: Clock) {
     const request = parseBody(shiftRequestSchema, req.body, res);
     if (!request) return;
     const id = shiftIdSchema.safeParse(req.params.shiftId);
-    if (!id.success) return sendError(res, apiErrorCode.not_found);
+    if (!id.success) {
+      sendError(res, apiErrorCode.not_found);
+      return;
+    }
     const { venue, department } = res.locals;
     const result = await shifts.edit(venue, department, req.params.weekStart, id.data, request);
-    if (!result.ok) return sendShiftRefusal(res, result);
+    if (!result.ok) {
+      sendShiftRefusal(res, result);
+      return;
+    }
     res.json(toSavedShift(result.shift, result.rotaStatus, clock.now()));
   };
 
   const deleteShift: ShiftRequestHandler = async (req, res) => {
     const id = shiftIdSchema.safeParse(req.params.shiftId);
-    if (!id.success) return sendError(res, apiErrorCode.not_found);
+    if (!id.success) {
+      sendError(res, apiErrorCode.not_found);
+      return;
+    }
     const result = await shifts.delete(res.locals.department, req.params.weekStart, id.data);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.status(204).end();
   };
 

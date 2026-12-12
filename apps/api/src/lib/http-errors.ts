@@ -57,13 +57,17 @@ export function parseBody<Schema extends z.ZodType>(
 
 export const handleMalformedJson: ErrorRequestHandler = (error, _req, res, next) => {
   if (error instanceof SyntaxError && 'type' in error && error.type === 'entity.parse.failed') {
-    return sendError(res, apiErrorCode.invalid_request);
+    sendError(res, apiErrorCode.invalid_request);
+    return;
   }
   next(error);
 };
 
-export const handleUnexpectedError: ErrorRequestHandler = (error, _req, res, next) => {
-  if (res.headersSent) return next(error);
+export const handleUnexpectedError: ErrorRequestHandler = (error: Error, _req, res, next) => {
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
   res.err = error;
   sendError(res, apiErrorCode.internal_error);
 };

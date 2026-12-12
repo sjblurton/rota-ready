@@ -9,7 +9,10 @@ export function addStaffMemberController(addStaffMember: AddStaffMemberService):
     const details = parseBody(staffMemberDetailsSchema, req.body, res);
     if (!details) return;
     const result = await addStaffMember(res.locals.venue, details);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.status(201).json(toStaffMember(result.staffMember));
   };
 }

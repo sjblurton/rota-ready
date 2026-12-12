@@ -10,7 +10,10 @@ export function renameRoleController(renameRole: RenameRoleService): RoleRequest
     const request = parseBody(renameRoleSchema, req.body, res);
     if (!request) return;
     const result = await renameRole(key, request);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.json(roleSchema.parse(result.role));
   };
 }

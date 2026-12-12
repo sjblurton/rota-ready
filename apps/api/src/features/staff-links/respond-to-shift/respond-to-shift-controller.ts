@@ -16,13 +16,22 @@ export function respondToShiftController(
 ) {
   return async (req: Request<{ token: string; shiftId: string }>, res: Response) => {
     const found = await staffLinks.staffMemberFor(req.params.token);
-    if (!found.ok) return sendError(res, found.code);
+    if (!found.ok) {
+      sendError(res, found.code);
+      return;
+    }
     const request = parseBody(shiftResponseRequestSchema, req.body, res);
     if (!request) return;
     const shiftId = shiftIdSchema.safeParse(req.params.shiftId);
-    if (!shiftId.success) return sendError(res, apiErrorCode.not_found);
+    if (!shiftId.success) {
+      sendError(res, apiErrorCode.not_found);
+      return;
+    }
     const result = await respondToShift(found.staffMember, shiftId.data, request);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.json(toStaffLinkShift(result.shift, clock));
   };
 }

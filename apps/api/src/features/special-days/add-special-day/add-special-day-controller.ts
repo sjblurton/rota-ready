@@ -8,7 +8,10 @@ export function addSpecialDayController(addSpecialDay: AddSpecialDayService): Ve
     const request = parseBody(specialDayRequestSchema, req.body, res);
     if (!request) return;
     const result = await addSpecialDay(res.locals.venue, request);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.status(201).json(specialDaySchema.parse(result.specialDay));
   };
 }

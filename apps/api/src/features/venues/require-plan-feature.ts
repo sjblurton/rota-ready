@@ -4,7 +4,10 @@ import type { VenueRequestHandler } from './require-venue-member.js';
 
 export function requirePlanFeature(wanted: Feature): VenueRequestHandler<unknown> {
   return (_req, res, next) => {
-    if (!planIncludes(res.locals.venue.plan, wanted)) return sendError(res, apiErrorCode.not_in_plan);
+    if (!planIncludes(res.locals.venue.plan, wanted)) {
+      sendError(res, apiErrorCode.not_in_plan);
+      return;
+    }
     next();
   };
 }

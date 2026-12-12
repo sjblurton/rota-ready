@@ -10,7 +10,10 @@ export function archiveDepartmentController(archiveDepartment: ArchiveDepartment
     const key = departmentKeyOrReject(res, req.params.departmentId);
     if (!key) return;
     const result = await archiveDepartment(key);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.status(204).end();
   };
 }

@@ -10,7 +10,10 @@ export function removeSpecialDayController(removeSpecialDay: RemoveSpecialDaySer
     const key = specialDayKeyOrReject(res, req.params.specialDayId);
     if (!key) return;
     const result = await removeSpecialDay(key);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.status(204).end();
   };
 }

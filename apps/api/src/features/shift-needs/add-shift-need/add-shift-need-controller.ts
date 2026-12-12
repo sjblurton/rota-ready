@@ -8,7 +8,10 @@ export function addShiftNeedController(addShiftNeed: AddShiftNeedService): Depar
     const request = parseBody(shiftNeedRequestSchema, req.body, res);
     if (!request) return;
     const result = await addShiftNeed(res.locals.department, request);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.status(201).json(shiftNeedSchema.parse(result.shiftNeed));
   };
 }

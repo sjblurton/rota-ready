@@ -35,13 +35,15 @@ describe('seeding the busy Venue for the dev User: Shift Needs', () => {
 
     beforeEach(async () => {
       await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, TODAY);
-      const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as {
-        id: string;
-        plan: Plan;
-      }[];
-      venuePlan = venue?.plan;
+      const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as [
+        {
+          id: string;
+          plan: Plan;
+        },
+      ];
+      venuePlan = venue.plan;
       const getJson = async (path: string) =>
-        (await app.request('GET', `/api/venues/${venue?.id}${path}`, { as: DEV_USER })).json();
+        (await app.request('GET', `/api/venues/${venue.id}${path}`, { as: DEV_USER })).json();
       const departments = (await getJson('/departments')) as { id: string; name: string }[];
       const roles = (await getJson('/roles')) as { id: string; name: string }[];
       roleNames = new Map(roles.map(({ id, name }) => [id, name]));

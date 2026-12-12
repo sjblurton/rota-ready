@@ -217,7 +217,11 @@ function RenameRoleForm({ venueId, role, onDone }: RoleFormProps) {
   useFocusOnMount(form.setFocus, 'name', { shouldSelect: true });
 
   return (
-    <form noValidate className="flex flex-col gap-3" onSubmit={form.handleSubmit((request) => rename.mutate(request))}>
+    <form
+      noValidate
+      className="flex flex-col gap-3"
+      onSubmit={(event) => void form.handleSubmit((request) => rename.mutate(request))(event)}
+    >
       <Field data-invalid={!!error}>
         <FieldLabel htmlFor={id}>{t('roles.manage.newName', { name: role.name })}</FieldLabel>
         <Input id={id} aria-invalid={!!error} aria-describedby={`${id}-error`} {...form.register('name')} />
@@ -245,7 +249,11 @@ function MergeRoleForm({ venueId, role, others, onDone }: RoleFormProps & { othe
   useFocusOnMount(form.setFocus, 'intoRoleId');
 
   return (
-    <form noValidate className="flex flex-col gap-3" onSubmit={form.handleSubmit((request) => merge.mutate(request))}>
+    <form
+      noValidate
+      className="flex flex-col gap-3"
+      onSubmit={(event) => void form.handleSubmit((request) => merge.mutate(request))(event)}
+    >
       <Field data-invalid={!!error}>
         <FieldLabel htmlFor={id}>{t('roles.manage.mergeInto', { name: role.name })}</FieldLabel>
         <NativeSelect
@@ -289,7 +297,11 @@ function MoveRoleForm({ venueId, role, others, onDone }: RoleFormProps & { other
   useFocusOnMount(form.setFocus, 'departmentId');
 
   return (
-    <form noValidate className="flex flex-col gap-3" onSubmit={form.handleSubmit((request) => move.mutate(request))}>
+    <form
+      noValidate
+      className="flex flex-col gap-3"
+      onSubmit={(event) => void form.handleSubmit((request) => move.mutate(request))(event)}
+    >
       <Field data-invalid={!!error}>
         <FieldLabel htmlFor={id}>{t('roles.manage.moveTo', { name: role.name })}</FieldLabel>
         <NativeSelect
@@ -370,7 +382,11 @@ function AddRoleForm({ venueId }: { venueId: string }) {
   const full = roles.length >= ROLE_LIMIT;
 
   return (
-    <form noValidate className="flex flex-col gap-2" onSubmit={form.handleSubmit((request) => add.mutate(request))}>
+    <form
+      noValidate
+      className="flex flex-col gap-2"
+      onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request))(event)}
+    >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
         {picksDepartment && (
           <Field className="sm:w-48 sm:flex-none">

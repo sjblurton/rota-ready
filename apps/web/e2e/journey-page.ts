@@ -91,7 +91,7 @@ export function dayLabelOf(localDate: string) {
 }
 
 async function showMonthOf(calendar: Locator, localDate: string) {
-  const shown = new Date(`1 ${await calendar.getByRole('grid').getAttribute('aria-label')} UTC`);
+  const shown = new Date(`1 ${String(await calendar.getByRole('grid').getAttribute('aria-label'))} UTC`);
   const target = new Date(`${localDate}T00:00:00Z`);
   const months = (target.getUTCFullYear() - shown.getUTCFullYear()) * 12 + target.getUTCMonth() - shown.getUTCMonth();
   const step = calendar.getByRole('button', { name: months > 0 ? /next month/i : /previous month/i });

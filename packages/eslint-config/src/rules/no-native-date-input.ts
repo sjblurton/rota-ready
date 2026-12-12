@@ -1,20 +1,20 @@
-import type { TSESTree } from '@typescript-eslint/utils';
+import { AST_NODE_TYPES, type TSESTree } from '@typescript-eslint/utils';
 import type { Rule } from 'eslint';
 
 const nativeDateTypes = new Set(['date', 'time', 'datetime-local']);
 const inputElements = new Set(['input', 'Input']);
 
 function isJsxAttribute(node: object): node is TSESTree.JSXAttribute {
-  return 'type' in node && node.type === 'JSXAttribute';
+  return 'type' in node && node.type === AST_NODE_TYPES.JSXAttribute;
 }
 
 function literalOf(value: TSESTree.JSXAttribute['value']) {
-  return value?.type === 'JSXExpressionContainer' ? value.expression : value;
+  return value?.type === AST_NODE_TYPES.JSXExpressionContainer ? value.expression : value;
 }
 
 function elementNameOf(attribute: TSESTree.JSXAttribute) {
   const element = attribute.parent;
-  return element.type === 'JSXOpeningElement' && element.name.type === 'JSXIdentifier' ? element.name.name : null;
+  return element.name.type === AST_NODE_TYPES.JSXIdentifier ? element.name.name : null;
 }
 
 export const noNativeDateInput: Rule.RuleModule = {
@@ -31,7 +31,7 @@ export const noNativeDateInput: Rule.RuleModule = {
       'JSXOpeningElement > JSXAttribute'(node: object) {
         if (!isJsxAttribute(node)) return;
         const value = literalOf(node.value);
-        const isNativeDateType = value?.type === 'Literal' && nativeDateTypes.has(String(value.value));
+        const isNativeDateType = value?.type === AST_NODE_TYPES.Literal && nativeDateTypes.has(String(value.value));
         const isInput = inputElements.has(elementNameOf(node) ?? '');
         if (isInput && node.name.name === 'type' && isNativeDateType) {
           context.report({ node, messageId: 'nativeDateInput' });

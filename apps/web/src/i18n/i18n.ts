@@ -23,10 +23,11 @@ import { pseudoLocalise } from './pseudo';
 
 const resources: Resource = { en: { translation: en } };
 let lng = 'en';
+const pageQueryString = 'location' in globalThis ? globalThis.location.search : '';
 
 if (
   (import.meta.env.DEV || import.meta.env.VITE_PSEUDO_LOCALE === 'true') &&
-  new URLSearchParams(globalThis.location?.search).get('lng') === 'pseudo'
+  new URLSearchParams(pageQueryString).get('lng') === 'pseudo'
 ) {
   resources.pseudo = { translation: pseudoLocalise(en) };
   lng = 'pseudo';

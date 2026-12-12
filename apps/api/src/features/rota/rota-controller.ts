@@ -139,7 +139,10 @@ export function rotaController(rotas: RotaService, clock: Clock) {
 
   const copyLastWeek: RotaRequestHandler = async (req, res) => {
     const result = await rotas.copyLastWeek(res.locals.venue, res.locals.department, req.params.weekStart);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.json(
       copyLastWeekResultSchema.parse({
         rota: await rotaOf(res.locals, req.params.weekStart),
@@ -153,28 +156,43 @@ export function rotaController(rotas: RotaService, clock: Clock) {
     if (!row) return;
     const { venue, department } = res.locals;
     const result = await rotas.addRow(venue, department, req.params.weekStart, row);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.status(201).json(rotaRowSchema.parse(row));
   };
 
   const removeRow: RowRequestHandler = async (req, res) => {
     const staffMemberId = staffMemberIdSchema.safeParse(req.params.staffMemberId);
-    if (!staffMemberId.success) return sendError(res, apiErrorCode.not_found);
+    if (!staffMemberId.success) {
+      sendError(res, apiErrorCode.not_found);
+      return;
+    }
     const { venue, department } = res.locals;
     const result = await rotas.removeRow(venue, department, req.params.weekStart, staffMemberId.data);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.status(204).end();
   };
 
   const publishRota: RotaRequestHandler = async (req, res) => {
     const result = await rotas.publish(res.locals.venue, res.locals.department, req.params.weekStart);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.json(toPublishResult(result));
   };
 
   const sendUpdates: RotaRequestHandler = async (req, res) => {
     const result = await rotas.sendUpdates(res.locals.venue, res.locals.department, req.params.weekStart);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.json(toSendUpdatesResult(result));
   };
 

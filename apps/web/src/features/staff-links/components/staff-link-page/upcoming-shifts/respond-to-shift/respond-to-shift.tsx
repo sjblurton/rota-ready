@@ -94,7 +94,7 @@ function DeclineShiftForm({ token, shift, onDone }: DeclineShiftFormProps) {
   }
 
   return (
-    <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
+    <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
       <FieldGroup>
         <Field data-invalid={!!errors.declineReason}>
           <FieldLabel htmlFor={`${id}-reason`}>{t('staffLink.page.declineReason')}</FieldLabel>

@@ -11,7 +11,7 @@ import { webItems } from './configs/web-items.ts';
 
 export function rotaReady({ root }: { root: string }) {
   return defineConfig([
-    base(codeStylePlugin(root)),
+    base(root, codeStylePlugin(root)),
     namedValues,
     tests,
     apiLayers,

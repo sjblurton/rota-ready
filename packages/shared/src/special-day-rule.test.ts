@@ -247,7 +247,7 @@ describe('a Special Day that follows Easter Monday every year from 2026', () => 
         clashes = repeatsOnSameDay(followsEasterMonday, other);
       });
 
-      it(`is ${expected}`, () => {
+      it(`is ${String(expected)}`, () => {
         expect(clashes).toBe(expected);
       });
     });

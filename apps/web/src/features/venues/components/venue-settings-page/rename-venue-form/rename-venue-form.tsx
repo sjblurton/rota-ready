@@ -24,7 +24,7 @@ export function RenameVenueForm({ venueId }: { venueId: string }) {
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
+      <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
         <FieldGroup>
           <VenueNameField />
         </FieldGroup>

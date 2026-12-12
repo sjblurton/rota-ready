@@ -85,8 +85,8 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/hours', () => {
   });
 
   describe.each([
-    { scenario: 'does not exist', staffMemberId: async () => randomUUID() },
-    { scenario: 'ID is not a UUID', staffMemberId: async () => 'not-a-uuid' },
+    { scenario: 'does not exist', staffMemberId: () => Promise.resolve(randomUUID()) },
+    { scenario: 'ID is not a UUID', staffMemberId: () => Promise.resolve('not-a-uuid') },
     {
       scenario: 'is archived',
       staffMemberId: async (venue: { id: string }) =>

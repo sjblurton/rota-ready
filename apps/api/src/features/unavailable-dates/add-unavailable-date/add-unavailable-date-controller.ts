@@ -13,7 +13,10 @@ export function addUnavailableDateController(
     const staffMemberKey = staffMemberKeyOrReject(res, req.params.staffMemberId);
     if (!staffMemberKey) return;
     const result = await addUnavailableDate(staffMemberKey, request, res.locals.venue.timeZone);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.status(201).json(addedUnavailableDateSchema.parse(result.unavailableDate));
   };
 }

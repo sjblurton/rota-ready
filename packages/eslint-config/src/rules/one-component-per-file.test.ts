@@ -50,6 +50,10 @@ export function NoteDialog() {
   return <textarea maxLength={Limits.note} />;
 }
 `;
+const AN_UNNAMED_DEFAULT_EXPORT = `export default function () {
+  return <textarea />;
+}
+`;
 
 function secondComponent(name: string) {
   return `A .tsx file holds one component. Move ${name} into its own file: a private one goes in the item's folder (ADR-0018).`;
@@ -71,6 +75,11 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('one-compon
       name: 'one component and a capitalised constant',
       filename: 'note-dialog.tsx',
       code: ONE_COMPONENT_AND_A_CAPITALISED_CONSTANT,
+    },
+    {
+      name: 'an unnamed default export',
+      filename: 'note-dialog.tsx',
+      code: AN_UNNAMED_DEFAULT_EXPORT,
     },
   ],
   invalid: [

@@ -101,7 +101,7 @@ function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftDialogProps
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
+      <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
         <FieldGroup>
           <ShiftFields rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
           <FieldError errors={[form.formState.errors.root]} />

@@ -1,7 +1,8 @@
 import type { Rule } from 'eslint';
 
 type NodeOfType<Type extends Rule.Node['type']> = Extract<Rule.Node, { type: Type }>;
-export type FunctionOrVariable = NodeOfType<'FunctionDeclaration'> | NodeOfType<'VariableDeclarator'>;
+type FunctionDeclarationNode = NodeOfType<'FunctionDeclaration'>;
+export type FunctionOrVariable = FunctionDeclarationNode | NodeOfType<'VariableDeclarator'>;
 type FunctionValue = NodeOfType<'ArrowFunctionExpression'> | NodeOfType<'FunctionExpression'>;
 
 function isFunction(node: object | null | undefined): node is FunctionValue {
@@ -13,8 +14,14 @@ function isFunction(node: object | null | undefined): node is FunctionValue {
   );
 }
 
+type MaybeNamedFunctionDeclaration = Omit<FunctionDeclarationNode, 'id'> & { id: FunctionDeclarationNode['id'] | null };
+
+function namedUnlessAnUnnamedDefaultExport(fn: MaybeNamedFunctionDeclaration) {
+  return fn.id && { name: fn.id.name, fn };
+}
+
 export function namedFunctionOf(node: FunctionOrVariable): { name: string; fn: object } | null {
-  if (node.type === 'FunctionDeclaration') return node.id && { name: node.id.name, fn: node };
+  if (node.type === 'FunctionDeclaration') return namedUnlessAnUnnamedDefaultExport(node);
   if (node.id.type !== 'Identifier') return null;
   if (isFunction(node.init)) return { name: node.id.name, fn: node.init };
   const wrapped = node.init?.type === 'CallExpression' ? node.init.arguments[0] : undefined;

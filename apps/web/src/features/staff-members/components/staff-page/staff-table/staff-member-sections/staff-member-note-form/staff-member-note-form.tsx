@@ -36,7 +36,11 @@ export function StaffMemberNoteForm({ venueId, staffMember, onDone }: StaffMembe
   useFocusOnMount(form.setFocus, 'note');
 
   return (
-    <form noValidate className="flex flex-col gap-6" onSubmit={form.handleSubmit((saved) => save.mutate(saved))}>
+    <form
+      noValidate
+      className="flex flex-col gap-6"
+      onSubmit={(event) => void form.handleSubmit((saved) => save.mutate(saved))(event)}
+    >
       <FieldGroup>
         <Field data-invalid={!!errors.note}>
           <FieldLabel htmlFor={`${id}-note`}>{t('staff.note.label')}</FieldLabel>

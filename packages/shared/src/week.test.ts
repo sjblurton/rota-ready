@@ -123,7 +123,7 @@ describe('isWeekStart', () => {
       result = isWeekStart(value);
     });
 
-    it(`returns ${expected}`, () => {
+    it(`returns ${String(expected)}`, () => {
       expect(result).toBe(expected);
     });
   });

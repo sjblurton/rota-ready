@@ -10,7 +10,10 @@ export function editShiftNeedController(editShiftNeed: EditShiftNeedService): Sh
     const request = parseBody(shiftNeedRequestSchema, req.body, res);
     if (!request) return;
     const result = await editShiftNeed(key, request);
-    if (!result.ok) return sendError(res, result.code);
+    if (!result.ok) {
+      sendError(res, result.code);
+      return;
+    }
     res.json(shiftNeedSchema.parse(result.shiftNeed));
   };
 }
