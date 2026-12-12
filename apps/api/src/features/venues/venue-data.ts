@@ -1,36 +1,5 @@
-import { departmentNameKey, type CreateVenueRequest } from '@rota-ready/shared';
-import { MemberRole, type Prisma } from '#src/generated/prisma/client.js';
+import type { Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
-
-export function createVenueOwnedBy(
-  db: DbClient,
-  userId: string,
-  details: CreateVenueRequest,
-  firstDepartmentName: string,
-) {
-  return db.venue.create({
-    data: {
-      ...details,
-      members: { create: { userId, role: MemberRole.owner } },
-      departments: { create: { name: firstDepartmentName, nameKey: departmentNameKey(firstDepartmentName) } },
-    },
-  });
-}
-
-export function findVenuesOfUser(db: DbClient, userId: string) {
-  return db.venue.findMany({
-    where: { members: { some: { userId } } },
-    orderBy: { createdAt: 'asc' },
-  });
-}
-
-export async function isMemberOfAVenue(db: DbClient, userId: string) {
-  return (await db.venueMember.count({ where: { userId } })) > 0;
-}
-
-export function renameVenue(db: DbClient, venueId: string, name: string) {
-  return db.venue.update({ where: { id: venueId }, data: { name } });
-}
 
 export function findVenueMembership(db: DbClient, userId: string, venueId: string) {
   return db.venueMember.findUnique({

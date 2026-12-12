@@ -1,7 +1,7 @@
 import { departmentNameKey, type UpdateDepartment } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 
-const departmentColumns = { id: true, name: true, closeDownMinutes: true } as const;
+export const departmentColumns = { id: true, name: true, closeDownMinutes: true } as const;
 export interface DepartmentKey {
   id: string;
   venueId: string;
@@ -60,13 +60,6 @@ export async function isDepartmentNameTaken(db: DbClient, venueId: string, name:
   return department !== null;
 }
 
-export function createDepartment(db: DbClient, venueId: string, name: string, closeDownMinutes: number) {
-  return db.department.create({
-    data: { venueId, name, nameKey: departmentNameKey(name), closeDownMinutes },
-    select: departmentColumns,
-  });
-}
-
 export function updateDepartment(db: DbClient, id: string, { name, closeDownMinutes }: UpdateDepartment) {
   return db.department.update({
     where: { id },
@@ -76,20 +69,4 @@ export function updateDepartment(db: DbClient, id: string, { name, closeDownMinu
     },
     select: departmentColumns,
   });
-}
-
-export async function hasActiveRoles(db: DbClient, departmentId: string) {
-  return (await db.role.count({ where: { departmentId, archivedAt: null }, take: 1 })) > 0;
-}
-
-export async function hasShiftEndingAfter(db: DbClient, departmentId: string, instant: Date) {
-  const shift = await db.shift.findFirst({
-    where: { departmentId, deletedAt: null, endsAt: { gt: instant } },
-    select: { id: true },
-  });
-  return shift !== null;
-}
-
-export async function archiveDepartment(db: DbClient, id: string, archivedAt: Date) {
-  await db.department.update({ where: { id }, data: { archivedAt } });
 }
