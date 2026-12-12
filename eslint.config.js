@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import js from '@eslint/js';
 import i18next from 'eslint-plugin-i18next';
@@ -83,10 +84,12 @@ const testRunnerSetupOnRealTime = ['apps/api/test/global-setup.ts'];
 const repoRoot = import.meta.dirname;
 const webSrc = path.join(repoRoot, 'apps/web/src');
 const apiSrc = path.join(repoRoot, 'apps/api/src');
-const privateFolderScopes = [
-  { root: path.join(webSrc, 'features'), publicDepth: 1 },
-  { root: path.join(webSrc, 'components'), publicDepth: 0, notPrivate: 'ui' },
-  { root: path.join(apiSrc, 'features'), publicDepth: 1 },
+const apiFeatures = path.join(apiSrc, 'features');
+const featureKinds = ['components', 'hooks', 'queries', 'utils', 'schemas'];
+const webItemScopes = [
+  { root: path.join(webSrc, 'features'), hasKindFolders: true },
+  { root: path.join(webSrc, 'components'), notItems: 'ui' },
+  { root: path.join(webSrc, 'lib') },
 ];
 
 function resolveImport(importer, source) {
@@ -96,14 +99,15 @@ function resolveImport(importer, source) {
   return null;
 }
 
+function foldersBetween(root, file) {
+  const folders = path.relative(root, file).split(path.sep).slice(0, -1);
+  return folders.map((_folder, index) => path.join(root, ...folders.slice(0, index + 1)));
+}
+
 function privateFoldersHolding(file) {
-  const scope = privateFolderScopes.find(({ root }) => file.startsWith(root + path.sep));
-  if (!scope) return [];
-  const folders = path.relative(scope.root, file).split(path.sep).slice(0, -1);
-  if (scope.notPrivate && folders[0] === scope.notPrivate) return [];
-  return folders
-    .map((_folder, index) => path.join(scope.root, ...folders.slice(0, index + 1)))
-    .slice(scope.publicDepth);
+  if (!file.startsWith(apiFeatures + path.sep)) return [];
+  const [, ...belowFeature] = foldersBetween(apiFeatures, file);
+  return belowFeature;
 }
 
 function withoutExtension(file) {
@@ -112,6 +116,53 @@ function withoutExtension(file) {
 
 function mayImportFrom(importer, folder) {
   return importer.startsWith(folder + path.sep) || withoutExtension(importer) === folder;
+}
+
+const moduleName = (file) => path.basename(file).replace(/\.tsx?$/, '');
+const itemNameOf = (file) => moduleName(file).replace(/\.test$/, '');
+
+function webPlacement(file) {
+  const scope = webItemScopes.find(({ root }) => file.startsWith(root + path.sep));
+  if (!scope) return null;
+  const folders = foldersBetween(scope.root, file);
+  if (scope.notItems && folders[0] === path.join(scope.root, scope.notItems)) return null;
+  const [feature, kindFolder, ...itemFolders] = folders;
+  if (!scope.hasKindFolders) return { folders, itemFolders: folders };
+  return { feature, kindFolder, itemFolders };
+}
+
+function itemFoldersHolding(file) {
+  return webPlacement(file)?.itemFolders ?? [];
+}
+
+function isMainFileOf(file, folder) {
+  return path.dirname(file) === folder && moduleName(file) === path.basename(folder);
+}
+
+function closedItemFolder(target) {
+  const folders = itemFoldersHolding(target);
+  const innermost = folders.at(-1);
+  if (!innermost) return null;
+  return isMainFileOf(target, innermost) ? (folders.at(-2) ?? null) : innermost;
+}
+
+function hasMainFile(folder, file) {
+  const main = path.join(folder, path.basename(folder));
+  return isMainFileOf(file, folder) || fs.existsSync(`${main}.ts`) || fs.existsSync(`${main}.tsx`);
+}
+
+function itemFolderProblem(file) {
+  const placement = webPlacement(file);
+  if (!placement) return null;
+  const { feature, kindFolder, itemFolders } = placement;
+  if (feature && !featureKinds.includes(path.basename(kindFolder ?? ''))) return { messageId: 'notInKindFolder' };
+  if (itemFolders.length === 0) {
+    const item = itemNameOf(file);
+    const suggested = path.join(path.basename(path.dirname(file)), item, path.basename(file));
+    return { messageId: 'notInItemFolder', data: { suggested } };
+  }
+  const folderWithoutMain = itemFolders.find((folder) => !hasMainFile(folder, file));
+  return folderWithoutMain ? { messageId: 'noMainFile', data: { folder: path.basename(folderWithoutMain) } } : null;
 }
 
 const startsWithCapital = (name) => /^[A-Z]/.test(name);
@@ -154,7 +205,7 @@ const codeStyle = {
         type: 'problem',
         messages: {
           nativeDateInput:
-            "A native date or time input shows the browser's own format, not the shared format helpers. Pick a date with the date picker (components/date-picker.tsx), and a time with a NativeSelect of times.",
+            "A native date or time input shows the browser's own format, not the shared format helpers. Pick a date with the date picker (components/date-picker/date-picker.tsx), and a time with a NativeSelect of times.",
         },
       },
       create(context) {
@@ -179,6 +230,8 @@ const codeStyle = {
         messages: {
           privateChild:
             "'{{source}}' is private to {{owner}}. Only {{owner}} and the files in {{owner}}/ can import it (ADR-0017).",
+          privateToItem:
+            "'{{source}}' is private to {{owner}}. Only the files in {{owner}}/ can import it (ADR-0018).",
         },
       },
       create(context) {
@@ -186,6 +239,17 @@ const codeStyle = {
           if (sourceNode?.type !== 'Literal' || typeof sourceNode.value !== 'string') return;
           const target = resolveImport(context.filename, sourceNode.value);
           if (!target) return;
+          if (target.startsWith(webSrc + path.sep)) {
+            const closedItem = closedItemFolder(target);
+            if (closedItem && !context.filename.startsWith(closedItem + path.sep)) {
+              context.report({
+                node: sourceNode,
+                messageId: 'privateToItem',
+                data: { source: sourceNode.value, owner: path.basename(closedItem) },
+              });
+            }
+            return;
+          }
           const closedFolder = privateFoldersHolding(target).find(
             (folder) => !mayImportFrom(context.filename, folder),
           );
@@ -205,12 +269,32 @@ const codeStyle = {
         };
       },
     },
+    'item-folders': {
+      meta: {
+        type: 'problem',
+        messages: {
+          notInKindFolder:
+            "A feature's files sit in its components/, hooks/, queries/, utils/ or schemas/ folder, each in its item's folder (ADR-0018).",
+          notInItemFolder: 'Every file sits in its item\'s folder, such as {{suggested}} (ADR-0018).',
+          noMainFile:
+            "The item folder {{folder}}/ needs a main file named after it, {{folder}}.ts or {{folder}}.tsx (ADR-0018).",
+        },
+      },
+      create(context) {
+        return {
+          Program(node) {
+            const problem = itemFolderProblem(context.filename);
+            if (problem) context.report({ node, loc: { line: 1, column: 0 }, ...problem });
+          },
+        };
+      },
+    },
     'one-component-per-file': {
       meta: {
         type: 'suggestion',
         messages: {
           secondComponent:
-            "A .tsx file holds one component. Move {{name}} into its own file: a private one goes in the owner's folder (ADR-0017).",
+            "A .tsx file holds one component. Move {{name}} into its own file: a private one goes in the item's folder (ADR-0018).",
         },
       },
       create(context) {
@@ -244,7 +328,7 @@ const codeStyle = {
         type: 'suggestion',
         messages: {
           hookInTsx:
-            "A .tsx file defines no hooks. Move {{name}} into a .ts file: a private one goes in the component's folder (ADR-0017).",
+            "A .tsx file defines no hooks. Move {{name}} into a .ts file: a private one goes in the item's folder (ADR-0018).",
         },
       },
       create(context) {
@@ -275,6 +359,8 @@ const codeStyle = {
     },
   },
 };
+
+const shadcnOwnedFiles = ['apps/web/src/components/ui/**', 'apps/web/src/lib/utils.ts'];
 
 export const filesLetOffOneComponentPerFile = [
   'apps/web/src/features/departments/components/add-department-dialog/add-department-dialog.tsx',
@@ -505,6 +591,12 @@ export default defineConfig([
     files: ['apps/*/src/**/*.{ts,tsx}', 'apps/*/test/**/*.ts', 'apps/web/e2e/**/*.ts'],
     plugins: { 'code-style': codeStyle },
     rules: { 'code-style/private-children': 'error' },
+  },
+  {
+    files: ['apps/web/src/{features,components,lib}/**/*.{ts,tsx}'],
+    ignores: shadcnOwnedFiles,
+    plugins: { 'code-style': codeStyle },
+    rules: { 'code-style/item-folders': 'error' },
   },
   {
     files: ['apps/web/src/features/**/*.tsx', 'apps/web/src/components/**/*.tsx'],
