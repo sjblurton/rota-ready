@@ -28,6 +28,10 @@ _Avoid_: Manager (a different Member Role), boss
 A Venue Member whose Member Role is `manager`, on Pro. A Manager runs the Rotas of the one or more Departments the Owner gives them, and the Venue's Staff Members, but not its Plan, billing, text costs, Departments or Venue Members, which stay with the Owner.
 _Avoid_: Admin, supervisor
 
+**Operator**:
+A User who runs Rota Ready itself, not a Venue. The Operator can see how every Venue uses the app and the errors people hit, but no Venue's Rotas or Staff Members through that view. Being the Operator doesn't make someone a Venue Member.
+_Avoid_: Admin, superuser, staff
+
 **Staff Member**:
 A person who works shifts at a Venue. Staff Members never log in; they reach their shifts through their Staff Link. The same human working at two Venues is two Staff Members. On Pro, a Staff Member can turn texts off from their Staff Link, but not emails.
 _Avoid_: Employee, worker, user, team member
