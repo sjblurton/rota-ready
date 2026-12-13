@@ -251,13 +251,9 @@ const weekStartSchema = z.string().refine(isWeekStart);
 
 export const weekPathSchema = venuePathSchema.extend({ weekStart: weekStartSchema });
 
-export const weekShiftPathSchema = weekPathSchema.extend({ shiftId: z.uuid() });
-
 export const departmentWeekPathSchema = departmentPathSchema.extend({ weekStart: weekStartSchema });
 
 export const departmentWeekShiftPathSchema = departmentWeekPathSchema.extend({ shiftId: z.uuid() });
-
-export const weekRowPathSchema = weekPathSchema.extend({ staffMemberId: z.uuid() });
 
 export const departmentWeekRowPathSchema = departmentWeekPathSchema.extend({ staffMemberId: z.uuid() });
 

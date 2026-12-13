@@ -20,7 +20,7 @@ interface CopyResult {
   skippedShifts: number;
 }
 
-describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week with Until Close Shifts', () => {
+describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/copy-last-week with Until Close Shifts', () => {
   let app: TestApp;
   let ownVenue: { id: string };
   let sam: { id: string };
@@ -48,9 +48,13 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week with Until C
         as: OWNER,
         body: { weekdays: [MONDAY], periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
       });
-      const response = await app.request('POST', `/api/venues/${ownVenue.id}/rotas/${THIS_WEEK}/copy-last-week`, {
-        as: OWNER,
-      });
+      const response = await app.request(
+        'POST',
+        `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${THIS_WEEK}/copy-last-week`,
+        {
+          as: OWNER,
+        },
+      );
       result = (await response.json()) as CopyResult;
     });
 
@@ -81,9 +85,13 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week with Until C
         as: OWNER,
         body: { date: THIS_WEEK, note: null, periods: [{ opensAt: '18:00', closesAt: '21:00' }] },
       });
-      const response = await app.request('POST', `/api/venues/${ownVenue.id}/rotas/${THIS_WEEK}/copy-last-week`, {
-        as: OWNER,
-      });
+      const response = await app.request(
+        'POST',
+        `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${THIS_WEEK}/copy-last-week`,
+        {
+          as: OWNER,
+        },
+      );
       result = (await response.json()) as CopyResult;
     });
 
@@ -106,9 +114,13 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week with Until C
         endsAt: '2026-11-16T23:00:00.000Z',
         untilClose: true,
       });
-      const response = await app.request('POST', `/api/venues/${ownVenue.id}/rotas/${THIS_WEEK}/copy-last-week`, {
-        as: OWNER,
-      });
+      const response = await app.request(
+        'POST',
+        `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${THIS_WEEK}/copy-last-week`,
+        {
+          as: OWNER,
+        },
+      );
       result = (await response.json()) as CopyResult;
     });
 

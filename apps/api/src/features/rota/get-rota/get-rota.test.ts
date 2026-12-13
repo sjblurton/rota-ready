@@ -8,6 +8,7 @@ import {
   firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
+import type { Db } from '#src/lib/db.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = {
@@ -17,11 +18,11 @@ const OTHER_OWNER = {
 const WEEK_START = '2026-11-16';
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
 
-function rotaPath(venue: { id: string }, weekStart: string) {
-  return `/api/venues/${venue.id}/rotas/${weekStart}`;
+async function rotaPath(db: Db, venue: { id: string }, weekStart: string) {
+  return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}`;
 }
 
-describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
+describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
@@ -45,7 +46,7 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('GET', rotaPath(ownVenue, WEEK_START));
+      response = await app.request('GET', await rotaPath(app.db, ownVenue, WEEK_START));
     });
 
     it('responds with 401', () => {
@@ -55,7 +56,7 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      response = await app.request('GET', rotaPath(otherVenue, WEEK_START), { as: OWNER });
+      response = await app.request('GET', await rotaPath(app.db, otherVenue, WEEK_START), { as: OWNER });
     });
 
     it('responds with 404', () => {
@@ -77,7 +78,7 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
     { scenario: 'not a date', weekStart: 'this-week' },
   ])('when the Week start is $scenario', ({ weekStart }) => {
     beforeEach(async () => {
-      response = await app.request('GET', rotaPath(ownVenue, weekStart), { as: OWNER });
+      response = await app.request('GET', await rotaPath(app.db, ownVenue, weekStart), { as: OWNER });
     });
 
     it('responds with 404', () => {
@@ -94,8 +95,8 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
 
     beforeEach(async () => {
       responses = await Promise.all([
-        app.request('GET', rotaPath(ownVenue, WEEK_START), { as: OWNER }),
-        app.request('GET', rotaPath(ownVenue, WEEK_START), { as: OWNER }),
+        app.request('GET', await rotaPath(app.db, ownVenue, WEEK_START), { as: OWNER }),
+        app.request('GET', await rotaPath(app.db, ownVenue, WEEK_START), { as: OWNER }),
       ]);
     });
 
@@ -110,7 +111,7 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
 
   describe('when the Owner opens a Week for the first time', () => {
     beforeEach(async () => {
-      response = await app.request('GET', rotaPath(ownVenue, WEEK_START), { as: OWNER });
+      response = await app.request('GET', await rotaPath(app.db, ownVenue, WEEK_START), { as: OWNER });
     });
 
     it('responds with 200', () => {
@@ -142,7 +143,7 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
 
     describe('when the Owner opens the same Week again', () => {
       beforeEach(async () => {
-        response = await app.request('GET', rotaPath(ownVenue, WEEK_START), { as: OWNER });
+        response = await app.request('GET', await rotaPath(app.db, ownVenue, WEEK_START), { as: OWNER });
       });
 
       it('returns the same Rota', async () => {
@@ -169,7 +170,7 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
         as: OWNER,
         body: { date: '2026-11-24', note: 'Next week', periods: [] },
       });
-      response = await app.request('GET', rotaPath(ownVenue, WEEK_START), { as: OWNER });
+      response = await app.request('GET', await rotaPath(app.db, ownVenue, WEEK_START), { as: OWNER });
     });
 
     it('lists only Tuesday as a date the Venue is closed', async () => {
@@ -187,7 +188,7 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
         as: OWNER,
         body: { date: '2026-11-22', note: 'Christmas market', periods: [{ opensAt: '10:00', closesAt: '16:00' }] },
       });
-      response = await app.request('GET', rotaPath(ownVenue, WEEK_START), { as: OWNER });
+      response = await app.request('GET', await rotaPath(app.db, ownVenue, WEEK_START), { as: OWNER });
     });
 
     it('lists only Monday as a date the Venue is closed', async () => {
@@ -217,7 +218,7 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
         startsAt: '2026-11-23T09:00:00.000Z',
         endsAt: '2026-11-23T17:00:00.000Z',
       });
-      response = await app.request('GET', rotaPath(ownVenue, WEEK_START), { as: OWNER });
+      response = await app.request('GET', await rotaPath(app.db, ownVenue, WEEK_START), { as: OWNER });
     });
 
     it("returns that Week's Shifts, earliest first", async () => {
@@ -248,7 +249,7 @@ describe('GET /api/venues/:venueId/rotas/:weekStart', () => {
     describe('when the Owner opens it at 09:00 on Monday', () => {
       beforeEach(async () => {
         app.setClock('2026-11-16T09:00:00.000Z');
-        response = await app.request('GET', rotaPath(ownVenue, WEEK_START), { as: OWNER });
+        response = await app.request('GET', await rotaPath(app.db, ownVenue, WEEK_START), { as: OWNER });
       });
 
       it("marks Monday's Shift as started and Sunday's as not", async () => {

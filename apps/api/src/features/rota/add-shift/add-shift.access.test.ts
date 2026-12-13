@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createActiveStaffMember, createUser, createVenueFor } from '#test/seed.js';
+import { createActiveStaffMember, createUser, createVenueFor, firstDepartmentPath } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
+import type { Db } from '#src/lib/db.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = {
@@ -11,15 +12,15 @@ const WEEK_START = '2026-11-16';
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
 const JO = { name: 'Jo Bloggs', role: 'Floor', email: 'jo@example.com', phone: null };
 
-function rotaPath(venue: { id: string }, weekStart: string) {
-  return `/api/venues/${venue.id}/rotas/${weekStart}`;
+async function rotaPath(db: Db, venue: { id: string }, weekStart: string) {
+  return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}`;
 }
 
-function shiftsPath(venue: { id: string }, weekStart: string) {
-  return `${rotaPath(venue, weekStart)}/shifts`;
+async function shiftsPath(db: Db, venue: { id: string }, weekStart: string) {
+  return `${await rotaPath(db, venue, weekStart)}/shifts`;
 }
 
-describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
+describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/shifts', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
@@ -45,7 +46,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('POST', shiftsPath(ownVenue, WEEK_START), {
+      response = await app.request('POST', await shiftsPath(app.db, ownVenue, WEEK_START), {
         body: {
           staffMemberId: sam.id,
           startsAt: '2026-11-16T09:00:00.000Z',
@@ -62,7 +63,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
   describe("when another venue's Staff Member is sent through the Owner's venue", () => {
     beforeEach(async () => {
       const otherStaffMember = await createActiveStaffMember(app.db, otherVenue, JO);
-      response = await app.request('POST', shiftsPath(ownVenue, WEEK_START), {
+      response = await app.request('POST', await shiftsPath(app.db, ownVenue, WEEK_START), {
         as: OWNER,
         body: {
           staffMemberId: otherStaffMember.id,
@@ -88,7 +89,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
       const otherStaffMember = await createActiveStaffMember(app.db, otherVenue, JO);
-      response = await app.request('POST', shiftsPath(otherVenue, WEEK_START), {
+      response = await app.request('POST', await shiftsPath(app.db, otherVenue, WEEK_START), {
         as: OWNER,
         body: {
           staffMemberId: otherStaffMember.id,

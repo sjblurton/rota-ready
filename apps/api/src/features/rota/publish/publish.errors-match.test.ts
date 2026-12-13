@@ -2,7 +2,7 @@ import type { ApiErrorCode } from '@rota-ready/shared';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ErrorsMismatch } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { publishContract, publishInFirstDepartmentContract } from './publish-contract.js';
+import type { publishContract } from './publish-contract.js';
 import type { publishController } from './publish-controller.js';
 
 type Contract = typeof publishContract;
@@ -15,12 +15,6 @@ type ContractWithErrors<Errors> = Omit<Contract, 'errors'> & { readonly errors: 
 describe("the publish contract's errors", () => {
   it('match the codes the publish handler returns', () => {
     expectTypeOf<ErrorsMismatch<Contract, Handler>>().toEqualTypeOf<[]>();
-  });
-
-  it('match the codes the first-Department publish handler returns', () => {
-    expectTypeOf<
-      ErrorsMismatch<typeof publishInFirstDepartmentContract, ReturnType<typeof publishController>['inFirstDepartment']>
-    >().toEqualTypeOf<[]>();
   });
 
   it('must list a code the handler returns', () => {

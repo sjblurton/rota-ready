@@ -1,4 +1,4 @@
-import { departmentWeekPathSchema, sendUpdatesResultSchema, weekPathSchema } from '@rota-ready/shared';
+import { departmentWeekPathSchema, sendUpdatesResultSchema } from '@rota-ready/shared';
 import { contract } from '#src/contracts/endpoint.js';
 
 export const sendUpdatesContract = contract({
@@ -11,16 +11,4 @@ export const sendUpdatesContract = contract({
   params: departmentWeekPathSchema,
   response: { status: 200, schema: sendUpdatesResultSchema },
   errors: { not_found: 404, rota_not_published: 409 },
-});
-
-export const sendUpdatesInFirstDepartmentContract = contract({
-  method: 'post',
-  path: '/api/venues/{venueId}/rotas/{weekStart}/send-updates',
-  access: 'venueMember',
-  summary: "Send the changes to the Venue's first Department's Rota, as before Departments",
-  description:
-    "Kept for clients that predate Departments. It sends the updates of the Venue's first active Department's Rota.",
-  params: weekPathSchema,
-  response: { status: 200, schema: sendUpdatesResultSchema },
-  errors: { rota_not_published: 409 },
 });

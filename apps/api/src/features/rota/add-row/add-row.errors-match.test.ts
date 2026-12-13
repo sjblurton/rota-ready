@@ -2,7 +2,7 @@ import type { ApiErrorCode } from '@rota-ready/shared';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ErrorsMismatch } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { addRowContract, addRowInFirstDepartmentContract } from './add-row-contract.js';
+import type { addRowContract } from './add-row-contract.js';
 import type { addRowController } from './add-row-controller.js';
 
 type Contract = typeof addRowContract;
@@ -15,12 +15,6 @@ type ContractWithErrors<Errors> = Omit<Contract, 'errors'> & { readonly errors: 
 describe("the add row contract's errors", () => {
   it('match the codes the add row handler returns', () => {
     expectTypeOf<ErrorsMismatch<Contract, Handler>>().toEqualTypeOf<[]>();
-  });
-
-  it('match the codes the first-Department add row handler returns', () => {
-    expectTypeOf<
-      ErrorsMismatch<typeof addRowInFirstDepartmentContract, ReturnType<typeof addRowController>['inFirstDepartment']>
-    >().toEqualTypeOf<[]>();
   });
 
   it('must list a code the handler returns', () => {

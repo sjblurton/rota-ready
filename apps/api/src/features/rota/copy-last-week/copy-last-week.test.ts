@@ -8,8 +8,10 @@ import {
   createUser,
   createVenueFor,
   roleFor,
+  firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type StaffMemberLock, type TestApp } from '#test/test-app.js';
+import type { Db } from '#src/lib/db.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = {
@@ -40,15 +42,15 @@ interface CopyResult {
   skippedShifts: number;
 }
 
-function copyPath(venue: { id: string }, weekStart = THIS_WEEK) {
-  return `/api/venues/${venue.id}/rotas/${weekStart}/copy-last-week`;
+async function copyPath(db: Db, venue: { id: string }, weekStart = THIS_WEEK) {
+  return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}/copy-last-week`;
 }
 
 function inWeek(weekStart: string) {
   return { rota: { weekStart: new Date(`${weekStart}T00:00:00Z`) } };
 }
 
-describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
+describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/copy-last-week', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
@@ -75,7 +77,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('POST', copyPath(ownVenue));
+      response = await app.request('POST', await copyPath(app.db, ownVenue));
     });
 
     it('responds with 401', () => {
@@ -85,7 +87,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
 
   describe('when the Week start is not a Monday', () => {
     beforeEach(async () => {
-      response = await app.request('POST', copyPath(ownVenue, '2026-11-24'), { as: OWNER });
+      response = await app.request('POST', await copyPath(app.db, ownVenue, '2026-11-24'), { as: OWNER });
     });
 
     it('responds with 404', () => {
@@ -98,7 +100,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
       const jo = await createActiveStaffMember(app.db, otherVenue, JO);
       const lastWeek = await createRotaFor(app.db, otherVenue, LAST_WEEK);
       await createShift(app.db, lastWeek, jo, LAST_MONDAY_9_TO_5);
-      response = await app.request('POST', copyPath(otherVenue), { as: OWNER });
+      response = await app.request('POST', await copyPath(app.db, otherVenue), { as: OWNER });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -112,7 +114,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
 
   describe('when last Week has no Shifts', () => {
     beforeEach(async () => {
-      response = await app.request('POST', copyPath(ownVenue), { as: OWNER });
+      response = await app.request('POST', await copyPath(app.db, ownVenue), { as: OWNER });
     });
 
     it('responds with 200, an empty Draft Rota and nothing skipped', async () => {
@@ -136,7 +138,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
           where: { id: thisWeek.id },
           data: { status: RotaStatus.published, publishedAt: new Date('2026-11-20T09:00:00.000Z') },
         });
-        response = await app.request('POST', copyPath(ownVenue), { as: OWNER });
+        response = await app.request('POST', await copyPath(app.db, ownVenue), { as: OWNER });
       });
 
       it('responds with 409 and the rota_already_published code', async () => {
@@ -155,7 +157,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
           startsAt: '2026-11-24T09:00:00.000Z',
           endsAt: '2026-11-24T17:00:00.000Z',
         });
-        response = await app.request('POST', copyPath(ownVenue), { as: OWNER });
+        response = await app.request('POST', await copyPath(app.db, ownVenue), { as: OWNER });
       });
 
       it('responds with 409 and the rota_has_shifts code', async () => {
@@ -206,7 +208,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
 
     describe('when the Owner copies last Week into this Week', () => {
       beforeEach(async () => {
-        response = await app.request('POST', copyPath(ownVenue), { as: OWNER });
+        response = await app.request('POST', await copyPath(app.db, ownVenue), { as: OWNER });
       });
 
       it("responds with 200 and this Week's Draft Rota with Sam's and Jo's Shifts a Week later", async () => {
@@ -280,7 +282,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
       app.setClock(`${lastWeek}T08:00:00.000Z`);
       const rota = await createRotaFor(app.db, ownVenue, lastWeek);
       await createShift(app.db, rota, sam, last);
-      response = await app.request('POST', copyPath(ownVenue, thisWeek), { as: OWNER });
+      response = await app.request('POST', await copyPath(app.db, ownVenue, thisWeek), { as: OWNER });
     });
 
     it('keeps it at 18:00–23:00 local time', async () => {
@@ -299,7 +301,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
         startsAt: '2026-11-22T22:00:00.000Z',
         endsAt: '2026-11-23T03:00:00.000Z',
       });
-      response = await app.request('POST', copyPath(ownVenue), { as: OWNER });
+      response = await app.request('POST', await copyPath(app.db, ownVenue), { as: OWNER });
     });
 
     it('copies the Sunday Shift but not the Monday one that would overlap it', async () => {
@@ -329,7 +331,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
       });
       thisWeek = await createRotaFor(app.db, ownVenue, THIS_WEEK);
       lock = await app.holdStaffMemberLock(sam.id);
-      pending = app.request('POST', copyPath(ownVenue), { as: OWNER });
+      pending = app.request('POST', await copyPath(app.db, ownVenue), { as: OWNER });
       await lock.waitForBlockedRequest();
     });
 
@@ -399,7 +401,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
         startsAt: '2026-10-17T15:00:00.000Z',
         endsAt: '2026-10-18T07:00:00.000Z',
       });
-      response = await app.request('POST', copyPath(ownVenue, '2026-10-19'), { as: OWNER });
+      response = await app.request('POST', await copyPath(app.db, ownVenue, '2026-10-19'), { as: OWNER });
     });
 
     it('skips it, since it would run 17 hours', async () => {

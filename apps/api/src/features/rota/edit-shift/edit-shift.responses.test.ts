@@ -7,8 +7,10 @@ import {
   createUser,
   createVenueFor,
   createRole,
+  firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
+import type { Db } from '#src/lib/db.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = {
@@ -23,11 +25,11 @@ const MONDAY_9_TO_5 = {
   endsAt: '2026-11-16T17:00:00.000Z',
 };
 
-function shiftPath(venue: { id: string }, weekStart: string, shift: { id: string }) {
-  return `/api/venues/${venue.id}/rotas/${weekStart}/shifts/${shift.id}`;
+async function shiftPath(db: Db, venue: { id: string }, weekStart: string, shift: { id: string }) {
+  return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}/shifts/${shift.id}`;
 }
 
-describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
+describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/shifts/:shiftId', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
@@ -64,7 +66,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
         startsAt: '2026-11-23T09:00:00.000Z',
         endsAt: '2026-11-23T17:00:00.000Z',
       });
-      response = await app.request('PATCH', shiftPath(ownVenue, '2026-11-23', publishedShift), {
+      response = await app.request('PATCH', await shiftPath(app.db, ownVenue, '2026-11-23', publishedShift), {
         as: OWNER,
         body: {
           staffMemberId: jo.id,
@@ -111,7 +113,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
     describe('when the Owner reassigns it to Jo', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', shiftPath(ownVenue, '2026-11-23', declined), {
+        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, '2026-11-23', declined), {
           as: OWNER,
           body: { staffMemberId: jo.id, ...MONDAY_23_9_TO_5 },
         });
@@ -132,7 +134,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
     describe('when the Owner moves it an hour later for Sam', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', shiftPath(ownVenue, '2026-11-23', declined), {
+        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, '2026-11-23', declined), {
           as: OWNER,
           body: {
             staffMemberId: sam.id,
@@ -149,7 +151,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
     describe('when the Owner saves it without changing anything', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', shiftPath(ownVenue, '2026-11-23', declined), {
+        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, '2026-11-23', declined), {
           as: OWNER,
           body: { staffMemberId: sam.id, ...MONDAY_23_9_TO_5 },
         });
@@ -166,7 +168,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
     describe('when the Owner changes only its Role and notes', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', shiftPath(ownVenue, '2026-11-23', declined), {
+        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, '2026-11-23', declined), {
           as: OWNER,
           body: {
             staffMemberId: sam.id,
@@ -205,9 +207,13 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
     let published: { id: string };
 
     async function changedInRota() {
-      const opened = await app.request('GET', `/api/venues/${ownVenue.id}/rotas/${PUBLISHED_WEEK}`, {
-        as: OWNER,
-      });
+      const opened = await app.request(
+        'GET',
+        `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${PUBLISHED_WEEK}`,
+        {
+          as: OWNER,
+        },
+      );
       const { shifts } = (await opened.json()) as { shifts: { id: string; changed: boolean }[] };
       return shifts.find(({ id }) => id === published.id)?.changed;
     }
@@ -219,7 +225,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
     beforeEach(async () => {
       const draft = await createRotaFor(app.db, ownVenue, PUBLISHED_WEEK);
       published = await createShift(app.db, draft, sam, MONDAY_23_9_TO_5);
-      await app.request('POST', `/api/venues/${ownVenue.id}/rotas/${PUBLISHED_WEEK}/publish`, {
+      await app.request('POST', `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${PUBLISHED_WEEK}/publish`, {
         as: OWNER,
       });
       await app.db.shift.update({
@@ -230,7 +236,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
     describe('when the Owner moves it an hour later', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', shiftPath(ownVenue, PUBLISHED_WEEK, published), {
+        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, PUBLISHED_WEEK, published), {
           as: OWNER,
           body: {
             staffMemberId: sam.id,
@@ -262,7 +268,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
       describe('when the Owner moves it back to the times Sam was notified of', () => {
         beforeEach(async () => {
-          response = await app.request('PATCH', shiftPath(ownVenue, PUBLISHED_WEEK, published), {
+          response = await app.request('PATCH', await shiftPath(app.db, ownVenue, PUBLISHED_WEEK, published), {
             as: OWNER,
             body: { staffMemberId: sam.id, ...MONDAY_23_9_TO_5 },
           });
@@ -276,7 +282,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
     describe('when the Owner moves it to Tuesday at the same times', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', shiftPath(ownVenue, PUBLISHED_WEEK, published), {
+        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, PUBLISHED_WEEK, published), {
           as: OWNER,
           body: {
             staffMemberId: sam.id,
@@ -293,7 +299,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
     describe('when the Owner reassigns it to Jo', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', shiftPath(ownVenue, PUBLISHED_WEEK, published), {
+        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, PUBLISHED_WEEK, published), {
           as: OWNER,
           body: { staffMemberId: jo.id, ...MONDAY_23_9_TO_5 },
         });
@@ -304,9 +310,13 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
       });
 
       it("lists it on the Rota as a Removed Shift in Sam's row, at the times Sam was notified of", async () => {
-        const opened = await app.request('GET', `/api/venues/${ownVenue.id}/rotas/${PUBLISHED_WEEK}`, {
-          as: OWNER,
-        });
+        const opened = await app.request(
+          'GET',
+          `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${PUBLISHED_WEEK}`,
+          {
+            as: OWNER,
+          },
+        );
         expect(await opened.json()).toMatchObject({
           removedShifts: [{ id: published.id, staffMemberId: sam.id, ...MONDAY_23_9_TO_5 }],
         });
@@ -315,7 +325,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
     describe('when the Owner changes only its notes and Role', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', shiftPath(ownVenue, PUBLISHED_WEEK, published), {
+        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, PUBLISHED_WEEK, published), {
           as: OWNER,
           body: {
             staffMemberId: sam.id,
@@ -349,7 +359,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
         where: { id: confirmed.id },
         data: { response: 'confirmed', respondedAt: new Date('2026-11-20T10:00:00.000Z') },
       });
-      response = await app.request('PATCH', shiftPath(ownVenue, '2026-11-23', confirmed), {
+      response = await app.request('PATCH', await shiftPath(app.db, ownVenue, '2026-11-23', confirmed), {
         as: OWNER,
         body: {
           staffMemberId: jo.id,

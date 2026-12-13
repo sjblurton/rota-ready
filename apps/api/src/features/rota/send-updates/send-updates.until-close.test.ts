@@ -24,7 +24,7 @@ const TUESDAY_MIDNIGHT = '2026-11-18T00:00:00.000Z';
 
 type OwnerNotifiesSendUpdatesResult = Extract<SendUpdatesResult, { notifiedBy: 'owner' }>;
 
-describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates with Until Close Shifts', () => {
+describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/send-updates with Until Close Shifts', () => {
   let app: TestApp;
   let response: Response;
   let venue: { id: string };
@@ -33,17 +33,17 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates with Until Clo
   let samsMonday: { id: string };
   let josTuesday: { id: string };
 
-  function rotaPath() {
-    return `/api/venues/${venue.id}/rotas/${WEEK_START}`;
+  async function rotaPath() {
+    return `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}`;
   }
 
   async function addShift(body: object) {
-    const added = await app.request('POST', `${rotaPath()}/shifts`, { as: OWNER, body });
+    const added = await app.request('POST', `${await rotaPath()}/shifts`, { as: OWNER, body });
     return (await added.json()) as { id: string };
   }
 
-  function editShift(shift: { id: string }, body: object) {
-    return app.request('PATCH', `${rotaPath()}/shifts/${shift.id}`, { as: OWNER, body });
+  async function editShift(shift: { id: string }, body: object) {
+    return app.request('PATCH', `${await rotaPath()}/shifts/${shift.id}`, { as: OWNER, body });
   }
 
   function emailTo(address: string) {
@@ -75,16 +75,16 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates with Until Clo
     let result: OwnerNotifiesSendUpdatesResult;
 
     beforeEach(async () => {
-      await app.request('POST', `${rotaPath()}/publish`, { as: OWNER });
+      await app.request('POST', `${await rotaPath()}/publish`, { as: OWNER });
       await editShift(samsMonday, { staffMemberId: sam.id, startsAt: MONDAY_19_00, untilClose: true });
-      await app.request('DELETE', `${rotaPath()}/shifts/${josTuesday.id}`, { as: OWNER });
+      await app.request('DELETE', `${await rotaPath()}/shifts/${josTuesday.id}`, { as: OWNER });
     });
 
     describe('when a member of another venue sends updates', () => {
       beforeEach(async () => {
         await createUser(app.db, OTHER_OWNER);
         await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-        response = await app.request('POST', `${rotaPath()}/send-updates`, { as: OTHER_OWNER });
+        response = await app.request('POST', `${await rotaPath()}/send-updates`, { as: OTHER_OWNER });
       });
 
       it('responds with 404', () => {
@@ -94,7 +94,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates with Until Clo
 
     describe('when the Owner sends updates', () => {
       beforeEach(async () => {
-        response = await app.request('POST', `${rotaPath()}/send-updates`, { as: OWNER });
+        response = await app.request('POST', `${await rotaPath()}/send-updates`, { as: OWNER });
         result = (await response.json()) as OwnerNotifiesSendUpdatesResult;
       });
 
@@ -121,7 +121,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates with Until Clo
   describe('when the Venue is on Pro and both Until Close Shifts were notified', () => {
     beforeEach(async () => {
       await moveVenueToPro(app.db, venue);
-      await app.request('POST', `${rotaPath()}/publish`, { as: OWNER });
+      await app.request('POST', `${await rotaPath()}/publish`, { as: OWNER });
       app.outbox.sent.length = 0;
     });
 
@@ -134,7 +134,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates with Until Clo
           untilClose: false,
           endsAt: '2026-11-17T23:00:00.000Z',
         });
-        await app.request('POST', `${rotaPath()}/send-updates`, { as: OWNER });
+        await app.request('POST', `${await rotaPath()}/send-updates`, { as: OWNER });
       });
 
       it('emails Sam the new start until close, and what it was', () => {
@@ -148,8 +148,8 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates with Until Clo
 
     describe("when the Owner deletes Jo's Shift and sends updates", () => {
       beforeEach(async () => {
-        await app.request('DELETE', `${rotaPath()}/shifts/${josTuesday.id}`, { as: OWNER });
-        await app.request('POST', `${rotaPath()}/send-updates`, { as: OWNER });
+        await app.request('DELETE', `${await rotaPath()}/shifts/${josTuesday.id}`, { as: OWNER });
+        await app.request('POST', `${await rotaPath()}/send-updates`, { as: OWNER });
       });
 
       it('emails Jo that the Until Close Shift was removed', () => {

@@ -7,6 +7,7 @@ import {
   createUser,
   createVenueFor,
   roleFor,
+  firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
@@ -70,8 +71,8 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         startsAt: '2026-11-23T09:00:00.000Z',
         endsAt: '2026-11-23T17:00:00.000Z',
       });
-      await app.request('POST', `/api/venues/${venue.id}/rotas/2026-11-23/publish`, { as: OWNER });
-      await app.request('DELETE', `/api/venues/${venue.id}/rotas/2026-11-23/shifts/${deleted.id}`, {
+      await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/2026-11-23/publish`, { as: OWNER });
+      await app.request('DELETE', `${await firstDepartmentPath(app.db, venue)}/rotas/2026-11-23/shifts/${deleted.id}`, {
         as: OWNER,
       });
       response = await app.request('PUT', responsePath(token, deleted), {
@@ -174,7 +175,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
 
     describe('when the Owner opens that Week', () => {
       beforeEach(async () => {
-        response = await app.request('GET', `/api/venues/${venue.id}/rotas/2026-11-16`, {
+        response = await app.request('GET', `${await firstDepartmentPath(app.db, venue)}/rotas/2026-11-16`, {
           as: OWNER,
         });
       });

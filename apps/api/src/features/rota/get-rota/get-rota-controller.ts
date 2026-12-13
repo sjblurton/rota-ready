@@ -4,7 +4,7 @@ import { handlerFor, reply } from '#src/contracts/endpoint.js';
 import type { DepartmentService } from '#src/features/departments/department-service.js';
 import { departmentOfVenue } from '#src/features/departments/require-department.js';
 import type { RotaDepartment } from '#src/features/rota/rota-data.js';
-import { getRotaContract, getRotaInFirstDepartmentContract } from './get-rota-contract.js';
+import { getRotaContract } from './get-rota-contract.js';
 import { toRotaResponse } from './get-rota-response.js';
 import type { GetRotaService } from './get-rota-service.js';
 
@@ -27,8 +27,5 @@ export function getRotaController(getRota: GetRotaService, departments: Departme
       );
       return found.ok ? reply(await rotaOf(venue, found.department, params.weekStart)) : found;
     }),
-    inFirstDepartment: handlerFor(getRotaInFirstDepartmentContract, async ({ venue, params }) =>
-      reply(await rotaOf(venue, await departments.firstDepartmentOf(venue.id), params.weekStart)),
-    ),
   };
 }

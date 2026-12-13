@@ -57,7 +57,9 @@ describe('Special Days that follow a Bank Holiday every year', () => {
   }
 
   async function rotaOf(weekStart: string) {
-    return (await (await app.request('GET', venuePath(`/rotas/${weekStart}`), { as: OWNER })).json()) as Rota;
+    return (await (
+      await app.request('GET', `${await firstDepartmentPath(app.db, venue)}/rotas/${weekStart}`, { as: OWNER })
+    ).json()) as Rota;
   }
 
   beforeEach(async () => {
@@ -73,10 +75,14 @@ describe('Special Days that follow a Bank Holiday every year', () => {
       as: OWNER,
       body: { weekdays: EVERY_DAY, periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
     });
-    const added = await app.request('POST', venuePath(`/rotas/${EASTER_MONDAY_2027_WEEK}/shifts`), {
-      as: OWNER,
-      body: { staffMemberId: sam.id, startsAt: '2027-03-29T17:00:00.000Z', untilClose: true },
-    });
+    const added = await app.request(
+      'POST',
+      `${await firstDepartmentPath(app.db, venue)}/rotas/${EASTER_MONDAY_2027_WEEK}/shifts`,
+      {
+        as: OWNER,
+        body: { staffMemberId: sam.id, startsAt: '2027-03-29T17:00:00.000Z', untilClose: true },
+      },
+    );
     easterMonday2027Shift = (await added.json()) as { id: string };
     await app.request('GET', venuePath('/bank-holidays'), { as: OWNER });
   });

@@ -6,6 +6,7 @@ import {
   createUser,
   createVenueFor,
   moveVenueToPro,
+  firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type RotaLock, type TestApp } from '#test/test-app.js';
 
@@ -39,7 +40,7 @@ describe('DELETE a Shift and POST send-updates on the same Rota at once', () => 
     await createUser(app.db, OWNER);
     const venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
     await moveVenueToPro(app.db, venue);
-    rotaPath = `/api/venues/${venue.id}/rotas/${WEEK_START}`;
+    rotaPath = `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}`;
     const sam = await createActiveStaffMember(app.db, venue, SAM);
     const rota = await createRotaFor(app.db, venue, WEEK_START);
     await createShift(app.db, rota, sam, {

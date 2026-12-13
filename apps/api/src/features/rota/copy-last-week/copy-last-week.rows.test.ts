@@ -6,6 +6,7 @@ import {
   createShift,
   createUser,
   createVenueFor,
+  firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
@@ -21,14 +22,14 @@ interface CopyResult {
   rota: { rows: { staffMemberId: string }[]; shifts: { staffMemberId: string }[] };
 }
 
-describe('Rota Rows of POST /api/venues/:venueId/rotas/:weekStart/copy-last-week', () => {
+describe('Rota Rows of POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/copy-last-week', () => {
   let app: TestApp;
   let venue: { id: string };
   let sam: { id: string };
   let jo: { id: string };
 
-  function rotaPath(weekStart: string) {
-    return `/api/venues/${venue.id}/rotas/${weekStart}`;
+  async function rotaPath(weekStart: string) {
+    return `${await firstDepartmentPath(app.db, venue)}/rotas/${weekStart}`;
   }
 
   beforeEach(async () => {
@@ -45,14 +46,14 @@ describe('Rota Rows of POST /api/venues/:venueId/rotas/:weekStart/copy-last-week
     let result: CopyResult;
 
     beforeEach(async () => {
-      await app.request('GET', rotaPath(THIS_WEEK), { as: OWNER });
+      await app.request('GET', await rotaPath(THIS_WEEK), { as: OWNER });
       const pat = await createArchivedStaffMember(app.db, venue, PAT);
       const lastWeek = await createRotaFor(app.db, venue, LAST_WEEK);
       await createShift(app.db, lastWeek, jo, LAST_MONDAY_9_TO_5);
       await app.db.rotaRow.createMany({
         data: [sam, pat].map(({ id }) => ({ rotaId: lastWeek.id, staffMemberId: id })),
       });
-      const response = await app.request('POST', `${rotaPath(THIS_WEEK)}/copy-last-week`, { as: OWNER });
+      const response = await app.request('POST', `${await rotaPath(THIS_WEEK)}/copy-last-week`, { as: OWNER });
       result = (await response.json()) as CopyResult;
     });
 

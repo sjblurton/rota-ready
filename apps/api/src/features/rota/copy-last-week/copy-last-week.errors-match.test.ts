@@ -2,7 +2,7 @@ import type { ApiErrorCode } from '@rota-ready/shared';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ErrorsMismatch } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { copyLastWeekContract, copyLastWeekInFirstDepartmentContract } from './copy-last-week-contract.js';
+import type { copyLastWeekContract } from './copy-last-week-contract.js';
 import type { copyLastWeekController } from './copy-last-week-controller.js';
 
 type Contract = typeof copyLastWeekContract;
@@ -15,15 +15,6 @@ type ContractWithErrors<Errors> = Omit<Contract, 'errors'> & { readonly errors: 
 describe("the copy last week contract's errors", () => {
   it('match the codes the copy last week handler returns', () => {
     expectTypeOf<ErrorsMismatch<Contract, Handler>>().toEqualTypeOf<[]>();
-  });
-
-  it('match the codes the first-Department copy last week handler returns', () => {
-    expectTypeOf<
-      ErrorsMismatch<
-        typeof copyLastWeekInFirstDepartmentContract,
-        ReturnType<typeof copyLastWeekController>['inFirstDepartment']
-      >
-    >().toEqualTypeOf<[]>();
   });
 
   it('must list a code the handler returns', () => {

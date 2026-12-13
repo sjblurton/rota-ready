@@ -8,6 +8,7 @@ import {
   firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
+import type { Db } from '#src/lib/db.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = {
@@ -22,11 +23,11 @@ function venuePath(venue: { id: string }) {
   return `/api/venues/${venue.id}`;
 }
 
-function shiftPath(venue: { id: string }, shift: { id: string }) {
-  return `${venuePath(venue)}/rotas/${WEEK_START}/shifts/${shift.id}`;
+async function shiftPath(db: Db, venue: { id: string }, shift: { id: string }) {
+  return `${await firstDepartmentPath(db, venue)}/rotas/${WEEK_START}/shifts/${shift.id}`;
 }
 
-describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId with Until Close', () => {
+describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/shifts/:shiftId with Until Close', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
@@ -61,7 +62,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId with Until
       beforeEach(async () => {
         await createUser(app.db, OTHER_OWNER);
         await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-        response = await app.request('PATCH', shiftPath(ownVenue, shift), {
+        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, shift), {
           as: OTHER_OWNER,
           body: { staffMemberId: sam.id, startsAt: '2026-11-16T18:00:00.000Z', untilClose: true },
         });
@@ -74,7 +75,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId with Until
 
     describe('when the Owner makes it Until Close', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', shiftPath(ownVenue, shift), {
+        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, shift), {
           as: OWNER,
           body: { staffMemberId: sam.id, startsAt: '2026-11-16T18:00:00.000Z', untilClose: true },
         });
@@ -88,9 +89,13 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId with Until
       });
 
       it('shows it as Until Close on the Rota', async () => {
-        const rotaResponse = await app.request('GET', `${venuePath(ownVenue)}/rotas/${WEEK_START}`, {
-          as: OWNER,
-        });
+        const rotaResponse = await app.request(
+          'GET',
+          `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${WEEK_START}`,
+          {
+            as: OWNER,
+          },
+        );
         expect(await rotaResponse.json()).toMatchObject({
           shifts: [expect.objectContaining({ id: shift.id, untilClose: true })],
         });
@@ -107,7 +112,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId with Until
           as: OWNER,
           body: { date: WEEK_START, note: null, periods: [{ opensAt: '18:00', closesAt: '21:00' }] },
         });
-        response = await app.request('PATCH', shiftPath(ownVenue, shift), {
+        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, shift), {
           as: OWNER,
           body: { staffMemberId: sam.id, startsAt: '2026-11-16T18:00:00.000Z', untilClose: true },
         });
@@ -123,7 +128,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId with Until
 
     describe("when the Owner makes it Until Close starting at 23:30, after the day's last period", () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', shiftPath(ownVenue, shift), {
+        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, shift), {
           as: OWNER,
           body: { staffMemberId: sam.id, startsAt: '2026-11-16T23:30:00.000Z', untilClose: true },
         });
@@ -134,9 +139,13 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId with Until
       });
 
       it('keeps the Shift as it was', async () => {
-        const rotaResponse = await app.request('GET', `${venuePath(ownVenue)}/rotas/${WEEK_START}`, {
-          as: OWNER,
-        });
+        const rotaResponse = await app.request(
+          'GET',
+          `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${WEEK_START}`,
+          {
+            as: OWNER,
+          },
+        );
         expect(await rotaResponse.json()).toMatchObject({
           shifts: [
             expect.objectContaining({
@@ -163,7 +172,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId with Until
 
     describe('when the Owner gives it an end time of 22:00', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', shiftPath(ownVenue, shift), {
+        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, shift), {
           as: OWNER,
           body: {
             staffMemberId: sam.id,
