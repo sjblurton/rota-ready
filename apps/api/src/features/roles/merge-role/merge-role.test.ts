@@ -8,6 +8,7 @@ import {
   createUser,
   createVenueFor,
   moveVenueToPreview,
+  firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
@@ -49,7 +50,9 @@ describe('POST /api/venues/:venueId/roles/:roleId/merge', () => {
   }
 
   async function shiftRolesIn(weekStart: string) {
-    const rota = await app.request('GET', `/api/venues/${ownVenue.id}/rotas/${weekStart}`, { as: OWNER });
+    const rota = await app.request('GET', `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${weekStart}`, {
+      as: OWNER,
+    });
     const { shifts } = (await rota.json()) as { shifts: { role: string }[] };
     return shifts.map(({ role }) => role);
   }

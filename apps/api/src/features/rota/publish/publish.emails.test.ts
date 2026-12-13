@@ -8,8 +8,10 @@ import {
   createUser,
   createVenueFor,
   moveVenueToPro,
+  firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
+import type { Db } from '#src/lib/db.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const WEEK_START = '2026-11-16';
@@ -26,12 +28,12 @@ const TUESDAY_9_TO_5 = {
   endsAt: '2026-11-17T17:00:00.000Z',
 };
 
-function rotaPath(venue: { id: string }, weekStart: string) {
-  return `/api/venues/${venue.id}/rotas/${weekStart}`;
+async function rotaPath(db: Db, venue: { id: string }, weekStart: string) {
+  return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}`;
 }
 
-function publishPath(venue: { id: string }, weekStart: string) {
-  return `${rotaPath(venue, weekStart)}/publish`;
+async function publishPath(db: Db, venue: { id: string }, weekStart: string) {
+  return `${await rotaPath(db, venue, weekStart)}/publish`;
 }
 
 async function staffLinkTokenOf(app: TestApp, venue: { id: string }, staffMember: { id: string }) {
@@ -50,7 +52,7 @@ function recipients(app: TestApp) {
   return app.outbox.sent.map((email) => email.to).sort();
 }
 
-describe('POST /api/venues/:venueId/rotas/:weekStart/publish', () => {
+describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/publish', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
@@ -74,7 +76,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/publish', () => {
 
     describe('when the Owner publishes a Week that has not been opened', () => {
       beforeEach(async () => {
-        response = await app.request('POST', publishPath(ownVenue, WEEK_START), { as: OWNER });
+        response = await app.request('POST', await publishPath(app.db, ownVenue, WEEK_START), { as: OWNER });
       });
 
       it('responds with 200 and nobody emailed by Rota Ready', async () => {
@@ -87,8 +89,8 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/publish', () => {
         const rota = await createRotaFor(app.db, ownVenue, WEEK_START);
         const sam = await createActiveStaffMember(app.db, ownVenue, SAM);
         await createShift(app.db, { id: rota.id, venueId: ownVenue.id }, sam, MONDAY_9_TO_5);
-        await app.request('POST', publishPath(ownVenue, WEEK_START), { as: OWNER });
-        response = await app.request('POST', publishPath(ownVenue, WEEK_START), { as: OWNER });
+        await app.request('POST', await publishPath(app.db, ownVenue, WEEK_START), { as: OWNER });
+        response = await app.request('POST', await publishPath(app.db, ownVenue, WEEK_START), { as: OWNER });
       });
 
       it('responds to the second with 409', () => {
@@ -108,8 +110,8 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/publish', () => {
         const sam = await createActiveStaffMember(app.db, ownVenue, SAM);
         await createShift(app.db, { id: rota.id, venueId: ownVenue.id }, sam, MONDAY_9_TO_5);
         responses = await Promise.all([
-          app.request('POST', publishPath(ownVenue, WEEK_START), { as: OWNER }),
-          app.request('POST', publishPath(ownVenue, WEEK_START), { as: OWNER }),
+          app.request('POST', await publishPath(app.db, ownVenue, WEEK_START), { as: OWNER }),
+          app.request('POST', await publishPath(app.db, ownVenue, WEEK_START), { as: OWNER }),
         ]);
       });
 
@@ -141,7 +143,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/publish', () => {
 
       describe('when the Owner publishes it', () => {
         beforeEach(async () => {
-          response = await app.request('POST', publishPath(ownVenue, WEEK_START), { as: OWNER });
+          response = await app.request('POST', await publishPath(app.db, ownVenue, WEEK_START), { as: OWNER });
         });
 
         it('responds with 200, the emails Rota Ready sent, with Jo and Sam as sent, by name', async () => {

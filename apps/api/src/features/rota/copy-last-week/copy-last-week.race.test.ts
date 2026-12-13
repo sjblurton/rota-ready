@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createActiveStaffMember, createRotaFor, createShift, createUser, createVenueFor } from '#test/seed.js';
+import {
+  createActiveStaffMember,
+  createRotaFor,
+  createShift,
+  createUser,
+  createVenueFor,
+  firstDepartmentPath,
+} from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -8,7 +15,7 @@ const THIS_WEEK = '2026-11-23';
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
 const JO = { name: 'Jo Bloggs', role: 'Floor', email: 'jo@example.com', phone: null };
 
-describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week from two tabs at once', () => {
+describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/copy-last-week from two tabs at once', () => {
   let app: TestApp;
   let venue: { id: string };
   let sam: { id: string };
@@ -40,8 +47,8 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/copy-last-week from two tab
     beforeEach(async () => {
       const thisWeek = await createRotaFor(app.db, venue, THIS_WEEK);
       const lock = await app.holdRotaLock(thisWeek.id);
-      const copy = () =>
-        app.request('POST', `/api/venues/${venue.id}/rotas/${THIS_WEEK}/copy-last-week`, { as: OWNER });
+      const path = `${await firstDepartmentPath(app.db, venue)}/rotas/${THIS_WEEK}/copy-last-week`;
+      const copy = () => app.request('POST', path, { as: OWNER });
       responses = await lock.releaseInOrder([copy, copy]);
     });
 

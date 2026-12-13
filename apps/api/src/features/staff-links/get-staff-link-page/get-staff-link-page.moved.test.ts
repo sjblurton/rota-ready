@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createRotaFor, createShift, createUser, createVenueFor, roleFor } from '#test/seed.js';
+import { createRotaFor, createShift, createUser, createVenueFor, roleFor, firstDepartmentPath } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -41,8 +41,8 @@ describe('GET /api/staff-links/:token', () => {
     };
     let thursday: { id: string };
 
-    function shiftPath(shift: { id: string }) {
-      return `/api/venues/${venue.id}/rotas/2026-11-16/shifts/${shift.id}`;
+    async function shiftPath(shift: { id: string }) {
+      return `${await firstDepartmentPath(app.db, venue)}/rotas/2026-11-16/shifts/${shift.id}`;
     }
 
     async function staffLinkPageOf(staffMember: { id: string }) {
@@ -58,7 +58,7 @@ describe('GET /api/staff-links/:token', () => {
     }
 
     async function sendUpdates() {
-      await app.request('POST', `/api/venues/${venue.id}/rotas/2026-11-16/send-updates`, {
+      await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/2026-11-16/send-updates`, {
         as: OWNER,
       });
     }
@@ -72,13 +72,13 @@ describe('GET /api/staff-links/:token', () => {
       const draft = await createRotaFor(app.db, venue, '2026-11-16');
       thursday = await createShift(app.db, draft, sam, THURSDAY_9_TO_5);
       await createShift(app.db, draft, sam, FRIDAY_6_TO_11);
-      await app.request('POST', `/api/venues/${venue.id}/rotas/2026-11-16/publish`, { as: OWNER });
+      await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/2026-11-16/publish`, { as: OWNER });
       app.setClock('2026-11-18T12:00:00.000Z');
     });
 
     describe('when the Owner moves the Thursday Shift an hour later for Sam', () => {
       beforeEach(async () => {
-        await app.request('PATCH', shiftPath(thursday), {
+        await app.request('PATCH', await shiftPath(thursday), {
           as: OWNER,
           body: {
             staffMemberId: sam.id,
@@ -129,7 +129,7 @@ describe('GET /api/staff-links/:token', () => {
 
         describe('when the Owner moves it again before sending another update', () => {
           beforeEach(async () => {
-            await app.request('PATCH', shiftPath(thursday), {
+            await app.request('PATCH', await shiftPath(thursday), {
               as: OWNER,
               body: {
                 staffMemberId: sam.id,

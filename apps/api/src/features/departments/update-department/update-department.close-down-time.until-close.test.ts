@@ -22,17 +22,18 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId with the Close-do
   let lastWeeks: { id: string };
   let nextWeeks: { id: string };
 
-  function venuePath(path = '') {
-    return `/api/venues/${venue.id}${path}`;
-  }
-
   async function addShift(weekStart: string, body: object) {
-    const added = await app.request('POST', venuePath(`/rotas/${weekStart}/shifts`), { as: OWNER, body });
+    const added = await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${weekStart}/shifts`, {
+      as: OWNER,
+      body,
+    });
     return (await added.json()) as { id: string };
   }
 
   async function shiftOnRota(weekStart: string, shift: { id: string }) {
-    const rota = (await (await app.request('GET', venuePath(`/rotas/${weekStart}`), { as: OWNER })).json()) as {
+    const rota = (await (
+      await app.request('GET', `${await firstDepartmentPath(app.db, venue)}/rotas/${weekStart}`, { as: OWNER })
+    ).json()) as {
       shifts: RotaShift[];
     };
     return rota.shifts.find(({ id }) => id === shift.id);
@@ -62,7 +63,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId with the Close-do
       startsAt: '2026-11-23T18:00:00.000Z',
       untilClose: true,
     });
-    await app.request('POST', venuePath(`/rotas/${NEXT_WEEK}/publish`), { as: OWNER });
+    await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${NEXT_WEEK}/publish`, { as: OWNER });
     app.setClock('2026-11-16T12:00:00.000Z');
   });
 

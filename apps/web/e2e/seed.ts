@@ -247,12 +247,14 @@ export async function addShift(owner: Owner, venue: { id: string; timeZone: stri
     ...details,
   });
   return shiftSchema.parse(
-    await ok(await owner.api.post(`/api/venues/${venue.id}/rotas/${weekStart}/shifts`, { data: shift })),
+    await ok(
+      await owner.api.post(`${await firstDepartmentPath(owner, venue.id)}/rotas/${weekStart}/shifts`, { data: shift }),
+    ),
   );
 }
 
 export async function publishWeek(owner: Owner, venueId: string, weekStart: string) {
-  await ok(await owner.api.post(`/api/venues/${venueId}/rotas/${weekStart}/publish`));
+  await ok(await owner.api.post(`${await firstDepartmentPath(owner, venueId)}/rotas/${weekStart}/publish`));
 }
 
 export async function staffLinkOf(owner: Owner, venueId: string, staffMemberId: string) {

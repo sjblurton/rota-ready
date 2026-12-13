@@ -11,7 +11,7 @@ import { departmentOfVenue } from '#src/features/departments/require-department.
 import { toEmails, toStaffMemberToNotify } from '#src/features/rota/notify-staff-response.js';
 import type { NotifyResult } from '#src/features/rota/notify-staff-service.js';
 import { toShiftTimes } from '#src/features/rota/shift-response.js';
-import { sendUpdatesContract, sendUpdatesInFirstDepartmentContract } from './send-updates-contract.js';
+import { sendUpdatesContract } from './send-updates-contract.js';
 import type { SendUpdatesService, ShiftUpdate, StaffMemberToUpdate } from './send-updates-service.js';
 
 function toShiftUpdate(update: ShiftUpdate): ShiftUpdateResponse {
@@ -48,8 +48,5 @@ export function sendUpdatesController(sendUpdates: SendUpdatesService, departmen
       );
       return found.ok ? sent(venue, found.department, params.weekStart) : found;
     }),
-    inFirstDepartment: handlerFor(sendUpdatesInFirstDepartmentContract, async ({ venue, params }) =>
-      sent(venue, await departments.firstDepartmentOf(venue.id), params.weekStart),
-    ),
   };
 }

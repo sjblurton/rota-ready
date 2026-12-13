@@ -1,4 +1,4 @@
-import { departmentWeekPathSchema, rotaSchema, weekPathSchema } from '@rota-ready/shared';
+import { departmentWeekPathSchema, rotaSchema } from '@rota-ready/shared';
 import { contract } from '#src/contracts/endpoint.js';
 
 export const getRotaContract = contract({
@@ -11,15 +11,4 @@ export const getRotaContract = contract({
   params: departmentWeekPathSchema,
   response: { status: 200, schema: rotaSchema },
   errors: { not_found: 404 },
-});
-
-export const getRotaInFirstDepartmentContract = contract({
-  method: 'get',
-  path: '/api/venues/{venueId}/rotas/{weekStart}',
-  access: 'venueMember',
-  summary: "Get the Venue's first Department's Rota for a Week, as before Departments",
-  description: "Kept for clients that predate Departments. It reads the Rota of the Venue's first active Department.",
-  params: weekPathSchema,
-  response: { status: 200, schema: rotaSchema },
-  errors: {},
 });

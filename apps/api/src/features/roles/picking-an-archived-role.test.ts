@@ -6,6 +6,7 @@ import {
   createShift,
   createUser,
   createVenueFor,
+  firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
@@ -40,14 +41,16 @@ describe('picking a Role after it is archived', () => {
   afterEach(() => app.close());
 
   async function shiftRolesIn(weekStart: string) {
-    const rota = await app.request('GET', `/api/venues/${venue.id}/rotas/${weekStart}`, { as: OWNER });
+    const rota = await app.request('GET', `${await firstDepartmentPath(app.db, venue)}/rotas/${weekStart}`, {
+      as: OWNER,
+    });
     const { shifts } = (await rota.json()) as { shifts: { role: string }[] };
     return shifts.map(({ role }) => role);
   }
 
   describe('when the Owner adds a Shift with it', () => {
     beforeEach(async () => {
-      response = await app.request('POST', `/api/venues/${venue.id}/rotas/${NEXT_WEEK}/shifts`, {
+      response = await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${NEXT_WEEK}/shifts`, {
         as: OWNER,
         body: {
           staffMemberId: sam.id,
@@ -65,15 +68,19 @@ describe('picking a Role after it is archived', () => {
 
   describe('when the Owner changes the times of a Shift that already has it', () => {
     beforeEach(async () => {
-      response = await app.request('PATCH', `/api/venues/${venue.id}/rotas/${THIS_WEEK}/shifts/${barShift.id}`, {
-        as: OWNER,
-        body: {
-          staffMemberId: sam.id,
-          startsAt: '2026-01-06T18:00:00.000Z',
-          endsAt: '2026-01-06T23:00:00.000Z',
-          roleId: bar.id,
+      response = await app.request(
+        'PATCH',
+        `${await firstDepartmentPath(app.db, venue)}/rotas/${THIS_WEEK}/shifts/${barShift.id}`,
+        {
+          as: OWNER,
+          body: {
+            staffMemberId: sam.id,
+            startsAt: '2026-01-06T18:00:00.000Z',
+            endsAt: '2026-01-06T23:00:00.000Z',
+            roleId: bar.id,
+          },
         },
-      });
+      );
     });
 
     it('responds with 200 and keeps the Role on the Shift', async () => {
@@ -110,9 +117,13 @@ describe('picking a Role after it is archived', () => {
 
   describe('when the Owner copies the Week with its Shift into next Week', () => {
     beforeEach(async () => {
-      response = await app.request('POST', `/api/venues/${venue.id}/rotas/${NEXT_WEEK}/copy-last-week`, {
-        as: OWNER,
-      });
+      response = await app.request(
+        'POST',
+        `${await firstDepartmentPath(app.db, venue)}/rotas/${NEXT_WEEK}/copy-last-week`,
+        {
+          as: OWNER,
+        },
+      );
     });
 
     it("gives the copy Sam's usual Role", async () => {

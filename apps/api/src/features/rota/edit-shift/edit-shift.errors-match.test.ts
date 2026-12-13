@@ -2,7 +2,7 @@ import type { ApiErrorCode } from '@rota-ready/shared';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ErrorsMismatch } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { editShiftContract, editShiftInFirstDepartmentContract } from './edit-shift-contract.js';
+import type { editShiftContract } from './edit-shift-contract.js';
 import type { editShiftController } from './edit-shift-controller.js';
 
 type Contract = typeof editShiftContract;
@@ -15,15 +15,6 @@ type ContractWithErrors<Errors> = Omit<Contract, 'errors'> & { readonly errors: 
 describe("the edit Shift contract's errors", () => {
   it('match the codes the edit Shift handler returns', () => {
     expectTypeOf<ErrorsMismatch<Contract, Handler>>().toEqualTypeOf<[]>();
-  });
-
-  it('match the codes the first-Department edit Shift handler returns', () => {
-    expectTypeOf<
-      ErrorsMismatch<
-        typeof editShiftInFirstDepartmentContract,
-        ReturnType<typeof editShiftController>['inFirstDepartment']
-      >
-    >().toEqualTypeOf<[]>();
   });
 
   it('must list a code the handler returns', () => {

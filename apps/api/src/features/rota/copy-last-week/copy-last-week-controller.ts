@@ -4,7 +4,7 @@ import { handlerFor, reply } from '#src/contracts/endpoint.js';
 import type { DepartmentService } from '#src/features/departments/department-service.js';
 import { departmentOfVenue } from '#src/features/departments/require-department.js';
 import type { RotaDepartment } from '#src/features/rota/rota-data.js';
-import { copyLastWeekContract, copyLastWeekInFirstDepartmentContract } from './copy-last-week-contract.js';
+import { copyLastWeekContract } from './copy-last-week-contract.js';
 import type { CopyLastWeekService } from './copy-last-week-service.js';
 
 type RotaOf = (venue: Venue, department: RotaDepartment, weekStart: string) => Promise<RotaResponse>;
@@ -33,8 +33,5 @@ export function copyLastWeekController(
       );
       return found.ok ? copied(venue, found.department, params.weekStart) : found;
     }),
-    inFirstDepartment: handlerFor(copyLastWeekInFirstDepartmentContract, async ({ venue, params }) =>
-      copied(venue, await departments.firstDepartmentOf(venue.id), params.weekStart),
-    ),
   };
 }

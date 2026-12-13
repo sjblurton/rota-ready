@@ -1,20 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createActiveStaffMember, createUser, createVenueFor } from '#test/seed.js';
+import { createActiveStaffMember, createUser, createVenueFor, firstDepartmentPath } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
+import type { Db } from '#src/lib/db.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const WEEK_START = '2026-11-16';
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
 
-function rotaPath(venue: { id: string }, weekStart: string) {
-  return `/api/venues/${venue.id}/rotas/${weekStart}`;
+async function rotaPath(db: Db, venue: { id: string }, weekStart: string) {
+  return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}`;
 }
 
-function shiftsPath(venue: { id: string }, weekStart: string) {
-  return `${rotaPath(venue, weekStart)}/shifts`;
+async function shiftsPath(db: Db, venue: { id: string }, weekStart: string) {
+  return `${await rotaPath(db, venue, weekStart)}/shifts`;
 }
 
-describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
+describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/shifts', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
@@ -38,7 +39,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
 
     describe('when it is added to the Week that Monday starts', () => {
       beforeEach(async () => {
-        response = await app.request('POST', shiftsPath(ownVenue, '2026-07-13'), {
+        response = await app.request('POST', await shiftsPath(app.db, ownVenue, '2026-07-13'), {
           as: OWNER,
           body: { staffMemberId: sam.id, startsAt, endsAt },
         });
@@ -51,7 +52,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
 
     describe('when it is added to the Week before, where it starts in UTC', () => {
       beforeEach(async () => {
-        response = await app.request('POST', shiftsPath(ownVenue, '2026-07-06'), {
+        response = await app.request('POST', await shiftsPath(app.db, ownVenue, '2026-07-06'), {
           as: OWNER,
           body: { staffMemberId: sam.id, startsAt, endsAt },
         });
@@ -69,7 +70,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
 
   describe('when the Week start is not a Monday', () => {
     beforeEach(async () => {
-      response = await app.request('POST', shiftsPath(ownVenue, '2026-11-17'), {
+      response = await app.request('POST', await shiftsPath(app.db, ownVenue, '2026-11-17'), {
         as: OWNER,
         body: {
           staffMemberId: sam.id,
@@ -99,7 +100,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
     },
   ])('when $scenario', ({ body }) => {
     beforeEach(async () => {
-      response = await app.request('POST', shiftsPath(ownVenue, WEEK_START), {
+      response = await app.request('POST', await shiftsPath(app.db, ownVenue, WEEK_START), {
         as: OWNER,
         body: { staffMemberId: sam.id, ...body },
       });

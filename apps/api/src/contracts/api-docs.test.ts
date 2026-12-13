@@ -62,6 +62,21 @@ describe('GET /api/openapi.json', () => {
     });
   });
 
+  it('lists each Rota and Shift endpoint once, under its Department', () => {
+    const rotaPaths = Object.keys(document.paths).filter((path) => path.includes('/rotas/'));
+    expect(rotaPaths.sort()).toEqual([
+      '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}',
+      '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/copy-last-week',
+      '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/publish',
+      '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/rows',
+      '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/rows/{staffMemberId}',
+      '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/send-updates',
+      '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/shifts',
+      '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/shifts/{shiftId}',
+      '/api/venues/{venueId}/rotas/{weekStart}/statuses',
+    ]);
+  });
+
   describe('when the rename Role operation is read', () => {
     let rename: Operation;
 

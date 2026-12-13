@@ -44,7 +44,10 @@ describe('Special Days with Until Close Shifts on the Rota', () => {
   }
 
   async function addShift(weekStart: string, body: object) {
-    const added = await app.request('POST', venuePath(`/rotas/${weekStart}/shifts`), { as: OWNER, body });
+    const added = await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${weekStart}/shifts`, {
+      as: OWNER,
+      body,
+    });
     return (await added.json()) as { id: string };
   }
 
@@ -53,7 +56,9 @@ describe('Special Days with Until Close Shifts on the Rota', () => {
   }
 
   async function rotaOf(weekStart: string) {
-    return (await (await app.request('GET', venuePath(`/rotas/${weekStart}`), { as: OWNER })).json()) as Rota;
+    return (await (
+      await app.request('GET', `${await firstDepartmentPath(app.db, venue)}/rotas/${weekStart}`, { as: OWNER })
+    ).json()) as Rota;
   }
 
   async function shiftOnRota(weekStart: string, shift: { id: string }) {
@@ -80,7 +85,7 @@ describe('Special Days with Until Close Shifts on the Rota', () => {
       untilClose: true,
     });
     nextWeeks = await addShift(NEXT_WEEK, { staffMemberId: sam.id, startsAt: NEXT_MONDAY_18_00, untilClose: true });
-    await app.request('POST', venuePath(`/rotas/${NEXT_WEEK}/publish`), { as: OWNER });
+    await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${NEXT_WEEK}/publish`, { as: OWNER });
     app.setClock(THIS_MONDAY_19_00);
   });
 

@@ -8,6 +8,7 @@ import {
   createUser,
   createVenueFor,
   roleFor,
+  firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type StaffMemberLock, type TestApp } from '#test/test-app.js';
 
@@ -277,7 +278,11 @@ describe('/api/venues/:venueId/staff-members', () => {
 
       describe('when the Owner deletes the Shift and archives them again', () => {
         beforeEach(async () => {
-          await app.request('DELETE', `/api/venues/${ownVenue.id}/rotas/2026-11-16/shifts/${shiftId}`, { as: OWNER });
+          await app.request(
+            'DELETE',
+            `${await firstDepartmentPath(app.db, ownVenue)}/rotas/2026-11-16/shifts/${shiftId}`,
+            { as: OWNER },
+          );
           response = await archive();
         });
 
@@ -299,10 +304,14 @@ describe('/api/venues/:venueId/staff-members', () => {
             endsAt: '2026-11-23T17:00:00.000Z',
           },
         );
-        await app.request('POST', `/api/venues/${ownVenue.id}/rotas/2026-11-23/publish`, {
+        await app.request('POST', `${await firstDepartmentPath(app.db, ownVenue)}/rotas/2026-11-23/publish`, {
           as: OWNER,
         });
-        await app.request('DELETE', `/api/venues/${ownVenue.id}/rotas/2026-11-23/shifts/${shift.id}`, { as: OWNER });
+        await app.request(
+          'DELETE',
+          `${await firstDepartmentPath(app.db, ownVenue)}/rotas/2026-11-23/shifts/${shift.id}`,
+          { as: OWNER },
+        );
         response = await archive();
       });
 

@@ -6,8 +6,10 @@ import {
   createShift,
   createUser,
   createVenueFor,
+  firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
+import type { Db } from '#src/lib/db.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = {
@@ -26,15 +28,15 @@ const TUESDAY_9_TO_5 = {
   endsAt: '2026-11-17T17:00:00.000Z',
 };
 
-function shiftPath(venue: { id: string }, weekStart: string, shift: { id: string }) {
-  return `/api/venues/${venue.id}/rotas/${weekStart}/shifts/${shift.id}`;
+async function shiftPath(db: Db, venue: { id: string }, weekStart: string, shift: { id: string }) {
+  return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}/shifts/${shift.id}`;
 }
 
 function storedShiftIds(app: TestApp) {
   return app.db.shift.findMany({ select: { id: true }, orderBy: { startsAt: 'asc' } });
 }
 
-describe('DELETE /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
+describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/shifts/:shiftId', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
@@ -65,7 +67,7 @@ describe('DELETE /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('DELETE', shiftPath(ownVenue, WEEK_START, shift));
+      response = await app.request('DELETE', await shiftPath(app.db, ownVenue, WEEK_START, shift));
     });
 
     it('responds with 401', () => {
@@ -79,7 +81,7 @@ describe('DELETE /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
   describe('when the Owner deletes a Shift in a Draft Rota', () => {
     beforeEach(async () => {
-      response = await app.request('DELETE', shiftPath(ownVenue, WEEK_START, shift), {
+      response = await app.request('DELETE', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
         as: OWNER,
       });
     });
@@ -94,7 +96,7 @@ describe('DELETE /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
     describe('when the Owner then loads the Rota', () => {
       beforeEach(async () => {
-        response = await app.request('GET', `/api/venues/${ownVenue.id}/rotas/${WEEK_START}`, {
+        response = await app.request('GET', `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${WEEK_START}`, {
           as: OWNER,
         });
       });
@@ -108,7 +110,7 @@ describe('DELETE /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
     describe('when the Owner deletes it again', () => {
       beforeEach(async () => {
-        response = await app.request('DELETE', shiftPath(ownVenue, WEEK_START, shift), {
+        response = await app.request('DELETE', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
           as: OWNER,
         });
       });
@@ -128,7 +130,7 @@ describe('DELETE /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
         startsAt: '2026-11-23T09:00:00.000Z',
         endsAt: '2026-11-23T17:00:00.000Z',
       });
-      await app.request('POST', `/api/venues/${ownVenue.id}/rotas/2026-11-23/publish`, {
+      await app.request('POST', `${await firstDepartmentPath(app.db, ownVenue)}/rotas/2026-11-23/publish`, {
         as: OWNER,
       });
       await app.db.shift.update({
@@ -136,7 +138,7 @@ describe('DELETE /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
         data: { response: 'confirmed', respondedAt: new Date('2026-11-20T10:00:00.000Z') },
       });
       app.setClock('2026-11-21T08:00:00.000Z');
-      response = await app.request('DELETE', shiftPath(ownVenue, '2026-11-23', notified), {
+      response = await app.request('DELETE', await shiftPath(app.db, ownVenue, '2026-11-23', notified), {
         as: OWNER,
       });
     });
@@ -153,7 +155,7 @@ describe('DELETE /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
     describe('when the Owner then loads the Rota', () => {
       beforeEach(async () => {
-        response = await app.request('GET', `/api/venues/${ownVenue.id}/rotas/2026-11-23`, {
+        response = await app.request('GET', `${await firstDepartmentPath(app.db, ownVenue)}/rotas/2026-11-23`, {
           as: OWNER,
         });
       });
@@ -178,7 +180,7 @@ describe('DELETE /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
     describe('when the Owner deletes it again', () => {
       beforeEach(async () => {
-        response = await app.request('DELETE', shiftPath(ownVenue, '2026-11-23', notified), {
+        response = await app.request('DELETE', await shiftPath(app.db, ownVenue, '2026-11-23', notified), {
           as: OWNER,
         });
       });
@@ -190,7 +192,7 @@ describe('DELETE /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
     describe('when the Owner tries to edit it', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', shiftPath(ownVenue, '2026-11-23', notified), {
+        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, '2026-11-23', notified), {
           as: OWNER,
           body: {
             staffMemberId: sam.id,
@@ -219,7 +221,7 @@ describe('DELETE /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
         where: { id: published.id },
         data: { response: 'confirmed', respondedAt: new Date('2026-11-20T10:00:00.000Z') },
       });
-      response = await app.request('DELETE', shiftPath(ownVenue, '2026-11-23', published), {
+      response = await app.request('DELETE', await shiftPath(app.db, ownVenue, '2026-11-23', published), {
         as: OWNER,
       });
     });
@@ -235,7 +237,7 @@ describe('DELETE /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
   describe("when the Shift is sent through another Week's URL", () => {
     beforeEach(async () => {
-      response = await app.request('DELETE', shiftPath(ownVenue, '2026-11-23', shift), {
+      response = await app.request('DELETE', await shiftPath(app.db, ownVenue, '2026-11-23', shift), {
         as: OWNER,
       });
     });
@@ -251,7 +253,7 @@ describe('DELETE /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
   describe('when the Shift ID is not a UUID', () => {
     beforeEach(async () => {
-      response = await app.request('DELETE', shiftPath(ownVenue, WEEK_START, { id: 'nope' }), {
+      response = await app.request('DELETE', await shiftPath(app.db, ownVenue, WEEK_START, { id: 'nope' }), {
         as: OWNER,
       });
     });
@@ -272,7 +274,7 @@ describe('DELETE /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
     describe('when a member of another venue requests it', () => {
       beforeEach(async () => {
-        response = await app.request('DELETE', shiftPath(otherVenue, WEEK_START, theirShift), {
+        response = await app.request('DELETE', await shiftPath(app.db, otherVenue, WEEK_START, theirShift), {
           as: OWNER,
         });
       });
@@ -288,7 +290,7 @@ describe('DELETE /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
     describe("when the other venue's Shift is sent through the Owner's venue", () => {
       beforeEach(async () => {
-        response = await app.request('DELETE', shiftPath(ownVenue, WEEK_START, theirShift), {
+        response = await app.request('DELETE', await shiftPath(app.db, ownVenue, WEEK_START, theirShift), {
           as: OWNER,
         });
       });

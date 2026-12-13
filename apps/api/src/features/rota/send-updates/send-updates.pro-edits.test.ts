@@ -7,8 +7,10 @@ import {
   createUser,
   createVenueFor,
   moveVenueToPro,
+  firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
+import type { Db } from '#src/lib/db.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const WEEK_START = '2026-11-16';
@@ -27,12 +29,12 @@ const THURSDAY_9_TO_5 = {
   endsAt: '2026-11-19T17:00:00.000Z',
 };
 
-function rotaPath(venue: { id: string }) {
-  return `/api/venues/${venue.id}/rotas/${WEEK_START}`;
+async function rotaPath(db: Db, venue: { id: string }) {
+  return `${await firstDepartmentPath(db, venue)}/rotas/${WEEK_START}`;
 }
 
-function sendUpdatesPath(venue: { id: string }, weekStart = WEEK_START) {
-  return `/api/venues/${venue.id}/rotas/${weekStart}/send-updates`;
+async function sendUpdatesPath(db: Db, venue: { id: string }, weekStart = WEEK_START) {
+  return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}/send-updates`;
 }
 
 function recipients(app: TestApp) {
@@ -43,21 +45,21 @@ function emailTo(app: TestApp, address: string) {
   return app.outbox.sent.find((email) => email.to === address);
 }
 
-describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
+describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/send-updates', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
 
-  function shiftPath(shift: { id: string }) {
-    return `${rotaPath(ownVenue)}/shifts/${shift.id}`;
+  async function shiftPath(shift: { id: string }) {
+    return `${await rotaPath(app.db, ownVenue)}/shifts/${shift.id}`;
   }
 
-  function moveShift(shift: { id: string }, body: object) {
-    return app.request('PATCH', shiftPath(shift), { as: OWNER, body });
+  async function moveShift(shift: { id: string }, body: object) {
+    return app.request('PATCH', await shiftPath(shift), { as: OWNER, body });
   }
 
   async function publish(venue: { id: string }) {
-    await app.request('POST', `${rotaPath(venue)}/publish`, { as: OWNER });
+    await app.request('POST', `${await rotaPath(app.db, venue)}/publish`, { as: OWNER });
     app.outbox.sent.length = 0;
   }
 
@@ -98,7 +100,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
 
     describe('when nothing has changed since', () => {
       beforeEach(async () => {
-        response = await app.request('POST', sendUpdatesPath(ownVenue), { as: OWNER });
+        response = await app.request('POST', await sendUpdatesPath(app.db, ownVenue), { as: OWNER });
       });
 
       it('responds with 200 and nobody emailed by Rota Ready', async () => {
@@ -113,7 +115,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
     describe("when only the notes on Sam's Monday Shift change", () => {
       beforeEach(async () => {
         await moveShift(samsMonday, { staffMemberId: sam.id, ...MONDAY_9_TO_5, notes: 'Lock up' });
-        response = await app.request('POST', sendUpdatesPath(ownVenue), { as: OWNER });
+        response = await app.request('POST', await sendUpdatesPath(app.db, ownVenue), { as: OWNER });
       });
 
       it('sends no email', () => {
@@ -124,7 +126,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
     describe("when the Owner moves Sam's Monday Shift to Tuesday", () => {
       beforeEach(async () => {
         await moveShift(samsMonday, { staffMemberId: sam.id, ...TUESDAY_9_TO_5 });
-        await app.request('POST', sendUpdatesPath(ownVenue), { as: OWNER });
+        await app.request('POST', await sendUpdatesPath(app.db, ownVenue), { as: OWNER });
       });
 
       it('tells Sam the day it was, as well as the times', () => {
@@ -136,8 +138,8 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
 
     describe("when the Owner deletes Kim's Thursday Shift and sends updates", () => {
       beforeEach(async () => {
-        await app.request('DELETE', shiftPath(kimsThursday), { as: OWNER });
-        await app.request('POST', sendUpdatesPath(ownVenue), { as: OWNER });
+        await app.request('DELETE', await shiftPath(kimsThursday), { as: OWNER });
+        await app.request('POST', await sendUpdatesPath(app.db, ownVenue), { as: OWNER });
       });
 
       it('emails Kim', () => {
@@ -157,11 +159,11 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
 
     describe('when the Owner adds a Shift for Kim and sends updates', () => {
       beforeEach(async () => {
-        await app.request('POST', `${rotaPath(ownVenue)}/shifts`, {
+        await app.request('POST', `${await rotaPath(app.db, ownVenue)}/shifts`, {
           as: OWNER,
           body: { staffMemberId: kim.id, ...MONDAY_9_TO_5 },
         });
-        await app.request('POST', sendUpdatesPath(ownVenue), { as: OWNER });
+        await app.request('POST', await sendUpdatesPath(app.db, ownVenue), { as: OWNER });
       });
 
       it('tells Kim about the new Monday Shift', () => {

@@ -1,20 +1,27 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createActiveStaffMember, createArchivedStaffMember, createUser, createVenueFor } from '#test/seed.js';
+import {
+  createActiveStaffMember,
+  createArchivedStaffMember,
+  createUser,
+  createVenueFor,
+  firstDepartmentPath,
+} from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
+import type { Db } from '#src/lib/db.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const WEEK_START = '2026-11-16';
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
 
-function rotaPath(venue: { id: string }, weekStart: string) {
-  return `/api/venues/${venue.id}/rotas/${weekStart}`;
+async function rotaPath(db: Db, venue: { id: string }, weekStart: string) {
+  return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}`;
 }
 
-function shiftsPath(venue: { id: string }, weekStart: string) {
-  return `${rotaPath(venue, weekStart)}/shifts`;
+async function shiftsPath(db: Db, venue: { id: string }, weekStart: string) {
+  return `${await rotaPath(db, venue, weekStart)}/shifts`;
 }
 
-describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
+describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/shifts', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
@@ -37,7 +44,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
     { scenario: 'the notes are longer than allowed', field: 'notes', value: 'N'.repeat(501) },
   ])('when $scenario', ({ field, value }) => {
     beforeEach(async () => {
-      response = await app.request('POST', shiftsPath(ownVenue, WEEK_START), {
+      response = await app.request('POST', await shiftsPath(app.db, ownVenue, WEEK_START), {
         as: OWNER,
         body: {
           staffMemberId: sam.id,
@@ -80,7 +87,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
     },
   ])('when $scenario', ({ body }) => {
     beforeEach(async () => {
-      response = await app.request('POST', shiftsPath(ownVenue, WEEK_START), {
+      response = await app.request('POST', await shiftsPath(app.db, ownVenue, WEEK_START), {
         as: OWNER,
         body: { staffMemberId: sam.id, ...body },
       });
@@ -97,7 +104,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
 
   describe('when the Staff Member is missing from the request', () => {
     beforeEach(async () => {
-      response = await app.request('POST', shiftsPath(ownVenue, WEEK_START), {
+      response = await app.request('POST', await shiftsPath(app.db, ownVenue, WEEK_START), {
         as: OWNER,
         body: { startsAt: '2026-11-16T09:00:00.000Z', endsAt: '2026-11-16T17:00:00.000Z' },
       });
@@ -115,7 +122,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts', () => {
         role: 'Floor',
         phone: null,
       });
-      response = await app.request('POST', shiftsPath(ownVenue, WEEK_START), {
+      response = await app.request('POST', await shiftsPath(app.db, ownVenue, WEEK_START), {
         as: OWNER,
         body: {
           staffMemberId: archived.id,

@@ -1,4 +1,4 @@
-import { departmentWeekPathSchema, publishResultSchema, weekPathSchema } from '@rota-ready/shared';
+import { departmentWeekPathSchema, publishResultSchema } from '@rota-ready/shared';
 import { contract } from '#src/contracts/endpoint.js';
 
 export const publishContract = contract({
@@ -11,16 +11,4 @@ export const publishContract = contract({
   params: departmentWeekPathSchema,
   response: { status: 200, schema: publishResultSchema },
   errors: { not_found: 404, rota_already_published: 409 },
-});
-
-export const publishInFirstDepartmentContract = contract({
-  method: 'post',
-  path: '/api/venues/{venueId}/rotas/{weekStart}/publish',
-  access: 'venueMember',
-  summary: "Publish the Venue's first Department's Rota for a Week, as before Departments",
-  description:
-    "Kept for clients that predate Departments. It publishes the Rota of the Venue's first active Department.",
-  params: weekPathSchema,
-  response: { status: 200, schema: publishResultSchema },
-  errors: { rota_already_published: 409 },
 });

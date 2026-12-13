@@ -6,8 +6,10 @@ import {
   createUser,
   createVenueFor,
   createRole,
+  firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
+import type { Db } from '#src/lib/db.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = {
@@ -21,11 +23,11 @@ const MONDAY_9_TO_5 = {
   endsAt: '2026-11-16T17:00:00.000Z',
 };
 
-function shiftPath(venue: { id: string }, weekStart: string, shift: { id: string }) {
-  return `/api/venues/${venue.id}/rotas/${weekStart}/shifts/${shift.id}`;
+async function shiftPath(db: Db, venue: { id: string }, weekStart: string, shift: { id: string }) {
+  return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}/shifts/${shift.id}`;
 }
 
-describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
+describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/shifts/:shiftId', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
@@ -55,7 +57,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
   describe('when the Owner gives the Shift a Role and notes', () => {
     beforeEach(async () => {
-      response = await app.request('PATCH', shiftPath(ownVenue, WEEK_START, shift), {
+      response = await app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
         as: OWNER,
         body: {
           staffMemberId: sam.id,
@@ -75,7 +77,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
 
     describe('when the Owner then clears them', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', shiftPath(ownVenue, WEEK_START, shift), {
+        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
           as: OWNER,
           body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, roleId: '', notes: null },
         });
@@ -90,7 +92,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
   describe('when the Role belongs to another venue', () => {
     beforeEach(async () => {
       const otherRole = await createRole(app.db, otherVenue, 'Bar');
-      response = await app.request('PATCH', shiftPath(ownVenue, WEEK_START, shift), {
+      response = await app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
         as: OWNER,
         body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, roleId: otherRole.id },
       });
@@ -115,7 +117,7 @@ describe('PATCH /api/venues/:venueId/rotas/:weekStart/shifts/:shiftId', () => {
     { scenario: 'the notes are longer than allowed', field: 'notes', value: 'N'.repeat(501) },
   ])('when $scenario', ({ field, value }) => {
     beforeEach(async () => {
-      response = await app.request('PATCH', shiftPath(ownVenue, WEEK_START, shift), {
+      response = await app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
         as: OWNER,
         body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, [field]: value },
       });

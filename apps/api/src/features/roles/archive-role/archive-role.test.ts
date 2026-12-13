@@ -7,6 +7,7 @@ import {
   createShift,
   createUser,
   createVenueFor,
+  firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp, type VenueLock } from '#test/test-app.js';
 
@@ -151,7 +152,9 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
       });
 
       it('keeps the Role on the past Shift', async () => {
-        const rota = await app.request('GET', `/api/venues/${ownVenue.id}/rotas/${PAST_WEEK}`, { as: OWNER });
+        const rota = await app.request('GET', `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${PAST_WEEK}`, {
+          as: OWNER,
+        });
         const { shifts } = (await rota.json()) as { shifts: { roleId: string; role: string }[] };
         expect(shifts.map(({ roleId, role }) => ({ roleId, role }))).toEqual([{ roleId: bar.id, role: 'Bar' }]);
       });

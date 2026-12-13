@@ -8,8 +8,10 @@ import {
   createVenueFor,
   moveVenueToPreview,
   moveVenueToPro,
+  firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
+import type { Db } from '#src/lib/db.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = {
@@ -21,12 +23,12 @@ const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phon
 const MONDAY_9_TO_5 = { startsAt: '2026-11-16T09:00:00.000Z', endsAt: '2026-11-16T17:00:00.000Z' };
 const MONDAY_10_TO_5 = { startsAt: '2026-11-16T10:00:00.000Z', endsAt: '2026-11-16T17:00:00.000Z' };
 
-function rotaPath(venue: { id: string }) {
-  return `/api/venues/${venue.id}/rotas/${WEEK_START}`;
+async function rotaPath(db: Db, venue: { id: string }) {
+  return `${await firstDepartmentPath(db, venue)}/rotas/${WEEK_START}`;
 }
 
-function sendUpdatesPath(venue: { id: string }, weekStart = WEEK_START) {
-  return `/api/venues/${venue.id}/rotas/${weekStart}/send-updates`;
+async function sendUpdatesPath(db: Db, venue: { id: string }, weekStart = WEEK_START) {
+  return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}/send-updates`;
 }
 
 type OwnerNotifiesSendUpdatesResult = Extract<SendUpdatesResult, { notifiedBy: 'owner' }>;
@@ -35,27 +37,27 @@ function namesIn({ staffMembers }: OwnerNotifiesSendUpdatesResult) {
   return staffMembers.map(({ name }) => name);
 }
 
-describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
+describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/send-updates', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
   let otherVenue: { id: string };
 
-  function shiftPath(shift: { id: string }) {
-    return `${rotaPath(ownVenue)}/shifts/${shift.id}`;
+  async function shiftPath(shift: { id: string }) {
+    return `${await rotaPath(app.db, ownVenue)}/shifts/${shift.id}`;
   }
 
-  function moveShift(shift: { id: string }, body: object) {
-    return app.request('PATCH', shiftPath(shift), { as: OWNER, body });
+  async function moveShift(shift: { id: string }, body: object) {
+    return app.request('PATCH', await shiftPath(shift), { as: OWNER, body });
   }
 
   async function publish(venue: { id: string }) {
-    await app.request('POST', `${rotaPath(venue)}/publish`, { as: OWNER });
+    await app.request('POST', `${await rotaPath(app.db, venue)}/publish`, { as: OWNER });
     app.outbox.sent.length = 0;
   }
 
   async function sendUpdates(venue = ownVenue) {
-    response = await app.request('POST', sendUpdatesPath(venue), { as: OWNER });
+    response = await app.request('POST', await sendUpdatesPath(app.db, venue), { as: OWNER });
     return (await response.json()) as OwnerNotifiesSendUpdatesResult;
   }
 
@@ -79,7 +81,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('POST', sendUpdatesPath(ownVenue));
+      response = await app.request('POST', await sendUpdatesPath(app.db, ownVenue));
     });
 
     it('responds with 401', () => {
@@ -89,7 +91,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
 
   describe('when the Week start is not a Monday', () => {
     beforeEach(async () => {
-      response = await app.request('POST', sendUpdatesPath(ownVenue, '2026-11-17'), { as: OWNER });
+      response = await app.request('POST', await sendUpdatesPath(app.db, ownVenue, '2026-11-17'), { as: OWNER });
     });
 
     it('responds with 404', () => {
@@ -102,7 +104,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
       const sam = await createActiveStaffMember(app.db, ownVenue, SAM);
       const draft = await createRotaFor(app.db, ownVenue, WEEK_START);
       await createShift(app.db, draft, sam, MONDAY_9_TO_5);
-      response = await app.request('POST', sendUpdatesPath(ownVenue), { as: OWNER });
+      response = await app.request('POST', await sendUpdatesPath(app.db, ownVenue), { as: OWNER });
     });
 
     it('responds with 409 and the rota_not_published code', async () => {
@@ -143,13 +145,13 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/send-updates', () => {
       const pat = await createActiveStaffMember(app.db, otherVenue, SAM);
       const rota = await createRotaFor(app.db, otherVenue, WEEK_START);
       const shift = await createShift(app.db, rota, pat, MONDAY_9_TO_5);
-      await app.request('POST', `${rotaPath(otherVenue)}/publish`, { as: OTHER_OWNER });
+      await app.request('POST', `${await rotaPath(app.db, otherVenue)}/publish`, { as: OTHER_OWNER });
       await app.db.shift.update({
         where: { id: shift.id },
         data: { startsAt: new Date(MONDAY_10_TO_5.startsAt) },
       });
       app.outbox.sent.length = 0;
-      response = await app.request('POST', sendUpdatesPath(otherVenue), { as: OWNER });
+      response = await app.request('POST', await sendUpdatesPath(app.db, otherVenue), { as: OWNER });
     });
 
     it('responds with 404 and the not_found code', async () => {

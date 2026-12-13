@@ -3,7 +3,7 @@ import { handlerFor, reply } from '#src/contracts/endpoint.js';
 import type { DepartmentService } from '#src/features/departments/department-service.js';
 import { departmentOfVenue } from '#src/features/departments/require-department.js';
 import { shiftRefusal, toSavedShift } from '#src/features/rota/shift-response.js';
-import { addShiftContract, addShiftInFirstDepartmentContract } from './add-shift-contract.js';
+import { addShiftContract } from './add-shift-contract.js';
 import type { AddShiftService } from './add-shift-service.js';
 
 export function addShiftController(addShift: AddShiftService, departments: DepartmentService, clock: Clock) {
@@ -21,8 +21,5 @@ export function addShiftController(addShift: AddShiftService, departments: Depar
       );
       return found.ok ? added(venue, params.weekStart, body) : found;
     }),
-    inFirstDepartment: handlerFor(addShiftInFirstDepartmentContract, ({ venue, params, body }) =>
-      added(venue, params.weekStart, body),
-    ),
   };
 }

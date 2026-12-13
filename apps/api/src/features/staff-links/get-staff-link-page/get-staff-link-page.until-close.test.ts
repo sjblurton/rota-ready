@@ -29,12 +29,12 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
   let token: string;
   let shift: { id: string };
 
-  function rotaPath() {
-    return `/api/venues/${venue.id}/rotas/${WEEK_START}`;
+  async function rotaPath() {
+    return `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}`;
   }
 
-  function editShift(body: object) {
-    return app.request('PATCH', `${rotaPath()}/shifts/${shift.id}`, {
+  async function editShift(body: object) {
+    return app.request('PATCH', `${await rotaPath()}/shifts/${shift.id}`, {
       as: OWNER,
       body: { staffMemberId: sam.id, startsAt: MONDAY_18_00, ...body },
     });
@@ -48,16 +48,16 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
   }
 
   async function addAndPublish(body: object) {
-    const added = await app.request('POST', `${rotaPath()}/shifts`, {
+    const added = await app.request('POST', `${await rotaPath()}/shifts`, {
       as: OWNER,
       body: { staffMemberId: sam.id, startsAt: MONDAY_18_00, ...body },
     });
     shift = (await added.json()) as { id: string };
-    await app.request('POST', `${rotaPath()}/publish`, { as: OWNER });
+    await app.request('POST', `${await rotaPath()}/publish`, { as: OWNER });
   }
 
   async function sendUpdates() {
-    await app.request('POST', `${rotaPath()}/send-updates`, { as: OWNER });
+    await app.request('POST', `${await rotaPath()}/send-updates`, { as: OWNER });
   }
 
   async function confirmAsSam() {
@@ -143,7 +143,7 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
 
     describe('when the Owner deletes it', () => {
       beforeEach(async () => {
-        await app.request('DELETE', `${rotaPath()}/shifts/${shift.id}`, { as: OWNER });
+        await app.request('DELETE', `${await rotaPath()}/shifts/${shift.id}`, { as: OWNER });
       });
 
       it('shows it to Sam as a Removed Until Close Shift', async () => {

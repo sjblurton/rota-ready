@@ -7,7 +7,7 @@ const SAM = { name: 'Sam Jones', role: 'Bar', email: 'sam@example.com', phone: n
 const WEEK_START = '2026-11-16';
 const MONDAY = 1;
 
-describe('POST /api/venues/:venueId/rotas/:weekStart/shifts with Until Close while the hours change', () => {
+describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/shifts with Until Close while the hours change', () => {
   let app: TestApp;
   let venue: { id: string };
   let sam: { id: string };
@@ -35,7 +35,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts with Until Close whi
 
     beforeEach(async () => {
       const lock: VenueLock = await app.holdVenueLock(venue.id);
-      const pending = app.request('POST', `/api/venues/${venue.id}/rotas/${WEEK_START}/shifts`, {
+      const pending = app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}/shifts`, {
         as: OWNER,
         body: { staffMemberId: sam.id, startsAt: '2026-11-16T18:00:00.000Z', untilClose: true },
       });

@@ -8,6 +8,7 @@ import {
   firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
+import type { Db } from '#src/lib/db.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = {
@@ -24,18 +25,18 @@ function venuePath(venue: { id: string }) {
   return `/api/venues/${venue.id}`;
 }
 
-function shiftsPath(venue: { id: string }) {
-  return `${venuePath(venue)}/rotas/${WEEK_START}/shifts`;
+async function shiftsPath(db: Db, venue: { id: string }) {
+  return `${await firstDepartmentPath(db, venue)}/rotas/${WEEK_START}/shifts`;
 }
 
-describe('POST /api/venues/:venueId/rotas/:weekStart/shifts with Until Close', () => {
+describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/shifts with Until Close', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
   let sam: { id: string };
 
-  function addUntilCloseShift(startsAt: string, as = OWNER, venue = ownVenue) {
-    return app.request('POST', shiftsPath(venue), {
+  async function addUntilCloseShift(startsAt: string, as = OWNER, venue = ownVenue) {
+    return app.request('POST', await shiftsPath(app.db, venue), {
       as,
       body: { staffMemberId: sam.id, startsAt, untilClose: true },
     });
@@ -164,7 +165,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts with Until Close', (
 
     describe('when the Owner adds a Shift with set times that day', () => {
       beforeEach(async () => {
-        response = await app.request('POST', shiftsPath(ownVenue), {
+        response = await app.request('POST', await shiftsPath(app.db, ownVenue), {
           as: OWNER,
           body: {
             staffMemberId: sam.id,
@@ -211,7 +212,7 @@ describe('POST /api/venues/:venueId/rotas/:weekStart/shifts with Until Close', (
 
   describe('when the request is not Until Close and has no end', () => {
     beforeEach(async () => {
-      response = await app.request('POST', shiftsPath(ownVenue), {
+      response = await app.request('POST', await shiftsPath(app.db, ownVenue), {
         as: OWNER,
         body: { staffMemberId: sam.id, startsAt: '2026-11-16T17:00:00.000Z', untilClose: false },
       });

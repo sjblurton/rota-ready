@@ -31,7 +31,7 @@ describe('Special Days that repeat every year, on the Rota', () => {
   }
 
   async function addUntilCloseShift(weekStart: string, startsAt: string) {
-    const added = await app.request('POST', venuePath(`/rotas/${weekStart}/shifts`), {
+    const added = await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${weekStart}/shifts`, {
       as: OWNER,
       body: { staffMemberId: sam.id, startsAt, untilClose: true },
     });
@@ -39,7 +39,9 @@ describe('Special Days that repeat every year, on the Rota', () => {
   }
 
   async function rotaOf(weekStart: string) {
-    return (await (await app.request('GET', venuePath(`/rotas/${weekStart}`), { as: OWNER })).json()) as Rota;
+    return (await (
+      await app.request('GET', `${await firstDepartmentPath(app.db, venue)}/rotas/${weekStart}`, { as: OWNER })
+    ).json()) as Rota;
   }
 
   async function shiftOnRota(weekStart: string, shift: { id: string }) {
