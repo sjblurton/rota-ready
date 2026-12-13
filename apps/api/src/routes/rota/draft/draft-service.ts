@@ -1,8 +1,8 @@
 import { apiErrorCode, weekStartOf, type DraftEvent } from '@rota-ready/shared';
 import type { Logger } from 'pino';
 import { DraftOutcome, RotaStatus, type Venue } from '#src/generated/prisma/client.js';
-import { replyWithEvents } from '#src/contracts/endpoint.js';
-import type { AnswerModel } from '#src/lib/answer-model.js';
+import { replyWithEvents, type EventRun } from '#src/contracts/endpoint.js';
+import type { AnswerModel, ToolCallOutcome } from '#src/lib/answer-model.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse } from '#src/lib/service-result.js';
@@ -52,27 +52,29 @@ export function createDraftService({ db, clock, logger, answerModel, isAvailable
       model: answerModel.draftModel,
     });
 
-    return replyWithEvents<DraftEvent>(async (send, signal) => {
-      let shiftsAdded = 0;
-      let shiftsSkipped = 0;
+    const streamDraft: EventRun<DraftEvent> = async (send, signal) => {
+      const tally = { shiftsAdded: 0, shiftsSkipped: 0 };
+
+      async function saveEachProposal(input: unknown): Promise<ToolCallOutcome> {
+        const saved = await saveProposal({ venue, department, weekStart, staffIdOf, draftRunId: run.id }, input);
+        if (!saved.ok) {
+          tally.shiftsSkipped += 1;
+          return { accepted: false, reply: saved.reason };
+        }
+        tally.shiftsAdded += 1;
+        send({ event: 'shift', data: toSavedShift(saved.shift, saved.rotaStatus, clock.now()) });
+        return { accepted: true, reply: ADDED };
+      }
+
       const ending = await answerModel.callTool({
         ...prompt,
         tool: PROPOSE_SHIFT_TOOL,
         maxTurns: DRAFT_MAX_TURNS,
         signal,
-        async onToolCall(input) {
-          const saved = await saveProposal({ venue, department, weekStart, staffIdOf, draftRunId: run.id }, input);
-          if (!saved.ok) {
-            shiftsSkipped += 1;
-            return { accepted: false, reply: saved.reason };
-          }
-          shiftsAdded += 1;
-          send({ event: 'shift', data: toSavedShift(saved.shift, saved.rotaStatus, clock.now()) });
-          return { accepted: true, reply: ADDED };
-        },
+        onToolCall: saveEachProposal,
       });
       const outcome = signal.aborted ? DraftOutcome.stopped : ending.ok ? DraftOutcome.done : DraftOutcome.failed;
-      await finishDraftRun(db, run.id, ending.usage, { shiftsAdded, shiftsSkipped, outcome });
+      await finishDraftRun(db, run.id, ending.usage, { ...tally, outcome });
       if (signal.aborted) return;
       if (ending.ok) {
         send({ event: 'done', data: {} });
@@ -80,7 +82,9 @@ export function createDraftService({ db, clock, logger, answerModel, isAvailable
       }
       logger.error({ err: ending.error }, 'Draft with AI failed');
       send({ event: 'error', data: { code: apiErrorCode.draft_failed } });
-    });
+    };
+
+    return replyWithEvents(streamDraft);
   };
 }
 
