@@ -33,7 +33,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('item-folde
       ['a shadcn component', 'apps/web/src/shadcn/components/ui/button.tsx'],
       ['shadcn’s cn', 'apps/web/src/shadcn/lib/utils.ts'],
       ['a route', 'apps/web/src/routes/help.tsx'],
-      ['an API file', 'apps/api/src/features/rota/rota-router.ts'],
+      ['an API file', 'apps/api/src/routes/rota/rota-router.ts'],
     ] as const
   ).map(([name, file]) => ({ name, filename: inRepo(file), code: AN_EXPORT })),
   invalid: (

@@ -37,7 +37,7 @@ describe('the type-checked rules rotaReady turns on', () => {
   let rulesOn: string[];
 
   describe.each([
-    ['an API service', 'apps/api/src/features/roles/add-role/add-role-service.ts', typeCheckedRules],
+    ['an API service', 'apps/api/src/routes/roles/add-role/add-role-service.ts', typeCheckedRules],
     ['a web component', noteDialog, typeCheckedRules],
     ['a shadcn component', 'apps/web/src/shadcn/components/ui/dialog.tsx', typeCheckedRules],
     ['a shared package file', 'packages/shared/src/index.ts', typeCheckedRules],
@@ -121,7 +121,7 @@ describe('the code-style rules rotaReady turns on', () => {
     ['a journey file', 'apps/web/e2e/journey-page.ts', ['code-style/no-comments', 'code-style/private-children']],
     [
       'an API service',
-      'apps/api/src/features/roles/add-role/add-role-service.ts',
+      'apps/api/src/routes/roles/add-role/add-role-service.ts',
       [
         'code-style/no-comments',
         'code-style/no-direct-route',
@@ -131,7 +131,7 @@ describe('the code-style rules rotaReady turns on', () => {
     ],
     [
       'an API controller',
-      'apps/api/src/features/rota/ask/ask-controller.ts',
+      'apps/api/src/routes/rota/ask/ask-controller.ts',
       [
         'code-style/controller-in-endpoint-folder',
         'code-style/no-comments',

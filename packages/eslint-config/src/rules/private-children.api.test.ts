@@ -5,8 +5,8 @@ import tseslint from 'typescript-eslint';
 import { privateChildren } from './private-children.ts';
 
 const repoRoot = fileURLToPath(new URL('../../../..', import.meta.url));
-const rota = 'apps/api/src/features/rota';
-const ENDPOINT_FILE = '#src/features/rota/publish-rota/publish-rota-service.js';
+const rota = 'apps/api/src/routes/rota';
+const ENDPOINT_FILE = '#src/routes/rota/publish-rota/publish-rota-service.js';
 const PRIVATE_TO_PUBLISH_ROTA = `'${ENDPOINT_FILE}' is private to the publish-rota endpoint. Only the files in publish-rota/, the rota router and dev-seed/ can import it (ADR-0019).`;
 
 function importing(source: string) {
@@ -42,8 +42,8 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
         ],
         [
           "another feature's endpoint, using a shared file at a feature root",
-          importing('#src/features/rota/rota-data.js'),
-          'apps/api/src/features/staff-links/respond-to-shift/respond-to-shift-service.ts',
+          importing('#src/routes/rota/rota-data.js'),
+          'apps/api/src/routes/staff-links/respond-to-shift/respond-to-shift-service.ts',
         ],
       ] as const
     ).map(([name, code, file]) => ({ name, filename: inRepo(file), code })),
@@ -53,10 +53,10 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
           ['another endpoint of the feature', `${rota}/add-shift/add-shift-service.ts`],
           ['a shared file at the feature root', `${rota}/rota-week.ts`],
           ['a test at the feature root', `${rota}/rota-week-rules.test.ts`],
-          ["another feature's router", 'apps/api/src/features/staff-links/staff-link-router.ts'],
+          ["another feature's router", 'apps/api/src/routes/staff-links/staff-link-router.ts'],
           [
             "another feature's endpoint",
-            'apps/api/src/features/staff-links/respond-to-shift/respond-to-shift-service.ts',
+            'apps/api/src/routes/staff-links/respond-to-shift/respond-to-shift-service.ts',
           ],
           ['a test helper', 'apps/api/__test__/seed.ts'],
         ] as const

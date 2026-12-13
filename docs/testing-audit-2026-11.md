@@ -117,7 +117,7 @@ How: one deliberate break at a time in the worktree, then the API suite, plus th
 | 6 | Row locks | Copy Last Week no longer takes the Rota lock (the others keep it) | **Survived**, 3 runs out of 3. #113 |
 | 7 | Row locks | Deleting a Shift no longer takes the Rota lock (the others keep it) | **Survived**, 3 runs out of 3. #113 |
 
-Breaks 6 and 7 were added after break 5, to see which uses of the Rota lock that one red test protects. For races, the rota tests (`src/features/rota`) ran instead of the whole suite.
+Breaks 6 and 7 were added after break 5, to see which uses of the Rota lock that one red test protects. For races, the rota tests (`src/routes/rota`) ran instead of the whole suite.
 
 ### Overlap spot-check
 

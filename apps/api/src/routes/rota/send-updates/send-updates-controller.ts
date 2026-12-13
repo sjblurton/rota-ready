@@ -1,0 +1,45 @@
+import {
+  byStaffMemberName,
+  notifiedBy,
+  sendUpdatesResultSchema,
+  shiftUpdateKind,
+  type ShiftUpdate as ShiftUpdateResponse,
+} from '@rota-ready/shared';
+import { handlerFor, reply } from '#src/contracts/endpoint.js';
+import { toEmails, toStaffMemberToNotify } from '#src/routes/rota/notify-staff-response.js';
+import type { NotifyResult } from '#src/routes/rota/notify-staff-service.js';
+import { toShiftTimes } from '#src/routes/rota/shift-response.js';
+import { sendUpdatesContract } from './send-updates-contract.js';
+import type { SendUpdatesService, ShiftUpdate, StaffMemberToUpdate } from './send-updates-service.js';
+
+function toShiftUpdate(update: ShiftUpdate): ShiftUpdateResponse {
+  if (update.kind === shiftUpdateKind.changed) {
+    return { kind: update.kind, ...toShiftTimes(update.times), previous: toShiftTimes(update.previous) };
+  }
+  return { kind: update.kind, ...toShiftTimes(update.times) };
+}
+
+function toSendUpdatesResult(result: NotifyResult<StaffMemberToUpdate>) {
+  if (result.notifiedBy === notifiedBy.rota_ready) {
+    return sendUpdatesResultSchema.parse({ notifiedBy: result.notifiedBy, emails: toEmails(result.emails) });
+  }
+  return sendUpdatesResultSchema.parse({
+    notifiedBy: result.notifiedBy,
+    staffMembers: result.staffMembers
+      .map((each) => ({ ...toStaffMemberToNotify(each), updates: each.updates.map(toShiftUpdate) }))
+      .sort(byStaffMemberName),
+  });
+}
+
+export function sendUpdatesController(sendUpdates: SendUpdatesService) {
+  async function sent(...input: Parameters<SendUpdatesService>) {
+    const result = await sendUpdates(...input);
+    return result.ok ? reply(toSendUpdatesResult(result)) : result;
+  }
+
+  return {
+    inDepartment: handlerFor(sendUpdatesContract, ({ venue, department, params }) =>
+      sent(venue, department, params.weekStart),
+    ),
+  };
+}

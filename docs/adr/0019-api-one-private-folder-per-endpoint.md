@@ -1,11 +1,13 @@
 # apps/api puts each endpoint in its own private folder inside its feature
 
+Superseded in part by ADR-0021: its layout of a feature (the root of shared files and tests) moves to `modules/` and `__test__/`. Endpoint folders, rules 1, 3, 4, 5 and 6, and the controller lint stand.
+
 Extended by ADR-0020 (#466): an endpoint folder also holds `<endpoint>-contract.ts`, and a converted feature's router returns its endpoints for `createApp` to mount, rather than an Express router. Roles' `role-key-param.ts` went, because the contract's `params` schema checks `:roleId`.
 
 ADR-0010 kept each API feature flat: a few `<concept>-<layer>.ts` files and every test beside them. Two things went wrong as features grew. Test files far outnumber code files (55 to 13 in `rota/`), so a flat folder hid which test covers which endpoint. And one service per concept kept every endpoint's rules in one file: `rota-service.ts` grew to 555 lines. Now a feature is its router, and each endpoint the router mounts gets its own private folder holding its layers and its tests (#442, decided in a grilling on 2026-12-12).
 
 ```
-features/<feature>/              a feature is its router
+routes/<feature>/              a feature is its router
   <feature>-router.ts            mounts every endpoint
   <concept>-data.ts …            only what 2+ endpoints, or another feature, share
   <rule>.test.ts                 tests that span endpoints; migration tests
@@ -19,7 +21,7 @@ features/<feature>/              a feature is its router
 Roles is the first feature moved:
 
 ```
-features/roles/
+routes/roles/
   role-router.ts
   role-data.ts                   queries other endpoints and features share
   role-key.ts                    the { id, venueId } key four services take
@@ -42,7 +44,7 @@ features/roles/
 5. **Every file in an endpoint folder starts with the endpoint's name,** tests included, so editor tabs, stack traces and Vitest output say what a file is.
 6. **Endpoint folders are private.** Only their own feature's router and `dev-seed/` may import from one. No endpoint imports another endpoint's folder, in the same feature or another one.
 
-`code-style/private-children` checks rule 6 for `./` and `#src/` imports, re-exports and `import()` anywhere in `apps/api`: a file inside `features/<feature>/<endpoint>/` may be imported only by the files in that folder, by a `*-router.ts` file at `features/<feature>/`, and by files in `dev-seed/`. `code-style/controller-in-endpoint-folder` reports a `*-controller.ts` file anywhere in `apps/api/src/features` that isn't at `features/<feature>/<endpoint>/` (#447), so the flat layout can't come back. The rules don't check names (rule 5) or that every endpoint has a service (rule 3); review does.
+`code-style/private-children` checks rule 6 for `./` and `#src/` imports, re-exports and `import()` anywhere in `apps/api`: a file inside `routes/<feature>/<endpoint>/` may be imported only by the files in that folder, by a `*-router.ts` file at `routes/<feature>/`, and by files in `dev-seed/`. `code-style/controller-in-endpoint-folder` reports a `*-controller.ts` file anywhere in `apps/api/src/routes` that isn't at `routes/<feature>/<endpoint>/` (#447), so the flat layout can't come back. The rules don't check names (rule 5) or that every endpoint has a service (rule 3); review does.
 
 A service factory returns the endpoint's one function, so a controller takes that function and the router reads `addRoleController(createAddRoleService({ db }))`.
 

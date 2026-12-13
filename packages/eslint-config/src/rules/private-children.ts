@@ -21,8 +21,8 @@ function resolveImport(layout: RepoLayout, importer: string, source: string) {
 }
 
 function endpointFolderHolding(layout: RepoLayout, file: string): EndpointFolder | null {
-  if (!file.startsWith(layout.apiFeatures + path.sep)) return null;
-  const [feature, endpoint] = foldersBetween(layout.apiFeatures, file);
+  if (!file.startsWith(layout.apiRoutes + path.sep)) return null;
+  const [feature, endpoint] = foldersBetween(layout.apiRoutes, file);
   return feature && endpoint ? { feature, endpoint } : null;
 }
 
