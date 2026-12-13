@@ -1,5 +1,4 @@
 import { defineConfig } from 'eslint/config';
-import { filesLetOffNoHooksInTsx, filesLetOffOneComponentPerFile } from '../let-off/files-let-off.ts';
 import { noFeaturesImport } from './features-import.ts';
 import { shadcnFiles } from './shadcn-files.ts';
 
@@ -36,12 +35,12 @@ export const webItems = defineConfig([
   },
   {
     files: ['apps/web/src/features/**/*.tsx', 'apps/web/src/components/**/*.tsx'],
-    ignores: ['**/*.test.tsx', ...filesLetOffOneComponentPerFile],
+    ignores: ['**/*.test.tsx'],
     rules: { 'code-style/one-component-per-file': 'error' },
   },
   {
     files: ['apps/web/src/features/**/*.tsx', 'apps/web/src/components/**/*.tsx'],
-    ignores: ['**/*.test.tsx', ...filesLetOffNoHooksInTsx],
+    ignores: ['**/*.test.tsx'],
     rules: { 'code-style/no-hooks-in-tsx': 'error' },
   },
 ]);

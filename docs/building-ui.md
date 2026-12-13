@@ -134,7 +134,6 @@ apps/web/src/features/special-days/
 - **Hooks go in `.ts` files.** A private hook goes in the item's folder; a feature's queries and mutations go in `queries/`.
 - **Plain helpers stay in the one file that uses them.** A plain helper is a Zod schema, a pure function or a constant. Once the item's private parts share one, move it to a private file in its folder.
 - **Tests go through the main file.** Give a private part its own test, next to it, only when its logic can't be reached sensibly from outside.
-- **Splitting a file on the let-off lists.** `filesLetOffOneComponentPerFile` and `filesLetOffNoHooksInTsx` in `packages/eslint-config/src/let-off/files-let-off.ts` name the files that broke each rule when it landed. Take a file off a list in the PR that fixes it; a test fails while a fixed file is still listed, and another fails when a list gets longer. New files never join them, except those of draft PR #382, which raises the cap in that test (ADR-0017).
 
 ## Reading and changing data
 
