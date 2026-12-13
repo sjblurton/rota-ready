@@ -11,9 +11,9 @@ import {
   type SpecialDayRule,
 } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
-import { findCopiedBankHolidaysIn } from '#src/routes/bank-holidays/bank-holiday-data.js';
+import { findCopiedBankHolidaysIn } from '#src/modules/bank-holidays/bank-holiday-data.js';
 import { localDateColumn, localDateOfColumn } from '#src/lib/local-date-column.js';
-import { timeOfDay, wallClockTime } from '#src/routes/opening-hours/opening-hours-data.js';
+import { timeOfDay, wallClockTime } from '#src/modules/opening-hours/opening-hours-data.js';
 
 export const specialDayColumns = {
   id: true,

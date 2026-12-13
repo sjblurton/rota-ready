@@ -1,7 +1,7 @@
 import type { StaffMemberNote } from '@rota-ready/shared';
 import type { Db } from '#src/lib/db.js';
-import type { StaffMemberKey } from '#src/routes/staff-members/staff-member-data.js';
-import { saveStaffMember, withStaffMemberLocked } from '#src/routes/staff-members/staff-member-service.js';
+import type { StaffMemberKey } from '#src/modules/staff-members/staff-member-data.js';
+import { saveStaffMember, withStaffMemberLocked } from '#src/modules/staff-members/staff-member-service.js';
 
 export function createSetStaffMemberNoteService({ db }: { db: Db }) {
   return function setStaffMemberNote(key: StaffMemberKey, { note }: StaffMemberNote) {

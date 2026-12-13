@@ -2,10 +2,10 @@ import { apiErrorCode, planAllows, type StaffMemberDetails } from '@rota-ready/s
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse } from '#src/lib/service-result.js';
-import { findActiveRole } from '#src/routes/roles/role-data.js';
-import { lockVenueUntilCommit } from '#src/routes/venues/venue-data.js';
-import { isEmailTaken } from '#src/routes/staff-members/staff-member-data.js';
-import { newStaffLinkColumns, type StaffMemberResult } from '#src/routes/staff-members/staff-member-service.js';
+import { findActiveRole } from '#src/modules/roles/role-data.js';
+import { lockVenueUntilCommit } from '#src/modules/venues/venue-data.js';
+import { isEmailTaken } from '#src/modules/staff-members/staff-member-data.js';
+import { newStaffLinkColumns, type StaffMemberResult } from '#src/modules/staff-members/staff-member-service.js';
 import { countActiveStaffMembers, createStaffMember } from './add-staff-member-data.js';
 
 export function createAddStaffMemberService({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffer }) {

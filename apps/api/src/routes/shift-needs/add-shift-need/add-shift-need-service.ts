@@ -1,8 +1,8 @@
 import type { ShiftNeedRequest } from '@rota-ready/shared';
 import type { Db } from '#src/lib/db.js';
-import type { DepartmentKey } from '#src/routes/departments/department-data.js';
-import { lockVenueUntilCommit } from '#src/routes/venues/venue-data.js';
-import { roleRefusal, type ShiftNeedResult } from '#src/routes/shift-needs/shift-need-service.js';
+import type { DepartmentKey } from '#src/modules/departments/department-data.js';
+import { lockVenueUntilCommit } from '#src/modules/venues/venue-data.js';
+import { roleRefusal, type ShiftNeedResult } from '#src/modules/shift-needs/shift-need-service.js';
 import { createShiftNeed } from './add-shift-need-data.js';
 
 export function createAddShiftNeedService({ db }: { db: Db }) {

@@ -16,7 +16,7 @@ import {
 } from '#src/modules/rotas/rota-data.js';
 import { findLiveShiftsOfStaffBetween, type ShiftTimes } from '#src/modules/shifts/shift-data.js';
 import { closesOf, untilCloseEnd } from '#src/modules/until-close/until-close.js';
-import { lockActiveStaffMembersUntilCommit } from '#src/routes/staff-members/staff-member-data.js';
+import { lockActiveStaffMembersUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
 import {
   createShifts,
   findLiveShiftsOfActiveStaffInWeek,

@@ -19,8 +19,8 @@ apps/api/src/
 1. **`routes/` and `modules/` replace `features/`.** A route area is named as its feature was (`rota`, `roles`, `staff-links`). `apps/web` keeps its own layout (ADR-0018).
 2. **Code only one endpoint uses stays in that endpoint's folder,** service and data included. An endpoint folder is private, as ADR-0019 rule 6 says.
 3. **A module holds only shared code, and is named for a domain idea,** such as `until-close`, `shift-notifications`, `notify-staff`, `shifts` or `rotas`. It is never named for an endpoint: a module that would be called `add-shift` belongs in the `add-shift` endpoint folder.
-4. **An area's root holds only its router, its endpoint folders and `__test__/`.** No shared code file sits there, however small; it goes to a module (Roles' data and key helper go to `modules/roles/`). Lint checks this.
-5. **Modules never import routes.** Routes and other modules may import any non-test file of a module, for now. Lint checks the first half. Narrowing each module to one public file is a later step, module by module, once the move is done.
+4. **An area's root holds only its router, its endpoint folders and `__test__/`.** No shared code file sits there, however small; it goes to a module (Roles' data and key helper go to `modules/roles/`). `code-style/area-root-holds-only-router` reports any file directly in `routes/<area>/` that isn't a `*-router.ts` file.
+5. **Modules never import routes.** Routes and other modules may import any non-test file of a module, for now. `code-style/no-routes-in-modules` reports a file under `modules/` that imports anything under `routes/`, through `./`, `../` or `#src/`, as an import, re-export or `import()`. Narrowing each module to one public file is a later step, module by module, once the move is done.
 6. **A module's tests sit beside its files,** as an endpoint folder's do. HTTP tests that span endpoints sit in the area's `__test__/`, named for their rule.
 
 ## Considered Options

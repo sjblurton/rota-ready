@@ -6,8 +6,8 @@ import {
   type Weekday,
 } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
-import type { DepartmentKey } from '#src/routes/departments/department-data.js';
-import { timeOfDay, wallClockTime } from '#src/routes/opening-hours/opening-hours-data.js';
+import type { DepartmentKey } from '#src/modules/departments/department-data.js';
+import { timeOfDay, wallClockTime } from '#src/modules/opening-hours/opening-hours-data.js';
 
 export interface ShiftNeedKey {
   id: string;

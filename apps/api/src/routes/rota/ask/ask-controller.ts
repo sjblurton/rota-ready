@@ -1,7 +1,7 @@
 import { apiErrorCode, askEventName, askEventSchema, askRequestSchema, type AskEvent } from '@rota-ready/shared';
 import type { Response } from 'express';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
-import type { VenueRequestHandler } from '#src/routes/venues/require-venue-member.js';
+import type { VenueRequestHandler } from '#src/modules/venues/require-venue-member.js';
 import type { AskSettings } from '#src/modules/ask/ask-settings.js';
 import type { AskService } from './ask-service.js';
 

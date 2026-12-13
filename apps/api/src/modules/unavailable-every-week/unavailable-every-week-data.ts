@@ -1,5 +1,5 @@
 import { unavailableDaysSchema, type UnavailableEveryWeek } from '@rota-ready/shared';
-import { wallClockTime } from '#src/routes/opening-hours/opening-hours-data.js';
+import { wallClockTime } from '#src/modules/opening-hours/opening-hours-data.js';
 
 export const unavailableEveryWeekColumns = {
   id: true,

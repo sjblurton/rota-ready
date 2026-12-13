@@ -2,9 +2,9 @@ import { apiErrorCode } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { lockVenueUntilCommit } from '#src/routes/venues/venue-data.js';
-import { findActiveRole } from '#src/routes/roles/role-data.js';
-import type { RoleKey } from '#src/routes/roles/role-key.js';
+import { lockVenueUntilCommit } from '#src/modules/venues/venue-data.js';
+import { findActiveRole } from '#src/modules/roles/role-data.js';
+import type { RoleKey } from '#src/modules/roles/role-key.js';
 import { archiveRole, isUsualRoleOfActiveStaff } from './archive-role-data.js';
 
 export function createArchiveRoleService({ db, clock }: { db: Db; clock: Clock }) {

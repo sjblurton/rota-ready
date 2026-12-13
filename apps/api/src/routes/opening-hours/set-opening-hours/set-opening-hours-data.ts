@@ -1,7 +1,7 @@
 import type { OpeningPeriod, Weekday } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
-import type { DepartmentKey } from '#src/routes/departments/department-data.js';
-import { timeOfDay } from '#src/routes/opening-hours/opening-hours-data.js';
+import type { DepartmentKey } from '#src/modules/departments/department-data.js';
+import { timeOfDay } from '#src/modules/opening-hours/opening-hours-data.js';
 
 export async function replaceOpeningPeriods(
   db: DbClient,

@@ -2,8 +2,8 @@ import { closedDayOn, weekDays, type DepartmentClose } from '@rota-ready/shared'
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db, DbClient } from '#src/lib/db.js';
-import type { BankHolidayService } from '#src/routes/bank-holidays/bank-holiday-service.js';
-import { findActiveDepartments } from '#src/routes/departments/department-data.js';
+import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
+import { findActiveDepartments } from '#src/modules/departments/department-data.js';
 import { findOrStartRota, findRowsOfRota, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { findShiftsOfRota } from '#src/modules/shifts/shift-data.js';
 import { findNotifiedShiftsOfRota } from '#src/modules/shift-notifications/shift-notification-data.js';

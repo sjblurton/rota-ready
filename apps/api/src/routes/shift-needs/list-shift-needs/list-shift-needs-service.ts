@@ -1,6 +1,6 @@
 import type { ShiftNeed } from '@rota-ready/shared';
 import type { Db } from '#src/lib/db.js';
-import type { DepartmentKey } from '#src/routes/departments/department-data.js';
+import type { DepartmentKey } from '#src/modules/departments/department-data.js';
 import { findShiftNeedsOfDepartment } from './list-shift-needs-data.js';
 
 export function createListShiftNeedsService({ db }: { db: Db }) {

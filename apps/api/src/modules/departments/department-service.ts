@@ -1,7 +1,7 @@
 import type { Department } from '@rota-ready/shared';
 import type { Prisma } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
-import { lockVenueUntilCommit } from '#src/routes/venues/venue-data.js';
+import { lockVenueUntilCommit } from '#src/modules/venues/venue-data.js';
 import { findDepartmentOfVenue, findFirstActiveDepartment } from './department-data.js';
 
 export type SavedDepartment = { ok: true; department: Department };

@@ -7,8 +7,8 @@ import {
   encryptStaffLinkToken,
   generateStaffLinkToken,
   hashStaffLinkToken,
-} from '#src/routes/staff-links/staff-link-token.js';
-import { lockVenueUntilCommit } from '#src/routes/venues/venue-data.js';
+} from '#src/modules/staff-links/staff-link-token.js';
+import { lockVenueUntilCommit } from '#src/modules/venues/venue-data.js';
 import {
   findStaffMember,
   lockActiveStaffMemberUntilCommit,

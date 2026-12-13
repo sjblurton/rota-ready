@@ -2,7 +2,7 @@ import { pino } from 'pino';
 import { createApp } from './app.js';
 import { defaultAskSettings } from '#src/modules/ask/ask-settings.js';
 import { defaultDraftSettings } from '#src/modules/draft/draft-settings.js';
-import { parseStaffLinkKey } from '#src/routes/staff-links/staff-link-token.js';
+import { parseStaffLinkKey } from '#src/modules/staff-links/staff-link-token.js';
 import {
   anthropicAnswerModel,
   DEFAULT_ASK_MAX_TOKENS,

@@ -4,7 +4,7 @@ import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { supabasePublicDefaults, withSecurityBaselineLock } from '#test/fresh-database.js';
 
-const MIGRATIONS = new URL('../../../prisma/migrations/', import.meta.url);
+const MIGRATIONS = new URL('../../../../prisma/migrations/', import.meta.url);
 const SECURITY_BASELINE_MIGRATION = '20261117000000_security_baseline';
 const DEPARTMENT_HOURS_MIGRATION = '20261205120000_department_opening_hours';
 const VALIDATE_DEPARTMENT_HOURS_MIGRATION = '20261205120100_validate_department_opening_hours';

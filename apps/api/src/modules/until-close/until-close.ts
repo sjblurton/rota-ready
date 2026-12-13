@@ -8,11 +8,11 @@ import {
 } from '@rota-ready/shared';
 import type { Prisma, Shift, Venue } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
-import { findCloseDownMinutes } from '#src/routes/departments/department-data.js';
-import { lockActiveStaffMembersUntilCommit } from '#src/routes/staff-members/staff-member-data.js';
-import { findOpeningPeriods } from '#src/routes/opening-hours/opening-hours-data.js';
-import { findSpecialDayCloses } from '#src/routes/special-days/special-day-data.js';
-import { findVenue } from '#src/routes/venues/venue-data.js';
+import { findCloseDownMinutes } from '#src/modules/departments/department-data.js';
+import { lockActiveStaffMembersUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
+import { findOpeningPeriods } from '#src/modules/opening-hours/opening-hours-data.js';
+import { findSpecialDayCloses } from '#src/modules/special-days/special-day-data.js';
+import { findVenue } from '#src/modules/venues/venue-data.js';
 import {
   findOverlappingShift,
   findUntilCloseShiftsStartingAfter,

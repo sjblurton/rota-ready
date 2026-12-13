@@ -1,6 +1,6 @@
 import { RotaStatus, type Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
-import { withRoleDepartmentAndRota } from '#src/routes/staff-links/staff-link-data.js';
+import { withRoleDepartmentAndRota } from '#src/modules/staff-links/staff-link-data.js';
 
 function publishedShiftOf(staffMemberId: string, shiftId: string) {
   return { id: shiftId, staffMemberId, deletedAt: null, rota: { status: RotaStatus.published } };
