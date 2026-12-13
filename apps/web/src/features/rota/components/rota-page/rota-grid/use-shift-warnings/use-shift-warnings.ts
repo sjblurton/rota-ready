@@ -1,0 +1,31 @@
+import type { Shift } from '@rota-ready/shared';
+import { useId } from 'react';
+import { type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useMaximumHoursSentence } from './use-maximum-hours-sentence';
+import { useShiftRestSentences } from './use-shift-rest-sentences';
+import { useUnavailableSentence } from './use-unavailable-sentence';
+
+export interface ShiftWarningSentence {
+  id: string;
+  text: string;
+}
+
+export function useShiftWarnings(rotaRef: RotaRef, shift: Shift) {
+  const id = useId();
+  const rest = useShiftRestSentences(rotaRef, shift.id);
+  const unavailable = useUnavailableSentence(rotaRef, shift);
+  const maximumHours = useMaximumHoursSentence(rotaRef, shift.staffMemberId);
+  const withId = (text: string, key: string): ShiftWarningSentence => ({ id: `${id}-${key}`, text });
+  const restSentences = rest.map((text, index) => withId(text, `rest-${index}`));
+  const unavailableSentences = unavailable ? [withId(unavailable, 'unavailable')] : [];
+  const maximumHoursSentences = maximumHours ? [withId(maximumHours, 'maximum-hours')] : [];
+  const sentences = [...restSentences, ...unavailableSentences, ...maximumHoursSentences];
+  return {
+    hasRest: restSentences.length > 0,
+    isUnavailable: unavailable !== null,
+    isOverMaximumHours: maximumHours !== null,
+    sentences,
+    sentencesTheFormDoesNotShow: [...restSentences, ...maximumHoursSentences],
+    describedBy: sentences.length > 0 ? sentences.map((sentence) => sentence.id).join(' ') : undefined,
+  };
+}

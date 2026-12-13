@@ -1,0 +1,84 @@
+import { shiftFormSchema, shiftFormValues, shiftSchema, type Shift, type ShiftRequest } from '@rota-ready/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import { FormProvider, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/shadcn/components/ui/button';
+import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
+import { FieldError, FieldGroup } from '@/shadcn/components/ui/field';
+import {
+  refetchRotaAfterShiftsChange,
+  replaceShiftInRota,
+  shiftPath,
+  useRotaWeek,
+  type RotaRef,
+} from '@/features/rota/queries/rota-queries/rota-queries';
+import {
+  DeleteShiftDialog,
+  type ShiftSummary,
+} from '@/features/rota/components/rota-page/rota-grid/edit-shift-dialog/delete-shift-dialog/delete-shift-dialog';
+import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
+import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
+import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
+import { apiPatch } from '@/lib/api/api';
+import { ShiftPersonAndDayFields } from './shift-person-and-day-fields/shift-person-and-day-fields';
+
+interface EditShiftFormProps {
+  rotaRef: RotaRef;
+  shift: Shift;
+  summary: ShiftSummary;
+  onDone: () => void;
+}
+
+export function EditShiftForm({ rotaRef, shift, summary, onDone }: EditShiftFormProps) {
+  const { t } = useTranslation();
+  const { shifts, timeZone } = useRotaWeek(rotaRef);
+  const closeOfShiftDepartment = useCloseOfRotaDepartment(rotaRef);
+  const queryClient = useQueryClient();
+  const otherShifts = shifts.filter((other) => other.id !== shift.id);
+  const form = useForm({
+    resolver: zodResolver(shiftFormSchema(closeOfShiftDepartment, otherShifts)),
+    defaultValues: shiftFormValues(shift, timeZone),
+  });
+  const edit = useShiftMutation({
+    form,
+    timeZone,
+    send: (request) => apiPatch(shiftPath(rotaRef, shift.id), request, shiftSchema),
+    onSuccess: (updated) => {
+      replaceShiftInRota(queryClient, rotaRef, updated);
+      refetchRotaAfterShiftsChange(queryClient, rotaRef);
+      onDone();
+    },
+  });
+
+  function onSubmit(request: ShiftRequest) {
+    edit.mutate(request);
+  }
+
+  return (
+    <FormProvider {...form}>
+      <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
+        <FieldGroup>
+          <ShiftPersonAndDayFields rotaRef={rotaRef} />
+          <ShiftFields
+            rotaRef={rotaRef}
+            closeOfShiftDepartment={closeOfShiftDepartment}
+            currentRole={{ id: shift.roleId, name: shift.role }}
+          />
+          <FieldError errors={[form.formState.errors.root]} />
+        </FieldGroup>
+        <DialogFooter>
+          <DeleteShiftDialog rotaRef={rotaRef} shiftId={shift.id} summary={summary} />
+          <DialogClose asChild>
+            <Button type="button" variant="outline">
+              {t('rota.editShift.cancel')}
+            </Button>
+          </DialogClose>
+          <Button type="submit" disabled={edit.isPending}>
+            {t('rota.editShift.submit')}
+          </Button>
+        </DialogFooter>
+      </form>
+    </FormProvider>
+  );
+}

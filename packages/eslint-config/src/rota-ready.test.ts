@@ -6,7 +6,6 @@ import { rotaReady } from './rota-ready.ts';
 
 const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
 const noteDialog = 'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx';
-const letOffBothRules = 'apps/web/src/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields.tsx';
 
 async function rulesFor(file: string) {
   const eslint = new ESLint({ cwd: repoRoot, overrideConfigFile: true, baseConfig: rotaReady({ root: repoRoot }) });
@@ -84,16 +83,6 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/no-hooks-in-tsx',
         'code-style/no-native-date-input',
         'code-style/one-component-per-file',
-        'code-style/private-children',
-      ],
-    ],
-    [
-      'a feature component on both let-off lists',
-      letOffBothRules,
-      [
-        'code-style/item-folders',
-        'code-style/no-comments',
-        'code-style/no-native-date-input',
         'code-style/private-children',
       ],
     ],

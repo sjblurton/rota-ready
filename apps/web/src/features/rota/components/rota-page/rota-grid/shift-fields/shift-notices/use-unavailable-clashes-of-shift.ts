@@ -1,0 +1,54 @@
+import {
+  isLocalDate,
+  shiftEndsAt,
+  unavailableClashesOf,
+  unavailableOfStaffMember,
+  untilCloseEndIn,
+  wallClockTimeSchema,
+  wholeDaysOf,
+  zonedTimeToUtc,
+  type UnavailableClash,
+} from '@rota-ready/shared';
+import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import type { ShiftDepartmentClose } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
+
+export interface ShiftFormTimes {
+  date: string;
+  startTime: string;
+  endTime: string;
+  untilClose: boolean | undefined;
+}
+
+function isTime(time: string) {
+  return wallClockTimeSchema.safeParse(time).success;
+}
+
+function shiftTimesOrWholeDay(
+  { date, startTime, endTime, untilClose }: ShiftFormTimes,
+  departmentClose: ShiftDepartmentClose,
+) {
+  const { timeZone } = departmentClose;
+  const wholeDay = wholeDaysOf(date, date, timeZone);
+  if (!isTime(startTime)) return wholeDay;
+  const startsAt = zonedTimeToUtc(date, startTime, timeZone);
+  if (untilClose) {
+    const closesAt = untilCloseEndIn(startsAt, departmentClose);
+    return closesAt ? { startsAt, endsAt: closesAt } : wholeDay;
+  }
+  return isTime(endTime) ? { startsAt, endsAt: shiftEndsAt(date, startTime, endTime, timeZone) } : wholeDay;
+}
+
+export function useUnavailableClashesOfShift(
+  rotaRef: RotaRef,
+  staffMemberId: string,
+  times: ShiftFormTimes,
+  departmentClose: ShiftDepartmentClose,
+): UnavailableClash[] {
+  const { unavailable } = useRotaWeek(rotaRef);
+  if (!isLocalDate(times.date)) return [];
+  return unavailableClashesOf(
+    shiftTimesOrWholeDay(times, departmentClose),
+    unavailableOfStaffMember(staffMemberId, unavailable),
+    departmentClose.timeZone,
+  );
+}
