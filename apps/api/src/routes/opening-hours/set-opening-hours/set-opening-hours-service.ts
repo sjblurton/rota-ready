@@ -2,7 +2,7 @@ import type { OpeningHours, UsualDayRequest } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import type { Refused } from '#src/lib/service-result.js';
-import { afterHoursChange } from '#src/routes/rota/until-close.js';
+import { afterHoursChange } from '#src/modules/until-close/until-close.js';
 import { lockVenueUntilCommit } from '#src/routes/venues/venue-data.js';
 import type { DepartmentKey } from '#src/routes/departments/department-data.js';
 import { replaceShiftNeedsOn } from '#src/routes/shift-needs/shift-need-data.js';

@@ -1,6 +1,6 @@
 import type { Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
-import { staffMemberIdsOfRows, weekStartDate } from '#src/routes/rota/rota-data.js';
+import { staffMemberIdsOfRows, weekStartDate } from '#src/modules/rotas/rota-data.js';
 
 export function findRota(db: DbClient, rotaId: string) {
   return db.rota.findUniqueOrThrow({ where: { id: rotaId } });

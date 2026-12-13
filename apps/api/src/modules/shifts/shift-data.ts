@@ -1,6 +1,6 @@
 import type { Prisma, Shift } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
-import { weekStartDate } from './rota-data.js';
+import { weekStartDate } from '#src/modules/rotas/rota-data.js';
 
 interface ShiftInWeekKey {
   id: string;

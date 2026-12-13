@@ -1,5 +1,5 @@
 import type { Clock } from '#src/lib/clock.js';
-import type { AskSettings } from '#src/routes/rota/ask-settings.js';
+import type { AskSettings } from '#src/modules/ask/ask-settings.js';
 
 interface QuestionLimit {
   questions: number;

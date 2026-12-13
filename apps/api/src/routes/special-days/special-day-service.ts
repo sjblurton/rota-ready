@@ -14,7 +14,7 @@ import type { Clock } from '#src/lib/clock.js';
 import type { Prisma } from '#src/generated/prisma/client.js';
 import type { Db, DbClient } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { afterHoursChange } from '#src/routes/rota/until-close.js';
+import { afterHoursChange } from '#src/modules/until-close/until-close.js';
 import { lockVenueUntilCommit } from '#src/routes/venues/venue-data.js';
 import { findCopiedBankHolidaysIn } from '#src/routes/bank-holidays/bank-holiday-data.js';
 import {

@@ -395,6 +395,7 @@ Prettier formats the repo, with its config in `.prettierrc.json`. `.prettierigno
 apps/
   api/                 Express API, built by createApp()
     src/routes/        One folder per glossary area, with one router per feature and a private folder per endpoint for its controller, service and data layers
+    src/modules/       Domain code two or more routes share, one folder per domain idea (until-close, shifts, rotas)
     src/contracts/     endpoint(), access guards and the OpenAPI document built from every contract
     src/lib/           Infrastructure: database client, clock, HTTP errors, auth
     src/dev-seed/      The dev seed's busy Venue and ticket seeds

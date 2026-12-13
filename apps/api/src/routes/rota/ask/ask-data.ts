@@ -1,5 +1,5 @@
 import type { DbClient } from '#src/lib/db.js';
-import { weekStartDate } from '#src/routes/rota/rota-data.js';
+import { weekStartDate } from '#src/modules/rotas/rota-data.js';
 
 export function findRotasToAskAbout(db: DbClient, venueId: string, weekStart: string) {
   return db.rota.findMany({

@@ -6,8 +6,8 @@ import { hasSeveralActiveDepartments } from '#src/routes/departments/department-
 import {
   findRemovedShiftsStartingAfter,
   findSentRemovalsStartingAfter,
-} from '#src/routes/rota/shift-notification-data.js';
-import { notificationOf } from '#src/routes/rota/shift-notification.js';
+} from '#src/modules/shift-notifications/shift-notification-data.js';
+import { notificationOf } from '#src/modules/shift-notifications/shift-notification.js';
 import type { LinkedStaffMember } from '#src/routes/staff-links/staff-link-service.js';
 import { findPublishedShiftsEndingAfter } from './get-staff-link-page-data.js';
 

@@ -1,6 +1,6 @@
 import { RotaStatus } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
-import type { NotifiedShiftTimes } from './shift-data.js';
+import type { NotifiedShiftTimes } from '#src/modules/shifts/shift-data.js';
 import type { SentUpdate } from './shift-notification.js';
 
 function notifiedColumns(notified: NotifiedShiftTimes | null) {

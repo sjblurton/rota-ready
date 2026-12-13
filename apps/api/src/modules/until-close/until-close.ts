@@ -18,7 +18,7 @@ import {
   findUntilCloseShiftsStartingAfter,
   moveShiftEnd,
   type HoursOwner,
-} from './shift-data.js';
+} from '#src/modules/shifts/shift-data.js';
 
 export const untilCloseIssueKind = {
   no_close: 'no_close',

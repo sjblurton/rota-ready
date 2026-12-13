@@ -2,7 +2,7 @@ import { apiErrorCode, askEventName, askEventSchema, askRequestSchema, type AskE
 import type { Response } from 'express';
 import { parseBody, sendError } from '#src/lib/http-errors.js';
 import type { VenueRequestHandler } from '#src/routes/venues/require-venue-member.js';
-import type { AskSettings } from '#src/routes/rota/ask-settings.js';
+import type { AskSettings } from '#src/modules/ask/ask-settings.js';
 import type { AskService } from './ask-service.js';
 
 const EVENT_STREAM_HEADERS = {

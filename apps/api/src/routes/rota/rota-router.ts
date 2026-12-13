@@ -16,7 +16,7 @@ import { addShiftController } from '#src/routes/rota/add-shift/add-shift-control
 import { createAddShiftService } from '#src/routes/rota/add-shift/add-shift-service.js';
 import { askController } from '#src/routes/rota/ask/ask-controller.js';
 import { createAskService } from '#src/routes/rota/ask/ask-service.js';
-import type { AskSettings } from '#src/routes/rota/ask-settings.js';
+import type { AskSettings } from '#src/modules/ask/ask-settings.js';
 import { copyLastWeekContract } from '#src/routes/rota/copy-last-week/copy-last-week-contract.js';
 import { copyLastWeekController } from '#src/routes/rota/copy-last-week/copy-last-week-controller.js';
 import { createCopyLastWeekService } from '#src/routes/rota/copy-last-week/copy-last-week-service.js';

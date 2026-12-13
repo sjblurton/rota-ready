@@ -1,7 +1,7 @@
 import { RotaStatus, type Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { findActiveDepartments } from '#src/routes/departments/department-data.js';
-import { findRotasOfWeek } from '#src/routes/rota/rota-data.js';
+import { findRotasOfWeek } from '#src/modules/rotas/rota-data.js';
 
 export function createGetRotaStatusesService({ db }: { db: Db }) {
   return async function getRotaStatuses(venue: Venue, weekStart: string) {

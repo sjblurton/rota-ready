@@ -1,7 +1,7 @@
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
-import type { RotaDepartment } from '#src/routes/rota/rota-data.js';
+import type { RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { getRotaContract } from './get-rota-contract.js';
 import { toRotaResponse } from './get-rota-response.js';
 import type { GetRotaService } from './get-rota-service.js';

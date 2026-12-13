@@ -3,7 +3,7 @@ import type { Prisma } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { afterHoursChange } from '#src/routes/rota/until-close.js';
+import { afterHoursChange } from '#src/modules/until-close/until-close.js';
 import {
   findActiveDepartment,
   isDepartmentNameTaken,

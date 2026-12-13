@@ -1,6 +1,6 @@
 import type { Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
-import { withShiftRole } from '#src/routes/rota/shift-data.js';
+import { withShiftRole } from '#src/modules/shifts/shift-data.js';
 
 export const withRoleDepartmentAndRota = {
   ...withShiftRole,

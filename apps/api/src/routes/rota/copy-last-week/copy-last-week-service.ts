@@ -8,9 +8,14 @@ import {
 import { RotaStatus, type Prisma, type Rota, type Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { addRotaRows, findOrStartRota, lockRotaUntilCommit, type RotaDepartment } from '#src/routes/rota/rota-data.js';
-import { findLiveShiftsOfStaffBetween, type ShiftTimes } from '#src/routes/rota/shift-data.js';
-import { closesOf, untilCloseEnd } from '#src/routes/rota/until-close.js';
+import {
+  addRotaRows,
+  findOrStartRota,
+  lockRotaUntilCommit,
+  type RotaDepartment,
+} from '#src/modules/rotas/rota-data.js';
+import { findLiveShiftsOfStaffBetween, type ShiftTimes } from '#src/modules/shifts/shift-data.js';
+import { closesOf, untilCloseEnd } from '#src/modules/until-close/until-close.js';
 import { lockActiveStaffMembersUntilCommit } from '#src/routes/staff-members/staff-member-data.js';
 import {
   createShifts,

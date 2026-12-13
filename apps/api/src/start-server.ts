@@ -1,6 +1,6 @@
 import { pino } from 'pino';
 import { createApp } from './app.js';
-import { defaultAskSettings } from '#src/routes/rota/ask-settings.js';
+import { defaultAskSettings } from '#src/modules/ask/ask-settings.js';
 import { parseStaffLinkKey } from '#src/routes/staff-links/staff-link-token.js';
 import { anthropicAnswerModel, DEFAULT_ASK_MAX_TOKENS, DEFAULT_ASK_MODEL } from '#src/lib/answer-model.js';
 import { supabaseAuthConfig } from '#src/lib/auth.js';

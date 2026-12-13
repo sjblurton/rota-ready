@@ -11,7 +11,7 @@ import {
   type ShiftTimes,
   type ShiftWithRole,
 } from './shift-data.js';
-import { closesOf, untilCloseEnd } from './until-close.js';
+import { closesOf, untilCloseEnd } from '#src/modules/until-close/until-close.js';
 
 export type OverlapInOtherDepartment = Refused<'shift_overlaps_other_department'> & {
   otherDepartmentShift: NotifiedShiftTimes & { department: string };

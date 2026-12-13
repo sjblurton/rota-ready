@@ -1,7 +1,7 @@
 import { byStaffMemberName, notifiedBy, publishResultSchema } from '@rota-ready/shared';
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
-import { toEmails, toStaffMemberToNotify } from '#src/routes/rota/notify-staff-response.js';
-import type { NotifyResult, StaffMemberToNotify } from '#src/routes/rota/notify-staff-service.js';
+import { toEmails, toStaffMemberToNotify } from '#src/modules/notify-staff/notify-staff-response.js';
+import type { NotifyResult, StaffMemberToNotify } from '#src/modules/notify-staff/notify-staff-service.js';
 import { publishContract } from './publish-contract.js';
 import type { PublishService } from './publish-service.js';
 

@@ -1,7 +1,7 @@
 import type { Rota as RotaResponse } from '@rota-ready/shared';
 import type { Venue } from '#src/generated/prisma/client.js';
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
-import type { RotaDepartment } from '#src/routes/rota/rota-data.js';
+import type { RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { copyLastWeekContract } from './copy-last-week-contract.js';
 import type { CopyLastWeekService } from './copy-last-week-service.js';
 

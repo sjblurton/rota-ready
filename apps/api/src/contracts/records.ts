@@ -4,7 +4,7 @@ import { found, refuse } from '#src/lib/service-result.js';
 import { apiErrorCode } from '@rota-ready/shared';
 import { createDepartmentService } from '#src/routes/departments/department-service.js';
 import { departmentOfVenue, type ArchivedDepartment } from '#src/routes/departments/require-department.js';
-import { findShiftInWeek } from '#src/routes/rota/shift-data.js';
+import { findShiftInWeek } from '#src/modules/shifts/shift-data.js';
 import { departmentIfPlanHasShiftNeeds } from '#src/routes/shift-needs/shift-need-department.js';
 
 interface DepartmentInput {
