@@ -5,10 +5,12 @@ import { shownResponse, type ShownResponse } from './shown-response/shown-respon
 
 const variants = {
   pending: 'outline',
-  confirmed: 'default',
+  confirmed: 'outline',
   declined: 'destructive',
   noReply: 'secondary',
 } as const satisfies Record<ShownResponse, string>;
+
+const successClassName = 'border-success-border bg-success text-success-foreground';
 
 interface ShiftResponseBadgeProps {
   response: ShiftResponse;
@@ -18,5 +20,9 @@ interface ShiftResponseBadgeProps {
 export function ShiftResponseBadge({ response, started }: ShiftResponseBadgeProps) {
   const { t } = useTranslation();
   const shown = shownResponse(response, started);
-  return <Badge variant={variants[shown]}>{t(`shiftResponse.${shown}`)}</Badge>;
+  return (
+    <Badge variant={variants[shown]} className={shown === 'confirmed' ? successClassName : undefined}>
+      {t(`shiftResponse.${shown}`)}
+    </Badge>
+  );
 }

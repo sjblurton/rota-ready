@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 const themeCss = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
 const tokenSets = [':root'];
+const brandTokenSets = [':root', '.dark'];
 const semanticColours = ['today', 'past', 'closed', 'unavailable', 'unavailable-part', 'warning', 'success', 'info'];
 const minimumRatio = { text: 4.5, nonText: 3 } as const;
 type ContrastKind = keyof typeof minimumRatio;
@@ -47,23 +48,37 @@ function contrastRatio(one: string, two: string) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function contrastChecks(css: string, selector: string): ContrastCheck[] {
+function checkerFor(css: string, selector: string) {
   const tokens = tokensOf(css, selector);
   const value = (name: string) => {
     const found = tokens.get(name);
     if (!found) throw new Error(`${selector} has no --${name}`);
     return found;
   };
-  const check = (foreground: string, background: string, kind: ContrastKind) => ({
+  return (foreground: string, background: string, kind: ContrastKind): ContrastCheck => ({
     pair: `${foreground} on ${background}`,
     kind,
     ratio: contrastRatio(value(foreground), value(background)),
   });
+}
+
+function contrastChecks(css: string, selector: string): ContrastCheck[] {
+  const check = checkerFor(css, selector);
   return semanticColours.flatMap((colour) => [
     check(`${colour}-foreground`, colour, 'text'),
     check(`${colour}-border`, colour, 'nonText'),
     check(`${colour}-border`, 'background', 'nonText'),
   ]);
+}
+
+function brandChecks(css: string, selector: string): ContrastCheck[] {
+  const check = checkerFor(css, selector);
+  return [
+    check('primary-foreground', 'primary', 'text'),
+    check('sidebar-primary-foreground', 'sidebar-primary', 'text'),
+    check('ring', 'background', 'nonText'),
+    check('ring', 'card', 'nonText'),
+  ];
 }
 
 function failing(checks: ContrastCheck[], kind: ContrastKind) {
@@ -116,6 +131,51 @@ describe('when a border is lightened below 3:1', () => {
     expect(failing(checks, 'nonText')).toEqual([
       expect.stringMatching(/^today-border on today: /),
       expect.stringMatching(/^today-border on background: /),
+    ]);
+  });
+});
+
+describe.each(brandTokenSets)('when the %s brand colours are checked', (selector) => {
+  let checks: ContrastCheck[];
+
+  beforeEach(() => {
+    checks = brandChecks(themeCss, selector);
+  });
+
+  it('gives the text on a primary button at least 4.5:1', () => {
+    expect(failing(checks, 'text')).toEqual([]);
+  });
+
+  it('gives the focus ring at least 3:1 on the page and on a card', () => {
+    expect(failing(checks, 'nonText')).toEqual([]);
+  });
+});
+
+describe('when the primary is lightened below AA', () => {
+  let checks: ContrastCheck[];
+
+  beforeEach(() => {
+    const lightened = themeCss.replace(/--primary:[^;]+;/, '--primary: oklch(0.7 0.085 172);');
+    checks = brandChecks(lightened, ':root');
+  });
+
+  it('names the primary text pair', () => {
+    expect(failing(checks, 'text')).toEqual([expect.stringMatching(/^primary-foreground on primary: /)]);
+  });
+});
+
+describe('when the focus ring is lightened below 3:1', () => {
+  let checks: ContrastCheck[];
+
+  beforeEach(() => {
+    const lightened = themeCss.replace(/--ring:[^;]+;/, '--ring: oklch(0.85 0.05 170);');
+    checks = brandChecks(lightened, ':root');
+  });
+
+  it('names the ring pairs', () => {
+    expect(failing(checks, 'nonText')).toEqual([
+      expect.stringMatching(/^ring on background: /),
+      expect.stringMatching(/^ring on card: /),
     ]);
   });
 });
