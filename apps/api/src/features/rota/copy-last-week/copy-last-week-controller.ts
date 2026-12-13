@@ -1,28 +1,25 @@
-import type { Clock } from '#src/lib/clock.js';
+import type { Rota as RotaResponse } from '@rota-ready/shared';
+import type { Venue } from '#src/generated/prisma/client.js';
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
 import type { DepartmentService } from '#src/features/departments/department-service.js';
 import { departmentOfVenue } from '#src/features/departments/require-department.js';
-import { toRotaResponse } from '#src/features/rota/rota-response.js';
-import type { RotaService } from '#src/features/rota/rota-service.js';
+import type { RotaDepartment } from '#src/features/rota/rota-data.js';
 import { copyLastWeekContract, copyLastWeekInFirstDepartmentContract } from './copy-last-week-contract.js';
 import type { CopyLastWeekService } from './copy-last-week-service.js';
 
+type RotaOf = (venue: Venue, department: RotaDepartment, weekStart: string) => Promise<RotaResponse>;
+
 export function copyLastWeekController(
   copyLastWeek: CopyLastWeekService,
-  rotas: Pick<RotaService, 'get'>,
+  rotaOf: RotaOf,
   departments: DepartmentService,
-  clock: Clock,
 ) {
   async function copied(...input: Parameters<CopyLastWeekService>) {
     const [venue, department, weekStart] = input;
     const result = await copyLastWeek(...input);
     if (!result.ok) return result;
     return reply({
-      rota: toRotaResponse(await rotas.get(venue, department, weekStart), {
-        weekStart,
-        departmentId: department.id,
-        now: clock.now(),
-      }),
+      rota: await rotaOf(venue, department, weekStart),
       skippedShifts: result.skippedShifts,
     });
   }

@@ -29,7 +29,7 @@ import { createUpdateDepartmentService } from '#src/features/departments/update-
 import { createSetOpeningHoursService } from '#src/features/opening-hours/set-opening-hours/set-opening-hours-service.js';
 import { createAddRoleService } from '#src/features/roles/add-role/add-role-service.js';
 import { createMoveRoleService } from '#src/features/roles/move-role/move-role-service.js';
-import { createRotaService } from '#src/features/rota/rota-service.js';
+import { createAddRowService } from '#src/features/rota/add-row/add-row-service.js';
 import { createCopyLastWeekService } from '#src/features/rota/copy-last-week/copy-last-week-service.js';
 import { createPublishService } from '#src/features/rota/publish/publish-service.js';
 import { createAddShiftService } from '#src/features/rota/add-shift/add-shift-service.js';
@@ -113,7 +113,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
   const deleteShiftService = createDeleteShiftService({ db, clock });
   const staffLinks = createStaffLinkService({ db });
   const respondToShiftService = createRespondToShiftService({ db, clock });
-  const rotas = createRotaService({ db, clock, bankHolidays });
+  const addRow = createAddRowService({ db });
   const publishService = createPublishService({
     db,
     clock,
@@ -241,7 +241,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     async addRow(venue: Venue, department: SeedDepartment, weekStart: string, row: NewRotaRow) {
       succeeded(
         `add a row to ${department.name}'s Week of ${weekStart}`,
-        await rotas.addRow(venue, department, weekStart, row),
+        await addRow(venue, department, weekStart, row),
       );
     },
 

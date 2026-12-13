@@ -1,16 +1,11 @@
 import { Router } from 'express';
-import type { Logger } from 'pino';
 import { endpoint, type EndpointGroup } from '#src/contracts/endpoint.js';
 import type { AuthConfig } from '#src/lib/auth.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
-import type { EmailSender } from '#src/lib/email-sender.js';
 import type { AskSettings } from '#src/features/rota/ask-settings.js';
-import type { AskService } from '#src/features/rota/ask-service.js';
-import type { BankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
-import { rotaRouters } from '#src/features/rota/rota-router.js';
-import { requireDepartmentOfVenue, withFirstDepartment } from '#src/features/departments/require-department.js';
-import { createDepartmentService } from '#src/features/departments/department-service.js';
+import type { AnswerModel } from '#src/lib/answer-model.js';
+import { askRouter } from '#src/features/rota/rota-router.js';
 import { createVenueContract } from '#src/features/venues/create-venue/create-venue-contract.js';
 import { createVenueController } from '#src/features/venues/create-venue/create-venue-controller.js';
 import { createCreateVenueService } from '#src/features/venues/create-venue/create-venue-service.js';
@@ -49,13 +44,8 @@ interface VenueRouterDependencies {
   db: Db;
   clock: Clock;
   authConfig: AuthConfig;
-  staffLinkKey: Buffer;
-  emailSender: EmailSender;
-  webUrl: string;
-  logger: Logger;
   askSettings: AskSettings;
-  asks: AskService;
-  bankHolidays: BankHolidayService;
+  answerModel: AnswerModel | null;
 }
 
 export function venueRouter(dependencies: VenueRouterDependencies): Router {
@@ -64,11 +54,7 @@ export function venueRouter(dependencies: VenueRouterDependencies): Router {
   const router = Router();
 
   const venue = Router();
-  const departments = createDepartmentService({ db });
-  const { weekOfVenue, rotaOfDepartment } = rotaRouters(dependencies);
-  venue.use('/departments/:departmentId/rotas', requireDepartmentOfVenue(departments), rotaOfDepartment);
-  venue.use('/rotas', weekOfVenue);
-  venue.use('/rotas', withFirstDepartment(departments), rotaOfDepartment);
+  venue.use('/rotas', askRouter(dependencies));
 
   router.use('/:venueId', requireVenueMember(authConfig, db, venues), venue);
   return router;

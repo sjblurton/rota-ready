@@ -16,8 +16,12 @@ import {
 } from '@rota-ready/shared';
 import type { Rota, Shift, Venue } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
-import { findStaffMembers, findUnavailableOfVenueInWeek } from './rota-data.js';
-import { findLiveShiftsOfStaffBetween, findLiveShiftsOfStaffInWeek, type ShiftWithDepartment } from './shift-data.js';
+import { findStaffMembers, findUnavailableOfVenueInWeek } from '#src/features/rota/rota-data.js';
+import {
+  findLiveShiftsOfStaffBetween,
+  findLiveShiftsOfStaffInWeek,
+  type ShiftWithDepartment,
+} from '#src/features/rota/shift-data.js';
 
 const NEIGHBOURING_DAYS = 2;
 
