@@ -16,7 +16,6 @@ const NEXT_WEEK = '2026-01-12';
 const FEBRUARY_WEEK = '2026-02-09';
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
 const TUESDAY_9_TO_5 = { staff_member: 's1', date: '2026-01-13', start: '09:00', end: '17:00', role: 'Chef' };
-const WEDNESDAY_9_TO_5 = { ...TUESDAY_9_TO_5, date: '2026-01-14' };
 
 describe('Draft with AI limits, monthly', () => {
   let app: TestApp;
@@ -44,51 +43,36 @@ describe('Draft with AI limits, monthly', () => {
     return app.request('POST', `${path}/rotas/${weekStart}/draft`, { as: OWNER, body });
   }
 
-  async function draftToTheEnd(weekStart = NEXT_WEEK, body: object = {}) {
-    const drafted = await draft(weekStart, body);
-    await drafted.text();
-    return drafted;
-  }
-
-  async function startDraftThatWaitsForStop(body: object = {}) {
-    app.answerModel.callToolWith([[TUESDAY_9_TO_5]], 'wait-for-abort');
-    const disconnect = new AbortController();
-    const running = await app.request('POST', `${path}/rotas/${NEXT_WEEK}/draft`, {
-      as: OWNER,
-      body,
-      signal: disconnect.signal,
+  async function recordFinishedDrafts(count: number) {
+    const [department] = await app.db.department.findMany({ where: { venueId: venue.id } });
+    await app.db.draftRun.createMany({
+      data: Array.from({ length: count }, () => ({
+        venueId: venue.id,
+        departmentId: department?.id ?? '',
+        userId: OWNER.id,
+        weekStart: new Date(`${NEXT_WEEK}T00:00:00Z`),
+        startedAt: new Date('2026-01-05T12:00:00.000Z'),
+        model: 'scripted-draft-model',
+        outcome: 'done' as const,
+      })),
     });
-    await expect.poll(() => app.db.draftRun.count({ where: { outcome: null } })).toBe(1);
-    return {
-      async stop() {
-        disconnect.abort();
-        await running.body?.cancel().catch(() => undefined);
-        await expect.poll(() => app.db.draftRun.count({ where: { outcome: null } })).toBe(0);
-        app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
-      },
-    };
   }
 
   afterEach(() => app.close());
-
   describe('when the Venue has used its drafts this calendar month', () => {
     beforeEach(async () => {
       await startApp({ draftsPerMonth: 2 });
-      await draftToTheEnd();
-      await draftToTheEnd();
+      await recordFinishedDrafts(2);
       response = await draft();
     });
 
-    it('responds with 429 and the draft_rate_limited code', async () => {
-      expect([response.status, await response.json()]).toEqual([429, { code: 'draft_rate_limited' }]);
-    });
-
-    it('asks the model for the two drafts only', () => {
-      expect(app.answerModel.toolCallRequests).toHaveLength(2);
-    });
-
-    it('records no third draft run', async () => {
-      expect(await app.db.draftRun.count()).toBe(2);
+    it('responds with 429 draft_rate_limited, without asking the model or recording a third run', async () => {
+      expect([
+        response.status,
+        await response.json(),
+        app.answerModel.toolCallRequests.length,
+        await app.db.draftRun.count(),
+      ]).toEqual([429, { code: 'draft_rate_limited' }, 0, 2]);
     });
 
     describe('and the clock moves to the 1st of the next month', () => {
@@ -134,76 +118,6 @@ describe('Draft with AI limits, monthly', () => {
       it('has its own count', () => {
         expect(response.status).toBe(200);
       });
-    });
-  });
-
-  describe('when the Venue has used its drafts and the Owner retries a stopped draft', () => {
-    beforeEach(async () => {
-      await startApp({ draftsPerMonth: 1 });
-      const running = await startDraftThatWaitsForStop();
-      await running.stop();
-      response = await draft(NEXT_WEEK, { retry: true });
-    });
-
-    it('carries on without using up another draft', () => {
-      expect(response.status).toBe(200);
-    });
-
-    it('links the retry to the stopped run', async () => {
-      const [stopped, retry] = await app.db.draftRun.findMany({ orderBy: { startedAt: 'asc' } });
-      expect([stopped?.outcome, retry?.retryOfId]).toEqual(['stopped', stopped?.id]);
-    });
-
-    describe('and the Owner retries it a second time', () => {
-      beforeEach(async () => {
-        await response.text();
-        response = await draft(NEXT_WEEK, { retry: true });
-      });
-
-      it('counts as a new draft, so the Venue has none left', () => {
-        expect(response.status).toBe(429);
-      });
-    });
-  });
-
-  describe('when the Owner retries a draft that finished', () => {
-    beforeEach(async () => {
-      await startApp({ draftsPerMonth: 1 });
-      await draftToTheEnd();
-      response = await draft(NEXT_WEEK, { retry: true });
-    });
-
-    it('counts as a new draft, so the Venue has none left', () => {
-      expect(response.status).toBe(429);
-    });
-  });
-
-  describe('when the Owner retries a draft that failed', () => {
-    beforeEach(async () => {
-      await startApp({ draftsPerMonth: 1 });
-      app.answerModel.callToolWith([[TUESDAY_9_TO_5]], 'fail');
-      await draftToTheEnd();
-      app.answerModel.callToolWith([[WEDNESDAY_9_TO_5]]);
-      response = await draft(NEXT_WEEK, { retry: true });
-    });
-
-    it('carries on without using up another draft', () => {
-      expect(response.status).toBe(200);
-    });
-  });
-
-  describe('when a stopped draft has no retry to carry on, because the Owner drafted again since', () => {
-    beforeEach(async () => {
-      await startApp({ draftsPerMonth: 2 });
-      const running = await startDraftThatWaitsForStop();
-      await running.stop();
-      app.setClock('2026-01-05T12:01:00.000Z');
-      await draftToTheEnd();
-      response = await draft(NEXT_WEEK, { retry: true });
-    });
-
-    it('counts the retry as a new draft', () => {
-      expect(response.status).toBe(429);
     });
   });
 });

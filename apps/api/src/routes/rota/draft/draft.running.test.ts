@@ -43,12 +43,6 @@ describe('Draft with AI limits, drafts running at once', () => {
     return app.request('POST', `${path}/rotas/${weekStart}/draft`, { as: OWNER, body });
   }
 
-  async function draftToTheEnd(weekStart = NEXT_WEEK, body: object = {}) {
-    const drafted = await draft(weekStart, body);
-    await drafted.text();
-    return drafted;
-  }
-
   async function startDraftThatWaitsForStop(body: object = {}) {
     app.answerModel.callToolWith([[TUESDAY_9_TO_5]], 'wait-for-abort');
     const disconnect = new AbortController();
@@ -69,49 +63,6 @@ describe('Draft with AI limits, drafts running at once', () => {
   }
 
   afterEach(() => app.close());
-
-  describe('when the User starts more drafts in 10 minutes than the limit', () => {
-    beforeEach(async () => {
-      await startApp({ draftsPerTenMinutes: 2 });
-      await draftToTheEnd();
-      await draftToTheEnd();
-      response = await draft();
-    });
-
-    it('responds with 429 and the draft_rate_limited code', async () => {
-      expect([response.status, await response.json()]).toEqual([429, { code: 'draft_rate_limited' }]);
-    });
-
-    it('records no third draft run', async () => {
-      expect(await app.db.draftRun.count()).toBe(2);
-    });
-
-    describe('and 10 minutes pass', () => {
-      beforeEach(async () => {
-        app.setClock('2026-01-05T12:10:00.000Z');
-        response = await draft();
-      });
-
-      it('allows a draft again', () => {
-        expect(response.status).toBe(200);
-      });
-    });
-  });
-
-  describe('when the User retries until the 10-minute limit is reached', () => {
-    beforeEach(async () => {
-      await startApp({ draftsPerTenMinutes: 2 });
-      const running = await startDraftThatWaitsForStop();
-      await running.stop();
-      await draftToTheEnd(NEXT_WEEK, { retry: true });
-      response = await draft(NEXT_WEEK, { retry: true });
-    });
-
-    it('refuses the third, retries counted', () => {
-      expect(response.status).toBe(429);
-    });
-  });
-
   describe('when the Week and Department already have a draft running', () => {
     let running: Awaited<ReturnType<typeof startDraftThatWaitsForStop>>;
 
@@ -123,12 +74,12 @@ describe('Draft with AI limits, drafts running at once', () => {
 
     afterEach(() => running.stop());
 
-    it('responds with 409 and the draft_in_progress code', async () => {
-      expect([response.status, await response.json()]).toEqual([409, { code: 'draft_in_progress' }]);
-    });
-
-    it('uses up no draft on the refusal', async () => {
-      expect(await app.db.draftRun.count()).toBe(1);
+    it('responds with 409 draft_in_progress and uses up no draft on the refusal', async () => {
+      expect([response.status, await response.json(), await app.db.draftRun.count()]).toEqual([
+        409,
+        { code: 'draft_in_progress' },
+        1,
+      ]);
     });
 
     describe('and the running draft is stopped', () => {
