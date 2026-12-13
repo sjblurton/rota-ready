@@ -48,18 +48,22 @@ function contrastRatio(one: string, two: string) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function contrastChecks(css: string, selector: string): ContrastCheck[] {
+function checkerFor(css: string, selector: string) {
   const tokens = tokensOf(css, selector);
   const value = (name: string) => {
     const found = tokens.get(name);
     if (!found) throw new Error(`${selector} has no --${name}`);
     return found;
   };
-  const check = (foreground: string, background: string, kind: ContrastKind) => ({
+  return (foreground: string, background: string, kind: ContrastKind): ContrastCheck => ({
     pair: `${foreground} on ${background}`,
     kind,
     ratio: contrastRatio(value(foreground), value(background)),
   });
+}
+
+function contrastChecks(css: string, selector: string): ContrastCheck[] {
+  const check = checkerFor(css, selector);
   return semanticColours.flatMap((colour) => [
     check(`${colour}-foreground`, colour, 'text'),
     check(`${colour}-border`, colour, 'nonText'),
@@ -68,19 +72,10 @@ function contrastChecks(css: string, selector: string): ContrastCheck[] {
 }
 
 function brandChecks(css: string, selector: string): ContrastCheck[] {
-  const tokens = tokensOf(css, selector);
-  const value = (name: string) => {
-    const found = tokens.get(name);
-    if (!found) throw new Error(`${selector} has no --${name}`);
-    return found;
-  };
-  const check = (foreground: string, background: string, kind: ContrastKind) => ({
-    pair: `${foreground} on ${background}`,
-    kind,
-    ratio: contrastRatio(value(foreground), value(background)),
-  });
+  const check = checkerFor(css, selector);
   return [
     check('primary-foreground', 'primary', 'text'),
+    check('sidebar-primary-foreground', 'sidebar-primary', 'text'),
     check('ring', 'background', 'nonText'),
     check('ring', 'card', 'nonText'),
   ];
