@@ -72,9 +72,9 @@ A test validates the served document against the OpenAPI 3.1 schema with `@serio
 
 ## Where the code lives
 
-`src/contracts/` holds `endpoint()`, the access guards, the document builder and the docs router. It sits beside `lib/` rather than in it, because the guards need the Venue Member and Staff Link checks from `features/`, which `lib/` may not import (ADR-0010). The checks themselves stay in their features: `venueMemberOf` in `features/venues/require-venue-member.ts`, `signedInUserOf` in `features/users/require-user.ts`, both returning a result, built with `found()` and `refuse()` from `lib/service-result.ts`, rather than sending a response.
+`src/contracts/` holds `endpoint()`, the access guards, the document builder and the docs router. It sits beside `lib/` rather than in it, because the guards need the Venue Member and Staff Link checks from `routes/`, which `lib/` may not import (ADR-0010). The checks themselves stay in their features: `venueMemberOf` in `routes/venues/require-venue-member.ts`, `signedInUserOf` in `routes/users/require-user.ts`, both returning a result, built with `found()` and `refuse()` from `lib/service-result.ts`, rather than sending a response.
 
-A check that needs more than the guard gives and names a record in the path, such as the path's Department (`departmentOfVenue` in `features/departments/require-department.ts`, used by the finders), is a record finder, so its codes go in `errors` and the handler gets the record. A check on the body, such as a plan feature the body asks for, runs in the controller and returns its refusal like a service.
+A check that needs more than the guard gives and names a record in the path, such as the path's Department (`departmentOfVenue` in `routes/departments/require-department.ts`, used by the finders), is a record finder, so its codes go in `errors` and the handler gets the record. A check on the body, such as a plan feature the body asks for, runs in the controller and returns its refusal like a service.
 
 ## Considered Options
 

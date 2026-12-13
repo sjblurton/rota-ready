@@ -1,5 +1,4 @@
 import { defineConfig } from 'eslint/config';
-import { noFeaturesImport } from './features-import.ts';
 
 const noPrismaClientImport = {
   regex: '/generated/prisma/',
@@ -45,9 +44,9 @@ export const apiLayers = defineConfig([
   },
   {
     files: [
-      'apps/api/src/features/**/*-router.ts',
-      'apps/api/src/features/**/*-controller.ts',
-      'apps/api/src/features/**/require-*.ts',
+      'apps/api/src/routes/**/*-router.ts',
+      'apps/api/src/routes/**/*-controller.ts',
+      'apps/api/src/routes/**/require-*.ts',
     ],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
@@ -59,11 +58,11 @@ export const apiLayers = defineConfig([
     },
   },
   {
-    files: ['apps/api/src/features/**/*-controller.ts'],
+    files: ['apps/api/src/routes/**/*-controller.ts'],
     rules: { 'code-style/controller-in-endpoint-folder': 'error' },
   },
   {
-    files: ['apps/api/src/features/**/*-service.ts'],
+    files: ['apps/api/src/{routes,modules}/**/*-service.ts'],
     rules: {
       'code-style/no-try-in-services': 'error',
       '@typescript-eslint/no-restricted-imports': [
@@ -76,7 +75,7 @@ export const apiLayers = defineConfig([
     },
   },
   {
-    files: ['apps/api/src/features/**/*-data.ts'],
+    files: ['apps/api/src/{routes,modules}/**/*-data.ts'],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
@@ -96,8 +95,8 @@ export const apiLayers = defineConfig([
           patterns: [
             noCrossFolderRelativeImport,
             {
-              ...noFeaturesImport,
-              message: 'lib/ holds infrastructure with no glossary concept, so it cannot import from features/.',
+              regex: '(^#src/|/)routes/',
+              message: 'lib/ holds infrastructure with no glossary concept, so it cannot import from routes/.',
             },
           ],
         },

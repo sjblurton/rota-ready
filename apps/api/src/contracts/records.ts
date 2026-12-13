@@ -2,10 +2,10 @@ import type { Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { found, refuse } from '#src/lib/service-result.js';
 import { apiErrorCode } from '@rota-ready/shared';
-import { createDepartmentService } from '#src/features/departments/department-service.js';
-import { departmentOfVenue, type ArchivedDepartment } from '#src/features/departments/require-department.js';
-import { findShiftInWeek } from '#src/features/rota/shift-data.js';
-import { departmentIfPlanHasShiftNeeds } from '#src/features/shift-needs/shift-need-department.js';
+import { createDepartmentService } from '#src/routes/departments/department-service.js';
+import { departmentOfVenue, type ArchivedDepartment } from '#src/routes/departments/require-department.js';
+import { findShiftInWeek } from '#src/modules/shifts/shift-data.js';
+import { departmentIfPlanHasShiftNeeds } from '#src/routes/shift-needs/shift-need-department.js';
 
 interface DepartmentInput {
   venue: Venue;
