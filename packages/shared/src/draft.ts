@@ -15,7 +15,19 @@ export const draftRequestSchema = z.object({
 
 export type DraftRequest = z.output<typeof draftRequestSchema>;
 
-export const draftEventNameSchema = z.enum(['shift', 'skipped', 'done', 'error']);
+export const draftBodySchema = draftRequestSchema.extend({ retry: z.boolean().optional() });
+
+export type DraftBody = z.output<typeof draftBodySchema>;
+
+export const draftAllowanceSchema = z.object({
+  draftsLeft: z.number().int().nonnegative(),
+  draftsPerMonth: z.number().int().positive(),
+  needsCover: z.boolean(),
+});
+
+export type DraftAllowance = z.infer<typeof draftAllowanceSchema>;
+
+export const draftEventNameSchema = z.enum(['shift', 'skipped', 'done', 'stopped_early', 'error']);
 
 export const draftEventName = draftEventNameSchema.enum;
 
@@ -34,6 +46,7 @@ export const draftEventSchema = z.discriminatedUnion('event', [
   z.object({ event: z.literal(draftEventName.shift), data: shiftSchema }),
   z.object({ event: z.literal(draftEventName.skipped), data: skippedShiftSchema }),
   z.object({ event: z.literal(draftEventName.done), data: z.object({}) }),
+  z.object({ event: z.literal(draftEventName.stopped_early), data: z.object({}) }),
   z.object({ event: z.literal(draftEventName.error), data: z.object({ code: apiErrorCodeSchema }) }),
 ]);
 

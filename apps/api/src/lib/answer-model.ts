@@ -15,6 +15,7 @@ export interface ModelTool {
 export interface ToolCallOutcome {
   accepted: boolean;
   reply: string;
+  stop?: boolean;
 }
 
 export interface TokensUsed {
@@ -139,15 +140,18 @@ export function anthropicAnswerModel({
             { signal },
           );
           const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+          let stopping = false;
           for await (const event of stream) {
             if (event.type !== 'content_block_stop') continue;
             const block = stream.currentMessage?.content[event.index];
             if (block?.type !== 'tool_use' || block.name !== tool.name) continue;
-            results.push(toolResultOf(block.id, await onToolCall(block.input)));
+            const outcome = await onToolCall(block.input);
+            stopping ||= outcome.stop === true;
+            results.push(toolResultOf(block.id, outcome));
           }
           const message = await stream.finalMessage();
           usage = addUsage(usage, message.usage);
-          if (message.stop_reason !== 'tool_use' || results.length === 0) return { ok: true, usage };
+          if (stopping || message.stop_reason !== 'tool_use' || results.length === 0) return { ok: true, usage };
           messages.push({ role: 'assistant', content: message.content }, { role: 'user', content: results });
         }
         return { ok: true, usage };

@@ -37,6 +37,9 @@ export const apiErrorStatus = {
   ask_unavailable: 503,
   draft_unavailable: 503,
   draft_failed: 502,
+  draft_needs_cover: 409,
+  draft_in_progress: 409,
+  draft_rate_limited: 429,
   internal_error: 500,
 } as const satisfies Record<ApiErrorCode, number>;
 

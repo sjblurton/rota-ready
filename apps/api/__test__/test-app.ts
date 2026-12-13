@@ -4,6 +4,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type CryptoKey 
 import { pino } from 'pino';
 import { createApp } from '#src/app.js';
 import { defaultAskSettings, type AskSettings } from '#src/modules/ask/ask-settings.js';
+import { defaultDraftSettings, type DraftSettings } from '#src/modules/draft/draft-settings.js';
 import type { Prisma } from '#src/generated/prisma/client.js';
 import { createDb, type Db } from '#src/lib/db.js';
 import {
@@ -109,10 +110,17 @@ function createScriptedAnswerModel() {
     async callTool(request) {
       toolCallRequests.push(request);
       for (const turn of toolCallTurns.slice(0, request.maxTurns)) {
+        let stopping = false;
         for (const input of turn) {
-          if (isOwnerAction(input)) await input();
-          else toolCallReplies.push(await request.onToolCall(input));
+          if (isOwnerAction(input)) {
+            await input();
+            continue;
+          }
+          const reply = await request.onToolCall(input);
+          toolCallReplies.push(reply);
+          stopping ||= reply.stop === true;
         }
+        if (stopping) break;
       }
       if (toolCallEnding === 'done') return { ok: true, usage: SCRIPTED_TOKENS };
       if (toolCallEnding === 'wait-for-abort') await untilAborted(request.signal);
@@ -175,11 +183,13 @@ export async function startTestApp({
   withAnswerModel = true,
   askLimits = {},
   draftEnabled = true,
+  draftLimits = {},
 }: {
   databaseUrl?: string;
   withAnswerModel?: boolean;
   askLimits?: Partial<Pick<AskSettings, 'questionsPerTenMinutes' | 'questionsPerDay'>>;
   draftEnabled?: boolean;
+  draftLimits?: Partial<DraftSettings>;
 } = {}) {
   const { publicKey, privateKey } = await generateKeyPair('ES256');
   const publicJwk = { ...(await exportJWK(publicKey)), kid: KEY_ID, alg: 'ES256' };
@@ -200,6 +210,7 @@ export async function startTestApp({
     answerModel: withAnswerModel ? answerModel.model : null,
     bankHolidaySource: govUk.source,
     draftEnabled,
+    draftSettings: { ...defaultDraftSettings, ...draftLimits },
     askSettings: { ...defaultAskSettings, ...askLimits, pingIntervalMs: ASK_PING_INTERVAL_MS },
     authConfig: {
       keys: createLocalJWKSet({ keys: [publicJwk] }),

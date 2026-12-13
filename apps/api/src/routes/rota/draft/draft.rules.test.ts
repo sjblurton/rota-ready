@@ -4,6 +4,7 @@ import {
   createDepartment,
   createRole,
   createRotaFor,
+  createShiftNeed,
   createShift,
   createUser,
   createVenueFor,
@@ -83,6 +84,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     await createRole(app.db, venue, 'Bartender', { department: bar });
     await createRole(app.db, venue, 'Sous Chef');
     sam = await createActiveStaffMember(app.db, venue, SAM);
+    await createShiftNeed(app.db, venue, SAM.role);
     await setOpeningHours(EVERY_DAY, '23:00');
   });
 

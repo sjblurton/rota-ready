@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
+  createShiftNeed,
   createRotaFor,
   createShift,
   createUser,
@@ -39,6 +40,7 @@ describe('Shifts drafted by AI', () => {
     await moveVenueToPreview(app.db, venue);
     path = await firstDepartmentPath(app.db, venue);
     sam = await createActiveStaffMember(app.db, venue, SAM);
+    await createShiftNeed(app.db, venue, SAM.role);
     app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
     await (await app.request('POST', `${path}/rotas/${NEXT_WEEK}/draft`, { as: OWNER, body: {} })).text();
   });

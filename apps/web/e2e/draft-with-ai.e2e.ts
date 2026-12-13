@@ -4,6 +4,7 @@ import { STUB_DRAFT_SHIFT, STUB_FAIL_ONCE_AFTER_ONE_SHIFT, STUB_PROPOSE_FIRST_SH
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
+  addShiftNeed,
   addStaffMember,
   createVenue,
   logIn,
@@ -22,6 +23,7 @@ test.describe.serial('Draft with AI', () => {
   let venueId: string;
   let thisWeek: string;
   let plannedWeek: string;
+  let floorRoleId: string;
 
   function panel() {
     return page.getByRole('region', { name: 'Draft with AI' });
@@ -57,6 +59,7 @@ test.describe.serial('Draft with AI', () => {
     thisWeek = await thisWeekShownTo(page, venue.id);
     plannedWeek = addDays(thisWeek, 14);
     const floor = await addRole(owner, venue.id, 'Floor');
+    floorRoleId = floor.id;
     await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
     await page.goto(`/venues/${venue.id}/rota/${plannedWeek}`);
     await expect(page.getByRole('button', { name: 'Copy Last Week' })).toBeVisible();
@@ -88,6 +91,32 @@ test.describe.serial('Draft with AI', () => {
     await page.goto(`/venues/${venueId}/rota/${plannedWeek}`);
   });
 
+  test('disables Draft and says what to add while the Department has no Shift Needs and no Published Week', async ({
+    browserName,
+  }, testInfo) => {
+    await openPanel();
+    await expect(panel().getByRole('button', { name: 'Draft', exact: true })).toBeDisabled();
+    await expect(
+      panel().getByText('Add Shift Needs in Settings, or Publish a Week first, so the AI knows what cover you need.'),
+    ).toBeVisible();
+    await screenshotCloseUp(panel(), 'needs-cover', browserName, testInfo);
+  });
+
+  test('shows how many drafts are left this month once there are Shift Needs', async () => {
+    await addShiftNeed(owner, venueId, {
+      roleId: floorRoleId,
+      weekday: 1,
+      startTime: '09:00',
+      endTime: '17:00',
+      headcount: 1,
+    });
+    await page.reload();
+    await openPanel();
+    await expect(panel().getByText('20 of 20 drafts left this month')).toBeVisible();
+    await expect(panel().getByRole('button', { name: 'Draft', exact: true })).toBeEnabled();
+    await page.reload();
+  });
+
   test('adds Shifts to the grid one by one as they are saved, announcing the start and the outcome', async ({
     browserName,
   }, testInfo) => {
@@ -100,6 +129,7 @@ test.describe.serial('Draft with AI', () => {
     await expect(samsShift(addDays(plannedWeek, 2))).toHaveCount(0);
     await screenshotCloseUp(panel(), 'drafting', browserName, testInfo);
     await expect(spokenBy()).toHaveText('Finished: 3 Shifts added');
+    await expect(panel().getByText('19 of 20 drafts left this month')).toBeVisible();
     await expect(samsShift(addDays(plannedWeek, 1))).toBeVisible();
     await expect(samsShift(addDays(plannedWeek, 2))).toBeVisible();
     await expect(panel().getByRole('button', { name: 'Stop' })).toHaveCount(0);
@@ -130,6 +160,7 @@ test.describe.serial('Draft with AI', () => {
     await expect(samsShift(weekAfter)).toBeVisible();
     await panel().getByRole('button', { name: 'Stop' }).click();
     await expect(spokenBy()).toHaveText('Stopped: 1 Shift added');
+    await expect(panel().getByText('18 of 20 drafts left this month')).toBeVisible();
     await expect(instructionsBox()).toBeFocused();
     await expect(panel().getByRole('button', { name: 'Stop' })).toHaveCount(0);
     await page.reload();
@@ -152,6 +183,7 @@ test.describe.serial('Draft with AI', () => {
     await panel().getByRole('button', { name: 'Retry' }).click();
     await expect(spokenBy()).toHaveText('Finished: 2 Shifts added, 1 skipped');
     await expect(samsShift(addDays(weekAfter, 2))).toBeVisible();
+    await expect(panel().getByText('17 of 20 drafts left this month')).toBeVisible();
   });
 
   test('counts a Shift the rules skip and lists why, without putting it on the grid', async ({
