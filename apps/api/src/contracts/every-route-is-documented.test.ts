@@ -7,7 +7,7 @@ interface Layer {
   handle?: { stack?: Layer[] };
 }
 
-interface Document {
+interface OpenApiPaths {
   paths: Record<string, Record<string, unknown>>;
 }
 
@@ -27,13 +27,13 @@ function servedRoutes(app: Express) {
   return routesOf(stack);
 }
 
-function documentedRoutes({ paths }: Document) {
+function documentedRoutes({ paths }: OpenApiPaths) {
   return Object.entries(paths).flatMap(([path, operations]) =>
     Object.keys(operations).map((method) => `${method} ${path.replaceAll(/\{(\w+)\}/g, ':$1')}`),
   );
 }
 
-describe('the routes the running app serves', () => {
+describe('when the app is running, the routes it serves', () => {
   let app: TestApp;
   let served: string[];
   let documented: string[];
@@ -41,7 +41,7 @@ describe('the routes the running app serves', () => {
   beforeEach(async () => {
     app = await startTestApp();
     served = servedRoutes(app.app);
-    documented = documentedRoutes((await (await app.request('GET', '/api/openapi.json')).json()) as Document);
+    documented = documentedRoutes((await (await app.request('GET', '/api/openapi.json')).json()) as OpenApiPaths);
   });
 
   afterEach(() => app.close());

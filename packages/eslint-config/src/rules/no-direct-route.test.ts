@@ -15,10 +15,26 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('no-direct-
     {
       name: 'a route on an allowed path',
       code: "router.post('/:weekStart/ask', handler);\n",
-      options: [{ allowedPaths: ['/:weekStart/ask'] }],
+      options: [{ allowedRoutes: ['post /:weekStart/ask'] }],
     },
   ],
   invalid: [
+    {
+      name: 'a route declared through router.route',
+      code: "router.route('/api/roles').get(handler);\n",
+      errors: [{ line: 1, message: MESSAGE }],
+    },
+    {
+      name: 'a route called through a string-literal method',
+      code: "router['get']('/api/roles', handler);\n",
+      errors: [{ line: 1, message: MESSAGE }],
+    },
+    {
+      name: 'an allowed path with another method',
+      code: "router.get('/:weekStart/ask', handler);\n",
+      options: [{ allowedRoutes: ['post /:weekStart/ask'] }],
+      errors: [{ line: 1, message: MESSAGE }],
+    },
     ...['get', 'post', 'put', 'patch', 'delete'].map((method) => ({
       name: `a router.${method} with a path literal`,
       code: `router.${method}('/api/roles', handler);\n`,
@@ -32,7 +48,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('no-direct-
     {
       name: 'a route on a path other than the allowed ones',
       code: "router.post('/:weekStart/other', handler);\n",
-      options: [{ allowedPaths: ['/:weekStart/ask'] }],
+      options: [{ allowedRoutes: ['post /:weekStart/ask'] }],
       errors: [{ line: 1, message: MESSAGE }],
     },
   ],

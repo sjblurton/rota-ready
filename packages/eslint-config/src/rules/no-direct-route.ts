@@ -3,7 +3,7 @@ import type { Rule } from 'eslint';
 const ROUTE_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'all', 'head', 'options']);
 
 interface Options {
-  allowedPaths?: string[];
+  allowedRoutes?: string[];
 }
 
 export const noDirectRoute: Rule.RuleModule = {
@@ -12,7 +12,7 @@ export const noDirectRoute: Rule.RuleModule = {
     schema: [
       {
         type: 'object',
-        properties: { allowedPaths: { type: 'array', items: { type: 'string' } } },
+        properties: { allowedRoutes: { type: 'array', items: { type: 'string' } } },
         additionalProperties: false,
       },
     ],
@@ -22,18 +22,35 @@ export const noDirectRoute: Rule.RuleModule = {
     },
   },
   create(context) {
-    const { allowedPaths = [] } = (context.options[0] ?? {}) as Options;
+    const { allowedRoutes = [] } = (context.options[0] ?? {}) as Options;
     return {
       CallExpression(node) {
         const { callee, arguments: args } = node;
-        if (callee.type !== 'MemberExpression' || callee.computed || callee.property.type !== 'Identifier') {
+        if (
+          callee.type !== 'MemberExpression' ||
+          (callee.property.type !== 'Identifier' && callee.property.type !== 'Literal')
+        ) {
           return;
         }
-        if (!ROUTE_METHODS.has(callee.property.name) || args.length < 2) {
+        const name =
+          callee.property.type === 'Identifier' && !callee.computed
+            ? callee.property.name
+            : callee.property.type === 'Literal'
+              ? String(callee.property.value)
+              : '';
+        if (name === 'route' && args.length === 1) {
+          context.report({ node, messageId: 'directRoute' });
+          return;
+        }
+        if (!ROUTE_METHODS.has(name) || args.length < 2) {
           return;
         }
         const [path] = args;
-        if (path?.type === 'Literal' && typeof path.value === 'string' && allowedPaths.includes(path.value)) {
+        if (
+          path?.type === 'Literal' &&
+          typeof path.value === 'string' &&
+          allowedRoutes.includes(`${name} ${path.value}`)
+        ) {
           return;
         }
         context.report({ node, messageId: 'directRoute' });
