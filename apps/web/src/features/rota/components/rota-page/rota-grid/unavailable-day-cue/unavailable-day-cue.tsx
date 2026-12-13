@@ -1,44 +1,10 @@
-import {
-  unavailableOfStaffMember,
-  unavailableOn,
-  unavailableTimeOf,
-  type UnavailableDate,
-  type UnavailableEveryWeek,
-  type UnavailableOnDay,
-  type UnavailableTimes,
-  unavailableTimeSchema,
-} from '@rota-ready/shared';
 import { CalendarX, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shadcn/components/ui/tooltip';
-import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useUnavailableDateText } from '@/features/unavailable-dates/hooks/unavailable-date-text/unavailable-date-text';
 import { useUnavailableEveryWeekText } from '@/features/unavailable-every-week/hooks/unavailable-every-week-text/unavailable-every-week-text';
-
-export type UnavailableDay = UnavailableOnDay<UnavailableDate, UnavailableEveryWeek>;
-
-export function useUnavailableOnRota(rotaRef: RotaRef) {
-  const { unavailable } = useRotaWeek(rotaRef);
-  return (staffMemberId: string, localDate: string): UnavailableDay | null =>
-    unavailableOn(localDate, unavailableOfStaffMember(staffMemberId, unavailable));
-}
-
-export function unavailableDayCellClassName(unavailable: UnavailableDay | null) {
-  if (!unavailable) return null;
-  return unavailable.allDay ? 'day-unavailable' : 'day-unavailable-part';
-}
-
-export function usePartDayTimes() {
-  const { t, i18n } = useTranslation();
-  return (everyWeek: UnavailableTimes[]) =>
-    new Intl.ListFormat(i18n.language).format(
-      everyWeek.flatMap((entry) => {
-        const time = unavailableTimeOf(entry);
-        if (time === unavailableTimeSchema.enum.all_day) return [];
-        return [t(`rota.unavailableDay.${time}`, { startsAt: entry.startsAt ?? '', endsAt: entry.endsAt ?? '' })];
-      }),
-    );
-}
+import { usePartDayTimes } from '@/features/rota/components/rota-page/rota-grid/use-part-day-times/use-part-day-times';
+import type { UnavailableDay } from '@/features/rota/components/rota-page/rota-grid/unavailable-on-rota/unavailable-on-rota';
 
 export function UnavailableDayCue({ venueId, unavailable }: { venueId: string; unavailable: UnavailableDay }) {
   const { t } = useTranslation();
