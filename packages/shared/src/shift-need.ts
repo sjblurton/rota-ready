@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { departmentPathSchema } from './department.js';
 import { openingHoursRequestSchema, openingPeriodsSchema, weekdaySchema, type Weekday } from './opening-hours.js';
 import { wallClockTimeSchema } from './wall-clock-time.js';
 import { validationMessage } from './validation.js';
@@ -123,3 +124,5 @@ export const shiftNeedSchema = z.object({
 export type ShiftNeed = z.infer<typeof shiftNeedSchema>;
 
 export const shiftNeedListSchema = z.array(shiftNeedSchema);
+
+export const shiftNeedPathSchema = departmentPathSchema.extend({ shiftNeedId: z.uuid() });
