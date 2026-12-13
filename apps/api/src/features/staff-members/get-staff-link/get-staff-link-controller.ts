@@ -1,20 +1,10 @@
-import { staffLinkSchema } from '@rota-ready/shared';
-import { sendError } from '#src/lib/http-errors.js';
-import {
-  staffMemberKeyOrReject,
-  type StaffMemberRequestHandler,
-} from '#src/features/staff-members/staff-member-key-param.js';
+import { handlerFor, reply } from '#src/contracts/endpoint.js';
+import { getStaffLinkContract } from './get-staff-link-contract.js';
 import type { GetStaffLinkService } from './get-staff-link-service.js';
 
-export function getStaffLinkController(getStaffLink: GetStaffLinkService): StaffMemberRequestHandler {
-  return async (req, res) => {
-    const key = staffMemberKeyOrReject(res, req.params.staffMemberId);
-    if (!key) return;
-    const result = await getStaffLink(key);
-    if (!result.ok) {
-      sendError(res, result.code);
-      return;
-    }
-    res.json(staffLinkSchema.parse({ token: result.token }));
-  };
+export function getStaffLinkController(getStaffLink: GetStaffLinkService) {
+  return handlerFor(getStaffLinkContract, async ({ venue, params }) => {
+    const result = await getStaffLink({ id: params.staffMemberId, venueId: venue.id });
+    return result.ok ? reply({ token: result.token }) : result;
+  });
 }

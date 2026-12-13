@@ -8,12 +8,9 @@ import type { EmailSender } from '#src/lib/email-sender.js';
 import type { AskSettings } from '#src/features/rota/ask-settings.js';
 import type { AskService } from '#src/features/rota/ask-service.js';
 import type { BankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
-import { departmentRouter } from '#src/features/departments/department-router.js';
-import { specialDayRouter } from '#src/features/special-days/special-day-router.js';
 import { rotaRouters } from '#src/features/rota/rota-router.js';
 import { requireDepartmentOfVenue, withFirstDepartment } from '#src/features/departments/require-department.js';
 import { createDepartmentService } from '#src/features/departments/department-service.js';
-import { staffMemberRouter } from '#src/features/staff-members/staff-member-router.js';
 import { createVenueContract } from '#src/features/venues/create-venue/create-venue-contract.js';
 import { createVenueController } from '#src/features/venues/create-venue/create-venue-controller.js';
 import { createCreateVenueService } from '#src/features/venues/create-venue/create-venue-service.js';
@@ -62,15 +59,12 @@ interface VenueRouterDependencies {
 }
 
 export function venueRouter(dependencies: VenueRouterDependencies): Router {
-  const { db, clock, authConfig, staffLinkKey } = dependencies;
+  const { db, authConfig } = dependencies;
   const venues = createVenueService({ db });
   const router = Router();
 
   const venue = Router();
   const departments = createDepartmentService({ db });
-  venue.use('/departments', departmentRouter({ db, clock }));
-  venue.use('/special-days', specialDayRouter({ db, clock }));
-  venue.use('/staff-members', staffMemberRouter({ db, clock, staffLinkKey }));
   const { weekOfVenue, rotaOfDepartment } = rotaRouters(dependencies);
   venue.use('/departments/:departmentId/rotas', requireDepartmentOfVenue(departments), rotaOfDepartment);
   venue.use('/rotas', weekOfVenue);

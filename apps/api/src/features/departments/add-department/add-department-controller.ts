@@ -1,17 +1,10 @@
-import { departmentSchema, newDepartmentSchema } from '@rota-ready/shared';
-import { parseBody, sendError } from '#src/lib/http-errors.js';
-import type { VenueRequestHandler } from '#src/features/venues/require-venue-member.js';
+import { handlerFor, reply } from '#src/contracts/endpoint.js';
+import { addDepartmentContract } from './add-department-contract.js';
 import type { AddDepartmentService } from './add-department-service.js';
 
-export function addDepartmentController(addDepartment: AddDepartmentService): VenueRequestHandler<object> {
-  return async (req, res) => {
-    const request = parseBody(newDepartmentSchema, req.body, res);
-    if (!request) return;
-    const result = await addDepartment(res.locals.venue.id, request);
-    if (!result.ok) {
-      sendError(res, result.code);
-      return;
-    }
-    res.status(201).json(departmentSchema.parse(result.department));
-  };
+export function addDepartmentController(addDepartment: AddDepartmentService) {
+  return handlerFor(addDepartmentContract, async ({ venue, body }) => {
+    const result = await addDepartment(venue.id, body);
+    return result.ok ? reply(result.department) : result;
+  });
 }

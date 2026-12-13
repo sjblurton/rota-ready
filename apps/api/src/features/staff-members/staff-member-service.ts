@@ -32,7 +32,7 @@ export function newStaffLinkColumns(staffLinkKey: Buffer) {
   };
 }
 
-export function withStaffMemberLocked<Code extends ApiErrorCode>(
+export function withStaffMemberLocked<Code extends ApiErrorCode = never>(
   db: Db,
   key: StaffMemberKey,
   work: (tx: Prisma.TransactionClient) => Promise<StaffMemberResult<Code>>,

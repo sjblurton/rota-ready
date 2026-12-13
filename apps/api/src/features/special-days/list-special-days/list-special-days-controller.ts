@@ -1,10 +1,7 @@
-import { specialDaySchema } from '@rota-ready/shared';
-import type { VenueRequestHandler } from '#src/features/venues/require-venue-member.js';
+import { handlerFor, reply } from '#src/contracts/endpoint.js';
+import { listSpecialDaysContract } from './list-special-days-contract.js';
 import type { ListSpecialDaysService } from './list-special-days-service.js';
 
-export function listSpecialDaysController(listSpecialDays: ListSpecialDaysService): VenueRequestHandler<object> {
-  return async (_req, res) => {
-    const list = await listSpecialDays(res.locals.venue);
-    res.json(list.map((specialDay) => specialDaySchema.parse(specialDay)));
-  };
+export function listSpecialDaysController(listSpecialDays: ListSpecialDaysService) {
+  return handlerFor(listSpecialDaysContract, async ({ venue }) => reply(await listSpecialDays(venue)));
 }
