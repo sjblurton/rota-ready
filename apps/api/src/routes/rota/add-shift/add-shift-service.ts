@@ -1,8 +1,8 @@
 import type { ShiftRequest } from '@rota-ready/shared';
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
-import { addRotaRows, findOrStartRota } from '#src/routes/rota/rota-data.js';
-import { checkShift, type SavedShiftResult } from '#src/routes/rota/shift-check.js';
+import { addRotaRows, findOrStartRota } from '#src/modules/rotas/rota-data.js';
+import { checkShift, type SavedShiftResult } from '#src/modules/shifts/shift-check.js';
 import { createShift } from './add-shift-data.js';
 
 export function createAddShiftService({ db }: { db: Db }) {

@@ -1,7 +1,7 @@
 import { staffLinkShiftSchema, type ShownShiftTimes } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
-import { shiftFields } from '#src/routes/rota/shift-response.js';
-import { notificationOf } from '#src/routes/rota/shift-notification.js';
+import { shiftFields } from '#src/modules/shifts/shift-response.js';
+import { notificationOf } from '#src/modules/shift-notifications/shift-notification.js';
 import type { StaffLinkShift } from './staff-link-data.js';
 
 export function toIsoTimes({ startsAt, endsAt, untilClose }: ShownShiftTimes) {

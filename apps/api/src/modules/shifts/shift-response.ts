@@ -3,7 +3,7 @@ import type { RotaStatus } from '#src/generated/prisma/client.js';
 import type { RefusedWithDetails } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
 import type { NotifiedShiftTimes, ShiftWithRole } from './shift-data.js';
-import { notificationOf } from './shift-notification.js';
+import { notificationOf } from '#src/modules/shift-notifications/shift-notification.js';
 import type { SavedShiftResult } from './shift-check.js';
 
 export function shiftFields(

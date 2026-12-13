@@ -1,6 +1,6 @@
 import type { Clock } from '#src/lib/clock.js';
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
-import { shiftRefusal, toSavedShift } from '#src/routes/rota/shift-response.js';
+import { shiftRefusal, toSavedShift } from '#src/modules/shifts/shift-response.js';
 import { addShiftContract } from './add-shift-contract.js';
 import type { AddShiftService } from './add-shift-service.js';
 

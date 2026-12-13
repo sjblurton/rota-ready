@@ -9,9 +9,9 @@ import {
   hasRotaRow,
   lockRotaUntilCommit,
   type RotaDepartment,
-} from '#src/routes/rota/rota-data.js';
-import { findLiveShiftsOfStaffMemberOnRota } from '#src/routes/rota/shift-data.js';
-import { deleteShift } from '#src/routes/rota/shift-deletion.js';
+} from '#src/modules/rotas/rota-data.js';
+import { findLiveShiftsOfStaffMemberOnRota } from '#src/modules/shifts/shift-data.js';
+import { deleteShift } from '#src/modules/shifts/shift-deletion.js';
 import { lockActiveStaffMemberUntilCommit } from '#src/routes/staff-members/staff-member-data.js';
 
 export function createRemoveRowService({ db, clock }: { db: Db; clock: Clock }) {

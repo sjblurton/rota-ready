@@ -3,7 +3,7 @@ import { endpoint, type EndpointGroup } from '#src/contracts/endpoint.js';
 import type { AuthConfig } from '#src/lib/auth.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
-import type { AskSettings } from '#src/routes/rota/ask-settings.js';
+import type { AskSettings } from '#src/modules/ask/ask-settings.js';
 import type { AnswerModel } from '#src/lib/answer-model.js';
 import { askRouter } from '#src/routes/rota/rota-router.js';
 import { createVenueContract } from '#src/routes/venues/create-venue/create-venue-contract.js';

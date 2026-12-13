@@ -3,7 +3,7 @@ import { ShiftResponse } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { clearPreviousTimesShownTo } from '#src/routes/rota/shift-notification-data.js';
+import { clearPreviousTimesShownTo } from '#src/modules/shift-notifications/shift-notification-data.js';
 import type { StaffLinkShift } from '#src/routes/staff-links/staff-link-data.js';
 import type { LinkedStaffMember } from '#src/routes/staff-links/staff-link-service.js';
 import { answerPublishedShiftStartingAfter, findShift, publishedShiftExists } from './respond-to-shift-data.js';

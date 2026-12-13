@@ -4,11 +4,11 @@ import type { Clock } from '#src/lib/clock.js';
 import type { Db, DbClient } from '#src/lib/db.js';
 import type { BankHolidayService } from '#src/routes/bank-holidays/bank-holiday-service.js';
 import { findActiveDepartments } from '#src/routes/departments/department-data.js';
-import { findOrStartRota, findRowsOfRota, type RotaDepartment } from '#src/routes/rota/rota-data.js';
-import { findShiftsOfRota } from '#src/routes/rota/shift-data.js';
-import { findNotifiedShiftsOfRota } from '#src/routes/rota/shift-notification-data.js';
-import { notificationOf } from '#src/routes/rota/shift-notification.js';
-import { closesOf, untilCloseIssue, untilCloseIssueKind, weekClosesOf } from '#src/routes/rota/until-close.js';
+import { findOrStartRota, findRowsOfRota, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
+import { findShiftsOfRota } from '#src/modules/shifts/shift-data.js';
+import { findNotifiedShiftsOfRota } from '#src/modules/shift-notifications/shift-notification-data.js';
+import { notificationOf } from '#src/modules/shift-notifications/shift-notification.js';
+import { closesOf, untilCloseIssue, untilCloseIssueKind, weekClosesOf } from '#src/modules/until-close/until-close.js';
 import { findShiftWarnings } from './get-rota-shift-warnings.js';
 
 interface GetRotaServiceDependencies {

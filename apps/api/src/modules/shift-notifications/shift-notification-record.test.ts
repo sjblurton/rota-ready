@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 const repoRoot = fileURLToPath(new URL('../../../../..', import.meta.url));
 const MODULE_FILES = [
-  'apps/api/src/routes/rota/shift-notification.ts',
-  'apps/api/src/routes/rota/shift-notification-data.ts',
+  'apps/api/src/modules/shift-notifications/shift-notification.ts',
+  'apps/api/src/modules/shift-notifications/shift-notification-data.ts',
 ];
 const NOT_CHECKED = [
   '**/node_modules/**',

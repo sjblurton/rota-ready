@@ -62,7 +62,7 @@ export const apiLayers = defineConfig([
     rules: { 'code-style/controller-in-endpoint-folder': 'error' },
   },
   {
-    files: ['apps/api/src/routes/**/*-service.ts'],
+    files: ['apps/api/src/{routes,modules}/**/*-service.ts'],
     rules: {
       'code-style/no-try-in-services': 'error',
       '@typescript-eslint/no-restricted-imports': [
@@ -75,7 +75,7 @@ export const apiLayers = defineConfig([
     },
   },
   {
-    files: ['apps/api/src/routes/**/*-data.ts'],
+    files: ['apps/api/src/{routes,modules}/**/*-data.ts'],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',

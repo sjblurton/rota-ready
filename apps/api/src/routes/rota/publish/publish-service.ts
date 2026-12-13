@@ -6,14 +6,14 @@ import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { t } from '#src/i18n/i18n.js';
-import { staffLinkEmailDetails } from '#src/routes/rota/notify-staff-email.js';
+import { staffLinkEmailDetails } from '#src/modules/notify-staff/notify-staff-email.js';
 import {
   createNotifyStaff,
   type NotifyResult,
   type StaffMemberToNotify,
-} from '#src/routes/rota/notify-staff-service.js';
-import { findOrStartRota, type RotaDepartment } from '#src/routes/rota/rota-data.js';
-import { markShiftsOfRotaNotified } from '#src/routes/rota/shift-notification-data.js';
+} from '#src/modules/notify-staff/notify-staff-service.js';
+import { findOrStartRota, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
+import { markShiftsOfRotaNotified } from '#src/modules/shift-notifications/shift-notification-data.js';
 import { findActiveStaffMembersOnRota, publishDraftRota } from './publish-data.js';
 
 interface PublishDependencies {

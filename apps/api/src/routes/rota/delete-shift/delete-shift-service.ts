@@ -2,9 +2,9 @@ import { apiErrorCode } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { findRotaOfWeek, lockRotaUntilCommit, type RotaDepartment } from '#src/routes/rota/rota-data.js';
-import { findShiftInWeek } from '#src/routes/rota/shift-data.js';
-import { deleteShift } from '#src/routes/rota/shift-deletion.js';
+import { findRotaOfWeek, lockRotaUntilCommit, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
+import { findShiftInWeek } from '#src/modules/shifts/shift-data.js';
+import { deleteShift } from '#src/modules/shifts/shift-deletion.js';
 
 export function createDeleteShiftService({ db, clock }: { db: Db; clock: Clock }) {
   return async function deleteOneShift(

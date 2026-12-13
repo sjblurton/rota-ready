@@ -2,9 +2,9 @@ import { apiErrorCode, type ShiftRequest } from '@rota-ready/shared';
 import { ShiftResponse, type Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse } from '#src/lib/service-result.js';
-import { addRotaRows, findRotaOfWeek, lockRotaUntilCommit, type RotaDepartment } from '#src/routes/rota/rota-data.js';
-import { checkShift, type SavedShiftResult } from '#src/routes/rota/shift-check.js';
-import { findShiftInWeek, type NotifiedShiftTimes } from '#src/routes/rota/shift-data.js';
+import { addRotaRows, findRotaOfWeek, lockRotaUntilCommit, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
+import { checkShift, type SavedShiftResult } from '#src/modules/shifts/shift-check.js';
+import { findShiftInWeek, type NotifiedShiftTimes } from '#src/modules/shifts/shift-data.js';
 import { updateLiveShift } from './edit-shift-data.js';
 
 function shownEndMoved(before: NotifiedShiftTimes, after: NotifiedShiftTimes) {

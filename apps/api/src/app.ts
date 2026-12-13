@@ -13,7 +13,7 @@ import { healthEndpoints } from '#src/routes/health/health-router.js';
 import { openingHoursEndpoints } from '#src/routes/opening-hours/opening-hours-router.js';
 import { roleEndpoints } from '#src/routes/roles/role-router.js';
 import { rotaEndpoints, shiftEndpoints } from '#src/routes/rota/rota-router.js';
-import { askAvailability } from '#src/routes/rota/ask-availability.js';
+import { askAvailability } from '#src/modules/ask/ask-availability.js';
 import { departmentEndpoints } from '#src/routes/departments/department-router.js';
 import { specialDayEndpoints } from '#src/routes/special-days/special-day-router.js';
 import { staffMemberEndpoints } from '#src/routes/staff-members/staff-member-router.js';
@@ -24,7 +24,7 @@ import { unavailableDateEndpoints } from '#src/routes/unavailable-dates/unavaila
 import { unavailableEveryWeekEndpoints } from '#src/routes/unavailable-every-week/unavailable-every-week-router.js';
 import { userEndpoints } from '#src/routes/users/user-router.js';
 import { venueEndpoints, venueRouter } from '#src/routes/venues/venue-router.js';
-import type { AskSettings } from '#src/routes/rota/ask-settings.js';
+import type { AskSettings } from '#src/modules/ask/ask-settings.js';
 import type { AnswerModel } from '#src/lib/answer-model.js';
 import type { AuthConfig } from '#src/lib/auth.js';
 import type { BankHolidaySource } from '#src/lib/bank-holiday-source.js';

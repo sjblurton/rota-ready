@@ -6,9 +6,9 @@ import {
   type ShiftUpdate as ShiftUpdateResponse,
 } from '@rota-ready/shared';
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
-import { toEmails, toStaffMemberToNotify } from '#src/routes/rota/notify-staff-response.js';
-import type { NotifyResult } from '#src/routes/rota/notify-staff-service.js';
-import { toShiftTimes } from '#src/routes/rota/shift-response.js';
+import { toEmails, toStaffMemberToNotify } from '#src/modules/notify-staff/notify-staff-response.js';
+import type { NotifyResult } from '#src/modules/notify-staff/notify-staff-service.js';
+import { toShiftTimes } from '#src/modules/shifts/shift-response.js';
 import { sendUpdatesContract } from './send-updates-contract.js';
 import type { SendUpdatesService, ShiftUpdate, StaffMemberToUpdate } from './send-updates-service.js';
 

@@ -1,6 +1,6 @@
 import type { ShownShiftTimes } from '@rota-ready/shared';
 import { RotaStatus, type Shift } from '#src/generated/prisma/client.js';
-import type { NotifiedShiftTimes } from './shift-data.js';
+import type { NotifiedShiftTimes } from '#src/modules/shifts/shift-data.js';
 
 export interface ShiftNotification {
   notified: NotifiedShiftTimes | null;

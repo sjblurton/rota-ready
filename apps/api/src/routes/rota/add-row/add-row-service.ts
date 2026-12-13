@@ -3,7 +3,7 @@ import type { Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { findActiveRole } from '#src/routes/roles/role-data.js';
-import { addRotaRows, findOrStartRota, type RotaDepartment } from '#src/routes/rota/rota-data.js';
+import { addRotaRows, findOrStartRota, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { addStaffMemberRole, lockActiveStaffMemberUntilCommit } from '#src/routes/staff-members/staff-member-data.js';
 
 export function createAddRowService({ db }: { db: Db }) {
