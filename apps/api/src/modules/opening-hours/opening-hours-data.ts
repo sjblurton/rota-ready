@@ -1,5 +1,5 @@
 import type { DbClient } from '#src/lib/db.js';
-import type { DepartmentKey } from '#src/routes/departments/department-data.js';
+import type { DepartmentKey } from '#src/modules/departments/department-data.js';
 
 const TIME_OF_DAY_EPOCH = '1970-01-01T';
 

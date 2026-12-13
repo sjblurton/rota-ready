@@ -3,7 +3,7 @@ import type { DbClient } from '#src/lib/db.js';
 import {
   unavailableEveryWeekColumns,
   unavailableEveryWeekOf,
-} from '#src/routes/unavailable-every-week/unavailable-every-week-data.js';
+} from '#src/modules/unavailable-every-week/unavailable-every-week-data.js';
 
 export async function findUnavailableEveryWeekOfVenue(db: DbClient, venueId: string): Promise<UnavailableEveryWeek[]> {
   const rows = await db.unavailableEveryWeek.findMany({

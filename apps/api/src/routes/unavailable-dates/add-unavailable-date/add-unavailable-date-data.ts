@@ -1,7 +1,7 @@
 import type { UnavailableDate, UnavailableDateRequest } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 import { localDateColumn } from '#src/lib/local-date-column.js';
-import { unavailableDateColumns, unavailableDateOf } from '#src/routes/unavailable-dates/unavailable-date-data.js';
+import { unavailableDateColumns, unavailableDateOf } from '#src/modules/unavailable-dates/unavailable-date-data.js';
 
 export async function createUnavailableDate(
   db: DbClient,

@@ -4,6 +4,7 @@ import {
   draftPrompt,
   DRAFT_PAST_WEEKS,
   DRAFT_SYSTEM_PROMPT,
+  HARD_RULES,
   type DraftPrompt,
   type PastWeek,
   type ShiftToDraftAround,
@@ -92,6 +93,29 @@ function pastWeek(weekStart: string, shifts: ShiftToDraftAround[]): PastWeek {
 function blockOf(prompt: string, tag: string) {
   return new RegExp(`<${tag}>\\n([\\s\\S]*?)\\n</${tag}>`).exec(prompt)?.[1] ?? '';
 }
+
+describe('the system prompt', () => {
+  it('states the six hard rules, numbered', () => {
+    expect(DRAFT_SYSTEM_PROMPT.split('\n').filter((line) => /^[1-6]\. /.test(line))).toEqual(
+      HARD_RULES.map((rule, index) => `${index + 1}. ${rule}`),
+    );
+  });
+
+  it('states each rule in plain words', () => {
+    expect(HARD_RULES).toEqual([
+      expect.stringMatching(/overlaps another Shift of theirs, in this Department or any other/),
+      expect.stringMatching(/Unavailable, for all of a day or for part of it/),
+      expect.stringMatching(/Maximum Hours for the Week, counting their Shifts in every Department/),
+      expect.stringMatching(/at least 11 hours of rest between working days.*lunch and a dinner.*one working day/),
+      expect.stringMatching(/day the Department is closed.*closing plus the Close-down Time.*before opening to set up/),
+      expect.stringMatching(/Only give a Staff Member a Role they can work/),
+    ]);
+  });
+
+  it('leaves the weekly rest to the Owner', () => {
+    expect(DRAFT_SYSTEM_PROMPT).not.toContain('24-hour');
+  });
+});
 
 describe('draftPrompt', () => {
   let drafted: DraftPrompt;

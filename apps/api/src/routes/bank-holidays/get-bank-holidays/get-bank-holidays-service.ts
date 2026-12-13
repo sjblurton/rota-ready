@@ -1,5 +1,5 @@
 import type { BankHolidays } from '@rota-ready/shared';
-import type { BankHolidayService, BankHolidayVenue } from '#src/routes/bank-holidays/bank-holiday-service.js';
+import type { BankHolidayService, BankHolidayVenue } from '#src/modules/bank-holidays/bank-holiday-service.js';
 
 export function createGetBankHolidaysService({ bankHolidays }: { bankHolidays: BankHolidayService }) {
   return function getBankHolidays(venue: BankHolidayVenue): Promise<BankHolidays> {

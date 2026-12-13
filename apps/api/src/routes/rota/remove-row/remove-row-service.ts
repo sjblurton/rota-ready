@@ -12,7 +12,7 @@ import {
 } from '#src/modules/rotas/rota-data.js';
 import { findLiveShiftsOfStaffMemberOnRota } from '#src/modules/shifts/shift-data.js';
 import { deleteShift } from '#src/modules/shifts/shift-deletion.js';
-import { lockActiveStaffMemberUntilCommit } from '#src/routes/staff-members/staff-member-data.js';
+import { lockActiveStaffMemberUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
 
 export function createRemoveRowService({ db, clock }: { db: Db; clock: Clock }) {
   return async function removeRow(

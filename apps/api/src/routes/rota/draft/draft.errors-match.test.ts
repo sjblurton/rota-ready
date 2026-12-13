@@ -31,6 +31,9 @@ describe("the draft contract's errors", () => {
           draft_unavailable: 503;
           rota_already_published: 409;
           shift_started: 409;
+          draft_needs_cover: 409;
+          draft_in_progress: 409;
+          draft_rate_limited: 429;
           staff_member_email_taken: 409;
         }>,
         Handler

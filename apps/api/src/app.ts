@@ -8,7 +8,7 @@ import { endpointRouter } from '#src/contracts/endpoint.js';
 import { recordFinders } from '#src/contracts/records.js';
 import { openApiDocument } from '#src/contracts/openapi-document.js';
 import { bankHolidayEndpoints } from '#src/routes/bank-holidays/bank-holiday-router.js';
-import { createBankHolidayService } from '#src/routes/bank-holidays/bank-holiday-service.js';
+import { createBankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
 import { healthEndpoints } from '#src/routes/health/health-router.js';
 import { openingHoursEndpoints } from '#src/routes/opening-hours/opening-hours-router.js';
 import { roleEndpoints } from '#src/routes/roles/role-router.js';
@@ -20,12 +20,13 @@ import { specialDayEndpoints } from '#src/routes/special-days/special-day-router
 import { staffMemberEndpoints } from '#src/routes/staff-members/staff-member-router.js';
 import { shiftNeedEndpoints } from '#src/routes/shift-needs/shift-need-router.js';
 import { staffLinkEndpoints } from '#src/routes/staff-links/staff-link-router.js';
-import { withoutStaffLinkToken } from '#src/routes/staff-links/staff-link-token.js';
+import { withoutStaffLinkToken } from '#src/modules/staff-links/staff-link-token.js';
 import { unavailableDateEndpoints } from '#src/routes/unavailable-dates/unavailable-date-router.js';
 import { unavailableEveryWeekEndpoints } from '#src/routes/unavailable-every-week/unavailable-every-week-router.js';
 import { userEndpoints } from '#src/routes/users/user-router.js';
 import { venueEndpoints, venueRouter } from '#src/routes/venues/venue-router.js';
 import type { AskSettings } from '#src/modules/ask/ask-settings.js';
+import type { DraftSettings } from '#src/modules/draft/draft-settings.js';
 import type { AnswerModel } from '#src/lib/answer-model.js';
 import type { AuthConfig } from '#src/lib/auth.js';
 import type { BankHolidaySource } from '#src/lib/bank-holiday-source.js';
@@ -45,6 +46,7 @@ export interface AppDependencies {
   answerModel: AnswerModel | null;
   askSettings: AskSettings;
   draftEnabled: boolean;
+  draftSettings: DraftSettings;
   bankHolidaySource: BankHolidaySource;
 }
 
@@ -60,6 +62,7 @@ export function createApp(dependencies: AppDependencies): Express {
     answerModel,
     bankHolidaySource,
     draftEnabled,
+    draftSettings,
   } = dependencies;
   const app = express();
   app.disable('x-powered-by');
@@ -106,6 +109,7 @@ export function createApp(dependencies: AppDependencies): Express {
       bankHolidays,
       answerModel,
       isDraftAvailableFor,
+      draftSettings,
     }),
   ];
   app.use(apiDocsRouter(openApiDocument(endpointGroups)));

@@ -1,8 +1,8 @@
 import { apiErrorCode, feature, planIncludes } from '@rota-ready/shared';
 import type { Venue } from '#src/generated/prisma/client.js';
 import { refuse } from '#src/lib/service-result.js';
-import { departmentOfVenue, type ArchivedDepartment } from '#src/routes/departments/require-department.js';
-import type { DepartmentService } from '#src/routes/departments/department-service.js';
+import { departmentOfVenue, type ArchivedDepartment } from '#src/modules/departments/require-department.js';
+import type { DepartmentService } from '#src/modules/departments/department-service.js';
 
 export function departmentIfPlanHasShiftNeeds(
   departments: DepartmentService,

@@ -1,9 +1,9 @@
 import { apiErrorCode, ROLE_LIMIT, roleNameKey, type NewRole, type Role } from '@rota-ready/shared';
 import type { Db, DbClient } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { lockVenueUntilCommit } from '#src/routes/venues/venue-data.js';
-import { findActiveDepartment, findFirstActiveDepartment } from '#src/routes/departments/department-data.js';
-import { findRoleNamed } from '#src/routes/roles/role-data.js';
+import { lockVenueUntilCommit } from '#src/modules/venues/venue-data.js';
+import { findActiveDepartment, findFirstActiveDepartment } from '#src/modules/departments/department-data.js';
+import { findRoleNamed } from '#src/modules/roles/role-data.js';
 import { countActiveRoles, createRole, restoreRole } from './add-role-data.js';
 
 async function createOrRestoreRole(

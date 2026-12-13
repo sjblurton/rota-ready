@@ -1,7 +1,8 @@
 import { pino } from 'pino';
 import { createApp } from './app.js';
 import { defaultAskSettings } from '#src/modules/ask/ask-settings.js';
-import { parseStaffLinkKey } from '#src/routes/staff-links/staff-link-token.js';
+import { defaultDraftSettings } from '#src/modules/draft/draft-settings.js';
+import { parseStaffLinkKey } from '#src/modules/staff-links/staff-link-token.js';
 import {
   anthropicAnswerModel,
   DEFAULT_ASK_MAX_TOKENS,
@@ -72,6 +73,11 @@ export function startServer(clock: Clock) {
       logger,
     }),
     draftEnabled: process.env.DRAFT_ENABLED === 'true',
+    draftSettings: {
+      draftsPerMonth: wholeNumberAboveZero('DRAFT_PER_MONTH', defaultDraftSettings.draftsPerMonth),
+      draftsPerTenMinutes: wholeNumberAboveZero('DRAFT_PER_10_MINUTES', defaultDraftSettings.draftsPerTenMinutes),
+      proposalsPerDraft: defaultDraftSettings.proposalsPerDraft,
+    },
     askSettings: {
       pingIntervalMs: defaultAskSettings.pingIntervalMs,
       questionsPerTenMinutes: wholeNumberAboveZero(

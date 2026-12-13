@@ -1,6 +1,6 @@
 import type { Department } from '@rota-ready/shared';
 import type { Db } from '#src/lib/db.js';
-import { findActiveDepartments } from '#src/routes/departments/department-data.js';
+import { findActiveDepartments } from '#src/modules/departments/department-data.js';
 
 export function createListDepartmentsService({ db }: { db: Db }) {
   return function listDepartments(venueId: string): Promise<Department[]> {

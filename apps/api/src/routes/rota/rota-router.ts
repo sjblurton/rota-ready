@@ -7,7 +7,7 @@ import type { AnswerModel } from '#src/lib/answer-model.js';
 import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
 import { sendError } from '#src/lib/http-errors.js';
-import type { BankHolidayService } from '#src/routes/bank-holidays/bank-holiday-service.js';
+import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
 import { addRowContract } from '#src/routes/rota/add-row/add-row-contract.js';
 import { addRowController } from '#src/routes/rota/add-row/add-row-controller.js';
 import { createAddRowService } from '#src/routes/rota/add-row/add-row-service.js';
@@ -17,6 +17,10 @@ import { createAddShiftService } from '#src/routes/rota/add-shift/add-shift-serv
 import { askController } from '#src/routes/rota/ask/ask-controller.js';
 import { createAskService } from '#src/routes/rota/ask/ask-service.js';
 import type { DraftAvailability } from '#src/modules/draft/draft-availability.js';
+import type { DraftSettings } from '#src/modules/draft/draft-settings.js';
+import { draftAllowanceContract } from '#src/routes/rota/draft-allowance/draft-allowance-contract.js';
+import { draftAllowanceController } from '#src/routes/rota/draft-allowance/draft-allowance-controller.js';
+import { createDraftAllowanceService } from '#src/routes/rota/draft-allowance/draft-allowance-service.js';
 import type { AskSettings } from '#src/modules/ask/ask-settings.js';
 import { draftContract } from '#src/routes/rota/draft/draft-contract.js';
 import { draftController } from '#src/routes/rota/draft/draft-controller.js';
@@ -82,11 +86,22 @@ interface RotaEndpointsDependencies {
   logger: Logger;
   answerModel: AnswerModel | null;
   isDraftAvailableFor: DraftAvailability;
+  draftSettings: DraftSettings;
 }
 
 export function rotaEndpoints(dependencies: RotaEndpointsDependencies): EndpointGroup {
-  const { db, clock, bankHolidays, staffLinkKey, emailSender, webUrl, logger, answerModel, isDraftAvailableFor } =
-    dependencies;
+  const {
+    db,
+    clock,
+    bankHolidays,
+    staffLinkKey,
+    emailSender,
+    webUrl,
+    logger,
+    answerModel,
+    isDraftAvailableFor,
+    draftSettings,
+  } = dependencies;
   const getRota = getRotaController(createGetRotaService({ db, clock, bankHolidays }), clock);
   const getRotaStatuses = getRotaStatusesController(createGetRotaStatusesService({ db }));
   const addRow = addRowController(createAddRowService({ db }));
@@ -97,7 +112,10 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
   );
   const copyLastWeek = copyLastWeekController(createCopyLastWeekService({ db }), getRota.rotaOf);
   const draft = draftController(
-    createDraftService({ db, clock, logger, answerModel, isAvailableFor: isDraftAvailableFor }),
+    createDraftService({ db, clock, logger, answerModel, isAvailableFor: isDraftAvailableFor, draftSettings }),
+  );
+  const draftAllowance = draftAllowanceController(
+    createDraftAllowanceService({ db, clock, isAvailableFor: isDraftAvailableFor, draftSettings }),
   );
   return {
     tag: 'Rota',
@@ -110,6 +128,7 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
       endpoint(sendUpdatesContract, sendUpdates.inDepartment),
       endpoint(copyLastWeekContract, copyLastWeek.inDepartment),
       endpoint(draftContract, draft.inDepartment),
+      endpoint(draftAllowanceContract, draftAllowance.inDepartment),
     ],
   };
 }

@@ -6,7 +6,7 @@ import {
   shiftNeedColumns,
   shiftNeedOf,
   type ShiftNeedKey,
-} from '#src/routes/shift-needs/shift-need-data.js';
+} from '#src/modules/shift-needs/shift-need-data.js';
 
 export async function updateShiftNeed(
   db: DbClient,

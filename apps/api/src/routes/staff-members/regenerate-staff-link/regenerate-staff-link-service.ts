@@ -5,8 +5,8 @@ import {
   lockActiveStaffMemberUntilCommit,
   updateActiveStaffMember,
   type StaffMemberKey,
-} from '#src/routes/staff-members/staff-member-data.js';
-import { newStaffLinkColumns } from '#src/routes/staff-members/staff-member-service.js';
+} from '#src/modules/staff-members/staff-member-data.js';
+import { newStaffLinkColumns } from '#src/modules/staff-members/staff-member-service.js';
 
 export function createRegenerateStaffLinkService({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffer }) {
   return function regenerateStaffLink(

@@ -3,7 +3,7 @@ import type { Venue } from '#src/generated/prisma/client.js';
 import { t } from '#src/i18n/i18n.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { lockUserUntilCommit } from '#src/routes/users/user-data.js';
+import { lockUserUntilCommit } from '#src/modules/users/user-data.js';
 import { createVenueOwnedBy, isMemberOfAVenue } from './create-venue-data.js';
 
 export function createCreateVenueService({ db }: { db: Db }) {

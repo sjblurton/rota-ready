@@ -9,8 +9,8 @@ import {
   isDepartmentNameTaken,
   updateDepartment,
   type DepartmentKey,
-} from '#src/routes/departments/department-data.js';
-import { withVenueLocked, type SavedDepartment } from '#src/routes/departments/department-service.js';
+} from '#src/modules/departments/department-data.js';
+import { withVenueLocked, type SavedDepartment } from '#src/modules/departments/department-service.js';
 
 async function updateRefusal(
   tx: Prisma.TransactionClient,

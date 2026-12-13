@@ -1,6 +1,6 @@
 import type { Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
-import { withRoles } from '#src/routes/staff-members/staff-member-data.js';
+import { withRoles } from '#src/modules/staff-members/staff-member-data.js';
 
 export function countActiveStaffMembers(db: DbClient, venueId: string) {
   return db.staffMember.count({ where: { venueId, archivedAt: null } });

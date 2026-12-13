@@ -3,7 +3,7 @@ import type { Logger } from 'pino';
 import type { StaffMember, Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
-import { createStaffMemberService } from '#src/routes/staff-members/staff-member-service.js';
+import { createStaffMemberService } from '#src/modules/staff-members/staff-member-service.js';
 
 interface NotifyStaffDependencies {
   db: Db;

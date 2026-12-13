@@ -3,7 +3,7 @@ import type { Prisma } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { createSpecialDay, type StoredSpecialDay } from '#src/routes/special-days/special-day-data.js';
+import { createSpecialDay, type StoredSpecialDay } from '#src/modules/special-days/special-day-data.js';
 import {
   changeHoursOf,
   findUpcoming,
@@ -16,7 +16,7 @@ import {
   type SavedSpecialDay,
   type SpecialDayKey,
   type SpecialDayVenue,
-} from '#src/routes/special-days/special-day-service.js';
+} from '#src/modules/special-days/special-day-service.js';
 import { replaceSpecialDay } from './edit-special-day-data.js';
 
 export function createEditSpecialDayService({ db, clock }: { db: Db; clock: Clock }) {

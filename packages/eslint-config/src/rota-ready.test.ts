@@ -112,6 +112,7 @@ describe('the code-style rules rotaReady turns on', () => {
       'an API service',
       'apps/api/src/routes/roles/add-role/add-role-service.ts',
       [
+        'code-style/area-root-holds-only-router',
         'code-style/no-comments',
         'code-style/no-direct-route',
         'code-style/no-try-in-services',
@@ -119,9 +120,20 @@ describe('the code-style rules rotaReady turns on', () => {
       ],
     ],
     [
+      'an API module file',
+      'apps/api/src/modules/roles/role-data.ts',
+      [
+        'code-style/no-comments',
+        'code-style/no-direct-route',
+        'code-style/no-routes-in-modules',
+        'code-style/private-children',
+      ],
+    ],
+    [
       'an API controller',
       'apps/api/src/routes/rota/ask/ask-controller.ts',
       [
+        'code-style/area-root-holds-only-router',
         'code-style/controller-in-endpoint-folder',
         'code-style/no-comments',
         'code-style/no-direct-route',

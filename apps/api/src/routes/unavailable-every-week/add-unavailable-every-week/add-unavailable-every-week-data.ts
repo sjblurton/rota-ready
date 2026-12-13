@@ -1,10 +1,10 @@
 import type { UnavailableEveryWeek, UnavailableEveryWeekRequest } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
-import { timeOfDay } from '#src/routes/opening-hours/opening-hours-data.js';
+import { timeOfDay } from '#src/modules/opening-hours/opening-hours-data.js';
 import {
   unavailableEveryWeekColumns,
   unavailableEveryWeekOf,
-} from '#src/routes/unavailable-every-week/unavailable-every-week-data.js';
+} from '#src/modules/unavailable-every-week/unavailable-every-week-data.js';
 
 export async function createUnavailableEveryWeek(
   db: DbClient,

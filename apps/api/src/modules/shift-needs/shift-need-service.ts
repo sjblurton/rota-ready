@@ -1,8 +1,8 @@
 import { apiErrorCode, type ShiftNeed } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import type { DepartmentKey } from '#src/routes/departments/department-data.js';
-import { findActiveRole } from '#src/routes/roles/role-data.js';
+import type { DepartmentKey } from '#src/modules/departments/department-data.js';
+import { findActiveRole } from '#src/modules/roles/role-data.js';
 
 export type ShiftNeedResult = { ok: true; shiftNeed: ShiftNeed } | Refused<'not_found' | 'invalid_request'>;
 

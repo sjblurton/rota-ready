@@ -1,4 +1,12 @@
-import { planAllows, rotaSchema, rotaStatusesSchema, rotaStatus, type Rota, type Shift } from '@rota-ready/shared';
+import {
+  draftAllowanceSchema,
+  planAllows,
+  rotaSchema,
+  rotaStatusesSchema,
+  rotaStatus,
+  type Rota,
+  type Shift,
+} from '@rota-ready/shared';
 import { hashKey, queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
@@ -166,6 +174,18 @@ export function copyLastWeekPath(rotaRef: RotaRef) {
 
 export function draftPath(rotaRef: RotaRef) {
   return `${rotaPath(rotaRef)}/draft`;
+}
+
+export function draftAllowanceQuery(rotaRef: RotaRef) {
+  return queryOptions({
+    queryKey: ['venues', rotaRef.venueId, 'draft-allowance', rotaRef.departmentId, rotaRef.weekStart],
+    queryFn: () => apiGet(draftPath(rotaRef), draftAllowanceSchema),
+    staleTime: 'static',
+  });
+}
+
+export function refetchDraftAllowance(queryClient: QueryClient, rotaRef: RotaRef) {
+  queryClient.query({ ...draftAllowanceQuery(rotaRef), staleTime: 0 }).catch(() => undefined);
 }
 
 export function sendUpdatesPath(rotaRef: RotaRef) {

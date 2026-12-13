@@ -46,7 +46,7 @@ export const apiLayers = defineConfig([
     files: [
       'apps/api/src/routes/**/*-router.ts',
       'apps/api/src/routes/**/*-controller.ts',
-      'apps/api/src/routes/**/require-*.ts',
+      'apps/api/src/{routes,modules}/**/require-*.ts',
     ],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
@@ -60,6 +60,14 @@ export const apiLayers = defineConfig([
   {
     files: ['apps/api/src/routes/**/*-controller.ts'],
     rules: { 'code-style/controller-in-endpoint-folder': 'error' },
+  },
+  {
+    files: ['apps/api/src/routes/**/*.ts'],
+    rules: { 'code-style/area-root-holds-only-router': 'error' },
+  },
+  {
+    files: ['apps/api/src/modules/**/*.ts'],
+    rules: { 'code-style/no-routes-in-modules': 'error' },
   },
   {
     files: ['apps/api/src/{routes,modules}/**/*-service.ts'],

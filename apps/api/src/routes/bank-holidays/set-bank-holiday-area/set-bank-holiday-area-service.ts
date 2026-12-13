@@ -1,6 +1,6 @@
 import type { BankHolidayArea, BankHolidays } from '@rota-ready/shared';
 import type { Db } from '#src/lib/db.js';
-import type { BankHolidayService, BankHolidayVenue } from '#src/routes/bank-holidays/bank-holiday-service.js';
+import type { BankHolidayService, BankHolidayVenue } from '#src/modules/bank-holidays/bank-holiday-service.js';
 import { setBankHolidayArea } from './set-bank-holiday-area-data.js';
 
 export function createSetBankHolidayAreaService({ db, bankHolidays }: { db: Db; bankHolidays: BankHolidayService }) {
