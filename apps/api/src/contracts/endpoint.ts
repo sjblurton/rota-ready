@@ -1,4 +1,4 @@
-import { apiErrorCode, type ApiErrorCode } from '@rota-ready/shared';
+import { apiErrorCode, type ApiErrorCode, type ApiErrorResponse } from '@rota-ready/shared';
 import { Router, type Request, type Response } from 'express';
 import type { z } from 'zod';
 import { sendError, type ErrorStatuses } from '#src/lib/http-errors.js';
@@ -48,7 +48,9 @@ type Replied<C extends AnyContract> = C['response'] extends { schema: infer Sche
   ? { ok: true; body: z.input<Schema> }
   : { ok: true };
 
-type Handler<C extends AnyContract> = (input: EndpointInput<C>) => Promise<Replied<C> | Refused<ApiErrorCode>>;
+export type RefusedWithDetails = Refused<ApiErrorCode> & { details?: Omit<ApiErrorResponse, 'code'> };
+
+type Handler<C extends AnyContract> = (input: EndpointInput<C>) => Promise<Replied<C> | RefusedWithDetails>;
 
 type ContractCode<C extends AnyContract> = keyof C['errors'] & ApiErrorCode;
 
@@ -75,7 +77,7 @@ interface ParsedInput {
   body: unknown;
 }
 
-type HandlerResult = Promise<{ ok: true; body?: unknown } | Refused<ApiErrorCode>>;
+type HandlerResult = Promise<{ ok: true; body?: unknown } | RefusedWithDetails>;
 
 type ErasedHandler = (input: never) => HandlerResult;
 
@@ -120,7 +122,7 @@ async function handle({ contract: declared, handler }: Endpoint, guards: AccessG
   const input: ParsedInput = { ...access.context, params: params.data, body: body.data };
   const result = await (handler as (input: ParsedInput) => HandlerResult)(input);
   if (!result.ok) {
-    sendError(res, result.code);
+    sendError(res, result.code, result.details);
     return;
   }
   const { response } = declared;

@@ -1,6 +1,6 @@
 import { staffLinkShiftSchema, type ShownShiftTimes } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
-import { shiftFields } from '#src/features/rota/shift-controller.js';
+import { shiftFields } from '#src/features/rota/shift-response.js';
 import { notificationOf } from '#src/features/rota/shift-notification.js';
 import type { StaffLinkShift } from './staff-link-data.js';
 

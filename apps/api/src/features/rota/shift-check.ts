@@ -1,0 +1,104 @@
+import { apiErrorCode, shiftTimesIssue, weekStartOf, type ShiftRequest } from '@rota-ready/shared';
+import type { RotaStatus, Prisma, Venue } from '#src/generated/prisma/client.js';
+import { refuse, type Refused } from '#src/lib/service-result.js';
+import { findUsualRole, lockActiveStaffMemberUntilCommit } from '#src/features/staff-members/staff-member-data.js';
+import { findActiveRole, findRole } from '#src/features/roles/role-data.js';
+import { shareVenueUntilCommit } from '#src/features/venues/venue-data.js';
+import {
+  findOverlappingShift,
+  type NotifiedShiftTimes,
+  type OverlappingShift,
+  type ShiftTimes,
+  type ShiftWithRole,
+} from './shift-data.js';
+import { closesOf, untilCloseEnd } from './until-close.js';
+
+export type OverlapInOtherDepartment = Refused<'shift_overlaps_other_department'> & {
+  otherDepartmentShift: NotifiedShiftTimes & { department: string };
+};
+
+export type SavedShiftResult =
+  | { ok: true; shift: ShiftWithRole; rotaStatus: RotaStatus }
+  | Refused<'not_found' | 'invalid_request' | 'shift_overlaps' | 'shift_no_close'>
+  | OverlapInOtherDepartment;
+
+function refuseOverlap(overlapping: OverlappingShift, departmentId: string) {
+  if (overlapping.departmentId === departmentId) return refuse(apiErrorCode.shift_overlaps);
+  const { staffMemberId, startsAt, endsAt, untilClose, department } = overlapping;
+  return {
+    ...refuse(apiErrorCode.shift_overlaps_other_department),
+    otherDepartmentShift: { staffMemberId, startsAt, endsAt, untilClose, department: department.name },
+  };
+}
+
+async function resolveEnd(
+  tx: Prisma.TransactionClient,
+  venue: Venue,
+  departmentId: string,
+  startsAt: Date,
+  request: ShiftRequest,
+) {
+  if (!request.untilClose) return new Date(request.endsAt);
+  return untilCloseEnd(startsAt, await closesOf(tx, venue, departmentId));
+}
+
+async function resolveTimes(
+  tx: Prisma.TransactionClient,
+  venue: Venue,
+  departmentId: string,
+  startsAt: Date,
+  request: ShiftRequest,
+): Promise<{ ok: true; times: ShiftTimes } | Refused<'invalid_request' | 'shift_no_close'>> {
+  const endsAt = await resolveEnd(tx, venue, departmentId, startsAt, request);
+  if (!endsAt) return refuse(apiErrorCode.shift_no_close);
+  if (shiftTimesIssue(startsAt, endsAt)) return refuse(apiErrorCode.invalid_request);
+  return { ok: true, times: { staffMemberId: request.staffMemberId, startsAt, endsAt } };
+}
+
+function startInWeek(venue: Venue, weekStart: string, request: ShiftRequest): Date | null {
+  const startsAt = new Date(request.startsAt);
+  return weekStartOf(startsAt, venue.timeZone) === weekStart ? startsAt : null;
+}
+
+async function findRoleForShift(
+  tx: Prisma.TransactionClient,
+  venueId: string,
+  staffMemberId: string,
+  roleId: string | null,
+  roleTheShiftHas?: string,
+) {
+  if (!roleId) return findUsualRole(tx, staffMemberId);
+  if (roleId === roleTheShiftHas) return findRole(tx, venueId, roleId);
+  return findActiveRole(tx, venueId, roleId);
+}
+
+async function lockStaffMemberAndFindRole(
+  tx: Prisma.TransactionClient,
+  venueId: string,
+  request: ShiftRequest,
+  roleTheShiftHas?: string,
+) {
+  if (!(await lockActiveStaffMemberUntilCommit(tx, { id: request.staffMemberId, venueId }))) return null;
+  return findRoleForShift(tx, venueId, request.staffMemberId, request.roleId, roleTheShiftHas);
+}
+
+export async function checkShift(
+  tx: Prisma.TransactionClient,
+  venue: Venue,
+  weekStart: string,
+  request: ShiftRequest,
+  existing?: { id: string; roleId: string; departmentId: string },
+) {
+  const startsAt = startInWeek(venue, weekStart, request);
+  if (!startsAt) return refuse(apiErrorCode.invalid_request);
+  if (request.untilClose) await shareVenueUntilCommit(tx, venue.id);
+  const role = await lockStaffMemberAndFindRole(tx, venue.id, request, existing?.roleId);
+  if (!role) return refuse(apiErrorCode.not_found);
+  const departmentId = existing?.departmentId ?? role.departmentId;
+  const resolvedTimes = await resolveTimes(tx, venue, departmentId, startsAt, request);
+  if (!resolvedTimes.ok) return resolvedTimes;
+  const { times } = resolvedTimes;
+  const overlapping = await findOverlappingShift(tx, times, existing?.id);
+  if (overlapping) return refuseOverlap(overlapping, departmentId);
+  return { ok: true as const, role, times };
+}
