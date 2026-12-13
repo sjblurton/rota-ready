@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose';
 import { pino } from 'pino';
 import { createApp } from '#src/app.js';
-import { defaultAskSettings, type AskSettings } from '#src/features/rota/ask-settings.js';
+import { defaultAskSettings, type AskSettings } from '#src/routes/rota/ask-settings.js';
 import type { Prisma } from '#src/generated/prisma/client.js';
 import { createDb, type Db } from '#src/lib/db.js';
 import type { AnswerModel, AnswerRequest } from '#src/lib/answer-model.js';

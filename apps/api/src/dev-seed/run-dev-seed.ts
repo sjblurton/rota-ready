@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { localDateOf } from '@rota-ready/shared';
 import { createClient } from '@supabase/supabase-js';
-import { parseStaffLinkKey } from '#src/features/staff-links/staff-link-token.js';
+import { parseStaffLinkKey } from '#src/routes/staff-links/staff-link-token.js';
 import { createDb } from '#src/lib/db.js';
 import { seedBusyVenue } from './busy-venue.js';
 import { isLocalUrl } from './local-only.js';

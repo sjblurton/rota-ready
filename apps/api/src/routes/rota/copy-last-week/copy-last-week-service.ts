@@ -1,0 +1,106 @@
+import {
+  addDays,
+  apiErrorCode,
+  shiftTimesIssue,
+  shiftTimesOneWeekLater,
+  type DepartmentClose,
+} from '@rota-ready/shared';
+import { RotaStatus, type Prisma, type Rota, type Venue } from '#src/generated/prisma/client.js';
+import type { Db } from '#src/lib/db.js';
+import { refuse, type Refused } from '#src/lib/service-result.js';
+import { addRotaRows, findOrStartRota, lockRotaUntilCommit, type RotaDepartment } from '#src/routes/rota/rota-data.js';
+import { findLiveShiftsOfStaffBetween, type ShiftTimes } from '#src/routes/rota/shift-data.js';
+import { closesOf, untilCloseEnd } from '#src/routes/rota/until-close.js';
+import { lockActiveStaffMembersUntilCommit } from '#src/routes/staff-members/staff-member-data.js';
+import {
+  createShifts,
+  findLiveShiftsOfActiveStaffInWeek,
+  findRota,
+  findRowsOfWeek,
+  hasLiveShifts,
+  type ShiftToCopy,
+} from './copy-last-week-data.js';
+
+type ShiftCopy = ShiftTimes & {
+  untilClose: boolean;
+  roleId: string;
+  notes: string | null;
+  venueId: string;
+  rotaId: string;
+  departmentId: string;
+};
+
+async function refuseUnlessEmptyDraft(tx: Prisma.TransactionClient, rotaId: string) {
+  if ((await findRota(tx, rotaId)).status !== RotaStatus.draft) {
+    return refuse(apiErrorCode.rota_already_published);
+  }
+  if (await hasLiveShifts(tx, rotaId)) return refuse(apiErrorCode.rota_has_shifts);
+  return null;
+}
+
+function copyOneWeekLater(shift: ShiftToCopy, rota: Rota, departmentClose: DepartmentClose): ShiftCopy | null {
+  const role = shift.role.archivedAt ? shift.staffMember.usualRole : shift.role;
+  if (role.departmentId !== rota.departmentId) return null;
+  const times = shiftTimesOneWeekLater(shift, departmentClose.timeZone);
+  const endsAt = shift.untilClose ? untilCloseEnd(times.startsAt, departmentClose) : times.endsAt;
+  if (!endsAt) return null;
+  return {
+    staffMemberId: shift.staffMemberId,
+    startsAt: times.startsAt,
+    endsAt,
+    untilClose: shift.untilClose,
+    roleId: role.id,
+    notes: shift.notes,
+    venueId: rota.venueId,
+    rotaId: rota.id,
+    departmentId: rota.departmentId,
+  };
+}
+
+function fitsInOneShift(copy: ShiftCopy | null): copy is ShiftCopy {
+  return copy !== null && shiftTimesIssue(copy.startsAt, copy.endsAt) === null;
+}
+
+function overlaps(a: ShiftTimes, b: ShiftTimes) {
+  return a.staffMemberId === b.staffMemberId && a.startsAt < b.endsAt && a.endsAt > b.startsAt;
+}
+
+async function withoutClashes(tx: Prisma.TransactionClient, venueId: string, copies: ShiftCopy[]) {
+  const staffMemberIds = [...new Set(copies.map(({ staffMemberId }) => staffMemberId))];
+  const active = await lockActiveStaffMembersUntilCommit(tx, venueId, staffMemberIds);
+  const forActiveStaff = copies.filter(({ staffMemberId }) => active.has(staffMemberId));
+  if (forActiveStaff.length === 0) return [];
+  const earliestStart = new Date(Math.min(...forActiveStaff.map(({ startsAt }) => startsAt.getTime())));
+  const latestEnd = new Date(Math.max(...forActiveStaff.map(({ endsAt }) => endsAt.getTime())));
+  const existing = await findLiveShiftsOfStaffBetween(tx, [...active], earliestStart, latestEnd);
+  return forActiveStaff.filter((copy) => !existing.some((shift) => overlaps(copy, shift)));
+}
+
+export function createCopyLastWeekService({ db }: { db: Db }) {
+  return async function copyLastWeek(
+    venue: Venue,
+    department: RotaDepartment,
+    weekStart: string,
+  ): Promise<{ ok: true; skippedShifts: number } | Refused<'rota_already_published' | 'rota_has_shifts'>> {
+    const rota = await findOrStartRota(db, department, weekStart);
+    return db.$transaction(async (tx) => {
+      await lockRotaUntilCommit(tx, rota.id);
+      const refused = await refuseUnlessEmptyDraft(tx, rota.id);
+      if (refused) return refused;
+
+      const lastWeekStart = addDays(weekStart, -7);
+      const lastWeek = await findLiveShiftsOfActiveStaffInWeek(tx, department.id, lastWeekStart);
+      const lastWeekRows = await findRowsOfWeek(tx, department.id, lastWeekStart);
+      const activeOnLastWeek = await lockActiveStaffMembersUntilCommit(tx, venue.id, lastWeekRows);
+      const departmentClose = await closesOf(tx, venue, department.id);
+      const copies = lastWeek.map((shift) => copyOneWeekLater(shift, rota, departmentClose)).filter(fitsInOneShift);
+      const toCreate = await withoutClashes(tx, venue.id, copies);
+      await addRotaRows(tx, rota.id, [...activeOnLastWeek, ...toCreate.map(({ staffMemberId }) => staffMemberId)]);
+      await createShifts(tx, toCreate);
+
+      return { ok: true as const, skippedShifts: lastWeek.length - toCreate.length };
+    });
+  };
+}
+
+export type CopyLastWeekService = ReturnType<typeof createCopyLastWeekService>;

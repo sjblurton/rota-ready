@@ -22,7 +22,7 @@ export function repoLayout(root: string) {
   return {
     webSrc,
     apiSrc,
-    apiFeatures: path.join(apiSrc, 'features'),
+    apiRoutes: path.join(apiSrc, 'routes'),
     apiDevSeed: path.join(apiSrc, 'dev-seed'),
     webItemScopes,
   };
