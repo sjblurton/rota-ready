@@ -302,12 +302,17 @@ test.describe.serial('Staff Members', () => {
     await expect(page.getByRole('alertdialog')).toContainText('Archive Jo Bloggs?');
   });
 
-  test('shows an announced toast and keeps the dialog open when archiving fails before reaching the API', async () => {
+  test('shows the announced down banner, not a toast, and keeps the dialog open when archiving fails before reaching the API', async () => {
+    const downBanner = page.getByRole('alert').filter({ hasText: "Can't reach Rota Ready. Trying again…" });
     await page.route('**/archive', (route) => route.abort('internetdisconnected'));
     await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
-    await expect(toast()).toHaveText('Something went wrong. Please try again.');
+    await expect(downBanner).toBeVisible();
     await expect(page.getByRole('alertdialog')).toBeVisible();
-    expect(await toast().evaluate((element) => element.closest('[aria-hidden="true"], [inert]') === null)).toBe(true);
+    expect(await downBanner.evaluate((element) => element.closest('[aria-hidden="true"], [inert]') === null)).toBe(
+      true,
+    );
+    await page.waitForTimeout(1_000);
+    expect(await toast().count()).toBe(0);
     await page.unroute('**/archive');
     await page.clock.fastForward(5_000);
     await expect(toast().filter({ hasText: 'Back online' })).toBeVisible({ timeout: 15_000 });

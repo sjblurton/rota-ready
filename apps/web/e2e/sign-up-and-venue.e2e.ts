@@ -170,11 +170,17 @@ test.describe.serial('Sign-up and the Venue', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(renamedVenue);
   });
 
-  test('shows a toast, not a form error, when saving the name fails before reaching the API', async () => {
+  test('shows the down banner, with no toast or form error, and keeps the new name, when saving the name fails before reaching the API', async () => {
     await failRenameRequests();
+    await page.getByLabel('Venue name').fill('The Bell and Anchor');
     await page.getByRole('button', { name: 'Save name' }).click();
-    await expect(toast()).toHaveText('Something went wrong. Please try again.');
+    await expect(page.getByRole('alert').filter({ hasText: "Can't reach Rota Ready. Trying again…" })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save name' })).toBeEnabled();
+    await page.waitForTimeout(1_000);
+    expect(await toast().count()).toBe(0);
     await expect(page.locator('form').getByRole('alert')).toHaveCount(0);
+    await expect(page.getByLabel('Venue name')).toHaveValue('The Bell and Anchor');
+    await page.getByLabel('Venue name').fill(renamedVenue);
     await page.unroute('**/api/venues/*');
     await page.getByRole('button', { name: 'Try again now' }).click();
     await expect(toast().filter({ hasText: 'Back online' })).toBeVisible();

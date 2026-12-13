@@ -11,7 +11,6 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormSetError } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { z } from 'zod';
 import {
   addToRoles,
@@ -24,8 +23,8 @@ import {
   moveRoleShiftNeeds,
   removeRoleFromShiftNeeds,
 } from '@/features/shift-needs/queries/shift-need-queries/shift-need-queries';
-import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPatch, apiPost, hasErrorCode } from '@/lib/api/api';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 export interface RoleNameForm {
   setError: UseFormSetError<{ name: string }>;
@@ -37,7 +36,7 @@ export function useShowRoleError(form?: RoleNameForm) {
     if (form && hasErrorCode(error, apiErrorCode.role_name_taken)) {
       form.setError('name', { message: validationMessage.roleNameTaken });
     } else {
-      toast.error(apiErrorMessage(t, error));
+      toastApiError(t, error);
     }
   };
 }
@@ -119,7 +118,7 @@ export function useArchiveRole(
     },
     onError: (error) => {
       if (hasErrorCode(error, apiErrorCode.role_is_usual_role)) onUsualRole();
-      else toast.error(apiErrorMessage(t, error));
+      else toastApiError(t, error);
     },
   });
 }

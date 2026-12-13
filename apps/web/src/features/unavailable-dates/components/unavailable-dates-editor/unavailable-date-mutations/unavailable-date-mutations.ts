@@ -6,7 +6,6 @@ import {
 } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { z } from 'zod';
 import {
   putInUnavailableDates,
@@ -14,8 +13,8 @@ import {
   staffMemberUnavailableDatesPath,
 } from '@/features/unavailable-dates/queries/unavailable-date-queries/unavailable-date-queries';
 import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
-import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiDelete, apiPost } from '@/lib/api/api';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 export function useAddUnavailableDate(
   venueId: string,
@@ -32,7 +31,7 @@ export function useAddUnavailableDate(
       forgetRotas(queryClient, venueId);
       onSuccess();
     },
-    onError: (error) => toast.error(apiErrorMessage(t, error)),
+    onError: (error) => toastApiError(t, error),
   });
 }
 
@@ -49,6 +48,6 @@ export function useRemoveUnavailableDate(venueId: string, unavailableDate: Unava
       removeFromUnavailableDates(queryClient, venueId, unavailableDate.id);
       forgetRotas(queryClient, venueId);
     },
-    onError: (error) => toast.error(apiErrorMessage(t, error)),
+    onError: (error) => toastApiError(t, error),
   });
 }

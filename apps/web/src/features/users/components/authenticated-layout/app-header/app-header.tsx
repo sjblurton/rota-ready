@@ -5,7 +5,7 @@ import { AppNameHomeLink } from '@/features/users/components/app-name-home-link/
 import { UpgradeToProDialog } from '@/features/plans/components/upgrade-to-pro-dialog/upgrade-to-pro-dialog';
 
 interface AppHeaderProps {
-  email: string;
+  email?: string | undefined;
   onLogOut: () => void;
 }
 
@@ -17,7 +17,7 @@ export function AppHeader({ email, onLogOut }: AppHeaderProps) {
       <div className="mx-auto flex max-w-app items-center justify-between gap-4 px-6 py-3 sm:px-10">
         <AppNameHomeLink />
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <span className="truncate text-sm text-muted-foreground">{email}</span>
+          {email && <span className="truncate text-sm text-muted-foreground">{email}</span>}
           <Button asChild variant="ghost" size="sm">
             <Link to="/help">{t('help.link')}</Link>
           </Button>

@@ -1,7 +1,6 @@
 import { openingHoursSchema, type UsualDayRequest } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import {
   openingHoursPath,
   openingHoursQuery,
@@ -9,8 +8,8 @@ import {
 } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
 import { reloadShiftNeeds } from '@/features/shift-needs/queries/shift-need-queries/shift-need-queries';
-import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPut } from '@/lib/api/api';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 export function useSetOpeningHours(
   department: DepartmentRef,
@@ -26,6 +25,6 @@ export function useSetOpeningHours(
       if (withShiftNeeds) await reloadShiftNeeds(queryClient, department);
       onSuccess();
     },
-    onError: (error) => toast.error(apiErrorMessage(t, error)),
+    onError: (error) => toastApiError(t, error),
   });
 }
