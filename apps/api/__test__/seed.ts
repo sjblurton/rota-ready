@@ -104,6 +104,11 @@ export async function roleFor(db: Db, venue: { id: string }, name: string) {
   });
 }
 
+export async function createShiftNeed(db: Db, venue: { id: string }, roleName: string) {
+  const role = await roleFor(db, venue, roleName);
+  return db.shiftNeed.create({ data: { venueId: venue.id, roleId: role.id, weekday: 2, headcount: 1 } });
+}
+
 async function createStaffMemberWithUsualRole(
   db: Db,
   venue: { id: string },

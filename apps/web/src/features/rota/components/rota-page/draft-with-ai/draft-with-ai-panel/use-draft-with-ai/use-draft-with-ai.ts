@@ -1,0 +1,135 @@
+import {
+  draftEventName,
+  draftEventSchema,
+  type ApiErrorCode,
+  type DraftBody,
+  type DraftEvent,
+  type SkippedShift,
+} from '@rota-ready/shared';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useReducer, useRef } from 'react';
+import {
+  draftPath,
+  refetchDraftAllowance,
+  refetchRota,
+  addShiftToRota,
+  type RotaRef,
+} from '@/features/rota/queries/rota-queries/rota-queries';
+import { ApiError, apiPostStream } from '@/lib/api/api';
+import { createEventStreamParser, typedEventsFrom } from '@/lib/event-stream/event-stream';
+
+export const draftStatus = {
+  idle: 'idle',
+  drafting: 'drafting',
+  finished: 'finished',
+  stoppedEarly: 'stoppedEarly',
+  stopped: 'stopped',
+  failed: 'failed',
+} as const;
+
+interface DraftCounts {
+  shiftsAdded: number;
+  skipped: SkippedShift[];
+}
+
+export type DraftState =
+  | ({ status: 'idle' | 'drafting' | 'finished' | 'stoppedEarly' | 'stopped' } & DraftCounts)
+  | ({ status: 'failed'; code: ApiErrorCode | undefined } & DraftCounts);
+
+const draftActionName = { started: 'started', stopped: 'stopped' } as const;
+
+type DraftAction =
+  | DraftEvent
+  | { event: typeof draftActionName.started }
+  | { event: typeof draftActionName.stopped }
+  | { event: 'error'; data: { code: ApiErrorCode | undefined } };
+
+function failedWith(code: ApiErrorCode | undefined): DraftAction {
+  return { event: draftEventName.error, data: { code } };
+}
+
+function draftReducer(state: DraftState, action: DraftAction): DraftState {
+  switch (action.event) {
+    case draftActionName.started:
+      return { status: draftStatus.drafting, shiftsAdded: 0, skipped: [] };
+    case draftActionName.stopped:
+      return state.status === draftStatus.drafting
+        ? { status: draftStatus.stopped, shiftsAdded: state.shiftsAdded, skipped: state.skipped }
+        : state;
+    case draftEventName.shift:
+      return { status: draftStatus.drafting, shiftsAdded: state.shiftsAdded + 1, skipped: state.skipped };
+    case draftEventName.skipped:
+      return { status: draftStatus.drafting, shiftsAdded: state.shiftsAdded, skipped: [...state.skipped, action.data] };
+    case draftEventName.done:
+      return { status: draftStatus.finished, shiftsAdded: state.shiftsAdded, skipped: state.skipped };
+    case draftEventName.stopped_early:
+      return { status: draftStatus.stoppedEarly, shiftsAdded: state.shiftsAdded, skipped: state.skipped };
+    case draftEventName.error:
+      return {
+        status: draftStatus.failed,
+        shiftsAdded: state.shiftsAdded,
+        skipped: state.skipped,
+        code: action.data.code,
+      };
+  }
+}
+
+async function streamDraft(
+  rotaRef: RotaRef,
+  request: DraftBody,
+  signal: AbortSignal,
+  onAction: (action: DraftAction) => void,
+) {
+  const stream = await apiPostStream(draftPath(rotaRef), request, signal);
+  const parser = createEventStreamParser();
+  for await (const chunk of stream) {
+    for (const draftEvent of typedEventsFrom(draftEventSchema, parser.push(chunk))) {
+      onAction(draftEvent);
+      if (draftEvent.event !== draftEventName.shift && draftEvent.event !== draftEventName.skipped) return;
+    }
+  }
+  onAction(failedWith(undefined));
+}
+
+export function useDraftWithAi(rotaRef: RotaRef) {
+  const queryClient = useQueryClient();
+  const [state, dispatch] = useReducer(draftReducer, { status: draftStatus.idle, shiftsAdded: 0, skipped: [] });
+  const inFlight = useRef<AbortController | null>(null);
+  const lastRequest = useRef<DraftBody>({ instructions: null });
+
+  useEffect(() => () => inFlight.current?.abort(), []);
+
+  function onAction(action: DraftAction) {
+    if (action.event === draftEventName.shift) addShiftToRota(queryClient, rotaRef, action.data);
+    if (action.event === draftEventName.error) refetchRota(queryClient, rotaRef);
+    if (action.event !== draftEventName.shift) refetchDraftAllowance(queryClient, rotaRef);
+    dispatch(action);
+  }
+
+  function draft(request: DraftBody) {
+    inFlight.current?.abort();
+    const controller = new AbortController();
+    inFlight.current = controller;
+    lastRequest.current = request;
+    dispatch({ event: draftActionName.started });
+    streamDraft(rotaRef, request, controller.signal, onAction).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      onAction(failedWith(error instanceof ApiError ? error.code : undefined));
+    });
+  }
+
+  function stop() {
+    if (!inFlight.current) return;
+    inFlight.current.abort();
+    inFlight.current = null;
+    refetchRota(queryClient, rotaRef);
+    refetchDraftAllowance(queryClient, rotaRef);
+    dispatch({ event: draftActionName.stopped });
+  }
+
+  function retry() {
+    draft({ ...lastRequest.current, retry: true });
+  }
+
+  return { state, draft, stop, retry };
+}

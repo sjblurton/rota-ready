@@ -1,9 +1,9 @@
 import { apiErrorCode, type AddedUnavailableEveryWeek, type UnavailableEveryWeekRequest } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
-import { findClashingShifts } from '#src/routes/unavailable-dates/clashing-shift-data.js';
+import { findClashingShifts } from '#src/modules/unavailable-dates/clashing-shift-data.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { lockActiveStaffMemberUntilCommit, type StaffMemberKey } from '#src/routes/staff-members/staff-member-data.js';
+import { lockActiveStaffMemberUntilCommit, type StaffMemberKey } from '#src/modules/staff-members/staff-member-data.js';
 import { createUnavailableEveryWeek } from './add-unavailable-every-week-data.js';
 
 export function createAddUnavailableEveryWeekService({ db, clock }: { db: Db; clock: Clock }) {

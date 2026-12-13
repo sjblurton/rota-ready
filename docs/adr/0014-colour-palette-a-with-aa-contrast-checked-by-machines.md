@@ -21,6 +21,8 @@ The UI was monochrome shadcn, so today, past days, closed days, Unavailable, war
 
 The first axe run found shadcn's destructive badge and button text (`text-destructive` on `bg-destructive/10`) at 4:1, so `--destructive` moved from Tailwind's `red-600` to `red-700`.
 
+**The brand colour is a deep teal, chosen in #504.** `--primary` is `oklch(0.40 0.085 172)` and `--ring` is `oklch(0.58 0.13 170)`, replacing shadcn's near-black. The Owner picked it from the prototype in #522 over an indigo-violet and a warm slate. White text on it reaches 8.35:1 and the ring on the page 3.93:1. `.dark` has a lighter teal (`oklch(0.78 0.12 172)` primary, `oklch(0.65 0.12 170)` ring) so the pair stays above AA if dark mode is added; `theme-contrast.test.ts` checks both sets. It sits close to `success` in hue (172 against 163), so the Confirmed badge uses the `success` tokens, a pale tint with dark green text and a border, where it had been a primary-filled badge: it can't be mistaken for a primary button.
+
 ## Considered Options
 
 - **Palette B (teal today, violet Unavailable) or C (solid indigo today):** both passed AA. The Owner preferred A's familiar hues: blue today as in most calendars, rose for Unavailable.

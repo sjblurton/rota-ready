@@ -1,6 +1,6 @@
 import { byStaffMemberName } from '@rota-ready/shared';
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
-import { toStaffMember } from '#src/routes/staff-members/staff-member-response.js';
+import { toStaffMember } from '#src/modules/staff-members/staff-member-response.js';
 import { listStaffMembersContract } from './list-staff-members-contract.js';
 import type { ListStaffMembersService } from './list-staff-members-service.js';
 

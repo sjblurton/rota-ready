@@ -22,7 +22,7 @@ test.describe.serial('The Rota Ready logo', () => {
   test('is the browser tab icon, as an SVG', async () => {
     const icon = await iconServedAt('link[rel="icon"][type="image/svg+xml"]');
     expect(icon.ok()).toBe(true);
-    expect(await icon.text()).toContain('#009966');
+    expect(await icon.text()).toContain('#005642');
   });
 
   test('has an ICO fallback for browsers without SVG icons', async () => {

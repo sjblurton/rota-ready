@@ -36,6 +36,7 @@ export const venueSchema = z.object({
   timeZone: z.string(),
   plan: planSchema,
   canAskAboutThisWeek: z.boolean(),
+  canDraftRota: z.boolean(),
 });
 
 export type Venue = z.infer<typeof venueSchema>;

@@ -2,11 +2,11 @@ import { addDays } from '@rota-ready/shared';
 import type { Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { localDateColumn } from '#src/lib/local-date-column.js';
-import { unavailableDateColumns, unavailableDateOf } from '#src/routes/unavailable-dates/unavailable-date-data.js';
+import { unavailableDateColumns, unavailableDateOf } from '#src/modules/unavailable-dates/unavailable-date-data.js';
 import {
   unavailableEveryWeekColumns,
   unavailableEveryWeekOf,
-} from '#src/routes/unavailable-every-week/unavailable-every-week-data.js';
+} from '#src/modules/unavailable-every-week/unavailable-every-week-data.js';
 
 const DAYS_IN_WEEK = 7;
 

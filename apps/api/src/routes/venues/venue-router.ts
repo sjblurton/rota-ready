@@ -18,24 +18,18 @@ import { createListVenuesService } from '#src/routes/venues/list-venues/list-ven
 import { renameVenueContract } from '#src/routes/venues/rename-venue/rename-venue-contract.js';
 import { renameVenueController } from '#src/routes/venues/rename-venue/rename-venue-controller.js';
 import { createRenameVenueService } from '#src/routes/venues/rename-venue/rename-venue-service.js';
-import { requireVenueMember } from './require-venue-member.js';
-import type { CanAskAboutThisWeek } from './venue-response.js';
-import { createVenueService } from './venue-service.js';
+import { requireVenueMember } from '#src/modules/venues/require-venue-member.js';
+import type { VenueFeatures } from '#src/modules/venues/venue-response.js';
+import { createVenueService } from '#src/modules/venues/venue-service.js';
 
-export function venueEndpoints({
-  db,
-  canAskAboutThisWeek,
-}: {
-  db: Db;
-  canAskAboutThisWeek: CanAskAboutThisWeek;
-}): EndpointGroup {
+export function venueEndpoints({ db, features }: { db: Db; features: VenueFeatures }): EndpointGroup {
   return {
     tag: 'Venues',
     endpoints: [
-      endpoint(listVenuesContract, listVenuesController(createListVenuesService({ db }), canAskAboutThisWeek)),
-      endpoint(createVenueContract, createVenueController(createCreateVenueService({ db }), canAskAboutThisWeek)),
-      endpoint(getVenueContract, getVenueController(createGetVenueService(), canAskAboutThisWeek)),
-      endpoint(renameVenueContract, renameVenueController(createRenameVenueService({ db }), canAskAboutThisWeek)),
+      endpoint(listVenuesContract, listVenuesController(createListVenuesService({ db }), features)),
+      endpoint(createVenueContract, createVenueController(createCreateVenueService({ db }), features)),
+      endpoint(getVenueContract, getVenueController(createGetVenueService(), features)),
+      endpoint(renameVenueContract, renameVenueController(createRenameVenueService({ db }), features)),
     ],
   };
 }

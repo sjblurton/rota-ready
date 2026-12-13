@@ -21,6 +21,8 @@ export * from './unavailable-every-week.js';
 export * from './unavailable-clash.js';
 export * from './staff-link.js';
 export * from './ask.js';
+export * from './draft.js';
 export * from './bank-holiday.js';
 export * from './rest.js';
 export * from './maximum-hours.js';
+export * from './shift-rules.js';

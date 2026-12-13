@@ -28,7 +28,7 @@ import { createSetStaffMemberNoteService } from '#src/routes/staff-members/set-s
 import { setStaffMemberRolesContract } from '#src/routes/staff-members/set-staff-member-roles/set-staff-member-roles-contract.js';
 import { setStaffMemberRolesController } from '#src/routes/staff-members/set-staff-member-roles/set-staff-member-roles-controller.js';
 import { createSetStaffMemberRolesService } from '#src/routes/staff-members/set-staff-member-roles/set-staff-member-roles-service.js';
-import { createStaffMemberService } from './staff-member-service.js';
+import { createStaffMemberService } from '#src/modules/staff-members/staff-member-service.js';
 
 interface StaffMemberEndpointDependencies {
   db: Db;

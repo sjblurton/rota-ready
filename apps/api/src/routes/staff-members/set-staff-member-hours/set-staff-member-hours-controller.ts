@@ -1,5 +1,5 @@
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
-import { toStaffMember } from '#src/routes/staff-members/staff-member-response.js';
+import { toStaffMember } from '#src/modules/staff-members/staff-member-response.js';
 import { setStaffMemberHoursContract } from './set-staff-member-hours-contract.js';
 import type { SetStaffMemberHoursService } from './set-staff-member-hours-service.js';
 

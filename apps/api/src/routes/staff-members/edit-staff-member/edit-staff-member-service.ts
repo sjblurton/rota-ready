@@ -1,8 +1,8 @@
 import { apiErrorCode, type StaffMemberContact } from '@rota-ready/shared';
 import type { Db } from '#src/lib/db.js';
 import { refuse } from '#src/lib/service-result.js';
-import { isEmailTaken, type StaffMemberKey } from '#src/routes/staff-members/staff-member-data.js';
-import { saveStaffMember, withStaffMemberLocked } from '#src/routes/staff-members/staff-member-service.js';
+import { isEmailTaken, type StaffMemberKey } from '#src/modules/staff-members/staff-member-data.js';
+import { saveStaffMember, withStaffMemberLocked } from '#src/modules/staff-members/staff-member-service.js';
 
 export function createEditStaffMemberService({ db }: { db: Db }) {
   return function editStaffMember(key: StaffMemberKey, contact: StaffMemberContact) {

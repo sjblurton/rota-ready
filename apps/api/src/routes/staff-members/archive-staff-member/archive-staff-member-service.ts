@@ -6,7 +6,7 @@ import {
   lockActiveStaffMemberUntilCommit,
   updateActiveStaffMember,
   type StaffMemberKey,
-} from '#src/routes/staff-members/staff-member-data.js';
+} from '#src/modules/staff-members/staff-member-data.js';
 import { hasShiftEndingAfter } from './archive-staff-member-data.js';
 
 export function createArchiveStaffMemberService({ db, clock }: { db: Db; clock: Clock }) {

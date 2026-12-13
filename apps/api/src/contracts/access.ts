@@ -4,10 +4,10 @@ import { identify, type AuthConfig } from '#src/lib/auth.js';
 import type { Db } from '#src/lib/db.js';
 import type { ErrorStatuses } from '#src/lib/http-errors.js';
 import { found, refuse } from '#src/lib/service-result.js';
-import { createStaffLinkService } from '#src/routes/staff-links/staff-link-service.js';
-import { signedInUserOf } from '#src/routes/users/require-user.js';
-import { venueMemberOf } from '#src/routes/venues/require-venue-member.js';
-import { createVenueService } from '#src/routes/venues/venue-service.js';
+import { createStaffLinkService } from '#src/modules/staff-links/staff-link-service.js';
+import { signedInUserOf } from '#src/modules/users/require-user.js';
+import { venueMemberOf } from '#src/modules/venues/require-venue-member.js';
+import { createVenueService } from '#src/modules/venues/venue-service.js';
 
 export function accessGuards({ db, authConfig }: { db: Db; authConfig: AuthConfig }) {
   const venues = createVenueService({ db });
