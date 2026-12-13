@@ -1,6 +1,6 @@
 # Each API endpoint declares a contract, and the contract mounts the route, parses its input and builds the OpenAPI docs
 
-API docs written by hand drift from the code. So each endpoint now declares one contract, and the running API and its docs both read it (#466, decided in a grilling on 2026-12-12). Roles was the first feature converted. Users, Venues, Bank Holidays, Unavailable Dates, Unavailable Every Week, Shift Needs, Opening Hours and Health followed (#467), then Departments, Special Days, Staff Members and Staff Links (#468), then Rota's Shift endpoints (#445) and the rest of Rota (#446, #447), except Ask about this week, which streams its answer as server-sent events and keeps its Express handler for now; every other feature keeps its Express router until its own ticket converts it.
+API docs written by hand drift from the code. So each endpoint now declares one contract, and the running API and its docs both read it (#466, decided in a grilling on 2026-12-12). Roles was the first feature converted. Users, Venues, Bank Holidays, Unavailable Dates, Unavailable Every Week, Shift Needs, Opening Hours and Health followed (#467), then Departments, Special Days, Staff Members and Staff Links (#468), then Rota's Shift endpoints (#445) and the rest of Rota (#446, #447), except Ask about this week, which streams its answer as server-sent events and keeps its Express handler for now (see *No route without a contract*).
 
 ## The contract
 
@@ -27,6 +27,17 @@ export const renameRoleContract = contract({
 - **`summary`** is a required one-line English sentence with no full stop, which Scalar shows as the heading and in its sidebar, and **`description`** an optional longer one.
 
 The feature's router calls `endpoint(contract, controller(service))` for each endpoint and returns them as a group with its tag (`Roles`). `createApp` passes the groups to `endpointRouter`, which mounts them, and to `openApiDocument`. A route can't be mounted without a contract, so there is no route the docs leave out.
+
+## No route without a contract
+
+The lint rule `code-style/no-direct-route` (`packages/eslint-config/src/rules/no-direct-route.ts`) fails on a router method call (`get`, `post`, `put`, `patch`, `delete`, `all`, `head`, `options`) with a path and a handler, and on `router.route(path)` anywhere in `apps/api/src`, tests aside. `endpoint()` mounts with a computed method, `router[contract.method](…)`, which the rule doesn't see, so it is the one way to add a route. A test (`contracts/every-route-is-documented.test.ts`) walks the routes the running app serves and fails when one is missing from `/api/openapi.json`, or when the document lists one the app doesn't serve.
+
+Three routes are let off, by their path, in the rule's `allowedRoutes`, by method and path, (`configs/api-layers.ts`) and in the test's `ROUTES_WITHOUT_A_CONTRACT`:
+
+- **`POST /:weekStart/ask`** (Ask about this week) streams server-sent events, which `endpoint()` can't send. This is a narrow, temporary exception: Ask is removed after #203 (#510), which removes the exception with it. No streaming contract kind is built for it.
+- **`GET /api/openapi.json` and `GET /api/docs`** serve the docs themselves, so they have no operation to describe. They stay in `apiDocsRouter`, named in the rule rather than hidden behind `app.use`.
+
+A new exception means editing both lists, which shows in review.
 
 ## What `endpoint()` does for every request
 

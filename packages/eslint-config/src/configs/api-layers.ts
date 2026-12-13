@@ -29,12 +29,19 @@ function noApiLayerImport(layer: string) {
   };
 }
 
+const routesLetOff = ['post /:weekStart/ask', 'get /api/openapi.json', 'get /api/docs'];
+
 export const apiLayers = defineConfig([
   {
     files: ['apps/api/**/*.ts'],
     rules: {
       '@typescript-eslint/no-restricted-imports': ['error', { patterns: [noCrossFolderRelativeImport] }],
     },
+  },
+  {
+    files: ['apps/api/src/**/*.ts'],
+    ignores: ['apps/api/src/**/*.test.ts'],
+    rules: { 'code-style/no-direct-route': ['error', { allowedRoutes: routesLetOff }] },
   },
   {
     files: [

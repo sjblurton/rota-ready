@@ -1,0 +1,60 @@
+import type { Rule } from 'eslint';
+
+const ROUTE_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'all', 'head', 'options']);
+
+interface Options {
+  allowedRoutes?: string[];
+}
+
+export const noDirectRoute: Rule.RuleModule = {
+  meta: {
+    type: 'problem',
+    schema: [
+      {
+        type: 'object',
+        properties: { allowedRoutes: { type: 'array', items: { type: 'string' } } },
+        additionalProperties: false,
+      },
+    ],
+    messages: {
+      directRoute:
+        'Every API route comes from a contract, so the docs list it: declare a contract and mount it with endpoint() (ADR-0020).',
+    },
+  },
+  create(context) {
+    const { allowedRoutes = [] } = (context.options[0] ?? {}) as Options;
+    return {
+      CallExpression(node) {
+        const { callee, arguments: args } = node;
+        if (
+          callee.type !== 'MemberExpression' ||
+          (callee.property.type !== 'Identifier' && callee.property.type !== 'Literal')
+        ) {
+          return;
+        }
+        const name =
+          callee.property.type === 'Identifier' && !callee.computed
+            ? callee.property.name
+            : callee.property.type === 'Literal'
+              ? String(callee.property.value)
+              : '';
+        if (name === 'route' && args.length === 1) {
+          context.report({ node, messageId: 'directRoute' });
+          return;
+        }
+        if (!ROUTE_METHODS.has(name) || args.length < 2) {
+          return;
+        }
+        const [path] = args;
+        if (
+          path?.type === 'Literal' &&
+          typeof path.value === 'string' &&
+          allowedRoutes.includes(`${name} ${path.value}`)
+        ) {
+          return;
+        }
+        context.report({ node, messageId: 'directRoute' });
+      },
+    };
+  },
+};
