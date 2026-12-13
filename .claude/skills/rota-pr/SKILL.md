@@ -1,6 +1,6 @@
 ---
-name: pr
-description: "Use when writing a PR body."
+name: rota-pr
+description: "Use when writing a PR body in Rota Ready, including where screenshots go."
 license: MIT
 metadata:
   source: mattpocock/skills@5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/pr
