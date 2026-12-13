@@ -25,7 +25,7 @@ The owner's import path doesn't change. A folder appears only when there is some
 
 ## Rollout
 
-All three rules are errors, and no file is exempt: ADR-0011 rules out `eslint-disable` comments, so a file that breaks a rule is split. Test files are the one exclusion. The files that broke a rule when it landed were let off by name in two lists, which clean-up tickets #424–#430 and #426 emptied and #476 deleted.
+All three rules are errors, and no file is exempt: ADR-0011 rules out `eslint-disable` comments, so a file that breaks a rule is split. Test files are the one exclusion. The files that broke a rule when it landed were let off by name in two lists, which clean-up tickets #424–#430 emptied and #476 deleted.
 
 ## Considered Options
 
