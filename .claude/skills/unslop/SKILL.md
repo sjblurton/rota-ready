@@ -40,4 +40,4 @@ Rule numbers are stable ids that other skills cite. A removed rule leaves a gap.
 31. Use the plain word: "use", not "utilize" or "leverage".
 32. No metaphor, aphorism, personified code, or figurative verb where a literal phrase exists.
 33. Write whole sentences with their articles and verbs. Spell out arrows and abbreviations in running prose. Arrows and other symbols are fine in tables, code blocks, diagrams and ticket chains such as `#12 → #13`.
-34. Keep a heading or label another skill's template sets, such as the `pr` skill's `## Merge Danger`, exactly as that template writes it.
+34. Keep a heading or label another skill's template sets, such as the `rota-pr` skill's `## Merge Danger`, exactly as that template writes it.
