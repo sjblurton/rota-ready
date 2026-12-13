@@ -155,4 +155,8 @@ test.describe.serial('Staff Link responses', () => {
     await fastForwardOnceApiIsIdle(page, 30_000);
     await expect(rotaCell('Sam Jones', addDays(plannedWeek, 6))).toContainText('Confirmed');
   });
+
+  test('shows the Confirmed badge in the success colour, not the primary colour of the buttons', async () => {
+    await expect(rotaCell('Sam Jones', addDays(plannedWeek, 6)).getByText('Confirmed')).toHaveClass(/bg-success/);
+  });
 });
