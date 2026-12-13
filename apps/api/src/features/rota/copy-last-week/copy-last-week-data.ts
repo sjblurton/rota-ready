@@ -1,0 +1,37 @@
+import type { Prisma } from '#src/generated/prisma/client.js';
+import type { DbClient } from '#src/lib/db.js';
+import { staffMemberIdsOfRows, weekStartDate } from '#src/features/rota/rota-data.js';
+
+export function findRota(db: DbClient, rotaId: string) {
+  return db.rota.findUniqueOrThrow({ where: { id: rotaId } });
+}
+
+export function findRowsOfWeek(db: DbClient, departmentId: string, weekStart: string) {
+  return staffMemberIdsOfRows(db, { rota: { departmentId, weekStart: weekStartDate(weekStart) } });
+}
+
+export function findLiveShiftsOfActiveStaffInWeek(db: DbClient, departmentId: string, weekStart: string) {
+  return db.shift.findMany({
+    where: {
+      departmentId,
+      deletedAt: null,
+      rota: { weekStart: weekStartDate(weekStart) },
+      staffMember: { archivedAt: null },
+    },
+    include: {
+      role: { select: { id: true, archivedAt: true, departmentId: true } },
+      staffMember: { select: { usualRole: { select: { id: true, departmentId: true } } } },
+    },
+    orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
+  });
+}
+
+export type ShiftToCopy = Awaited<ReturnType<typeof findLiveShiftsOfActiveStaffInWeek>>[number];
+
+export function createShifts(db: DbClient, data: Prisma.ShiftCreateManyInput[]) {
+  return db.shift.createMany({ data });
+}
+
+export async function hasLiveShifts(db: DbClient, rotaId: string) {
+  return (await db.shift.count({ where: { rotaId, deletedAt: null } })) > 0;
+}

@@ -1,5 +1,5 @@
 import { addDays } from '@rota-ready/shared';
-import { RotaStatus, type Prisma } from '#src/generated/prisma/client.js';
+import type { Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { localDateColumn } from '#src/lib/local-date-column.js';
 import { unavailableDateColumns, unavailableDateOf } from '#src/features/unavailable-dates/unavailable-date-data.js';
@@ -54,7 +54,7 @@ export async function findOrStartRota(db: DbClient, department: RotaDepartment, 
   });
 }
 
-async function staffMemberIdsOfRows(db: DbClient, where: Prisma.RotaRowWhereInput) {
+export async function staffMemberIdsOfRows(db: DbClient, where: Prisma.RotaRowWhereInput) {
   const rows = await db.rotaRow.findMany({
     where,
     orderBy: [{ createdAt: 'asc' }, { staffMemberId: 'asc' }],
@@ -65,10 +65,6 @@ async function staffMemberIdsOfRows(db: DbClient, where: Prisma.RotaRowWhereInpu
 
 export function findRowsOfRota(db: DbClient, rotaId: string) {
   return staffMemberIdsOfRows(db, { rotaId });
-}
-
-export function findRowsOfWeek(db: DbClient, departmentId: string, weekStart: string) {
-  return staffMemberIdsOfRows(db, { rota: { departmentId, weekStart: weekStartDate(weekStart) } });
 }
 
 export function addRotaRows(db: DbClient, rotaId: string, staffMemberIds: Iterable<string>) {
@@ -100,24 +96,6 @@ export function findRotasOfWeek(db: DbClient, venueId: string, weekStart: string
   return db.rota.findMany({
     where: { venueId, weekStart: weekStartDate(weekStart) },
     select: { departmentId: true, status: true },
-  });
-}
-
-export function findRota(db: DbClient, rotaId: string) {
-  return db.rota.findUniqueOrThrow({ where: { id: rotaId } });
-}
-
-export async function publishDraftRota(db: DbClient, rotaId: string, publishedAt: Date) {
-  const { count } = await db.rota.updateMany({
-    where: { id: rotaId, status: RotaStatus.draft },
-    data: { status: RotaStatus.published, publishedAt },
-  });
-  return count === 1;
-}
-
-export function findActiveStaffMembersOnRota(db: DbClient, rotaId: string) {
-  return db.staffMember.findMany({
-    where: { archivedAt: null, shifts: { some: { rotaId } } },
   });
 }
 

@@ -1,150 +1,41 @@
 import {
   apiErrorCode,
-  firstNameOf,
-  formatDate,
-  formatPreviousShiftTimes,
-  formatLocalDate,
-  formatShownShiftTimes,
-  addDays,
-  shiftTimesIssue,
-  shiftTimesOneWeekLater,
-  shiftUpdateKind,
   closedDayOn,
   weekDays,
   weekStartOf,
-  type NewRotaRow,
   type DepartmentClose,
+  type NewRotaRow,
 } from '@rota-ready/shared';
-import type { Logger } from 'pino';
-import { RotaStatus, type Prisma, type Rota, type StaffMember, type Venue } from '#src/generated/prisma/client.js';
+import { RotaStatus, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db, DbClient } from '#src/lib/db.js';
-import type { EmailSender } from '#src/lib/email-sender.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { t } from '#src/i18n/i18n.js';
 import type { BankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
 import {
   addRotaRows,
   deleteRotaRow,
-  findActiveStaffMembersOnRota,
   findOrStartRota,
   findRowsOfRota,
-  findRowsOfWeek,
-  findRota,
   findRotaOfWeek,
   findRotasOfWeek,
-  findStaffMembers,
   hasRotaRow,
   lockRotaUntilCommit,
-  publishDraftRota,
   type RotaDepartment,
 } from './rota-data.js';
 import { findActiveDepartments } from '#src/features/departments/department-data.js';
-import {
-  createShifts,
-  findLiveShiftsOfActiveStaffInWeek,
-  findLiveShiftsOfStaffBetween,
-  findLiveShiftsOfStaffMemberOnRota,
-  findShiftsOfRota,
-  hasLiveShifts,
-  type NotifiedShiftTimes,
-  type ShiftTimes,
-  type ShiftToCopy,
-} from './shift-data.js';
+import { findLiveShiftsOfStaffMemberOnRota, findShiftsOfRota } from './shift-data.js';
 import { deleteShift } from './shift-deletion.js';
 import { findShiftWarnings } from './shift-warnings.js';
-import { closesOf, untilCloseEnd, untilCloseIssue, untilCloseIssueKind, weekClosesOf } from './until-close.js';
-import {
-  findLiveAndNotifiedShiftsOfRota,
-  findNotifiedShiftsOfRota,
-  markShiftsOfRotaNotified,
-  writeSentUpdate,
-} from './shift-notification-data.js';
-import { notificationOf, sentUpdateOf, type SentUpdate } from './shift-notification.js';
-import { createNotifyStaff, type NotifyResult, type StaffMemberToNotify } from './notify-staff-service.js';
-import {
-  addStaffMemberRole,
-  lockActiveStaffMemberUntilCommit,
-  lockActiveStaffMembersUntilCommit,
-} from '#src/features/staff-members/staff-member-data.js';
+import { closesOf, untilCloseIssue, untilCloseIssueKind, weekClosesOf } from './until-close.js';
+import { findNotifiedShiftsOfRota } from './shift-notification-data.js';
+import { notificationOf } from './shift-notification.js';
+import { addStaffMemberRole, lockActiveStaffMemberUntilCommit } from '#src/features/staff-members/staff-member-data.js';
 import { findActiveRole } from '#src/features/roles/role-data.js';
 
 export interface RotaServiceDependencies {
   db: Db;
   clock: Clock;
-  staffLinkKey: Buffer;
-  emailSender: EmailSender;
-  webUrl: string;
-  logger: Logger;
   bankHolidays: BankHolidayService;
-}
-
-export interface StaffMemberToUpdate extends StaffMemberToNotify {
-  updates: ShiftUpdate[];
-}
-
-export type ShiftUpdate =
-  | {
-      kind: typeof shiftUpdateKind.added | typeof shiftUpdateKind.removed;
-      staffMemberId: string;
-      times: NotifiedShiftTimes;
-    }
-  | {
-      kind: typeof shiftUpdateKind.changed;
-      staffMemberId: string;
-      times: NotifiedShiftTimes;
-      previous: NotifiedShiftTimes;
-    };
-
-function updatesOf({ nowNotified, notifiedBefore, removal }: SentUpdate): ShiftUpdate[] {
-  const { added, changed, removed } = shiftUpdateKind;
-  const toldRemoved = removal ? [{ kind: removed, staffMemberId: removal.staffMemberId, times: removal }] : [];
-  if (!nowNotified) return toldRemoved;
-  const { staffMemberId } = nowNotified;
-  if (notifiedBefore?.staffMemberId === staffMemberId) {
-    return [{ kind: changed, staffMemberId, times: nowNotified, previous: notifiedBefore }];
-  }
-  return [...toldRemoved, { kind: added, staffMemberId, times: nowNotified }];
-}
-
-function formatUntilClose(start: string) {
-  return t('shiftTimes.untilClose', { start });
-}
-
-function describeUpdate(update: ShiftUpdate, timeZone: string) {
-  const day = formatDate(update.times.startsAt, { timeZone });
-  const times = formatShownShiftTimes(update.times, { timeZone, formatUntilClose });
-  if (update.kind !== shiftUpdateKind.changed) {
-    return t(`shiftUpdatesEmail.${update.kind}`, { day, times });
-  }
-  const previousTimes = formatPreviousShiftTimes(update.previous, update.times.startsAt, {
-    timeZone,
-    formatUntilClose,
-  });
-  return t('shiftUpdatesEmail.changed', { day, times, previousTimes });
-}
-
-function updatesFor(staffMember: StaffMember, updates: ShiftUpdate[]) {
-  return updates
-    .filter(({ staffMemberId }) => staffMemberId === staffMember.id)
-    .sort((a, b) => a.times.startsAt.getTime() - b.times.startsAt.getTime());
-}
-
-type ShiftCopy = ShiftTimes & {
-  untilClose: boolean;
-  roleId: string;
-  notes: string | null;
-  venueId: string;
-  rotaId: string;
-  departmentId: string;
-};
-
-async function refuseUnlessEmptyDraft(tx: Prisma.TransactionClient, rotaId: string) {
-  if ((await findRota(tx, rotaId)).status !== RotaStatus.draft) {
-    return refuse(apiErrorCode.rota_already_published);
-  }
-  if (await hasLiveShifts(tx, rotaId)) return refuse(apiErrorCode.rota_has_shifts);
-  return null;
 }
 
 function closedDatesIn(weekStart: string, departmentClose: DepartmentClose): string[] {
@@ -158,63 +49,7 @@ async function closesOfOtherDepartments(db: DbClient, venue: Venue, departmentId
   return Promise.all(others.map(async ({ id }) => ({ departmentId: id, close: await closesOf(db, venue, id) })));
 }
 
-function copyOneWeekLater(shift: ShiftToCopy, rota: Rota, departmentClose: DepartmentClose): ShiftCopy | null {
-  const role = shift.role.archivedAt ? shift.staffMember.usualRole : shift.role;
-  if (role.departmentId !== rota.departmentId) return null;
-  const times = shiftTimesOneWeekLater(shift, departmentClose.timeZone);
-  const endsAt = shift.untilClose ? untilCloseEnd(times.startsAt, departmentClose) : times.endsAt;
-  if (!endsAt) return null;
-  return {
-    staffMemberId: shift.staffMemberId,
-    startsAt: times.startsAt,
-    endsAt,
-    untilClose: shift.untilClose,
-    roleId: role.id,
-    notes: shift.notes,
-    venueId: rota.venueId,
-    rotaId: rota.id,
-    departmentId: rota.departmentId,
-  };
-}
-
-function fitsInOneShift(copy: ShiftCopy | null): copy is ShiftCopy {
-  return copy !== null && shiftTimesIssue(copy.startsAt, copy.endsAt) === null;
-}
-
-function overlaps(a: ShiftTimes, b: ShiftTimes) {
-  return a.staffMemberId === b.staffMemberId && a.startsAt < b.endsAt && a.endsAt > b.startsAt;
-}
-
-async function withoutClashes(tx: Prisma.TransactionClient, venueId: string, copies: ShiftCopy[]) {
-  const staffMemberIds = [...new Set(copies.map(({ staffMemberId }) => staffMemberId))];
-  const active = await lockActiveStaffMembersUntilCommit(tx, venueId, staffMemberIds);
-  const forActiveStaff = copies.filter(({ staffMemberId }) => active.has(staffMemberId));
-  if (forActiveStaff.length === 0) return [];
-  const earliestStart = new Date(Math.min(...forActiveStaff.map(({ startsAt }) => startsAt.getTime())));
-  const latestEnd = new Date(Math.max(...forActiveStaff.map(({ endsAt }) => endsAt.getTime())));
-  const existing = await findLiveShiftsOfStaffBetween(tx, [...active], earliestStart, latestEnd);
-  return forActiveStaff.filter((copy) => !existing.some((shift) => overlaps(copy, shift)));
-}
-
-export function createRotaService({
-  db,
-  clock,
-  staffLinkKey,
-  emailSender,
-  webUrl,
-  logger,
-  bankHolidays,
-}: RotaServiceDependencies) {
-  const notifyStaff = createNotifyStaff({ db, staffLinkKey, emailSender, webUrl, logger });
-
-  function emailDetails(venue: Venue, weekStart: string, staffMember: StaffMember) {
-    return {
-      firstName: firstNameOf(staffMember.name),
-      venueName: venue.name,
-      week: formatLocalDate(weekStart, { withYear: true }),
-    };
-  }
-
+export function createRotaService({ db, clock, bankHolidays }: RotaServiceDependencies) {
   return {
     async statuses(venue: Venue, weekStart: string) {
       const [departments, rotas] = await Promise.all([
@@ -262,58 +97,6 @@ export function createRotaService({
       };
     },
 
-    async publish(
-      venue: Venue,
-      department: RotaDepartment,
-      weekStart: string,
-    ): Promise<({ ok: true } & NotifyResult<StaffMemberToNotify>) | Refused<'rota_already_published'>> {
-      const rota = await findOrStartRota(db, department, weekStart);
-      const published = await db.$transaction(async (tx) => {
-        if (!(await publishDraftRota(tx, rota.id, clock.now()))) return false;
-        await markShiftsOfRotaNotified(tx, rota.id);
-        return true;
-      });
-      if (!published) return refuse(apiErrorCode.rota_already_published);
-      const onRota = await findActiveStaffMembersOnRota(db, rota.id);
-      const notified = await notifyStaff(
-        venue,
-        onRota.map((staffMember) => ({ staffMember })),
-        ({ staffMember }, staffLinkUrl) => {
-          const details = { ...emailDetails(venue, weekStart, staffMember), staffLinkUrl };
-          return {
-            subject: t('staffLinkEmail.subject', details),
-            text: t('staffLinkEmail.body', details),
-          };
-        },
-      );
-      return { ok: true, ...notified };
-    },
-
-    async copyLastWeek(
-      venue: Venue,
-      department: RotaDepartment,
-      weekStart: string,
-    ): Promise<{ ok: true; skippedShifts: number } | Refused<'rota_already_published' | 'rota_has_shifts'>> {
-      const rota = await findOrStartRota(db, department, weekStart);
-      return db.$transaction(async (tx) => {
-        await lockRotaUntilCommit(tx, rota.id);
-        const refused = await refuseUnlessEmptyDraft(tx, rota.id);
-        if (refused) return refused;
-
-        const lastWeekStart = addDays(weekStart, -7);
-        const lastWeek = await findLiveShiftsOfActiveStaffInWeek(tx, department.id, lastWeekStart);
-        const lastWeekRows = await findRowsOfWeek(tx, department.id, lastWeekStart);
-        const activeOnLastWeek = await lockActiveStaffMembersUntilCommit(tx, venue.id, lastWeekRows);
-        const departmentClose = await closesOf(tx, venue, department.id);
-        const copies = lastWeek.map((shift) => copyOneWeekLater(shift, rota, departmentClose)).filter(fitsInOneShift);
-        const toCreate = await withoutClashes(tx, venue.id, copies);
-        await addRotaRows(tx, rota.id, [...activeOnLastWeek, ...toCreate.map(({ staffMemberId }) => staffMemberId)]);
-        await createShifts(tx, toCreate);
-
-        return { ok: true as const, skippedShifts: lastWeek.length - toCreate.length };
-      });
-    },
-
     async addRow(
       venue: Venue,
       department: RotaDepartment,
@@ -356,39 +139,6 @@ export function createRotaService({
         await deleteRotaRow(tx, rota.id, staffMemberId);
         return { ok: true as const };
       });
-    },
-
-    async sendUpdates(
-      venue: Venue,
-      department: RotaDepartment,
-      weekStart: string,
-    ): Promise<({ ok: true } & NotifyResult<StaffMemberToUpdate>) | Refused<'rota_not_published'>> {
-      const rota = await findOrStartRota(db, department, weekStart);
-      if (rota.status !== RotaStatus.published) return refuse(apiErrorCode.rota_not_published);
-      const unsent = await db.$transaction(async (tx) => {
-        await lockRotaUntilCommit(tx, rota.id);
-        const toSend = (await findLiveAndNotifiedShiftsOfRota(tx, rota.id)).flatMap((shift) => {
-          const update = sentUpdateOf(shift, rota.status);
-          return update ? [{ shift, update }] : [];
-        });
-        for (const { shift, update } of toSend) await writeSentUpdate(tx, shift.id, update);
-        return toSend.map(({ update }) => update);
-      });
-      const updates = unsent.flatMap(updatesOf);
-      const affected = await findStaffMembers(db, [...new Set(updates.map(({ staffMemberId }) => staffMemberId))]);
-      const notified = await notifyStaff(
-        venue,
-        affected.map((staffMember) => ({ staffMember, updates: updatesFor(staffMember, updates) })),
-        ({ staffMember, updates: theirUpdates }, staffLinkUrl) => {
-          const changes = theirUpdates.map((update) => describeUpdate(update, venue.timeZone)).join('\n');
-          const details = { ...emailDetails(venue, weekStart, staffMember), staffLinkUrl, changes };
-          return {
-            subject: t('shiftUpdatesEmail.subject', details),
-            text: t('shiftUpdatesEmail.body', details),
-          };
-        },
-      );
-      return { ok: true, ...notified };
     },
   };
 }

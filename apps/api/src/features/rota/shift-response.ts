@@ -1,4 +1,4 @@
-import { shiftSchema } from '@rota-ready/shared';
+import { shiftSchema, type ShownShiftTimes } from '@rota-ready/shared';
 import type { RotaStatus } from '#src/generated/prisma/client.js';
 import type { RefusedWithDetails } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
@@ -54,6 +54,10 @@ export function toShift(
 
 export function toSavedShift(shift: ShiftWithRole, rotaStatus: RotaStatus, now: Date) {
   return toShift(shift, rotaStatus, now, { noCloseTime: false, notFollowingClose: false });
+}
+
+export function toShiftTimes({ startsAt, endsAt, untilClose }: ShownShiftTimes) {
+  return { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), untilClose };
 }
 
 export function toRemovedShift({

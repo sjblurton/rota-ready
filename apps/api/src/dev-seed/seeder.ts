@@ -30,6 +30,8 @@ import { createSetOpeningHoursService } from '#src/features/opening-hours/set-op
 import { createAddRoleService } from '#src/features/roles/add-role/add-role-service.js';
 import { createMoveRoleService } from '#src/features/roles/move-role/move-role-service.js';
 import { createRotaService } from '#src/features/rota/rota-service.js';
+import { createCopyLastWeekService } from '#src/features/rota/copy-last-week/copy-last-week-service.js';
+import { createPublishService } from '#src/features/rota/publish/publish-service.js';
 import { createAddShiftService } from '#src/features/rota/add-shift/add-shift-service.js';
 import { createDeleteShiftService } from '#src/features/rota/delete-shift/delete-shift-service.js';
 import { createEditShiftService } from '#src/features/rota/edit-shift/edit-shift-service.js';
@@ -111,15 +113,16 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
   const deleteShiftService = createDeleteShiftService({ db, clock });
   const staffLinks = createStaffLinkService({ db });
   const respondToShiftService = createRespondToShiftService({ db, clock });
-  const rotas = createRotaService({
+  const rotas = createRotaService({ db, clock, bankHolidays });
+  const publishService = createPublishService({
     db,
     clock,
     staffLinkKey,
     emailSender: { send: () => Promise.resolve({ ok: true }) },
     webUrl: 'http://localhost:5173',
     logger,
-    bankHolidays,
   });
+  const copyLastWeekService = createCopyLastWeekService({ db });
 
   return {
     setClock(instant: Date) {
@@ -229,7 +232,10 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     },
 
     async publish(venue: Venue, department: SeedDepartment, weekStart: string) {
-      succeeded(`publish ${department.name}'s Week of ${weekStart}`, await rotas.publish(venue, department, weekStart));
+      succeeded(
+        `publish ${department.name}'s Week of ${weekStart}`,
+        await publishService(venue, department, weekStart),
+      );
     },
 
     async addRow(venue: Venue, department: SeedDepartment, weekStart: string, row: NewRotaRow) {
@@ -240,7 +246,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     },
 
     async copyLastWeek(venue: Venue, department: SeedDepartment, weekStart: string) {
-      succeeded(`copy last Week into ${weekStart}`, await rotas.copyLastWeek(venue, department, weekStart));
+      succeeded(`copy last Week into ${weekStart}`, await copyLastWeekService(venue, department, weekStart));
     },
 
     async respond(shift: Shift, request: ShiftResponseRequest) {
