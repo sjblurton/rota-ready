@@ -10,6 +10,10 @@ export const staffLinkSchema = z.object({
 
 export type StaffLink = z.infer<typeof staffLinkSchema>;
 
+export const staffLinkPathSchema = z.object({ token: z.string() });
+
+export const staffLinkShiftPathSchema = staffLinkPathSchema.extend({ shiftId: z.uuid() });
+
 export const staffLinkShiftSchema = shiftSchema
   .omit({ staffMemberId: true, noCloseTime: true, notFollowingClose: true })
   .extend({

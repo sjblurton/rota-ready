@@ -1,19 +1,9 @@
-import { sendError } from '#src/lib/http-errors.js';
-import {
-  specialDayKeyOrReject,
-  type SpecialDayRequestHandler,
-} from '#src/features/special-days/special-day-key-param.js';
+import { handlerFor } from '#src/contracts/endpoint.js';
+import { removeSpecialDayContract } from './remove-special-day-contract.js';
 import type { RemoveSpecialDayService } from './remove-special-day-service.js';
 
-export function removeSpecialDayController(removeSpecialDay: RemoveSpecialDayService): SpecialDayRequestHandler {
-  return async (req, res) => {
-    const key = specialDayKeyOrReject(res, req.params.specialDayId);
-    if (!key) return;
-    const result = await removeSpecialDay(key);
-    if (!result.ok) {
-      sendError(res, result.code);
-      return;
-    }
-    res.status(204).end();
-  };
+export function removeSpecialDayController(removeSpecialDay: RemoveSpecialDayService) {
+  return handlerFor(removeSpecialDayContract, ({ venue, params }) =>
+    removeSpecialDay({ id: params.specialDayId, venue }),
+  );
 }

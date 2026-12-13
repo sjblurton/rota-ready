@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { openingPeriodsSchema } from './opening-hours.js';
 import type { SpecialDayRule } from './special-day-rule.js';
 import { optionalText, validationMessage } from './validation.js';
+import { venuePathSchema } from './venue.js';
 import { isLocalDate } from './week.js';
 
 export const SPECIAL_DAY_NOTE_MAX_LENGTH = 100;
@@ -114,6 +115,8 @@ export const specialDaySchema = z.object({
 export type SpecialDay = z.infer<typeof specialDaySchema>;
 
 export const specialDayListSchema = z.array(specialDaySchema);
+
+export const specialDayPathSchema = venuePathSchema.extend({ specialDayId: z.uuid() });
 
 export interface DepartmentSpecialDayRule extends SpecialDayRule {
   keepsUsualHours?: boolean;

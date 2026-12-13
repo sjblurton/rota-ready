@@ -1,23 +1,11 @@
-import { staffMemberNoteSchema } from '@rota-ready/shared';
-import { parseBody, sendError } from '#src/lib/http-errors.js';
-import {
-  staffMemberKeyOrReject,
-  type StaffMemberRequestHandler,
-} from '#src/features/staff-members/staff-member-key-param.js';
+import { handlerFor, reply } from '#src/contracts/endpoint.js';
 import { toStaffMember } from '#src/features/staff-members/staff-member-response.js';
+import { setStaffMemberNoteContract } from './set-staff-member-note-contract.js';
 import type { SetStaffMemberNoteService } from './set-staff-member-note-service.js';
 
-export function setStaffMemberNoteController(setStaffMemberNote: SetStaffMemberNoteService): StaffMemberRequestHandler {
-  return async (req, res) => {
-    const note = parseBody(staffMemberNoteSchema, req.body, res);
-    if (!note) return;
-    const key = staffMemberKeyOrReject(res, req.params.staffMemberId);
-    if (!key) return;
-    const result = await setStaffMemberNote(key, note);
-    if (!result.ok) {
-      sendError(res, result.code);
-      return;
-    }
-    res.json(toStaffMember(result.staffMember));
-  };
+export function setStaffMemberNoteController(setStaffMemberNote: SetStaffMemberNoteService) {
+  return handlerFor(setStaffMemberNoteContract, async ({ venue, params, body }) => {
+    const result = await setStaffMemberNote({ id: params.staffMemberId, venueId: venue.id }, body);
+    return result.ok ? reply(toStaffMember(result.staffMember)) : result;
+  });
 }
