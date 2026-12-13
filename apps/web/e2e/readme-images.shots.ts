@@ -1,8 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
+import { addDays } from '@rota-ready/shared';
+import { encodeGif, type RgbaFrame } from './gif';
 import { answerGovUkWith } from './gov-uk-stub';
-import { logIn, signInOwner, staffLinkOf, staffMemberNamed, type Owner } from './seed';
+import { logIn, signInOwner, staffLinkOf, staffMemberNamed, thisWeekShownTo, type Owner } from './seed';
 
 const IMAGES = new URL('../../../docs/images/', import.meta.url);
 const SEEDED_OWNER = { email: 'dev@seeded.com', password: 'seeded' };
@@ -17,6 +19,8 @@ const PHONE = {
 };
 const WEBP_QUALITY = 0.8;
 const MAX_IMAGE_BYTES = 200_000;
+const GIF_HEIGHT = 760;
+const GIF_LAST_FRAME_HOLD_MS = 3000;
 
 async function saveAsWebp(browser: Browser, png: Buffer, name: string) {
   const converter = await browser.newPage();
@@ -37,6 +41,55 @@ async function saveAsWebp(browser: Browser, png: Buffer, name: string) {
   const webp = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
   expect(webp.byteLength, `${name}.webp is too big for the landing page and README`).toBeLessThan(MAX_IMAGE_BYTES);
   writeFileSync(new URL(`${name}.webp`, IMAGES), webp);
+}
+
+async function rgbaOf(converter: Page, png: Buffer) {
+  const decoded = await converter.evaluate(async (pngBase64) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${pngBase64}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext('2d');
+    context?.drawImage(image, 0, 0);
+    const pixels = context?.getImageData(0, 0, canvas.width, canvas.height).data ?? new Uint8ClampedArray();
+    let binary = '';
+    for (let start = 0; start < pixels.length; start += 0x8000) {
+      binary += String.fromCharCode(...pixels.subarray(start, start + 0x8000));
+    }
+    return { width: canvas.width, height: canvas.height, base64: btoa(binary) };
+  }, png.toString('base64'));
+  return { width: decoded.width, height: decoded.height, rgba: new Uint8Array(Buffer.from(decoded.base64, 'base64')) };
+}
+
+async function recordUntil(
+  page: Page,
+  clip: { x: number; y: number; width: number; height: number },
+  done: () => Promise<boolean>,
+) {
+  const shots: { png: Buffer; at: number }[] = [];
+  do {
+    const png = await page.screenshot({ clip });
+    const previous = shots.at(-1);
+    if (!previous || !previous.png.equals(png)) shots.push({ png, at: performance.now() });
+  } while (!(await done()));
+  shots.push({ png: await page.screenshot({ clip }), at: performance.now() + GIF_LAST_FRAME_HOLD_MS });
+  return shots;
+}
+
+async function saveAsGif(browser: Browser, shots: { png: Buffer; at: number }[], name: string) {
+  const converter = await browser.newPage();
+  const frames: RgbaFrame[] = [];
+  for (const [position, { png, at }] of shots.entries()) {
+    const next = shots[position + 1];
+    if (!next) break;
+    frames.push({ ...(await rgbaOf(converter, png)), delayMs: next.at - at });
+  }
+  await converter.close();
+  const gif = encodeGif(frames);
+  expect(gif.byteLength, `${name}.gif is too big for the README`).toBeLessThan(MAX_IMAGE_BYTES);
+  writeFileSync(new URL(`${name}.gif`, IMAGES), gif);
 }
 
 async function scrollToVenueName(page: Page) {
@@ -126,5 +179,28 @@ test.describe.serial('README and landing page images', () => {
     await expect(visitor.getByRole('img', { name: /Rota grid/ })).toBeVisible();
     await saveAsWebp(browser, await visitor.screenshot({ fullPage: true }), 'landing-page');
     await visitor.close();
+  });
+  test('Draft with AI filling a Draft Week, answered by the e2e stub', async () => {
+    const draftWeek = addDays(await thisWeekShownTo(page, venueId), 21);
+    const filming = await browser.newPage({
+      ...DESKTOP,
+      deviceScaleFactor: 1,
+      viewport: { width: 1280, height: 1100 },
+    });
+    await logIn(filming, owner, SEEDED_VENUE);
+    await filming.goto(`/venues/${venueId}/rota/${draftWeek}`);
+    await expect(filming.getByText('This is taking longer than usual.')).toHaveCount(0);
+    await filming.getByRole('button', { name: 'Draft with AI' }).click();
+    const panel = filming.getByRole('region', { name: 'Draft with AI' });
+    await expect(panel).toBeVisible();
+    const panelBox = await panel.boundingBox();
+    if (!panelBox) throw new Error('The Draft with AI panel is not on screen');
+    const clip = { x: panelBox.x - 8, y: panelBox.y - 8, width: Math.round(panelBox.width) + 16, height: GIF_HEIGHT };
+    await filming.mouse.move(0, 0);
+    await panel.getByRole('button', { name: 'Draft', exact: true }).click();
+    const finished = filming.getByText(/^Finished: \d+ Shifts? added/);
+    const shots = await recordUntil(filming, clip, async () => (await finished.count()) > 0);
+    await saveAsGif(browser, shots, 'draft-with-ai');
+    await filming.close();
   });
 });
