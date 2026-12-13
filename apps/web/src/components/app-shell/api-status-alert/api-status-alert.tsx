@@ -19,25 +19,28 @@ export function ApiStatusAlert() {
   if (!outage && (!slow || loadingPageShown)) return null;
 
   return (
-    <div className="sticky top-0 z-50 mx-auto max-w-app px-6 pt-4 sm:px-10">
-      {outage ? (
-        <Alert variant="destructive">
-          <WifiOffIcon aria-hidden />
-          <AlertDescription>{t(outageMessageKey[outage])}</AlertDescription>
-          {outage !== apiOutage.offline && (
-            <AlertAction>
-              <Button variant="outline" size="sm" onClick={() => void checkApiNow()}>
-                {t('apiStatus.tryAgainNow')}
-              </Button>
-            </AlertAction>
-          )}
-        </Alert>
-      ) : (
-        <Alert role="status">
-          <LoaderCircleIcon aria-hidden className="animate-spin" />
-          <AlertDescription>{t('apiStatus.slow')}</AlertDescription>
-        </Alert>
-      )}
-    </div>
+    <>
+      <div aria-hidden className="h-24" />
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 mx-auto max-w-app px-6 pb-4 sm:px-10">
+        {outage ? (
+          <Alert variant="destructive" className="pointer-events-auto shadow-lg sm:max-w-md">
+            <WifiOffIcon aria-hidden />
+            <AlertDescription>{t(outageMessageKey[outage])}</AlertDescription>
+            {outage !== apiOutage.offline && (
+              <AlertAction>
+                <Button variant="outline" size="sm" onClick={() => void checkApiNow()}>
+                  {t('apiStatus.tryAgainNow')}
+                </Button>
+              </AlertAction>
+            )}
+          </Alert>
+        ) : (
+          <Alert role="status" className="pointer-events-auto shadow-lg sm:max-w-md">
+            <LoaderCircleIcon aria-hidden className="animate-spin" />
+            <AlertDescription>{t('apiStatus.slow')}</AlertDescription>
+          </Alert>
+        )}
+      </div>
+    </>
   );
 }

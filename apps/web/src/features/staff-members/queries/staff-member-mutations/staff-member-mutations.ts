@@ -12,7 +12,6 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { z } from 'zod';
 import {
   staffMemberPath,
@@ -20,8 +19,8 @@ import {
   updateStaffMembers,
 } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
-import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPatch, apiPost, apiPut, hasErrorCode } from '@/lib/api/api';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 type FormWithEmail = Pick<UseFormReturn<{ email: string }>, 'setError'>;
 
@@ -36,7 +35,7 @@ function useShowStaffMemberError(form: FormWithEmail) {
     if (hasErrorCode(error, apiErrorCode.staff_member_email_taken)) {
       form.setError('email', { message: validationMessage.staffMemberEmailTaken });
     } else {
-      toast.error(apiErrorMessage(t, error));
+      toastApiError(t, error);
     }
   };
 }
@@ -102,7 +101,7 @@ function usePutStaffMemberPart<Part>(
       onSuccess();
     },
     onError: (error) => {
-      toast.error(apiErrorMessage(t, error));
+      toastApiError(t, error);
     },
   });
 }
@@ -149,7 +148,7 @@ export function useArchiveStaffMember(
       );
     },
     onError: (error) => {
-      toast.error(apiErrorMessage(t, error));
+      toastApiError(t, error);
     },
   });
 }

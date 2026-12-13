@@ -12,7 +12,7 @@ const cantReach = "Can't reach Rota Ready. Trying again…";
 const havingTrouble = 'Rota Ready is having trouble. Trying again…';
 const offline = "You're offline. Rota Ready will reconnect when your connection is back.";
 const slowLine = 'This is taking longer than usual.';
-const quietLine = 'This page will load when Rota Ready is back';
+const quietLine = 'This page will load when Rota Ready is back.';
 const minutes = (count: number) => count * 60_000;
 
 let page: Page;
@@ -117,8 +117,39 @@ function loadingPage() {
   return page.getByRole('status').filter({ hasText: 'Loading…' });
 }
 
+function header() {
+  return page.getByRole('banner');
+}
+
+function logOutButton() {
+  return header().getByRole('button', { name: 'Log out' });
+}
+
+async function expectAppHeader() {
+  await expect(header().getByRole('link', { name: 'Rota Ready home' })).toBeVisible();
+  await expect(header().getByRole('link', { name: 'Help' })).toBeVisible();
+  await expect(logOutButton()).toBeVisible();
+}
+
+async function expectLogOutAt(box: { x: number; y: number }) {
+  await logOutButton().click({ trial: true });
+  expect(await logOutButton().boundingBox()).toMatchObject({ x: box.x, y: box.y });
+}
+
+async function failToSave() {
+  await openSamsDetails();
+  await cutOffApi();
+  await openRow().getByRole('button', { name: 'Save details' }).click();
+  await expect(banner()).toContainText(cantReach);
+}
+
 function toast() {
   return page.locator('[data-sonner-toast]');
+}
+
+async function expectNoToastForASecond() {
+  await page.waitForTimeout(1_000);
+  expect(await toast().count()).toBe(0);
 }
 
 function staffTable() {
@@ -249,17 +280,34 @@ test.describe.serial('When the API is down', () => {
     await expect(page.getByText(/API ok/)).toHaveCount(0);
   });
 
-  test("shows the banner and the usual toast, and keeps what was typed, when a save can't reach the API", async ({
+  test('keeps Log out where it is, and clickable, while the banner shows and goes, on a phone and a desktop', async ({
+    browserName,
+  }, testInfo) => {
+    const desktop = page.viewportSize();
+    if (!desktop) throw new Error('The journey page has no viewport size');
+    for (const viewport of [{ width: 390, height: 844 }, desktop]) {
+      await page.setViewportSize(viewport);
+      const before = await logOutButton().boundingBox();
+      if (!before) throw new Error('Log out is not on the page');
+      await failToSave();
+      await expectLogOutAt(before);
+      await screenshotCloseUp(page.locator('body'), `banner-${viewport.width}px`, browserName, testInfo);
+      await comeBackWithTryAgainNow();
+      await expectLogOutAt(before);
+    }
+  });
+
+  test("shows the banner and no error toast, and keeps what was typed, when a save can't reach the API", async ({
     browserName,
   }, testInfo) => {
     await openSamsDetails();
     await openRow().getByLabel('Phone (optional)').fill('07700 900123');
     await cutOffApi();
     await openRow().getByRole('button', { name: 'Save details' }).click();
-    await expect(toast()).toHaveText('Something went wrong. Please try again.');
     await expect(banner()).toContainText(cantReach);
-    await expect(openRow().getByLabel('Phone (optional)')).toHaveValue('07700 900123');
     await expect(openRow().getByRole('button', { name: 'Save details' })).toBeEnabled();
+    await expectNoToastForASecond();
+    await expect(openRow().getByLabel('Phone (optional)')).toHaveValue('07700 900123');
     await screenshotCloseUp(banner(), 'cant-reach', browserName, testInfo);
   });
 
@@ -305,13 +353,14 @@ test.describe.serial('When the API is down', () => {
     await dismissToasts();
   });
 
-  test("shows a quiet line, not an error, on a page loaded while the API can't be reached, and fills it in when the API is back", async ({
+  test("shows the header and a quiet line, not an error, on a page loaded while the API can't be reached, and fills it in when the API is back", async ({
     browserName,
   }, testInfo) => {
     await cutOffApi();
     await page.reload();
     await expect(page.getByText(quietLine)).toBeVisible();
     await expect(banner()).toContainText(cantReach);
+    await expectAppHeader();
     await expect(page.getByRole('button', { name: 'Try again', exact: true })).toHaveCount(0);
     await screenshotCloseUp(page.locator('body'), 'page-loaded-while-down', browserName, testInfo);
     await comeBackWithTryAgainNow();
@@ -319,7 +368,7 @@ test.describe.serial('When the API is down', () => {
     await expect(staffTable()).toContainText('Sam Jones');
   });
 
-  test('says Rota Ready is having trouble when a save gets a 500 and the database is down', async ({
+  test('says Rota Ready is having trouble, with no error toast, when a save gets a 500 and the database is down', async ({
     browserName,
   }, testInfo) => {
     const toDatabaseDown = sendTo(apiWithDatabaseDown);
@@ -332,7 +381,8 @@ test.describe.serial('When the API is down', () => {
     await openRow().getByLabel('Phone (optional)').fill('07700 900456');
     await openRow().getByRole('button', { name: 'Save details' }).click();
     await expect(banner()).toContainText(havingTrouble);
-    await expect(toast()).toHaveText('Something went wrong. Please try again.');
+    await expect(openRow().getByRole('button', { name: 'Save details' })).toBeEnabled();
+    await expectNoToastForASecond();
     await screenshotCloseUp(banner(), 'having-trouble', browserName, testInfo);
     await comeBackWithTryAgainNow();
   });

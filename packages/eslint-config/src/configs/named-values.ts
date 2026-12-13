@@ -31,10 +31,21 @@ const noLiteralErrorCode = [
   message: 'Name an error code as apiErrorCode.<code>, not a string literal.',
 }));
 
+const noApiErrorToastByHand = [
+  {
+    selector:
+      "CallExpression[callee.object.name='toast'][callee.property.name='error']:not(FunctionDeclaration[id.name='toastApiError'] *) > CallExpression[callee.name='apiErrorMessage']",
+    message:
+      'Show an API error toast with toastApiError(t, error), which leaves an API that is down to the one banner (ADR-0009).',
+  },
+];
+
 export const namedValues = defineConfig([
   {
     files: ['apps/*/src/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}'],
-    rules: { 'no-restricted-syntax': ['error', ...noLiteralErrorCode, ...noLiteralFixedSetValue] },
+    rules: {
+      'no-restricted-syntax': ['error', ...noLiteralErrorCode, ...noLiteralFixedSetValue, ...noApiErrorToastByHand],
+    },
   },
 ]);
