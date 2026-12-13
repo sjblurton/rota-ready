@@ -32,6 +32,7 @@ function shiftOf(record: Partial<Shift>): Shift {
     declineReason: null,
     respondedAt: null,
     createdAt: new Date('2026-06-01T12:00:00Z'),
+    draftRunId: null,
     ...NINE_TO_FIVE_FOR_ALEX,
     notifiedStaffMemberId: null,
     notifiedStartsAt: null,

@@ -51,7 +51,7 @@ function specialDayPeriodsOn(localDate: string, { specialDays }: DepartmentClose
   return specialDay.periods;
 }
 
-function openingPeriodsOn(localDate: string, departmentClose: DepartmentClose): ClosePeriod[] {
+export function openingPeriodsOn(localDate: string, departmentClose: DepartmentClose): ClosePeriod[] {
   return (
     specialDayPeriodsOn(localDate, departmentClose) ??
     departmentClose.periods.filter(({ weekday }) => weekday === isoWeekdayOf(localDate))
@@ -363,6 +363,7 @@ export const shiftSchema = z.object({
   changed: z.boolean(),
   noCloseTime: z.boolean(),
   notFollowingClose: z.literal(true).optional(),
+  drafted: z.literal(true).optional(),
 });
 
 export type Shift = z.infer<typeof shiftSchema>;

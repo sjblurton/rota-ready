@@ -117,7 +117,7 @@ Making a Department's Draft Rota Published and notifying each Staff Member with 
 _Avoid_: Send, release
 
 **Suggested Shift**:
-A Shift the AI added to a Draft that the Owner hasn't yet edited or Published. Editing it, or Publishing the Rota, makes it an ordinary Shift. The Owner can remove all of a Week's Suggested Shifts at once.
+A Shift the AI added to a Draft that the Owner hasn't yet edited or Published. It shows a "Drafted by AI" badge while the Rota is a Draft. Editing it clears the badge, and Publishing the Rota hides it, so Staff never see it. Copy Last Week never makes one.
 _Avoid_: AI Shift, draft Shift, proposed Shift
 
 **Copy Last Week**:
@@ -171,7 +171,7 @@ The paid Plan: Rota Ready emails Staff Members their Staff Link and changes, sen
 _Avoid_: Premium, paid tier
 
 **Preview**:
-Free's rules plus features that aren't released yet, for trying them out: Ask about this week and Shift Needs. Nobody can choose or buy it in the app; a Venue is put on it by editing the database.
+Free's rules plus features that aren't released yet, for trying them out: Ask about this week, Draft with AI and Shift Needs. Nobody can choose or buy it in the app; a Venue is put on it by editing the database.
 _Avoid_: Beta, trial (Free is the trial), AI plan
 
 **Subscription**:

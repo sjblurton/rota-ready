@@ -2,7 +2,12 @@ import { pino } from 'pino';
 import { createApp } from './app.js';
 import { defaultAskSettings } from '#src/modules/ask/ask-settings.js';
 import { parseStaffLinkKey } from '#src/routes/staff-links/staff-link-token.js';
-import { anthropicAnswerModel, DEFAULT_ASK_MAX_TOKENS, DEFAULT_ASK_MODEL } from '#src/lib/answer-model.js';
+import {
+  anthropicAnswerModel,
+  DEFAULT_ASK_MAX_TOKENS,
+  DEFAULT_ASK_MODEL,
+  DEFAULT_DRAFT_MODEL,
+} from '#src/lib/answer-model.js';
 import { supabaseAuthConfig } from '#src/lib/auth.js';
 import { GOV_UK_BANK_HOLIDAYS_URL, govUkBankHolidaySource } from '#src/lib/bank-holiday-source.js';
 import type { Clock } from '#src/lib/clock.js';
@@ -42,6 +47,7 @@ export function startServer(clock: Clock) {
         apiKey: anthropicApiKey,
         model: process.env.ASK_MODEL ?? DEFAULT_ASK_MODEL,
         maxTokens: askMaxTokens,
+        draftModel: process.env.DRAFT_MODEL ?? DEFAULT_DRAFT_MODEL,
         baseURL: process.env.ANTHROPIC_BASE_URL,
       })
     : null;
@@ -65,6 +71,7 @@ export function startServer(clock: Clock) {
       url: process.env.BANK_HOLIDAYS_URL ?? GOV_UK_BANK_HOLIDAYS_URL,
       logger,
     }),
+    draftEnabled: process.env.DRAFT_ENABLED === 'true',
     askSettings: {
       pingIntervalMs: defaultAskSettings.pingIntervalMs,
       questionsPerTenMinutes: wholeNumberAboveZero(

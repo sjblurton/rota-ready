@@ -327,6 +327,8 @@ Nobody can choose a plan in the app yet. Set `venues.plan` with `psql` against t
   UPDATE venues SET plan = 'preview' WHERE id = '<venue-id>';
   ```
 
+- To try Draft with AI as well, also set `DRAFT_ENABLED=true` in your `.env`, restart the API, run `pnpm dev:seed`, sign in as `dev@seeded.com` / `seeded`, and open a Draft Week that has not started. The button sits next to Copy Last Week. It calls the real Claude API and costs money, so use a Console key with a spend limit, then run `pnpm --filter @rota-ready/api draft:cost` to see what each draft cost.
+
 To turn the feature off again, set `plan` back to `'free'`.
 
 ### Skip the Prettier reformat in `git blame`
@@ -555,6 +557,7 @@ Secrets live in the hosts' secret stores, never in the repo.
 | Render `rota-ready-api` | `EMAIL_FROM` | `Rota Ready <onboarding@resend.dev>`, Resend's test sender, until a domain is verified in Resend. It only delivers to the Resend account's own address, so emails to anyone else show as Failed |
 | Render `rota-ready-api` | `WEB_URL` | `https://rota-ready.onrender.com`, the base of the Staff Links in emails |
 | Render `rota-ready-api` | `ANTHROPIC_API_KEY` | Optional. A Claude Console API key for Ask about this week ([ADR-0012](docs/adr/0012-ask-about-this-week-streams-over-sse-from-an-injected-model.md)). Without it the feature is off for every Venue. Set a monthly spend limit in the Console |
+| Render `rota-ready-api` | `DRAFT_ENABLED`, `DRAFT_MODEL` | Optional. Draft with AI is off unless `DRAFT_ENABLED` is `true`, and it also needs `ANTHROPIC_API_KEY` and a Preview Venue. Keep it unset in production. `DRAFT_MODEL` defaults to `claude-sonnet-5-5` ([ADR-0015](docs/adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md)) |
 | Render `rota-ready-api` | `ASK_MODEL`, `ASK_MAX_TOKENS` | Optional. Default to `claude-haiku-5-5` and `400` |
 | Render `rota-ready-api` | `ASK_QUESTIONS_PER_10_MINUTES`, `ASK_QUESTIONS_PER_DAY` | Optional. Each User's limit on questions, in a rolling 10 minutes and 24 hours. Default to `10` and `50`. Held in memory, so they reset on each deploy |
 

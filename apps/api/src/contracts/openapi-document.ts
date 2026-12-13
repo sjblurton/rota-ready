@@ -58,6 +58,14 @@ function errorResponses(declared: AnyContract) {
 
 function successResponse({ response }: AnyContract) {
   if (response.status === 204) return { '204': { description: 'No content' } };
+  if ('events' in response) {
+    return {
+      '200': {
+        description: 'A stream of server-sent events. Each one has an `event` name and JSON `data`.',
+        content: { 'text/event-stream': { schema: z.toJSONSchema(response.events, { io: 'output' }) } },
+      },
+    };
+  }
   return {
     [String(response.status)]: {
       description: 'OK',

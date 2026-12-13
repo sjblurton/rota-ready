@@ -6,7 +6,14 @@ import { createApp } from '#src/app.js';
 import { defaultAskSettings, type AskSettings } from '#src/modules/ask/ask-settings.js';
 import type { Prisma } from '#src/generated/prisma/client.js';
 import { createDb, type Db } from '#src/lib/db.js';
-import type { AnswerModel, AnswerRequest } from '#src/lib/answer-model.js';
+import {
+  NO_TOKENS_USED,
+  type AnswerModel,
+  type AnswerRequest,
+  type TokensUsed,
+  type ToolCallOutcome,
+  type ToolCallsRequest,
+} from '#src/lib/answer-model.js';
 import type { BankHolidayFetch, BankHolidaySource } from '#src/lib/bank-holiday-source.js';
 import type { Email, EmailSender } from '#src/lib/email-sender.js';
 import { workerDatabaseUrl } from './worker-database.js';
@@ -72,11 +79,35 @@ function untilAborted(signal: AbortSignal) {
   });
 }
 
+type ScriptedEnding = 'done' | 'fail' | 'wait-for-abort';
+
+const SCRIPTED_DRAFT_MODEL = 'scripted-draft-model';
+const SCRIPTED_TOKENS: TokensUsed = {
+  inputTokens: 1_200,
+  outputTokens: 300,
+  cacheReadTokens: 800,
+  cacheWriteTokens: 400,
+};
+
 function createScriptedAnswerModel() {
   const requests: AnswerRequest[] = [];
+  const toolCallRequests: ToolCallsRequest[] = [];
+  const toolCallReplies: ToolCallOutcome[] = [];
   let chunks = ['Sam Jones is working.'];
-  let ending: 'done' | 'fail' | 'wait-for-abort' = 'done';
+  let ending: ScriptedEnding = 'done';
+  let toolCallTurns: unknown[][] = [];
+  let toolCallEnding: ScriptedEnding = 'done';
   const model: AnswerModel = {
+    draftModel: SCRIPTED_DRAFT_MODEL,
+    async callTool(request) {
+      toolCallRequests.push(request);
+      for (const turn of toolCallTurns.slice(0, request.maxTurns)) {
+        for (const input of turn) toolCallReplies.push(await request.onToolCall(input));
+      }
+      if (toolCallEnding === 'done') return { ok: true, usage: SCRIPTED_TOKENS };
+      if (toolCallEnding === 'wait-for-abort') await untilAborted(request.signal);
+      return { ok: false, error: new Error('The model stream broke'), usage: NO_TOKENS_USED };
+    },
     async *streamAnswer(request) {
       requests.push(request);
       for (const chunk of chunks) yield chunk;
@@ -87,6 +118,12 @@ function createScriptedAnswerModel() {
   return {
     model,
     requests,
+    toolCallRequests,
+    toolCallReplies,
+    callToolWith(turns: unknown[][], then: ScriptedEnding = 'done') {
+      toolCallTurns = turns;
+      toolCallEnding = then;
+    },
     answerWith(answerChunks: string[]) {
       chunks = answerChunks;
       ending = 'done';
@@ -127,10 +164,12 @@ export async function startTestApp({
   databaseUrl = workerDatabaseUrl(),
   withAnswerModel = true,
   askLimits = {},
+  draftEnabled = true,
 }: {
   databaseUrl?: string;
   withAnswerModel?: boolean;
   askLimits?: Partial<Pick<AskSettings, 'questionsPerTenMinutes' | 'questionsPerDay'>>;
+  draftEnabled?: boolean;
 } = {}) {
   const { publicKey, privateKey } = await generateKeyPair('ES256');
   const publicJwk = { ...(await exportJWK(publicKey)), kid: KEY_ID, alg: 'ES256' };
@@ -150,6 +189,7 @@ export async function startTestApp({
     webUrl: WEB_URL,
     answerModel: withAnswerModel ? answerModel.model : null,
     bankHolidaySource: govUk.source,
+    draftEnabled,
     askSettings: { ...defaultAskSettings, ...askLimits, pingIntervalMs: ASK_PING_INTERVAL_MS },
     authConfig: {
       keys: createLocalJWKSet({ keys: [publicJwk] }),

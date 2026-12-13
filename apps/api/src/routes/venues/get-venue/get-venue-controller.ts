@@ -1,10 +1,8 @@
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
-import { toVenue, type CanAskAboutThisWeek } from '#src/routes/venues/venue-response.js';
+import { toVenue, type VenueFeatures } from '#src/routes/venues/venue-response.js';
 import { getVenueContract } from './get-venue-contract.js';
 import type { GetVenueService } from './get-venue-service.js';
 
-export function getVenueController(getVenue: GetVenueService, canAskAboutThisWeek: CanAskAboutThisWeek) {
-  return handlerFor(getVenueContract, ({ venue }) =>
-    Promise.resolve(reply(toVenue(getVenue(venue), canAskAboutThisWeek))),
-  );
+export function getVenueController(getVenue: GetVenueService, features: VenueFeatures) {
+  return handlerFor(getVenueContract, ({ venue }) => Promise.resolve(reply(toVenue(getVenue(venue), features))));
 }

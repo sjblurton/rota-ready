@@ -12,6 +12,7 @@ model User {
   email       String
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
   memberships VenueMember[]
+  draftRuns   DraftRun[]
 
   @@map("users")
 }
@@ -32,6 +33,7 @@ model Venue {
   specialDays     SpecialDay[]
   departments     Department[]
   shiftNeeds      ShiftNeed[]
+  draftRuns       DraftRun[]
 
   @@map("venues")
 }
@@ -179,6 +181,7 @@ model Shift {
   previousUntilClose    Boolean        @default(false) @map("previous_until_close")
   deletedAt             DateTime?      @map("deleted_at") @db.Timestamptz
   createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  draftRunId            String?        @map("draft_run_id") @db.Uuid
   venue                 Venue          @relation(fields: [venueId], references: [id], onDelete: Cascade)
   rota                  Rota           @relation(fields: [rotaId], references: [id], onDelete: Cascade)
   department            Department     @relation(fields: [departmentId], references: [id], onDelete: Restrict)
@@ -187,12 +190,14 @@ model Shift {
   previousStaffMember   StaffMember?   @relation("ShiftPreviousStaffMember", fields: [previousStaffMemberId], references: [id], onDelete: Restrict)
   removals              ShiftRemoval[]
   role                  Role           @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  draftRun              DraftRun?      @relation(fields: [draftRunId], references: [id], onDelete: SetNull)
 
   @@index([rotaId, startsAt])
   @@index([staffMemberId, startsAt])
   @@index([notifiedStaffMemberId, notifiedStartsAt])
   @@index([roleId])
   @@index([departmentId])
+  @@index([draftRunId])
   @@map("shifts")
 }
 
@@ -246,6 +251,7 @@ model Department {
   shifts           Shift[]
   openingPeriods   OpeningPeriod[]
   specialDayHours  SpecialDayDepartment[]
+  draftRuns        DraftRun[]
 
   @@unique([venueId, nameKey])
   @@map("departments")
@@ -371,4 +377,38 @@ model UnavailableEveryWeek {
 
   @@index([staffMemberId])
   @@map("unavailable_every_week")
+}
+
+enum DraftOutcome {
+  done
+  stopped
+  failed
+
+  @@map("draft_outcome")
+}
+
+model DraftRun {
+  id               String        @id @default(uuid()) @db.Uuid
+  venueId          String        @map("venue_id") @db.Uuid
+  departmentId     String        @map("department_id") @db.Uuid
+  userId           String        @map("user_id") @db.Uuid
+  weekStart        DateTime      @map("week_start") @db.Date
+  startedAt        DateTime      @map("started_at") @db.Timestamptz
+  model            String
+  shiftsAdded      Int           @default(0) @map("shifts_added")
+  shiftsSkipped    Int           @default(0) @map("shifts_skipped")
+  inputTokens      Int           @default(0) @map("input_tokens")
+  outputTokens     Int           @default(0) @map("output_tokens")
+  cacheReadTokens  Int           @default(0) @map("cache_read_tokens")
+  cacheWriteTokens Int           @default(0) @map("cache_write_tokens")
+  outcome          DraftOutcome?
+  venue            Venue         @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  department       Department    @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shifts           Shift[]
+
+  @@index([venueId, startedAt])
+  @@index([departmentId, weekStart])
+  @@index([userId])
+  @@map("draft_runs")
 }

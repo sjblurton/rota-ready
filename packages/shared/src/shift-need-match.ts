@@ -11,7 +11,9 @@ import {
 import type { ShiftNeed } from './shift-need.js';
 import { localDateOf, zonedTimeToUtc } from './week.js';
 
-const MATCH_WINDOW_MS = 60 * 60_000;
+export const SHIFT_NEED_MATCH_MINUTES = 60;
+
+const MATCH_WINDOW_MS = SHIFT_NEED_MATCH_MINUTES * 60_000;
 
 export type ShiftForShiftNeeds = Pick<Shift, 'id' | 'roleId' | 'startsAt' | 'endsAt' | 'untilClose'>;
 
