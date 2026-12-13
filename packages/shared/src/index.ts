@@ -25,3 +25,4 @@ export * from './draft.js';
 export * from './bank-holiday.js';
 export * from './rest.js';
 export * from './maximum-hours.js';
+export * from './shift-rules.js';

@@ -4,6 +4,7 @@ import {
   type ApiErrorCode,
   type DraftEvent,
   type DraftRequest,
+  type SkippedShift,
 } from '@rota-ready/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer, useRef } from 'react';
@@ -24,9 +25,14 @@ export const draftStatus = {
   failed: 'failed',
 } as const;
 
+interface DraftCounts {
+  shiftsAdded: number;
+  skipped: SkippedShift[];
+}
+
 export type DraftState =
-  | { status: 'idle' | 'drafting' | 'finished' | 'stopped'; shiftsAdded: number }
-  | { status: 'failed'; shiftsAdded: number; code: ApiErrorCode | undefined };
+  | ({ status: 'idle' | 'drafting' | 'finished' | 'stopped' } & DraftCounts)
+  | ({ status: 'failed'; code: ApiErrorCode | undefined } & DraftCounts);
 
 const draftActionName = { started: 'started', stopped: 'stopped' } as const;
 
@@ -43,17 +49,24 @@ function failedWith(code: ApiErrorCode | undefined): DraftAction {
 function draftReducer(state: DraftState, action: DraftAction): DraftState {
   switch (action.event) {
     case draftActionName.started:
-      return { status: draftStatus.drafting, shiftsAdded: 0 };
+      return { status: draftStatus.drafting, shiftsAdded: 0, skipped: [] };
     case draftActionName.stopped:
       return state.status === draftStatus.drafting
-        ? { status: draftStatus.stopped, shiftsAdded: state.shiftsAdded }
+        ? { status: draftStatus.stopped, shiftsAdded: state.shiftsAdded, skipped: state.skipped }
         : state;
     case draftEventName.shift:
-      return { status: draftStatus.drafting, shiftsAdded: state.shiftsAdded + 1 };
+      return { status: draftStatus.drafting, shiftsAdded: state.shiftsAdded + 1, skipped: state.skipped };
+    case draftEventName.skipped:
+      return { status: draftStatus.drafting, shiftsAdded: state.shiftsAdded, skipped: [...state.skipped, action.data] };
     case draftEventName.done:
-      return { status: draftStatus.finished, shiftsAdded: state.shiftsAdded };
+      return { status: draftStatus.finished, shiftsAdded: state.shiftsAdded, skipped: state.skipped };
     case draftEventName.error:
-      return { status: draftStatus.failed, shiftsAdded: state.shiftsAdded, code: action.data.code };
+      return {
+        status: draftStatus.failed,
+        shiftsAdded: state.shiftsAdded,
+        skipped: state.skipped,
+        code: action.data.code,
+      };
   }
 }
 
@@ -68,7 +81,7 @@ async function streamDraft(
   for await (const chunk of stream) {
     for (const draftEvent of typedEventsFrom(draftEventSchema, parser.push(chunk))) {
       onAction(draftEvent);
-      if (draftEvent.event !== draftEventName.shift) return;
+      if (draftEvent.event !== draftEventName.shift && draftEvent.event !== draftEventName.skipped) return;
     }
   }
   onAction(failedWith(undefined));
@@ -76,7 +89,7 @@ async function streamDraft(
 
 export function useDraftWithAi(rotaRef: RotaRef) {
   const queryClient = useQueryClient();
-  const [state, dispatch] = useReducer(draftReducer, { status: draftStatus.idle, shiftsAdded: 0 });
+  const [state, dispatch] = useReducer(draftReducer, { status: draftStatus.idle, shiftsAdded: 0, skipped: [] });
   const inFlight = useRef<AbortController | null>(null);
   const lastRequest = useRef<DraftRequest>({ instructions: null });
 

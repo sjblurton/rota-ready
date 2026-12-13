@@ -123,8 +123,14 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
       ]);
     });
 
-    it('streams the saved Shift, then done', () => {
-      expect(shapeOf(eventsIn(body))).toEqual(['shift 2026-01-13T09:00:00.000Z', 'done']);
+    it('streams the saved Shift, a skipped event for each of the other three, then done', () => {
+      expect(shapeOf(eventsIn(body))).toEqual([
+        'shift 2026-01-13T09:00:00.000Z',
+        'skipped',
+        'skipped',
+        'skipped',
+        'done',
+      ]);
     });
 
     it("streams the Shift in the Rota API's shape, marked as drafted by AI", () => {
@@ -147,7 +153,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     it('tells the model which Shifts were added and why the rest were not', () => {
       expect(app.answerModel.toolCallReplies).toEqual([
         { accepted: true, reply: 'Added.' },
-        { accepted: false, reply: 's1 already has a Shift at that time.' },
+        { accepted: false, reply: 's1 already has a Shift at that time, in the Bar Department.' },
         { accepted: false, reply: 's9 is not a Staff Member in <staff>.' },
         { accepted: false, reply: '"Bartender" is not one of this Department\'s Roles.' },
       ]);

@@ -9,6 +9,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@/shadcn/compon
 import { Textarea } from '@/shadcn/components/ui/textarea';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { apiErrorCodeMessage } from '@/i18n/api-error-message';
+import { SkippedShifts } from './skipped-shifts/skipped-shifts';
 import { draftStatus, useDraftWithAi, type DraftState } from './use-draft-with-ai/use-draft-with-ai';
 
 function retryCanFix(code: ApiErrorCode | undefined) {
@@ -51,6 +52,11 @@ function announcement(t: TFunction, state: DraftState): string {
     case draftStatus.failed:
       return [apiErrorCodeMessage(t, state.code), progress(t, state)].filter(Boolean).join(' ');
   }
+}
+
+function spoken(t: TFunction, state: DraftState): string {
+  const skipped = state.skipped.length > 0 ? t('rota.draft.skipped', { count: state.skipped.length }) : '';
+  return [announcement(t, state), state.status === draftStatus.drafting ? '' : skipped].filter(Boolean).join(', ');
 }
 
 interface DraftWithAiPanelProps {
@@ -117,6 +123,7 @@ export function DraftWithAiPanel({ rotaRef }: DraftWithAiPanelProps) {
             {shown}
           </p>
         )}
+        <SkippedShifts skipped={state.skipped} />
         {state.status === draftStatus.failed && (
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm text-destructive">{apiErrorCodeMessage(t, state.code)}</p>
@@ -128,7 +135,7 @@ export function DraftWithAiPanel({ rotaRef }: DraftWithAiPanelProps) {
           </div>
         )}
         <div aria-live="polite" aria-atomic="true" className="sr-only">
-          {announcement(t, state)}
+          {spoken(t, state)}
         </div>
       </CardContent>
     </Card>

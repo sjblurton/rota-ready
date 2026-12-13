@@ -79,6 +79,13 @@ function untilAborted(signal: AbortSignal) {
   });
 }
 
+type OwnerAction = () => Promise<unknown>;
+type ScriptedTurn = unknown[];
+
+function isOwnerAction(step: unknown): step is OwnerAction {
+  return typeof step === 'function';
+}
+
 type ScriptedEnding = 'done' | 'fail' | 'wait-for-abort';
 
 const SCRIPTED_DRAFT_MODEL = 'scripted-draft-model';
@@ -95,14 +102,17 @@ function createScriptedAnswerModel() {
   const toolCallReplies: ToolCallOutcome[] = [];
   let chunks = ['Sam Jones is working.'];
   let ending: ScriptedEnding = 'done';
-  let toolCallTurns: unknown[][] = [];
+  let toolCallTurns: ScriptedTurn[] = [];
   let toolCallEnding: ScriptedEnding = 'done';
   const model: AnswerModel = {
     draftModel: SCRIPTED_DRAFT_MODEL,
     async callTool(request) {
       toolCallRequests.push(request);
       for (const turn of toolCallTurns.slice(0, request.maxTurns)) {
-        for (const input of turn) toolCallReplies.push(await request.onToolCall(input));
+        for (const input of turn) {
+          if (isOwnerAction(input)) await input();
+          else toolCallReplies.push(await request.onToolCall(input));
+        }
       }
       if (toolCallEnding === 'done') return { ok: true, usage: SCRIPTED_TOKENS };
       if (toolCallEnding === 'wait-for-abort') await untilAborted(request.signal);
@@ -120,7 +130,7 @@ function createScriptedAnswerModel() {
     requests,
     toolCallRequests,
     toolCallReplies,
-    callToolWith(turns: unknown[][], then: ScriptedEnding = 'done') {
+    callToolWith(turns: ScriptedTurn[], then: ScriptedEnding = 'done') {
       toolCallTurns = turns;
       toolCallEnding = then;
     },
