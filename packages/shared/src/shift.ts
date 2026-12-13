@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { bankHolidaySchema } from './bank-holiday.js';
 import { formatTime } from './date-time.js';
+import { departmentPathSchema } from './department.js';
 import { notifiedBy } from './plan.js';
 import { restWarningSchema } from './rest.js';
 import { maximumHoursWarningSchema } from './maximum-hours.js';
@@ -8,6 +9,7 @@ import type { DepartmentSpecialDayRule } from './special-day.js';
 import { specialDayOn } from './special-day-rule.js';
 import { unavailableWarningSchema, weekUnavailableSchema } from './unavailable-clash.js';
 import { optionalText, validationMessage, type ValidationMessageKey } from './validation.js';
+import { venuePathSchema } from './venue.js';
 import { isOnQuarterHour, QUARTER_HOUR_MINUTES, WALL_CLOCK_TIME, wallClockTimeSchema } from './wall-clock-time.js';
 import { addDays, isLocalDate, isWeekStart, localDateOf, zonedTimeToUtc } from './week.js';
 
@@ -244,6 +246,16 @@ export const shiftRequestSchema = z.union([
 ]);
 
 export type ShiftRequest = z.output<typeof shiftRequestSchema>;
+
+const weekStartSchema = z.string().refine(isWeekStart);
+
+export const weekPathSchema = venuePathSchema.extend({ weekStart: weekStartSchema });
+
+export const weekShiftPathSchema = weekPathSchema.extend({ shiftId: z.uuid() });
+
+export const departmentWeekPathSchema = departmentPathSchema.extend({ weekStart: weekStartSchema });
+
+export const departmentWeekShiftPathSchema = departmentWeekPathSchema.extend({ shiftId: z.uuid() });
 
 export interface ShiftDepartmentChoice {
   staffMemberId: string;

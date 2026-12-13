@@ -27,7 +27,7 @@ import type {
   StaffMemberWithStaffLink,
   StaffMemberToNotify,
 } from './notify-staff-service.js';
-import { toRemovedShift, toShift } from './shift-controller.js';
+import { toRemovedShift, toShift } from './shift-response.js';
 
 export type RotaRequestHandler = DepartmentRequestHandler<{ weekStart: string }>;
 

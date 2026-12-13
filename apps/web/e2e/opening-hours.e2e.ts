@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import { createVenue, logIn, signUpOwner, type Owner } from './seed';
 
 const venueName = 'The Rose & Crown';
@@ -141,6 +141,26 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     await saved;
     await page.reload();
     await expect(page.getByLabel('Close-down Time')).toHaveValue('45');
+  });
+
+  test("shows the week at a glance: Monday's dinner past midnight, Wednesday's 23 hours, each Close-down Time and Thursday closed", async ({
+    browserName,
+  }, testInfo) => {
+    const view = page.getByRole('figure', { name: 'The week at a glance' });
+    const glance = view.getByRole('list', { name: 'Days of the week' });
+    const day = (name: string) => glance.getByRole('listitem').filter({ hasText: name });
+    await expect(glance.getByRole('listitem')).toHaveCount(7);
+    await expect(day('Monday')).toContainText('Open 12:00 to 15:00, 3 h.');
+    await expect(day('Monday')).toContainText('Open 18:00 to 01:00 the next day, 7 h.');
+    await expect(day('Monday')).toContainText('Close-down Time: 45 min after each close.');
+    await expect(day('Wednesday')).toContainText('Open 12:00 to 11:00 the next day, 23 h.');
+    await expect(day('Thursday')).toContainText('Closed');
+    await expect(day('Thursday')).not.toContainText('Open');
+    await expect(view.getByRole('list', { name: 'Key' })).toContainText('Open past midnight');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await screenshotCloseUp(view, 'phone', browserName, testInfo);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await screenshotCloseUp(view, 'desktop', browserName, testInfo);
   });
 
   test("opens Sunday's Opening Hours with Enter and closes them with Escape, back on its Edit button", async () => {
