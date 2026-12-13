@@ -1,11 +1,9 @@
 import { rotaRowSchema } from '@rota-ready/shared';
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
-import type { DepartmentService } from '#src/features/departments/department-service.js';
-import { departmentOfVenue } from '#src/features/departments/require-department.js';
 import { addRowContract } from './add-row-contract.js';
 import type { AddRowService } from './add-row-service.js';
 
-export function addRowController(addRow: AddRowService, departments: DepartmentService) {
+export function addRowController(addRow: AddRowService) {
   async function added(...input: Parameters<AddRowService>) {
     const [, , , row] = input;
     const result = await addRow(...input);
@@ -13,13 +11,8 @@ export function addRowController(addRow: AddRowService, departments: DepartmentS
   }
 
   return {
-    inDepartment: handlerFor(addRowContract, async ({ venue, params, body }) => {
-      const found = await departmentOfVenue(
-        departments,
-        { venue, departmentId: params.departmentId },
-        { archived: 'refused' },
-      );
-      return found.ok ? added(venue, found.department, params.weekStart, body) : found;
-    }),
+    inDepartment: handlerFor(addRowContract, ({ venue, department, params, body }) =>
+      added(venue, department, params.weekStart, body),
+    ),
   };
 }

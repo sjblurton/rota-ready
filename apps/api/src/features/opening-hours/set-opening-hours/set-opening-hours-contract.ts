@@ -9,6 +9,7 @@ export const setOpeningHoursContract = contract({
   description:
     "Replaces the periods on each weekday given, and the Shift Needs too when shiftNeeds is sent, which needs the Shift Needs plan feature. A Shift Need's Role must be one of the Department's active Roles.",
   params: departmentPathSchema,
+  records: ['activeDepartment'],
   body: usualDayRequestSchema,
   response: { status: 200, schema: openingHoursSchema },
   errors: { not_found: 404, not_in_plan: 403, invalid_request: 400 },

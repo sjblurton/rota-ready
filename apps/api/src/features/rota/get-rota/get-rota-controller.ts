@@ -1,14 +1,12 @@
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
-import type { DepartmentService } from '#src/features/departments/department-service.js';
-import { departmentOfVenue } from '#src/features/departments/require-department.js';
 import type { RotaDepartment } from '#src/features/rota/rota-data.js';
 import { getRotaContract } from './get-rota-contract.js';
 import { toRotaResponse } from './get-rota-response.js';
 import type { GetRotaService } from './get-rota-service.js';
 
-export function getRotaController(getRota: GetRotaService, departments: DepartmentService, clock: Clock) {
+export function getRotaController(getRota: GetRotaService, clock: Clock) {
   async function rotaOf(venue: Venue, department: RotaDepartment, weekStart: string) {
     return toRotaResponse(await getRota(venue, department, weekStart), {
       weekStart,
@@ -19,13 +17,8 @@ export function getRotaController(getRota: GetRotaService, departments: Departme
 
   return {
     rotaOf,
-    inDepartment: handlerFor(getRotaContract, async ({ venue, params }) => {
-      const found = await departmentOfVenue(
-        departments,
-        { venue, departmentId: params.departmentId },
-        { archived: 'readable' },
-      );
-      return found.ok ? reply(await rotaOf(venue, found.department, params.weekStart)) : found;
-    }),
+    inDepartment: handlerFor(getRotaContract, async ({ venue, department, params }) =>
+      reply(await rotaOf(venue, department, params.weekStart)),
+    ),
   };
 }
