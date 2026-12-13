@@ -9,6 +9,7 @@ import { Card, CardContent } from '@/shadcn/components/ui/card';
 import { AddRowForm } from './add-row-form/add-row-form';
 import { AskAboutThisWeekPanel } from './ask-about-this-week-panel/ask-about-this-week-panel';
 import { CopyLastWeekButton } from './copy-last-week-button/copy-last-week-button';
+import { DraftWithAi } from './draft-with-ai/draft-with-ai';
 import { DepartmentTabs } from './department-tabs/department-tabs';
 import { RotaStatusBadge } from './rota-status-badge/rota-status-badge';
 import { PublishRotaDialog } from './publish-rota-dialog/publish-rota-dialog';
@@ -59,6 +60,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
           <PublishRotaDialog rotaRef={rotaRef} />
           <SendUpdatesDialog rotaRef={rotaRef} />
           <CopyLastWeekButton rotaRef={rotaRef} />
+          <DraftWithAi rotaRef={rotaRef} weekStarted={weekStart <= thisWeekStart} />
         </div>
         <Card>
           <CardContent className="flex flex-col gap-4">

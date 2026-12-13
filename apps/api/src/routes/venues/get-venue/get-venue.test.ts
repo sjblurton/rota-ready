@@ -121,6 +121,7 @@ describe('/api/venues', () => {
             timeZone: 'Europe/London',
             plan: 'free',
             canAskAboutThisWeek: false,
+            canDraftRota: false,
           });
         });
       });
@@ -155,6 +156,10 @@ describe('/api/venues', () => {
 
         it('says the Owner can ask about this week', async () => {
           expect(await response.json()).toMatchObject({ canAskAboutThisWeek: true });
+        });
+
+        it('says the Owner can draft with AI', async () => {
+          expect(await response.json()).toMatchObject({ canDraftRota: true });
         });
       });
 

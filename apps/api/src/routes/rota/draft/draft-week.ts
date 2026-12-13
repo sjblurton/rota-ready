@@ -1,0 +1,77 @@
+import { addDays, unavailableOfStaffMember, zonedTimeToUtc } from '@rota-ready/shared';
+import type { Venue } from '#src/generated/prisma/client.js';
+import type { Db } from '#src/lib/db.js';
+import { closesOf } from '#src/modules/until-close/until-close.js';
+import { findUnavailableOfVenueInWeek, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
+import { findSpecialDaysFrom } from '#src/routes/special-days/special-day-data.js';
+import { hoursFromMinutes } from '#src/routes/staff-members/weekly-hours.js';
+import {
+  findActiveRolesOfDepartment,
+  findLiveShiftsAround,
+  findRecentPublishedWeeksOfDepartment,
+  findShiftNeedsOfDepartment,
+  findStaffWorkingDepartment,
+} from './draft-data.js';
+import { draftPrompt, DRAFT_PAST_WEEKS, type StaffMemberToDraft } from './draft-prompt.js';
+
+export interface DraftDepartment extends RotaDepartment {
+  name: string;
+}
+
+async function staffToDraft(db: Db, venue: Venue, department: DraftDepartment, weekStart: string) {
+  const [staff, unavailable] = await Promise.all([
+    findStaffWorkingDepartment(db, venue.id, department.id),
+    findUnavailableOfVenueInWeek(db, venue.id, weekStart),
+  ]);
+  return staff.map(({ id, name, roles, usualRole, targetMinutes, maximumMinutes, note }): StaffMemberToDraft => ({
+    id,
+    name,
+    roles: roles.map(({ role }) => role.name),
+    usualRole: usualRole.name,
+    targetHours: hoursFromMinutes(targetMinutes),
+    maximumHours: hoursFromMinutes(maximumMinutes),
+    note,
+    unavailable: unavailableOfStaffMember(id, unavailable),
+  }));
+}
+
+export async function promptForWeek(
+  db: Db,
+  venue: Venue,
+  department: DraftDepartment,
+  weekStart: string,
+  instructions: string | null,
+) {
+  const [staff, roles, shiftNeeds, departmentClose, specialDays, pastWeeks] = await Promise.all([
+    staffToDraft(db, venue, department, weekStart),
+    findActiveRolesOfDepartment(db, department.id),
+    findShiftNeedsOfDepartment(db, department),
+    closesOf(db, venue, department.id),
+    findSpecialDaysFrom(db, venue, weekStart),
+    findRecentPublishedWeeksOfDepartment(db, department.id, weekStart, DRAFT_PAST_WEEKS),
+  ]);
+  const shifts = await findLiveShiftsAround(
+    db,
+    department.id,
+    staff.map(({ id }) => id),
+    startOfDay(addDays(weekStart, -1), venue.timeZone),
+    startOfDay(addDays(weekStart, 8), venue.timeZone),
+  );
+  return draftPrompt({
+    venue,
+    department,
+    weekStart,
+    roles,
+    shiftNeeds,
+    departmentClose,
+    specialDays,
+    staff,
+    shifts,
+    pastWeeks,
+    instructions,
+  });
+}
+
+function startOfDay(localDate: string, timeZone: string) {
+  return zonedTimeToUtc(localDate, '00:00', timeZone);
+}

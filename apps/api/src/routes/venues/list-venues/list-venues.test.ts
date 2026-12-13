@@ -108,6 +108,7 @@ describe('/api/venues', () => {
             timeZone: 'Europe/London',
             plan: 'free',
             canAskAboutThisWeek: false,
+            canDraftRota: false,
           },
         ]);
       });

@@ -34,7 +34,7 @@ The lint rule `code-style/no-direct-route` (`packages/eslint-config/src/rules/no
 
 Three routes are let off, by their path, in the rule's `allowedRoutes`, by method and path, (`configs/api-layers.ts`) and in the test's `ROUTES_WITHOUT_A_CONTRACT`:
 
-- **`POST /:weekStart/ask`** (Ask about this week) streams server-sent events, which `endpoint()` can't send. This is a narrow, temporary exception: Ask is removed after #203 (#510), which removes the exception with it. No streaming contract kind is built for it.
+- **`POST /:weekStart/ask`** (Ask about this week) streams server-sent events through its own Express handler. This is a narrow, temporary exception: Ask is removed after #203 (#510), which removes the exception with it. Draft with AI (#203) streams too, but through a contract: a response of `{ status: 200, events: schema }` makes `endpoint()` send server-sent events (headers, `: ping`, each event validated against `schema`, an abort signal fired when the client closes the response) from a handler that returns `replyWithEvents(run)`. See ADR-0015.
 - **`GET /api/openapi.json` and `GET /api/docs`** serve the docs themselves, so they have no operation to describe. They stay in `apiDocsRouter`, named in the rule rather than hidden behind `app.use`.
 
 A new exception means editing both lists, which shows in review.

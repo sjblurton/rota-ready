@@ -49,6 +49,7 @@ export function createEditShiftService({ db }: { db: Db }) {
           untilClose: request.untilClose,
           roleId: role.id,
           notes: request.notes,
+          draftRunId: null,
           ...resetResponse,
         }),
       };
