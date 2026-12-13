@@ -257,6 +257,10 @@ export const departmentWeekPathSchema = departmentPathSchema.extend({ weekStart:
 
 export const departmentWeekShiftPathSchema = departmentWeekPathSchema.extend({ shiftId: z.uuid() });
 
+export const weekRowPathSchema = weekPathSchema.extend({ staffMemberId: z.uuid() });
+
+export const departmentWeekRowPathSchema = departmentWeekPathSchema.extend({ staffMemberId: z.uuid() });
+
 export interface ShiftDepartmentChoice {
   staffMemberId: string;
   roleId: string | null;

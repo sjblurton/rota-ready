@@ -1,7 +1,7 @@
 import { restRule, rotaSchema } from '@rota-ready/shared';
-import type { RotaCloses, RotaService } from './rota-service.js';
-import type { RestWarning } from './shift-warnings.js';
-import { toRemovedShift, toShift, toShiftTimes } from './shift-response.js';
+import { toRemovedShift, toShift, toShiftTimes } from '#src/features/rota/shift-response.js';
+import type { RotaCloses, GetRotaService } from './get-rota-service.js';
+import type { RestWarning } from './get-rota-shift-warnings.js';
 
 function toRestWarning(warning: RestWarning, departmentId: string) {
   if (warning.rule === restRule.weekly_rest) return warning;
@@ -35,7 +35,7 @@ export function toRotaResponse(
     unavailableWarnings,
     unavailable,
     closes,
-  }: Awaited<ReturnType<RotaService['get']>>,
+  }: Awaited<ReturnType<GetRotaService>>,
   { weekStart, departmentId, now }: { weekStart: string; departmentId: string; now: Date },
 ) {
   return rotaSchema.parse({

@@ -1,4 +1,5 @@
 import type { ESLint } from 'eslint';
+import { controllerInEndpointFolder } from './rules/controller-in-endpoint-folder.ts';
 import { itemFolders } from './rules/item-folders.ts';
 import { noComments } from './rules/no-comments.ts';
 import { noHooksInTsx } from './rules/no-hooks-in-tsx.ts';
@@ -14,6 +15,7 @@ export function codeStylePlugin(root: string): ESLint.Plugin {
       'no-native-date-input': noNativeDateInput,
       'private-children': privateChildren(root),
       'item-folders': itemFolders(root),
+      'controller-in-endpoint-folder': controllerInEndpointFolder(root),
       'one-component-per-file': oneComponentPerFile,
       'no-hooks-in-tsx': noHooksInTsx,
       'no-try-in-services': noTryInServices,

@@ -126,8 +126,8 @@ describe('the code-style rules rotaReady turns on', () => {
     ],
     [
       'an API controller',
-      'apps/api/src/features/rota/ask-controller.ts',
-      ['code-style/no-comments', 'code-style/private-children'],
+      'apps/api/src/features/rota/ask/ask-controller.ts',
+      ['code-style/controller-in-endpoint-folder', 'code-style/no-comments', 'code-style/private-children'],
     ],
     ['an API lib file', 'apps/api/src/lib/auth.ts', ['code-style/no-comments', 'code-style/private-children']],
     ['an API test helper', 'apps/api/__test__/seed.ts', ['code-style/no-comments', 'code-style/private-children']],

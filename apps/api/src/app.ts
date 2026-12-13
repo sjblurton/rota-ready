@@ -12,7 +12,7 @@ import { healthEndpoints } from '#src/features/health/health-router.js';
 import { openingHoursEndpoints } from '#src/features/opening-hours/opening-hours-router.js';
 import { roleEndpoints } from '#src/features/roles/role-router.js';
 import { rotaEndpoints, shiftEndpoints } from '#src/features/rota/rota-router.js';
-import { createAskService } from '#src/features/rota/ask-service.js';
+import { askAvailability } from '#src/features/rota/ask-availability.js';
 import { departmentEndpoints } from '#src/features/departments/department-router.js';
 import { specialDayEndpoints } from '#src/features/special-days/special-day-router.js';
 import { staffMemberEndpoints } from '#src/features/staff-members/staff-member-router.js';
@@ -46,18 +46,8 @@ export interface AppDependencies {
 }
 
 export function createApp(dependencies: AppDependencies): Express {
-  const {
-    db,
-    clock,
-    authConfig,
-    logger,
-    staffLinkKey,
-    emailSender,
-    webUrl,
-    answerModel,
-    askSettings,
-    bankHolidaySource,
-  } = dependencies;
+  const { db, clock, authConfig, logger, staffLinkKey, emailSender, webUrl, answerModel, bankHolidaySource } =
+    dependencies;
   const app = express();
   app.disable('x-powered-by');
   app.use(
@@ -70,13 +60,12 @@ export function createApp(dependencies: AppDependencies): Express {
   );
   app.use(express.json());
 
-  const asks = createAskService({ db, answerModel, clock, askSettings });
   const bankHolidays = createBankHolidayService({ db, clock, source: bankHolidaySource, logger });
   const endpointGroups = [
     roleEndpoints({ db, clock }),
     healthEndpoints({ db }),
     userEndpoints({ db }),
-    venueEndpoints({ db, canAskAboutThisWeek: asks.isAvailableFor }),
+    venueEndpoints({ db, canAskAboutThisWeek: askAvailability(answerModel) }),
     openingHoursEndpoints({ db, clock }),
     shiftNeedEndpoints({ db }),
     bankHolidayEndpoints({ db, bankHolidays }),
@@ -91,7 +80,7 @@ export function createApp(dependencies: AppDependencies): Express {
   ];
   app.use(apiDocsRouter(openApiDocument(endpointGroups)));
   app.use(endpointRouter(endpointGroups, accessGuards({ db, authConfig })));
-  app.use('/api/venues', venueRouter({ ...dependencies, asks, bankHolidays }));
+  app.use('/api/venues', venueRouter(dependencies));
 
   app.use((_req, res) => sendError(res, apiErrorCode.not_found));
   app.use(handleMalformedJson);

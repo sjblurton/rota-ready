@@ -1,0 +1,27 @@
+import type { Rule } from 'eslint';
+import { foldersBetween, repoLayout } from './repo-layout.ts';
+
+const FEATURE_AND_ENDPOINT_FOLDERS = 2;
+
+export function controllerInEndpointFolder(root: string): Rule.RuleModule {
+  const { apiFeatures } = repoLayout(root);
+  return {
+    meta: {
+      type: 'problem',
+      schema: [],
+      messages: {
+        outsideEndpointFolder:
+          'A controller belongs in its endpoint folder, features/<feature>/<endpoint>/<endpoint>-controller.ts (ADR-0019).',
+      },
+    },
+    create(context) {
+      return {
+        Program(node) {
+          const inEndpointFolder =
+            foldersBetween(apiFeatures, context.filename).length === FEATURE_AND_ENDPOINT_FOLDERS;
+          if (!inEndpointFolder) context.report({ node, messageId: 'outsideEndpointFolder' });
+        },
+      };
+    },
+  };
+}
