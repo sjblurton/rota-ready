@@ -2,10 +2,9 @@ import { venueSchema, type CreateVenueRequest, type RenameVenueRequest, type Ven
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { myVenuesQuery, venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
-import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPatch, apiPost } from '@/lib/api/api';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 export function useCreateVenue() {
   const { t } = useTranslation();
@@ -19,7 +18,7 @@ export function useCreateVenue() {
       await navigate({ to: '/venues/$venueId', params: { venueId: venue.id } });
     },
     onError: (error) => {
-      toast.error(apiErrorMessage(t, error));
+      toastApiError(t, error);
     },
   });
 }
@@ -40,7 +39,7 @@ export function useRenameVenue(venueId: string) {
       storeUpdatedVenue(queryClient, updated);
     },
     onError: (error) => {
-      toast.error(apiErrorMessage(t, error));
+      toastApiError(t, error);
     },
   });
 }

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { AppHeader } from './app-header/app-header';
 import { supabase } from '@/lib/supabase/supabase';
 
-export function AuthenticatedLayout({ email, children }: { email: string; children: ReactNode }) {
+export function AuthenticatedLayout({ email, children }: { email?: string; children: ReactNode }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 

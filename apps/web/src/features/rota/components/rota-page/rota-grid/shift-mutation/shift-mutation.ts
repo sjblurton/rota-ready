@@ -9,11 +9,10 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import type { z } from 'zod';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
-import { apiErrorMessage } from '@/i18n/api-error-message';
 import { ApiError, hasErrorCode } from '@/lib/api/api';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 type ShiftForm = UseFormReturn<z.input<ReturnType<typeof shiftFormSchema>>, unknown, ShiftRequest>;
 
@@ -45,7 +44,7 @@ export function useShiftMutation({ form, send, onSuccess, timeZone }: UseShiftMu
       } else if (hasErrorCode(error, apiErrorCode.shift_no_close)) {
         form.setError('untilClose', { message: validationMessage.shiftNoClose });
       } else {
-        toast.error(apiErrorMessage(t, error));
+        toastApiError(t, error);
       }
     },
   });

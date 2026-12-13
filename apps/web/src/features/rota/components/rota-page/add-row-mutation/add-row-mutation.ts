@@ -1,11 +1,10 @@
 import { rotaRowSchema, type StaffMemberRole } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { addRowToRota, rowsPath, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { addRoleToStaffMember } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
-import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPost } from '@/lib/api/api';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 interface RowToAdd {
   staffMemberId: string;
@@ -24,7 +23,7 @@ export function useAddRow(rotaRef: RotaRef, { onSuccess }: { onSuccess?: () => v
       onSuccess?.();
     },
     onError: (error) => {
-      toast.error(apiErrorMessage(t, error));
+      toastApiError(t, error);
     },
   });
 }

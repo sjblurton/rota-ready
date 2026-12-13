@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { staffMemberPathSchema } from './staff-member.js';
 import { wallClockTimeSchema } from './wall-clock-time.js';
 import { validationMessage } from './validation.js';
 
@@ -106,3 +107,5 @@ export function byDaysThenTimes(a: UnavailableEveryWeek, b: UnavailableEveryWeek
     (a.endsAt ?? '24:00').localeCompare(b.endsAt ?? '24:00')
   );
 }
+
+export const unavailableEveryWeekPathSchema = staffMemberPathSchema.extend({ unavailableEveryWeekId: z.uuid() });

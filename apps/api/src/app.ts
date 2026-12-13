@@ -1,16 +1,24 @@
 import express, { type Express } from 'express';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
-import { apiErrorCode, healthResponseSchema } from '@rota-ready/shared';
+import { apiErrorCode } from '@rota-ready/shared';
 import { accessGuards } from '#src/contracts/access.js';
 import { apiDocsRouter } from '#src/contracts/api-docs-router.js';
 import { endpointRouter } from '#src/contracts/endpoint.js';
 import { openApiDocument } from '#src/contracts/openapi-document.js';
+import { bankHolidayEndpoints } from '#src/features/bank-holidays/bank-holiday-router.js';
+import { createBankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
+import { healthEndpoints } from '#src/features/health/health-router.js';
+import { openingHoursEndpoints } from '#src/features/opening-hours/opening-hours-router.js';
 import { roleEndpoints } from '#src/features/roles/role-router.js';
+import { createAskService } from '#src/features/rota/ask-service.js';
+import { shiftNeedEndpoints } from '#src/features/shift-needs/shift-need-router.js';
 import { staffLinkRouter } from '#src/features/staff-links/staff-link-router.js';
 import { withoutStaffLinkToken } from '#src/features/staff-links/staff-link-token.js';
-import { userRouter } from '#src/features/users/user-router.js';
-import { venueRouter } from '#src/features/venues/venue-router.js';
+import { unavailableDateEndpoints } from '#src/features/unavailable-dates/unavailable-date-router.js';
+import { unavailableEveryWeekEndpoints } from '#src/features/unavailable-every-week/unavailable-every-week-router.js';
+import { userEndpoints } from '#src/features/users/user-router.js';
+import { venueEndpoints, venueRouter } from '#src/features/venues/venue-router.js';
 import type { AskSettings } from '#src/features/rota/ask-settings.js';
 import type { AnswerModel } from '#src/lib/answer-model.js';
 import type { AuthConfig } from '#src/lib/auth.js';
@@ -33,19 +41,8 @@ export interface AppDependencies {
   bankHolidaySource: BankHolidaySource;
 }
 
-const DB_HEALTH_TIMEOUT_MS = 1_000;
-
-function checkDb(db: Db): Promise<'ok' | 'down'> {
-  const timeout = new Promise<'down'>((resolve) => setTimeout(() => resolve('down'), DB_HEALTH_TIMEOUT_MS).unref());
-  const query = db.$queryRaw`SELECT 1`.then(
-    () => 'ok' as const,
-    () => 'down' as const,
-  );
-  return Promise.race([query, timeout]);
-}
-
 export function createApp(dependencies: AppDependencies): Express {
-  const { db, clock, authConfig, logger } = dependencies;
+  const { db, clock, authConfig, logger, answerModel, askSettings, bankHolidaySource } = dependencies;
   const app = express();
   app.disable('x-powered-by');
   app.use(
@@ -58,15 +55,22 @@ export function createApp(dependencies: AppDependencies): Express {
   );
   app.use(express.json());
 
-  app.get('/api/health', async (_req, res) => {
-    res.json(healthResponseSchema.parse({ api: 'ok', db: await checkDb(db) }));
-  });
-
-  const endpointGroups = [roleEndpoints({ db, clock })];
+  const asks = createAskService({ db, answerModel, clock, askSettings });
+  const bankHolidays = createBankHolidayService({ db, clock, source: bankHolidaySource, logger });
+  const endpointGroups = [
+    roleEndpoints({ db, clock }),
+    healthEndpoints({ db }),
+    userEndpoints({ db }),
+    venueEndpoints({ db, canAskAboutThisWeek: asks.isAvailableFor }),
+    openingHoursEndpoints({ db, clock }),
+    shiftNeedEndpoints({ db }),
+    bankHolidayEndpoints({ db, bankHolidays }),
+    unavailableDateEndpoints({ db, clock }),
+    unavailableEveryWeekEndpoints({ db, clock }),
+  ];
   app.use(apiDocsRouter(openApiDocument(endpointGroups)));
   app.use(endpointRouter(endpointGroups, accessGuards({ db, authConfig })));
-  app.use('/api/me', userRouter({ db, authConfig }));
-  app.use('/api/venues', venueRouter(dependencies));
+  app.use('/api/venues', venueRouter({ ...dependencies, asks, bankHolidays }));
   app.use('/api/staff-links', staffLinkRouter({ db, clock }));
 
   app.use((_req, res) => sendError(res, apiErrorCode.not_found));

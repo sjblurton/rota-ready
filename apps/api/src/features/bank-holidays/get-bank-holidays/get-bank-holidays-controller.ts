@@ -1,9 +1,7 @@
-import { bankHolidaysSchema } from '@rota-ready/shared';
-import type { VenueRequestHandler } from '#src/features/venues/require-venue-member.js';
+import { handlerFor, reply } from '#src/contracts/endpoint.js';
+import { getBankHolidaysContract } from './get-bank-holidays-contract.js';
 import type { GetBankHolidaysService } from './get-bank-holidays-service.js';
 
-export function getBankHolidaysController(getBankHolidays: GetBankHolidaysService): VenueRequestHandler<object> {
-  return async (_req, res) => {
-    res.json(bankHolidaysSchema.parse(await getBankHolidays(res.locals.venue)));
-  };
+export function getBankHolidaysController(getBankHolidays: GetBankHolidaysService) {
+  return handlerFor(getBankHolidaysContract, async ({ venue }) => reply(await getBankHolidays(venue)));
 }

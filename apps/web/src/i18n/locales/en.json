@@ -19,7 +19,7 @@
   },
   "pageLoadError": {
     "tryAgain": "Try again",
-    "waitingForApi": "This page will load when Rota Ready is back"
+    "waitingForApi": "This page will load when Rota Ready is back."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
