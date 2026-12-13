@@ -7,7 +7,7 @@ export const draftContract = contract({
   access: 'venueMember',
   summary: "Draft a Department's Week with AI",
   description:
-    'Streams `shift` events as the AI adds Shifts to a Draft Week that has not started, then `done`, or `error` with a `code` if the draft fails partway. Each Shift is checked and saved on its own, so Shifts already saved stay if the request is stopped or fails. Answers 503 `draft_unavailable` unless Draft with AI is switched on for the server and the Venue.',
+    'Streams `shift` events as the AI adds Shifts to a Draft Week that has not started, and `skipped` events, with every reason as a code, for a proposal that is not saved, then `done`, or `error` with a `code` if the draft fails partway. Each Shift is checked and saved on its own, so Shifts already saved stay if the request is stopped or fails. Answers 503 `draft_unavailable` unless Draft with AI is switched on for the server and the Venue.',
   params: departmentWeekPathSchema,
   records: ['activeDepartment'],
   body: draftRequestSchema,

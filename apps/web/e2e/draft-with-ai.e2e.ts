@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { STUB_DRAFT_SHIFT, STUB_FAIL_ONCE_AFTER_ONE_SHIFT } from './anthropic-stub';
+import { STUB_DRAFT_SHIFT, STUB_FAIL_ONCE_AFTER_ONE_SHIFT, STUB_PROPOSE_FIRST_SHIFT_TWICE } from './anthropic-stub';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
@@ -150,7 +150,24 @@ test.describe.serial('Draft with AI', () => {
   test('carries on with Retry, filling around the Shift already there', async () => {
     const weekAfter = addDays(plannedWeek, 7);
     await panel().getByRole('button', { name: 'Retry' }).click();
-    await expect(spokenBy()).toHaveText('Finished: 2 Shifts added');
+    await expect(spokenBy()).toHaveText('Finished: 2 Shifts added, 1 skipped');
     await expect(samsShift(addDays(weekAfter, 2))).toBeVisible();
+  });
+
+  test('counts a Shift the rules skip and lists why, without putting it on the grid', async ({
+    browserName,
+  }, testInfo) => {
+    const lastWeek = addDays(plannedWeek, 21);
+    await page.goto(`/venues/${venueId}/rota/${lastWeek}`);
+    await openPanel();
+    await instructionsBox().fill(`${STUB_PROPOSE_FIRST_SHIFT_TWICE} ${crypto.randomUUID()}`);
+    await panel().getByRole('button', { name: 'Draft', exact: true }).click();
+    await expect(spokenBy()).toHaveText('Finished: 3 Shifts added, 1 skipped');
+    await panel().getByText('1 skipped', { exact: true }).click();
+    await expect(panel().getByRole('listitem').filter({ hasText: 'already has a Shift at that time in' })).toHaveCount(
+      1,
+    );
+    await expect(samsShift(lastWeek)).toHaveCount(1);
+    await screenshotCloseUp(panel(), 'skipped', browserName, testInfo);
   });
 });

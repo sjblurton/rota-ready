@@ -1,4 +1,4 @@
-import { apiErrorCode, weekStartOf, type DraftEvent } from '@rota-ready/shared';
+import { apiErrorCode, draftEventName, weekStartOf, type DraftEvent } from '@rota-ready/shared';
 import type { Logger } from 'pino';
 import { DraftOutcome, RotaStatus, type Venue } from '#src/generated/prisma/client.js';
 import { replyWithEvents, type EventRun } from '#src/contracts/endpoint.js';
@@ -42,7 +42,7 @@ export function createDraftService({ db, clock, logger, answerModel, isAvailable
     }
     const now = clock.now();
     if (weekStart <= weekStartOf(now, venue.timeZone)) return refuse(apiErrorCode.shift_started);
-    const { staffIdOf, ...prompt } = await promptForWeek(db, venue, department, weekStart, instructions);
+    const { staffIdOf, staffNameOf, ...prompt } = await promptForWeek(db, venue, department, weekStart, instructions);
     const run = await startDraftRun(db, {
       venueId: venue.id,
       departmentId: department.id,
@@ -56,10 +56,14 @@ export function createDraftService({ db, clock, logger, answerModel, isAvailable
       const tally = { shiftsAdded: 0, shiftsSkipped: 0 };
 
       async function saveEachProposal(input: unknown): Promise<ToolCallOutcome> {
-        const saved = await saveProposal({ venue, department, weekStart, staffIdOf, draftRunId: run.id }, input);
+        const saved = await saveProposal(
+          { venue, department, weekStart, staffIdOf, staffNameOf, draftRunId: run.id },
+          input,
+        );
         if (!saved.ok) {
           tally.shiftsSkipped += 1;
-          return { accepted: false, reply: saved.reason };
+          send({ event: draftEventName.skipped, data: saved.skipped });
+          return { accepted: false, reply: saved.reply };
         }
         tally.shiftsAdded += 1;
         send({ event: 'shift', data: toSavedShift(saved.shift, saved.rotaStatus, clock.now()) });

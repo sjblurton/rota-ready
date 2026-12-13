@@ -118,3 +118,11 @@ export function finishDraftRun(
 export function createDraftedShift(db: DbClient, data: Prisma.ShiftUncheckedCreateInput) {
   return db.shift.create({ data, include: withShiftRole });
 }
+
+export async function findStaffMemberForRules(db: DbClient, staffMemberId: string, roleId: string) {
+  const staffMember = await db.staffMember.findUniqueOrThrow({
+    where: { id: staffMemberId },
+    select: { maximumMinutes: true, roles: { where: { roleId }, select: { roleId: true } } },
+  });
+  return { maximumMinutes: staffMember.maximumMinutes, canWorkRole: staffMember.roles.length > 0 };
+}

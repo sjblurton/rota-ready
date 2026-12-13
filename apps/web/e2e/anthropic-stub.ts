@@ -4,6 +4,8 @@ export const STUB_ANSWER_CHUNKS = ['Sam Jones ', 'works the most hours ', 'this 
 
 export const STUB_DRAFT_SHIFT = { days: 3, startTime: '09:00', endTime: '17:00' };
 
+export const STUB_PROPOSE_FIRST_SHIFT_TWICE = 'stub-propose-first-shift-twice';
+
 export const STUB_FAIL_ONCE_AFTER_ONE_SHIFT = 'Stub: fail once after one Shift';
 
 const CHUNK_DELAY_MS = 700;
@@ -65,13 +67,15 @@ function shiftsToPropose(prompt: string) {
   const [, staffKey, role] = /^- (s\d+): [^;]+; can work: ([^,;\n]+)/m.exec(prompt) ?? [];
   if (!staffKey || !role) return [];
   const days = [...prompt.matchAll(/^- \w+ \d+ \w+ \((\d{4}-\d{2}-\d{2})\): open/gm)].map(([, date]) => date);
-  return days.slice(0, STUB_DRAFT_SHIFT.days).map((date) => ({
+  const proposals = days.slice(0, STUB_DRAFT_SHIFT.days).map((date) => ({
     staff_member: staffKey,
     date,
     start: STUB_DRAFT_SHIFT.startTime,
     end: STUB_DRAFT_SHIFT.endTime,
     role,
   }));
+  const [first] = proposals;
+  return first && prompt.includes(STUB_PROPOSE_FIRST_SHIFT_TWICE) ? [...proposals, first] : proposals;
 }
 
 function failsAfterOneShift(prompt: string) {
