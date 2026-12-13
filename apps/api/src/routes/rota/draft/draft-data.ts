@@ -1,4 +1,4 @@
-import { RotaStatus, type DraftOutcome, type Prisma } from '#src/generated/prisma/client.js';
+import { DraftOutcome, RotaStatus, type Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { localDateColumn, localDateOfColumn } from '#src/lib/local-date-column.js';
 import type { DepartmentKey } from '#src/routes/departments/department-data.js';
@@ -125,4 +125,24 @@ export async function findStaffMemberForRules(db: DbClient, staffMemberId: strin
     select: { maximumMinutes: true, roles: { where: { roleId }, select: { roleId: true } } },
   });
   return { maximumMinutes: staffMember.maximumMinutes, canWorkRole: staffMember.roles.length > 0 };
+}
+
+export function findDraftRunInProgress(db: DbClient, departmentId: string, weekStart: string, startedAfter: Date) {
+  return db.draftRun.findFirst({
+    where: { departmentId, weekStart: localDateColumn(weekStart), outcome: null, startedAt: { gt: startedAfter } },
+    select: { id: true },
+  });
+}
+
+export async function findInterruptedDraftRun(
+  db: DbClient,
+  { departmentId, weekStart, userId }: { departmentId: string; weekStart: string; userId: string },
+) {
+  const latest = await db.draftRun.findFirst({
+    where: { departmentId, userId, weekStart: localDateColumn(weekStart) },
+    orderBy: { startedAt: 'desc' },
+    select: { id: true, outcome: true, retriedBy: { select: { id: true } } },
+  });
+  const interrupted = latest?.outcome === DraftOutcome.stopped || latest?.outcome === DraftOutcome.failed;
+  return latest && interrupted && !latest.retriedBy ? { id: latest.id } : null;
 }

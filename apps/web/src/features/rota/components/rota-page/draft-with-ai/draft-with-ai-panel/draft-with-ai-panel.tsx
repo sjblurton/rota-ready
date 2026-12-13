@@ -1,13 +1,20 @@
-import { apiErrorCode, draftRequestSchema, type ApiErrorCode, type DraftRequest } from '@rota-ready/shared';
+import {
+  apiErrorCode,
+  draftRequestSchema,
+  type ApiErrorCode,
+  type DraftAllowance,
+  type DraftRequest,
+} from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { TFunction } from 'i18next';
+import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
 import { Textarea } from '@/shadcn/components/ui/textarea';
-import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { draftAllowanceQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { apiErrorCodeMessage } from '@/i18n/api-error-message';
 import { SkippedShifts } from './skipped-shifts/skipped-shifts';
 import { draftStatus, useDraftWithAi, type DraftState } from './use-draft-with-ai/use-draft-with-ai';
@@ -35,9 +42,16 @@ function progress(t: TFunction, state: DraftState): string {
       return t('rota.draft.finished', { count: state.shiftsAdded });
     case draftStatus.stopped:
       return t('rota.draft.stopped', { count: state.shiftsAdded });
+    case draftStatus.stoppedEarly:
+      return t('rota.draft.stoppedEarly', { count: state.shiftsAdded });
     case draftStatus.failed:
       return state.shiftsAdded === 0 ? '' : t('rota.draft.added', { count: state.shiftsAdded });
   }
+}
+
+function draftsLeft(t: TFunction, allowance: DraftAllowance) {
+  if (allowance.draftsLeft === 0) return t('rota.draft.noDraftsLeft');
+  return t('rota.draft.draftsLeft', { count: allowance.draftsLeft, total: allowance.draftsPerMonth });
 }
 
 function announcement(t: TFunction, state: DraftState): string {
@@ -48,6 +62,7 @@ function announcement(t: TFunction, state: DraftState): string {
       return t('rota.draft.reading');
     case draftStatus.finished:
     case draftStatus.stopped:
+    case draftStatus.stoppedEarly:
       return progress(t, state);
     case draftStatus.failed:
       return [apiErrorCodeMessage(t, state.code), progress(t, state)].filter(Boolean).join(' ');
@@ -70,6 +85,9 @@ export function DraftWithAiPanel({ rotaRef }: DraftWithAiPanelProps) {
   const error = form.formState.errors.instructions;
   const drafting = state.status === draftStatus.drafting;
   const shown = progress(t, state);
+  const { data: allowance } = useQuery(draftAllowanceQuery(rotaRef));
+  const needsCover = allowance?.needsCover === true;
+  const noDraftsLeft = allowance?.draftsLeft === 0;
 
   function onSubmit(request: DraftRequest) {
     draft(request);
@@ -108,7 +126,7 @@ export function DraftWithAiPanel({ rotaRef }: DraftWithAiPanelProps) {
             <FieldError id="draft-instructions-error" errors={[error]} />
           </Field>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={drafting}>
+            <Button type="submit" disabled={drafting || needsCover || noDraftsLeft}>
               {t('rota.draft.submit')}
             </Button>
             {drafting && (
@@ -118,16 +136,23 @@ export function DraftWithAiPanel({ rotaRef }: DraftWithAiPanelProps) {
             )}
           </div>
         </form>
+        {allowance && (
+          <p className="text-sm text-muted-foreground" id="draft-allowance">
+            {needsCover ? t('errors.draftNeedsCover') : draftsLeft(t, allowance)}
+          </p>
+        )}
         {shown && (
           <p className="text-sm" aria-busy={drafting}>
             {shown}
           </p>
         )}
         <SkippedShifts skipped={state.skipped} />
-        {state.status === draftStatus.failed && (
+        {(state.status === draftStatus.failed || state.status === draftStatus.stopped) && (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm text-destructive">{apiErrorCodeMessage(t, state.code)}</p>
-            {retryCanFix(state.code) && (
+            {state.status === draftStatus.failed && (
+              <p className="text-sm text-destructive">{apiErrorCodeMessage(t, state.code)}</p>
+            )}
+            {retryCanFix(state.status === draftStatus.failed ? state.code : undefined) && (
               <Button type="button" variant="outline" size="sm" onClick={onRetry}>
                 {t('rota.draft.retry')}
               </Button>

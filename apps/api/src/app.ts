@@ -26,6 +26,7 @@ import { unavailableEveryWeekEndpoints } from '#src/routes/unavailable-every-wee
 import { userEndpoints } from '#src/routes/users/user-router.js';
 import { venueEndpoints, venueRouter } from '#src/routes/venues/venue-router.js';
 import type { AskSettings } from '#src/modules/ask/ask-settings.js';
+import type { DraftSettings } from '#src/modules/draft/draft-settings.js';
 import type { AnswerModel } from '#src/lib/answer-model.js';
 import type { AuthConfig } from '#src/lib/auth.js';
 import type { BankHolidaySource } from '#src/lib/bank-holiday-source.js';
@@ -45,6 +46,7 @@ export interface AppDependencies {
   answerModel: AnswerModel | null;
   askSettings: AskSettings;
   draftEnabled: boolean;
+  draftSettings: DraftSettings;
   bankHolidaySource: BankHolidaySource;
 }
 
@@ -60,6 +62,7 @@ export function createApp(dependencies: AppDependencies): Express {
     answerModel,
     bankHolidaySource,
     draftEnabled,
+    draftSettings,
   } = dependencies;
   const app = express();
   app.disable('x-powered-by');
@@ -106,6 +109,7 @@ export function createApp(dependencies: AppDependencies): Express {
       bankHolidays,
       answerModel,
       isDraftAvailableFor,
+      draftSettings,
     }),
   ];
   app.use(apiDocsRouter(openApiDocument(endpointGroups)));

@@ -382,6 +382,7 @@ model UnavailableEveryWeek {
 enum DraftOutcome {
   done
   stopped
+  stopped_early
   failed
 
   @@map("draft_outcome")
@@ -402,6 +403,9 @@ model DraftRun {
   cacheReadTokens  Int           @default(0) @map("cache_read_tokens")
   cacheWriteTokens Int           @default(0) @map("cache_write_tokens")
   outcome          DraftOutcome?
+  retryOfId        String?       @unique @map("retry_of_id") @db.Uuid
+  retryOf          DraftRun?     @relation("DraftRunRetry", fields: [retryOfId], references: [id], onDelete: SetNull)
+  retriedBy        DraftRun?     @relation("DraftRunRetry")
   venue            Venue         @relation(fields: [venueId], references: [id], onDelete: Cascade)
   department       Department    @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
+  createShiftNeed,
   createPublishedRotaFor,
   createUser,
   createVenueFor,
@@ -44,6 +45,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     department = await firstDepartmentOf(app.db, venue);
     otherDepartment = await firstDepartmentOf(app.db, otherVenue);
     await createActiveStaffMember(app.db, venue, SAM);
+    await createShiftNeed(app.db, venue, SAM.role);
   }
 
   afterEach(() => app.close());

@@ -37,6 +37,9 @@ const messageKeys = {
   ask_rate_limited: 'errors.askRateLimited',
   draft_unavailable: 'errors.draftUnavailable',
   draft_failed: 'errors.draftFailed',
+  draft_needs_cover: 'errors.draftNeedsCover',
+  draft_in_progress: 'errors.draftInProgress',
+  draft_rate_limited: 'errors.draftRateLimited',
   internal_error: 'errors.internal',
 } as const satisfies Record<ApiErrorCode, ParseKeys>;
 
