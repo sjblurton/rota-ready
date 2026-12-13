@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PROTOTYPE: brand colour (#504)</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+        font-size: 14px;
+        background: #f4f4f5;
+        color: #18181b;
+      }
+      .page-header {
+        padding: 16px 24px;
+        border-bottom: 1px solid #d4d4d8;
+        background: #fff;
+      }
+      .page-header h1 {
+        margin: 0 0 4px;
+        font-size: 18px;
+      }
+      .page-header p {
+        margin: 4px 0;
+        max-width: 72rem;
+        color: #3f3f46;
+      }
+      .page-header nav {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
+      .page-header nav a {
+        padding: 4px 10px;
+        border: 1px solid #a1a1aa;
+        border-radius: 999px;
+        color: inherit;
+        text-decoration: none;
+      }
+      .page-header nav a[aria-current='page'] {
+        background: #18181b;
+        color: #fff;
+        border-color: #18181b;
+      }
+      .candidate {
+        padding: 16px 24px 32px;
+      }
+      .candidate > h2 {
+        margin: 0 0 4px;
+        font-size: 18px;
+      }
+      .candidate > p {
+        margin: 0 0 12px;
+        max-width: 72rem;
+        color: #3f3f46;
+      }
+
+      .panel {
+        --background: oklch(1 0 0);
+        --foreground: oklch(0.145 0 0);
+        --card: oklch(1 0 0);
+        --muted: oklch(0.97 0 0);
+        --muted-foreground: oklch(0.556 0 0);
+        --secondary: oklch(0.97 0 0);
+        --secondary-foreground: oklch(0.205 0 0);
+        --border: oklch(0.922 0 0);
+        --input: oklch(0.922 0 0);
+        --destructive: oklch(0.505 0.213 27.518);
+        --today: oklch(0.932 0.032 255.585);
+        --today-foreground: oklch(0.379 0.146 265.522);
+        --today-border: oklch(0.546 0.245 262.881);
+        --past: oklch(0.97 0 0);
+        --past-foreground: oklch(0.439 0 0);
+        --past-border: oklch(0.556 0 0);
+        --closed: oklch(0.923 0.003 48.717);
+        --closed-foreground: oklch(0.268 0.007 34.298);
+        --closed-border: oklch(0.553 0.013 58.071);
+        --unavailable: oklch(0.941 0.03 12.58);
+        --unavailable-foreground: oklch(0.41 0.159 10.272);
+        --unavailable-border: oklch(0.586 0.253 17.585);
+        --warning: oklch(0.962 0.059 95.617);
+        --warning-foreground: oklch(0.414 0.112 45.904);
+        --warning-border: oklch(0.555 0.163 48.998);
+        --success: oklch(0.95 0.052 163.051);
+        --success-foreground: oklch(0.378 0.077 168.94);
+        --success-border: oklch(0.596 0.145 163.225);
+        --info: oklch(0.951 0.026 236.824);
+        --info-foreground: oklch(0.391 0.09 240.876);
+        --info-border: oklch(0.588 0.158 241.966);
+        background: var(--background);
+        color: var(--foreground);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+      }
+      .screens {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      .screen {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--background);
+      }
+      .screen > h3 {
+        margin: 0;
+        padding: 6px 12px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted-foreground);
+        background: var(--muted);
+        border-bottom: 1px solid var(--border);
+      }
+      .app-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      .app-header .brand {
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .app-header .spacer {
+        flex: 1;
+      }
+      .logo {
+        width: 28px;
+        height: 28px;
+        flex: none;
+      }
+      .body {
+        padding: 12px;
+      }
+      svg.icon {
+        width: 14px;
+        height: 14px;
+        flex: none;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        font: inherit;
+        font-weight: 500;
+        cursor: default;
+      }
+      .btn.primary {
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+      .btn.secondary {
+        background: var(--secondary);
+        color: var(--secondary-foreground);
+      }
+      .btn.outline {
+        background: var(--background);
+        border-color: var(--border);
+        color: var(--foreground);
+      }
+      .btn.destructive {
+        background: color-mix(in oklch, var(--destructive) 10%, transparent);
+        color: var(--destructive);
+      }
+      .btn.focused,
+      .input.focused {
+        outline: 3px solid color-mix(in oklch, var(--ring) 50%, transparent);
+        outline-offset: 0;
+        border-color: var(--ring);
+      }
+      .btn.small {
+        height: 28px;
+        padding: 0 10px;
+        font-size: 13px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+        padding: 3px;
+        background: var(--muted);
+        border-radius: 10px;
+        width: fit-content;
+        margin-bottom: 12px;
+      }
+      .tab {
+        padding: 4px 12px;
+        border-radius: 8px;
+        font-weight: 500;
+        color: var(--muted-foreground);
+      }
+      .tab.active {
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+      .field {
+        display: grid;
+        gap: 4px;
+        margin-bottom: 10px;
+      }
+      .field label {
+        font-weight: 500;
+        font-size: 13px;
+      }
+      .input {
+        height: 34px;
+        padding: 0 10px;
+        border: 1px solid var(--input);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        background: var(--background);
+      }
+      .hint {
+        font-size: 12px;
+        color: var(--muted-foreground);
+      }
+      .switch {
+        display: inline-flex;
+        width: 36px;
+        height: 20px;
+        border-radius: 999px;
+        background: var(--primary);
+        padding: 2px;
+        justify-content: flex-end;
+      }
+      .switch i {
+        width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        background: var(--primary-foreground);
+      }
+      .alert {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid;
+        margin-top: 10px;
+        font-weight: 500;
+      }
+      .alert.warning {
+        background: var(--warning);
+        color: var(--warning-foreground);
+        border-color: var(--warning-border);
+      }
+      .alert.success {
+        background: var(--success);
+        color: var(--success-foreground);
+        border-color: var(--success-border);
+      }
+
+      table.rota {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-size: 12px;
+      }
+      table.rota th,
+      table.rota td {
+        border-bottom: 1px solid var(--border);
+        padding: 5px;
+        vertical-align: top;
+        text-align: left;
+      }
+      table.rota th:first-child,
+      table.rota td:first-child {
+        width: 70px;
+      }
+      .day-name {
+        display: block;
+        font-weight: 600;
+      }
+      .state-label {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        margin-top: 3px;
+        font-size: 10px;
+        font-weight: 600;
+      }
+      .is-today {
+        background: var(--today);
+        color: var(--today-foreground);
+      }
+      .is-past {
+        background: var(--past);
+        color: var(--past-foreground);
+      }
+      .is-closed {
+        background: var(--closed);
+        color: var(--closed-foreground);
+      }
+      .cell {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-height: 52px;
+      }
+      .shift {
+        padding: 3px 5px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--card);
+        font-weight: 500;
+      }
+      .is-past .shift {
+        background: transparent;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 0 5px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 16px;
+        border: 1px solid;
+        width: fit-content;
+      }
+      .badge.success {
+        background: var(--success);
+        color: var(--success-foreground);
+        border-color: var(--success-border);
+      }
+      .badge.warning {
+        background: var(--warning);
+        color: var(--warning-foreground);
+        border-color: var(--warning-border);
+      }
+      .unavailable {
+        display: flex;
+        flex-direction: column;
+        padding: 3px 5px;
+        border-radius: 6px;
+        background: var(--unavailable);
+        color: var(--unavailable-foreground);
+        border: 2px dashed var(--unavailable-border);
+        font-weight: 600;
+      }
+      .unavailable span {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+      }
+
+      h4 {
+        margin: 16px 0 6px;
+        font-size: 13px;
+      }
+      table.data {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+      table.data th,
+      table.data td {
+        padding: 4px 6px;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+      }
+      .swatch {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-weight: 600;
+      }
+      .swatch.dot {
+        width: 36px;
+        height: 20px;
+        padding: 0;
+      }
+      .ratio {
+        font-variant-numeric: tabular-nums;
+      }
+      .pass {
+        font-weight: 600;
+      }
+      .fail {
+        font-weight: 700;
+        text-decoration: underline wavy;
+      }
+      .near {
+        font-weight: 700;
+      }
+      .notes {
+        margin: 6px 0 0;
+        padding-left: 18px;
+      }
+      pre {
+        font-size: 11px;
+        background: var(--muted);
+        padding: 8px;
+        border-radius: 6px;
+        overflow-x: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-header">
+      <h1>PROTOTYPE: brand colour to replace the near-black primary (#504)</h1>
+      <p>
+        Throwaway page. Each candidate replaces <code>--primary</code>, <code>--primary-foreground</code> and
+        <code>--ring</code> on the same Rota and Settings screens, beside the logo. Everything else is the current theme
+        from <code>apps/web/src/index.css</code>, with ADR-0014's state colours unchanged. Light mode only.
+      </p>
+      <p>
+        Text pairs must reach 4.5:1 (WCAG AA) and the focus ring 3:1 on the page background (non-text contrast). Ratios
+        and distances to the state colours are worked out in the page from the OKLCH values. Distance is the OKLab
+        distance times 100: under 22 is flagged as close reads as the same colour at a glance.
+      </p>
+      <nav id="nav"></nav>
+    </header>
+    <main id="main"></main>
+    <script>
+      const FOREGROUND = 'oklch(0.985 0 0)';
+      const PAGE = 'oklch(1 0 0)';
+
+      const candidates = [
+        {
+          key: 'teal',
+          name: 'A: Deep teal-green',
+          primary: 'oklch(0.40 0.085 172)',
+          ring: 'oklch(0.58 0.13 170)',
+          idea: 'Same family as the logo’s emerald (#009966) but much darker, so the logo’s green bar still stands out against it.',
+          notes: [
+            'Closest to success (emerald, distance 21, flagged): hue 172 against 163. The success tint is pale with dark green text, and the primary is a dark solid fill, so a button is not mistaken for a success message, but a green Confirmed badge next to a green button is the same family.',
+            'The table also flags past and closed as close: that is only lightness (a dark teal is not a mid-grey), the hue is not the same. Also near the logo’s own emerald, which is the point: it belongs to the brand.',
+          ],
+        },
+        {
+          key: 'indigo',
+          name: 'B: Deep indigo-violet',
+          primary: 'oklch(0.41 0.19 293)',
+          ring: 'oklch(0.55 0.21 293)',
+          idea: 'Hue 293 sits between today’s blue (263) and Unavailable’s rose (18, far away). A strong brand colour that none of the state colours uses.',
+          notes: [
+            'Closest to today (blue): the today border is blue-600 and this is a darker violet, about 30° of hue away. Today is a pale tint with a thick border, the primary is a solid dark fill, so they differ in lightness and shape.',
+            'Clear of warning, success, Unavailable, closed and past.',
+          ],
+        },
+        {
+          key: 'charcoal',
+          name: 'C: Warm charcoal',
+          primary: 'oklch(0.30 0.012 60)',
+          ring: 'oklch(0.55 0.02 60)',
+          idea: 'Keeps the calm look but a warm brown-grey, softer than pure black. The least colourful, so it never competes with the state colours.',
+          notes: [
+            'Nearest are closed (warm stone, hue 58, distance 25) and past (neutral grey, 26), just outside the flag: same hue as the closed token, but much darker than the closed tint, so a primary button never reads as a closed day.',
+            'Still reads as "grey", so it does less to stop the app looking like a stock template.',
+          ],
+        },
+        {
+          key: 'slate',
+          name: 'D: Cool slate-blue',
+          primary: 'oklch(0.37 0.04 255)',
+          ring: 'oklch(0.56 0.06 255)',
+          idea: 'A blue-grey that is clearly a colour but still calm. Included to show the risk of drifting towards blue.',
+          notes: [
+            'Nearest are today (blue, hue 263, distance 27) and info (sky blue, hue 242, 25), just outside the flag, but hue gaps of 8 and 13 degrees: the least distinct of the four. It is desaturated, so it holds apart on chroma, but in a row of tabs next to a today column the two blues are related.',
+            'Also near closed and past in lightness and chroma.',
+          ],
+        },
+      ];
+
+      const states = [
+        ['today', 'oklch(0.546 0.245 262.881)'],
+        ['past', 'oklch(0.556 0 0)'],
+        ['closed', 'oklch(0.553 0.013 58.071)'],
+        ['unavailable', 'oklch(0.586 0.253 17.585)'],
+        ['warning', 'oklch(0.555 0.163 48.998)'],
+        ['success', 'oklch(0.596 0.145 163.225)'],
+        ['info (extra: not one of the six in ADR-0014, used by Bank Holidays)', 'oklch(0.588 0.158 241.966)'],
+      ];
+
+      function parse(value) {
+        const [, l, c, h] = value.match(/oklch\(([\d.]+)\s+([\d.]+)\s+([\d.]+)/);
+        return { l: Number(l), c: Number(c), h: Number(h) };
+      }
+
+      function luminance(value) {
+        const { l, c, h } = parse(value);
+        const a = c * Math.cos((h * Math.PI) / 180);
+        const b = c * Math.sin((h * Math.PI) / 180);
+        const lms = [
+          (l + 0.3963377774 * a + 0.2158037573 * b) ** 3,
+          (l - 0.1055613458 * a - 0.0638541728 * b) ** 3,
+          (l - 0.0894841775 * a - 1.291485548 * b) ** 3,
+        ];
+        const clamp = (x) => Math.min(1, Math.max(0, x));
+        const r = clamp(4.0767416621 * lms[0] - 3.3077115913 * lms[1] + 0.2309699292 * lms[2]);
+        const g = clamp(-1.2684380046 * lms[0] + 2.6097574011 * lms[1] - 0.3413193965 * lms[2]);
+        const bl = clamp(-0.0041960863 * lms[0] - 0.7034186147 * lms[1] + 1.707614701 * lms[2]);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+      }
+
+      function contrast(one, two) {
+        const [light, dark] = [luminance(one), luminance(two)].sort((x, y) => y - x);
+        return (light + 0.05) / (dark + 0.05);
+      }
+
+      function distance(one, two) {
+        const lab = (value) => {
+          const { l, c, h } = parse(value);
+          return [l, c * Math.cos((h * Math.PI) / 180), c * Math.sin((h * Math.PI) / 180)];
+        };
+        const [x, y] = [lab(one), lab(two)];
+        return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) * 100;
+      }
+
+      const icon = {
+        calendar:
+          '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+        lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+        ban: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+        alert:
+          '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+        check: '<path d="M20 6 9 17l-5-5"/>',
+      };
+      const svg = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${icon[name]}</svg>`;
+
+      const logo = (tile) =>
+        `<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="${tile}"/><rect x="12" y="15" width="22" height="8" rx="4" fill="#fafafa"/><rect x="24" y="28" width="28" height="8" rx="4" fill="#fafafa"/><rect x="12" y="41" width="16" height="8" rx="4" fill="#fafafa"/><rect x="34" y="41" width="18" height="8" rx="4" fill="#009966"/></svg>`;
+
+      const header = (
+        candidate,
+        active,
+      ) => `<div class="app-header">${logo(candidate.primary)}<span class="brand">Rota Ready</span>
+        <span class="spacer"></span>
+        <span class="row"><span class="tab ${active === 'Rota' ? 'active' : ''}">Rota</span><span class="tab ${active === 'Settings' ? 'active' : ''}">Settings</span></span>
+        <span class="btn outline small">Log out</span></div>`;
+
+      const days = [
+        { name: 'Mon', date: '7 Dec', state: 'past' },
+        { name: 'Tue', date: '8 Dec', state: 'past' },
+        { name: 'Wed', date: '9 Dec', state: 'today' },
+        { name: 'Thu', date: '10 Dec', state: 'future' },
+        { name: 'Fri', date: '11 Dec', state: 'future' },
+        { name: 'Sat', date: '12 Dec', state: 'closed' },
+      ];
+      const dayClass = (day) => ({ past: 'is-past', today: 'is-today', closed: 'is-closed', future: '' })[day.state];
+      const stateLabel = (day) =>
+        ({
+          past: '',
+          today: `<span class="state-label">${svg('calendar')}Today</span>`,
+          closed: `<span class="state-label">${svg('lock')}Closed</span>`,
+          future: '',
+        })[day.state];
+      const shift = (times) => `<div class="shift">${times}</div>`;
+      const confirmed = `<span class="badge success">${svg('check')}Confirmed</span>`;
+      const unavailable = `<div class="unavailable"><span>${svg('ban')}Unavailable</span></div>`;
+      const clash = `<span class="badge warning">${svg('alert')}Unavailable that day</span>`;
+
+      const rows = [
+        [
+          'Alex',
+          'Bar',
+          [shift('17:00–23:00') + confirmed, '', shift('18:00–23:00') + confirmed, '', shift('12:00–18:00'), ''],
+        ],
+        [
+          'Sam',
+          'Floor',
+          [
+            '',
+            shift('11:00–16:00') + confirmed,
+            shift('12:00–17:00'),
+            unavailable,
+            unavailable + shift('18:00–23:00') + clash,
+            '',
+          ],
+        ],
+        ['Jo', 'Kitchen', [shift('10:00–15:00'), '', '', shift('16:00–23:00'), '', '']],
+      ];
+
+      function rotaScreen(candidate) {
+        const table = `<table class="rota"><thead><tr><th>Staff</th>${days.map((day) => `<th class="${dayClass(day)}"><span class="day-name">${day.name}</span>${day.date}${stateLabel(day)}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map(([name, role, cells]) => `<tr><td><strong>${name}</strong><br><span class="hint">${role}</span></td>${cells.map((content, index) => `<td class="${dayClass(days[index])}"><div class="cell">${content}</div></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+        return `<section class="screen"><h3>Rota week</h3>${header(candidate, 'Rota')}<div class="body">
+          <div class="row" style="justify-content: space-between; margin-bottom: 10px"><strong style="font-size: 15px">7 – 13 Dec</strong>
+            <span class="row"><span class="btn outline">Copy last week</span><span class="btn secondary">Add Shift</span><span class="btn primary">Publish</span></span></div>
+          ${table}
+          <div class="alert warning">${svg('alert')}<span>1 Shift is on a day Sam is Unavailable. Check it before you Publish.</span></div>
+          <div class="alert success">${svg('check')}<span>Last week was sent to 3 Staff Members.</span></div>
+        </div></section>`;
+      }
+
+      function settingsScreen(candidate) {
+        return `<section class="screen"><h3>Settings</h3>${header(candidate, 'Settings')}<div class="body">
+          <div class="tabs"><span class="tab active">Venue</span><span class="tab">Opening Hours</span><span class="tab">Staff</span></div>
+          <div class="field"><label>Venue name</label><div class="input focused">The Seeded Arms</div><span class="hint">Focused input: the ring is the candidate’s <code>--ring</code> at 50% opacity around a solid border, as shadcn draws it. The 3:1 figure is for the solid colour.</span></div>
+          <div class="field"><label>Time zone</label><div class="input">Europe/London</div></div>
+          <div class="row" style="margin: 12px 0"><span class="switch"><i></i></span><span>Send Updates by email</span></div>
+          <div class="row"><span class="btn primary">Save</span><span class="btn primary focused">Save (focused)</span><span class="btn secondary">Cancel</span><span class="btn outline">Reset</span><span class="btn destructive">Delete Venue</span></div>
+          <div class="alert success">${svg('check')}<span>Settings saved.</span></div>
+        </div></section>`;
+      }
+
+      function contrastTable(candidate) {
+        const pair = (label, one, two, minimum, kind) => {
+          const ratio = contrast(one, two);
+          return `<tr><td>${label}</td><td><span class="swatch" style="background:${one}; color:${two}">Aa</span></td><td class="ratio ${ratio >= minimum ? 'pass' : 'fail'}">${ratio.toFixed(2)}:1</td><td>${kind} ≥ ${minimum}:1 ${ratio >= minimum ? 'pass' : 'FAIL'}</td></tr>`;
+        };
+        return `<table class="data"><thead><tr><th>Pair</th><th>Sample</th><th>Ratio</th><th>AA</th></tr></thead><tbody>
+          ${pair('--primary-foreground on --primary', candidate.primary, FOREGROUND, 4.5, 'text')}
+          ${pair('--ring on --background', candidate.ring, PAGE, 3, 'non-text')}
+          ${pair('--primary on --background (solid fill edge)', candidate.primary, PAGE, 3, 'non-text')}
+        </tbody></table>`;
+      }
+
+      function closenessTable(candidate) {
+        return `<table class="data"><thead><tr><th>State colour (border token)</th><th>Sample</th><th>Distance</th><th>Hue gap</th></tr></thead><tbody>${states
+          .map(([name, value]) => {
+            const gap = Math.abs(((parse(candidate.primary).h - parse(value).h + 540) % 360) - 180);
+            const dist = distance(candidate.primary, value);
+            return `<tr><td>${name}</td><td><span class="swatch dot" style="background:${value}"></span></td><td class="ratio ${dist < 22 ? 'near' : ''}">${dist.toFixed(0)}${dist < 22 ? ' (close)' : ''}</td><td class="ratio">${parse(value).c < 0.02 ? 'grey' : gap.toFixed(0) + '°'}</td></tr>`;
+          })
+          .join('')}</tbody></table>`;
+      }
+
+      function candidateSection(candidate) {
+        const style = `--primary:${candidate.primary}; --primary-foreground:${FOREGROUND}; --ring:${candidate.ring};`;
+        return `<section class="candidate" id="${candidate.key}">
+          <h2>${candidate.name}</h2><p>${candidate.idea}</p>
+          <div class="panel" style="${style}">
+            <div class="screens">${rotaScreen(candidate)}${settingsScreen(candidate)}</div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 16px">
+              <div><h4>Contrast (WCAG AA)</h4>${contrastTable(candidate)}
+                <h4>Logo</h4><div class="row">${logo('oklch(0.205 0 0)')}<span class="hint">current</span>${logo(candidate.primary)}<span class="hint">tile in the candidate</span></div></div>
+              <div><h4>Distance from ADR-0014's state colours</h4>${closenessTable(candidate)}
+                <ul class="notes">${candidate.notes.map((note) => `<li>${note}</li>`).join('')}</ul></div>
+            </div>
+            <details><summary>CSS to lift into <code>:root</code> in <code>apps/web/src/index.css</code></summary>
+      <pre>--primary: ${candidate.primary};
+      --primary-foreground: ${FOREGROUND};
+      --ring: ${candidate.ring};</pre></details>
+          </div></section>`;
+      }
+
+      const chosen = new URLSearchParams(location.search).get('candidate');
+      const shown = candidates.filter((candidate) => !chosen || candidate.key === chosen);
+      document.getElementById('nav').innerHTML = [
+        `<a href="?" ${!chosen ? 'aria-current="page"' : ''}>All</a>`,
+        ...candidates.map(
+          (candidate) =>
+            `<a href="?candidate=${candidate.key}" ${chosen === candidate.key ? 'aria-current="page"' : ''}>${candidate.name}</a>`,
+        ),
+      ].join('');
+      document.getElementById('main').innerHTML = shown.map(candidateSection).join('');
+      document.title = 'PROTOTYPE: brand colour (#504)';
+      window.contrastFailures = candidates.flatMap((candidate) =>
+        [
+          contrast(candidate.primary, FOREGROUND) >= 4.5 ? null : candidate.key + ' text',
+          contrast(candidate.ring, PAGE) >= 3 ? null : candidate.key + ' ring',
+        ].filter(Boolean),
+      );
+    </script>
+  </body>
+</html>
