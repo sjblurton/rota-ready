@@ -30,7 +30,9 @@ import { createSetOpeningHoursService } from '#src/features/opening-hours/set-op
 import { createAddRoleService } from '#src/features/roles/add-role/add-role-service.js';
 import { createMoveRoleService } from '#src/features/roles/move-role/move-role-service.js';
 import { createRotaService } from '#src/features/rota/rota-service.js';
-import { createShiftService } from '#src/features/rota/shift-service.js';
+import { createAddShiftService } from '#src/features/rota/add-shift/add-shift-service.js';
+import { createDeleteShiftService } from '#src/features/rota/delete-shift/delete-shift-service.js';
+import { createEditShiftService } from '#src/features/rota/edit-shift/edit-shift-service.js';
 import { createAddShiftNeedService } from '#src/features/shift-needs/add-shift-need/add-shift-need-service.js';
 import { createAddSpecialDayService } from '#src/features/special-days/add-special-day/add-special-day-service.js';
 import { createRespondToShiftService } from '#src/features/staff-links/respond-to-shift/respond-to-shift-service.js';
@@ -104,7 +106,9 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
   const addUnavailableEveryWeekService = createAddUnavailableEveryWeekService({ db, clock });
   const addSpecialDayService = createAddSpecialDayService({ db, clock });
   const addShiftNeedService = createAddShiftNeedService({ db });
-  const shifts = createShiftService({ db, clock });
+  const addShiftService = createAddShiftService({ db });
+  const editShiftService = createEditShiftService({ db });
+  const deleteShiftService = createDeleteShiftService({ db, clock });
   const staffLinks = createStaffLinkService({ db });
   const respondToShiftService = createRespondToShiftService({ db, clock });
   const rotas = createRotaService({
@@ -209,18 +213,19 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     },
 
     async addShift(venue: Venue, weekStart: string, request: ShiftRequest) {
-      return succeeded(`add a Shift starting ${request.startsAt}`, await shifts.add(venue, weekStart, request)).shift;
+      return succeeded(`add a Shift starting ${request.startsAt}`, await addShiftService(venue, weekStart, request))
+        .shift;
     },
 
     async editShift(venue: Venue, weekStart: string, shift: Shift, request: ShiftRequest) {
       succeeded(
         `edit the Shift ${shift.id}`,
-        await shifts.edit(venue, departmentOf(shift), weekStart, shift.id, request),
+        await editShiftService(venue, departmentOf(shift), weekStart, shift.id, request),
       );
     },
 
     async deleteShift(weekStart: string, shift: Shift) {
-      succeeded(`delete the Shift ${shift.id}`, await shifts.delete(departmentOf(shift), weekStart, shift.id));
+      succeeded(`delete the Shift ${shift.id}`, await deleteShiftService(departmentOf(shift), weekStart, shift.id));
     },
 
     async publish(venue: Venue, department: SeedDepartment, weekStart: string) {

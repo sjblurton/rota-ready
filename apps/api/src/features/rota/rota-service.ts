@@ -51,7 +51,7 @@ import {
   type ShiftTimes,
   type ShiftToCopy,
 } from './shift-data.js';
-import { deleteShift } from './shift-service.js';
+import { deleteShift } from './shift-deletion.js';
 import { findShiftWarnings } from './shift-warnings.js';
 import { closesOf, untilCloseEnd, untilCloseIssue, untilCloseIssueKind, weekClosesOf } from './until-close.js';
 import {

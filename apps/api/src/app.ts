@@ -11,6 +11,7 @@ import { createBankHolidayService } from '#src/features/bank-holidays/bank-holid
 import { healthEndpoints } from '#src/features/health/health-router.js';
 import { openingHoursEndpoints } from '#src/features/opening-hours/opening-hours-router.js';
 import { roleEndpoints } from '#src/features/roles/role-router.js';
+import { shiftEndpoints } from '#src/features/rota/rota-router.js';
 import { createAskService } from '#src/features/rota/ask-service.js';
 import { departmentEndpoints } from '#src/features/departments/department-router.js';
 import { specialDayEndpoints } from '#src/features/special-days/special-day-router.js';
@@ -74,6 +75,7 @@ export function createApp(dependencies: AppDependencies): Express {
     specialDayEndpoints({ db, clock }),
     staffMemberEndpoints({ db, clock, staffLinkKey }),
     staffLinkEndpoints({ db, clock }),
+    shiftEndpoints({ db, clock }),
   ];
   app.use(apiDocsRouter(openApiDocument(endpointGroups)));
   app.use(endpointRouter(endpointGroups, accessGuards({ db, authConfig })));

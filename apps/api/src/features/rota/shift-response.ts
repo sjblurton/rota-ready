@@ -1,0 +1,83 @@
+import { shiftSchema } from '@rota-ready/shared';
+import type { RotaStatus } from '#src/generated/prisma/client.js';
+import type { RefusedWithDetails } from '#src/contracts/endpoint.js';
+import type { Refused } from '#src/lib/service-result.js';
+import type { NotifiedShiftTimes, ShiftWithRole } from './shift-data.js';
+import { notificationOf } from './shift-notification.js';
+import type { SavedShiftResult } from './shift-check.js';
+
+export function shiftFields(
+  {
+    id,
+    staffMemberId,
+    startsAt,
+    endsAt,
+    untilClose,
+    roleId,
+    role,
+    departmentId,
+    notes,
+    response,
+    declineReason,
+  }: ShiftWithRole,
+  now: Date,
+) {
+  return {
+    id,
+    staffMemberId,
+    startsAt: startsAt.toISOString(),
+    endsAt: endsAt.toISOString(),
+    untilClose,
+    roleId,
+    role: role.name,
+    departmentId,
+    notes,
+    response,
+    declineReason,
+    started: startsAt <= now,
+  };
+}
+
+export function toShift(
+  shift: ShiftWithRole,
+  rotaStatus: RotaStatus,
+  now: Date,
+  { noCloseTime, notFollowingClose }: { noCloseTime: boolean; notFollowingClose: boolean },
+) {
+  return shiftSchema.parse({
+    ...shiftFields(shift, now),
+    changed: notificationOf(shift, rotaStatus).changed,
+    noCloseTime,
+    ...(notFollowingClose && { notFollowingClose }),
+  });
+}
+
+export function toSavedShift(shift: ShiftWithRole, rotaStatus: RotaStatus, now: Date) {
+  return toShift(shift, rotaStatus, now, { noCloseTime: false, notFollowingClose: false });
+}
+
+export function toRemovedShift({
+  id,
+  staffMemberId,
+  startsAt,
+  endsAt,
+  untilClose,
+}: NotifiedShiftTimes & { id: string }) {
+  return { id, staffMemberId, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), untilClose };
+}
+
+type ShiftRefusal = Exclude<SavedShiftResult, { ok: true }>;
+
+export function shiftRefusal(
+  refused: ShiftRefusal,
+): Refused<ShiftRefusal['code']> & Pick<RefusedWithDetails, 'details'> {
+  if (!('otherDepartmentShift' in refused)) return refused;
+  const { department, startsAt, endsAt, untilClose } = refused.otherDepartmentShift;
+  return {
+    ok: false,
+    code: refused.code,
+    details: {
+      otherDepartmentShift: { department, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), untilClose },
+    },
+  };
+}
