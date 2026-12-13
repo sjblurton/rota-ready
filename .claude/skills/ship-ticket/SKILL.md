@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Ship a ticket
 
-Run the whole loop without pausing between steps. Stop to ask only for a genuine product decision, a ticket split (step 2), a destructive action, work outside the ticket, or a change that only works with a production setting changed (such as those in the README's **Production auth and email settings**) or a paid service added. Report once, at the end.
+Run the whole loop without pausing between steps. Stop to ask only for a genuine product decision, a ticket split (step 2), a destructive action, work outside the ticket, or a change that only works with a production setting changed (such as those in `docs/production.md`, **Production auth and email settings**) or a paid service added. Report once, at the end.
 
 Run every block of shell commands under `set -euo pipefail`, so a failed `cd` or `pnpm wt` stops the commands after it instead of running them in the main checkout.
 
@@ -60,7 +60,8 @@ Read the ticket, its parent spec (#1), and every ADR and glossary term it touche
   - every piece of text shows in full, clear of other elements
   - its colours follow the Colour section of `docs/building-ui.md`
 
-- **Key screens:** `e2e/key-screens.screens.ts` keeps about 20 curated screens as committed PNGs in `e2e/__screens__/` (README, **Key screens**). Don't rewrite them locally: CI takes them on its own runner and commits any that changed to your PR branch. When the ticket adds a screen a reviewer should see, add a `toHaveScreenshot('<screen>.png')` step for it; when it renames a button or heading a step uses, fix the step.
+- **Key screens:** `e2e/key-screens.screens.ts` keeps about 20 curated screens as committed PNGs in `e2e/__screens__/` (`docs/testing-and-ci.md`, **Key screens**). Don't rewrite them locally: CI takes them on its own runner and commits any that changed to your PR branch. When the ticket adds a screen a reviewer should see, add a `toHaveScreenshot('<screen>.png')` step for it; when it renames a button or heading a step uses, fix the step.
+- **README images:** when the ticket changes a screen the README shows (`docs/images/`), run `pnpm screenshots` and commit the retaken images in the same PR.
 - **Docs-only changes:** when every changed file is documentation (once committed, `.github/scripts/docs-only.sh origin/main` prints `docs_only=true`), CI skips the test and build jobs, so the checks are `pnpm format:check` and opening every link you added or changed. Skip `pnpm test` and the journey.
 
 Done when every acceptance criterion in the ticket is met, every changed screen and close-up passes the checks above, and `pnpm format`, lint, typecheck, `pnpm test`, build and the journey all pass (for a docs-only change, `pnpm format:check` and the links you changed).

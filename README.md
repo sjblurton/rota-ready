@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="apps/web/public/favicon.svg" alt="The Rota Ready logo: a near-black rounded square with three staggered white bars, one of them ending in a green bar" width="72">
+  <img src="apps/web/public/favicon.svg" alt="The Rota Ready logo: a deep teal rounded square with three staggered white bars, one of them ending in a light teal bar" width="72">
 </p>
 
 # Rota Ready
@@ -19,10 +19,10 @@ Built by an ex-chef who has been on the wrong end of a WhatsApp rota.
 
 This README has these sections, in the order a new reader needs them:
 
-- [What it is](#what-it-is): screenshots, the Plans and Ask about this week.
+- [What it is](#what-it-is): screenshots, the Plans, Ask about this week and Draft with AI.
 - [Getting started](#getting-started): run the app on your machine and sign in to a busy Venue.
 - [How-to guides](#how-to-guides): tasks you do while you work on the app.
-- [Reference](#reference): commands, stack, layout, tests, CI and production.
+- [Reference](#reference): commands, stack, layout, decisions and tests, with links to CI and production.
 - [How it's built](#how-its-built): the workflow and the testing choices behind it.
 - [Roadmap](#roadmap): what is done and what comes next.
 
@@ -92,9 +92,30 @@ The feature is a worked example of a streaming AI interface ([ADR-0012](docs/adr
 - keyboard use, with focus that always lands in the question box
 - cost limits, including a limit on questions per User
 
+### Draft with AI
+
+On a Venue on the Preview Plan, the Owner can have Claude fill one Department's Draft Week, with optional instructions such as "Friday will be about a third busier". Claude proposes Shifts one at a time. Rota Ready checks each one against the database as it arrives, then saves it or skips it and says why. Each saved Shift shows on the grid straight away, marked **Drafted by AI** until the Owner edits it or Publishes.
+
+<p align="center">
+  <img src="docs/images/draft-with-ai.gif" alt="The Draft with AI panel above an empty Draft Week: the Owner selects Draft, two Shifts appear one by one on Dan Price's row, each marked Drafted by AI, and the panel says 2 Shifts added and 1 skipped" width="800">
+  <br>
+  <em>Draft with AI: each Shift shows on the grid once it passes the checks. Recorded against the test stub, not Claude</em>
+</p>
+
+Draft with AI can't break these rules. The prompt states them, and code checks every proposal against them:
+
+- no overlap with the Staff Member's other Shifts, in any Department
+- nothing while they are Unavailable
+- nothing over their Maximum Hours for the Week
+- 11 hours' rest between working days
+- nothing on a closed day, or past the day's close plus Close-down Time
+- only Roles they can work
+
+It never Publishes, edits or deletes a Shift. It only adds Shifts that passed the checks, so the Owner reviews the Week before Publishing. By default each Venue gets 20 drafts a month, and each User 5 every 10 minutes. It is off in production ([ADR-0015](docs/adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md), [PRD #188](https://github.com/sjblurton/rota-ready/issues/188)). To try it locally, see [Put a Venue on Pro or Preview](#put-a-venue-on-pro-or-preview).
+
 ### A proof of concept
 
-Nothing is for sale yet. The only paid service is the Claude API behind Ask about this week, capped by a monthly spend limit. [The Pro PRD](https://github.com/sjblurton/rota-ready/issues/152) plans the paid version: what Pro includes, pricing and texts, Stripe, Twilio and Resend, what has to be in place first, and the break-even point. The PRD came out of a [map of eight decisions](https://github.com/sjblurton/rota-ready/issues/140), which includes research into SMS, payment providers and running costs.
+Nothing is for sale yet. The only paid service is the Claude API behind Ask about this week and Draft with AI, capped by a monthly spend limit. [The Pro PRD](https://github.com/sjblurton/rota-ready/issues/152) plans the paid version: what Pro includes, pricing and texts, Stripe, Twilio and Resend, what has to be in place first, and the break-even point. The PRD came out of a [map of eight decisions](https://github.com/sjblurton/rota-ready/issues/140), which includes research into SMS, payment providers and running costs.
 
 **Built AI-first, human-verified.** AI agents write the code from small, fully specified tickets. I check every change in the browser and review it. I merge it only when the tests against a real database pass. [How it's built](#how-its-built) explains the workflow and what "verified" means here.
 
@@ -279,7 +300,7 @@ The journey serves whatever `dist` holds, so build again after every change.
 
 ### Check the key screens
 
-The key screens are about 20 committed PNGs in `apps/web/e2e/__screens__/` ([Key screens](#key-screens) describes them). CI takes them on its own runner, so use local runs only to compare.
+The key screens are about 20 committed PNGs in `apps/web/e2e/__screens__/` ([Key screens](docs/testing-and-ci.md#key-screens) describes them). CI takes them on its own runner, so use local runs only to compare.
 
 - To compare locally, run `pnpm --filter @rota-ready/web screens`. Any difference shows in `apps/web/test-results/`.
 - To rewrite a PNG on purpose, add `--update-snapshots=changed`. CI rewrites it again on the PR if your machine draws it differently.
@@ -289,13 +310,13 @@ The key screens are about 20 committed PNGs in `apps/web/e2e/__screens__/` ([Key
 
 ### Retake the README screenshots
 
-Run this after a change to a screen shown in this README:
+Run this in the same PR as any change to a screen shown in this README:
 
 ```sh
 pnpm screenshots
 ```
 
-It seeds the busy Venue into a database of its own, on its own servers, so the dev database stays as it is. It saves each screen to `docs/images/` as WebP, and fails if any image is 200 KB or more.
+It seeds the busy Venue into a database of its own, on its own servers, so the dev database stays as it is. It saves each screen to `docs/images/` as WebP, and records Draft with AI filling an empty Draft Week as a GIF, answered by the journey's Anthropic stub, so it costs nothing. It fails if any image is 200 KB or more.
 
 ### Change the database schema
 
@@ -327,7 +348,7 @@ Nobody can choose a plan in the app yet. Set `venues.plan` with `psql` against t
   UPDATE venues SET plan = 'preview' WHERE id = '<venue-id>';
   ```
 
-- To try Draft with AI as well, also set `DRAFT_ENABLED=true` in your `.env`, restart the API, run `pnpm dev:seed`, sign in as `dev@seeded.com` / `seeded`, and open a Draft Week that has not started. The button sits next to Copy Last Week. It calls the real Claude API and costs money, so use a Console key with a spend limit, then run `pnpm --filter @rota-ready/api draft:cost` to see what each draft cost.
+- To try [Draft with AI](#draft-with-ai) as well, also set `DRAFT_ENABLED=true` in your `.env`, restart the API, run `pnpm dev:seed`, sign in as `dev@seeded.com` / `seeded`, and open a Draft Week that has not started. The button sits next to Copy Last Week. It calls the real Claude API and costs money, so use a Console key with a spend limit, then run `pnpm --filter @rota-ready/api draft:cost` to see what each draft cost.
 
 To turn the feature off again, set `plan` back to `'free'`.
 
@@ -365,7 +386,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm --filter @rota-ready/web e2e` | The Playwright journey against the real stack, on the dev ports. Starts the API and web dev servers, or reuses running ones. With `E2E_BUILDS=true`, it starts the production builds instead, as CI does. Needs the local Supabase stack. |
 | `pnpm --filter @rota-ready/web e2e:isolated` | The same journey on its own servers and its own database. |
 | `pnpm --filter @rota-ready/web screens` | Takes the key screens on their own servers and database, as `e2e:isolated` does, and compares each with its committed PNG in `apps/web/e2e/__screens__/`. Never rewrites a PNG unless you add `--update-snapshots=changed`. |
-| `pnpm screenshots` | Seeds the busy Venue into a database of its own on its own servers, as `e2e:isolated` does, then saves the README's and landing page's screenshots to `docs/images/` as WebP. Fails if any image is 200 KB or more. |
+| `pnpm screenshots` | Seeds the busy Venue into a database of its own on its own servers, as `e2e:isolated` does, then saves the README's and landing page's screenshots to `docs/images/` as WebP, and the Draft with AI GIF. Fails if any image is 200 KB or more. |
 | `pnpm lint` | ESLint, type-aware, including the React Compiler rules and the repo's own `code-style` rules, with warnings treated as errors. |
 | `pnpm format` | Formats the repo with Prettier (`.prettierrc.json`). |
 | `pnpm format:check` | Checks the formatting without changing files, as CI's `Formatting` job does on every run. |
@@ -374,6 +395,12 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm --filter @rota-ready/api start` | Runs the built API, after `pnpm build`. |
 | `pnpm wt <dir> [<branch>]` | Adds a worktree at `<dir>`, detached on `origin/<branch>` (default `main`), copies `.env` into it and installs. |
 | `pnpm wt:done <dir>` | Removes the worktree once everything in it is committed and pushed. |
+| `pnpm ci:wait <pr>` | Waits for CI on a PR's head commit (or `--main` for `main`), then prints every check and fails if any failed. |
+| `pnpm pr:shot <pr> <png>...` | Commits screenshots to the permanent `pr-screenshots` branch and prints an image line for each, for a PR body. |
+| `pnpm prove-red <file> <old> <new> -- <command>` | Breaks one line, runs the command to show a test goes red, then puts the file back. |
+| `pnpm test:scripts`, `pnpm test:hooks` | Tests for the CI scripts in `.github/scripts/` and the agent hooks in `.claude/hooks/`. |
+| `pnpm test:file-times` | Fails when a test file runs far over its run's median, as CI does. |
+| `pnpm --filter @rota-ready/api draft:cost` | Lists what each Draft with AI run cost, from the tokens it used. |
 
 ### Formatting
 
@@ -433,14 +460,15 @@ CODING_STANDARDS.md    The judgement calls a reviewer checks in every diff
 - [ADR-0007](docs/adr/0007-forms-with-react-hook-form-and-shared-zod-schemas.md): forms use React Hook Form, validated by the same shared Zod schemas as the API, with translated messages.
 - [ADR-0008](docs/adr/0008-feature-folders-for-apps-web.md): `apps/web` groups code into feature folders named after glossary terms.
 - [ADR-0009](docs/adr/0009-where-errors-show.md): errors show where the user can fix them, and never reveal which accounts exist.
-- [ADR-0010](docs/adr/0010-api-feature-folders-with-layers.md): `apps/api` uses the same feature folders, each split into router, controller, service and data layers, with lint enforcing the imports between them.
+- [ADR-0010](docs/adr/0010-api-feature-folders-with-layers.md): `apps/api` code is split into router, controller, service and data layers, with lint enforcing the imports between them.
 - [ADR-0011](docs/adr/0011-no-code-comments.md): code carries no comments. Names, structure and tests carry the meaning, and lint enforces the rule.
 - [ADR-0012](docs/adr/0012-ask-about-this-week-streams-over-sse-from-an-injected-model.md): Ask about this week streams its answer as server-sent events over a POST, from a model passed into `createApp`. It is on only with an API key and the Preview Plan.
 - [ADR-0013](docs/adr/0013-departments-split-a-venue-into-rotas.md): a Venue is split into Departments, each with its own Rota, and every Venue has at least one.
 - [ADR-0014](docs/adr/0014-colour-palette-a-with-aa-contrast-checked-by-machines.md): six state colours from palette A, never used alone, with every pair checked for WCAG AA contrast.
+- [ADR-0015](docs/adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md): Draft with AI proposes each Shift through a tool call. Rota Ready checks it against the database when it arrives, then saves it or skips it with reasons.
 - [ADR-0016](docs/adr/0016-special-days-set-hours-per-department.md): a Special Day can set each Department's hours on its own.
 - [ADR-0018](docs/adr/0018-web-kind-folders-with-one-folder-per-item.md): `apps/web` puts each item in its own folder, inside a kind folder.
-- [ADR-0019](docs/adr/0019-api-one-private-folder-per-endpoint.md): inside an `apps/api` feature, each endpoint gets a private folder holding its layers and tests, and only the feature's router and the dev seed import from it.
+- [ADR-0019](docs/adr/0019-api-one-private-folder-per-endpoint.md): in `apps/api`, each endpoint gets a private folder holding its layers and tests.
 - [ADR-0020](docs/adr/0020-endpoint-contracts-drive-mounting-parsing-and-docs.md): each endpoint declares a contract that mounts the route, parses its input and builds the OpenAPI document Scalar shows at `/api/docs`.
 - [ADR-0021](docs/adr/0021-api-routes-and-modules.md): `apps/api` splits into `routes/` for what the API serves and `modules/` for the domain code routes share.
 
@@ -459,120 +487,10 @@ CODING_STANDARDS.md    The judgement calls a reviewer checks in every diff
 
 Coverage is information, never a gate. Every PR's CI report comment shows it per package and for the files the PR changed.
 
-### Test databases
+### Testing, CI and production
 
-**API integration tests** run their files in parallel. Each run does the following:
-
-- It waits for a server-wide advisory lock, then migrates a template database once. The lock is there because the security baseline migration changes roles that every database on the server shares. The journey's run database and the migration tests take the same lock, through `apps/api/__test__/fresh-database.ts`.
-- It clones one database per Vitest worker from the template. The databases are named after the run, so two checkouts can test at the same time.
-- It truncates every table before each test.
-- It drops the databases when the run ends.
-
-The tests check tokens against a key pair generated in the test, through the same verifier production uses.
-
-**The journey** creates a database named after the run when it starts its own API (`e2e:isolated`, and `e2e` in CI). The name is `rota_ready_e2e_run_<start seconds>_<random hex>`. The journey applies this checkout's migrations to it and drops it when the run ends, so the journey's Venues, Staff Members and Roles never land in the dev database. A run that is killed leaves its database behind. The next run drops any run database that is older than an hour and has no connections. Supabase Auth still keeps its users in the stack's own database. The API never reads that database. It only checks tokens against Auth's public keys.
-
-### Ports
-
-| What | `pnpm dev` | `e2e` | `e2e:isolated` |
-| --- | --- | --- | --- |
-| Web app | `5173` | `5173` | A free port from the OS |
-| API | `3000` | `3000` | A free port from the OS |
-| Anthropic stub | Not started | `3001` | A free port from the OS |
-| gov.uk Bank Holidays stub | Not started | `3002` | A free port from the OS |
-| Mailpit inbox | `54324` | `54324` | `54324` |
-
-### Local and hosted Supabase
-
-`pnpm dev` runs on the local Supabase stack in Docker: the API's Postgres, Supabase Auth for sign-up and log-in, and the Mailpit inbox for email. The hosted Supabase project is only for the deployed app. Its values live in Render (see [Production](#production)), never in `.env`. A fresh clone needs no hosted credentials, because `.env.example` holds the Supabase CLI's public local defaults.
-
-Vite reads a `.env.production` only for `pnpm build`, never for `pnpm dev`. The `sign-up-and-venue` journey fails if the browser calls any `*.supabase.co` host.
-
-### CI
-
-**Journey shards.** CI splits the journey into shards (`--shard=<i>/<n>`, with the count in `ci.yml`'s `e2e` matrix). Each shard is a job with its own Supabase stack, and each writes a Playwright blob report. On a PR, the `e2e-report` job merges the reports into one `journey-report.json` for the CI report's slow journey files and one `journey-screenshots` artifact. When a shard fails, the job uploads one merged HTML report. The required check fails if any shard fails.
-
-**Production builds.** Each shard runs the journey against the production builds, not the dev servers. It runs `pnpm build` with the shard's local Supabase settings, then sets `E2E_BUILDS=true`. Playwright then starts the API from `apps/api/dist/server.mjs` (`pnpm --filter @rota-ready/api start`) and serves `apps/web/dist` with `vite preview`, which proxies `/api` as the dev server does. The CI build sets `VITE_PSEUDO_LOCALE=true` so that the pseudo-locale steps still run. Production builds leave it unset, so the pseudo-locale stays out of the production bundle.
-
-**CI report.** CI posts a "CI report" comment on each PR. It links the `journey-screenshots` download, so a reviewer can see each screen without running the app. It also shows test coverage for every source file and for the files the PR changed, and lists the test files and journey files that run slowest against their run's median. A slow journey file only warns. A test file far over its median fails CI.
-
-**Docs-only changes.** A change is docs only when each changed file passes one of two tests. Either the file is a `*.md`, or the file is under `docs/` or `.claude/` and ESLint doesn't lint it. A docs-only change still runs the `Formatting` job, because `.claude/settings.json` and other non-Markdown files there are formatted. It skips lint, typecheck, build, the tests, the journey and the deploy. The required `Lint, typecheck, test, build, e2e` check still runs and passes in seconds, because `.github/scripts/ci-gate.sh` counts a skipped job as passing only when `.github/scripts/docs-only.sh` found the change was docs only. On `main`, the docs-only check compares with the commit that production last deployed, so a docs-only push after a failed or skipped deploy still deploys the code changes that production doesn't have yet.
-
-**Deploy gate.** On `main`, the `Production deploy ran` job fails the run when code changed but the deploy didn't succeed (`.github/scripts/deploy-gate.sh`). So a run never passes when code changed and the deploy was skipped. The deploy job checks `needs.checks.result` itself, because GitHub's default `success()` is false whenever any job further up its chain was skipped, such as the PR-only `Key screens` job.
-
-### Key screens
-
-`apps/web/e2e/key-screens.screens.ts` takes about 20 curated screens at desktop width, plus the Staff Link page at phone width. It compares each with its PNG in `apps/web/e2e/__screens__/`, named after the screen.
-
-Nothing on the screens depends on the day they run:
-
-- The run seeds the dev seed's busy Venue as of a fixed instant (`FIXED_NOW` in `playwright.screens.config.ts`).
-- The browser's clock is fixed at that instant.
-- The API runs on a clock fixed at that instant too (`pnpm --filter @rota-ready/api start:fixed-clock`).
-- The Staff Link field is masked, and the new Owner's random sign-up email is swapped for a fixed one before its screen is taken.
-
-The PNGs are CI's. Chromium draws text a little differently on each machine, so CI takes them on GitHub's Ubuntu runner.
-
-On every PR from this repo, CI's **Key screens** job runs with `--update-snapshots=changed`, which rewrites only the PNGs that differ beyond a small threshold. When any PNG changed, the job commits it to the PR branch as `github-actions[bot]` ("test(screens): update the key screens CI took"). **Files changed** then shows each changed screen with GitHub's image diff (2-up, swipe and onion skin), and the CI report comment lists the screens the PR changes. That commit's own run takes the screens again, finds nothing changed and commits nothing. The job never commits to `main` or to a fork's branch.
-
-The job fails without pushing when the screens changed again on CI's own commit, because that means a screen isn't deterministic, and pushing would start a loop. It also fails when the token is set but the push is refused, such as after the token expires.
-
-CI pushes with a fine-grained personal access token in the `SCREENS_PUSH_TOKEN` Actions secret, scoped to this repository with Contents read and write. A push with the built-in `GITHUB_TOKEN` starts no new run, so the PR's head commit would have no checks. Until the secret exists, the job still passes. It lists the changed screens in the CI report, uploads them as the `changed-screens` artifact, and warns that it didn't push.
-
-### Production
-
-**Live:** https://rota-ready.onrender.com. **API docs:** [Scalar at `/api/docs`](https://rota-ready.onrender.com/api/docs), from the OpenAPI 3.1 document at [`/api/openapi.json`](https://rota-ready.onrender.com/api/openapi.json) (ADR-0020). Only the endpoints converted to contracts are listed so far.
-
-The API sleeps after 15 minutes without traffic, so the first request after a quiet spell takes about a minute. While the API wakes, the web app shows "This is taking longer than usual" after 5 seconds. It waits up to 90 seconds before it says it can't reach the API. The web app behaves the same on any Plan and in dev, and never calls the API just to keep it awake.
-
-Merging to `main` runs CI, then the `deploy` job ([ADR-0006](docs/adr/0006-hosting-on-render-with-migrations-from-github-actions.md)):
-
-1. It applies the Prisma migrations to the production database.
-2. It deploys the API at that exact commit and waits until it's live.
-3. It does the same for the web app.
-
-The job fails if a Render deploy fails. Each layer goes live before the one above it. So every migration must work with the API that's already running, and every API change must work with the web app that's already running. Both Render services track `main`.
-
-The Supabase project has the Data API and "Automatically expose new tables" turned off, and uses asymmetric (ES256) JWT signing keys. Supabase has no setting that turns RLS on for tables created by migrations, so the security baseline migration's event trigger does it.
-
-#### Secrets and variables
-
-Secrets live in the hosts' secret stores, never in the repo.
-
-| Where | Name | What it is |
-| --- | --- | --- |
-| GitHub `production` environment | `DATABASE_URL` | Supabase session pooler connection string (port 5432), used for migrations |
-| GitHub `production` environment | `RENDER_API_DEPLOY_HOOK` | Deploy hook URL of the `rota-ready-api` service |
-| GitHub `production` environment | `RENDER_WEB_DEPLOY_HOOK` | Deploy hook URL of the `rota-ready` static site |
-| GitHub `production` environment | `RENDER_API_KEY` | Render API key with read access to deploys, used to wait for each deploy to go live |
-| GitHub `production` environment (variable, not secret) | `RENDER_API_SERVICE_ID`, `RENDER_WEB_SERVICE_ID` | The `srv-…` IDs of `rota-ready-api` and `rota-ready` |
-| GitHub repository Actions secret | `SCREENS_PUSH_TOKEN` | Fine-grained personal access token, this repository only, Contents read and write, that commits changed key screens to PR branches ([Key screens](#key-screens)). Make or renew it with `bash .github/scripts/screens-token-wizard.sh` |
-| GitHub repository Actions variable | `SCREENS_PUSH_TOKEN_EXPIRES` | That token's expiry date (`YYYY-MM-DD`). CI warns from 14 days before |
-| Render `rota-ready-api` | `DATABASE_URL` | Same session pooler connection string |
-| Render `rota-ready-api` | `SUPABASE_URL` | `https://<project-ref>.supabase.co`. The API checks tokens against its JWKS |
-| Render `rota-ready-api` | `STAFF_LINK_KEY` | 32 random bytes, base64 (`openssl rand -base64 32`), that encrypt stored Staff Link tokens ([ADR-0002](docs/adr/0002-staff-link-tokens-hashed-and-encrypted.md)). The API won't start without it, and losing it means regenerating every Staff Link |
-| Render `rota-ready` | `VITE_SUPABASE_URL` | Same Supabase URL, built into the web app |
-| Render `rota-ready` | `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key (`sb_publishable_…`), safe to ship to browsers |
-| Render `rota-ready-api` | `SMTP_URL` | Resend's SMTP endpoint with the API key as the password: `smtps://resend:<api-key>@smtp.resend.com:2465`. Use port 2465, because Render's free plan blocks outbound 25, 465 and 587, so sends on those ports time out and show as Failed |
-| Render `rota-ready-api` | `EMAIL_FROM` | `Rota Ready <onboarding@resend.dev>`, Resend's test sender, until a domain is verified in Resend. It only delivers to the Resend account's own address, so emails to anyone else show as Failed |
-| Render `rota-ready-api` | `WEB_URL` | `https://rota-ready.onrender.com`, the base of the Staff Links in emails |
-| Render `rota-ready-api` | `ANTHROPIC_API_KEY` | Optional. A Claude Console API key for Ask about this week ([ADR-0012](docs/adr/0012-ask-about-this-week-streams-over-sse-from-an-injected-model.md)). Without it the feature is off for every Venue. Set a monthly spend limit in the Console |
-| Render `rota-ready-api` | `DRAFT_ENABLED`, `DRAFT_MODEL` | Optional. Draft with AI is off unless `DRAFT_ENABLED` is `true`, and it also needs `ANTHROPIC_API_KEY` and a Preview Venue. Keep it unset in production. `DRAFT_MODEL` defaults to `claude-sonnet-5-5` ([ADR-0015](docs/adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md)) |
-| Render `rota-ready-api` | `DRAFT_PER_MONTH`, `DRAFT_PER_10_MINUTES` | Optional. How many drafts a Venue may start in a calendar month (in its time zone), and a User in a rolling 10 minutes. Default to `20` and `5`. A Retry that carries on a stopped or failed draft does not use a monthly draft but counts towards the 10 minutes. The 10-minute count is held in memory, so it resets on each deploy ([ADR-0015](docs/adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md)) |
-| Render `rota-ready-api` | `ASK_MODEL`, `ASK_MAX_TOKENS` | Optional. Default to `claude-haiku-5-5` and `400` |
-| Render `rota-ready-api` | `ASK_QUESTIONS_PER_10_MINUTES`, `ASK_QUESTIONS_PER_DAY` | Optional. Each User's limit on questions, in a rolling 10 minutes and 24 hours. Default to `10` and `50`. Held in memory, so they reset on each deploy |
-
-#### Production auth and email settings
-
-Rota Ready is a free proof of concept, with no paid Supabase plan, no domain and no paid email service. These settings live in the Supabase and Render dashboards, where no agent can see them, so keep this table current when one changes. A change that only works with one of these settings changed, or with a paid service added, needs the project owner's approval first.
-
-| Setting | Value | What it means |
-| --- | --- | --- |
-| Email confirmation (Supabase: Authentication → Sign In / Providers → Email → Confirm email) | Off | A new User is logged in straight away, with no email. Signing up with an email that already belongs to a User shows an error, which reveals that the User exists (#38) |
-| Phone confirmation (Supabase: Authentication → Sign In / Providers → Phone → Confirm phone) | Not checked | Measured locally (#38): Supabase only stops revealing existing Users at sign-up when this and email confirmation are both on, even with SMS off. Locally it's `[auth.sms] enable_confirmations` in `supabase/config.toml` |
-| Auth email sender (Supabase: Authentication → Emails → SMTP Settings) | Supabase's built-in sender | As far as we know, it only reaches the project's team members and is rate-limited, so Supabase's own emails, such as sign-up confirmation, can't reach real Users. A real sender needs a verified domain |
-| App email sender (Render `rota-ready-api`: `SMTP_URL`, `EMAIL_FROM`) | Resend's test sender, `onboarding@resend.dev` | Only Pro Venues send emails (#134), and no Venue can become Pro yet. Pro's Publish and Send Updates emails would only reach the Resend account's own address (see `EMAIL_FROM` above) |
-| Site URL (Supabase: Authentication → URL Configuration) | `https://rota-ready.onrender.com` | Where links in Supabase's auth emails point |
+- [Testing and CI](docs/testing-and-ci.md): the test databases, the ports each run uses, the CI jobs and how the key screens are taken and committed.
+- [Local Supabase and production](docs/production.md): local and hosted Supabase, how `main` deploys, the secrets and variables, and the production auth and email settings.
 
 ## How it's built
 
@@ -603,7 +521,7 @@ This repo is set up so that tests catch that bug:
 - **Nothing fakes the API.** The web app has no MSW and no mocked API client. The only test doubles sit at outside boundaries: the email outbox, the clock and the JWT signing key.
 - **Cross-venue 404 tests.** For every venue-scoped route, a member of venue A asks for venue B's data and must get a 404.
 - **A Playwright journey that grew with each slice.** The whole owner-and-staff journey runs in CI against the real stack.
-- **Screenshots of every journey step.** CI attaches them to each PR as a `journey-screenshots` download, linked from the [CI report](#ci).
+- **Screenshots of every journey step.** CI attaches them to each PR as a `journey-screenshots` download, linked from the [CI report](docs/testing-and-ci.md#ci).
 
 ### What the tests are for
 
@@ -625,44 +543,16 @@ The tests exist to do these things:
 
 ## Roadmap
 
-The MVP is complete. Here are its tickets in order. Each ends with a check you can click in the browser.
+The MVP in [the PRD](https://github.com/sjblurton/rota-ready/issues/1) is done. Each of its tickets ended in a check you can click in the browser. These have shipped since:
 
-- [x] [#2](https://github.com/sjblurton/rota-ready/issues/2) App shell: monorepo, web app, API health check, CI
-- [x] [#3](https://github.com/sjblurton/rota-ready/issues/3) Database: Prisma, local Supabase Postgres, integration test harness
-- [x] [#17](https://github.com/sjblurton/rota-ready/issues/17) i18n foundation (English only)
-- [x] [#4](https://github.com/sjblurton/rota-ready/issues/4) Sign up, log in, log out
-- [x] [#5](https://github.com/sjblurton/rota-ready/issues/5) Create and rename the venue
-- [x] [#6](https://github.com/sjblurton/rota-ready/issues/6) Deploy to production
-- [x] [#7](https://github.com/sjblurton/rota-ready/issues/7) Manage staff members
-- [x] [#8](https://github.com/sjblurton/rota-ready/issues/8) View a week and add shifts
-- [x] [#9](https://github.com/sjblurton/rota-ready/issues/9) Edit and delete shifts
-- [x] [#10](https://github.com/sjblurton/rota-ready/issues/10) Publish and the staff link page
-- [x] [#11](https://github.com/sjblurton/rota-ready/issues/11) Publish emails staff links
-- [x] [#12](https://github.com/sjblurton/rota-ready/issues/12) Confirm and decline
-- [x] [#13](https://github.com/sjblurton/rota-ready/issues/13) Changes after publishing
-- [x] [#14](https://github.com/sjblurton/rota-ready/issues/14) Send updates
-
-The stretch goal is also done:
-
-- [x] [#15](https://github.com/sjblurton/rota-ready/issues/15) Copy last week
-
-The Free Plan finishes the MVP for real Venues. Its tickets are done:
-
-- [x] [#133](https://github.com/sjblurton/rota-ready/issues/133) A landing page with a Free plan and a Pro plan coming soon
-- [x] [#134](https://github.com/sjblurton/rota-ready/issues/134) Each Venue has a Plan. Free sends no emails, and Publish and Send Updates list who to tell with a Copy link
-- [x] [#135](https://github.com/sjblurton/rota-ready/issues/135) Free allows up to 15 Staff Members per Venue
-- [x] [#137](https://github.com/sjblurton/rota-ready/issues/137) An Upgrade to Pro button shows what Pro will offer
-
-These tickets were done after the MVP:
-
-- [x] [#27](https://github.com/sjblurton/rota-ready/issues/27), [#96](https://github.com/sjblurton/rota-ready/issues/96) Migrations run atomically, pass a linter, and must pass the running API's tests
-- [x] [#102](https://github.com/sjblurton/rota-ready/issues/102) Every PR gets a CI report comment with journey screenshots and coverage
-- [x] [#82](https://github.com/sjblurton/rota-ready/issues/82) Tests that go red when the Staff Member row lock is missing
-- [x] [#39](https://github.com/sjblurton/rota-ready/issues/39) An ended session signs the User out and says so on the login page
-- [x] [#40](https://github.com/sjblurton/rota-ready/issues/40) A page that fails to load shows the error and Try again in its place
-- [x] [#92](https://github.com/sjblurton/rota-ready/issues/92) [An audit of the testing approach](docs/testing-audit-2026-11.md)
-- [x] [#95](https://github.com/sjblurton/rota-ready/issues/95) "told" renamed to "notified" across three deploys, without breaking the running API
-- [x] [#140](https://github.com/sjblurton/rota-ready/issues/140) A map of decisions for the paid version, ending in [the Pro PRD](https://github.com/sjblurton/rota-ready/issues/152)
+- **The Free Plan** ([#133](https://github.com/sjblurton/rota-ready/issues/133) to [#137](https://github.com/sjblurton/rota-ready/issues/137)): a landing page, a Plan on each Venue, no emails on Free, and up to 15 Staff Members.
+- **Ask about this week** ([PRD #159](https://github.com/sjblurton/rota-ready/issues/159)) on the Preview Plan ([#161](https://github.com/sjblurton/rota-ready/issues/161)).
+- **Staff availability and hours** ([#182](https://github.com/sjblurton/rota-ready/issues/182)): Unavailable dates and every-week patterns, Target and Maximum Hours, and rest, Unavailable and Maximum Hours warnings on the grid.
+- **The usual week** ([#194](https://github.com/sjblurton/rota-ready/issues/194) to [#198](https://github.com/sjblurton/rota-ready/issues/198)): Opening Hours, Close-down Time, Until Close Shifts, Special Days, Bank Holidays from gov.uk and Shift Needs.
+- **Departments** ([#270](https://github.com/sjblurton/rota-ready/issues/270)): a Rota per Department, each with its own hours and Roles.
+- **Draft with AI** ([#203](https://github.com/sjblurton/rota-ready/issues/203) to [#205](https://github.com/sjblurton/rota-ready/issues/205)), behind an off switch.
+- **API contracts** ([#466](https://github.com/sjblurton/rota-ready/issues/466)): each endpoint mounts, parses and documents itself, with Scalar docs at `/api/docs`.
+- **A teal brand colour** ([#528](https://github.com/sjblurton/rota-ready/issues/528)), with contrast checked by machine.
 
 ### Future work
 
@@ -673,7 +563,7 @@ The [future-work board](https://github.com/users/sjblurton/projects/2) groups wh
 - **Engineering.** Faster CI, more row-lock tests, lint rules, and list rows built on shadcn's Item.
 - **Agent workflow.** Guardrails and skills for the agents that build the app.
 
-Other ideas, not yet ticketed: open (unassigned) Shifts, shift swaps, and availability and time off.
+Other ideas, not yet ticketed: open (unassigned) Shifts and shift swaps.
 
 ## Author
 

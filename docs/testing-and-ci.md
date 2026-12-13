@@ -1,0 +1,57 @@
+# Testing and CI
+
+How the test databases, the journey's ports, CI and the key screens work. The [README](../README.md) has the commands and the [test seams](../README.md#test-seams).
+
+## Test databases
+
+**API integration tests** run their files in parallel. Each run does the following:
+
+- It waits for a server-wide advisory lock, then migrates a template database once. The lock is there because the security baseline migration changes roles that every database on the server shares. The journey's run database and the migration tests take the same lock, through `apps/api/__test__/fresh-database.ts`.
+- It clones one database per Vitest worker from the template. The databases are named after the run, so two checkouts can test at the same time.
+- It truncates every table before each test.
+- It drops the databases when the run ends.
+
+The tests check tokens against a key pair generated in the test, through the same verifier production uses.
+
+**The journey** creates a database named after the run when it starts its own API (`e2e:isolated`, and `e2e` in CI). The name is `rota_ready_e2e_run_<start seconds>_<random hex>`. The journey applies this checkout's migrations to it and drops it when the run ends, so the journey's Venues, Staff Members and Roles never land in the dev database. A run that is killed leaves its database behind. The next run drops any run database that is older than an hour and has no connections. Supabase Auth still keeps its users in the stack's own database. The API never reads that database. It only checks tokens against Auth's public keys.
+
+## Ports
+
+| What | `pnpm dev` | `e2e` | `e2e:isolated` |
+| --- | --- | --- | --- |
+| Web app | `5173` | `5173` | A free port from the OS |
+| API | `3000` | `3000` | A free port from the OS |
+| Anthropic stub | Not started | `3001` | A free port from the OS |
+| gov.uk Bank Holidays stub | Not started | `3002` | A free port from the OS |
+| Mailpit inbox | `54324` | `54324` | `54324` |
+
+## CI
+
+**Journey shards.** CI splits the journey into shards (`--shard=<i>/<n>`, with the count in `ci.yml`'s `e2e` matrix). Each shard is a job with its own Supabase stack, and each writes a Playwright blob report. On a PR, the `e2e-report` job merges the reports into one `journey-report.json` for the CI report's slow journey files and one `journey-screenshots` artifact. When a shard fails, the job uploads one merged HTML report. The required check fails if any shard fails.
+
+**Production builds.** Each shard runs the journey against the production builds, not the dev servers. It runs `pnpm build` with the shard's local Supabase settings, then sets `E2E_BUILDS=true`. Playwright then starts the API from `apps/api/dist/server.mjs` (`pnpm --filter @rota-ready/api start`) and serves `apps/web/dist` with `vite preview`, which proxies `/api` as the dev server does. The CI build sets `VITE_PSEUDO_LOCALE=true` so that the pseudo-locale steps still run. Production builds leave it unset, so the pseudo-locale stays out of the production bundle.
+
+**CI report.** CI posts a "CI report" comment on each PR. It links the `journey-screenshots` download, so a reviewer can see each screen without running the app. It also shows test coverage for every source file and for the files the PR changed, and lists the test files and journey files that run slowest against their run's median. A slow journey file only warns. A test file far over its median fails CI.
+
+**Docs-only changes.** A change is docs only when each changed file passes one of two tests. Either the file is a `*.md`, or the file is under `docs/` or `.claude/` and ESLint doesn't lint it. A docs-only change still runs the `Formatting` job, because `.claude/settings.json` and other non-Markdown files there are formatted. It skips lint, typecheck, build, the tests, the journey and the deploy. The required `Lint, typecheck, test, build, e2e` check still runs and passes in seconds, because `.github/scripts/ci-gate.sh` counts a skipped job as passing only when `.github/scripts/docs-only.sh` found the change was docs only. On `main`, the docs-only check compares with the commit that production last deployed, so a docs-only push after a failed or skipped deploy still deploys the code changes that production doesn't have yet.
+
+**Deploy gate.** On `main`, the `Production deploy ran` job fails the run when code changed but the deploy didn't succeed (`.github/scripts/deploy-gate.sh`). So a run never passes when code changed and the deploy was skipped. The deploy job checks `needs.checks.result` itself, because GitHub's default `success()` is false whenever any job further up its chain was skipped, such as the PR-only `Key screens` job.
+
+## Key screens
+
+`apps/web/e2e/key-screens.screens.ts` takes about 20 curated screens at desktop width, plus the Staff Link page at phone width. It compares each with its PNG in `apps/web/e2e/__screens__/`, named after the screen.
+
+Nothing on the screens depends on the day they run:
+
+- The run seeds the dev seed's busy Venue as of a fixed instant (`FIXED_NOW` in `playwright.screens.config.ts`).
+- The browser's clock is fixed at that instant.
+- The API runs on a clock fixed at that instant too (`pnpm --filter @rota-ready/api start:fixed-clock`).
+- The Staff Link field is masked, and the new Owner's random sign-up email is swapped for a fixed one before its screen is taken.
+
+The PNGs are CI's. Chromium draws text a little differently on each machine, so CI takes them on GitHub's Ubuntu runner.
+
+On every PR from this repo, CI's **Key screens** job runs with `--update-snapshots=changed`, which rewrites only the PNGs that differ beyond a small threshold. When any PNG changed, the job commits it to the PR branch as `github-actions[bot]` ("test(screens): update the key screens CI took"). **Files changed** then shows each changed screen with GitHub's image diff (2-up, swipe and onion skin), and the CI report comment lists the screens the PR changes. That commit's own run takes the screens again, finds nothing changed and commits nothing. The job never commits to `main` or to a fork's branch.
+
+The job fails without pushing when the screens changed again on CI's own commit, because that means a screen isn't deterministic, and pushing would start a loop. It also fails when the token is set but the push is refused, such as after the token expires.
+
+CI pushes with a fine-grained personal access token in the `SCREENS_PUSH_TOKEN` Actions secret, scoped to this repository with Contents read and write. A push with the built-in `GITHUB_TOKEN` starts no new run, so the PR's head commit would have no checks. Until the secret exists, the job still passes. It lists the changed screens in the CI report, uploads them as the `changed-screens` artifact, and warns that it didn't push.
