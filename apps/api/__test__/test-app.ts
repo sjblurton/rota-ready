@@ -141,7 +141,7 @@ export async function startTestApp({
   const answerModel = createScriptedAnswerModel();
   const govUk = createScriptedGovUk();
   const unfinishedLocks = new Set<() => Promise<void>>();
-  const server = createApp({
+  const app = createApp({
     db,
     clock: { now: () => new Date(now) },
     logger: pino({}, { write: (line: string) => logLines.push(line) }),
@@ -156,7 +156,8 @@ export async function startTestApp({
       issuer: ISSUER,
       audience: 'authenticated',
     },
-  }).listen(0);
+  });
+  const server = app.listen(0);
   await new Promise<void>((resolve) => server.once('listening', resolve));
   const { port } = server.address() as AddressInfo;
   const baseUrl = `http://localhost:${port}`;
@@ -310,6 +311,7 @@ export async function startTestApp({
   }
 
   return {
+    app,
     db,
     outbox,
     answerModel,

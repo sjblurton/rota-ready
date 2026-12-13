@@ -122,14 +122,28 @@ describe('the code-style rules rotaReady turns on', () => {
     [
       'an API service',
       'apps/api/src/features/roles/add-role/add-role-service.ts',
-      ['code-style/no-comments', 'code-style/no-try-in-services', 'code-style/private-children'],
+      [
+        'code-style/no-comments',
+        'code-style/no-direct-route',
+        'code-style/no-try-in-services',
+        'code-style/private-children',
+      ],
     ],
     [
       'an API controller',
       'apps/api/src/features/rota/ask/ask-controller.ts',
-      ['code-style/controller-in-endpoint-folder', 'code-style/no-comments', 'code-style/private-children'],
+      [
+        'code-style/controller-in-endpoint-folder',
+        'code-style/no-comments',
+        'code-style/no-direct-route',
+        'code-style/private-children',
+      ],
     ],
-    ['an API lib file', 'apps/api/src/lib/auth.ts', ['code-style/no-comments', 'code-style/private-children']],
+    [
+      'an API lib file',
+      'apps/api/src/lib/auth.ts',
+      ['code-style/no-comments', 'code-style/no-direct-route', 'code-style/private-children'],
+    ],
     ['an API test helper', 'apps/api/__test__/seed.ts', ['code-style/no-comments', 'code-style/private-children']],
     ['a shared package file', 'packages/shared/src/index.ts', ['code-style/no-comments']],
   ])('when it lints %s', (_file, file, expectedRules) => {
