@@ -28,24 +28,6 @@ export function findShiftsOfRota(db: DbClient, rotaId: string) {
   });
 }
 
-export function findLiveShiftsOfActiveStaffInWeek(db: DbClient, departmentId: string, weekStart: string) {
-  return db.shift.findMany({
-    where: {
-      departmentId,
-      deletedAt: null,
-      rota: { weekStart: weekStartDate(weekStart) },
-      staffMember: { archivedAt: null },
-    },
-    include: {
-      role: { select: { id: true, archivedAt: true, departmentId: true } },
-      staffMember: { select: { usualRole: { select: { id: true, departmentId: true } } } },
-    },
-    orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
-  });
-}
-
-export type ShiftToCopy = Awaited<ReturnType<typeof findLiveShiftsOfActiveStaffInWeek>>[number];
-
 export function findLiveShiftsOfStaffBetween(db: DbClient, staffMemberIds: string[], from: Date, to: Date) {
   return db.shift.findMany({
     where: { staffMemberId: { in: staffMemberIds }, deletedAt: null, startsAt: { lt: to }, endsAt: { gt: from } },
@@ -75,16 +57,8 @@ export function moveShiftEnd(db: DbClient, id: string, endsAt: Date) {
   return db.shift.update({ where: { id }, data: { endsAt } });
 }
 
-export function createShifts(db: DbClient, data: Prisma.ShiftCreateManyInput[]) {
-  return db.shift.createMany({ data });
-}
-
 export function findLiveShiftsOfStaffMemberOnRota(db: DbClient, rotaId: string, staffMemberId: string) {
   return db.shift.findMany({ where: { rotaId, staffMemberId, deletedAt: null } });
-}
-
-export async function hasLiveShifts(db: DbClient, rotaId: string) {
-  return (await db.shift.count({ where: { rotaId, deletedAt: null } })) > 0;
 }
 
 export function findShiftInWeek(db: DbClient, key: ShiftInWeekKey) {
