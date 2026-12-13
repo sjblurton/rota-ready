@@ -9,6 +9,7 @@ export const deleteShiftContract = contract({
   description:
     'A Shift that staff were already told about is kept as removed until the next update is sent; any other Shift is deleted for good.',
   params: departmentWeekShiftPathSchema,
+  records: ['activeDepartment', 'shiftInWeek'],
   response: { status: 204 },
   errors: { not_found: 404 },
 });

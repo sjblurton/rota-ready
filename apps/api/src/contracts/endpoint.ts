@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { sendError, type ErrorStatuses } from '#src/lib/http-errors.js';
 import type { Refused } from '#src/lib/service-result.js';
 import type { Access, AccessContext, AccessGuards } from './access.js';
+import type { RecordFinders, RecordName, RecordsCode, RecordsContext, RecordsParams } from './records.js';
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
@@ -16,6 +17,7 @@ export interface AnyContract {
   readonly summary: string;
   readonly description?: string;
   readonly params?: z.ZodType<Record<string, unknown>, Record<string, string>>;
+  readonly records?: readonly RecordName[];
   readonly body?: z.ZodType;
   readonly response: ContractResponse;
   readonly errors: Readonly<Partial<Record<ApiErrorCode, number>>>;
@@ -29,10 +31,14 @@ type ParamsMatchingPath<Path extends string> = [PathParam<Path>] extends [never]
   ? { readonly params?: never }
   : { readonly params: z.ZodType<unknown, { [P in PathParam<Path>]: string }> };
 
+type RecordsFitParams<C extends AnyContract> = [Parsed<C['params']>] extends [RecordsParams<C['records']>]
+  ? unknown
+  : { readonly records: 'a record needs a path parameter the contract does not parse' };
+
 type StatusesFromTable<C extends AnyContract> = { readonly errors: ErrorStatuses<keyof C['errors'] & ApiErrorCode> };
 
 export function contract<const C extends AnyContract>(
-  declared: C & ParamsMatchingPath<C['path']> & StatusesFromTable<C>,
+  declared: C & ParamsMatchingPath<C['path']> & RecordsFitParams<C> & StatusesFromTable<C>,
 ): C {
   return declared;
 }
@@ -42,7 +48,8 @@ type Parsed<Schema> = Schema extends z.ZodType ? z.output<Schema> : undefined;
 type EndpointInput<C extends AnyContract> = {
   params: Parsed<C['params']>;
   body: Parsed<C['body']>;
-} & AccessContext<C['access']>;
+} & AccessContext<C['access']> &
+  RecordsContext<C['records']>;
 
 type Replied<C extends AnyContract> = C['response'] extends { schema: infer Schema extends z.ZodType }
   ? { ok: true; body: z.input<Schema> }
@@ -58,11 +65,13 @@ type RefusedCode<Result> = Result extends Refused<infer Code> ? Code : never;
 
 type HandlerCode<H> = H extends (input: never) => Promise<infer Result> ? RefusedCode<Result> : never;
 
-export type ErrorsMismatch<C extends AnyContract, H> = [Exclude<HandlerCode<H>, ContractCode<C>>] extends [never]
-  ? [Exclude<ContractCode<C>, HandlerCode<H>>] extends [never]
+type ReturnedCode<C extends AnyContract, H> = HandlerCode<H> | RecordsCode<C['records']>;
+
+export type ErrorsMismatch<C extends AnyContract, H> = [Exclude<ReturnedCode<C, H>, ContractCode<C>>] extends [never]
+  ? [Exclude<ContractCode<C>, ReturnedCode<C, H>>] extends [never]
     ? []
-    : [`the contract lists codes the handler never returns: ${Exclude<ContractCode<C>, HandlerCode<H>>}`]
-  : [`the handler returns codes the contract does not list: ${Exclude<HandlerCode<H>, ContractCode<C>>}`];
+    : [`the contract lists codes the handler never returns: ${Exclude<ContractCode<C>, ReturnedCode<C, H>>}`]
+  : [`the handler returns codes the contract does not list: ${Exclude<ReturnedCode<C, H>, ContractCode<C>>}`];
 
 export function handlerFor<C extends AnyContract, H extends Handler<C>>(_declared: C, handler: H): H {
   return handler;
@@ -103,7 +112,24 @@ function parseOrSkip(schema: z.ZodType | undefined, value: unknown) {
   return schema ? schema.safeParse(value) : { success: true as const, data: undefined };
 }
 
-async function handle({ contract: declared, handler }: Endpoint, guards: AccessGuards, req: Request, res: Response) {
+type FindRecord = (input: unknown) => Promise<{ ok: true; context: object } | Refused<ApiErrorCode>>;
+
+async function findRecords(names: readonly RecordName[], finders: RecordFinders, input: object) {
+  let context: object = {};
+  for (const name of names) {
+    const located = await (finders[name] as FindRecord)({ ...input, ...context });
+    if (!located.ok) return located;
+    context = { ...context, ...located.context };
+  }
+  return { ok: true as const, context };
+}
+
+async function handle(
+  { contract: declared, handler }: Endpoint,
+  { guards, finders }: Dependencies,
+  req: Request,
+  res: Response,
+) {
   const access = await guards[declared.access](req);
   if (!access.ok) {
     sendError(res, access.code);
@@ -114,12 +140,20 @@ async function handle({ contract: declared, handler }: Endpoint, guards: AccessG
     sendError(res, apiErrorCode.not_found);
     return;
   }
+  const records = await findRecords(declared.records ?? [], finders, {
+    ...access.context,
+    params: params.data,
+  });
+  if (!records.ok) {
+    sendError(res, records.code);
+    return;
+  }
   const body = parseOrSkip(declared.body, req.body);
   if (!body.success) {
     sendError(res, apiErrorCode.invalid_request);
     return;
   }
-  const input: ParsedInput = { ...access.context, params: params.data, body: body.data };
+  const input: ParsedInput = { ...access.context, ...records.context, params: params.data, body: body.data };
   const result = await (handler as (input: ParsedInput) => HandlerResult)(input);
   if (!result.ok) {
     sendError(res, result.code, result.details);
@@ -137,11 +171,16 @@ function expressPath(path: string) {
   return path.replaceAll(/\{(\w+)\}/g, ':$1');
 }
 
-export function endpointRouter(groups: readonly EndpointGroup[], guards: AccessGuards): Router {
+interface Dependencies {
+  guards: AccessGuards;
+  finders: RecordFinders;
+}
+
+export function endpointRouter(groups: readonly EndpointGroup[], dependencies: Dependencies): Router {
   const router = Router();
   for (const mounted of groups.flatMap(({ endpoints }) => endpoints)) {
     router[mounted.contract.method](expressPath(mounted.contract.path), (req: Request, res: Response) =>
-      handle(mounted, guards, req, res),
+      handle(mounted, dependencies, req, res),
     );
   }
   return router;

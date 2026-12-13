@@ -9,6 +9,7 @@ export const addRowContract = contract({
   description:
     "Puts the Staff Member on the Week's Rota without a Shift. A Role of the Department in the request also becomes one of the Staff Member's Roles.",
   params: departmentWeekPathSchema,
+  records: ['activeDepartment'],
   body: newRotaRowSchema,
   response: { status: 201, schema: rotaRowSchema },
   errors: { not_found: 404 },

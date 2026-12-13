@@ -6,8 +6,6 @@ import {
   type ShiftUpdate as ShiftUpdateResponse,
 } from '@rota-ready/shared';
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
-import type { DepartmentService } from '#src/features/departments/department-service.js';
-import { departmentOfVenue } from '#src/features/departments/require-department.js';
 import { toEmails, toStaffMemberToNotify } from '#src/features/rota/notify-staff-response.js';
 import type { NotifyResult } from '#src/features/rota/notify-staff-service.js';
 import { toShiftTimes } from '#src/features/rota/shift-response.js';
@@ -33,20 +31,15 @@ function toSendUpdatesResult(result: NotifyResult<StaffMemberToUpdate>) {
   });
 }
 
-export function sendUpdatesController(sendUpdates: SendUpdatesService, departments: DepartmentService) {
+export function sendUpdatesController(sendUpdates: SendUpdatesService) {
   async function sent(...input: Parameters<SendUpdatesService>) {
     const result = await sendUpdates(...input);
     return result.ok ? reply(toSendUpdatesResult(result)) : result;
   }
 
   return {
-    inDepartment: handlerFor(sendUpdatesContract, async ({ venue, params }) => {
-      const found = await departmentOfVenue(
-        departments,
-        { venue, departmentId: params.departmentId },
-        { archived: 'refused' },
-      );
-      return found.ok ? sent(venue, found.department, params.weekStart) : found;
-    }),
+    inDepartment: handlerFor(sendUpdatesContract, ({ venue, department, params }) =>
+      sent(venue, department, params.weekStart),
+    ),
   };
 }

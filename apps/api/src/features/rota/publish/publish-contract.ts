@@ -9,6 +9,7 @@ export const publishContract = contract({
   description:
     "Marks every Shift as told and notifies the Staff Members on the Rota: Rota Ready emails their Staff Links when the Venue's plan allows it, otherwise the response lists the Staff Links for the Owner to send.",
   params: departmentWeekPathSchema,
+  records: ['activeDepartment'],
   response: { status: 200, schema: publishResultSchema },
   errors: { not_found: 404, rota_already_published: 409 },
 });

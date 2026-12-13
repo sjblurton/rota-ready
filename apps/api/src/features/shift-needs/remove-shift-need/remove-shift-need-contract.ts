@@ -8,6 +8,7 @@ export const removeShiftNeedContract = contract({
   summary: 'Remove a Shift Need from an active Department',
   description: 'Needs the Shift Needs plan feature.',
   params: shiftNeedPathSchema,
+  records: ['activeShiftNeedsDepartment'],
   response: { status: 204 },
   errors: { not_found: 404, not_in_plan: 403 },
 });

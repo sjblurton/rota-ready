@@ -17,6 +17,7 @@ export const addShiftContract = contract({
   description:
     "The Shift joins the Rota of the Department that its Role belongs to, which is the Staff Member's usual Role when the request names none. A Shift that overlaps another of the Staff Member's Shifts in another Department is refused with that Shift's details.",
   params: departmentWeekPathSchema,
+  records: ['activeDepartment'],
   body: shiftRequestSchema,
   response: { status: 201, schema: shiftSchema },
   errors: addShiftErrors,

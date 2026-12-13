@@ -1,7 +1,5 @@
 import { byStaffMemberName, notifiedBy, publishResultSchema } from '@rota-ready/shared';
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
-import type { DepartmentService } from '#src/features/departments/department-service.js';
-import { departmentOfVenue } from '#src/features/departments/require-department.js';
 import { toEmails, toStaffMemberToNotify } from '#src/features/rota/notify-staff-response.js';
 import type { NotifyResult, StaffMemberToNotify } from '#src/features/rota/notify-staff-service.js';
 import { publishContract } from './publish-contract.js';
@@ -17,20 +15,15 @@ function toPublishResult(result: NotifyResult<StaffMemberToNotify>) {
   });
 }
 
-export function publishController(publish: PublishService, departments: DepartmentService) {
+export function publishController(publish: PublishService) {
   async function published(...input: Parameters<PublishService>) {
     const result = await publish(...input);
     return result.ok ? reply(toPublishResult(result)) : result;
   }
 
   return {
-    inDepartment: handlerFor(publishContract, async ({ venue, params }) => {
-      const found = await departmentOfVenue(
-        departments,
-        { venue, departmentId: params.departmentId },
-        { archived: 'refused' },
-      );
-      return found.ok ? published(venue, found.department, params.weekStart) : found;
-    }),
+    inDepartment: handlerFor(publishContract, ({ venue, department, params }) =>
+      published(venue, department, params.weekStart),
+    ),
   };
 }

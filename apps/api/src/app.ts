@@ -5,6 +5,7 @@ import { apiErrorCode } from '@rota-ready/shared';
 import { accessGuards } from '#src/contracts/access.js';
 import { apiDocsRouter } from '#src/contracts/api-docs-router.js';
 import { endpointRouter } from '#src/contracts/endpoint.js';
+import { recordFinders } from '#src/contracts/records.js';
 import { openApiDocument } from '#src/contracts/openapi-document.js';
 import { bankHolidayEndpoints } from '#src/features/bank-holidays/bank-holiday-router.js';
 import { createBankHolidayService } from '#src/features/bank-holidays/bank-holiday-service.js';
@@ -79,7 +80,7 @@ export function createApp(dependencies: AppDependencies): Express {
     rotaEndpoints({ db, clock, staffLinkKey, emailSender, webUrl, logger, bankHolidays }),
   ];
   app.use(apiDocsRouter(openApiDocument(endpointGroups)));
-  app.use(endpointRouter(endpointGroups, accessGuards({ db, authConfig })));
+  app.use(endpointRouter(endpointGroups, { guards: accessGuards({ db, authConfig }), finders: recordFinders({ db }) }));
   app.use('/api/venues', venueRouter(dependencies));
 
   app.use((_req, res) => sendError(res, apiErrorCode.not_found));
