@@ -1,7 +1,5 @@
-import { apiErrorCode } from '@rota-ready/shared';
-import type { Request, RequestHandler, Response } from 'express';
+import type { Request } from 'express';
 import { createRemoteJWKSet, errors, jwtVerify, type JWTVerifyGetKey } from 'jose';
-import { sendError } from './http-errors.js';
 
 export interface AuthConfig {
   keys: JWTVerifyGetKey;
@@ -22,8 +20,6 @@ export interface Identity {
   userId: string;
   email: string;
 }
-
-export type HandlerWith<Context> = (req: Request, res: Response, context: Context) => void | Promise<void>;
 
 function bearerToken(req: Request): string | undefined {
   return /^Bearer (\S+)$/.exec(req.get('authorization') ?? '')?.[1];
@@ -46,15 +42,4 @@ export async function identify(req: Request, config: AuthConfig): Promise<Identi
     }
     throw error;
   }
-}
-
-export function withIdentity(config: AuthConfig, handler: HandlerWith<Identity>): RequestHandler {
-  return async (req, res) => {
-    const identity = await identify(req, config);
-    if (!identity) {
-      sendError(res, apiErrorCode.unauthorized);
-      return;
-    }
-    await handler(req, res, identity);
-  };
 }

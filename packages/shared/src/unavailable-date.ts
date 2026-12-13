@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { staffMemberPathSchema } from './staff-member.js';
 import { optionalText, validationMessage } from './validation.js';
 import { isLocalDate } from './week.js';
 
@@ -46,3 +47,5 @@ export const unavailableDateListSchema = z.array(unavailableDateSchema);
 export function byFirstDate(a: UnavailableDate, b: UnavailableDate): number {
   return a.firstDate.localeCompare(b.firstDate) || a.lastDate.localeCompare(b.lastDate);
 }
+
+export const unavailableDatePathSchema = staffMemberPathSchema.extend({ unavailableDateId: z.uuid() });

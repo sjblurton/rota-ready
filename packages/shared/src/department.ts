@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { closeDownMinutesSchema } from './venue.js';
+import { closeDownMinutesSchema, venuePathSchema } from './venue.js';
 import { validationMessage } from './validation.js';
 
 export const DEPARTMENT_NAME_MAX_LENGTH = 50;
@@ -45,3 +45,5 @@ export const departmentListSchema = z.array(departmentSchema);
 export function departmentNameKey(name: string): string {
   return name.trim().toLowerCase();
 }
+
+export const departmentPathSchema = venuePathSchema.extend({ departmentId: z.uuid() });
