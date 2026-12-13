@@ -163,6 +163,8 @@ Concrete evidence that the change works. Show a before and after.
 
 Screenshots are S-tier - when the environment is set up for it and the change is visual. Upload each with `pnpm pr:shot <pr> <png>...` and paste the image lines it prints: they are pinned to a commit on the permanent `pr-screenshots` branch, so they outlive the PR. Open the PR first, since the script needs its number. Screenshot only the app running on seeded dev data: the repo is public.
 
+A PR that changes a screen the README shows retakes the README images with `pnpm screenshots` in the same PR, and says so under Evidence.
+
 Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
 
 Every number in the body is one you read from a command's output, a test, or the seed: a cost, a count, a timing, an hour total. Name where it came from, or leave it out.
