@@ -1,17 +1,18 @@
-import { shiftNeedRequestSchema, shiftNeedSchema } from '@rota-ready/shared';
-import { parseBody, sendError } from '#src/lib/http-errors.js';
-import type { DepartmentRequestHandler } from '#src/features/departments/require-department.js';
+import { handlerFor, reply } from '#src/contracts/endpoint.js';
+import type { DepartmentService } from '#src/features/departments/department-service.js';
+import { departmentIfPlanHasShiftNeeds } from '#src/features/shift-needs/shift-need-department.js';
+import { addShiftNeedContract } from './add-shift-need-contract.js';
 import type { AddShiftNeedService } from './add-shift-need-service.js';
 
-export function addShiftNeedController(addShiftNeed: AddShiftNeedService): DepartmentRequestHandler<object> {
-  return async (req, res) => {
-    const request = parseBody(shiftNeedRequestSchema, req.body, res);
-    if (!request) return;
-    const result = await addShiftNeed(res.locals.department, request);
-    if (!result.ok) {
-      sendError(res, result.code);
-      return;
-    }
-    res.status(201).json(shiftNeedSchema.parse(result.shiftNeed));
-  };
+export function addShiftNeedController(addShiftNeed: AddShiftNeedService, departments: DepartmentService) {
+  return handlerFor(addShiftNeedContract, async ({ venue, params, body }) => {
+    const found = await departmentIfPlanHasShiftNeeds(
+      departments,
+      { venue, departmentId: params.departmentId },
+      { archived: 'refused' },
+    );
+    if (!found.ok) return found;
+    const result = await addShiftNeed(found.department, body);
+    return result.ok ? reply(result.shiftNeed) : result;
+  });
 }

@@ -1,7 +1,6 @@
 import { apiErrorCode, publishResultSchema, sendUpdatesResultSchema } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import {
   markRotaPublished,
   publishPath,
@@ -9,8 +8,8 @@ import {
   sendUpdatesPath,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
-import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPost, hasErrorCode } from '@/lib/api/api';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 interface UsePublishRotaOptions {
   onAlreadyPublished: () => void;
@@ -29,7 +28,7 @@ export function usePublishRota(rotaRef: RotaRef, { onAlreadyPublished }: UsePubl
         markRotaPublished(queryClient, rotaRef);
         onAlreadyPublished();
       } else {
-        toast.error(apiErrorMessage(t, error));
+        toastApiError(t, error);
       }
     },
   });
@@ -44,7 +43,7 @@ export function useSendUpdates(rotaRef: RotaRef) {
       refetchRota(queryClient, rotaRef);
     },
     onError: (error) => {
-      toast.error(apiErrorMessage(t, error));
+      toastApiError(t, error);
     },
   });
 }

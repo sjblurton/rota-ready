@@ -69,12 +69,14 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: pnpm test:hooks
 
       - name: Keep new migrations atomic and safe for the running API
         if: github.event_name == 'pull_request'
         run: pnpm lint:migrations "origin/${{ github.base_ref }}"
 
       - run: pnpm typecheck
+      - run: pnpm test:scripts
       - run: pnpm build
 
   test:

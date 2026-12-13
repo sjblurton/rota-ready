@@ -193,14 +193,13 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  test('shows toasts as pseudo-text with ?lng=pseudo', async () => {
+  test('shows the down banner and the Back online toast as pseudo-text with ?lng=pseudo', async () => {
     await failRenameRequests();
     await page.locator('form').first().getByRole('button').click();
-    await expect(toast()).toHaveText(/^\[.*\]$/);
     await expect(page.getByRole('alert')).toHaveText(/^\[.*\]$/);
     await page.unroute('**/api/venues/*');
     await page.getByRole('alert').getByRole('button').click();
-    await expect(toast()).toHaveText([/^\[.*\]$/, /^\[.*\]$/]);
+    await expect(toast()).toHaveText(/^\[.*\]$/);
     await dismissToasts();
   });
 

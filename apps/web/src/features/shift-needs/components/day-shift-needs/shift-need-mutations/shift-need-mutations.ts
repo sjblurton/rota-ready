@@ -1,7 +1,6 @@
 import { shiftNeedSchema, type ShiftNeedRequest } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { z } from 'zod';
 import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import {
@@ -10,12 +9,12 @@ import {
   shiftNeedPath,
   shiftNeedsPath,
 } from '@/features/shift-needs/queries/shift-need-queries/shift-need-queries';
-import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiDelete, apiPost, apiPut } from '@/lib/api/api';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 function useShowShiftNeedError() {
   const { t } = useTranslation();
-  return (error: Error) => toast.error(apiErrorMessage(t, error));
+  return (error: Error) => toastApiError(t, error);
 }
 
 export function useAddShiftNeed(department: DepartmentRef, { onSuccess }: { onSuccess: () => void }) {

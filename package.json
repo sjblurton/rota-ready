@@ -17,6 +17,8 @@
     "dev:seed": "sh -c 'pnpm db:seed \"$@\" && pnpm dev' dev:seed",
     "wt": ".github/scripts/worktree.sh",
     "wt:done": ".github/scripts/worktree.sh --done",
+    "ci:wait": ".github/scripts/ci-wait.sh",
+    "test:hooks": "vitest run --dir .claude/hooks",
     "build": "pnpm -r build",
     "screenshots": "pnpm --filter @rota-ready/web screenshots",
     "lint": "eslint . --max-warnings 0",
@@ -25,6 +27,8 @@
     "lint:migrations": ".github/scripts/lint-migrations.sh",
     "test:migrations": ".github/scripts/test-migrations.sh",
     "test:file-times": "node .github/scripts/check-test-file-times.mjs",
+    "test:scripts": "vitest run --dir .github/scripts",
+    "prove-red": ".github/scripts/prove-red.sh",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @rota-ready/api exec prisma generate && pnpm -r test",
     "test:coverage": "pnpm --filter @rota-ready/api exec prisma generate && pnpm -r --no-bail test:coverage"

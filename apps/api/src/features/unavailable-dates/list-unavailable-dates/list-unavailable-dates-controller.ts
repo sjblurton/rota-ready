@@ -1,12 +1,7 @@
-import { unavailableDateSchema } from '@rota-ready/shared';
-import type { VenueRequestHandler } from '#src/features/venues/require-venue-member.js';
+import { handlerFor, reply } from '#src/contracts/endpoint.js';
+import { listUnavailableDatesContract } from './list-unavailable-dates-contract.js';
 import type { ListUnavailableDatesService } from './list-unavailable-dates-service.js';
 
-export function listUnavailableDatesController(
-  listUnavailableDates: ListUnavailableDatesService,
-): VenueRequestHandler<object> {
-  return async (_req, res) => {
-    const list = await listUnavailableDates(res.locals.venue.id);
-    res.json(list.map((unavailableDate) => unavailableDateSchema.parse(unavailableDate)));
-  };
+export function listUnavailableDatesController(listUnavailableDates: ListUnavailableDatesService) {
+  return handlerFor(listUnavailableDatesContract, async ({ venue }) => reply(await listUnavailableDates(venue.id)));
 }

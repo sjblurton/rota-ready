@@ -9,7 +9,6 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormSetError } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { z } from 'zod';
 import {
   addToDepartments,
@@ -20,8 +19,8 @@ import {
 } from '@/features/departments/queries/department-queries/department-queries';
 import { openingHoursQuery } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
-import { apiErrorMessage } from '@/i18n/api-error-message';
 import { apiPatch, apiPost, hasErrorCode } from '@/lib/api/api';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 interface DepartmentNameForm {
   setError: UseFormSetError<{ name: string }>;
@@ -33,7 +32,7 @@ function useShowDepartmentError(form: DepartmentNameForm) {
     if (hasErrorCode(error, apiErrorCode.department_name_taken)) {
       form.setError('name', { message: validationMessage.departmentNameTaken });
     } else {
-      toast.error(apiErrorMessage(t, error));
+      toastApiError(t, error);
     }
   };
 }
@@ -87,7 +86,7 @@ export function useSetCloseDownTime(venueId: string, departmentId: string) {
       replaceDepartment(queryClient, venueId, updated);
       forgetRotas(queryClient, venueId);
     },
-    onError: (error) => toast.error(apiErrorMessage(t, error)),
+    onError: (error) => toastApiError(t, error),
   });
 }
 
@@ -117,7 +116,7 @@ export function useArchiveDepartment(
     },
     onError: (error) => {
       if (isArchiveRefusal(error)) onRefused(error);
-      else toast.error(apiErrorMessage(t, error));
+      else toastApiError(t, error);
     },
   });
 }

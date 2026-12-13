@@ -1,0 +1,14 @@
+import { staffMemberContactSchema, staffMemberPathSchema, staffMemberSchema } from '@rota-ready/shared';
+import { contract } from '#src/contracts/endpoint.js';
+
+export const editStaffMemberContract = contract({
+  method: 'patch',
+  path: '/api/venues/{venueId}/staff-members/{staffMemberId}',
+  access: 'venueMember',
+  summary: "Change an active Staff Member's name, email and phone",
+  description: "The email must stay unique among the Venue's active Staff Members.",
+  params: staffMemberPathSchema,
+  body: staffMemberContactSchema,
+  response: { status: 200, schema: staffMemberSchema },
+  errors: { not_found: 404, staff_member_email_taken: 409 },
+});

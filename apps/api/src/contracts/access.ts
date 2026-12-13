@@ -1,6 +1,6 @@
 import { apiErrorCode } from '@rota-ready/shared';
 import type { Request } from 'express';
-import type { AuthConfig } from '#src/lib/auth.js';
+import { identify, type AuthConfig } from '#src/lib/auth.js';
 import type { Db } from '#src/lib/db.js';
 import type { ErrorStatuses } from '#src/lib/http-errors.js';
 import { found, refuse } from '#src/lib/service-result.js';
@@ -14,6 +14,10 @@ export function accessGuards({ db, authConfig }: { db: Db; authConfig: AuthConfi
   const staffLinks = createStaffLinkService({ db });
   return {
     public: (_req: Request) => Promise.resolve(found({ context: {} })),
+    identity: async (req: Request) => {
+      const identity = await identify(req, authConfig);
+      return identity ? found({ context: { identity } }) : refuse(apiErrorCode.unauthorized);
+    },
     user: async (req: Request) => {
       const signedIn = await signedInUserOf(req, authConfig, db);
       return signedIn.ok ? found({ context: { user: signedIn.user } }) : signedIn;
@@ -43,6 +47,7 @@ type AccessCode<A extends Access> = Extract<GuardResult<A>, { ok: false }>['code
 
 export const accessErrors = {
   public: {},
+  identity: { unauthorized: 401 },
   user: { unauthorized: 401, forbidden: 403 },
   venueMember: { unauthorized: 401, forbidden: 403, not_found: 404 },
   staffLink: { not_found: 404 },
