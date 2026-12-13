@@ -6,7 +6,7 @@ import { createGetBankHolidaysService } from '#src/routes/bank-holidays/get-bank
 import { setBankHolidayAreaContract } from '#src/routes/bank-holidays/set-bank-holiday-area/set-bank-holiday-area-contract.js';
 import { setBankHolidayAreaController } from '#src/routes/bank-holidays/set-bank-holiday-area/set-bank-holiday-area-controller.js';
 import { createSetBankHolidayAreaService } from '#src/routes/bank-holidays/set-bank-holiday-area/set-bank-holiday-area-service.js';
-import type { BankHolidayService } from './bank-holiday-service.js';
+import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
 
 export function bankHolidayEndpoints({
   db,

@@ -7,8 +7,8 @@ import {
   findActiveDepartment,
   hasSeveralActiveDepartments,
   type DepartmentKey,
-} from '#src/routes/departments/department-data.js';
-import { withVenueLocked } from '#src/routes/departments/department-service.js';
+} from '#src/modules/departments/department-data.js';
+import { withVenueLocked } from '#src/modules/departments/department-service.js';
 import { archiveDepartment, hasActiveRoles, hasShiftEndingAfter } from './archive-department-data.js';
 
 type ArchiveRefusal = 'not_found' | 'department_is_last' | 'department_has_roles' | 'department_has_upcoming_shifts';

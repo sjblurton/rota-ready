@@ -1,8 +1,8 @@
 import { DraftOutcome, RotaStatus, type Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { localDateColumn, localDateOfColumn } from '#src/lib/local-date-column.js';
-import type { DepartmentKey } from '#src/routes/departments/department-data.js';
-import { shiftNeedColumns, shiftNeedOf, ofActiveRoleIn } from '#src/routes/shift-needs/shift-need-data.js';
+import type { DepartmentKey } from '#src/modules/departments/department-data.js';
+import { shiftNeedColumns, shiftNeedOf, ofActiveRoleIn } from '#src/modules/shift-needs/shift-need-data.js';
 import { withShiftRole } from '#src/modules/shifts/shift-data.js';
 import type { TokensUsed } from '#src/lib/answer-model.js';
 

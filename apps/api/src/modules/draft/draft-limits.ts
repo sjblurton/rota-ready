@@ -2,8 +2,8 @@ import { addDays, localDateOf, zonedTimeToUtc } from '@rota-ready/shared';
 import { RotaStatus } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { localDateColumn } from '#src/lib/local-date-column.js';
-import type { DepartmentKey } from '#src/routes/departments/department-data.js';
-import { ofActiveRoleIn } from '#src/routes/shift-needs/shift-need-data.js';
+import type { DepartmentKey } from '#src/modules/departments/department-data.js';
+import { ofActiveRoleIn } from '#src/modules/shift-needs/shift-need-data.js';
 
 const DAYS_TO_NEXT_MONTH = 31;
 

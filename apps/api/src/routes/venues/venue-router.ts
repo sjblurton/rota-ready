@@ -18,9 +18,9 @@ import { createListVenuesService } from '#src/routes/venues/list-venues/list-ven
 import { renameVenueContract } from '#src/routes/venues/rename-venue/rename-venue-contract.js';
 import { renameVenueController } from '#src/routes/venues/rename-venue/rename-venue-controller.js';
 import { createRenameVenueService } from '#src/routes/venues/rename-venue/rename-venue-service.js';
-import { requireVenueMember } from './require-venue-member.js';
-import type { VenueFeatures } from './venue-response.js';
-import { createVenueService } from './venue-service.js';
+import { requireVenueMember } from '#src/modules/venues/require-venue-member.js';
+import type { VenueFeatures } from '#src/modules/venues/venue-response.js';
+import { createVenueService } from '#src/modules/venues/venue-service.js';
 
 export function venueEndpoints({ db, features }: { db: Db; features: VenueFeatures }): EndpointGroup {
   return {

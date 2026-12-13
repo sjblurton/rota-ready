@@ -5,7 +5,7 @@ import type { AuthConfig } from '#src/lib/auth.js';
 import type { Db } from '#src/lib/db.js';
 import { sendError } from '#src/lib/http-errors.js';
 import { found, refuse } from '#src/lib/service-result.js';
-import { signedInUserOf } from '#src/routes/users/require-user.js';
+import { signedInUserOf } from '#src/modules/users/require-user.js';
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { VenueService } from './venue-service.js';
 

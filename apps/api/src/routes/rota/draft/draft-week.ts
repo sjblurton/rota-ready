@@ -3,8 +3,8 @@ import type { Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { closesOf } from '#src/modules/until-close/until-close.js';
 import { findUnavailableOfVenueInWeek, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
-import { findSpecialDaysFrom } from '#src/routes/special-days/special-day-data.js';
-import { hoursFromMinutes } from '#src/routes/staff-members/weekly-hours.js';
+import { findSpecialDaysFrom } from '#src/modules/special-days/special-day-data.js';
+import { hoursFromMinutes } from '#src/modules/staff-members/weekly-hours.js';
 import {
   findActiveRolesOfDepartment,
   findLiveShiftsAround,

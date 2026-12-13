@@ -7,7 +7,7 @@ import type { AnswerModel } from '#src/lib/answer-model.js';
 import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
 import { sendError } from '#src/lib/http-errors.js';
-import type { BankHolidayService } from '#src/routes/bank-holidays/bank-holiday-service.js';
+import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
 import { addRowContract } from '#src/routes/rota/add-row/add-row-contract.js';
 import { addRowController } from '#src/routes/rota/add-row/add-row-controller.js';
 import { createAddRowService } from '#src/routes/rota/add-row/add-row-service.js';

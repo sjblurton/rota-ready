@@ -3,11 +3,11 @@ import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import type { Refused } from '#src/lib/service-result.js';
 import { afterHoursChange } from '#src/modules/until-close/until-close.js';
-import { lockVenueUntilCommit } from '#src/routes/venues/venue-data.js';
-import type { DepartmentKey } from '#src/routes/departments/department-data.js';
-import { replaceShiftNeedsOn } from '#src/routes/shift-needs/shift-need-data.js';
-import { shiftNeedRolesRefusal } from '#src/routes/shift-needs/shift-need-service.js';
-import { openingHoursOf } from '#src/routes/opening-hours/opening-hours-service.js';
+import { lockVenueUntilCommit } from '#src/modules/venues/venue-data.js';
+import type { DepartmentKey } from '#src/modules/departments/department-data.js';
+import { replaceShiftNeedsOn } from '#src/modules/shift-needs/shift-need-data.js';
+import { shiftNeedRolesRefusal } from '#src/modules/shift-needs/shift-need-service.js';
+import { openingHoursOf } from '#src/modules/opening-hours/opening-hours-service.js';
 import { replaceOpeningPeriods } from './set-opening-hours-data.js';
 
 export function createSetOpeningHoursService({ db, clock }: { db: Db; clock: Clock }) {

@@ -9,7 +9,7 @@ import { found, refuse } from '#src/lib/service-result.js';
 import { localDateColumn } from '#src/lib/local-date-column.js';
 import { findRotaOfWeek } from '#src/modules/rotas/rota-data.js';
 import { toSavedShift } from '#src/modules/shifts/shift-response.js';
-import { lockVenueUntilCommit } from '#src/routes/venues/venue-data.js';
+import { lockVenueUntilCommit } from '#src/modules/venues/venue-data.js';
 import { calendarMonthOf, countDraftsOfVenueBetween, hasDraftCover } from '#src/modules/draft/draft-limits.js';
 import type { DraftSettings } from '#src/modules/draft/draft-settings.js';
 import { findDraftRunInProgress, findInterruptedDraftRun, finishDraftRun, startDraftRun } from './draft-data.js';

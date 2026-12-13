@@ -8,7 +8,7 @@ import {
   type SpecialDayToSave,
   type SpecialDayVenueKey,
   type StoredSpecialDay,
-} from '#src/routes/special-days/special-day-data.js';
+} from '#src/modules/special-days/special-day-data.js';
 
 export async function replaceSpecialDay(
   db: DbClient,

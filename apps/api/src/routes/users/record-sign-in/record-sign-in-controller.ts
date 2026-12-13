@@ -1,5 +1,5 @@
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
-import { toCurrentUser } from '#src/routes/users/current-user-response.js';
+import { toCurrentUser } from '#src/modules/users/current-user-response.js';
 import { recordSignInContract } from './record-sign-in-contract.js';
 import type { RecordSignInService } from './record-sign-in-service.js';
 

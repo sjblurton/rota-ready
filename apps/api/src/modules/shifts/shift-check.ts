@@ -1,9 +1,9 @@
 import { apiErrorCode, shiftTimesIssue, weekStartOf, type ShiftRequest } from '@rota-ready/shared';
 import type { RotaStatus, Prisma, Venue } from '#src/generated/prisma/client.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { findUsualRole, lockActiveStaffMemberUntilCommit } from '#src/routes/staff-members/staff-member-data.js';
-import { findActiveRole, findRole } from '#src/routes/roles/role-data.js';
-import { shareVenueUntilCommit } from '#src/routes/venues/venue-data.js';
+import { findUsualRole, lockActiveStaffMemberUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
+import { findActiveRole, findRole } from '#src/modules/roles/role-data.js';
+import { shareVenueUntilCommit } from '#src/modules/venues/venue-data.js';
 import {
   findOverlappingShift,
   type NotifiedShiftTimes,

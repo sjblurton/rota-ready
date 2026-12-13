@@ -2,13 +2,13 @@ import type { ShownShiftTimes } from '@rota-ready/shared';
 import { RotaStatus } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
-import { hasSeveralActiveDepartments } from '#src/routes/departments/department-data.js';
+import { hasSeveralActiveDepartments } from '#src/modules/departments/department-data.js';
 import {
   findRemovedShiftsStartingAfter,
   findSentRemovalsStartingAfter,
 } from '#src/modules/shift-notifications/shift-notification-data.js';
 import { notificationOf } from '#src/modules/shift-notifications/shift-notification.js';
-import type { LinkedStaffMember } from '#src/routes/staff-links/staff-link-service.js';
+import type { LinkedStaffMember } from '#src/modules/staff-links/staff-link-service.js';
 import { findPublishedShiftsEndingAfter } from './get-staff-link-page-data.js';
 
 export function createGetStaffLinkPageService({ db, clock }: { db: Db; clock: Clock }) {

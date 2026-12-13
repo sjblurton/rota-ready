@@ -2,7 +2,7 @@ import { apiErrorCode, type SpecialDayRequest } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { createSpecialDay } from '#src/routes/special-days/special-day-data.js';
+import { createSpecialDay } from '#src/modules/special-days/special-day-data.js';
 import {
   changeHoursOf,
   freeDateOrRefuse,
@@ -11,7 +11,7 @@ import {
   toSaveOrRefuse,
   type SavedSpecialDay,
   type SpecialDayVenue,
-} from '#src/routes/special-days/special-day-service.js';
+} from '#src/modules/special-days/special-day-service.js';
 
 export function createAddSpecialDayService({ db, clock }: { db: Db; clock: Clock }) {
   return function addSpecialDay(

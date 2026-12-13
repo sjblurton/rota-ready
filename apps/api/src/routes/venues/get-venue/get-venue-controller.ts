@@ -1,5 +1,5 @@
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
-import { toVenue, type VenueFeatures } from '#src/routes/venues/venue-response.js';
+import { toVenue, type VenueFeatures } from '#src/modules/venues/venue-response.js';
 import { getVenueContract } from './get-venue-contract.js';
 import type { GetVenueService } from './get-venue-service.js';
 

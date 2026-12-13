@@ -1,8 +1,13 @@
 import type { SpecialDay } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
-import { findSpecialDaysFrom } from '#src/routes/special-days/special-day-data.js';
-import { oneOffDatesOf, shownOn, todayAt, type SpecialDayVenue } from '#src/routes/special-days/special-day-service.js';
+import { findSpecialDaysFrom } from '#src/modules/special-days/special-day-data.js';
+import {
+  oneOffDatesOf,
+  shownOn,
+  todayAt,
+  type SpecialDayVenue,
+} from '#src/modules/special-days/special-day-service.js';
 
 function bySpecialDayDate(a: SpecialDay, b: SpecialDay): number {
   return a.date.localeCompare(b.date);

@@ -1,6 +1,6 @@
 import type { UnavailableDate } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
-import { unavailableDateColumns, unavailableDateOf } from '#src/routes/unavailable-dates/unavailable-date-data.js';
+import { unavailableDateColumns, unavailableDateOf } from '#src/modules/unavailable-dates/unavailable-date-data.js';
 
 export async function findUnavailableDatesOfVenue(db: DbClient, venueId: string): Promise<UnavailableDate[]> {
   const rows = await db.unavailableDate.findMany({

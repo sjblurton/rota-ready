@@ -2,15 +2,15 @@ import { apiErrorCode, DEPARTMENT_LIMIT, departmentNameKey, type NewDepartment }
 import type { Prisma } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { copyOpeningPeriods } from '#src/routes/opening-hours/opening-hours-data.js';
+import { copyOpeningPeriods } from '#src/modules/opening-hours/opening-hours-data.js';
 import {
   findActiveDepartment,
   findActiveDepartments,
   isDepartmentNameTaken,
   updateDepartment,
   type DepartmentKey,
-} from '#src/routes/departments/department-data.js';
-import { withVenueLocked, type SavedDepartment } from '#src/routes/departments/department-service.js';
+} from '#src/modules/departments/department-data.js';
+import { withVenueLocked, type SavedDepartment } from '#src/modules/departments/department-service.js';
 import { createDepartment } from './add-department-data.js';
 
 interface HoursSource {

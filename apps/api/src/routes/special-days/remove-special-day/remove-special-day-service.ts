@@ -8,7 +8,7 @@ import {
   hasRepeatedBefore,
   todayAt,
   type SpecialDayKey,
-} from '#src/routes/special-days/special-day-service.js';
+} from '#src/modules/special-days/special-day-service.js';
 import { deleteSpecialDay, stopRepeatingAfter } from './remove-special-day-data.js';
 
 export function createRemoveSpecialDayService({ db, clock }: { db: Db; clock: Clock }) {

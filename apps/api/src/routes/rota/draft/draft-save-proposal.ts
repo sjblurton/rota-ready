@@ -27,8 +27,8 @@ import {
 } from '#src/modules/rotas/rota-data.js';
 import { findLiveShiftsOfStaffBetween, type ShiftWithRole } from '#src/modules/shifts/shift-data.js';
 import { closesOf, untilCloseEnd } from '#src/modules/until-close/until-close.js';
-import { lockActiveStaffMemberUntilCommit } from '#src/routes/staff-members/staff-member-data.js';
-import { shareVenueUntilCommit } from '#src/routes/venues/venue-data.js';
+import { lockActiveStaffMemberUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
+import { shareVenueUntilCommit } from '#src/modules/venues/venue-data.js';
 import { createDraftedShift, findActiveRoleOfDepartment, findStaffMemberForRules } from './draft-data.js';
 import { skipReplies } from './draft-skip-reply.js';
 

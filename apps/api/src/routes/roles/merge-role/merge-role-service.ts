@@ -1,10 +1,10 @@
 import { apiErrorCode, type MergeRole, type Role } from '@rota-ready/shared';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
-import { lockVenueUntilCommit } from '#src/routes/venues/venue-data.js';
-import { moveShiftNeeds } from '#src/routes/shift-needs/shift-need-data.js';
-import { findActiveRole } from '#src/routes/roles/role-data.js';
-import type { RoleKey } from '#src/routes/roles/role-key.js';
+import { lockVenueUntilCommit } from '#src/modules/venues/venue-data.js';
+import { moveShiftNeeds } from '#src/modules/shift-needs/shift-need-data.js';
+import { findActiveRole } from '#src/modules/roles/role-data.js';
+import type { RoleKey } from '#src/modules/roles/role-key.js';
 import { deleteRole, moveRoleAssignments } from './merge-role-data.js';
 
 export function createMergeRoleService({ db }: { db: Db }) {
