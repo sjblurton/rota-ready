@@ -103,6 +103,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                       <div key={shift.id} className="flex flex-col items-start gap-1">
                         <EditShiftDialog rotaRef={rotaRef} shift={shift} times={times} />
                         <ShiftWarningBadges rotaRef={rotaRef} shift={shift} />
+                        {shift.drafted && <Badge variant="outline">{t('rota.draft.draftedBadge')}</Badge>}
                         {shift.roleId !== staffMember.usualRole.id && (
                           <span className="text-xs font-medium">{shift.role}</span>
                         )}

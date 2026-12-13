@@ -14,6 +14,7 @@ import { openingHoursEndpoints } from '#src/routes/opening-hours/opening-hours-r
 import { roleEndpoints } from '#src/routes/roles/role-router.js';
 import { rotaEndpoints, shiftEndpoints } from '#src/routes/rota/rota-router.js';
 import { askAvailability } from '#src/modules/ask/ask-availability.js';
+import { draftAvailability } from '#src/modules/draft/draft-availability.js';
 import { departmentEndpoints } from '#src/routes/departments/department-router.js';
 import { specialDayEndpoints } from '#src/routes/special-days/special-day-router.js';
 import { staffMemberEndpoints } from '#src/routes/staff-members/staff-member-router.js';
@@ -43,12 +44,23 @@ export interface AppDependencies {
   webUrl: string;
   answerModel: AnswerModel | null;
   askSettings: AskSettings;
+  draftEnabled: boolean;
   bankHolidaySource: BankHolidaySource;
 }
 
 export function createApp(dependencies: AppDependencies): Express {
-  const { db, clock, authConfig, logger, staffLinkKey, emailSender, webUrl, answerModel, bankHolidaySource } =
-    dependencies;
+  const {
+    db,
+    clock,
+    authConfig,
+    logger,
+    staffLinkKey,
+    emailSender,
+    webUrl,
+    answerModel,
+    bankHolidaySource,
+    draftEnabled,
+  } = dependencies;
   const app = express();
   app.disable('x-powered-by');
   app.use(
@@ -61,12 +73,19 @@ export function createApp(dependencies: AppDependencies): Express {
   );
   app.use(express.json());
 
+  const isDraftAvailableFor = draftAvailability(answerModel, draftEnabled);
   const bankHolidays = createBankHolidayService({ db, clock, source: bankHolidaySource, logger });
   const endpointGroups = [
     roleEndpoints({ db, clock }),
     healthEndpoints({ db }),
     userEndpoints({ db }),
-    venueEndpoints({ db, canAskAboutThisWeek: askAvailability(answerModel) }),
+    venueEndpoints({
+      db,
+      features: {
+        canAskAboutThisWeek: askAvailability(answerModel),
+        canDraftRota: isDraftAvailableFor,
+      },
+    }),
     openingHoursEndpoints({ db, clock }),
     shiftNeedEndpoints({ db }),
     bankHolidayEndpoints({ db, bankHolidays }),
@@ -77,10 +96,26 @@ export function createApp(dependencies: AppDependencies): Express {
     staffMemberEndpoints({ db, clock, staffLinkKey }),
     staffLinkEndpoints({ db, clock }),
     shiftEndpoints({ db, clock }),
-    rotaEndpoints({ db, clock, staffLinkKey, emailSender, webUrl, logger, bankHolidays }),
+    rotaEndpoints({
+      db,
+      clock,
+      staffLinkKey,
+      emailSender,
+      webUrl,
+      logger,
+      bankHolidays,
+      answerModel,
+      isDraftAvailableFor,
+    }),
   ];
   app.use(apiDocsRouter(openApiDocument(endpointGroups)));
-  app.use(endpointRouter(endpointGroups, { guards: accessGuards({ db, authConfig }), finders: recordFinders({ db }) }));
+  app.use(
+    endpointRouter(endpointGroups, {
+      guards: accessGuards({ db, authConfig }),
+      finders: recordFinders({ db }),
+      pingIntervalMs: dependencies.askSettings.pingIntervalMs,
+    }),
+  );
   app.use('/api/venues', venueRouter(dependencies));
 
   app.use((_req, res) => sendError(res, apiErrorCode.not_found));

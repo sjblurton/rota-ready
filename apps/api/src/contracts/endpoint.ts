@@ -8,7 +8,10 @@ import type { RecordFinders, RecordName, RecordsCode, RecordsContext, RecordsPar
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
-type ContractResponse = { readonly status: 200 | 201; readonly schema: z.ZodType } | { readonly status: 204 };
+type ContractResponse =
+  | { readonly status: 200 | 201; readonly schema: z.ZodType }
+  | { readonly status: 200; readonly events: z.ZodType }
+  | { readonly status: 204 };
 
 export interface AnyContract {
   readonly method: Method;
@@ -51,9 +54,13 @@ type EndpointInput<C extends AnyContract> = {
 } & AccessContext<C['access']> &
   RecordsContext<C['records']>;
 
+export type EventRun<Event> = (send: (event: Event) => void, signal: AbortSignal) => Promise<void>;
+
 type Replied<C extends AnyContract> = C['response'] extends { schema: infer Schema extends z.ZodType }
   ? { ok: true; body: z.input<Schema> }
-  : { ok: true };
+  : C['response'] extends { events: infer Events extends z.ZodType }
+    ? { ok: true; events: EventRun<z.input<Events>> }
+    : { ok: true };
 
 export type RefusedWithDetails = Refused<ApiErrorCode> & { details?: Omit<ApiErrorResponse, 'code'> };
 
@@ -81,12 +88,18 @@ export function reply<Body>(body: Body): { ok: true; body: Body } {
   return { ok: true, body };
 }
 
+export function replyWithEvents<Event>(events: EventRun<Event>): { ok: true; events: EventRun<Event> } {
+  return { ok: true, events };
+}
+
 interface ParsedInput {
   params: unknown;
   body: unknown;
 }
 
-type HandlerResult = Promise<{ ok: true; body?: unknown } | RefusedWithDetails>;
+type HandlerResult = Promise<
+  { ok: true; body?: unknown } | { ok: true; events: EventRun<unknown> } | RefusedWithDetails
+>;
 
 type ErasedHandler = (input: never) => HandlerResult;
 
@@ -124,9 +137,34 @@ async function findRecords(names: readonly RecordName[], finders: RecordFinders,
   return { ok: true as const, context };
 }
 
+const EVENT_STREAM_HEADERS = {
+  'content-type': 'text/event-stream; charset=utf-8',
+  'cache-control': 'no-cache, no-transform',
+  connection: 'keep-alive',
+  'x-accel-buffering': 'no',
+};
+
+async function sendEvents(res: Response, schema: z.ZodType, run: EventRun<unknown>, pingIntervalMs: number) {
+  const disconnected = new AbortController();
+  res.on('close', () => {
+    if (!res.writableFinished) disconnected.abort();
+  });
+  res.writeHead(200, EVENT_STREAM_HEADERS);
+  res.flushHeaders();
+  const ping = setInterval(() => res.write(': ping\n\n'), pingIntervalMs);
+  res.once('close', () => clearInterval(ping));
+  const send = (event: unknown) => {
+    const { event: name, data } = schema.parse(event) as { event: string; data: unknown };
+    res.write(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+  await run(send, disconnected.signal);
+  clearInterval(ping);
+  res.end();
+}
+
 async function handle(
   { contract: declared, handler }: Endpoint,
-  { guards, finders }: Dependencies,
+  { guards, finders, pingIntervalMs }: Dependencies,
   req: Request,
   res: Response,
 ) {
@@ -160,11 +198,15 @@ async function handle(
     return;
   }
   const { response } = declared;
-  if (response.status === 204) {
+  if ('events' in response && 'events' in result) {
+    await sendEvents(res, response.events, result.events, pingIntervalMs);
+    return;
+  }
+  if (!('schema' in response)) {
     res.status(204).end();
     return;
   }
-  res.status(response.status).json(response.schema.parse(result.body));
+  res.status(response.status).json(response.schema.parse('body' in result ? result.body : undefined));
 }
 
 function expressPath(path: string) {
@@ -174,6 +216,7 @@ function expressPath(path: string) {
 interface Dependencies {
   guards: AccessGuards;
   finders: RecordFinders;
+  pingIntervalMs: number;
 }
 
 export function endpointRouter(groups: readonly EndpointGroup[], dependencies: Dependencies): Router {

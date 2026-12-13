@@ -32,7 +32,7 @@ const WEEKDAYS: readonly UnavailableDays[] = [
   unavailableDays.sunday,
 ];
 
-function daysInclude(days: UnavailableDays, localDate: string): boolean {
+export function unavailableDaysInclude(days: UnavailableDays, localDate: string): boolean {
   const isoWeekday = Temporal.PlainDate.from(localDate).dayOfWeek;
   if (days === unavailableDays.every_day) return true;
   if (days === unavailableDays.monday_to_friday) return isoWeekday <= FRIDAY;
@@ -61,7 +61,7 @@ export function unavailableOn<
   Weekly extends StaffMemberUnavailable['everyWeek'][number],
 >(localDate: string, unavailable: { dates: Dated[]; everyWeek: Weekly[] }): UnavailableOnDay<Dated, Weekly> | null {
   const dates = unavailable.dates.filter(({ firstDate, lastDate }) => firstDate <= localDate && localDate <= lastDate);
-  const everyWeek = unavailable.everyWeek.filter(({ days }) => daysInclude(days, localDate));
+  const everyWeek = unavailable.everyWeek.filter(({ days }) => unavailableDaysInclude(days, localDate));
   if (dates.length === 0 && everyWeek.length === 0) return null;
   const allDay = dates.length > 0 || everyWeek.some(({ startsAt, endsAt }) => startsAt === null && endsAt === null);
   return { allDay, dates, everyWeek };

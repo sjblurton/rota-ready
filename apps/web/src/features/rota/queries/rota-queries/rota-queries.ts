@@ -164,6 +164,10 @@ export function copyLastWeekPath(rotaRef: RotaRef) {
   return `${rotaPath(rotaRef)}/copy-last-week`;
 }
 
+export function draftPath(rotaRef: RotaRef) {
+  return `${rotaPath(rotaRef)}/draft`;
+}
+
 export function sendUpdatesPath(rotaRef: RotaRef) {
   return `${rotaPath(rotaRef)}/send-updates`;
 }

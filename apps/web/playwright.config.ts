@@ -73,6 +73,7 @@ export function stackServers(apiCommand: string) {
         PORT: String(apiPort),
         WEB_URL: `http://localhost:${webPort}`,
         ANTHROPIC_API_KEY: 'stub-key',
+        DRAFT_ENABLED: 'true',
         ANTHROPIC_BASE_URL: `http://localhost:${anthropicStubPort}`,
         BANK_HOLIDAYS_URL: `http://localhost:${govUkStubPort}/bank-holidays.json`,
       },

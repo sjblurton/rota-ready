@@ -15,7 +15,7 @@ export const staffLinkPathSchema = z.object({ token: z.string() });
 export const staffLinkShiftPathSchema = staffLinkPathSchema.extend({ shiftId: z.uuid() });
 
 export const staffLinkShiftSchema = shiftSchema
-  .omit({ staffMemberId: true, noCloseTime: true, notFollowingClose: true })
+  .omit({ staffMemberId: true, noCloseTime: true, notFollowingClose: true, drafted: true })
   .extend({
     department: z.string(),
     previous: shiftTimesResponseSchema.nullable(),
