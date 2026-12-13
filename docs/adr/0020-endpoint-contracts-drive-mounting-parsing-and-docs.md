@@ -1,6 +1,6 @@
 # Each API endpoint declares a contract, and the contract mounts the route, parses its input and builds the OpenAPI docs
 
-API docs written by hand drift from the code. So each endpoint now declares one contract, and the running API and its docs both read it (#466, decided in a grilling on 2026-12-12). Roles was the first feature converted. Users, Venues, Bank Holidays, Unavailable Dates, Unavailable Every Week, Shift Needs, Opening Hours and Health followed (#467), then Departments, Special Days, Staff Members and Staff Links (#468), then Rota's Shift endpoints (#445); every other feature keeps its Express router until its own ticket converts it.
+API docs written by hand drift from the code. So each endpoint now declares one contract, and the running API and its docs both read it (#466, decided in a grilling on 2026-12-12). Roles was the first feature converted. Users, Venues, Bank Holidays, Unavailable Dates, Unavailable Every Week, Shift Needs, Opening Hours and Health followed (#467), then Departments, Special Days, Staff Members and Staff Links (#468), then Rota's Shift endpoints (#445) and the rest of Rota (#446, #447), except Ask about this week, which streams its answer as server-sent events and keeps its Express handler for now; every other feature keeps its Express router until its own ticket converts it.
 
 ## The contract
 

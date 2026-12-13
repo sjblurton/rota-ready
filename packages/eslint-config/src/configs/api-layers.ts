@@ -52,6 +52,10 @@ export const apiLayers = defineConfig([
     },
   },
   {
+    files: ['apps/api/src/features/**/*-controller.ts'],
+    rules: { 'code-style/controller-in-endpoint-folder': 'error' },
+  },
+  {
     files: ['apps/api/src/features/**/*-service.ts'],
     rules: {
       'code-style/no-try-in-services': 'error',
