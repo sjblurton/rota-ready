@@ -18,6 +18,12 @@ Use this template for writing the PR body:
 
 <diagram, diff-sketch, or tree>
 
+## Test it yourself
+
+1. <Run `pnpm dev:seed`, sign in as `dev@seeded.com` / `seeded`>
+2. <where to go and what to do>
+3. <what the reviewer should see>
+
 ## Evidence
 
 - **Before:** <screenshot/output/failing test run>
@@ -157,6 +163,16 @@ Place each visual next to the short text it supports. Keep only the calls, files
 
 You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
 
+### Test it yourself
+
+Numbered steps the user follows by hand to see the change working, in the browser or the terminal. Every PR has this section: the user tests each one before merging.
+
+- Start with the setup: `pnpm dev:seed` (or `pnpm dev:seed <issue>`) and the sign-in, `dev@seeded.com` (or `<issue>@seeded.com`) / `seeded`, plus any `.env` line to add and the restart it needs.
+- Each step names one place and one action, and ends with what the user should see. Write the screen and button names as the UI shows them.
+- A step that should trigger a rule, warning or error states the seeded values that make it trigger, and the sum: "Kit Morgan's Maximum Hours is 15; six evenings of 17:00 to close is 33 h, so the third and later Shifts are skipped." Work the sum from the seed before writing the step.
+- A change with nothing to see in the browser gets the commands to run and the output to expect.
+- A change that only touches access gets a step as someone who should be turned away, and what they see.
+
 ### Evidence
 
 Concrete evidence that the change works. Show a before and after.
@@ -168,8 +184,6 @@ A PR that changes a screen the README shows retakes the README images with `pnpm
 Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
 
 Every number in the body is one you read from a command's output, a test, or the seed: a cost, a count, a timing, an hour total. Name where it came from, or leave it out.
-
-A manual browser step that should trigger a rule, warning or error states the seeded values that make it trigger, and the sum: "Kit Morgan's Maximum Hours is 15; six evenings of 17:00 to close is 33 h, so the third and later Shifts are skipped." Work the sum from the seed before writing the step.
 
 ### Merge Danger
 
