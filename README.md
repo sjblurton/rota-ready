@@ -111,7 +111,7 @@ Draft with AI can't break these rules. The prompt states them, and code checks e
 - nothing on a closed day, or past the day's close plus Close-down Time
 - only Roles they can work
 
-It never Publishes, edits or deletes a Shift. It only adds Shifts that passed the checks, so the Owner reviews the Week before Publishing. By default each Venue gets 20 drafts a month, and each User 5 every 10 minutes. It is off in production ([ADR-0015](docs/adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md), [PRD #188](https://github.com/sjblurton/rota-ready/issues/188)). To try it locally, see [Put a Venue on Pro or Preview](#put-a-venue-on-pro-or-preview).
+It never Publishes, edits or deletes a Shift. It only adds Shifts that passed the checks, so the Owner reviews the Week before Publishing. By default each Venue gets 20 drafts a month, and each User 5 every 10 minutes. It is off in production ([ADR-0015](docs/adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md), [PRD #188](https://github.com/sjblurton/rota-ready/issues/188)). To try it locally, see [Put a Venue on Pro or Preview](#put-a-venue-on-pro-or-preview), and to read what Claude was sent and answered, see [Read the Claude API calls](#read-the-claude-api-calls).
 
 ### A proof of concept
 
@@ -352,6 +352,26 @@ Nobody can choose a plan in the app yet. Set `venues.plan` with `psql` against t
 
 To turn the feature off again, set `plan` back to `'free'`.
 
+### Read the Claude API calls
+
+To see what Draft with AI sent to Claude and what came back, put a logging proxy between the API and the Claude API. It never writes headers, so your API key can't reach the log. It refuses to start with `NODE_ENV=production`.
+
+1. Start the proxy in its own terminal. It listens on `127.0.0.1:8787` (`--port <port>` changes that) and appends each request and reply body to `.claude-log/calls.jsonl`, which git ignores:
+
+   ```sh
+   pnpm dev:claude-log
+   ```
+
+2. In `.env`, uncomment `ANTHROPIC_BASE_URL=http://127.0.0.1:8787` and restart the API. Draft with AI still fills the Week Shift by Shift, because the proxy passes the stream on as it arrives.
+3. Draft a Week as in [Put a Venue on Pro or Preview](#put-a-venue-on-pro-or-preview).
+4. Read the log. Each draft prints its Venue, Department, Week and instruction, every `propose_shift` call with its result (Added, or why it was skipped), Claude's final reply and the tokens used. `--last <n>` keeps the last `n` drafts. Calls that aren't a draft, such as Ask about this week, print one line and no detail.
+
+   ```sh
+   pnpm dev:claude-log read --last 1
+   ```
+
+5. Comment out `ANTHROPIC_BASE_URL` again and stop the proxy. The log holds Staff Member names, so use it with dev seed data only, and delete `.claude-log/` when you're done.
+
 ### Skip the Prettier reformat in `git blame`
 
 The one-off Prettier reformat is listed in `.git-blame-ignore-revs`, which GitHub's blame view already skips. To make local `git blame` skip it too, run this once in your clone:
@@ -400,6 +420,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm prove-red <file> <old> <new> -- <command>` | Breaks one line, runs the command to show a test goes red, then puts the file back. |
 | `pnpm test:scripts`, `pnpm test:hooks` | Tests for the CI scripts in `.github/scripts/` and the agent hooks in `.claude/hooks/`. |
 | `pnpm test:file-times` | Fails when a test file runs far over its run's median, as CI does. |
+| `pnpm dev:claude-log`, `pnpm dev:claude-log read [--last <n>]` | Logs the Claude API calls the API makes to `.claude-log/`, and prints the logged drafts readably. See [Read the Claude API calls](#read-the-claude-api-calls). |
 | `pnpm --filter @rota-ready/api draft:cost` | Lists what each Draft with AI run cost, from the tokens it used. |
 
 ### Formatting
