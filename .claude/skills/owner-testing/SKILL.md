@@ -33,6 +33,7 @@ Unless the user named an existing issue, create a sub-issue of #541 (`gh issue c
 Done when the app loads in a Chrome tab you opened and the notes file exists.
 
 - A session as a brand-new Owner: run `pnpm dev` in the background and sign up fresh. A session that needs Pro, Preview or seeded data: `pnpm dev:seed` (it wipes the seeded user's data) and sign in as `dev@seeded.com`.
+- A session that uses Draft with AI also runs through `pnpm dev:claude-log` (see AGENTS.md, *AI features*). After each draft, read it with `pnpm dev:claude-log read` and note in the notes what Claude said that the panel didn't show.
 - Keep running notes in the scratchpad (`owner-testing-notes.md`), appended after every area. Notes survive a context compaction; your memory of the session does not. For each entry, record the story, what you did, what happened, your severity guess and whether a screenshot is needed.
 
 ### 3. Use the app as the Owner

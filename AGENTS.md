@@ -36,6 +36,10 @@ COMMIT;
 
 `pnpm lint:migrations` checks the wrapper and lints new migrations with squawk. `pnpm test:migrations` runs `main`'s API tests against your migrations, to prove the running API still works with them. `pnpm db:check-migrations` fails when the migrations don't produce exactly `schema.prisma`. Write changes the running API can live with: add first, and remove in a later deploy. To drop a column, first remove it from `schema.prisma` with no migration and deploy that, because Prisma reads every declared column; drop it in a later PR. When a statement must break a rule on purpose, put `-- squawk-ignore <rule>` above that statement only, and link the earlier deployed PR in the PR description.
 
+## AI features
+
+When a change touches an AI feature's prompt, tools or replies, test it live through `pnpm dev:claude-log` (README, *Draft with AI*), and read every call with `pnpm dev:claude-log read` before and after each prompt change: what Claude was sent, what it proposed, and its final reply. Live calls cost money, so ask the user before making them, and ask them to uncomment `ANTHROPIC_BASE_URL` in `.env`. Tests use the scripted model.
+
 ## i18n
 
 All UI text through `t()`; dates through the shared format helpers in `packages/shared`. API errors return `{ code }`, never an English message.
