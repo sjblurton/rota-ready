@@ -6,6 +6,9 @@ import { PageLoading } from './components/page-loading/page-loading';
 import { i18n } from './i18n/i18n';
 import './index.css';
 import { routeTree } from './routeTree.gen';
+import { startPrototypeBrand } from './prototype-brand/prototype-brand-start';
+
+startPrototypeBrand();
 
 document.title = i18n.t('app.name');
 
