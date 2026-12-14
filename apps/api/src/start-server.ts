@@ -2,6 +2,7 @@ import { pino } from 'pino';
 import { createApp } from './app.js';
 import { defaultAskSettings } from '#src/modules/ask/ask-settings.js';
 import { defaultDraftSettings } from '#src/modules/draft/draft-settings.js';
+import { parseOperatorEmails } from '#src/modules/operators/operator-emails.js';
 import { parseStaffLinkKey } from '#src/modules/staff-links/staff-link-token.js';
 import {
   anthropicAnswerModel,
@@ -72,6 +73,7 @@ export function startServer(clock: Clock) {
       url: process.env.BANK_HOLIDAYS_URL ?? GOV_UK_BANK_HOLIDAYS_URL,
       logger,
     }),
+    operatorEmails: parseOperatorEmails(process.env.OPERATOR_EMAILS),
     draftEnabled: process.env.DRAFT_ENABLED === 'true',
     draftSettings: {
       draftsPerMonth: wholeNumberAboveZero('DRAFT_PER_MONTH', defaultDraftSettings.draftsPerMonth),

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { createServer, type AddressInfo, type Server } from 'node:net';
 import { defineConfig, devices } from '@playwright/test';
@@ -42,6 +43,7 @@ const isWorkerInheritingRunnerEnv = process.env.E2E_RUN_CONFIGURED === 'true';
 if (!isWorkerInheritingRunnerEnv) {
   Object.assign(process.env, isolated ? await pickFreePorts() : {});
   Object.assign(process.env, reuseExistingServer ? {} : runDatabaseEnv());
+  process.env.E2E_OPERATOR_EMAIL = `e2e-operator-${randomUUID()}@example.com`;
   process.env.E2E_RUN_CONFIGURED = 'true';
 }
 
@@ -74,6 +76,7 @@ export function stackServers(apiCommand: string) {
         WEB_URL: `http://localhost:${webPort}`,
         ANTHROPIC_API_KEY: 'stub-key',
         DRAFT_ENABLED: 'true',
+        OPERATOR_EMAILS: process.env.E2E_OPERATOR_EMAIL ?? '',
         ANTHROPIC_BASE_URL: `http://localhost:${anthropicStubPort}`,
         BANK_HOLIDAYS_URL: `http://localhost:${govUkStubPort}/bank-holidays.json`,
       },

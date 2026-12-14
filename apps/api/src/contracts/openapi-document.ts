@@ -10,6 +10,11 @@ const accessDocs: Record<Access, { description: string; bearerToken: boolean }> 
   public: { description: 'Anyone.', bearerToken: false },
   identity: { description: 'Anyone with a valid access token, before their User exists.', bearerToken: true },
   user: { description: 'A signed-in User.', bearerToken: true },
+  operator: {
+    description:
+      'The Operator: a signed-in User whose email is in `OPERATOR_EMAILS`. Anyone else, an Owner or someone signed out, gets a 404.',
+    bearerToken: true,
+  },
   venueMember: {
     description: "A signed-in User who is a member of the path's Venue. Another Venue's ids get a 404.",
     bearerToken: true,

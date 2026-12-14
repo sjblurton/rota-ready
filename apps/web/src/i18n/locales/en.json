@@ -986,6 +986,14 @@
       "submit": "Archive"
     }
   },
+  "operator": {
+    "title": "Operator",
+    "errors": { "title": "Errors" },
+    "usage": { "title": "Usage" },
+    "venues": { "title": "Venues" },
+    "empty": "Nothing to show yet.",
+    "retention": "Data is kept for {{days}} days."
+  },
   "help": {
     "link": "Help",
     "title": "Getting started",

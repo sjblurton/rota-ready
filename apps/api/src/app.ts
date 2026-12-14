@@ -10,6 +10,7 @@ import { openApiDocument } from '#src/contracts/openapi-document.js';
 import { bankHolidayEndpoints } from '#src/routes/bank-holidays/bank-holiday-router.js';
 import { createBankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
 import { healthEndpoints } from '#src/routes/health/health-router.js';
+import { operatorEndpoints } from '#src/routes/operator/operator-router.js';
 import { openingHoursEndpoints } from '#src/routes/opening-hours/opening-hours-router.js';
 import { roleEndpoints } from '#src/routes/roles/role-router.js';
 import { rotaEndpoints, shiftEndpoints } from '#src/routes/rota/rota-router.js';
@@ -48,6 +49,7 @@ export interface AppDependencies {
   draftEnabled: boolean;
   draftSettings: DraftSettings;
   bankHolidaySource: BankHolidaySource;
+  operatorEmails: readonly string[];
 }
 
 export function createApp(dependencies: AppDependencies): Express {
@@ -63,6 +65,7 @@ export function createApp(dependencies: AppDependencies): Express {
     bankHolidaySource,
     draftEnabled,
     draftSettings,
+    operatorEmails,
   } = dependencies;
   const app = express();
   app.disable('x-powered-by');
@@ -82,6 +85,7 @@ export function createApp(dependencies: AppDependencies): Express {
     roleEndpoints({ db, clock }),
     healthEndpoints({ db }),
     userEndpoints({ db }),
+    operatorEndpoints(),
     venueEndpoints({
       db,
       features: {
@@ -115,7 +119,7 @@ export function createApp(dependencies: AppDependencies): Express {
   app.use(apiDocsRouter(openApiDocument(endpointGroups)));
   app.use(
     endpointRouter(endpointGroups, {
-      guards: accessGuards({ db, authConfig }),
+      guards: accessGuards({ db, authConfig, operatorEmails }),
       finders: recordFinders({ db }),
       pingIntervalMs: dependencies.askSettings.pingIntervalMs,
     }),

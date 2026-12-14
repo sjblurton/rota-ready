@@ -15,6 +15,7 @@ import { Route as HelpRouteImport } from './routes/help'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
+import { Route as AuthenticatedOperatorRouteImport } from './routes/_authenticated/operator'
 import { Route as STokenRouteImport } from './routes/s.$token'
 import { Route as AuthenticatedVenuesVenueIdRouteRouteImport } from './routes/_authenticated/venues/$venueId/route'
 import { Route as AuthenticatedVenuesVenueIdIndexRouteImport } from './routes/_authenticated/venues/$venueId/index'
@@ -49,6 +50,11 @@ const SignupRoute = SignupRouteImport.update({
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedOperatorRoute = AuthenticatedOperatorRouteImport.update({
+  id: '/operator',
+  path: '/operator',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const STokenRoute = STokenRouteImport.update({
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/operator': typeof AuthenticatedOperatorRoute
   '/s/$token': typeof STokenRoute
   '/venues/$venueId': typeof AuthenticatedVenuesVenueIdRouteRouteWithChildren
   '/venues/$venueId/staff': typeof AuthenticatedVenuesVenueIdStaffRoute
@@ -106,6 +113,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/operator': typeof AuthenticatedOperatorRoute
   '/s/$token': typeof STokenRoute
   '/venues/$venueId/staff': typeof AuthenticatedVenuesVenueIdStaffRoute
   '/venues/$venueId': typeof AuthenticatedVenuesVenueIdIndexRoute
@@ -120,6 +128,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/_authenticated/operator': typeof AuthenticatedOperatorRoute
   '/s/$token': typeof STokenRoute
   '/_authenticated/venues/$venueId': typeof AuthenticatedVenuesVenueIdRouteRouteWithChildren
   '/_authenticated/venues/$venueId/staff': typeof AuthenticatedVenuesVenueIdStaffRoute
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/signup'
     | '/onboarding'
+    | '/operator'
     | '/s/$token'
     | '/venues/$venueId'
     | '/venues/$venueId/staff'
@@ -148,6 +158,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/signup'
     | '/onboarding'
+    | '/operator'
     | '/s/$token'
     | '/venues/$venueId/staff'
     | '/venues/$venueId'
@@ -161,6 +172,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/signup'
     | '/_authenticated/onboarding'
+    | '/_authenticated/operator'
     | '/s/$token'
     | '/_authenticated/venues/$venueId'
     | '/_authenticated/venues/$venueId/staff'
@@ -220,6 +232,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/operator': {
+      id: '/_authenticated/operator'
+      path: '/operator'
+      fullPath: '/operator'
+      preLoaderRoute: typeof AuthenticatedOperatorRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/s/$token': {
@@ -291,11 +310,13 @@ const AuthenticatedVenuesVenueIdRouteRouteWithChildren =
 
 interface AuthenticatedRouteChildren {
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
+  AuthenticatedOperatorRoute: typeof AuthenticatedOperatorRoute
   AuthenticatedVenuesVenueIdRouteRoute: typeof AuthenticatedVenuesVenueIdRouteRouteWithChildren
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
+  AuthenticatedOperatorRoute: AuthenticatedOperatorRoute,
   AuthenticatedVenuesVenueIdRouteRoute:
     AuthenticatedVenuesVenueIdRouteRouteWithChildren,
 }
