@@ -26,7 +26,7 @@ Unless the user named an existing issue, create a sub-issue of #541 (`gh issue c
 - **Persona**: the business (type, Departments, opening hours, about 10–15 staff) and the Plan (Free unless the user says otherwise).
 - **Stories to cover**: the user stories the user named, or for a broad session: MVP #1, Departments #274 and Free's limits #152. Read the stories now, before the black-box rule starts; they tell you what an Owner wants to do, not how the app does it.
 - **Run plan**: a short list such as: set up, staff, first Week by hand, Publish, staff answers, plan 1–3 months, edit Published Weeks and Send Updates, staff changes, break attempts.
-- **Cost**: if the session uses Draft with AI or Ask about this week, how many paid API calls it needs. Ask the user before making them.
+- **Cost**: if the session uses Draft with AI, how many paid API calls it needs. Ask the user before making them.
 
 ### 2. Start the app and the notes
 

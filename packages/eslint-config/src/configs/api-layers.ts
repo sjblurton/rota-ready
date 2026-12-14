@@ -28,7 +28,7 @@ function noApiLayerImport(layer: string) {
   };
 }
 
-const routesLetOff = ['post /:weekStart/ask', 'get /api/openapi.json', 'get /api/docs'];
+const routesLetOff = ['get /api/openapi.json', 'get /api/docs'];
 
 export const apiLayers = defineConfig([
   {

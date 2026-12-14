@@ -94,7 +94,7 @@ const SECOND_TURN = call(
   }),
 );
 
-const ASK = call(
+const OTHER_CALL = call(
   { model: 'claude-haiku-5-5', messages: [{ role: 'user', content: 'Who works most?' }] },
   streamOf([{ text: 'Sam.' }], { input_tokens: 10, output_tokens: 1 }),
 );
@@ -138,25 +138,27 @@ describe('formatting a recorded draft', () => {
   });
 });
 
-describe('formatting the last draft of a log that starts with an Ask call', () => {
-  it('leaves out the Ask call before it', () => {
-    expect(formatLog([ASK, FIRST_TURN, SECOND_TURN], 1)).not.toContain('Not a Draft with AI call');
+describe('formatting the last draft of a log that starts with a call that is not a draft', () => {
+  it('leaves out the call before it', () => {
+    expect(formatLog([OTHER_CALL, FIRST_TURN, SECOND_TURN], 1)).not.toContain('Not a Draft with AI call');
   });
 
   it('still prints the draft', () => {
-    expect(formatLog([ASK, FIRST_TURN, SECOND_TURN], 1)).toContain('Draft with AI');
+    expect(formatLog([OTHER_CALL, FIRST_TURN, SECOND_TURN], 1)).toContain('Draft with AI');
   });
 });
 
-describe('formatting a log with an Ask call', () => {
-  it('skips an Ask call without formatting it', () => {
-    expect(formatLog([ASK])).toBe('Not a Draft with AI call, 2026-12-14T10:00:00.000Z, claude-haiku-5-5: skipped');
+describe('formatting a log with a call that is not a draft', () => {
+  it('skips it without formatting it', () => {
+    expect(formatLog([OTHER_CALL])).toBe(
+      'Not a Draft with AI call, 2026-12-14T10:00:00.000Z, claude-haiku-5-5: skipped',
+    );
   });
 });
 
 describe('reading a log whose last line was cut short', () => {
   it('skips the cut line and keeps the whole ones', () => {
-    expect(parseLog(`${JSON.stringify(ASK)}\n{"at":"2026-12-14`)).toEqual([ASK]);
+    expect(parseLog(`${JSON.stringify(OTHER_CALL)}\n{"at":"2026-12-14`)).toEqual([OTHER_CALL]);
   });
 });
 

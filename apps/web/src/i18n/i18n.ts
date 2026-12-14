@@ -1,5 +1,4 @@
 import {
-  ASK_QUESTION_MAX_LENGTH,
   CLOSE_DOWN_MAX_MINUTES,
   DEPARTMENT_LIMIT,
   DRAFT_INSTRUCTIONS_MAX_LENGTH,
@@ -50,7 +49,6 @@ await i18n.use(initReactI18next).init({
       departmentLimit: DEPARTMENT_LIMIT,
       declineReasonMaxLength: DECLINE_REASON_MAX_LENGTH,
       shiftNotesMaxLength: SHIFT_NOTES_MAX_LENGTH,
-      askQuestionMaxLength: ASK_QUESTION_MAX_LENGTH,
       draftInstructionsMaxLength: DRAFT_INSTRUCTIONS_MAX_LENGTH,
       closeDownMaxMinutes: CLOSE_DOWN_MAX_MINUTES,
       specialDayNoteMaxLength: SPECIAL_DAY_NOTE_MAX_LENGTH,

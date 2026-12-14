@@ -12,7 +12,7 @@ Rota Ready assumed one Rota per Venue per Week. Real venues are run in parts: th
 
 **Checks about a person cross Departments.** Overlapping Shifts are refused across every Department, as within one Rota before. Rest, Maximum Hours and Unavailable warnings count Shifts in every Department, Drafts included. Messages name the other Department and its times and nothing else from its Rota, so a Manager scoped to other Departments learns only what they need.
 
-**Who sees what:** the Owner sees every Department and alone adds, renames or archives them. A Manager (Pro, #152) edits the Departments the Owner gives them. Draft with AI drafts one Department, planning around each person's Shifts in the others; "Draft all Departments" is for someone who can edit them all. Ask about this week reads every Department the asker can see.
+**Who sees what:** the Owner sees every Department and alone adds, renames or archives them. A Manager (Pro, #152) edits the Departments the Owner gives them. Draft with AI drafts one Department, planning around each person's Shifts in the others; "Draft all Departments" is for someone who can edit them all.
 
 ## Considered Options
 

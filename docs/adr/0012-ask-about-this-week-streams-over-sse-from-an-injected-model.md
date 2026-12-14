@@ -1,5 +1,7 @@
 # Ask about this week streams the answer as server-sent events over a POST, from a model passed into `createApp`
 
+Ask about this week was removed in #510, because Draft with AI (ADR-0015) replaces it as the project's AI feature. Superseded: its endpoint and event shapes, the `ask_*` error codes, the `ask_about_this_week` Plan feature and `canAskAboutThisWeek`, the token cap, the question length, its rate limit settings, `ask-prompt.ts` and the panel. What Draft with AI still relies on, and this ADR still decides: server-sent events over a POST with `: ping` comments and flushed headers, read by `fetch` and `lib/event-stream` (not `EventSource`); a model passed into `createApp`, so no test needs a key and no fake ships; aborting the model call when the browser disconnects; an in-memory rate limit timed by the injected clock, with its single-instance limits; the Console spend limit as the hard ceiling; the prompt-injection and privacy rules; the screen reader, keyboard, motion and Stop behaviour; and errors showing in the panel with a Retry only where asking again can help. The sections below are kept as written, so read the Ask-specific details in them as history.
+
 The Owner's question goes to `POST /api/venues/:venueId/rotas/:weekStart/ask`, behind the same auth and Venue Member check as every Venue route (ADR-0001). The answer comes back on that response as server-sent events (`text/event-stream`):
 
 - `event: delta` with `{ "text": "…" }` for each piece of the answer

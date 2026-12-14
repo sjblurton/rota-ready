@@ -1,12 +1,9 @@
-import { apiErrorCode, isWeekStart } from '@rota-ready/shared';
-import { Router } from 'express';
 import { endpoint, type EndpointGroup } from '#src/contracts/endpoint.js';
 import type { Logger } from 'pino';
 import type { Clock } from '#src/lib/clock.js';
 import type { AnswerModel } from '#src/lib/answer-model.js';
 import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
-import { sendError } from '#src/lib/http-errors.js';
 import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
 import { addRowContract } from '#src/routes/rota/add-row/add-row-contract.js';
 import { addRowController } from '#src/routes/rota/add-row/add-row-controller.js';
@@ -14,14 +11,11 @@ import { createAddRowService } from '#src/routes/rota/add-row/add-row-service.js
 import { addShiftContract } from '#src/routes/rota/add-shift/add-shift-contract.js';
 import { addShiftController } from '#src/routes/rota/add-shift/add-shift-controller.js';
 import { createAddShiftService } from '#src/routes/rota/add-shift/add-shift-service.js';
-import { askController } from '#src/routes/rota/ask/ask-controller.js';
-import { createAskService } from '#src/routes/rota/ask/ask-service.js';
 import type { DraftAvailability } from '#src/modules/draft/draft-availability.js';
 import type { DraftSettings } from '#src/modules/draft/draft-settings.js';
 import { draftAllowanceContract } from '#src/routes/rota/draft-allowance/draft-allowance-contract.js';
 import { draftAllowanceController } from '#src/routes/rota/draft-allowance/draft-allowance-controller.js';
 import { createDraftAllowanceService } from '#src/routes/rota/draft-allowance/draft-allowance-service.js';
-import type { AskSettings } from '#src/modules/ask/ask-settings.js';
 import { draftContract } from '#src/routes/rota/draft/draft-contract.js';
 import { draftController } from '#src/routes/rota/draft/draft-controller.js';
 import { createDraftService } from '#src/routes/rota/draft/draft-service.js';
@@ -49,18 +43,6 @@ import { createRemoveRowService } from '#src/routes/rota/remove-row/remove-row-s
 import { sendUpdatesContract } from '#src/routes/rota/send-updates/send-updates-contract.js';
 import { sendUpdatesController } from '#src/routes/rota/send-updates/send-updates-controller.js';
 import { createSendUpdatesService } from '#src/routes/rota/send-updates/send-updates-service.js';
-
-function routerOfWeeks(): Router {
-  const router = Router();
-  router.param('weekStart', (_req, res, next, weekStart: string) => {
-    if (!isWeekStart(weekStart)) {
-      sendError(res, apiErrorCode.not_found);
-      return;
-    }
-    next();
-  });
-  return router;
-}
 
 export function shiftEndpoints({ db, clock }: { db: Db; clock: Clock }): EndpointGroup {
   const add = addShiftController(createAddShiftService({ db }), clock);
@@ -131,16 +113,4 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
       endpoint(draftAllowanceContract, draftAllowance.inDepartment),
     ],
   };
-}
-
-export function askRouter(dependencies: {
-  db: Db;
-  clock: Clock;
-  answerModel: AnswerModel | null;
-  askSettings: AskSettings;
-}): Router {
-  const { askAboutThisWeek } = askController(createAskService(dependencies), dependencies.askSettings);
-  const router = routerOfWeeks();
-  router.post('/:weekStart/ask', askAboutThisWeek);
-  return router;
 }

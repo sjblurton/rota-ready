@@ -107,7 +107,6 @@ describe('/api/venues', () => {
             name: 'The Crown',
             timeZone: 'Europe/London',
             plan: 'free',
-            canAskAboutThisWeek: false,
             canDraftRota: false,
           },
         ]);
