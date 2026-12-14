@@ -184,12 +184,14 @@ export async function startTestApp({
   askLimits = {},
   draftEnabled = true,
   draftLimits = {},
+  operatorEmails = [],
 }: {
   databaseUrl?: string;
   withAnswerModel?: boolean;
   askLimits?: Partial<Pick<AskSettings, 'questionsPerTenMinutes' | 'questionsPerDay'>>;
   draftEnabled?: boolean;
   draftLimits?: Partial<DraftSettings>;
+  operatorEmails?: readonly string[];
 } = {}) {
   const { publicKey, privateKey } = await generateKeyPair('ES256');
   const publicJwk = { ...(await exportJWK(publicKey)), kid: KEY_ID, alg: 'ES256' };
@@ -210,6 +212,7 @@ export async function startTestApp({
     answerModel: withAnswerModel ? answerModel.model : null,
     bankHolidaySource: govUk.source,
     draftEnabled,
+    operatorEmails,
     draftSettings: { ...defaultDraftSettings, ...draftLimits },
     askSettings: { ...defaultAskSettings, ...askLimits, pingIntervalMs: ASK_PING_INTERVAL_MS },
     authConfig: {
