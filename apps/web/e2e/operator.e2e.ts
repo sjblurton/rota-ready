@@ -52,6 +52,7 @@ test.describe.serial('The Operator page', () => {
   }, testInfo) => {
     const operator = await theOperator(baseURL, testInfo.retry > 0);
     await page.getByRole('button', { name: 'Log out' }).click();
+    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
     await logInAs(page, operator);
     await page.goto('/operator');
     await expect(page.getByRole('heading', { level: 1, name: 'Operator' })).toBeVisible();
