@@ -8,32 +8,34 @@ datasource db {
 }
 
 model User {
-  id          String        @id @db.Uuid
-  email       String
-  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
-  memberships VenueMember[]
-  draftRuns   DraftRun[]
+  id               String            @id @db.Uuid
+  email            String
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  memberships      VenueMember[]
+  draftRuns        DraftRun[]
+  errorOccurrences ErrorOccurrence[]
 
   @@map("users")
 }
 
 model Venue {
-  id              String          @id @default(uuid()) @db.Uuid
-  name            String
-  timeZone        String          @map("time_zone")
-  plan            Plan            @default(free)
-  bankHolidayArea BankHolidayArea @default(england_and_wales) @map("bank_holiday_area")
-  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
-  members         VenueMember[]
-  staffMembers    StaffMember[]
-  rotas           Rota[]
-  shifts          Shift[]
-  roles           Role[]
-  openingPeriods  OpeningPeriod[]
-  specialDays     SpecialDay[]
-  departments     Department[]
-  shiftNeeds      ShiftNeed[]
-  draftRuns       DraftRun[]
+  id               String            @id @default(uuid()) @db.Uuid
+  name             String
+  timeZone         String            @map("time_zone")
+  plan             Plan              @default(free)
+  bankHolidayArea  BankHolidayArea   @default(england_and_wales) @map("bank_holiday_area")
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  members          VenueMember[]
+  staffMembers     StaffMember[]
+  rotas            Rota[]
+  shifts           Shift[]
+  roles            Role[]
+  openingPeriods   OpeningPeriod[]
+  specialDays      SpecialDay[]
+  departments      Department[]
+  shiftNeeds       ShiftNeed[]
+  draftRuns        DraftRun[]
+  errorOccurrences ErrorOccurrence[]
 
   @@map("venues")
 }
@@ -415,4 +417,58 @@ model DraftRun {
   @@index([departmentId, weekStart])
   @@index([userId])
   @@map("draft_runs")
+}
+
+enum ErrorSource {
+  browser
+  api
+  staff_link
+
+  @@map("error_source")
+}
+
+enum ErrorKind {
+  crash
+  uncaught
+  rejection
+  server_error
+  network
+
+  @@map("error_kind")
+}
+
+model ErrorGroup {
+  id          String            @id @default(uuid()) @db.Uuid
+  source      ErrorSource
+  message     String
+  screen      String
+  count       Int               @default(1)
+  firstSeenAt DateTime          @map("first_seen_at") @db.Timestamptz
+  lastSeenAt  DateTime          @map("last_seen_at") @db.Timestamptz
+  occurrences ErrorOccurrence[]
+
+  @@unique([source, message, screen])
+  @@index([lastSeenAt])
+  @@map("error_groups")
+}
+
+model ErrorOccurrence {
+  id         String     @id @default(uuid()) @db.Uuid
+  groupId    String     @map("group_id") @db.Uuid
+  kind       ErrorKind
+  stack      String
+  appVersion String     @map("app_version")
+  browser    String
+  venueId    String?    @map("venue_id") @db.Uuid
+  userId     String?    @map("user_id") @db.Uuid
+  occurredAt DateTime   @map("occurred_at") @db.Timestamptz
+  group      ErrorGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  venue      Venue?     @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  user       User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([groupId, occurredAt])
+  @@index([occurredAt])
+  @@index([venueId])
+  @@index([userId])
+  @@map("error_occurrences")
 }

@@ -3,6 +3,7 @@ export * from './date-time.js';
 export * from './health.js';
 export * from './user.js';
 export * from './operator.js';
+export * from './error-record.js';
 export * from './validation.js';
 export * from './plan.js';
 export * from './venue.js';

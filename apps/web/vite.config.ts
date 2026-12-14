@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { fileURLToPath, URL } from 'node:url';
 import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
@@ -9,8 +10,19 @@ import { defineConfig } from 'vitest/config';
 
 const envDir = fileURLToPath(new URL('../..', import.meta.url));
 
+function appVersion() {
+  const fromBuild = process.env.RENDER_GIT_COMMIT ?? process.env.GITHUB_SHA;
+  if (fromBuild) return fromBuild.slice(0, 7);
+  try {
+    return execSync('git rev-parse --short=7 HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return 'unknown';
+  }
+}
+
 export default defineConfig(({ mode }) => ({
   envDir,
+  define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   plugins: [
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     react(),

@@ -9,6 +9,7 @@ import { recordFinders } from '#src/contracts/records.js';
 import { openApiDocument } from '#src/contracts/openapi-document.js';
 import { bankHolidayEndpoints } from '#src/routes/bank-holidays/bank-holiday-router.js';
 import { createBankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
+import { browserErrorEndpoints } from '#src/routes/browser-errors/browser-error-router.js';
 import { healthEndpoints } from '#src/routes/health/health-router.js';
 import { operatorEndpoints } from '#src/routes/operator/operator-router.js';
 import { openingHoursEndpoints } from '#src/routes/opening-hours/opening-hours-router.js';
@@ -83,7 +84,8 @@ export function createApp(dependencies: AppDependencies): Express {
     roleEndpoints({ db, clock }),
     healthEndpoints({ db }),
     userEndpoints({ db }),
-    operatorEndpoints(),
+    browserErrorEndpoints({ db, clock }),
+    operatorEndpoints({ db }),
     venueEndpoints({
       db,
       features: {
