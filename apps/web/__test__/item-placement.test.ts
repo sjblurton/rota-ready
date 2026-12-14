@@ -76,9 +76,9 @@ function itemsInTheWrongPlace(graph: ImportGraph) {
 }
 
 const rota = 'features/rota/components';
-const panel = `${rota}/ask-panel/ask-panel.tsx`;
+const panel = `${rota}/draft-panel/draft-panel.tsx`;
 const grid = `${rota}/rota-grid/rota-grid.tsx`;
-const hook = 'features/rota/hooks/use-ask/use-ask.ts';
+const hook = 'features/rota/hooks/use-draft/use-draft.ts';
 
 describe('where an item sits', () => {
   let misplaced: string[];
@@ -103,7 +103,7 @@ describe('where an item sits', () => {
     });
 
     it('reports it, to move inside that item', () => {
-      expect(misplaced).toEqual(['features/rota/hooks/use-ask']);
+      expect(misplaced).toEqual(['features/rota/hooks/use-draft']);
     });
   });
 
@@ -111,13 +111,13 @@ describe('where an item sits', () => {
     beforeEach(() => {
       misplaced = itemsInTheWrongPlace({
         [hook]: [],
-        'features/rota/hooks/use-ask/use-ask.test.ts': [hook],
+        'features/rota/hooks/use-draft/use-draft.test.ts': [hook],
         'routes/rota.tsx': [],
       });
     });
 
     it('reports it', () => {
-      expect(misplaced).toEqual(['features/rota/hooks/use-ask']);
+      expect(misplaced).toEqual(['features/rota/hooks/use-draft']);
     });
   });
 
@@ -156,7 +156,7 @@ describe('where an item sits', () => {
     ],
     [
       'one item uses a private item inside it',
-      { [panel]: [`${rota}/ask-panel/use-ask/use-ask.ts`], 'routes/rota.tsx': [panel] },
+      { [panel]: [`${rota}/draft-panel/use-draft/use-draft.ts`], 'routes/rota.tsx': [panel] },
     ],
   ])('when %s', (_case, graph: ImportGraph) => {
     beforeEach(() => {

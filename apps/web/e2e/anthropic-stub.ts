@@ -1,7 +1,5 @@
 import { createServer, type ServerResponse } from 'node:http';
 
-export const STUB_ANSWER_CHUNKS = ['Sam Jones ', 'works the most hours ', 'this Week.'];
-
 export const STUB_DRAFT_SHIFT = { days: 3, startTime: '09:00', endTime: '17:00' };
 
 export const STUB_PROPOSE_FIRST_SHIFT_TWICE = 'stub-propose-first-shift-twice';
@@ -124,7 +122,10 @@ function isReplyToToolCalls({ messages }: StubRequest) {
 function respond(res: ServerResponse, body: StubRequest) {
   const model = body.model ?? 'claude-haiku-5-5';
   const tool = body.tools?.[0];
-  if (!tool) return streamText(res, model, STUB_ANSWER_CHUNKS);
+  if (!tool) {
+    res.writeHead(400).end();
+    return;
+  }
   if (isReplyToToolCalls(body)) return streamText(res, model, ['Drafted the Week.']);
   const prompt = body.messages[0]?.content;
   return streamShiftProposals(res, model, tool.name, typeof prompt === 'string' ? prompt : '');

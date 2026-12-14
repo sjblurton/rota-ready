@@ -11,7 +11,7 @@ interface OpenApiPaths {
   paths: Record<string, Record<string, unknown>>;
 }
 
-const ROUTES_WITHOUT_A_CONTRACT = ['post /:weekStart/ask', 'get /api/openapi.json', 'get /api/docs'];
+const ROUTES_WITHOUT_A_CONTRACT = ['get /api/openapi.json', 'get /api/docs'];
 
 function routesOf(layers: Layer[]): string[] {
   return layers.flatMap(({ route, handle }) => {

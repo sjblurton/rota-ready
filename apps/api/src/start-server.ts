@@ -1,20 +1,16 @@
 import { pino } from 'pino';
 import { createApp } from './app.js';
-import { defaultAskSettings } from '#src/modules/ask/ask-settings.js';
 import { defaultDraftSettings } from '#src/modules/draft/draft-settings.js';
 import { parseOperatorEmails } from '#src/modules/operators/operator-emails.js';
 import { parseStaffLinkKey } from '#src/modules/staff-links/staff-link-token.js';
-import {
-  anthropicAnswerModel,
-  DEFAULT_ASK_MAX_TOKENS,
-  DEFAULT_ASK_MODEL,
-  DEFAULT_DRAFT_MODEL,
-} from '#src/lib/answer-model.js';
+import { anthropicAnswerModel, DEFAULT_DRAFT_MODEL } from '#src/lib/answer-model.js';
 import { supabaseAuthConfig } from '#src/lib/auth.js';
 import { GOV_UK_BANK_HOLIDAYS_URL, govUkBankHolidaySource } from '#src/lib/bank-holiday-source.js';
 import type { Clock } from '#src/lib/clock.js';
 import { createDb } from '#src/lib/db.js';
 import { smtpEmailSender } from '#src/lib/email-sender.js';
+
+const PING_INTERVAL_MS = 15_000;
 
 export function startServer(clock: Clock) {
   const databaseUrl = process.env.DATABASE_URL;
@@ -41,14 +37,10 @@ export function startServer(clock: Clock) {
     return value;
   }
 
-  const askMaxTokens = wholeNumberAboveZero('ASK_MAX_TOKENS', DEFAULT_ASK_MAX_TOKENS);
-
   const anthropicApiKey = process.env.ANTHROPIC_API_KEY;
   const answerModel = anthropicApiKey
     ? anthropicAnswerModel({
         apiKey: anthropicApiKey,
-        model: process.env.ASK_MODEL ?? DEFAULT_ASK_MODEL,
-        maxTokens: askMaxTokens,
         draftModel: process.env.DRAFT_MODEL ?? DEFAULT_DRAFT_MODEL,
         baseURL: process.env.ANTHROPIC_BASE_URL,
       })
@@ -80,14 +72,7 @@ export function startServer(clock: Clock) {
       draftsPerTenMinutes: wholeNumberAboveZero('DRAFT_PER_10_MINUTES', defaultDraftSettings.draftsPerTenMinutes),
       proposalsPerDraft: defaultDraftSettings.proposalsPerDraft,
     },
-    askSettings: {
-      pingIntervalMs: defaultAskSettings.pingIntervalMs,
-      questionsPerTenMinutes: wholeNumberAboveZero(
-        'ASK_QUESTIONS_PER_10_MINUTES',
-        defaultAskSettings.questionsPerTenMinutes,
-      ),
-      questionsPerDay: wholeNumberAboveZero('ASK_QUESTIONS_PER_DAY', defaultAskSettings.questionsPerDay),
-    },
+    pingIntervalMs: PING_INTERVAL_MS,
   }).listen(port, () => {
     logger.info({ port }, 'API listening');
   });

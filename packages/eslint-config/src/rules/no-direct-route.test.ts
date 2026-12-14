@@ -14,8 +14,8 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('no-direct-
     { name: 'a router mounted under a path', code: "app.use('/api/venues', venueRouter);\n" },
     {
       name: 'a route on an allowed path',
-      code: "router.post('/:weekStart/ask', handler);\n",
-      options: [{ allowedRoutes: ['post /:weekStart/ask'] }],
+      code: "router.post('/:weekStart/export', handler);\n",
+      options: [{ allowedRoutes: ['post /:weekStart/export'] }],
     },
   ],
   invalid: [
@@ -31,8 +31,8 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('no-direct-
     },
     {
       name: 'an allowed path with another method',
-      code: "router.get('/:weekStart/ask', handler);\n",
-      options: [{ allowedRoutes: ['post /:weekStart/ask'] }],
+      code: "router.get('/:weekStart/export', handler);\n",
+      options: [{ allowedRoutes: ['post /:weekStart/export'] }],
       errors: [{ line: 1, message: MESSAGE }],
     },
     ...['get', 'post', 'put', 'patch', 'delete'].map((method) => ({
@@ -48,7 +48,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('no-direct-
     {
       name: 'a route on a path other than the allowed ones',
       code: "router.post('/:weekStart/other', handler);\n",
-      options: [{ allowedRoutes: ['post /:weekStart/ask'] }],
+      options: [{ allowedRoutes: ['post /:weekStart/export'] }],
       errors: [{ line: 1, message: MESSAGE }],
     },
   ],

@@ -3,14 +3,12 @@ import type { AddressInfo } from 'node:net';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose';
 import { pino } from 'pino';
 import { createApp } from '#src/app.js';
-import { defaultAskSettings, type AskSettings } from '#src/modules/ask/ask-settings.js';
 import { defaultDraftSettings, type DraftSettings } from '#src/modules/draft/draft-settings.js';
 import type { Prisma } from '#src/generated/prisma/client.js';
 import { createDb, type Db } from '#src/lib/db.js';
 import {
   NO_TOKENS_USED,
   type AnswerModel,
-  type AnswerRequest,
   type TokensUsed,
   type ToolCallOutcome,
   type ToolCallsRequest,
@@ -24,7 +22,7 @@ const KEY_ID = 'test-key';
 const WEB_URL = 'http://web.test';
 const DEFAULT_NOW = '2026-01-05T12:00:00.000Z';
 const BLOCKED_REQUEST_TIMEOUT_MS = 2_000;
-const ASK_PING_INTERVAL_MS = 50;
+const PING_INTERVAL_MS = 50;
 
 interface TokenSubject {
   id: string;
@@ -98,11 +96,8 @@ const SCRIPTED_TOKENS: TokensUsed = {
 };
 
 function createScriptedAnswerModel() {
-  const requests: AnswerRequest[] = [];
   const toolCallRequests: ToolCallsRequest[] = [];
   const toolCallReplies: ToolCallOutcome[] = [];
-  let chunks = ['Sam Jones is working.'];
-  let ending: ScriptedEnding = 'done';
   let toolCallTurns: ScriptedTurn[] = [];
   let toolCallEnding: ScriptedEnding = 'done';
   const model: AnswerModel = {
@@ -126,33 +121,14 @@ function createScriptedAnswerModel() {
       if (toolCallEnding === 'wait-for-abort') await untilAborted(request.signal);
       return { ok: false, error: new Error('The model stream broke'), usage: NO_TOKENS_USED };
     },
-    async *streamAnswer(request) {
-      requests.push(request);
-      for (const chunk of chunks) yield chunk;
-      if (ending === 'fail') throw new Error('The model stream broke');
-      if (ending === 'wait-for-abort') await untilAborted(request.signal);
-    },
   };
   return {
     model,
-    requests,
     toolCallRequests,
     toolCallReplies,
     callToolWith(turns: ScriptedTurn[], then: ScriptedEnding = 'done') {
       toolCallTurns = turns;
       toolCallEnding = then;
-    },
-    answerWith(answerChunks: string[]) {
-      chunks = answerChunks;
-      ending = 'done';
-    },
-    failAfter(answerChunks: string[]) {
-      chunks = answerChunks;
-      ending = 'fail';
-    },
-    waitForAbortAfter(answerChunks: string[]) {
-      chunks = answerChunks;
-      ending = 'wait-for-abort';
     },
   };
 }
@@ -181,14 +157,12 @@ function createScriptedGovUk() {
 export async function startTestApp({
   databaseUrl = workerDatabaseUrl(),
   withAnswerModel = true,
-  askLimits = {},
   draftEnabled = true,
   draftLimits = {},
   operatorEmails = [],
 }: {
   databaseUrl?: string;
   withAnswerModel?: boolean;
-  askLimits?: Partial<Pick<AskSettings, 'questionsPerTenMinutes' | 'questionsPerDay'>>;
   draftEnabled?: boolean;
   draftLimits?: Partial<DraftSettings>;
   operatorEmails?: readonly string[];
@@ -214,7 +188,7 @@ export async function startTestApp({
     draftEnabled,
     operatorEmails,
     draftSettings: { ...defaultDraftSettings, ...draftLimits },
-    askSettings: { ...defaultAskSettings, ...askLimits, pingIntervalMs: ASK_PING_INTERVAL_MS },
+    pingIntervalMs: PING_INTERVAL_MS,
     authConfig: {
       keys: createLocalJWKSet({ keys: [publicJwk] }),
       issuer: ISSUER,

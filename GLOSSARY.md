@@ -127,10 +127,6 @@ _Avoid_: AI Shift, draft Shift, proposed Shift
 **Copy Last Week**:
 Filling an empty Draft Rota with the same Department's previous Week's Rota Rows and Shifts, moved forward by seven days. A Shift that would overlap one the Staff Member already has, in any Department, is left out.
 
-**Ask about this week**:
-An Owner's question about the Week on screen, answered from that Week's Rotas in every Department they can see by an AI model as the answer is written. It only reads the Rota, never changes it, and each question stands alone. Only on Preview for now.
-_Avoid_: Chat, assistant, AI (as a noun)
-
 ## Staff responses
 
 **Staff Link**:
@@ -175,7 +171,7 @@ The paid Plan: Rota Ready emails Staff Members their Staff Link and changes, sen
 _Avoid_: Premium, paid tier
 
 **Preview**:
-Free's rules plus features that aren't released yet, for trying them out: Ask about this week, Draft with AI and Shift Needs. Nobody can choose or buy it in the app; a Venue is put on it by editing the database.
+Free's rules plus features that aren't released yet, for trying them out: Draft with AI and Shift Needs. Nobody can choose or buy it in the app; a Venue is put on it by editing the database.
 _Avoid_: Beta, trial (Free is the trial), AI plan
 
 **Subscription**:

@@ -1,11 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
 
-export interface AnswerRequest {
-  system: string;
-  prompt: string;
-  signal: AbortSignal;
-}
-
 export interface ModelTool {
   name: string;
   description: string;
@@ -40,20 +34,8 @@ export interface ToolCallsRequest {
 
 export interface AnswerModel {
   draftModel: string;
-  streamAnswer(request: AnswerRequest): AsyncIterable<string>;
   callTool(request: ToolCallsRequest): Promise<ToolCallsEnding>;
 }
-
-class AnswerRefusedError extends Error {
-  constructor() {
-    super('The model declined to answer');
-    this.name = 'AnswerRefusedError';
-  }
-}
-
-export const DEFAULT_ASK_MODEL = 'claude-haiku-5-5';
-
-export const DEFAULT_ASK_MAX_TOKENS = 400;
 
 export const DEFAULT_DRAFT_MODEL = 'claude-sonnet-5-5';
 
@@ -63,8 +45,6 @@ const SERVER_SIDE_FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
 interface AnthropicAnswerModelOptions {
   apiKey: string;
-  model: string;
-  maxTokens: number;
   draftModel: string;
   baseURL?: string | undefined;
 }
@@ -82,35 +62,10 @@ function addUsage(total: TokensUsed, usage: Anthropic.Beta.BetaUsage): TokensUse
   };
 }
 
-export function anthropicAnswerModel({
-  apiKey,
-  model,
-  maxTokens,
-  draftModel,
-  baseURL,
-}: AnthropicAnswerModelOptions): AnswerModel {
+export function anthropicAnswerModel({ apiKey, draftModel, baseURL }: AnthropicAnswerModelOptions): AnswerModel {
   const client = new Anthropic({ apiKey, ...(baseURL && { baseURL }) });
   return {
     draftModel,
-    async *streamAnswer({ system, prompt, signal }) {
-      const stream = client.messages.stream(
-        {
-          model,
-          max_tokens: maxTokens,
-          thinking: { type: 'disabled' },
-          system,
-          messages: [{ role: 'user', content: prompt }],
-        },
-        { signal },
-      );
-      for await (const event of stream) {
-        if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-          yield event.delta.text;
-        }
-      }
-      if ((await stream.finalMessage()).stop_reason === 'refusal') throw new AnswerRefusedError();
-    },
-
     async callTool({ system, prompt, tool, maxTurns, signal, onToolCall }) {
       const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: prompt }];
       const tools: Anthropic.Beta.BetaTool[] = [

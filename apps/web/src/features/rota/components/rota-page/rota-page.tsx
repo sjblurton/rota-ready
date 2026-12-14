@@ -7,7 +7,6 @@ import { RestWarningsSummary } from './rest-warnings-summary/rest-warnings-summa
 import { RotaGrid } from './rota-grid/rota-grid';
 import { Card, CardContent } from '@/shadcn/components/ui/card';
 import { AddRowForm } from './add-row-form/add-row-form';
-import { AskAboutThisWeekPanel } from './ask-about-this-week-panel/ask-about-this-week-panel';
 import { CopyLastWeekButton } from './copy-last-week-button/copy-last-week-button';
 import { DraftWithAi } from './draft-with-ai/draft-with-ai';
 import { DepartmentTabs } from './department-tabs/department-tabs';
@@ -76,7 +75,6 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
           </CardContent>
         </Card>
       </DepartmentTabs>
-      <AskAboutThisWeekPanel key={weekStart} venueId={venueId} weekStart={weekStart} />
     </div>
   );
 }

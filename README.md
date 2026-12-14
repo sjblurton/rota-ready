@@ -12,14 +12,14 @@
 [![Future work](https://img.shields.io/badge/board-future_work-blueviolet)](https://github.com/users/sjblurton/projects/2)
 [![PRD](https://img.shields.io/badge/PRD-%231-informational)](https://github.com/sjblurton/rota-ready/issues/1)
 [![Pro PRD](https://img.shields.io/badge/Pro_PRD-%23152-informational)](https://github.com/sjblurton/rota-ready/issues/152)
-[![Ask PRD](https://img.shields.io/badge/Ask_PRD-%23159-informational)](https://github.com/sjblurton/rota-ready/issues/159)
+[![Draft PRD](https://img.shields.io/badge/Draft_PRD-%23188-informational)](https://github.com/sjblurton/rota-ready/issues/188)
 [![API docs](https://img.shields.io/badge/API_docs-Scalar-orange)](https://rota-ready.onrender.com/api/docs)
 
 Built by an ex-chef who has been on the wrong end of a WhatsApp rota.
 
 This README has these sections, in the order a new reader needs them:
 
-- [What it is](#what-it-is): screenshots, the Plans, Ask about this week and Draft with AI.
+- [What it is](#what-it-is): screenshots, the Plans and Draft with AI.
 - [Getting started](#getting-started): run the app on your machine and sign in to a busy Venue.
 - [How-to guides](#how-to-guides): tasks you do while you work on the app.
 - [Reference](#reference): commands, stack, layout, decisions and tests, with links to CI and production.
@@ -72,26 +72,6 @@ The screenshots come from the real app. To take them again, see [Retake the READ
   <em>On Free, Send Updates lists who to tell and what changed, with a Copy link for each</em>
 </p>
 
-### Ask about this week
-
-On a Venue on the Preview Plan, the Owner can ask a question about the Week on screen, such as "Who's working Friday night?" or "How many hours are on this week?". The answer streams in from Claude as it's written. Ask about this week reads the Rota and never changes it, and it answers only from the Shifts shown. The Owner can stop an answer partway and keep what has arrived, or select **Retry** after an error.
-
-<p align="center">
-  <img src="docs/images/ask-about-this-week.gif" alt="The Ask about this week panel under the Rota grid: the Owner asks how many hours in total there are this week, and the answer streams in: each Shift runs 09:00 to 17:00, which is 8 hours, there are 13 Shifts, so the total is 104 hours" width="800">
-  <br>
-  <em>Ask about this week: the answer streams in from Claude, using only the Shifts on the Rota</em>
-</p>
-
-The feature is a worked example of a streaming AI interface ([ADR-0012](docs/adr/0012-ask-about-this-week-streams-over-sse-from-an-injected-model.md), [PRD #159](https://github.com/sjblurton/rota-ready/issues/159)). It shows these parts of one:
-
-- server-sent events over a POST
-- a model passed into the API, so tests need no key
-- a model call that stops when the Owner stops the answer or leaves the page
-- **Retry** after an error partway through an answer
-- one screen-reader announcement per outcome, not one per word
-- keyboard use, with focus that always lands in the question box
-- cost limits, including a limit on questions per User
-
 ### Draft with AI
 
 On a Venue on the Preview Plan, the Owner can have Claude fill one Department's Draft Week, with optional instructions such as "Friday will be about a third busier". Claude proposes Shifts one at a time. Rota Ready checks each one against the database as it arrives, then saves it or skips it and says why. Each saved Shift shows on the grid straight away, marked **Drafted by AI** until the Owner edits it or Publishes.
@@ -115,7 +95,7 @@ It never Publishes, edits or deletes a Shift. It only adds Shifts that passed th
 
 ### A proof of concept
 
-Nothing is for sale yet. The only paid service is the Claude API behind Ask about this week and Draft with AI, capped by a monthly spend limit. [The Pro PRD](https://github.com/sjblurton/rota-ready/issues/152) plans the paid version: what Pro includes, pricing and texts, Stripe, Twilio and Resend, what has to be in place first, and the break-even point. The PRD came out of a [map of eight decisions](https://github.com/sjblurton/rota-ready/issues/140), which includes research into SMS, payment providers and running costs.
+Nothing is for sale yet. The only paid service is the Claude API behind Draft with AI, capped by a monthly spend limit. [The Pro PRD](https://github.com/sjblurton/rota-ready/issues/152) plans the paid version: what Pro includes, pricing and texts, Stripe, Twilio and Resend, what has to be in place first, and the break-even point. The PRD came out of a [map of eight decisions](https://github.com/sjblurton/rota-ready/issues/140), which includes research into SMS, payment providers and running costs.
 
 **Built AI-first, human-verified.** AI agents write the code from small, fully specified tickets. I check every change in the browser and review it. I merge it only when the tests against a real database pass. [How it's built](#how-its-built) explains the workflow and what "verified" means here.
 
@@ -342,7 +322,7 @@ If a migration that you already applied has changed, run `pnpm db:reset`. It wip
 Nobody can choose a plan in the app yet. Set `venues.plan` with `psql` against the local database, or in the Supabase SQL editor in production. The Venue's id is in the app's URL, after `/venues/`.
 
 - To see the app's emails locally, set `plan` to `'pro'`.
-- To turn on Ask about this week, set `ANTHROPIC_API_KEY` and set `plan` to `'preview'`:
+- To try Draft with AI, set `plan` to `'preview'`:
 
   ```sql
   UPDATE venues SET plan = 'preview' WHERE id = '<venue-id>';
@@ -483,7 +463,7 @@ CODING_STANDARDS.md    The judgement calls a reviewer checks in every diff
 - [ADR-0009](docs/adr/0009-where-errors-show.md): errors show where the user can fix them, and never reveal which accounts exist.
 - [ADR-0010](docs/adr/0010-api-feature-folders-with-layers.md): `apps/api` code is split into router, controller, service and data layers, with lint enforcing the imports between them.
 - [ADR-0011](docs/adr/0011-no-code-comments.md): code carries no comments. Names, structure and tests carry the meaning, and lint enforces the rule.
-- [ADR-0012](docs/adr/0012-ask-about-this-week-streams-over-sse-from-an-injected-model.md): Ask about this week streams its answer as server-sent events over a POST, from a model passed into `createApp`. It is on only with an API key and the Preview Plan.
+- [ADR-0012](docs/adr/0012-ask-about-this-week-streams-over-sse-from-an-injected-model.md): Ask about this week, now removed, streamed its answer as server-sent events over a POST, from a model passed into `createApp`. Draft with AI keeps those parts.
 - [ADR-0013](docs/adr/0013-departments-split-a-venue-into-rotas.md): a Venue is split into Departments, each with its own Rota, and every Venue has at least one.
 - [ADR-0014](docs/adr/0014-colour-palette-a-with-aa-contrast-checked-by-machines.md): six state colours from palette A, never used alone, with every pair checked for WCAG AA contrast.
 - [ADR-0015](docs/adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md): Draft with AI proposes each Shift through a tool call. Rota Ready checks it against the database when it arrives, then saves it or skips it with reasons.
@@ -567,7 +547,6 @@ The tests exist to do these things:
 The MVP in [the PRD](https://github.com/sjblurton/rota-ready/issues/1) is done. Each of its tickets ended in a check you can click in the browser. These have shipped since:
 
 - **The Free Plan** ([#133](https://github.com/sjblurton/rota-ready/issues/133) to [#137](https://github.com/sjblurton/rota-ready/issues/137)): a landing page, a Plan on each Venue, no emails on Free, and up to 15 Staff Members.
-- **Ask about this week** ([PRD #159](https://github.com/sjblurton/rota-ready/issues/159)) on the Preview Plan ([#161](https://github.com/sjblurton/rota-ready/issues/161)).
 - **Staff availability and hours** ([#182](https://github.com/sjblurton/rota-ready/issues/182)): Unavailable dates and every-week patterns, Target and Maximum Hours, and rest, Unavailable and Maximum Hours warnings on the grid.
 - **The usual week** ([#194](https://github.com/sjblurton/rota-ready/issues/194) to [#198](https://github.com/sjblurton/rota-ready/issues/198)): Opening Hours, Close-down Time, Until Close Shifts, Special Days, Bank Holidays from gov.uk and Shift Needs.
 - **Departments** ([#270](https://github.com/sjblurton/rota-ready/issues/270)): a Rota per Department, each with its own hours and Roles.

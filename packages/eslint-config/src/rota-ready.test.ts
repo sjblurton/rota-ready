@@ -131,7 +131,7 @@ describe('the code-style rules rotaReady turns on', () => {
     ],
     [
       'an API controller',
-      'apps/api/src/routes/rota/ask/ask-controller.ts',
+      'apps/api/src/routes/rota/publish/publish-controller.ts',
       [
         'code-style/area-root-holds-only-router',
         'code-style/controller-in-endpoint-folder',
