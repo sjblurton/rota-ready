@@ -18,6 +18,11 @@ import {
   unreachableOutage,
   whileTrackingSlowRequest,
 } from '@/lib/api-status/api-status';
+import {
+  reportApiNetworkFailure,
+  reportApiResponseMismatch,
+  reportApiServerError,
+} from '@/lib/error-reporting/error-reporting';
 import { accessToken, supabase } from '@/lib/supabase/supabase';
 
 const GATEWAY_FAILURES = new Set([502, 503, 504]);
@@ -41,6 +46,17 @@ export class ApiDownError extends Error {
     super('The API is down');
     this.name = 'ApiDownError';
   }
+}
+
+export class ApiResponseError extends Error {
+  constructor(method: string, path: string, cause: unknown) {
+    super(`${method} ${path} answered with an unexpected shape`, { cause });
+    this.name = 'ApiResponseError';
+  }
+}
+
+export function isReportedApiFailure(error: unknown) {
+  return error instanceof ApiError || error instanceof ApiDownError || error instanceof ApiResponseError;
 }
 
 export function isApiDown(error: unknown) {
@@ -77,7 +93,8 @@ function outageFound(outage: ApiOutage): never {
   throw new ApiDownError();
 }
 
-async function failureOf(response: Response) {
+async function failureOf(response: Response, method: Method, path: string) {
+  if (response.status >= 500) reportApiServerError(method, path, response.status);
   const body = await errorBodyOf(response);
   if (body?.code === apiErrorCode.unauthorized) return endSessionAndReloadAtLogin();
   if (GATEWAY_FAILURES.has(response.status) && !body) return outageFound(apiOutage.unreachable);
@@ -98,9 +115,10 @@ async function apiFetch(method: Method, path: string, signal: AbortSignal, body?
   noteApiCalled();
   const response = await fetch(`${apiBaseUrl}${path}`, init).catch((error: unknown) => {
     if (cancelledByCaller(signal)) throw error;
+    reportApiNetworkFailure(method, path);
     return outageFound(unreachableOutage());
   });
-  if (!response.ok) return failureOf(response);
+  if (!response.ok) return failureOf(response, method, path);
   noteApiAnswered();
   return response;
 }
@@ -125,7 +143,12 @@ async function apiRequest<Schema extends z.ZodType>(
     answerOf(response, controller.signal),
   );
   const answered = await whileTrackingSlowRequest(answer).finally(() => clearTimeout(giveUp));
-  return schema.parse(answered);
+  const parsed = schema.safeParse(answered);
+  if (!parsed.success) {
+    reportApiResponseMismatch(method, path);
+    throw new ApiResponseError(method, path, parsed.error);
+  }
+  return parsed.data;
 }
 
 export async function apiPostStream(path: string, body: unknown, signal: AbortSignal) {

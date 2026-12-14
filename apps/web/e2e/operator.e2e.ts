@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import { createVenue, OWNER_PASSWORD, signInOwner, signUpOwner, type Owner } from './seed';
@@ -24,6 +25,8 @@ async function logInAs(page: Page, owner: Owner) {
 
 test.describe.serial('The Operator page', () => {
   let page: Page;
+  let venueId: string;
+  const errorMessage = `Test error ${randomUUID()}`;
 
   test.beforeAll(async ({ browser }) => {
     page = await openJourneyPage(browser);
@@ -39,11 +42,43 @@ test.describe.serial('The Operator page', () => {
 
   test('shows an Owner the not-found screen at /operator', async ({ baseURL }) => {
     const owner = await signUpOwner(baseURL);
-    await createVenue(owner, { name: 'The Rose & Crown', timeZone: 'Europe/London' });
+    venueId = (await createVenue(owner, { name: 'The Rose & Crown', timeZone: 'Europe/London' })).id;
     await logInAs(page, owner);
     await page.goto('/operator');
     await expect(page.getByText("We couldn't find what you were looking for.")).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: 'Operator' })).toHaveCount(0);
+  });
+
+  test('records an error thrown on a Venue page', async () => {
+    await page.goto(`/venues/${venueId}`);
+    await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
+    const recorded = page.waitForResponse(
+      (response) => response.url().endsWith('/api/browser-errors') && response.status() === 204,
+    );
+    await page.evaluate((message) => {
+      void Promise.reject(new Error(message));
+    }, errorMessage);
+    await recorded;
+  });
+
+  test('records a network failure and a server error from the API', async () => {
+    const departmentsPath = '**/api/venues/*/departments';
+    const isRecorded = (response: { url(): string; status(): number }) =>
+      response.url().endsWith('/api/browser-errors') && response.status() === 204;
+
+    await page.route(departmentsPath, (route) => route.abort());
+    const networkFailureRecorded = page.waitForResponse(isRecorded);
+    await page.goto(`/venues/${venueId}`);
+    await networkFailureRecorded;
+    await page.unroute(departmentsPath);
+
+    await page.route(departmentsPath, (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: '{"code":"internal_error"}' }),
+    );
+    const serverErrorRecorded = page.waitForResponse(isRecorded);
+    await page.goto(`/venues/${venueId}`);
+    await serverErrorRecorded;
+    await page.unroute(departmentsPath);
   });
 
   test('shows the Operator the page with its three sections and the 90 days footer', async ({
@@ -61,5 +96,25 @@ test.describe.serial('The Operator page', () => {
     }
     await expect(page.getByText('Data is kept for 90 days.')).toBeVisible();
     await screenshotCloseUp(page.getByRole('main'), 'page', browserName, testInfo);
+  });
+
+  test('lists the recorded error as a group and opens its stack', async ({ browserName }, testInfo) => {
+    const row = page.getByRole('row', { name: new RegExp(errorMessage) });
+    await expect(row).toContainText('/venues/:venueId');
+    await expect(row).toContainText('Browser');
+    await expect(row.getByRole('cell').nth(2)).toHaveText('1');
+    await expect(
+      page.getByRole('row', { name: /GET \/api\/venues\/:id\/departments could not reach the API/ }),
+    ).toBeVisible();
+    await expect(page.getByRole('row', { name: /GET \/api\/venues\/:id\/departments failed with 500/ })).toBeVisible();
+    await expect(page.getByRole('cell', { name: /failed with 404/ })).toHaveCount(0);
+    await screenshotCloseUp(page.getByRole('table'), 'errors', browserName, testInfo);
+    await row.getByRole('button', { name: 'View' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Error details' });
+    await expect(dialog.getByRole('heading', { name: 'Stack (minified)' })).toBeVisible();
+    await expect(dialog.getByText(errorMessage).first()).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'Latest occurrences' })).toBeVisible();
+    await expect(dialog.getByText('Unhandled rejection')).toBeVisible();
+    await screenshotCloseUp(dialog, 'details', browserName, testInfo);
   });
 });

@@ -973,7 +973,39 @@
   },
   "operator": {
     "title": "Operator",
-    "errors": { "title": "Errors" },
+    "errors": {
+      "title": "Errors",
+      "empty": "No errors recorded.",
+      "open": "View",
+      "columns": {
+        "message": "Message",
+        "screen": "Screen",
+        "count": "Count",
+        "firstSeen": "First seen",
+        "lastSeen": "Last seen",
+        "source": "Source",
+        "actions": "Actions"
+      },
+      "sources": { "browser": "Browser", "api": "API", "staff_link": "Staff Link" },
+      "kinds": {
+        "crash": "Crash",
+        "uncaught": "Uncaught exception",
+        "rejection": "Unhandled rejection",
+        "server_error": "Server error",
+        "network": "Network failure"
+      },
+      "dialog": {
+        "title": "Error details",
+        "loading": "Loading the error.",
+        "stack": "Stack (minified)",
+        "noStack": "No stack was recorded.",
+        "occurrences": "Latest occurrences",
+        "version": "Version {{version}}",
+        "venue": "Venue {{id}}",
+        "user": "User {{id}}",
+        "none": "none"
+      }
+    },
     "usage": { "title": "Usage" },
     "venues": { "title": "Venues" },
     "empty": "Nothing to show yet.",

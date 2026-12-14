@@ -1,5 +1,6 @@
 import { DATA_RETENTION_DAYS } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { ErrorsSection } from './errors-section/errors-section';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 
 const sections = ['errors', 'usage', 'venues'] as const;
@@ -18,7 +19,11 @@ export function OperatorPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">{t('operator.empty')}</p>
+            {section === 'errors' ? (
+              <ErrorsSection />
+            ) : (
+              <p className="text-sm text-muted-foreground">{t('operator.empty')}</p>
+            )}
           </CardContent>
         </Card>
       ))}
