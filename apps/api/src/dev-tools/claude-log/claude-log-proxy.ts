@@ -1,0 +1,145 @@
+import { appendFile, mkdir } from 'node:fs/promises';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { dirname } from 'node:path';
+
+export const CLAUDE_API_URL = 'https://api.anthropic.com';
+
+export const DEFAULT_PROXY_PORT = 8787;
+
+const NOT_FORWARDED_REQUEST_HEADERS = new Set(['host', 'connection', 'content-length', 'accept-encoding']);
+
+const NOT_FORWARDED_RESPONSE_HEADERS = new Set([
+  'connection',
+  'content-length',
+  'content-encoding',
+  'transfer-encoding',
+]);
+
+export interface LoggedCall {
+  at: string;
+  method: string;
+  path: string;
+  status: number;
+  request: unknown;
+  response: string;
+}
+
+export interface ClaudeLogProxyOptions {
+  upstream: string;
+  logFile: string;
+  port: number;
+  nodeEnv: string | undefined;
+}
+
+export interface ClaudeLogProxy {
+  port: number;
+  close(): Promise<void>;
+}
+
+function parsedOrText(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+}
+
+async function bodyOf(req: IncomingMessage): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks);
+}
+
+function forwardedHeaders(req: IncomingMessage): Headers {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(req.headers)) {
+    if (NOT_FORWARDED_REQUEST_HEADERS.has(name) || value === undefined) continue;
+    headers.set(name, Array.isArray(value) ? value.join(', ') : value);
+  }
+  return headers;
+}
+
+function forwardedResponseHeaders(upstream: Response): Record<string, string> {
+  const headers: Record<string, string> = {};
+  for (const [name, value] of upstream.headers) {
+    if (!NOT_FORWARDED_RESPONSE_HEADERS.has(name)) headers[name] = value;
+  }
+  return headers;
+}
+
+async function relay(
+  req: IncomingMessage,
+  res: ServerResponse,
+  { upstream, logFile }: Pick<ClaudeLogProxyOptions, 'upstream' | 'logFile'>,
+) {
+  const method = req.method ?? 'GET';
+  const path = req.url ?? '/';
+  const requestBody = await bodyOf(req);
+  const gone = new AbortController();
+  res.on('close', () => {
+    gone.abort();
+  });
+  let status = 502;
+  let response = '';
+  try {
+    const answer = await fetch(`${upstream.replace(/\/$/, '')}${path}`, {
+      method,
+      headers: forwardedHeaders(req),
+      ...(requestBody.length > 0 && { body: new Uint8Array(requestBody) }),
+      signal: gone.signal,
+    });
+    status = answer.status;
+    res.writeHead(answer.status, forwardedResponseHeaders(answer));
+    const decoder = new TextDecoder();
+    if (answer.body) {
+      const reader: ReadableStreamDefaultReader<Uint8Array> = answer.body.getReader();
+      for (let part = await reader.read(); !part.done; part = await reader.read()) {
+        response += decoder.decode(part.value, { stream: true });
+        res.write(part.value);
+      }
+    }
+    response += decoder.decode();
+  } catch (error) {
+    response += `proxy error: ${error instanceof Error ? error.message : String(error)}`;
+    if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain' });
+  }
+  res.end();
+  const call: LoggedCall = {
+    at: new Date().toISOString(),
+    method,
+    path,
+    status,
+    request: parsedOrText(requestBody.toString()),
+    response,
+  };
+  await appendFile(logFile, `${JSON.stringify(call)}\n`).catch((error: unknown) => {
+    console.error(`Could not write the Claude log: ${error instanceof Error ? error.message : String(error)}`);
+  });
+}
+
+export async function startClaudeLogProxy({
+  upstream,
+  logFile,
+  port,
+  nodeEnv,
+}: ClaudeLogProxyOptions): Promise<ClaudeLogProxy> {
+  if (nodeEnv === 'production')
+    throw new Error('The Claude log proxy is for local development: NODE_ENV is production.');
+  await mkdir(dirname(logFile), { recursive: true });
+  const server = createServer((req, res) => {
+    void relay(req, res, { upstream, logFile });
+  });
+  await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve));
+  const address = server.address();
+  const listeningOn = typeof address === 'object' && address ? address.port : port;
+  return {
+    port: listeningOn,
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.close(() => {
+          resolve();
+        });
+        server.closeAllConnections();
+      }),
+  };
+}

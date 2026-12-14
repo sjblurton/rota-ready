@@ -13,3 +13,6 @@ playwright-report/
 blob-report/
 all-blob-reports/
 test-results/
+
+# Claude API call log (pnpm dev:claude-log)
+.claude-log/
