@@ -61,12 +61,14 @@ async function ownerWithToken(baseURL: string, email: string, password: string, 
   return { baseURL, email, password, api };
 }
 
+export const OWNER_PASSWORD = 'correct-horse-battery-staple';
+
 export async function signUpOwner(
   baseURL: string | undefined,
   email = `e2e-${randomUUID()}@example.com`,
 ): Promise<Owner> {
   if (!baseURL) throw new Error('Set use.baseURL in playwright.config.ts');
-  const password = 'correct-horse-battery-staple';
+  const password = OWNER_PASSWORD;
   const { data, error } = await supabaseAuth().signUp({ email, password });
   if (error || !data.session) throw new Error(`Could not sign up ${email}: ${String(error?.message)}`);
   const owner = await ownerWithToken(baseURL, email, password, data.session.access_token);

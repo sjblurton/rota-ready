@@ -1,11 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
-import { createVenue, signUpOwner, type Owner } from './seed';
+import { createVenue, OWNER_PASSWORD, signInOwner, signUpOwner, type Owner } from './seed';
 
 function operatorEmail() {
   const email = process.env.E2E_OPERATOR_EMAIL;
   if (!email) throw new Error('E2E_OPERATOR_EMAIL is not set by playwright.config.ts');
   return email;
+}
+
+async function theOperator(baseURL: string | undefined, isRetry: boolean) {
+  const email = operatorEmail();
+  if (isRetry) return signInOwner(baseURL, { email, password: OWNER_PASSWORD });
+  return signUpOwner(baseURL, email);
 }
 
 async function logInAs(page: Page, owner: Owner) {
@@ -44,8 +50,9 @@ test.describe.serial('The Operator page', () => {
     baseURL,
     browserName,
   }, testInfo) => {
-    const operator = await signUpOwner(baseURL, operatorEmail());
+    const operator = await theOperator(baseURL, testInfo.retry > 0);
     await page.getByRole('button', { name: 'Log out' }).click();
+    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
     await logInAs(page, operator);
     await page.goto('/operator');
     await expect(page.getByRole('heading', { level: 1, name: 'Operator' })).toBeVisible();
