@@ -344,7 +344,7 @@ To see what Draft with AI sent to Claude and what came back, put a logging proxy
 
 2. In `.env`, uncomment `ANTHROPIC_BASE_URL=http://127.0.0.1:8787` and restart the API. Draft with AI still fills the Week Shift by Shift, because the proxy passes the stream on as it arrives.
 3. Draft a Week as in [Put a Venue on Pro or Preview](#put-a-venue-on-pro-or-preview).
-4. Read the log. Each draft prints its Venue, Department, Week and instruction, every `propose_shift` call with its result (Added, or why it was skipped), Claude's final reply and the tokens used. `--last <n>` keeps the last `n` drafts. Calls that aren't a draft, such as Ask about this week, print one line and no detail.
+4. Read the log. Each draft prints its Venue, Department, Week and instruction, every `propose_shift` call with its result (Added, or why it was skipped), Claude's final reply and the tokens used. `--last <n>` keeps the last `n` drafts. Calls that aren't a draft print one line and no detail.
 
    ```sh
    pnpm dev:claude-log read --last 1

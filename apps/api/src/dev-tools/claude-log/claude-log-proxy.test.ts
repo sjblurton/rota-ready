@@ -156,8 +156,6 @@ describe('the Claude log proxy', () => {
       proposals = [];
       const model = anthropicAnswerModel({
         apiKey: SECRET_KEY,
-        model: 'claude-haiku-5-5',
-        maxTokens: 400,
         draftModel: 'claude-sonnet-5-5',
         baseURL: `http://127.0.0.1:${String(proxy.port)}`,
       });
