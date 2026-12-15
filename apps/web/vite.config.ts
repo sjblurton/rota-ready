@@ -22,6 +22,7 @@ function appVersion() {
 
 export default defineConfig(({ mode }) => ({
   envDir,
+  build: { sourcemap: true },
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   plugins: [
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),

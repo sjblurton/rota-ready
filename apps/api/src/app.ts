@@ -31,6 +31,7 @@ import type { DraftSettings } from '#src/modules/draft/draft-settings.js';
 import type { AnswerModel } from '#src/lib/answer-model.js';
 import type { AuthConfig } from '#src/lib/auth.js';
 import type { BankHolidaySource } from '#src/lib/bank-holiday-source.js';
+import type { SourceMapSource } from '#src/lib/source-map-source.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
@@ -49,6 +50,7 @@ export interface AppDependencies {
   draftEnabled: boolean;
   draftSettings: DraftSettings;
   bankHolidaySource: BankHolidaySource;
+  sourceMapSource: SourceMapSource;
   operatorEmails: readonly string[];
   appVersion: string;
 }
@@ -64,6 +66,7 @@ export function createApp(dependencies: AppDependencies): Express {
     webUrl,
     answerModel,
     bankHolidaySource,
+    sourceMapSource,
     draftEnabled,
     draftSettings,
     operatorEmails,
@@ -89,7 +92,7 @@ export function createApp(dependencies: AppDependencies): Express {
     roleEndpoints({ db, clock }),
     healthEndpoints({ db }),
     userEndpoints({ db }),
-    browserErrorEndpoints({ db, clock }),
+    browserErrorEndpoints({ db, clock, webUrl, sourceMapSource }),
     operatorEndpoints({ db }),
     venueEndpoints({
       db,

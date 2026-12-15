@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
+    "@jridgewell/trace-mapping": "^0.3.31",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@rota-ready/shared": "workspace:*",
