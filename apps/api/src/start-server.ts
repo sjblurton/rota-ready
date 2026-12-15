@@ -3,7 +3,7 @@ import { createApp } from './app.js';
 import { defaultDraftSettings } from '#src/modules/draft/draft-settings.js';
 import { parseOperatorEmails } from '#src/modules/operators/operator-emails.js';
 import { parseStaffLinkKey } from '#src/modules/staff-links/staff-link-token.js';
-import { anthropicAnswerModel, DEFAULT_DRAFT_MODEL } from '#src/lib/answer-model.js';
+import { aiFeaturesFrom } from '#src/lib/ai-features.js';
 import { supabaseAuthConfig } from '#src/lib/auth.js';
 import { GOV_UK_BANK_HOLIDAYS_URL, govUkBankHolidaySource } from '#src/lib/bank-holiday-source.js';
 import type { Clock } from '#src/lib/clock.js';
@@ -37,14 +37,7 @@ export function startServer(clock: Clock) {
     return value;
   }
 
-  const anthropicApiKey = process.env.ANTHROPIC_API_KEY;
-  const answerModel = anthropicApiKey
-    ? anthropicAnswerModel({
-        apiKey: anthropicApiKey,
-        draftModel: process.env.DRAFT_MODEL ?? DEFAULT_DRAFT_MODEL,
-        baseURL: process.env.ANTHROPIC_BASE_URL,
-      })
-    : null;
+  const { answerModel, draftEnabled, startupLines } = aiFeaturesFrom(process.env);
 
   const port = Number(process.env.PORT ?? 3000);
   const logger = pino({
@@ -66,7 +59,7 @@ export function startServer(clock: Clock) {
       logger,
     }),
     operatorEmails: parseOperatorEmails(process.env.OPERATOR_EMAILS),
-    draftEnabled: process.env.DRAFT_ENABLED === 'true',
+    draftEnabled,
     draftSettings: {
       draftsPerMonth: wholeNumberAboveZero('DRAFT_PER_MONTH', defaultDraftSettings.draftsPerMonth),
       draftsPerTenMinutes: wholeNumberAboveZero('DRAFT_PER_10_MINUTES', defaultDraftSettings.draftsPerTenMinutes),
@@ -75,5 +68,6 @@ export function startServer(clock: Clock) {
     pingIntervalMs: PING_INTERVAL_MS,
   }).listen(port, () => {
     logger.info({ port }, 'API listening');
+    for (const line of startupLines) logger.info(line);
   });
 }
