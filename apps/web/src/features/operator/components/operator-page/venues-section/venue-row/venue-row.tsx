@@ -1,6 +1,6 @@
 import type { OperatorVenue } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { seenAt } from '@/features/operator/utils/seen-at/seen-at';
+import { seenAt } from '@/features/operator/components/operator-page/seen-at/seen-at';
 import { Button } from '@/shadcn/components/ui/button';
 import { TableCell, TableRow } from '@/shadcn/components/ui/table';
 
