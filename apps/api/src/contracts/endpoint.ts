@@ -1,7 +1,7 @@
 import { apiErrorCode, type ApiErrorCode, type ApiErrorResponse } from '@rota-ready/shared';
 import { Router, type Request, type Response } from 'express';
 import type { z } from 'zod';
-import { apiErrorStatus, sendError, type ErrorStatuses } from '#src/lib/http-errors.js';
+import { sendError, type ErrorStatuses } from '#src/lib/http-errors.js';
 import type { RecordApiFailure } from '#src/modules/error-records/api-error-recorder.js';
 import type { Refused } from '#src/lib/service-result.js';
 import type { Access, AccessContext, AccessGuards } from './access.js';
@@ -164,8 +164,6 @@ async function sendEvents(res: Response, schema: z.ZodType, run: EventRun<unknow
   res.end();
 }
 
-const SERVER_ERROR_STATUS = 500;
-
 async function handle(
   { contract: declared, handler }: Endpoint,
   { guards, finders, pingIntervalMs, recordApiFailure }: Dependencies,
@@ -175,7 +173,7 @@ async function handle(
   const listed = new Set(listedErrorCodes(declared));
   const refuseWith = (code: ApiErrorCode, details?: Omit<ApiErrorResponse, 'code'>) => {
     sendError(res, code, details);
-    if (apiErrorStatus[code] >= SERVER_ERROR_STATUS || !listed.has(code)) {
+    if (!listed.has(code)) {
       recordApiFailure(req, { message: code, stack: '' });
     }
   };

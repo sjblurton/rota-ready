@@ -11,6 +11,7 @@ import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'other@example.com' };
+const SETTLE_MS = 300;
 const NEXT_WEEK = '2026-01-12';
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
 const TUESDAY_9_TO_5 = { staff_member: 's1', date: '2026-01-13', start: '09:00', end: '17:00', role: 'Chef' };
@@ -111,6 +112,11 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/dr
 
     it('responds with 503 and the draft_unavailable code', async () => {
       expect([response.status, await response.json()]).toEqual([503, { code: 'draft_unavailable' }]);
+    });
+
+    it('records no API error, because the contract lists the code', async () => {
+      await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+      expect(await app.db.errorGroup.count()).toBe(0);
     });
   });
 
