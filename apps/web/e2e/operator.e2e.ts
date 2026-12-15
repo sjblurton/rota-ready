@@ -137,6 +137,7 @@ test.describe.serial('The Operator page', () => {
     browserName,
   }, testInfo) => {
     const operator = await theOperator(baseURL, testInfo.retry > 0);
+    await page.goto(`/venues/${venueId}`);
     await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
     await logInAs(page, operator);
@@ -170,6 +171,7 @@ test.describe.serial('The Operator page', () => {
   });
 
   test('lists the Staff Link error under its Venue without the link in it', async () => {
+    await page.keyboard.press('Escape');
     const row = page.getByRole('row', { name: new RegExp(staffLinkErrorMessage) });
     await expect(row).toContainText('Staff Link');
     await expect(row).toContainText('/s/:token');
