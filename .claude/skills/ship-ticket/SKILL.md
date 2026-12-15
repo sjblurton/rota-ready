@@ -68,7 +68,7 @@ Done when every acceptance criterion in the ticket is met, every changed screen 
 
 ## 5. Review and fix
 
-Run the `code-review` skill against `origin/main`, whatever the diff size. Changes are uncommitted, so diff the working tree and mark new files with `git add -N` first. Fix every documented-standard breach and every spec gap. Fix the smells that are cheap and clear. Leave the rest, with a one-line reason each. Re-run the checks from step 4 after fixing.
+Run the `code-review` skill against `origin/main`, whatever the diff size, and pass your worktree's absolute path as its target (`code-review <worktree path>`). With no target it reviews the folder the session started in, which is the main checkout and whatever branch the user has there. Changes are uncommitted, so diff the working tree and mark new files with `git add -N` first. Fix every documented-standard breach and every spec gap. Fix the smells that are cheap and clear. Leave the rest, with a one-line reason each. Re-run the checks from step 4 after fixing.
 
 Done when every Standards and Spec finding, smells included, is either fixed or listed with a reason it stays, ready for the PR body's `## Review` section.
 
