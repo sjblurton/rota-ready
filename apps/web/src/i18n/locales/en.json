@@ -986,11 +986,7 @@
         "source": "Source",
         "actions": "Actions"
       },
-      "sources": {
-        "browser": "Browser",
-        "api": "API",
-        "staff_link": "Staff Link"
-      },
+      "sources": { "browser": "Browser", "api": "API", "staff_link": "Staff Link" },
       "kinds": {
         "crash": "Crash",
         "uncaught": "Uncaught exception",
@@ -1042,11 +1038,7 @@
         "events": "Events in 30 days",
         "actions": "Actions"
       },
-      "plans": {
-        "free": "Free",
-        "pro": "Pro",
-        "preview": "Preview"
-      }
+      "plans": { "free": "Free", "pro": "Pro", "preview": "Preview" }
     },
     "retention": "Data is kept for {{days}} days."
   },
