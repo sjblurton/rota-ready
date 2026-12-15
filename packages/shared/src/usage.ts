@@ -6,13 +6,7 @@ export const USAGE_SCREENS_SHOWN = 50;
 export const USAGE_SHORT_WINDOW_DAYS = 7;
 export const USAGE_LONG_WINDOW_DAYS = 30;
 
-export const usageEventNameSchema = z.enum([
-  'draft_started',
-  'draft_finished',
-  'rota_published',
-  'ask_asked',
-  'staff_member_added',
-]);
+export const usageEventNameSchema = z.enum(['draft_started', 'draft_finished', 'rota_published', 'staff_member_added']);
 
 export const usageEventName = usageEventNameSchema.enum;
 
@@ -43,7 +37,6 @@ export const usageEventRequestSchemas = {
   draft_started: namedEventRequestSchema(usageEventName.draft_started),
   draft_finished: namedEventRequestSchema(usageEventName.draft_finished),
   rota_published: namedEventRequestSchema(usageEventName.rota_published),
-  ask_asked: namedEventRequestSchema(usageEventName.ask_asked),
   staff_member_added: namedEventRequestSchema(usageEventName.staff_member_added),
 } satisfies Record<UsageEventName, z.ZodType>;
 
@@ -52,7 +45,6 @@ export const recordUsageRequestSchema = z.union([
   usageEventRequestSchemas.draft_started,
   usageEventRequestSchemas.draft_finished,
   usageEventRequestSchemas.rota_published,
-  usageEventRequestSchemas.ask_asked,
   usageEventRequestSchemas.staff_member_added,
 ]);
 

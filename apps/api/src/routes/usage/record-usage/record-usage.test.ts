@@ -122,7 +122,7 @@ describe('POST /api/usage', () => {
     beforeEach(async () => {
       response = await app.request('POST', '/api/usage', {
         as: OWNER,
-        body: { kind: 'event', name: 'ask_asked', venueId: ownVenue.id, question: 'Who is off on Friday? Alice?' },
+        body: { kind: 'event', name: 'staff_member_added', venueId: ownVenue.id, staffMemberName: 'Alice' },
       });
     });
 
