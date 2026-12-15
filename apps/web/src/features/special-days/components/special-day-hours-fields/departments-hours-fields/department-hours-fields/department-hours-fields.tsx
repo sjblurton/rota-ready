@@ -11,6 +11,7 @@ import { AccordionContent, AccordionTrigger } from '@/shadcn/components/ui/accor
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { OpeningPeriodsFields } from '@/features/opening-hours/components/opening-periods-fields/opening-periods-fields';
+import { choiceHoursShown, type ChoiceStyle } from './choice-hours-shown';
 import { useHoursOfEachChoice, type DepartmentHoursChoice } from './use-hours-of-each-choice';
 
 export function DepartmentHoursFields({
@@ -29,22 +30,17 @@ export function DepartmentHoursFields({
   const periodsError = formState.errors.departments?.[index]?.periods;
   const hoursOfEachChoice = useHoursOfEachChoice(venueId, department, index);
 
-  function withHours(label: string, choice: DepartmentHoursChoice) {
-    const choiceHours = hoursOfEachChoice[choice];
-    return choiceHours ? t('specialDays.form.choiceWithHours', { choice: label, hours: choiceHours }) : label;
+  function choiceText(choice: DepartmentHoursChoice, style: ChoiceStyle) {
+    const { onlyHours, hours } = choiceHoursShown(choice, style, hoursOfEachChoice);
+    if (onlyHours) return hours;
+    const label =
+      style === 'option'
+        ? t(`specialDays.form.departmentHours.${choice}`)
+        : t(`specialDays.form.departmentSummary.${choice}`);
+    return hours ? t('specialDays.form.choiceWithHours', { choice: label, hours }) : label;
   }
 
-  function optionText(choice: DepartmentHoursChoice) {
-    return withHours(t(`specialDays.form.departmentHours.${choice}`), choice);
-  }
-
-  function summaryOf(choice: DepartmentHoursChoice) {
-    const ownHours = hoursOfEachChoice[departmentFormHours.open];
-    if (choice === departmentFormHours.open && ownHours) return ownHours;
-    return withHours(t(`specialDays.form.departmentSummary.${choice}`), choice);
-  }
-
-  const summary = summaryOf(hours.field.value);
+  const summary = choiceText(hours.field.value, 'summary');
 
   return (
     <>
@@ -65,7 +61,7 @@ export function DepartmentHoursFields({
           <NativeSelect id={id} className="w-full" {...hours.field}>
             {departmentFormHoursSchema.options.map((option) => (
               <NativeSelectOption key={option} value={option}>
-                {optionText(option)}
+                {choiceText(option, 'option')}
               </NativeSelectOption>
             ))}
           </NativeSelect>

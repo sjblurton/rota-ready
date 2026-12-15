@@ -1,0 +1,53 @@
+import type { BankHoliday, SpecialDay, SpecialDayRequest } from '@rota-ready/shared';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
+import { useSpecialDayForm } from '@/features/special-days/hooks/use-special-day-form/use-special-day-form';
+import {
+  useAddSpecialDay,
+  useEditSpecialDay,
+  useRemoveSpecialDay,
+} from '@/features/special-days/queries/special-day-mutations/special-day-mutations';
+import { specialDayFormValues } from '@/features/special-days/utils/special-day-form-values/special-day-form-values';
+import { withBankHoliday } from '@/features/special-days/utils/with-bank-holiday/with-bank-holiday';
+import { changeScope, type ChangeScope } from './change-scope';
+
+function bankHolidayFollowedBy(specialDay: SpecialDay): BankHoliday | null {
+  return specialDay.followsBankHoliday && { title: specialDay.followsBankHoliday.title, date: specialDay.date };
+}
+
+export function useEditSpecialDayForm(venueId: string, specialDay: SpecialDay, onDone: () => void) {
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const form = useSpecialDayForm(specialDayFormValues(specialDay, departments));
+  const bankHoliday = bankHolidayFollowedBy(specialDay);
+  const [scope, setScope] = useState<ChangeScope>(changeScope.everyYear);
+  const edit = useEditSpecialDay(venueId, specialDay.id, { form, onSuccess: onDone });
+  const addOneYear = useAddSpecialDay(venueId, { form, onSuccess: onDone });
+  const remove = useRemoveSpecialDay(venueId, specialDay.id, { onSuccess: onDone });
+  const saving = edit.isPending || addOneYear.isPending || remove.isPending;
+  const oneYearOnly = scope === changeScope.oneYear;
+
+  function chooseScope(nextScope: ChangeScope) {
+    setScope(nextScope);
+    form.clearErrors('date');
+    form.setValue('date', specialDay.date);
+    form.setValue('repeatsEveryYear', nextScope === changeScope.everyYear);
+  }
+
+  function save(request: SpecialDayRequest) {
+    if (oneYearOnly) addOneYear.mutate(request);
+    else edit.mutate(withBankHoliday(request, bankHoliday));
+  }
+
+  return {
+    form,
+    departments,
+    bankHoliday,
+    scope,
+    oneYearOnly,
+    saving,
+    chooseScope,
+    save,
+    remove: () => remove.mutate(),
+  };
+}
