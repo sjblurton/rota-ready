@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ErrorGroupDetail, UsageSummary } from '@rota-ready/shared';
 import { DEV_USER, startTestAppOnBusyVenue } from '#test/busy-venue-app.js';
 import type { TestApp } from '#test/test-app.js';
-import { seedBusyVenue } from './busy-venue.js';
-import { reseedVenueOf } from './reseed.js';
+import { createSeeder } from './seeder.js';
 import { randomBytes } from 'node:crypto';
 import { allowSlowHooks } from '#test/slow-hooks.js';
 
@@ -81,12 +80,14 @@ describe('seeding the busy Venue for the dev User: what the Operator sees', () =
     });
   });
 
-  describe('when the busy Venue is seeded a second time', () => {
+  describe("when the Operator's records are seeded a second time", () => {
     let usage: UsageSummary;
     let errors: ErrorGroupRow[];
 
     beforeEach(async () => {
-      await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, TODAY);
+      const venue = await app.db.venue.findFirstOrThrow({ where: { name: 'The Red Lion' } });
+      const seeder = createSeeder({ db: app.db, staffLinkKey: randomBytes(32) });
+      await seeder.addOperatorRecords(venue, DEV_USER, new Date(NOW));
       usage = (await asTheOperator('/api/operator/usage')) as UsageSummary;
       errors = (await asTheOperator('/api/operator/errors')) as ErrorGroupRow[];
     });
