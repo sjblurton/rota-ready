@@ -37,6 +37,22 @@ describe('aiFeaturesFrom', () => {
     });
   });
 
+  describe('when ANTHROPIC_BASE_URL points at a proxy with a path and credentials', () => {
+    beforeEach(() => {
+      features = aiFeaturesFrom({
+        DRAFT_ENABLED: 'true',
+        ANTHROPIC_API_KEY: SECRET_KEY,
+        ANTHROPIC_BASE_URL: 'http://user:hunter2@127.0.0.1:8787/v1',
+      });
+    });
+
+    it('names only the host', () => {
+      expect(features.startupLines).toEqual([
+        'Draft with AI: on for Preview Venues (model claude-sonnet-5-5, via 127.0.0.1:8787)',
+      ]);
+    });
+  });
+
   describe('when DRAFT_ENABLED is not "true"', () => {
     beforeEach(() => {
       features = aiFeaturesFrom({ DRAFT_ENABLED: 'yes', ANTHROPIC_API_KEY: SECRET_KEY });

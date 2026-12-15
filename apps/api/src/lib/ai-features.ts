@@ -13,10 +13,14 @@ interface AiFeatures {
   startupLines: string[];
 }
 
-function draftLine(draftEnabled: boolean, answerModel: AnswerModel | null) {
+function routedVia(baseUrl: string | undefined) {
+  return baseUrl && URL.canParse(baseUrl) ? `, via ${new URL(baseUrl).host}` : '';
+}
+
+function draftLine(draftEnabled: boolean, answerModel: AnswerModel | null, baseUrl: string | undefined) {
   if (!draftEnabled) return `Draft with AI: off (DRAFT_ENABLED isn't "true")`;
   if (!answerModel) return `Draft with AI: off (ANTHROPIC_API_KEY isn't set)`;
-  return `Draft with AI: on for Preview Venues (model ${answerModel.draftModel})`;
+  return `Draft with AI: on for Preview Venues (model ${answerModel.draftModel}${routedVia(baseUrl)})`;
 }
 
 export function aiFeaturesFrom(environment: AiFeatureEnvironment): AiFeatures {
@@ -29,5 +33,9 @@ export function aiFeaturesFrom(environment: AiFeatureEnvironment): AiFeatures {
       })
     : null;
   const draftEnabled = environment.DRAFT_ENABLED === 'true';
-  return { answerModel, draftEnabled, startupLines: [draftLine(draftEnabled, answerModel)] };
+  return {
+    answerModel,
+    draftEnabled,
+    startupLines: [draftLine(draftEnabled, answerModel, environment.ANTHROPIC_BASE_URL)],
+  };
 }
