@@ -3,6 +3,7 @@ import { readdirSync } from 'node:fs';
 import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { migrateFreshDatabase, SECURITY_BASELINE_LOCK, withSecurityBaselineLock } from './fresh-database.js';
+import { allowSlowHooks } from '#test/slow-hooks.js';
 
 const MIGRATION_COUNT = readdirSync(new URL('../prisma/migrations/', import.meta.url), {
   withFileTypes: true,
@@ -47,6 +48,8 @@ async function waitingAdvisoryLockCount() {
     return Number(rows[0]?.count);
   });
 }
+
+allowSlowHooks();
 
 describe('migrating a fresh database', () => {
   let database: string;

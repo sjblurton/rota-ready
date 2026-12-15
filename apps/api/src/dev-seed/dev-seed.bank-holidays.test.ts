@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createUser, createVenueFor } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
-import { seedBusyVenue } from './busy-venue.js';
+import { seedSmallVenue } from '#test/small-venue-seed.js';
 import { reseedVenueOf } from './reseed.js';
 
 const DEV_USER = { id: '3b8f2c1a-5d6e-4f70-8a9b-0c1d2e3f4a5b', email: 'dev@seeded.com' };
@@ -19,7 +19,7 @@ function govUkWith(bankHoliday: { title: string; date: string }) {
   };
 }
 
-describe('seeding the busy Venue for the dev User: its Bank Holidays', () => {
+describe('reseeding a Venue for the dev User: its Bank Holidays', () => {
   let app: TestApp;
 
   beforeEach(async () => {
@@ -38,7 +38,7 @@ describe('seeding the busy Venue for the dev User: its Bank Holidays', () => {
       app.govUk.answerWith(govUkWith({ title: 'Earlier copy', date: '2026-01-12' }));
       await app.request('GET', `/api/venues/${otherVenue.id}/bank-holidays`, { as: OTHER_OWNER });
       app.govUk.answerWith(govUkWith({ title: 'Fresh from gov.uk', date: '2026-01-14' }));
-      await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, TODAY);
+      await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedSmallVenue, TODAY);
       const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as [{ id: string }];
       devBankHolidays = await (
         await app.request('GET', `/api/venues/${venue.id}/bank-holidays`, { as: DEV_USER })

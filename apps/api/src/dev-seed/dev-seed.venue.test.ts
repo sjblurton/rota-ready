@@ -1,12 +1,9 @@
-import { randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { startTestApp, type TestApp } from '#test/test-app.js';
-import { seedBusyVenue } from './busy-venue.js';
-import { reseedVenueOf } from './reseed.js';
+import { DEV_USER, startTestAppOnBusyVenue } from '#test/busy-venue-app.js';
+import type { TestApp } from '#test/test-app.js';
+import { allowSlowHooks } from '#test/slow-hooks.js';
 
-const DEV_USER = { id: '3b8f2c1a-5d6e-4f70-8a9b-0c1d2e3f4a5b', email: 'dev@seeded.com' };
 const TODAY = '2026-01-07';
-const NOW = '2026-01-07T12:00:00.000Z';
 const THIS_WEEK = '2026-01-05';
 
 interface Venue {
@@ -14,12 +11,13 @@ interface Venue {
   name: string;
 }
 
+allowSlowHooks();
+
 describe('seeding the busy Venue for the dev User: its Venue, Departments and Staff', () => {
   let app: TestApp;
 
   beforeEach(async () => {
-    app = await startTestApp();
-    app.setClock(NOW);
+    app = await startTestAppOnBusyVenue(TODAY);
   });
 
   afterEach(() => app.close());
@@ -38,7 +36,6 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
     }
 
     beforeEach(async () => {
-      await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, TODAY);
       venues = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as typeof venues;
       departments = (await fromVenue('departments')) as typeof departments;
       [kitchenRota, staffMembers, unavailableDates, unavailableEveryWeek, specialDays] = (await Promise.all(

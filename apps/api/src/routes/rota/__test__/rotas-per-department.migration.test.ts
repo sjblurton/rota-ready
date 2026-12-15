@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { supabasePublicDefaults, withSecurityBaselineLock } from '#test/fresh-database.js';
+import { allowSlowHooks } from '#test/slow-hooks.js';
 
 const MIGRATIONS = new URL('../../../../prisma/migrations/', import.meta.url);
 const SECURITY_BASELINE_MIGRATION = '20261117000000_security_baseline';
@@ -88,6 +89,8 @@ async function seedBarShiftOnMainsRota(client: pg.Client) {
   );
   return main;
 }
+
+allowSlowHooks();
 
 describe('the Rotas per Department migration', () => {
   let templateDatabase: string;

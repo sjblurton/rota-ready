@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createActiveStaffMember, createUser, createVenueFor } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
-import { seedBusyVenue } from './busy-venue.js';
+import { seedSmallVenue } from '#test/small-venue-seed.js';
 import { reseedVenueOf } from './reseed.js';
 
 const DEV_USER = { id: '3b8f2c1a-5d6e-4f70-8a9b-0c1d2e3f4a5b', email: 'dev@seeded.com' };
@@ -15,13 +15,13 @@ interface Venue {
   name: string;
 }
 
-describe('reseeding the busy Venue for the dev User', () => {
+describe('reseeding a Venue for the dev User', () => {
   let app: TestApp;
   let otherVenue: Venue;
   let venues: Venue[];
 
   async function seed() {
-    await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, TODAY);
+    await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedSmallVenue, TODAY);
     venues = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as Venue[];
   }
 
