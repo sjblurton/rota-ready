@@ -44,6 +44,10 @@ When a change touches an AI feature's prompt, tools or replies, test it live thr
 
 All UI text through `t()`; dates through the shared format helpers in `packages/shared`. API errors return `{ code }`, never an English message.
 
+## Environment variables
+
+Every new env var goes into `.env.example` with a comment: what it does, its default, and whether it is required. Comment it out when it is optional. `apps/api/src/env-example/env-example.test.ts` fails, naming the variable, when source reads one that `.env.example` doesn't list. It finds `process.env.NAME`, `process.env['NAME']`, `import.meta.env.NAME`, destructuring, `loadEnv(...).NAME` and names passed to `requiredEnv` or `wholeNumberAboveZero`; use one of those forms.
+
 ## Getting started page
 
 `/help` (`apps/web/src/features/help/components/getting-started-page/getting-started-page.tsx`) walks a new Owner through their first week. When a change alters a screen or step it describes, or adds something a new Owner needs, update the page and `apps/web/e2e/getting-started.e2e.ts` in the same PR.
