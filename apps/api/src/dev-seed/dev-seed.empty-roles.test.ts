@@ -4,6 +4,7 @@ import type { TestApp } from '#test/test-app.js';
 import { allowSlowHooks } from '#test/slow-hooks.js';
 
 const TODAY = '2026-01-07';
+const NOW = '2026-01-07T12:00:00.000Z';
 const WEEK_AFTER = '2026-01-19';
 
 allowSlowHooks();
@@ -13,6 +14,7 @@ describe('seeding the busy Venue for the dev User: a Staff Member with no Role i
 
   beforeEach(async () => {
     app = await startTestAppOnBusyVenue(TODAY);
+    app.setClock(NOW);
   });
 
   afterEach(() => app.close());

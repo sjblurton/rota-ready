@@ -4,6 +4,7 @@ import type { TestApp } from '#test/test-app.js';
 import { allowSlowHooks } from '#test/slow-hooks.js';
 
 const TODAY = '2026-01-07';
+const NOW = '2026-01-07T12:00:00.000Z';
 const LAST_WEEK = '2025-12-29';
 const THIS_WEEK = '2026-01-05';
 const NEXT_WEEK = '2026-01-12';
@@ -21,6 +22,7 @@ describe('seeding the busy Venue for the dev User: its Weeks', () => {
 
   beforeEach(async () => {
     app = await startTestAppOnBusyVenue(TODAY);
+    app.setClock(NOW);
   });
 
   afterEach(() => app.close());
