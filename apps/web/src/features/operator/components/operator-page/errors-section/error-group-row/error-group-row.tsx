@@ -1,6 +1,6 @@
 import type { ErrorGroup } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { seenAt } from './seen-at';
+import { seenAt } from '@/features/operator/utils/seen-at/seen-at';
 import { TableCell, TableRow } from '@/shadcn/components/ui/table';
 import { ErrorGroupDialog } from './error-group-dialog/error-group-dialog';
 

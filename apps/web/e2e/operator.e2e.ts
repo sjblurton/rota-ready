@@ -28,6 +28,10 @@ test.describe.serial('The Operator page', () => {
   let venueId: string;
   const errorMessage = `Test error ${randomUUID()}`;
 
+  function section(name: string) {
+    return page.getByRole('heading', { level: 2, name }).locator('xpath=ancestor::div[@data-slot="card"][1]');
+  }
+
   test.beforeAll(async ({ browser }) => {
     page = await openJourneyPage(browser);
   });
@@ -81,6 +85,24 @@ test.describe.serial('The Operator page', () => {
     await page.unroute(departmentsPath);
   });
 
+  test('records a page view and a published Rota', async () => {
+    const pageViewRecorded = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/usage') && response.request().postData()?.includes('"page_view"') === true,
+    );
+    await page.goto(`/venues/${venueId}`);
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await pageViewRecorded;
+    const publishedRecorded = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/usage') && response.request().postData()?.includes('rota_published') === true,
+    );
+    await page.getByRole('button', { name: 'Publish' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
+    expect((await publishedRecorded).status()).toBe(204);
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
+  });
+
   test('shows the Operator the page with its three sections and the 90 days footer', async ({
     baseURL,
     browserName,
@@ -108,7 +130,7 @@ test.describe.serial('The Operator page', () => {
     ).toBeVisible();
     await expect(page.getByRole('row', { name: /GET \/api\/venues\/:id\/departments failed with 500/ })).toBeVisible();
     await expect(page.getByRole('cell', { name: /failed with 404/ })).toHaveCount(0);
-    await screenshotCloseUp(page.getByRole('table'), 'errors', browserName, testInfo);
+    await screenshotCloseUp(section('Errors').getByRole('table'), 'errors', browserName, testInfo);
     await row.getByRole('button', { name: 'View' }).click();
     const dialog = page.getByRole('dialog', { name: 'Error details' });
     await expect(dialog.getByRole('heading', { name: 'Stack' })).toBeVisible();
@@ -116,5 +138,30 @@ test.describe.serial('The Operator page', () => {
     await expect(dialog.getByRole('heading', { name: 'Latest occurrences' })).toBeVisible();
     await expect(dialog.getByText('Unhandled rejection')).toBeVisible();
     await screenshotCloseUp(dialog, 'details', browserName, testInfo);
+  });
+
+  test('shows the Usage counts, and the Venues with their Plan and events', async ({ browserName }, testInfo) => {
+    await page.keyboard.press('Escape');
+    const usage = section('Usage');
+    await expect(usage.getByRole('row', { name: /^Rota published/ })).toContainText('1');
+    await expect(usage.getByRole('cell', { name: '/venues/:venueId/rota/:weekStart' })).toBeVisible();
+    const venues = section('Venues');
+    const row = venues.getByRole('row', { name: /The Rose & Crown/ });
+    await expect(row).toContainText('Free');
+    await screenshotCloseUp(venues, 'venues', browserName, testInfo);
+  });
+
+  test('filters Errors and Usage to the chosen Venue', async ({ browserName }, testInfo) => {
+    const usage = section('Usage');
+    await page.getByRole('button', { name: 'Filter The Rose & Crown' }).click();
+    await expect(page.getByRole('button', { name: 'Show all The Rose & Crown' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(usage.getByText('1 Venue', { exact: true })).toBeVisible();
+    await expect(page.getByRole('row', { name: new RegExp(errorMessage) })).toBeVisible();
+    await screenshotCloseUp(usage, 'usage', browserName, testInfo);
+    await page.getByRole('button', { name: 'Show all The Rose & Crown' }).click();
+    await expect(page.getByRole('button', { name: 'Filter The Rose & Crown' })).toBeVisible();
   });
 });

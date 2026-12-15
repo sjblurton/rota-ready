@@ -14,6 +14,7 @@ model User {
   memberships      VenueMember[]
   draftRuns        DraftRun[]
   errorOccurrences ErrorOccurrence[]
+  usageRecords     UsageRecord[]
 
   @@map("users")
 }
@@ -36,6 +37,7 @@ model Venue {
   shiftNeeds       ShiftNeed[]
   draftRuns        DraftRun[]
   errorOccurrences ErrorOccurrence[]
+  usageRecords     UsageRecord[]
 
   @@map("venues")
 }
@@ -472,4 +474,29 @@ model ErrorOccurrence {
   @@index([venueId])
   @@index([userId])
   @@map("error_occurrences")
+}
+
+enum UsageKind {
+  page_view
+  event
+
+  @@map("usage_kind")
+}
+
+model UsageRecord {
+  id         String    @id @default(uuid()) @db.Uuid
+  kind       UsageKind
+  name       String?
+  screen     String?
+  venueId    String?   @map("venue_id") @db.Uuid
+  userId     String?   @map("user_id") @db.Uuid
+  plan       Plan?
+  occurredAt DateTime  @map("occurred_at") @db.Timestamptz
+  venue      Venue?    @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([occurredAt])
+  @@index([venueId, occurredAt])
+  @@index([userId])
+  @@map("usage_records")
 }

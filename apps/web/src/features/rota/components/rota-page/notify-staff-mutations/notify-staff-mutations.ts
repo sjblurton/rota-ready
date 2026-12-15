@@ -1,4 +1,4 @@
-import { apiErrorCode, publishResultSchema, sendUpdatesResultSchema } from '@rota-ready/shared';
+import { apiErrorCode, publishResultSchema, sendUpdatesResultSchema, usageEventName } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -10,6 +10,7 @@ import {
 } from '@/features/rota/queries/rota-queries/rota-queries';
 import { apiPost, hasErrorCode } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
+import { recordUsageEvent } from '@/lib/usage/usage';
 
 interface UsePublishRotaOptions {
   onAlreadyPublished: () => void;
@@ -22,6 +23,7 @@ export function usePublishRota(rotaRef: RotaRef, { onAlreadyPublished }: UsePubl
     mutationFn: () => apiPost(publishPath(rotaRef), undefined, publishResultSchema),
     onSuccess: () => {
       markRotaPublished(queryClient, rotaRef);
+      recordUsageEvent(usageEventName.rota_published, rotaRef.venueId);
     },
     onError: (error) => {
       if (hasErrorCode(error, apiErrorCode.rota_already_published)) {
