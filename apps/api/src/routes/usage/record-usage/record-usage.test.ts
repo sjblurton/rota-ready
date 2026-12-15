@@ -131,6 +131,20 @@ describe('POST /api/usage', () => {
     });
   });
 
+  describe.each(['', 'venues/rota', '/venues?week=1', '/venues with spaces'])('when the screen is %j', (screen) => {
+    beforeEach(async () => {
+      response = await app.request('POST', '/api/usage', {
+        as: OWNER,
+        body: { kind: 'page_view', screen, venueId: null },
+      });
+    });
+
+    it('responds with 400 and records nothing', async () => {
+      expect(response.status).toBe(400);
+      expect(await app.db.usageRecord.count()).toBe(0);
+    });
+  });
+
   describe('when an event names no Venue', () => {
     beforeEach(async () => {
       response = await app.request('POST', '/api/usage', {

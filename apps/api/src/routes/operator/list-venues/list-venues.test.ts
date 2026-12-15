@@ -32,6 +32,7 @@ describe('GET /api/operator/venues', () => {
       data: [
         { kind: 'page_view', screen: '/a', venueId: crown.id, occurredAt: daysAgo(1) },
         { kind: 'event', name: 'rota_published', venueId: crown.id, occurredAt: daysAgo(2) },
+        { kind: 'event', name: 'rota_published', venueId: crown.id, occurredAt: daysAgo(50) },
         { kind: 'page_view', screen: '/a', venueId: crown.id, occurredAt: daysAgo(45) },
         { kind: 'page_view', screen: '/a', venueId: anchor.id, occurredAt: daysAgo(40) },
       ],
@@ -49,10 +50,10 @@ describe('GET /api/operator/venues', () => {
       expect(response.status).toBe(200);
     });
 
-    it('lists each Venue with its Plan, last active time and events in 30 days, the most recently active first', async () => {
+    it('lists each Venue with its Plan, last active time and named events in 30 days, leaving out page views, the most recently active first', async () => {
       const venues = (await response.json()) as Record<string, unknown>[];
       expect(venues.map(({ id: _id, ...rest }) => rest)).toEqual([
-        { name: 'The Crown', plan: 'free', lastActiveAt: daysAgo(1).toISOString(), eventsLast30Days: 2 },
+        { name: 'The Crown', plan: 'free', lastActiveAt: daysAgo(1).toISOString(), eventsLast30Days: 1 },
         { name: 'The Anchor', plan: 'pro', lastActiveAt: daysAgo(40).toISOString(), eventsLast30Days: 0 },
         { name: 'The Rose', plan: 'free', lastActiveAt: null, eventsLast30Days: 0 },
       ]);

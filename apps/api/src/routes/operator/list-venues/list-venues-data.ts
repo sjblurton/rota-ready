@@ -1,3 +1,4 @@
+import { usageKind } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 
 export function findVenuesWithPlan(db: DbClient) {
@@ -16,7 +17,7 @@ export async function findLastActiveByVenue(db: DbClient) {
 export async function countRecordsByVenueSince(db: DbClient, since: Date) {
   const rows = await db.usageRecord.groupBy({
     by: ['venueId'],
-    where: { venueId: { not: null }, occurredAt: { gte: since } },
+    where: { kind: usageKind.event, venueId: { not: null }, occurredAt: { gte: since } },
     _count: { _all: true },
   });
   return new Map(rows.map((row) => [row.venueId, row._count._all]));

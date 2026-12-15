@@ -28,7 +28,10 @@ export type UsageKind = z.infer<typeof usageKindSchema>;
 
 export const pageViewRequestSchema = z.object({
   kind: z.literal(usageKind.page_view),
-  screen: z.string().transform((screen) => screen.slice(0, USAGE_SCREEN_MAX_LENGTH)),
+  screen: z
+    .string()
+    .regex(/^\/[^?#\s]*$/)
+    .transform((screen) => screen.slice(0, USAGE_SCREEN_MAX_LENGTH)),
   venueId: z.uuid().nullable(),
 });
 
