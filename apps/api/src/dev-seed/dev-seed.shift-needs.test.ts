@@ -1,11 +1,9 @@
-import { randomBytes } from 'node:crypto';
 import type { Plan } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { startTestApp, type TestApp } from '#test/test-app.js';
-import { seedBusyVenue } from './busy-venue.js';
-import { reseedVenueOf } from './reseed.js';
+import { DEV_USER, startTestAppOnBusyVenue } from '#test/busy-venue-app.js';
+import type { TestApp } from '#test/test-app.js';
+import { allowSlowHooks } from '#test/slow-hooks.js';
 
-const DEV_USER = { id: '3b8f2c1a-5d6e-4f70-8a9b-0c1d2e3f4a5b', email: 'dev@seeded.com' };
 const TODAY = '2026-01-07';
 const NOW = '2026-01-07T12:00:00.000Z';
 
@@ -17,11 +15,13 @@ interface ShiftNeed {
   headcount: number;
 }
 
+allowSlowHooks();
+
 describe('seeding the busy Venue for the dev User: Shift Needs', () => {
   let app: TestApp;
 
   beforeEach(async () => {
-    app = await startTestApp();
+    app = await startTestAppOnBusyVenue(TODAY);
     app.setClock(NOW);
   });
 
@@ -34,7 +34,6 @@ describe('seeding the busy Venue for the dev User: Shift Needs', () => {
     let staffMembers: { name: string; usualRole: { name: string }; roles: { name: string }[] }[];
 
     beforeEach(async () => {
-      await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, TODAY);
       const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as [
         {
           id: string;

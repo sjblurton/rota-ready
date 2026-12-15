@@ -1,6 +1,9 @@
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { promisify } from 'node:util';
 import pg from 'pg';
+
+const run = promisify(execFile);
 
 export const SECURITY_BASELINE_LOCK = 20261117;
 
@@ -36,10 +39,9 @@ export function withSecurityBaselineLock<T>(databaseUrl: string, work: () => Pro
 export async function migrateFreshDatabase(databaseUrl: string) {
   await withSecurityBaselineLock(databaseUrl, async () => {
     await withClient(databaseUrl, (client) => client.query(supabasePublicDefaults));
-    execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
+    await run('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
       cwd: new URL('..', import.meta.url),
       env: { ...process.env, DATABASE_URL: databaseUrl },
-      stdio: 'pipe',
     });
   });
 }

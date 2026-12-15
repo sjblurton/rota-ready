@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 import { seedBusyVenue } from './busy-venue.js';
 import { reseedVenueOf } from './reseed.js';
+import { allowSlowHooks } from '#test/slow-hooks.js';
 
 const DEV_USER = { id: '3b8f2c1a-5d6e-4f70-8a9b-0c1d2e3f4a5b', email: 'dev@seeded.com' };
 
@@ -27,6 +28,8 @@ interface Week {
 function shiftsOn(week: Week, date: string) {
   return week.shifts.filter(({ startsAt }) => startsAt.slice(0, 10) === date).length;
 }
+
+allowSlowHooks();
 
 describe('seeding the busy Venue for the dev User: its Rota history in mid-December', () => {
   let app: TestApp;

@@ -5,6 +5,7 @@ import { migrateFreshDatabase } from './fresh-database.js';
 
 const RUN_PREFIX = 'rota_ready_test_run_';
 const TEMPLATE_SUFFIX = '_template';
+const PRISTINE_SUFFIX = '_pristine';
 const ABANDONED_AFTER_SECONDS = 60 * 60;
 
 function newRunName(startedAtSeconds: number) {
@@ -67,6 +68,20 @@ async function createTemplate(adminUrl: string, template: string) {
   await migrateFreshDatabase(urlForDatabase(adminUrl, template));
 }
 
+async function createPristine(adminUrl: string, template: string, pristine: string) {
+  await withAdmin(adminUrl, (admin) =>
+    admin.query(`CREATE DATABASE ${admin.escapeIdentifier(pristine)} TEMPLATE ${admin.escapeIdentifier(template)}`),
+  );
+}
+
+async function databasesOfRun(admin: pg.Client, run: string) {
+  const { rows } = await admin.query<{ datname: string }>(
+    'SELECT datname FROM pg_database WHERE starts_with(datname, $1)',
+    [`${run}_`],
+  );
+  return rows.map(({ datname }) => datname);
+}
+
 async function cloneWorkerDatabases(adminUrl: string, template: string, workers: string[]) {
   await withAdmin(adminUrl, async (admin) => {
     for (const worker of workers) {
@@ -85,17 +100,18 @@ export default async function setup(project: TestProject) {
   const run = newRunName(nowSeconds);
   const template = `${run}${TEMPLATE_SUFFIX}`;
   const workerDatabases = Array.from({ length: project.config.maxWorkers }, (_, index) => `${run}_w${index + 1}`);
-  const runDatabases = [template, ...workerDatabases];
+  const pristine = `${run}${PRISTINE_SUFFIX}`;
   const liveRunMarker = new pg.Client({ connectionString: urlForDatabase(adminUrl, template) });
 
   async function disconnectAndDropRunDatabases() {
     await liveRunMarker.end().catch(() => undefined);
-    await withAdmin(adminUrl, (admin) => dropDatabases(admin, runDatabases));
+    await withAdmin(adminUrl, async (admin) => dropDatabases(admin, await databasesOfRun(admin, run)));
   }
 
   try {
     await withAdmin(adminUrl, (admin) => dropAbandonedRuns(admin, nowSeconds));
     await createTemplate(adminUrl, template);
+    await createPristine(adminUrl, template, pristine);
     await cloneWorkerDatabases(adminUrl, template, workerDatabases);
     await liveRunMarker.connect();
   } catch (error) {
@@ -103,6 +119,7 @@ export default async function setup(project: TestProject) {
     throw error;
   }
 
+  project.provide('runName', run);
   project.provide(
     'workerDatabaseUrls',
     workerDatabases.map((database) => urlForDatabase(adminUrl, database)),
@@ -114,5 +131,6 @@ export default async function setup(project: TestProject) {
 declare module 'vitest' {
   export interface ProvidedContext {
     workerDatabaseUrls: string[];
+    runName: string;
   }
 }
