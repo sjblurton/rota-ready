@@ -11,6 +11,7 @@ import { bankHolidayEndpoints } from '#src/routes/bank-holidays/bank-holiday-rou
 import { createBankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
 import { browserErrorEndpoints } from '#src/routes/browser-errors/browser-error-router.js';
 import { healthEndpoints } from '#src/routes/health/health-router.js';
+import { usageEndpoints } from '#src/routes/usage/usage-router.js';
 import { operatorEndpoints } from '#src/routes/operator/operator-router.js';
 import { openingHoursEndpoints } from '#src/routes/opening-hours/opening-hours-router.js';
 import { roleEndpoints } from '#src/routes/roles/role-router.js';
@@ -93,7 +94,8 @@ export function createApp(dependencies: AppDependencies): Express {
     healthEndpoints({ db }),
     userEndpoints({ db }),
     browserErrorEndpoints({ db, clock, webUrl, sourceMapSource }),
-    operatorEndpoints({ db }),
+    usageEndpoints({ db, clock }),
+    operatorEndpoints({ db, clock }),
     venueEndpoints({
       db,
       features: {

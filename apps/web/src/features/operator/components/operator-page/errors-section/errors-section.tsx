@@ -6,9 +6,9 @@ import { ErrorGroupRow } from './error-group-row/error-group-row';
 
 const columns = ['message', 'screen', 'count', 'firstSeen', 'lastSeen', 'source'] as const;
 
-export function ErrorsSection() {
+export function ErrorsSection({ venueId }: { venueId: string | null }) {
   const { t } = useTranslation();
-  const { data: groups } = useSuspenseQuery(errorGroupsQuery);
+  const { data: groups } = useSuspenseQuery(errorGroupsQuery(venueId));
 
   if (groups.length === 0) {
     return <p className="text-sm text-muted-foreground">{t('operator.errors.empty')}</p>;

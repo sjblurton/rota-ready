@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { isReportedApiFailure } from './lib/api/api';
 import { PageLoading } from './components/page-loading/page-loading';
 import { reportCrash, screenPattern, startErrorReporting, venueIdOrNull } from './lib/error-reporting/error-reporting';
+import { recordPageView } from './lib/usage/usage';
 import { i18n } from './i18n/i18n';
 import './index.css';
 import { routeTree } from './routeTree.gen';
@@ -19,18 +20,19 @@ const router = createRouter({
   defaultOnCatch: reportCrash,
 });
 
-startErrorReporting({
-  isAlreadyHandled: isReportedApiFailure,
-  site: () => {
-    const { pathname, search } = router.latestLocation;
-    const matches = router.matchRoutes(pathname, search);
-    const venueMatch = matches.find((match) => 'venueId' in match.params);
-    return {
-      screen: screenPattern(matches.at(-1)?.fullPath ?? '/'),
-      venueId: venueIdOrNull(venueMatch ? (venueMatch.params as Record<string, unknown>).venueId : null),
-    };
-  },
-});
+function currentSite() {
+  const { pathname, search } = router.latestLocation;
+  const matches = router.matchRoutes(pathname, search);
+  const venueMatch = matches.find((match) => 'venueId' in match.params);
+  return {
+    screen: screenPattern(matches.at(-1)?.fullPath ?? '/'),
+    venueId: venueIdOrNull(venueMatch ? (venueMatch.params as Record<string, unknown>).venueId : null),
+  };
+}
+
+startErrorReporting({ isAlreadyHandled: isReportedApiFailure, site: currentSite });
+
+router.subscribe('onResolved', () => recordPageView(currentSite(), router.latestLocation.pathname));
 
 declare module '@tanstack/react-router' {
   interface Register {

@@ -1,6 +1,7 @@
 import {
   apiErrorCode,
   staffMemberSchema,
+  usageEventName,
   validationMessage,
   type StaffMember,
   type StaffMemberContact,
@@ -21,6 +22,7 @@ import {
 import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
 import { apiPatch, apiPost, apiPut, hasErrorCode } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
+import { recordUsageEvent } from '@/lib/usage/usage';
 
 type FormWithEmail = Pick<UseFormReturn<{ email: string }>, 'setError'>;
 
@@ -50,6 +52,7 @@ export function useAddStaffMember(
     mutationFn: (details: StaffMemberDetails) => apiPost(staffMembersPath(venueId), details, staffMemberSchema),
     onSuccess: (added) => {
       updateStaffMembers(queryClient, venueId, (current) => [...current, added]);
+      recordUsageEvent(usageEventName.staff_member_added, venueId);
       onSuccess(added);
     },
     onError: showError,

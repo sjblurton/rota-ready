@@ -2,7 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { errorGroupDetailSchema } from '@rota-ready/shared';
 import { apiGet } from '@/lib/api/api';
-import { seenAt } from '../../seen-at';
+import { seenAt } from '@/features/operator/components/operator-page/seen-at/seen-at';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
 

@@ -5,6 +5,7 @@ import {
   type DraftBody,
   type DraftEvent,
   type SkippedShift,
+  usageEventName,
 } from '@rota-ready/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer, useRef } from 'react';
@@ -16,6 +17,7 @@ import {
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
 import { ApiError, apiPostStream } from '@/lib/api/api';
+import { recordUsageEvent } from '@/lib/usage/usage';
 import { createEventStreamParser, typedEventsFrom } from '@/lib/event-stream/event-stream';
 
 export const draftStatus = {
@@ -103,6 +105,7 @@ export function useDraftWithAi(rotaRef: RotaRef) {
     if (action.event === draftEventName.shift) addShiftToRota(queryClient, rotaRef, action.data);
     if (action.event === draftEventName.error) refetchRota(queryClient, rotaRef);
     if (action.event !== draftEventName.shift) refetchDraftAllowance(queryClient, rotaRef);
+    if (action.event === draftEventName.done) recordUsageEvent(usageEventName.draft_finished, rotaRef.venueId);
     dispatch(action);
   }
 
@@ -111,6 +114,7 @@ export function useDraftWithAi(rotaRef: RotaRef) {
     const controller = new AbortController();
     inFlight.current = controller;
     lastRequest.current = request;
+    recordUsageEvent(usageEventName.draft_started, rotaRef.venueId);
     dispatch({ event: draftActionName.started });
     streamDraft(rotaRef, request, controller.signal, onAction).catch((error: unknown) => {
       if (controller.signal.aborted) return;

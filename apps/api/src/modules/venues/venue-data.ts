@@ -19,3 +19,7 @@ export async function lockVenueUntilCommit(tx: Prisma.TransactionClient, venueId
 export async function shareVenueUntilCommit(tx: Prisma.TransactionClient, venueId: string) {
   await tx.$queryRaw`SELECT 1 FROM venues WHERE id = ${venueId}::uuid FOR SHARE`;
 }
+
+export async function venueExists(db: DbClient, venueId: string) {
+  return (await db.venue.count({ where: { id: venueId } })) > 0;
+}

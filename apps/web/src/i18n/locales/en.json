@@ -1007,9 +1007,39 @@
         "none": "none"
       }
     },
-    "usage": { "title": "Usage" },
-    "venues": { "title": "Venues" },
-    "empty": "Nothing to show yet.",
+    "usage": {
+      "title": "Usage",
+      "venueCount_one": "{{count}} Venue",
+      "venueCount_other": "{{count}} Venues",
+      "noScreens": "No page views recorded.",
+      "columns": {
+        "event": "Event",
+        "screen": "Screen",
+        "last7Days": "Last 7 days",
+        "last30Days": "Last 30 days"
+      },
+      "events": {
+        "draft_started": "Draft started",
+        "draft_finished": "Draft finished",
+        "rota_published": "Rota published",
+        "staff_member_added": "Staff Member added"
+      }
+    },
+    "venues": {
+      "title": "Venues",
+      "empty": "No Venues yet.",
+      "neverActive": "Never",
+      "filter": "Filter",
+      "showAll": "Show all",
+      "columns": {
+        "name": "Venue",
+        "plan": "Plan",
+        "lastActive": "Last active",
+        "events": "Events in 30 days",
+        "actions": "Actions"
+      },
+      "plans": { "free": "Free", "pro": "Pro", "preview": "Preview" }
+    },
     "retention": "Data is kept for {{days}} days."
   },
   "help": {
