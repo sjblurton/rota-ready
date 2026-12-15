@@ -107,7 +107,7 @@ const DATA_BLOCKS = [
   '<instructions>',
 ];
 
-export const BEFORE_THE_WEEK_HEADING = 'The Sunday before the Week, with any Saturday Shift that runs into it:';
+const BEFORE_THE_WEEK_HEADING = 'The Sunday before the Week, with any Saturday Shift that runs into it:';
 
 export const TARGET_HOURS_LINE = 'Keep each Staff Member near their Target Hours.';
 
@@ -131,7 +131,7 @@ export const DRAFT_SYSTEM_PROMPT = [
   '- Only add Shifts on days <week> lists as open. Fit each Shift to that day\'s Opening Hours as the past Weeks do: it may start before opening to set up, and may run past closing by up to the Close-down Time, or end with "close".',
   `- <shift_needs> lists, for each day of the Week, the minimum people wanted per Role and time. ${SHIFT_NEEDS_FLOOR_LINE}`,
   `- To cover a Shift Need, give a Staff Member a Shift in that Role starting within ${SHIFT_NEED_MATCH_MINUTES} minutes of its start and ending within ${SHIFT_NEED_MATCH_MINUTES} minutes of its end, or at "${UNTIL_CLOSE_END}" where it ends at close. Shifts already in <shifts> count towards it.`,
-  "- A Staff Member can be given any Role they can work. Where their usual Role's cover is met and another of their Roles is short, give them that Role.",
+  "- A Staff Member can be given any Role they can work. Where a Staff Member's usual Role is listed and its cover is met, and another of their Roles is short, give them that Role.",
   '- Only use the Staff Members listed in <staff>, by their key, and only the Roles they can work. Give each their usual Role, where one is listed, unless the past Weeks show otherwise.',
   `- ${TARGET_HOURS_LINE}`,
   '- Fill around the Shifts already in <shifts>, in this Department and in others.',
