@@ -1097,9 +1097,25 @@
   },
   "privacy": {
     "link": "Privacy",
-    "signUpLink": "What Rota Ready records about how you use it",
-    "title": "What Rota Ready records",
-    "intro": "Rota Ready keeps a record of how it's used and of the errors people hit, so the person who runs it can see what to fix. This page lists all of it.",
+    "signUpLink": "How Rota Ready handles your data",
+    "title": "Privacy",
+    "intro": "This page says what Rota Ready stores about you, why, who handles it, how long it is kept, and what you can ask for.",
+    "controller": {
+      "title": "Who runs Rota Ready",
+      "body": "Rota Ready is run by Simon Blurton, an individual in the UK, who decides how your data is used. For any question about your data, or to use your rights below, email privacy@rotaready.dev."
+    },
+    "stored": {
+      "title": "What you put into Rota Ready",
+      "body": "We store what you enter so Rota Ready can work:",
+      "account": "Your account: your email address and password. Supabase handles log-in and keeps only a hash of your password, never the password itself.",
+      "venues": "Your Venues: their names, time zones, Departments, Roles, opening hours and special days.",
+      "staff": "Your Staff Members: their names, and any email address, phone number, hours, note and unavailable dates you add.",
+      "rota": "Your Rotas: each Shift, and whether a Staff Member confirmed or declined it from their Staff Link."
+    },
+    "usage": {
+      "title": "How Rota Ready is used",
+      "body": "We also keep a record of how Rota Ready is used and of the errors people hit, so we can see what to fix."
+    },
     "screens": {
       "title": "Screens you open",
       "body": "When you open a screen while logged in, we record which one. We save its pattern, such as /venues/:venueId/rota, with any IDs taken out.",
@@ -1119,14 +1135,37 @@
       "server": "When our server fails on a request, we record the error's message, its technical trace, the request's route, the app's version and the time. That record has no Venue, account or browser. Repeated errors are grouped and counted."
     },
     "not": {
-      "title": "What we don't record",
-      "typed": "We don't record Staff Member names, Shift details, your Rota, or anything you type into Rota Ready.",
+      "title": "What the usage and error records leave out",
+      "typed": "They don't include Staff Member names, Shift details, your Rota, or anything you type into Rota Ready.",
       "staffLink": "Staff Link pages record nothing. A Staff Member who opens their link isn't tracked."
     },
+    "device": {
+      "title": "On your device",
+      "body": "When you log in, your browser keeps your login session in its local storage, so you stay logged in. Rota Ready also remembers the last Week you opened, in storage your browser clears when you close the tab. There are no cookies for adverts or tracking, so there is nothing to accept."
+    },
     "who": {
-      "title": "Who sees it, and for how long",
-      "nobody": "It stays in Rota Ready's own database. No analytics or error-tracking service gets it, and only the person who runs Rota Ready can read it.",
-      "kept": "Records older than {{days}} days are deleted as new ones are saved."
+      "title": "Who handles it",
+      "supabase": "Supabase stores the database and handles log-in, on servers in Ireland. It keeps a record of each login session, including the IP address and browser, to keep accounts secure.",
+      "render": "Render runs Rota Ready's servers, in Frankfurt, Germany.",
+      "resend": "Resend sends Rota Ready's emails, such as Shift updates to Staff Members.",
+      "draft": "Draft with AI is switched off here. If it is switched on, drafting a Week sends that Week's Staff Members and Shifts to Anthropic, which runs the Claude AI.",
+      "nobody": "No analytics, advertising or error-tracking service gets your data, and we never sell it. Only the person who runs Rota Ready can read the usage and error records."
+    },
+    "why": {
+      "title": "Why we use it",
+      "service": "We use what you put in to provide Rota Ready, which you asked for by signing up.",
+      "records": "We keep usage and error records because we have a legitimate interest in keeping Rota Ready working and seeing which parts are used. You can object to this."
+    },
+    "kept": {
+      "title": "How long we keep it",
+      "records": "Records older than {{days}} days are deleted as new ones are saved.",
+      "account": "Your account, Venues, Staff Members and Rotas are kept until you ask us to delete them."
+    },
+    "rights": {
+      "title": "Your rights",
+      "body": "You can ask for a copy of your data, ask us to correct or delete it, or object to how we use it. Email privacy@rotaready.dev and we will reply within a month.",
+      "staff": "If a Venue added you as a Staff Member, you can ask the Venue, or email us.",
+      "complain": "If you're unhappy with our answer, you can complain to the Information Commissioner's Office at ico.org.uk."
     }
   }
 }
