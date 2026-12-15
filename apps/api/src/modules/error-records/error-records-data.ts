@@ -1,7 +1,8 @@
-import type { ErrorKind } from '@rota-ready/shared';
+import type { ErrorKind, ErrorSource } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 
-interface Occurrence {
+export interface Occurrence {
+  source: ErrorSource;
   kind: ErrorKind;
   message: string;
   stack: string;
@@ -9,15 +10,15 @@ interface Occurrence {
   appVersion: string;
   browser: string;
   venueId: string | null;
-  userId: string;
+  userId: string | null;
   occurredAt: Date;
 }
 
-export async function addBrowserErrorOccurrence(db: DbClient, occurrence: Occurrence) {
-  const { message, screen, occurredAt, kind, stack, appVersion, browser, venueId, userId } = occurrence;
+export async function addErrorOccurrence(db: DbClient, occurrence: Occurrence) {
+  const { source, message, screen, occurredAt, kind, stack, appVersion, browser, venueId, userId } = occurrence;
   const group = await db.errorGroup.upsert({
-    where: { source_message_screen: { source: 'browser', message, screen } },
-    create: { source: 'browser', message, screen, firstSeenAt: occurredAt, lastSeenAt: occurredAt },
+    where: { source_message_screen: { source, message, screen } },
+    create: { source, message, screen, firstSeenAt: occurredAt, lastSeenAt: occurredAt },
     update: { count: { increment: 1 }, lastSeenAt: occurredAt },
   });
   await db.errorOccurrence.create({

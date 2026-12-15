@@ -1,7 +1,7 @@
-import { apiErrorCode, type ApiErrorCode } from '@rota-ready/shared';
 import { z } from 'zod';
 import { apiErrorStatus } from '#src/lib/http-errors.js';
-import { accessErrors, type Access } from './access.js';
+import type { Access } from './access.js';
+import { listedErrorCodes } from './listed-error-codes.js';
 import type { AnyContract, EndpointGroup } from './endpoint.js';
 
 const BEARER_SCHEME = 'supabaseAccessToken';
@@ -31,16 +31,8 @@ function pathParameters(params: z.ZodType) {
   return Object.entries(properties).map(([name, schema]) => ({ name, in: 'path', required: true, schema }));
 }
 
-function errorCodesOf(declared: AnyContract): ApiErrorCode[] {
-  const codes = new Set<ApiErrorCode>(Object.keys(accessErrors[declared.access]) as ApiErrorCode[]);
-  if (declared.params) codes.add(apiErrorCode.not_found);
-  if (declared.body) codes.add(apiErrorCode.invalid_request);
-  for (const code of Object.keys(declared.errors) as ApiErrorCode[]) codes.add(code);
-  return [...codes];
-}
-
 function errorResponses(declared: AnyContract) {
-  const codesByStatus = Map.groupBy(errorCodesOf(declared), (code) => apiErrorStatus[code]);
+  const codesByStatus = Map.groupBy(listedErrorCodes(declared), (code) => apiErrorStatus[code]);
   return Object.fromEntries(
     [...codesByStatus].map(([status, codes]) => [
       String(status),

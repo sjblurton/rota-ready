@@ -189,6 +189,7 @@ export async function startTestApp({
     operatorEmails,
     draftSettings: { ...defaultDraftSettings, ...draftLimits },
     pingIntervalMs: PING_INTERVAL_MS,
+    appVersion: 'test-version',
     authConfig: {
       keys: createLocalJWKSet({ keys: [publicJwk] }),
       issuer: ISSUER,
