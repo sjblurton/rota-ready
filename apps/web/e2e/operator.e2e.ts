@@ -111,7 +111,7 @@ test.describe.serial('The Operator page', () => {
     await screenshotCloseUp(page.getByRole('table'), 'errors', browserName, testInfo);
     await row.getByRole('button', { name: 'View' }).click();
     const dialog = page.getByRole('dialog', { name: 'Error details' });
-    await expect(dialog.getByRole('heading', { name: 'Stack (minified)' })).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'Stack' })).toBeVisible();
     await expect(dialog.getByText(errorMessage).first()).toBeVisible();
     await expect(dialog.getByRole('heading', { name: 'Latest occurrences' })).toBeVisible();
     await expect(dialog.getByText('Unhandled rejection')).toBeVisible();

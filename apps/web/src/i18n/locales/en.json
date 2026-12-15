@@ -997,7 +997,8 @@
       "dialog": {
         "title": "Error details",
         "loading": "Loading the error.",
-        "stack": "Stack (minified)",
+        "stack": "Stack",
+        "minifiedStack": "This stack is minified: the source map for this version could not be read, so the frames point at the built bundle.",
         "noStack": "No stack was recorded.",
         "occurrences": "Latest occurrences",
         "version": "Version {{version}}",

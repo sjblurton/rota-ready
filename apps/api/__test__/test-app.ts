@@ -13,6 +13,7 @@ import {
   type ToolCallOutcome,
   type ToolCallsRequest,
 } from '#src/lib/answer-model.js';
+import type { SourceMapSource } from '#src/lib/source-map-source.js';
 import type { BankHolidayFetch, BankHolidaySource } from '#src/lib/bank-holiday-source.js';
 import type { Email, EmailSender } from '#src/lib/email-sender.js';
 import { workerDatabaseUrl } from './worker-database.js';
@@ -133,6 +134,25 @@ function createScriptedAnswerModel() {
   };
 }
 
+function createScriptedWebMaps() {
+  const maps = new Map<string, string>();
+  const requested: string[] = [];
+  const source: SourceMapSource = {
+    fetchSourceMap(url) {
+      requested.push(url.href);
+      const body = maps.get(url.href);
+      return Promise.resolve(body === undefined ? { ok: false } : { ok: true, body });
+    },
+  };
+  return {
+    source,
+    requested: () => [...requested],
+    serve(path: string, body: string) {
+      maps.set(new URL(path, WEB_URL).href, body);
+    },
+  };
+}
+
 function createScriptedGovUk() {
   let reply: BankHolidayFetch = { ok: false };
   let fetches = 0;
@@ -175,6 +195,7 @@ export async function startTestApp({
   const outbox = createEmailOutbox();
   const answerModel = createScriptedAnswerModel();
   const govUk = createScriptedGovUk();
+  const webMaps = createScriptedWebMaps();
   const unfinishedLocks = new Set<() => Promise<void>>();
   const app = createApp({
     db,
@@ -185,6 +206,7 @@ export async function startTestApp({
     webUrl: WEB_URL,
     answerModel: withAnswerModel ? answerModel.model : null,
     bankHolidaySource: govUk.source,
+    sourceMapSource: webMaps.source,
     draftEnabled,
     operatorEmails,
     draftSettings: { ...defaultDraftSettings, ...draftLimits },
@@ -355,6 +377,7 @@ export async function startTestApp({
     outbox,
     answerModel,
     govUk,
+    webMaps,
     webUrl: WEB_URL,
     logs,
     setClock,

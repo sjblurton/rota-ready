@@ -5,6 +5,7 @@ import { parseOperatorEmails } from '#src/modules/operators/operator-emails.js';
 import { parseStaffLinkKey } from '#src/modules/staff-links/staff-link-token.js';
 import { aiFeaturesFrom } from '#src/lib/ai-features.js';
 import { supabaseAuthConfig } from '#src/lib/auth.js';
+import { webAppSourceMapSource } from '#src/lib/source-map-source.js';
 import { GOV_UK_BANK_HOLIDAYS_URL, govUkBankHolidaySource } from '#src/lib/bank-holiday-source.js';
 import type { Clock } from '#src/lib/clock.js';
 import { createDb } from '#src/lib/db.js';
@@ -58,6 +59,7 @@ export function startServer(clock: Clock) {
       url: process.env.BANK_HOLIDAYS_URL ?? GOV_UK_BANK_HOLIDAYS_URL,
       logger,
     }),
+    sourceMapSource: webAppSourceMapSource({ logger }),
     operatorEmails: parseOperatorEmails(process.env.OPERATOR_EMAILS),
     draftEnabled,
     draftSettings: {

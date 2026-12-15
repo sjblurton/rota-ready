@@ -33,6 +33,7 @@ export function toErrorGroupDetail(group: ErrorGroup, occurrences: readonly Erro
   return {
     ...toErrorGroup(group),
     stack: occurrences[0]?.stack ?? '',
+    stackMapped: occurrences[0]?.stackMapped ?? false,
     occurrences: occurrences.map(toErrorOccurrence),
   };
 }

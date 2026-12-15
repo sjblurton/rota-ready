@@ -6,6 +6,7 @@ export interface Occurrence {
   kind: ErrorKind;
   message: string;
   stack: string;
+  stackMapped: boolean;
   screen: string;
   appVersion: string;
   browser: string;
@@ -15,14 +16,15 @@ export interface Occurrence {
 }
 
 export async function addErrorOccurrence(db: DbClient, occurrence: Occurrence) {
-  const { source, message, screen, occurredAt, kind, stack, appVersion, browser, venueId, userId } = occurrence;
+  const { source, message, screen, occurredAt, kind, stack, stackMapped, appVersion, browser, venueId, userId } =
+    occurrence;
   const group = await db.errorGroup.upsert({
     where: { source_message_screen: { source, message, screen } },
     create: { source, message, screen, firstSeenAt: occurredAt, lastSeenAt: occurredAt },
     update: { count: { increment: 1 }, lastSeenAt: occurredAt },
   });
   await db.errorOccurrence.create({
-    data: { groupId: group.id, kind, stack, appVersion, browser, venueId, userId, occurredAt },
+    data: { groupId: group.id, kind, stack, stackMapped, appVersion, browser, venueId, userId, occurredAt },
   });
 }
 

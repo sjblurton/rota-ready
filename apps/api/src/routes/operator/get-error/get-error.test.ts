@@ -59,6 +59,7 @@ describe('GET /api/operator/errors/:groupId', () => {
         message: 'Cannot read properties of undefined',
         count: 25,
         stack: 'stack 25',
+        stackMapped: false,
       });
     });
 

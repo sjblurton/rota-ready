@@ -453,18 +453,19 @@ model ErrorGroup {
 }
 
 model ErrorOccurrence {
-  id         String     @id @default(uuid()) @db.Uuid
-  groupId    String     @map("group_id") @db.Uuid
-  kind       ErrorKind
-  stack      String
-  appVersion String     @map("app_version")
-  browser    String
-  venueId    String?    @map("venue_id") @db.Uuid
-  userId     String?    @map("user_id") @db.Uuid
-  occurredAt DateTime   @map("occurred_at") @db.Timestamptz
-  group      ErrorGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  venue      Venue?     @relation(fields: [venueId], references: [id], onDelete: SetNull)
-  user       User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  id          String     @id @default(uuid()) @db.Uuid
+  groupId     String     @map("group_id") @db.Uuid
+  kind        ErrorKind
+  stack       String
+  stackMapped Boolean    @default(false) @map("stack_mapped")
+  appVersion  String     @map("app_version")
+  browser     String
+  venueId     String?    @map("venue_id") @db.Uuid
+  userId      String?    @map("user_id") @db.Uuid
+  occurredAt  DateTime   @map("occurred_at") @db.Timestamptz
+  group       ErrorGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  venue       Venue?     @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  user        User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([groupId, occurredAt])
   @@index([occurredAt])

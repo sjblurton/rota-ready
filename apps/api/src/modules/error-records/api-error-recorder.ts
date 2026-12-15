@@ -46,6 +46,7 @@ export function createApiErrorRecorder({
         kind: 'server_error',
         message: withoutRequestValues(message).slice(0, ERROR_MESSAGE_MAX_LENGTH),
         stack: stack.slice(0, ERROR_STACK_MAX_LENGTH),
+        stackMapped: false,
         screen: screen.slice(0, ERROR_SCREEN_MAX_LENGTH),
         appVersion,
         browser: 'api',

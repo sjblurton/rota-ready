@@ -60,6 +60,7 @@ export type ErrorOccurrence = z.infer<typeof errorOccurrenceSchema>;
 
 export const errorGroupDetailSchema = errorGroupSchema.extend({
   stack: z.string(),
+  stackMapped: z.boolean(),
   occurrences: z.array(errorOccurrenceSchema),
 });
 
