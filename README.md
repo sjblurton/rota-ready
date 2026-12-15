@@ -19,7 +19,7 @@ Built by an ex-chef who has been on the wrong end of a WhatsApp rota.
 
 This README has these sections, in the order a new reader needs them:
 
-- [What it is](#what-it-is): screenshots, the Plans and Draft with AI.
+- [What it is](#what-it-is): screenshots, the Plans, Draft with AI and the Operator page.
 - [Getting started](#getting-started): run the app on your machine and sign in to a busy Venue.
 - [How-to guides](#how-to-guides): tasks you do while you work on the app.
 - [Reference](#reference): commands, stack, layout, decisions and tests, with links to CI and production.
@@ -92,6 +92,40 @@ Draft with AI can't break these rules. The prompt states them, and code checks e
 - only Roles they can work
 
 It never Publishes, edits or deletes a Shift. It only adds Shifts that passed the checks, so the Owner reviews the Week before Publishing. By default each Venue gets 20 drafts a month, and each User 5 every 10 minutes. It is off in production ([ADR-0015](docs/adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md), [PRD #188](https://github.com/sjblurton/rota-ready/issues/188)). To try it locally, see [Put a Venue on Pro or Preview](#put-a-venue-on-pro-or-preview), and to read what Claude was sent and answered, see [Read the Claude API calls](#read-the-claude-api-calls).
+
+### Usage and errors
+
+Rota Ready records how it is used and the errors people hit in its own Postgres database, with no third-party service and no analytics script. The Operator, whoever's email is in `OPERATOR_EMAILS`, reads them on one read-only page, `/operator`. Everyone else gets a 404.
+
+- **Usage** is a page view or a named event. A page view records the screen as its route pattern, such as `/venues/:venueId/rota/:weekStart`, never the IDs in it. Named events come from one closed list in `packages/shared`, each with its own schema, so free text can't be logged by accident. A record holds the Venue, the User, the Plan and the time, and never a name, an email or anything typed.
+- **Errors** are crashes, 5xx responses and network failures from the browser and the Staff Link pages, plus the API's own 5xx errors. They are grouped by message and screen, with a count, first seen and last seen. The API maps a browser stack through the build's source map when it saves it, so the Operator reads the source file and line instead of a minified bundle.
+- **Kept for 90 days.** Each save also deletes a small batch of older rows, because Render's free plan has no scheduled jobs.
+
+<p align="center">
+  <img src="docs/images/operator-errors.webp" alt="The Operator page's Errors section: four error groups from the browser, a Staff Link page and the API, each with its screen, count, first and last seen, and a View button" width="860">
+  <br>
+  <em>Errors, grouped by message and screen</em>
+</p>
+
+<p align="center">
+  <img src="docs/images/operator-error-stack.webp" alt="An opened error: the stack mapped to source files such as shift-cell.tsx, and its latest occurrences with the app version and browser" width="520">
+  <br>
+  <em>An opened error, with its stack mapped back to the source</em>
+</p>
+
+<p align="center">
+  <img src="docs/images/operator-usage.webp" alt="The Operator page's Usage section: the four named events and the busiest screens, each counted over the last 7 and 30 days" width="860">
+  <br>
+  <em>Usage: named events and the busiest screens</em>
+</p>
+
+<p align="center">
+  <img src="docs/images/operator-venues.webp" alt="The Operator page's Venues section: The Red Lion with its Plan, when it was last active and its events in the last 30 days" width="860">
+  <br>
+  <em>Venues, with each one's activity</em>
+</p>
+
+The data in these screenshots is fake: the dev seed adds 144 usage records and four error groups to The Red Lion. To see them yourself, put `OPERATOR_EMAILS=dev@seeded.com` in `.env`, restart the API, run `pnpm dev:seed`, and open http://localhost:5173/operator. The design and the alternatives it beat are in [ADR-0022](docs/adr/0022-usage-and-errors-recorded-in-our-own-postgres.md).
 
 ### A proof of concept
 
@@ -472,6 +506,7 @@ CODING_STANDARDS.md    The judgement calls a reviewer checks in every diff
 - [ADR-0019](docs/adr/0019-api-one-private-folder-per-endpoint.md): in `apps/api`, each endpoint gets a private folder holding its layers and tests.
 - [ADR-0020](docs/adr/0020-endpoint-contracts-drive-mounting-parsing-and-docs.md): each endpoint declares a contract that mounts the route, parses its input and builds the OpenAPI document Scalar shows at `/api/docs`.
 - [ADR-0021](docs/adr/0021-api-routes-and-modules.md): `apps/api` splits into `routes/` for what the API serves and `modules/` for the domain code routes share.
+- [ADR-0022](docs/adr/0022-usage-and-errors-recorded-in-our-own-postgres.md): usage and errors are recorded in our own Postgres, and only the Operator reads them.
 
 ### Test seams
 

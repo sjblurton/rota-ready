@@ -1,8 +1,20 @@
 import { defineConfig, devices } from '@playwright/test';
 import journeyConfig from './playwright.config';
 
+const SEEDED_OPERATOR_EMAIL = 'dev@seeded.com';
+
+if (!Array.isArray(journeyConfig.webServer))
+  throw new Error('playwright.config.ts must list its web servers as an array');
+
+const servers = journeyConfig.webServer.map((server) =>
+  server.env?.OPERATOR_EMAILS === undefined
+    ? server
+    : { ...server, env: { ...server.env, OPERATOR_EMAILS: SEEDED_OPERATOR_EMAIL } },
+);
+
 export default defineConfig({
   ...journeyConfig,
+  webServer: servers,
   testMatch: '**/*.shots.ts',
   retries: 0,
   workers: 1,

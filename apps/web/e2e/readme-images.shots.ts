@@ -17,6 +17,7 @@ const PHONE = {
   hasTouch: true,
   colorScheme: 'light' as const,
 };
+const CARD = 'xpath=ancestor::div[@data-slot="card"][1]';
 const WEBP_QUALITY = 0.8;
 const MAX_IMAGE_BYTES = 200_000;
 const GIF_HEIGHT = 760;
@@ -171,6 +172,31 @@ test.describe.serial('README and landing page images', () => {
     await expect(phone.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
     await shoot(browser, phone, 'staff-link-phone');
     await phone.close();
+  });
+
+  test('the Operator page: errors, an opened error, usage and Venues', async () => {
+    const operatorPage = await browser.newPage({ ...DESKTOP, viewport: { width: 1280, height: 900 } });
+    await logIn(operatorPage, owner, SEEDED_VENUE);
+    await operatorPage.goto('/operator');
+    const errors = operatorPage.getByRole('heading', { level: 2, name: 'Errors' }).locator(CARD);
+    await expect(errors).toBeVisible();
+    await expect(errors.getByRole('row', { name: /Cannot read properties of undefined/ })).toBeVisible();
+    await shoot(browser, operatorPage, 'operator-errors', errors);
+    await errors
+      .getByRole('row', { name: /Cannot read properties of undefined/ })
+      .getByRole('button', { name: 'View' })
+      .click();
+    const dialog = operatorPage.getByRole('dialog');
+    await expect(dialog.getByText('shift-cell.tsx')).toBeVisible();
+    await shoot(browser, operatorPage, 'operator-error-stack', dialog);
+    await operatorPage.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    const usage = operatorPage.getByRole('heading', { level: 2, name: 'Usage' }).locator(CARD);
+    const venues = operatorPage.getByRole('heading', { level: 2, name: 'Venues' }).locator(CARD);
+    await expect(venues.getByRole('cell', { name: 'The Red Lion', exact: true })).toBeVisible();
+    await shoot(browser, operatorPage, 'operator-usage', usage);
+    await shoot(browser, operatorPage, 'operator-venues', venues);
+    await operatorPage.close();
   });
 
   test('the landing page a signed-out visitor sees', async () => {
