@@ -95,6 +95,13 @@ export function AuthForm({ mode, authenticate, sessionEnded = false }: AuthFormP
             <Button type="submit" disabled={isSubmitting}>
               {copy.submit}
             </Button>
+            {mode === 'signUp' && (
+              <p className="text-center text-sm text-muted-foreground">
+                <Link to="/privacy" className="underline underline-offset-4">
+                  {t('privacy.signUpLink')}
+                </Link>
+              </p>
+            )}
           </form>
         </CardContent>
         <CardFooter className="justify-center gap-1 text-sm text-muted-foreground">

@@ -87,8 +87,29 @@ test.describe.serial('Sign-up and the Venue', () => {
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
   });
 
-  test('signs up and shows the new email address in the header', async () => {
+  test('opens the privacy page from the sign-up form, listing the named events', async () => {
     await page.getByRole('link', { name: 'Create an account' }).click();
+    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+    await page.getByRole('link', { name: 'What Rota Ready records about how you use it' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'What Rota Ready records' })).toBeVisible();
+    await expect(page.getByRole('main').locator('code')).toHaveText([
+      'draft_started',
+      'draft_finished',
+      'rota_published',
+      'staff_member_added',
+    ]);
+    await expect(page.getByText('Records older than 90 days are deleted')).toBeVisible();
+    await page.goBack();
+  });
+
+  test('opens the privacy page from the footer, and goes back to sign-up', async () => {
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'What Rota Ready records' })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+  });
+
+  test('signs up and shows the new email address in the header', async () => {
     await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(password);

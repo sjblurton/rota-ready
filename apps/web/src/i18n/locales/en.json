@@ -986,7 +986,11 @@
         "source": "Source",
         "actions": "Actions"
       },
-      "sources": { "browser": "Browser", "api": "API", "staff_link": "Staff Link" },
+      "sources": {
+        "browser": "Browser",
+        "api": "API",
+        "staff_link": "Staff Link"
+      },
       "kinds": {
         "crash": "Crash",
         "uncaught": "Uncaught exception",
@@ -1038,7 +1042,11 @@
         "events": "Events in 30 days",
         "actions": "Actions"
       },
-      "plans": { "free": "Free", "pro": "Pro", "preview": "Preview" }
+      "plans": {
+        "free": "Free",
+        "pro": "Pro",
+        "preview": "Preview"
+      }
     },
     "retention": "Data is kept for {{days}} days."
   },
@@ -1093,6 +1101,40 @@
       "title": "Free and Pro",
       "free": "Free costs nothing: one Venue, up to {{staffMemberLimit}} Staff Members, weekly Rotas, Publish, Copy Last Week and Send Updates. You send each Staff Link yourself.",
       "pro": "Pro is coming soon. Rota Ready will email each Staff Member their Staff Link and what changed, send a Reminder the day before each Shift, and remove the Staff Member limit."
+    }
+  },
+  "privacy": {
+    "link": "Privacy",
+    "signUpLink": "What Rota Ready records about how you use it",
+    "title": "What Rota Ready records",
+    "intro": "Rota Ready keeps a record of how it's used and of the errors people hit, so the person who runs it can see what to fix. This page lists all of it.",
+    "screens": {
+      "title": "Screens you open",
+      "body": "When you open a screen while logged in, we record which one. We save its pattern, such as /venues/:venueId/rota, with any IDs taken out.",
+      "with": "Each record also holds the Venue, your account's ID (not your email address), the Venue's plan and the time."
+    },
+    "events": {
+      "title": "Things you do",
+      "body": "We record these named events and no others. Each one holds the same Venue, account, plan and time as a screen, and nothing else.",
+      "draft_started": "You start a Draft with AI.",
+      "draft_finished": "A Draft with AI finishes.",
+      "rota_published": "You publish a Rota.",
+      "staff_member_added": "You add a Staff Member."
+    },
+    "errors": {
+      "title": "Errors",
+      "browser": "When the app crashes in your browser, or a request to our server fails or gets no answer, we record the error's message, its technical trace, the screen, the app's version, your browser and its version, the Venue, your account's ID and the time. Email addresses in the message or trace are replaced with [email].",
+      "server": "When our server fails on a request, we record the error's message, its technical trace, the request's route, the app's version and the time. That record has no Venue, account or browser. Repeated errors are grouped and counted."
+    },
+    "not": {
+      "title": "What we don't record",
+      "typed": "We don't record Staff Member names, Shift details, your Rota, or anything you type into Rota Ready.",
+      "staffLink": "Staff Link pages record nothing. A Staff Member who opens their link isn't tracked."
+    },
+    "who": {
+      "title": "Who sees it, and for how long",
+      "nobody": "It stays in Rota Ready's own database. No analytics or error-tracking service gets it, and only the person who runs Rota Ready can read it.",
+      "kept": "Records older than {{days}} days are deleted as new ones are saved."
     }
   }
 }
