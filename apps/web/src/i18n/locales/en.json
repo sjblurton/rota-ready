@@ -1137,7 +1137,7 @@
     "not": {
       "title": "What the usage and error records leave out",
       "typed": "They don't include Staff Member names, Shift details, your Rota, or anything you type into Rota Ready.",
-      "staffLink": "Staff Link pages record nothing. A Staff Member who opens their link isn't tracked."
+      "staffLink": "When a Staff Member opens their Staff Link, we record that the page was opened, the Venue and its plan, and the time. If the page crashes, we record the same error details as above. These records hold no Staff Member, no account and no part of the link itself, so nothing ties a record to a person."
     },
     "device": {
       "title": "On your device",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apiPathPattern, browserOf, screenPattern, venueIdOrNull } from './error-reporting';
+import { apiPathPattern, browserOf, screenPattern, venueIdOrNull, withoutToken } from './error-reporting';
 
 const VENUE_ID = '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a';
 
@@ -59,6 +59,21 @@ describe('browserOf', () => {
   ])('when the user agent is %s', (_name, userAgent, expected) => {
     it('names the browser and its major version', () => {
       expect(browserOf(userAgent)).toBe(expected);
+    });
+  });
+});
+
+describe('withoutToken', () => {
+  describe('when a Staff Link token is in the text', () => {
+    it('replaces the raw and the encoded token, so no part of it is left to truncate', () => {
+      const text = `at /s/abc/def and /s/abc%2Fdef`;
+      expect(withoutToken(text, 'abc/def')).toBe('at /s/:token and /s/:token');
+    });
+  });
+
+  describe('when the page is not a Staff Link page', () => {
+    it('leaves the text alone', () => {
+      expect(withoutToken('at /s/abc', null)).toBe('at /s/abc');
     });
   });
 });

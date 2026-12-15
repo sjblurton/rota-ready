@@ -5,9 +5,8 @@ import { accessToken } from '@/lib/supabase/supabase';
 export interface UsageSite {
   screen: string;
   venueId: string | null;
+  staffLinkToken: string | null;
 }
-
-const STAFF_LINK_SCREEN = '/s/';
 
 let lastPathRecorded: string | null = null;
 
@@ -22,9 +21,22 @@ async function send(usage: RecordUsageRequest) {
   }).catch(() => undefined);
 }
 
+async function sendStaffLinkPageView(token: string) {
+  await fetch(`${apiBaseUrl}/api/staff-links/${encodeURIComponent(token)}/page-views`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
 export function recordPageView(site: UsageSite, pathname: string) {
-  if (site.screen.startsWith(STAFF_LINK_SCREEN) || pathname === lastPathRecorded) return;
+  if (pathname === lastPathRecorded) return;
   lastPathRecorded = pathname;
+  if (site.staffLinkToken) {
+    void sendStaffLinkPageView(site.staffLinkToken);
+    return;
+  }
   void send({ kind: usageKind.page_view, screen: site.screen, venueId: site.venueId });
 }
 

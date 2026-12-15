@@ -1,7 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
-import { createVenue, OWNER_PASSWORD, signInOwner, signUpOwner, type Owner } from './seed';
+import {
+  addRole,
+  addStaffMember,
+  createVenue,
+  OWNER_PASSWORD,
+  signInOwner,
+  signUpOwner,
+  staffLinkOf,
+  type Owner,
+} from './seed';
 
 function operatorEmail() {
   const email = process.env.E2E_OPERATOR_EMAIL;
@@ -26,7 +35,9 @@ async function logInAs(page: Page, owner: Owner) {
 test.describe.serial('The Operator page', () => {
   let page: Page;
   let venueId: string;
+  let staffLinkUrl: string;
   const errorMessage = `Test error ${randomUUID()}`;
+  const staffLinkErrorMessage = `Staff Link test error ${randomUUID()}`;
   const venueName = `The Rose & Crown ${randomUUID().slice(0, 8)}`;
 
   function section(name: string) {
@@ -48,6 +59,9 @@ test.describe.serial('The Operator page', () => {
   test('shows an Owner the not-found screen at /operator', async ({ baseURL }) => {
     const owner = await signUpOwner(baseURL);
     venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
+    const role = await addRole(owner, venueId, 'Kitchen');
+    const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: role.id, email: 'sam@example.com' });
+    staffLinkUrl = await staffLinkOf(owner, venueId, sam.id);
     await logInAs(page, owner);
     await page.goto('/operator');
     await expect(page.getByText("We couldn't find what you were looking for.")).toBeVisible();
@@ -104,6 +118,20 @@ test.describe.serial('The Operator page', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
   });
 
+  test('records a page view and an error from a Staff Link page', async () => {
+    const isRecorded = (endsWith: string) => (response: { url(): string; status(): number }) =>
+      response.url().endsWith(endsWith) && response.status() === 204;
+    const pageViewRecorded = page.waitForResponse(isRecorded('/page-views'));
+    await page.goto(staffLinkUrl);
+    await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
+    await pageViewRecorded;
+    const errorRecorded = page.waitForResponse(isRecorded('/errors'));
+    await page.evaluate((message) => {
+      void Promise.reject(new Error(message));
+    }, staffLinkErrorMessage);
+    await errorRecorded;
+  });
+
   test('shows the Operator the page with its three sections and the 90 days footer', async ({
     baseURL,
     browserName,
@@ -141,11 +169,21 @@ test.describe.serial('The Operator page', () => {
     await screenshotCloseUp(dialog, 'details', browserName, testInfo);
   });
 
+  test('lists the Staff Link error under its Venue without the link in it', async () => {
+    const row = page.getByRole('row', { name: new RegExp(staffLinkErrorMessage) });
+    await expect(row).toContainText('Staff Link');
+    await expect(row).toContainText('/s/:token');
+    await page.getByRole('button', { name: `Filter ${venueName}` }).click();
+    await expect(row).toBeVisible();
+    await page.getByRole('button', { name: `Show all ${venueName}` }).click();
+  });
+
   test('shows the Usage counts, and the Venues with their Plan and events', async ({ browserName }, testInfo) => {
     await page.keyboard.press('Escape');
     const usage = section('Usage');
     await expect(usage.getByRole('row', { name: /^Rota published/ })).toBeVisible();
     await expect(usage.getByRole('cell', { name: '/venues/:venueId/rota/:weekStart' })).toBeVisible();
+    await expect(usage.getByRole('cell', { name: '/s/:token' })).toBeVisible();
     const venues = section('Venues');
     const row = venues.getByRole('row', { name: venueName });
     await expect(row).toContainText('Free');

@@ -3,7 +3,7 @@ import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { findVenueMembership } from '#src/modules/venues/venue-data.js';
-import { addUsageRecord, deleteUsageRecordsOlderThan } from './record-usage-data.js';
+import { addUsageRecord, deleteUsageRecordsOlderThan } from '#src/modules/usage-records/usage-record-data.js';
 
 const OLD_RECORDS_DELETED_PER_SAVE = 50;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;

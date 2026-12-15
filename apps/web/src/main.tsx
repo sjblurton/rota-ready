@@ -12,6 +12,8 @@ import { routeTree } from './routeTree.gen';
 
 document.title = i18n.t('app.name');
 
+const STAFF_LINK_ROUTE = '/s/$token';
+
 const queryClient = new QueryClient();
 const router = createRouter({
   routeTree,
@@ -24,7 +26,10 @@ function currentSite() {
   const { pathname, search } = router.latestLocation;
   const matches = router.matchRoutes(pathname, search);
   const venueMatch = matches.find((match) => 'venueId' in match.params);
+  const tokenMatch = matches.find((match) => match.fullPath === STAFF_LINK_ROUTE);
+  const staffLinkToken = (tokenMatch?.params as Record<string, unknown> | undefined)?.token;
   return {
+    staffLinkToken: typeof staffLinkToken === 'string' ? staffLinkToken : null,
     screen: screenPattern(matches.at(-1)?.fullPath ?? '/'),
     venueId: venueIdOrNull(venueMatch ? (venueMatch.params as Record<string, unknown>).venueId : null),
   };

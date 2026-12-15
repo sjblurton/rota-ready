@@ -6,7 +6,7 @@ interface UsageRecordInput {
   name: string | null;
   screen: string | null;
   venueId: string | null;
-  userId: string;
+  userId: string | null;
   plan: Plan | null;
   occurredAt: Date;
 }
