@@ -66,6 +66,7 @@ export function startServer(clock: Clock) {
       proposalsPerDraft: defaultDraftSettings.proposalsPerDraft,
     },
     pingIntervalMs: PING_INTERVAL_MS,
+    appVersion: process.env.RENDER_GIT_COMMIT ?? 'unknown',
   }).listen(port, () => {
     logger.info({ port }, 'API listening');
     for (const line of startupLines) logger.info(line);

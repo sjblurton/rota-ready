@@ -1,6 +1,7 @@
 import { apiErrorCode, type ApiErrorCode, type ApiErrorResponse } from '@rota-ready/shared';
 import type { ErrorRequestHandler, Response } from 'express';
 import type { z } from 'zod';
+import type { RecordApiFailure } from '#src/modules/error-records/api-error-recorder.js';
 
 export const apiErrorStatus = {
   invalid_request: 400,
@@ -67,11 +68,14 @@ export const handleMalformedJson: ErrorRequestHandler = (error, _req, res, next)
   next(error);
 };
 
-export const handleUnexpectedError: ErrorRequestHandler = (error: Error, _req, res, next) => {
-  if (res.headersSent) {
-    next(error);
-    return;
-  }
-  res.err = error;
-  sendError(res, apiErrorCode.internal_error);
-};
+export function handleUnexpectedError(recordFailure: RecordApiFailure): ErrorRequestHandler {
+  return (error: Error, req, res, next) => {
+    if (res.headersSent) {
+      next(error);
+      return;
+    }
+    res.err = error;
+    sendError(res, apiErrorCode.internal_error);
+    recordFailure(req, { message: error.message, stack: error.stack ?? '' });
+  };
+}

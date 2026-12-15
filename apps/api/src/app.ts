@@ -21,6 +21,7 @@ import { specialDayEndpoints } from '#src/routes/special-days/special-day-router
 import { staffMemberEndpoints } from '#src/routes/staff-members/staff-member-router.js';
 import { shiftNeedEndpoints } from '#src/routes/shift-needs/shift-need-router.js';
 import { staffLinkEndpoints } from '#src/routes/staff-links/staff-link-router.js';
+import { createApiErrorRecorder } from '#src/modules/error-records/api-error-recorder.js';
 import { withoutStaffLinkToken } from '#src/modules/staff-links/staff-link-token.js';
 import { unavailableDateEndpoints } from '#src/routes/unavailable-dates/unavailable-date-router.js';
 import { unavailableEveryWeekEndpoints } from '#src/routes/unavailable-every-week/unavailable-every-week-router.js';
@@ -49,6 +50,7 @@ export interface AppDependencies {
   draftSettings: DraftSettings;
   bankHolidaySource: BankHolidaySource;
   operatorEmails: readonly string[];
+  appVersion: string;
 }
 
 export function createApp(dependencies: AppDependencies): Express {
@@ -65,6 +67,7 @@ export function createApp(dependencies: AppDependencies): Express {
     draftEnabled,
     draftSettings,
     operatorEmails,
+    appVersion,
   } = dependencies;
   const app = express();
   app.disable('x-powered-by');
@@ -77,6 +80,8 @@ export function createApp(dependencies: AppDependencies): Express {
     }),
   );
   app.use(express.json());
+
+  const recordApiFailure = createApiErrorRecorder({ db, clock, logger, appVersion });
 
   const isDraftAvailableFor = draftAvailability(answerModel, draftEnabled);
   const bankHolidays = createBankHolidayService({ db, clock, source: bankHolidaySource, logger });
@@ -121,12 +126,13 @@ export function createApp(dependencies: AppDependencies): Express {
       guards: accessGuards({ db, authConfig, operatorEmails }),
       finders: recordFinders({ db }),
       pingIntervalMs: dependencies.pingIntervalMs,
+      recordApiFailure,
     }),
   );
 
   app.use((_req, res) => sendError(res, apiErrorCode.not_found));
   app.use(handleMalformedJson);
-  app.use(handleUnexpectedError);
+  app.use(handleUnexpectedError(recordApiFailure));
 
   return app;
 }

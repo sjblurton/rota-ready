@@ -2,8 +2,10 @@ import { apiErrorCode, type ApiErrorCode, type ApiErrorResponse } from '@rota-re
 import { Router, type Request, type Response } from 'express';
 import type { z } from 'zod';
 import { sendError, type ErrorStatuses } from '#src/lib/http-errors.js';
+import type { RecordApiFailure } from '#src/modules/error-records/api-error-recorder.js';
 import type { Refused } from '#src/lib/service-result.js';
 import type { Access, AccessContext, AccessGuards } from './access.js';
+import { listedErrorCodes } from './listed-error-codes.js';
 import type { RecordFinders, RecordName, RecordsCode, RecordsContext, RecordsParams } from './records.js';
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
@@ -164,18 +166,25 @@ async function sendEvents(res: Response, schema: z.ZodType, run: EventRun<unknow
 
 async function handle(
   { contract: declared, handler }: Endpoint,
-  { guards, finders, pingIntervalMs }: Dependencies,
+  { guards, finders, pingIntervalMs, recordApiFailure }: Dependencies,
   req: Request,
   res: Response,
 ) {
+  const listed = new Set(listedErrorCodes(declared));
+  const refuseWith = (code: ApiErrorCode, details?: Omit<ApiErrorResponse, 'code'>) => {
+    sendError(res, code, details);
+    if (!listed.has(code)) {
+      recordApiFailure(req, { message: code, stack: '' });
+    }
+  };
   const access = await guards[declared.access](req);
   if (!access.ok) {
-    sendError(res, access.code);
+    refuseWith(access.code);
     return;
   }
   const params = parseOrSkip(declared.params, req.params);
   if (!params.success) {
-    sendError(res, apiErrorCode.not_found);
+    refuseWith(apiErrorCode.not_found);
     return;
   }
   const records = await findRecords(declared.records ?? [], finders, {
@@ -183,18 +192,18 @@ async function handle(
     params: params.data,
   });
   if (!records.ok) {
-    sendError(res, records.code);
+    refuseWith(records.code);
     return;
   }
   const body = parseOrSkip(declared.body, req.body);
   if (!body.success) {
-    sendError(res, apiErrorCode.invalid_request);
+    refuseWith(apiErrorCode.invalid_request);
     return;
   }
   const input: ParsedInput = { ...access.context, ...records.context, params: params.data, body: body.data };
   const result = await (handler as (input: ParsedInput) => HandlerResult)(input);
   if (!result.ok) {
-    sendError(res, result.code, result.details);
+    refuseWith(result.code, result.details);
     return;
   }
   const { response } = declared;
@@ -217,6 +226,7 @@ interface Dependencies {
   guards: AccessGuards;
   finders: RecordFinders;
   pingIntervalMs: number;
+  recordApiFailure: RecordApiFailure;
 }
 
 export function endpointRouter(groups: readonly EndpointGroup[], dependencies: Dependencies): Router {
