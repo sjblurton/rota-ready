@@ -5,6 +5,8 @@ import type { SourceMapSource } from '#src/lib/source-map-source.js';
 
 const FRAME_LOCATION = /(https?:\/\/[^\s()]+?):(\d+):(\d+)/;
 const MAPS_KEPT = 8;
+const MAPS_LOADED_PER_STACK = 5;
+const MISSING_MAPS_REMEMBERED = 200;
 const MISSING_MAP_RETRY_MS = 5 * 60 * 1000;
 const LEADING_PARENT_SEGMENTS = /^(\.\.\/)+/;
 
@@ -14,6 +16,13 @@ export interface MappedStack {
 }
 
 export type MapBrowserStack = (stack: string) => Promise<MappedStack>;
+
+interface Frame {
+  location: string;
+  mapUrl: URL;
+  line: number;
+  column: number;
+}
 
 export function createBrowserStackMapper({
   webUrl,
@@ -25,31 +34,35 @@ export function createBrowserStackMapper({
   clock: Clock;
 }): MapBrowserStack {
   const webOrigin = new URL(webUrl).origin;
-  const maps = new Map<string, TraceMap>();
+  const maps = new Map<string, Promise<TraceMap | null>>();
   const missingSince = new Map<string, number>();
 
-  function ownScriptUrl(location: string) {
-    const url = new URL(location);
-    if (url.origin !== webOrigin || !url.pathname.endsWith('.js')) return null;
-    return new URL(url.pathname, webOrigin);
+  function frameOf(line: string): Frame | null {
+    const found = FRAME_LOCATION.exec(line);
+    const [location, scriptHref, lineNumber, columnNumber] = found ?? [];
+    if (!location || !scriptHref || !lineNumber || !columnNumber) return null;
+    const script = new URL(scriptHref);
+    if (script.origin !== webOrigin || !script.pathname.endsWith('.js')) return null;
+    return {
+      location,
+      mapUrl: new URL(`${script.pathname}.map`, webOrigin),
+      line: Number(lineNumber),
+      column: Number(columnNumber) - 1,
+    };
   }
 
-  async function mapFor(scriptUrl: URL) {
-    const mapUrl = new URL(`${scriptUrl.pathname}.map`, webOrigin);
-    const key = mapUrl.href;
-    const cached = maps.get(key);
-    if (cached) return cached;
-    const failedAt = missingSince.get(key);
-    if (failedAt !== undefined && clock.now().getTime() - failedAt < MISSING_MAP_RETRY_MS) return null;
-    const map = await loadMap(mapUrl);
-    if (!map) {
-      missingSince.set(key, clock.now().getTime());
-      return null;
-    }
+  function rememberMissing(key: string) {
     missingSince.delete(key);
-    maps.set(key, map);
-    if (maps.size > MAPS_KEPT) maps.delete(maps.keys().next().value ?? key);
-    return map;
+    missingSince.set(key, clock.now().getTime());
+    if (missingSince.size > MISSING_MAPS_REMEMBERED) {
+      const oldest = missingSince.keys().next();
+      if (!oldest.done) missingSince.delete(oldest.value);
+    }
+  }
+
+  function isRecentlyMissing(key: string) {
+    const failedAt = missingSince.get(key);
+    return failedAt !== undefined && clock.now().getTime() - failedAt < MISSING_MAP_RETRY_MS;
   }
 
   async function loadMap(mapUrl: URL) {
@@ -62,28 +75,54 @@ export function createBrowserStackMapper({
     }
   }
 
-  async function mapLine(line: string) {
-    const frame = FRAME_LOCATION.exec(line);
-    const location = frame?.[0];
-    const scriptUrl = frame?.[1] && ownScriptUrl(frame[1]);
-    if (!frame || !location || !scriptUrl) return null;
-    const map = await mapFor(scriptUrl);
-    if (!map) return null;
-    const original = originalPositionFor(map, { line: Number(frame[2]), column: Number(frame[3]) - 1 });
+  function mapFor(mapUrl: URL) {
+    const key = mapUrl.href;
+    const cached = maps.get(key);
+    if (cached) return cached;
+    if (isRecentlyMissing(key)) return Promise.resolve(null);
+    const pending = loadMap(mapUrl).then((map) => {
+      if (!map) {
+        maps.delete(key);
+        rememberMissing(key);
+      }
+      return map;
+    });
+    maps.set(key, pending);
+    if (maps.size > MAPS_KEPT) {
+      const oldest = maps.keys().next();
+      if (!oldest.done) maps.delete(oldest.value);
+    }
+    return pending;
+  }
+
+  function readable(line: string, frame: Frame, map: TraceMap) {
+    const original = originalPositionFor(map, { line: frame.line, column: frame.column });
     if (original.source === null) return null;
     const file = original.source.replace(LEADING_PARENT_SEGMENTS, '');
-    return line.replace(location, `${file}:${original.line}:${original.column + 1}`);
+    return line.replace(frame.location, `${file}:${original.line}:${original.column + 1}`);
   }
 
   return async (stack) => {
     const lines = stack.split('\n');
+    const frames = lines.map(frameOf);
+    const mapUrls = [...new Set(frames.flatMap((frame) => (frame ? [frame.mapUrl.href] : [])))].slice(
+      0,
+      MAPS_LOADED_PER_STACK,
+    );
+    const loaded = new Map<string, TraceMap | null>();
+    await Promise.all(
+      mapUrls.map(async (href) => {
+        loaded.set(href, await mapFor(new URL(href)));
+      }),
+    );
     let mapped = false;
-    const readable: string[] = [];
-    for (const line of lines) {
-      const mappedLine = await mapLine(line);
+    const result = lines.map((line, index) => {
+      const frame = frames[index];
+      const map = frame && loaded.get(frame.mapUrl.href);
+      const mappedLine = frame && map ? readable(line, frame, map) : null;
       if (mappedLine !== null) mapped = true;
-      readable.push(mappedLine ?? line);
-    }
-    return { stack: readable.join('\n').slice(0, ERROR_STACK_MAX_LENGTH), mapped };
+      return mappedLine ?? line;
+    });
+    return { stack: result.join('\n').slice(0, ERROR_STACK_MAX_LENGTH), mapped };
   };
 }

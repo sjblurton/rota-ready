@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createUser } from '#test/seed.js';
+import { createUser, createVenueFor } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
+const OTHER_OWNER = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'other@example.com' };
 const SOURCE_MAP = JSON.stringify({
   version: 3,
   file: 'index-abc.js',
@@ -29,6 +30,7 @@ describe('POST /api/browser-errors stack mapping', () => {
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
+    await createUser(app.db, OTHER_OWNER);
   });
 
   afterEach(() => app.close());
@@ -135,6 +137,52 @@ describe('POST /api/browser-errors stack mapping', () => {
     it('keeps the minified stack', async () => {
       const [saved] = await savedOccurrences();
       expect(saved?.stackMapped).toBe(false);
+    });
+  });
+
+  describe('when the stack has frames in many different bundles', () => {
+    beforeEach(async () => {
+      const frames = Array.from({ length: 20 }, (_, n) => `    at http://web.test/assets/chunk-${n}.js:1:1`);
+      await app.request('POST', '/api/browser-errors', {
+        as: OWNER,
+        body: reportWithStack(['TypeError: x', ...frames].join('\n')),
+      });
+    });
+
+    it('asks for at most five maps', () => {
+      expect(app.webMaps.requested()).toHaveLength(5);
+    });
+  });
+
+  describe('when many reports arrive at once for the same bundle', () => {
+    beforeEach(async () => {
+      app.webMaps.serve('/assets/index-abc.js.map', SOURCE_MAP);
+      await Promise.all(
+        ['a', 'b', 'c'].map((message) =>
+          app.request('POST', '/api/browser-errors', {
+            as: OWNER,
+            body: reportWithStack('TypeError: x\n    at http://web.test/assets/index-abc.js:1:1', message),
+          }),
+        ),
+      );
+    });
+
+    it('fetches the map once', () => {
+      expect(app.webMaps.requested()).toHaveLength(1);
+    });
+  });
+
+  describe('when a report names a Venue the User is not in', () => {
+    beforeEach(async () => {
+      const other = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
+      await app.request('POST', '/api/browser-errors', {
+        as: OWNER,
+        body: { ...reportWithStack('TypeError: x\n    at http://web.test/assets/index-abc.js:1:1'), venueId: other.id },
+      });
+    });
+
+    it('fetches no map', () => {
+      expect(app.webMaps.requested()).toEqual([]);
     });
   });
 });

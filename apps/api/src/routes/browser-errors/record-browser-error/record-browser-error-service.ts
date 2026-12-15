@@ -19,11 +19,11 @@ export function createRecordBrowserErrorService({
     userId: string,
     report: ReportBrowserError,
   ): Promise<{ ok: true } | Refused<'not_found'>> {
+    if (report.venueId !== null && !(await findVenueMembership(db, userId, report.venueId))) {
+      return refuse(apiErrorCode.not_found);
+    }
     const { stack, mapped } = await mapBrowserStack(report.stack);
     return db.$transaction(async (tx) => {
-      if (report.venueId !== null && !(await findVenueMembership(tx, userId, report.venueId))) {
-        return refuse(apiErrorCode.not_found);
-      }
       await saveErrorOccurrence(tx, {
         ...report,
         stack,
