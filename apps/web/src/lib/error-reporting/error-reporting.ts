@@ -10,14 +10,14 @@ import { accessToken } from '@/lib/supabase/supabase';
 export interface ErrorSite {
   screen: string;
   venueId: string | null;
+  staffLinkToken: string | null;
 }
 
 const REPORTS_PER_PAGE_LOAD = 20;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PLAIN_WORDS = /^[a-z][a-z-]*$/;
-const STAFF_LINK_SCREEN = '/s/';
 
-let siteOfError: () => ErrorSite = () => ({ screen: '/', venueId: null });
+let siteOfError: () => ErrorSite = () => ({ screen: '/', venueId: null, staffLinkToken: null });
 let isAlreadyHandled: (error: unknown) => boolean = () => false;
 const reported = new Set<string>();
 
@@ -68,7 +68,18 @@ function textOfError(error: unknown) {
   return { message, stack: error.stack ?? '' };
 }
 
-async function send(report: ReportBrowserErrorRequest) {
+async function sendFromStaffLink(token: string, report: ReportBrowserErrorRequest) {
+  const { kind, message, stack, appVersion, browser } = report;
+  await fetch(`${apiBaseUrl}/api/staff-links/${encodeURIComponent(token)}/errors`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ kind, message, stack, appVersion, browser }),
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
+async function send(report: ReportBrowserErrorRequest, staffLinkToken: string | null) {
+  if (staffLinkToken) return sendFromStaffLink(staffLinkToken, report);
   const token = await accessToken();
   if (!token) return;
   await fetch(`${apiBaseUrl}/api/browser-errors`, {
@@ -79,22 +90,33 @@ async function send(report: ReportBrowserErrorRequest) {
   }).catch(() => undefined);
 }
 
-function record(kind: ErrorKind, text: { message: string; stack: string }) {
-  const { screen, venueId } = siteOfError();
-  if (screen.startsWith(STAFF_LINK_SCREEN)) return;
+export function withoutToken(text: string, token: string | null) {
+  if (!token) return text;
+  return text.replaceAll(encodeURIComponent(token), ':token').replaceAll(token, ':token');
+}
+
+function record(kind: ErrorKind, rawText: { message: string; stack: string }) {
+  const { screen, venueId, staffLinkToken } = siteOfError();
+  const text = {
+    message: withoutToken(rawText.message, staffLinkToken),
+    stack: withoutToken(rawText.stack, staffLinkToken),
+  };
   const message = text.message.slice(0, ERROR_MESSAGE_MAX_LENGTH);
   const key = `${kind}|${message}|${screen}`;
   if (reported.has(key) || reported.size >= REPORTS_PER_PAGE_LOAD) return;
   reported.add(key);
-  void send({
-    kind,
-    message,
-    stack: text.stack.slice(0, ERROR_STACK_MAX_LENGTH),
-    screen,
-    appVersion: __APP_VERSION__,
-    browser: browserOf(navigator.userAgent),
-    venueId,
-  });
+  void send(
+    {
+      kind,
+      message,
+      stack: text.stack.slice(0, ERROR_STACK_MAX_LENGTH),
+      screen,
+      appVersion: __APP_VERSION__,
+      browser: browserOf(navigator.userAgent),
+      venueId,
+    },
+    staffLinkToken,
+  );
 }
 
 export function reportCrash(error: unknown) {

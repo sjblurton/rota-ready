@@ -60,11 +60,11 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByRole('banner').getByRole('link', { name: 'Log in' })).toBeVisible();
   });
 
-  test('explains that creating an account logs the Owner in, with no email to confirm', async () => {
+  test('explains that, when asked to check their email, the Owner opens the link to confirm the account and log in', async () => {
     const accountStep = page.getByText(/Create an account with your email and a password/);
-    await expect(accountStep).toHaveText(/and Rota Ready logs you in\. Give your Venue its name and timezone/);
-    await expect(accountStep).not.toContainText('confirm your email');
-    await expect(accountStep).not.toContainText('then log in');
+    await expect(accountStep).toHaveText(
+      /If Rota Ready asks you to check your email, open the link in it: that confirms your account and logs you in\. Give your Venue its name and timezone/,
+    );
   });
 
   test('jumps to a step from the list of steps', async () => {
