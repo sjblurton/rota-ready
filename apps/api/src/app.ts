@@ -9,6 +9,7 @@ import { recordFinders } from '#src/contracts/records.js';
 import { openApiDocument } from '#src/contracts/openapi-document.js';
 import { bankHolidayEndpoints } from '#src/routes/bank-holidays/bank-holiday-router.js';
 import { createBankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
+import { createBrowserStackMapper } from '#src/modules/error-records/map-browser-stack/map-browser-stack.js';
 import { browserErrorEndpoints } from '#src/routes/browser-errors/browser-error-router.js';
 import { healthEndpoints } from '#src/routes/health/health-router.js';
 import { usageEndpoints } from '#src/routes/usage/usage-router.js';
@@ -87,13 +88,14 @@ export function createApp(dependencies: AppDependencies): Express {
 
   const recordApiFailure = createApiErrorRecorder({ db, clock, logger, appVersion });
 
+  const mapBrowserStack = createBrowserStackMapper({ webUrl, source: sourceMapSource, clock });
   const isDraftAvailableFor = draftAvailability(answerModel, draftEnabled);
   const bankHolidays = createBankHolidayService({ db, clock, source: bankHolidaySource, logger });
   const endpointGroups = [
     roleEndpoints({ db, clock }),
     healthEndpoints({ db }),
     userEndpoints({ db }),
-    browserErrorEndpoints({ db, clock, webUrl, sourceMapSource }),
+    browserErrorEndpoints({ db, clock, mapBrowserStack }),
     usageEndpoints({ db, clock }),
     operatorEndpoints({ db, clock }),
     venueEndpoints({
@@ -110,7 +112,7 @@ export function createApp(dependencies: AppDependencies): Express {
     departmentEndpoints({ db, clock }),
     specialDayEndpoints({ db, clock }),
     staffMemberEndpoints({ db, clock, staffLinkKey }),
-    staffLinkEndpoints({ db, clock }),
+    staffLinkEndpoints({ db, clock, mapBrowserStack }),
     shiftEndpoints({ db, clock }),
     rotaEndpoints({
       db,

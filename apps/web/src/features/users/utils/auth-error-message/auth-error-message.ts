@@ -12,6 +12,7 @@ const formMessageKeys: Partial<Record<string, ParseKeys>> = {
 const messageKeys: Partial<Record<string, ParseKeys>> = {
   ...formMessageKeys,
   over_request_rate_limit: 'auth.errors.tooManyRequests',
+  over_email_send_rate_limit: 'auth.errors.tooManyRequests',
 };
 
 export function authErrorBelongsToForm(code: string | undefined): boolean {
