@@ -21,7 +21,9 @@ const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType> | null> = {
     import('./build-a-week-page/build-a-week-page').then((module) => ({ default: module.BuildAWeekPage })),
   ),
 
-  'copy-last-week': null,
+  'copy-last-week': lazy(() =>
+    import('./copy-last-week-page/copy-last-week-page').then((module) => ({ default: module.CopyLastWeekPage })),
+  ),
 
   'publish-and-send-staff-links': null,
 
