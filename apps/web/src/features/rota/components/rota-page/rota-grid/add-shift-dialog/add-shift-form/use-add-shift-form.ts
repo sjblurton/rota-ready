@@ -15,12 +15,11 @@ import { shiftRoleChoices } from '@/features/rota/components/rota-page/rota-grid
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { apiPost } from '@/lib/api/api';
 
-export function useAddShiftForm(rotaRef: RotaRef, staffMember: StaffMember, day: string, onDone: () => void) {
+function useNewShiftForm(rotaRef: RotaRef, staffMember: StaffMember, day: string) {
   const { shifts, staffMembers, timeZone } = useRotaWeek(rotaRef);
   const closeOfShiftDepartment = useCloseOfNewShiftDepartment(rotaRef, staffMembers);
   const { data: venueRoles } = useSuspenseQuery(rolesQuery(rotaRef.venueId));
   const [firstChoice] = shiftRoleChoices(staffMember, venueRoles, rotaRef.departmentId);
-  const queryClient = useQueryClient();
   const form = useForm({
     resolver: zodResolver(shiftFormSchema(closeOfShiftDepartment, shifts)),
     defaultValues: {
@@ -33,6 +32,13 @@ export function useAddShiftForm(rotaRef: RotaRef, staffMember: StaffMember, day:
       notes: '',
     },
   });
+  return { form, closeOfShiftDepartment, timeZone };
+}
+
+type ShiftForm = Parameters<typeof useShiftMutation>[0]['form'];
+
+function useSendNewShift(rotaRef: RotaRef, form: ShiftForm, timeZone: string, onDone: () => void) {
+  const queryClient = useQueryClient();
   const add = useShiftMutation({
     form,
     timeZone,
@@ -48,5 +54,11 @@ export function useAddShiftForm(rotaRef: RotaRef, staffMember: StaffMember, day:
     add.mutate(request);
   }
 
-  return { form, closeOfShiftDepartment, isPending: add.isPending, onSubmit };
+  return { isPending: add.isPending, onSubmit };
+}
+
+export function useAddShiftForm(rotaRef: RotaRef, staffMember: StaffMember, day: string, onDone: () => void) {
+  const { form, closeOfShiftDepartment, timeZone } = useNewShiftForm(rotaRef, staffMember, day);
+  const { isPending, onSubmit } = useSendNewShift(rotaRef, form, timeZone, onDone);
+  return { form, closeOfShiftDepartment, isPending, onSubmit };
 }

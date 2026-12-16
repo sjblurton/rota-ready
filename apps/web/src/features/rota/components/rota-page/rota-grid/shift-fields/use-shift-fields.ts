@@ -7,52 +7,77 @@ import type { z } from 'zod';
 import { useAddRow } from '@/features/rota/components/rota-page/add-row-mutation/add-row-mutation';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
+import { roleLabel } from '@/features/staff-members/utils/role-label/role-label';
 import { shiftRoleOptions } from './shift-role-options/shift-role-options';
 
 export const NEW_ROLE = 'new-role';
 
-export function useShiftFields(rotaRef: RotaRef, currentRole: StaffMemberRole | undefined) {
+type ShiftFormInput = z.input<ReturnType<typeof shiftFormSchema>>;
+
+function useRoleChoices(rotaRef: RotaRef, currentRole: StaffMemberRole | undefined) {
   const { venueId, departmentId } = rotaRef;
-  const { t } = useTranslation();
   const { staffMembers } = useRotaWeek(rotaRef);
   const { data: venueRoles } = useSuspenseQuery(rolesQuery(venueId));
-  const { formState, control } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
-  const role = useController({ control, name: 'roleId' });
-  const [addingRole, setAddingRole] = useState(false);
+  const { formState, control } = useFormContext<ShiftFormInput>();
   const staffMemberId = useWatch({ control, name: 'staffMemberId' });
   const chosenStaffMember = staffMembers.find((staffMember) => staffMember.id === staffMemberId);
-  const { roles, rolesToGive, isOneOfTheirRoles, hasNoRoleHere } = shiftRoleOptions({
+  const options = shiftRoleOptions({
     chosenStaffMember,
     venueRoles,
     departmentId,
     currentRole,
     isTheShiftsOwnPerson: staffMemberId === formState.defaultValues?.staffMemberId,
   });
+  return { staffMemberId, chosenStaffMember, ...options };
+}
+
+function useGiveRole(rotaRef: RotaRef, staffMemberId: string, onGiven: (roleId: string) => void) {
   const give = useAddRow(rotaRef);
-
-  function nameOf(choice: StaffMemberRole) {
-    return choice.id === chosenStaffMember?.usualRole.id
-      ? t('staff.rolePicker.usual', { name: choice.name })
-      : choice.name;
-  }
-
-  function onRoleChange(event: ChangeEvent<HTMLSelectElement>) {
-    const roleToGive = rolesToGive.find(({ id: roleId }) => roleId === event.target.value);
-    if (event.target.value === NEW_ROLE) setAddingRole(true);
-    else if (roleToGive) giveRole(roleToGive);
-    else role.field.onChange(event);
-  }
 
   function giveRole(roleToGive: Role) {
     give.mutate(
       { staffMemberId, newRole: { id: roleToGive.id, name: roleToGive.name } },
-      { onSuccess: () => role.field.onChange(roleToGive.id) },
+      { onSuccess: () => onGiven(roleToGive.id) },
     );
   }
 
+  return { giveRole, isGivingRole: give.isPending };
+}
+
+function useNewRoleDialog(onChosen: (roleId: string) => void) {
+  const [addingRole, setAddingRole] = useState(false);
+
   function onRoleAdded(roleId: string) {
     setAddingRole(false);
-    role.field.onChange(roleId);
+    onChosen(roleId);
+  }
+
+  return {
+    addingRole,
+    openNewRoleDialog: () => setAddingRole(true),
+    cancelAddingRole: () => setAddingRole(false),
+    onRoleAdded,
+  };
+}
+
+export function useShiftFields(rotaRef: RotaRef, currentRole: StaffMemberRole | undefined) {
+  const { t } = useTranslation();
+  const { control } = useFormContext<ShiftFormInput>();
+  const role = useController({ control, name: 'roleId' });
+  const choices = useRoleChoices(rotaRef, currentRole);
+  const { staffMemberId, chosenStaffMember, roles, rolesToGive, isOneOfTheirRoles, hasNoRoleHere } = choices;
+  const { giveRole, isGivingRole } = useGiveRole(rotaRef, staffMemberId, role.field.onChange);
+  const { addingRole, openNewRoleDialog, cancelAddingRole, onRoleAdded } = useNewRoleDialog(role.field.onChange);
+
+  function nameOf(choice: StaffMemberRole) {
+    return roleLabel(t, choice, chosenStaffMember?.usualRole);
+  }
+
+  function onRoleChange(event: ChangeEvent<HTMLSelectElement>) {
+    const roleToGive = rolesToGive.find(({ id: roleId }) => roleId === event.target.value);
+    if (event.target.value === NEW_ROLE) openNewRoleDialog();
+    else if (roleToGive) giveRole(roleToGive);
+    else role.field.onChange(event);
   }
 
   return {
@@ -62,9 +87,9 @@ export function useShiftFields(rotaRef: RotaRef, currentRole: StaffMemberRole | 
     rolesToGive,
     isOneOfTheirRoles,
     hasNoRoleHere,
-    isGivingRole: give.isPending,
+    isGivingRole,
     addingRole,
-    cancelAddingRole: () => setAddingRole(false),
+    cancelAddingRole,
     nameOf,
     onRoleChange,
     onRoleAdded,
