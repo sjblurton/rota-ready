@@ -29,6 +29,10 @@ export const pageViewRequestSchema = z.object({
   venueId: z.uuid().nullable(),
 });
 
+export const STAFF_LINK_SCREEN = '/s/:token';
+
+export const staffLinkPageViewRequestSchema = z.object({});
+
 function namedEventRequestSchema<Name extends UsageEventName>(name: Name) {
   return z.object({ kind: z.literal(usageKind.event), name: z.literal(name), venueId: z.uuid() });
 }
