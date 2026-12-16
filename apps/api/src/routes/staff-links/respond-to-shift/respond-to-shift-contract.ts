@@ -9,6 +9,7 @@ export const respondToShiftContract = contract({
   description:
     "Needs no sign-in: the token is the Staff Link, and it is checked before the body is read. The Shift must be one of the Staff Member's published Shifts that hasn't started; once it has, the answer is refused with shift_started.",
   params: staffLinkShiftPathSchema,
+  records: ['publishedShiftOfStaffLinkInPath'],
   body: shiftResponseRequestSchema,
   response: { status: 200, schema: staffLinkShiftSchema },
   errors: { not_found: 404, shift_started: 409 },

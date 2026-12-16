@@ -4,7 +4,11 @@ import { found, refuse } from '#src/lib/service-result.js';
 import { apiErrorCode } from '@rota-ready/shared';
 import { createDepartmentService } from '#src/modules/departments/department-service.js';
 import { departmentOfVenue, type ArchivedDepartment } from '#src/modules/departments/require-department.js';
-import { findShiftInWeek } from '#src/modules/shifts/shift-data.js';
+import { findActiveRole } from '#src/modules/roles/role-data.js';
+import { findShiftInWeek, publishedShiftExists } from '#src/modules/shifts/shift-data.js';
+import { shiftNeedExists } from '#src/modules/shift-needs/shift-need-data.js';
+import { specialDayExists } from '#src/modules/special-days/special-day-data.js';
+import { activeStaffMemberExists } from '#src/modules/staff-members/staff-member-data.js';
 import { departmentIfPlanHasShiftNeeds } from '#src/modules/shift-needs/shift-need-department.js';
 
 interface DepartmentInput {
@@ -15,6 +19,36 @@ interface DepartmentInput {
 interface ShiftInput {
   params: { weekStart: string; shiftId: string };
   department: { id: string };
+}
+
+interface RoleInput {
+  venue: { id: string };
+  params: { roleId: string };
+}
+
+interface StaffMemberInput {
+  venue: { id: string };
+  params: { staffMemberId: string };
+}
+
+interface SpecialDayInput {
+  venue: { id: string };
+  params: { specialDayId: string };
+}
+
+interface ShiftNeedInput {
+  venue: { id: string };
+  params: { shiftNeedId: string };
+  department: { id: string };
+}
+
+interface StaffLinkShiftInput {
+  staffMember: { id: string };
+  params: { shiftId: string };
+}
+
+function foundIf(exists: boolean) {
+  return exists ? found({ context: {} }) : refuse(apiErrorCode.not_found);
 }
 
 export function recordFinders({ db }: { db: Db }) {
@@ -39,18 +73,33 @@ export function recordFinders({ db }: { db: Db }) {
   }
 
   return {
-    activeDepartment: departmentIn('refused'),
-    readableDepartment: departmentIn('readable'),
-    activeShiftNeedsDepartment: shiftNeedsDepartmentIn('refused'),
-    readableShiftNeedsDepartment: shiftNeedsDepartmentIn('readable'),
-    shiftInWeek: async ({ params, department }: ShiftInput) => {
+    activeDepartmentInPath: departmentIn('refused'),
+    departmentInPathEvenIfArchived: departmentIn('readable'),
+    activeShiftNeedsDepartmentInPath: shiftNeedsDepartmentIn('refused'),
+    shiftNeedsDepartmentInPathEvenIfArchived: shiftNeedsDepartmentIn('readable'),
+    shiftInPath: async ({ params, department }: ShiftInput) => {
       const shift = await findShiftInWeek(db, {
         id: params.shiftId,
         departmentId: department.id,
         weekStart: params.weekStart,
       });
-      return shift ? found({ context: {} }) : refuse(apiErrorCode.not_found);
+      return foundIf(shift !== null);
     },
+    activeRoleInPath: async ({ venue, params }: RoleInput) =>
+      foundIf((await findActiveRole(db, venue.id, params.roleId)) !== null),
+    activeStaffMemberInPath: async ({ venue, params }: StaffMemberInput) =>
+      foundIf(await activeStaffMemberExists(db, { id: params.staffMemberId, venueId: venue.id })),
+    specialDayInPath: async ({ venue, params }: SpecialDayInput) =>
+      foundIf(await specialDayExists(db, { id: params.specialDayId, venueId: venue.id })),
+    shiftNeedInPath: async ({ venue, params, department }: ShiftNeedInput) =>
+      foundIf(
+        await shiftNeedExists(db, {
+          id: params.shiftNeedId,
+          department: { id: department.id, venueId: venue.id },
+        }),
+      ),
+    publishedShiftOfStaffLinkInPath: async ({ staffMember, params }: StaffLinkShiftInput) =>
+      foundIf(await publishedShiftExists(db, staffMember.id, params.shiftId)),
   };
 }
 

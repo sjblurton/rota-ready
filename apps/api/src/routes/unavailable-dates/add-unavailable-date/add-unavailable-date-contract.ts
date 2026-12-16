@@ -9,6 +9,7 @@ export const addUnavailableDateContract = contract({
   description:
     "Without a lastDate, it covers firstDate alone. Responds with the new Unavailable Date and the Staff Member's Shifts that clash with it and haven't ended.",
   params: staffMemberPathSchema,
+  records: ['activeStaffMemberInPath'],
   body: unavailableDateRequestSchema,
   response: { status: 201, schema: addedUnavailableDateSchema },
   errors: { not_found: 404 },
