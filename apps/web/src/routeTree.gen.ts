@@ -12,12 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as ConfirmEmailRouteImport } from './routes/confirm-email'
-import { Route as HelpRouteImport } from './routes/help'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedOperatorRouteImport } from './routes/_authenticated/operator'
+import { Route as HelpIndexRouteImport } from './routes/help.index'
+import { Route as HelpTaskRouteImport } from './routes/help.$task'
 import { Route as STokenRouteImport } from './routes/s.$token'
 import { Route as AuthenticatedVenuesVenueIdRouteRouteImport } from './routes/_authenticated/venues/$venueId/route'
 import { Route as AuthenticatedVenuesVenueIdIndexRouteImport } from './routes/_authenticated/venues/$venueId/index'
@@ -37,11 +38,6 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
 const ConfirmEmailRoute = ConfirmEmailRouteImport.update({
   id: '/confirm-email',
   path: '/confirm-email',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HelpRoute = HelpRouteImport.update({
-  id: '/help',
-  path: '/help',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -68,6 +64,16 @@ const AuthenticatedOperatorRoute = AuthenticatedOperatorRouteImport.update({
   id: '/operator',
   path: '/operator',
   getParentRoute: () => AuthenticatedRoute,
+} as any)
+const HelpIndexRoute = HelpIndexRouteImport.update({
+  id: '/help/',
+  path: '/help/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelpTaskRoute = HelpTaskRouteImport.update({
+  id: '/help/$task',
+  path: '/help/$task',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const STokenRoute = STokenRouteImport.update({
   id: '/s/$token',
@@ -108,13 +114,14 @@ const AuthenticatedVenuesVenueIdRotaWeekStartRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/confirm-email': typeof ConfirmEmailRoute
-  '/help': typeof HelpRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/operator': typeof AuthenticatedOperatorRoute
+  '/help/$task': typeof HelpTaskRoute
   '/s/$token': typeof STokenRoute
+  '/help/': typeof HelpIndexRoute
   '/venues/$venueId': typeof AuthenticatedVenuesVenueIdRouteRouteWithChildren
   '/venues/$venueId/staff': typeof AuthenticatedVenuesVenueIdStaffRoute
   '/venues/$venueId/': typeof AuthenticatedVenuesVenueIdIndexRoute
@@ -124,13 +131,14 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/confirm-email': typeof ConfirmEmailRoute
-  '/help': typeof HelpRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/operator': typeof AuthenticatedOperatorRoute
+  '/help/$task': typeof HelpTaskRoute
   '/s/$token': typeof STokenRoute
+  '/help': typeof HelpIndexRoute
   '/venues/$venueId/staff': typeof AuthenticatedVenuesVenueIdStaffRoute
   '/venues/$venueId': typeof AuthenticatedVenuesVenueIdIndexRoute
   '/venues/$venueId/rota/$weekStart': typeof AuthenticatedVenuesVenueIdRotaWeekStartRoute
@@ -141,13 +149,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/confirm-email': typeof ConfirmEmailRoute
-  '/help': typeof HelpRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/operator': typeof AuthenticatedOperatorRoute
+  '/help/$task': typeof HelpTaskRoute
   '/s/$token': typeof STokenRoute
+  '/help/': typeof HelpIndexRoute
   '/_authenticated/venues/$venueId': typeof AuthenticatedVenuesVenueIdRouteRouteWithChildren
   '/_authenticated/venues/$venueId/staff': typeof AuthenticatedVenuesVenueIdStaffRoute
   '/_authenticated/venues/$venueId/': typeof AuthenticatedVenuesVenueIdIndexRoute
@@ -159,13 +168,14 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/confirm-email'
-    | '/help'
     | '/login'
     | '/privacy'
     | '/signup'
     | '/onboarding'
     | '/operator'
+    | '/help/$task'
     | '/s/$token'
+    | '/help/'
     | '/venues/$venueId'
     | '/venues/$venueId/staff'
     | '/venues/$venueId/'
@@ -175,13 +185,14 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/confirm-email'
-    | '/help'
     | '/login'
     | '/privacy'
     | '/signup'
     | '/onboarding'
     | '/operator'
+    | '/help/$task'
     | '/s/$token'
+    | '/help'
     | '/venues/$venueId/staff'
     | '/venues/$venueId'
     | '/venues/$venueId/rota/$weekStart'
@@ -191,13 +202,14 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/confirm-email'
-    | '/help'
     | '/login'
     | '/privacy'
     | '/signup'
     | '/_authenticated/onboarding'
     | '/_authenticated/operator'
+    | '/help/$task'
     | '/s/$token'
+    | '/help/'
     | '/_authenticated/venues/$venueId'
     | '/_authenticated/venues/$venueId/staff'
     | '/_authenticated/venues/$venueId/'
@@ -209,11 +221,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   ConfirmEmailRoute: typeof ConfirmEmailRoute
-  HelpRoute: typeof HelpRoute
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
   SignupRoute: typeof SignupRoute
+  HelpTaskRoute: typeof HelpTaskRoute
   STokenRoute: typeof STokenRoute
+  HelpIndexRoute: typeof HelpIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -237,13 +250,6 @@ declare module '@tanstack/react-router' {
       path: '/confirm-email'
       fullPath: '/confirm-email'
       preLoaderRoute: typeof ConfirmEmailRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/help': {
-      id: '/help'
-      path: '/help'
-      fullPath: '/help'
-      preLoaderRoute: typeof HelpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -280,6 +286,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/operator'
       preLoaderRoute: typeof AuthenticatedOperatorRouteImport
       parentRoute: typeof AuthenticatedRoute
+    }
+    '/help/': {
+      id: '/help/'
+      path: '/help'
+      fullPath: '/help/'
+      preLoaderRoute: typeof HelpIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/help/$task': {
+      id: '/help/$task'
+      path: '/help/$task'
+      fullPath: '/help/$task'
+      preLoaderRoute: typeof HelpTaskRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/s/$token': {
       id: '/s/$token'
@@ -369,11 +389,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   ConfirmEmailRoute: ConfirmEmailRoute,
-  HelpRoute: HelpRoute,
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,
   SignupRoute: SignupRoute,
+  HelpTaskRoute: HelpTaskRoute,
   STokenRoute: STokenRoute,
+  HelpIndexRoute: HelpIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
