@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { AppNameHomeLink } from '@/features/users/components/app-name-home-link/app-name-home-link';
+import { OperatorLink } from './operator-link/operator-link';
 import { UpgradeToProDialog } from '@/features/plans/components/upgrade-to-pro-dialog/upgrade-to-pro-dialog';
 
 interface AppHeaderProps {
@@ -18,6 +19,7 @@ export function AppHeader({ email, onLogOut }: AppHeaderProps) {
         <AppNameHomeLink />
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {email && <span className="truncate text-sm text-muted-foreground">{email}</span>}
+          <OperatorLink />
           <Button asChild variant="ghost" size="sm">
             <Link to="/help">{t('help.link')}</Link>
           </Button>
