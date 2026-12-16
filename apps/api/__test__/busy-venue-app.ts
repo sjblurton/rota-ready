@@ -65,7 +65,10 @@ async function seedTemplate(admin: pg.Client, template: string, building: string
   }
 }
 
-export async function startTestAppOnBusyVenue(today: string) {
+export async function startTestAppOnBusyVenue(
+  today: string,
+  { operatorEmails = [] }: { operatorEmails?: readonly string[] } = {},
+) {
   const run = inject('runName');
   const date = today.replaceAll('-', '');
   const template = `${run}_seeded_${date}`;
@@ -82,7 +85,7 @@ export async function startTestAppOnBusyVenue(today: string) {
     await clone(admin, template, database);
   });
   try {
-    const app = await startTestApp({ databaseUrl: databaseUrlOnServer(serverUrl(), database) });
+    const app = await startTestApp({ databaseUrl: databaseUrlOnServer(serverUrl(), database), operatorEmails });
     async function close() {
       try {
         await app.close();

@@ -50,6 +50,8 @@ import { createAddUnavailableEveryWeekService } from '#src/routes/unavailable-ev
 import { createRecordSignInService } from '#src/routes/users/record-sign-in/record-sign-in-service.js';
 import { createCreateVenueService } from '#src/routes/venues/create-venue/create-venue-service.js';
 
+import { operatorRecordsFor } from './operator-records.js';
+
 export interface SeedOwner {
   id: string;
   email: string;
@@ -247,6 +249,18 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
 
     async copyLastWeek(venue: Venue, department: SeedDepartment, weekStart: string) {
       succeeded(`copy last Week into ${weekStart}`, await copyLastWeekService(venue, department, weekStart));
+    },
+
+    async addOperatorRecords(venue: Venue, owner: SeedOwner, now: Date) {
+      const { usageRecords, errorGroups } = operatorRecordsFor(venue, owner.id, now);
+      await db.usageRecord.deleteMany({ where: { userId: owner.id } });
+      await db.errorGroup.deleteMany({
+        where: { OR: errorGroups.map(({ group: { source, message, screen } }) => ({ source, message, screen })) },
+      });
+      await db.usageRecord.createMany({ data: usageRecords });
+      for (const { group, occurrences } of errorGroups) {
+        await db.errorGroup.create({ data: { ...group, occurrences: { create: occurrences } } });
+      }
     },
 
     async respond(shift: Shift, request: ShiftResponseRequest) {
