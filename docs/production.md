@@ -48,7 +48,7 @@ Secrets live in the hosts' secret stores, never in the repo.
 | Render `rota-ready-api` | `ANTHROPIC_API_KEY` | Optional. A Claude Console API key for Draft with AI ([ADR-0015](adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md)). Without it the feature is off for every Venue. Set a monthly spend limit in the Console |
 | Render `rota-ready-api` | `DRAFT_ENABLED`, `DRAFT_MODEL` | Optional. Draft with AI is off unless `DRAFT_ENABLED` is `true`, and it also needs `ANTHROPIC_API_KEY` and a Preview Venue. Keep it unset in production. `DRAFT_MODEL` defaults to `claude-sonnet-5-5` ([ADR-0015](adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md)) |
 | Render `rota-ready-api` | `DRAFT_PER_MONTH`, `DRAFT_PER_10_MINUTES` | Optional. How many drafts a Venue may start in a calendar month (in its time zone), and a User in a rolling 10 minutes. Default to `20` and `5`. A Retry that carries on a stopped or failed draft does not use a monthly draft but counts towards the 10 minutes. The 10-minute count is held in memory, so it resets on each deploy ([ADR-0015](adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md)) |
-| Render `rota-ready-api` | `OPERATOR_EMAILS` | Optional. Comma-separated emails of the Operator, who can open `/operator` ([ADR-0022](adr/0022-usage-and-errors-recorded-in-our-own-postgres.md)). Unset, nobody is the Operator. Email confirmation is off in production, so sign up with the address before you set it: nobody else can then register it |
+| Render `rota-ready-api` | `OPERATOR_EMAILS` | Optional. Comma-separated emails of the Operator, who can open `/operator` ([ADR-0022](adr/0022-usage-and-errors-recorded-in-our-own-postgres.md)). Unset, nobody is the Operator. |
 
 ### Production auth and email settings
 
@@ -56,8 +56,25 @@ Rota Ready is a free proof of concept, with no paid Supabase plan, no domain and
 
 | Setting | Value | What it means |
 | --- | --- | --- |
-| Email confirmation (Supabase: Authentication → Sign In / Providers → Email → Confirm email) | Off | A new User is logged in straight away, with no email. Signing up with an email that already belongs to a User shows an error, which reveals that the User exists (#38) |
+| Email confirmation (Supabase: Authentication → Sign In / Providers → Email → Confirm email) | Off until [Turning on email confirmation](#turning-on-email-confirmation) is done, then On | Off: a new User is logged in straight away, with no email, and anyone can register any address. On: sign-up shows **Check your email**, and the emailed link signs the User in. Locally it's `[auth.email] enable_confirmations` in `supabase/config.toml`, already on. Signing up with an email that already belongs to a User still reveals that the User exists until phone confirmation is on too (#38) |
 | Phone confirmation (Supabase: Authentication → Sign In / Providers → Phone → Confirm phone) | Not checked | Measured locally (#38): Supabase only stops revealing existing Users at sign-up when this and email confirmation are both on, even with SMS off. Locally it's `[auth.sms] enable_confirmations` in `supabase/config.toml` |
-| Auth email sender (Supabase: Authentication → Emails → SMTP Settings) | Supabase's built-in sender | As far as we know, it only reaches the project's team members and is rate-limited, so Supabase's own emails, such as sign-up confirmation, can't reach real Users. A real sender needs a verified domain |
+| Auth email sender (Supabase: Authentication → Emails → SMTP Settings) | Supabase's built-in sender until the steps below are done, then Resend | The built-in sender only reaches the project's team members and is rate-limited, so confirmation emails can't reach real Users. Resend sends from `noreply@rotaready.dev` once that domain is verified |
 | App email sender (Render `rota-ready-api`: `SMTP_URL`, `EMAIL_FROM`) | Resend's test sender, `onboarding@resend.dev` | Only Pro Venues send emails (#134), and no Venue can become Pro yet. Pro's Publish and Send Updates emails would only reach the Resend account's own address (see `EMAIL_FROM` above) |
 | Site URL (Supabase: Authentication → URL Configuration) | `https://rota-ready.onrender.com` | Where links in Supabase's auth emails point |
+
+### Turning on email confirmation
+
+The app is ready for confirmation: with it on, sign-up shows **Check your email**, the emailed link lands on `/confirm-email` and signs the User in, an expired or used link offers a new one, and logging in before confirming says to confirm first. Do these in order. Turning on **Confirm email** before step 3 locks every new User out, because Supabase's built-in sender can't reach them.
+
+1. **Resend: add the domain.** In Resend, add `rotaready.dev` and keep the records it lists.
+2. **Cloudflare: add Resend's DNS records.** Add each record Resend lists (SPF, DKIM and the return-path MX) to `rotaready.dev`'s DNS. Set every record to **DNS only**, not proxied: Cloudflare's proxy breaks mail records. Wait until Resend shows the domain as **Verified**.
+3. **Supabase: send Auth email over Resend.** In Authentication → Emails → SMTP Settings, turn on custom SMTP with:
+   - Sender email: `noreply@rotaready.dev`, sender name `Rota Ready`
+   - Host: `smtp.resend.com`, port `465`
+   - Username: `resend`, password: a Resend API key with sending access
+4. **Supabase: allow the confirmation link's landing page.** In Authentication → URL Configuration, add `https://rota-ready.onrender.com/**` to Redirect URLs. The link lands on `/confirm-email` on the site the User signed up from. Without this entry, Supabase sends them to the Site URL instead.
+5. **Render: send the app's own email from the domain.** On `rota-ready-api`, set `EMAIL_FROM` to `Rota Ready <noreply@rotaready.dev>` and `SMTP_URL` to `smtps://resend:<api-key>@smtp.resend.com:2465`. Render uses port 2465 because its free plan blocks outbound 465.
+6. **Supabase: switch Confirm email on.** In Authentication → Sign In / Providers → Email, turn on **Confirm email**, and update the settings table above.
+7. **Check it.** Sign up with a real address, check the email arrives, follow the link and land on **Set up your venue**.
+
+Supabase limits its Auth emails (30 an hour on a custom SMTP sender by default, adjustable under Authentication → Rate Limits). A User who asks for more sees **Too many attempts**.

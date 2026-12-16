@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { addDays, formatLocalDate, weekStartOf } from '@rota-ready/shared';
-import { signUpOwner } from './seed';
+import { OWNER_PASSWORD, signUpOwner } from './seed';
 
 const SEEDED_OWNER = { email: 'dev@seeded.com', password: 'seeded' };
 const SEEDED_VENUE = 'The Red Lion';
@@ -66,6 +67,26 @@ test.describe('when nobody is signed in', () => {
     await expect(page.getByLabel('Password')).toBeVisible();
     await readyForScreenshot(page);
     await expect(page).toHaveScreenshot('sign-up.png');
+  });
+
+  test('the Check your email screen after signing up', async () => {
+    await page.goto('/signup');
+    await page.getByLabel('Email').fill(`key-screens-${randomUUID()}@example.com`);
+    await page.getByLabel('Password').fill(OWNER_PASSWORD);
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+    await page.getByText(/^We sent a link to /).evaluate((sentTo, sameEveryRun) => {
+      sentTo.textContent = sameEveryRun;
+    }, `We sent a link to ${NEW_OWNER_SHOWN_EMAIL}.`);
+    await readyForScreenshot(page);
+    await expect(page).toHaveScreenshot('check-your-email.png');
+  });
+
+  test('the expired confirmation link', async () => {
+    await page.goto('/confirm-email');
+    await expect(page.getByRole('heading', { name: 'That link has expired' })).toBeVisible();
+    await readyForScreenshot(page);
+    await expect(page).toHaveScreenshot('confirmation-link-expired.png');
   });
 
   test('the log-in page', async () => {

@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { localDateOf } from '@rota-ready/shared';
 import { createClient } from '@supabase/supabase-js';
 import { parseStaffLinkKey } from '#src/modules/staff-links/staff-link-token.js';
@@ -24,13 +25,33 @@ function stop(message: string): never {
   process.exit(1);
 }
 
+function localServiceRoleKey() {
+  try {
+    const status = execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], {
+      cwd: fileURLToPath(new URL('../../../..', import.meta.url)),
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    return (JSON.parse(status) as { SERVICE_ROLE_KEY: string }).SERVICE_ROLE_KEY;
+  } catch {
+    return stop('Could not read the local Supabase keys. Is `pnpm db:start` running?');
+  }
+}
+
+async function createConfirmedUser(supabaseUrl: string, email: string) {
+  const { data, error } = await createClient(supabaseUrl, localServiceRoleKey(), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  }).auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
+  if (error) stop(`Could not create ${email}: ${error.message}. If it already exists, run \`pnpm db:reset\`.`);
+  return data.user;
+}
+
 async function signInOrSignUp(supabaseUrl: string, publishableKey: string, email: string): Promise<SeedOwner> {
   const auth = createClient(supabaseUrl, publishableKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   }).auth;
   const signedIn = await auth.signInWithPassword({ email, password: PASSWORD });
-  const user = signedIn.data.user ?? (await auth.signUp({ email, password: PASSWORD })).data.user;
-  if (!user) stop(`Supabase Auth could not sign in or sign up ${email}. Is \`pnpm db:start\` running?`);
+  const user = signedIn.data.user ?? (await createConfirmedUser(supabaseUrl, email));
   return { id: user.id, email };
 }
 
