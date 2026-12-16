@@ -7,6 +7,7 @@ export const setStaffMemberNoteContract = contract({
   access: 'venueMember',
   summary: "Set or clear an active Staff Member's note",
   params: staffMemberPathSchema,
+  records: ['activeStaffMemberInPath'],
   body: staffMemberNoteSchema,
   response: { status: 200, schema: staffMemberSchema },
   errors: { not_found: 404 },

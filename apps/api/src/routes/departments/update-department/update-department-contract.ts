@@ -9,6 +9,7 @@ export const updateDepartmentContract = contract({
   description:
     "The body needs a name, a closeDownMinutes or both. A new close-down time moves the end of its Until Close Shifts that haven't started, unless the new end would overlap another of the Staff Member's Shifts.",
   params: departmentPathSchema,
+  records: ['activeDepartmentInPath'],
   body: updateDepartmentSchema,
   response: { status: 200, schema: departmentSchema },
   errors: { not_found: 404, department_name_taken: 409 },

@@ -6,7 +6,8 @@ import { refuse, type Refused } from '#src/lib/service-result.js';
 import { clearPreviousTimesShownTo } from '#src/modules/shift-notifications/shift-notification-data.js';
 import type { StaffLinkShift } from '#src/modules/staff-links/staff-link-data.js';
 import type { LinkedStaffMember } from '#src/modules/staff-links/staff-link-service.js';
-import { answerPublishedShiftStartingAfter, findShift, publishedShiftExists } from './respond-to-shift-data.js';
+import { publishedShiftExists } from '#src/modules/shifts/shift-data.js';
+import { answerPublishedShiftStartingAfter, findShift } from './respond-to-shift-data.js';
 
 export function createRespondToShiftService({ db, clock }: { db: Db; clock: Clock }) {
   return async function respondToShift(

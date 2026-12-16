@@ -9,7 +9,7 @@ export const sendUpdatesContract = contract({
   description:
     "Tells each Staff Member who was added to, changed on or removed from a Shift since the Rota was last published or updated. Rota Ready emails them when the Venue's plan allows it, otherwise the response lists the Staff Links and changes for the Owner to send.",
   params: departmentWeekPathSchema,
-  records: ['activeDepartment'],
+  records: ['activeDepartmentInPath'],
   response: { status: 200, schema: sendUpdatesResultSchema },
   errors: { not_found: 404, rota_not_published: 409 },
 });

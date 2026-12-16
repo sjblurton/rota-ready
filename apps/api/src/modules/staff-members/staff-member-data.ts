@@ -75,3 +75,7 @@ export async function findUsualRole(db: DbClient, staffMemberId: string) {
   });
   return staffMember?.usualRole ?? null;
 }
+
+export async function activeStaffMemberExists(db: DbClient, key: StaffMemberKey) {
+  return (await db.staffMember.count({ where: activeStaffMember(key) })) > 0;
+}
