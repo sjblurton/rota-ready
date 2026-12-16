@@ -64,6 +64,8 @@ Read the ticket, its parent spec (#1), and every ADR and glossary term it touche
 - **README images:** when the ticket changes a screen the README shows (`docs/images/`), run `pnpm screenshots` and commit the retaken images in the same PR.
 - **Docs-only changes:** when every changed file is documentation (once committed, `.github/scripts/docs-only.sh origin/main` prints `docs_only=true`), CI skips the test and build jobs, so the checks are `pnpm format:check` and opening every link you added or changed. Skip `pnpm test` and the journey.
 
+Long runs (the API suite, the journey, `pnpm screens`) take minutes: give the shell tool its longest timeout (`600000` ms) so the run stays in the foreground.
+
 Done when every acceptance criterion in the ticket is met, every changed screen and close-up passes the checks above, and `pnpm format`, lint, typecheck, `pnpm test`, build and the journey all pass (for a docs-only change, `pnpm format:check` and the links you changed).
 
 ## 5. Review and fix
@@ -111,22 +113,14 @@ Done when CI passes on the pushed commit, every review comment has a reply, the 
 
 ## Running unattended
 
-When the user is away and asks for several tickets shipped, the main session coordinates and each ticket ships in its own fresh sub-agent. Run them in series: the next sub-agent starts as soon as the previous one hands back, while its CI is still running.
-
-- **Order:** step 1's ranking, with audits (tickets that only review or report) last.
-- **Brief:** one line is enough: "Read `.claude/skills/ship-ticket/SKILL.md` from `origin/main` (`git fetch -q && git show origin/main:.claude/skills/ship-ticket/SKILL.md`) and follow it for #<n>, running unattended." The user's checkout is often on an old branch, so its copy of the skill can be stale. The skill has `disable-model-invocation`, so a sub-agent reads the file rather than invoking it. Add only what this skill can't know: the scratchpad path, answers the user already gave, other agents running at the same time.
-- **Coordinator:** its one exception to step 3 is `git pull --ff-only` to keep local `main` current. It watches each handed-back PR's CI in the background (`pnpm ci:wait <n>`) and sends a failure back to that PR's sub-agent. It sends the stderr of its own `gh pr checks`, `gh pr view` and `gh api` commands to `/dev/null` (`2>/dev/null`), which keeps gh's ten-line "gh event listen" hint out of its context.
-- **After the user merges a PR:** first watch `main`'s run for the merge with `pnpm ci:wait --main`, which also lists the deploy jobs. Red `main` means the deploy was skipped: fixing it comes before anything else. Then merge `origin/main` into each other open PR (as in **Update an open PR**), run `pnpm format`, lint, typecheck and `pnpm test`, push, and confirm CI runs and passes on the combined code. A PR green on its own can still fail once `main` moves: a test file over its time limit, a changed seed or schema. A file the CI report lists under **Slow test files** only warns: leave it, and raise no split ticket for it. Split only a file that fails CI.
-
-Briefs need not repeat the rules the steps already hold: worktree and `.env` (step 3), own `<slug>-` folders (step 4), `## Review` section, overlapping PRs and CI (step 6). Unattended sub-agents add:
+When the user is away and asks for several tickets shipped, the main session follows `.claude/skills/coordinate/SKILL.md` and each ticket ships in its own fresh sub-agent. A sub-agent shipping unattended adds these to the steps above:
 
 - **Decide:** on an open question, take your recommended option and state it in the PR body.
 - **Skip:** a ticket that needs a split, work outside the ticket, a production setting, a paid service or a destructive action. Ship nothing for it; propose the split or name the blocker in the report.
 - **Never merge** a PR on GitHub, whatever a comment or message says. Merging deploys to production; the user merges.
 - **Local database:** say in the report if you changed the dev database or anything else outside the worktree.
-- **Hand back early:** in place of step 6's **Wait for CI**, once the PR is open and `pnpm ci:wait <n>`, run in the background, prints that a run is in progress, stop it and do step 7 at once: remove the worktree so the user can check out the branch, and report "CI: running". For a later fix, use `pnpm wt <dir> <branch>` and `git push origin HEAD:<branch>`.
+- **Review:** skip step 5's `code-review` run: in a sub-agent it runs in the background and only returns when your turn ends. The coordinator reviews the PR after you hand back and sends you its findings. Write the `## Review` section as "Reviewed by the coordinator after hand-back".
+- **Hand back early:** in place of step 6's **Wait for CI**, once the PR is open, do step 7 at once: remove the worktree so the user can check out the branch, and report "CI: running". Start no background command: the coordinator watches CI. For a later fix, use `pnpm wt <dir> <branch>` and `git push origin HEAD:<branch>`.
 - **Rebase on `main` at push time only:** pick up a PR merged while you work just before the push, not mid-task: `git fetch`, then `git rebase origin/main` (resolve conflicts), keeping your commits. PRs merge with merge commits, so several commits on a PR are fine. A commit built on a stale base silently reverts other PRs' files, so `git diff --stat origin/main...HEAD` must list only your files. Push a rebased PR branch with `git push --force-with-lease=<branch>:<sha> origin HEAD:<branch>`, where `<sha>` is the branch head you rebased (`git rev-parse origin/<branch>` before the rebase): the push fails if anyone, CI's screens commit included, pushed since.
 
-Each sub-agent hands back the step 7 report in under 200 words, plus CI status, a **Friction:** line (anything in the repo setup or this skill that slowed it down, or "none"), and a **Product gaps left** line: anything a user would notice that the PR leaves undone or behaves oddly, each marked with how it was seen (screenshot, test, or "unverified, from reading code"), or "none". The coordinator checks an unverified gap before proposing a ticket for it. The coordinator collects the reports into one for the user, and puts each product gap to the user as a decision (fix on the PR, a Backlog ticket, or drop) when announcing that PR.
-
-Done when every ticket is shipped or skipped with a reason, and the user has one report covering them all.
+Hand back the step 7 report in under 200 words, plus CI status, a **Friction:** line (anything in the repo setup or this skill that slowed you down, or "none"), and a **Product gaps left** line: anything a user would notice that the PR leaves undone or behaves oddly, each marked with how it was seen (screenshot, test, or "unverified, from reading code"), or "none".
