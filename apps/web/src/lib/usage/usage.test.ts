@@ -41,7 +41,10 @@ describe('recording usage', () => {
 
   describe('when a page is viewed', () => {
     beforeEach(async () => {
-      recordPageView({ screen: '/venues/:venueId/rota', venueId: VENUE_ID }, `/venues/${VENUE_ID}/rota/2026-12-14`);
+      recordPageView(
+        { screen: '/venues/:venueId/rota', venueId: VENUE_ID, staffLinkToken: null },
+        `/venues/${VENUE_ID}/rota/2026-12-14`,
+      );
       await vi.waitFor(() => expect(fetchStub).toHaveBeenCalled());
     });
 
@@ -57,7 +60,10 @@ describe('recording usage', () => {
 
     describe('when the same path resolves again', () => {
       beforeEach(() => {
-        recordPageView({ screen: '/venues/:venueId/rota', venueId: VENUE_ID }, `/venues/${VENUE_ID}/rota/2026-12-14`);
+        recordPageView(
+          { screen: '/venues/:venueId/rota', venueId: VENUE_ID, staffLinkToken: null },
+          `/venues/${VENUE_ID}/rota/2026-12-14`,
+        );
       });
 
       it('records it once', () => {
@@ -67,12 +73,21 @@ describe('recording usage', () => {
   });
 
   describe('when a Staff Link page is viewed', () => {
-    beforeEach(() => {
-      recordPageView({ screen: '/s/:token', venueId: null }, '/s/abc');
+    beforeEach(async () => {
+      recordPageView({ screen: '/s/:token', venueId: null, staffLinkToken: 'abc/def' }, '/s/abc%2Fdef');
+      await vi.waitFor(() => expect(fetchStub).toHaveBeenCalled());
     });
 
-    it('records nothing', () => {
-      expect(fetchStub).not.toHaveBeenCalled();
+    it('posts to the Staff Link endpoint without a login', () => {
+      const [url, init] = fetchStub.mock.calls[0] as [string, RequestInit];
+      expect([url.endsWith('/api/staff-links/abc%2Fdef/page-views'), init.headers]).toEqual([
+        true,
+        { 'content-type': 'application/json' },
+      ]);
+    });
+
+    it('sends an empty body', () => {
+      expect(sentBodies(fetchStub)).toEqual([{}]);
     });
   });
 

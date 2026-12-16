@@ -178,7 +178,8 @@ The Red Lion has these parts:
 ### Sign up as a new Owner
 
 1. Open http://localhost:5173 and choose **Start free** or **Sign up**.
-2. Create an account. Sign-up needs no email confirmation, locally or in production, so Rota Ready logs you in and asks for your Venue's name and timezone. Your email address appears in the header.
+2. Create an account. Rota Ready shows **Check your email**, and the confirmation email lands in the local inbox, [Mailpit](#read-the-emails-the-app-sends). Open its link: it signs you in and asks for your Venue's name and timezone. Your email address appears in the header.
+3. To see the other paths, choose **Resend the email** (the earlier link stops working), open a link twice (the second shows **That link has expired**, with a form for a new one), or log in before confirming (**Confirm your email first**).
 
 ### See what happens when the API is down
 
@@ -197,7 +198,9 @@ Open http://localhost:5173/?lng=pseudo. Every string shows as pseudo-text, so un
 
 Open the local Supabase inbox (Mailpit) at http://127.0.0.1:54324 while `pnpm db:start` is running. Every email sent locally lands there, from Supabase Auth and from the app, such as the Staff Link email from Publish on a Pro Venue.
 
-Local sign-up sends no Auth email, as in production, because email confirmation is off. Venues are on Free, and Free sends no emails. To see the app's emails, [put a Venue on Pro](#put-a-venue-on-pro-or-preview).
+Local sign-up sends a confirmation email (`enable_confirmations` in `supabase/config.toml`). Venues are on Free, and Free sends no emails. To see the app's emails, [put a Venue on Pro](#put-a-venue-on-pro-or-preview).
+
+The seeded Owners (`pnpm dev:seed`) and the journey's Owners are created already confirmed, through Supabase's admin API with the local service key from `supabase status`, so they log in without an email.
 
 ## How-to guides
 
