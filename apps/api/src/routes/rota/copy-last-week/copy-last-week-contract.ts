@@ -9,7 +9,7 @@ export const copyLastWeekContract = contract({
   description:
     "Copies the Shifts of the Department's Rota one Week earlier, and the Staff Members on it, onto this Week. It skips the Shifts that no longer fit and reports how many.",
   params: departmentWeekPathSchema,
-  records: ['activeDepartment'],
+  records: ['activeDepartmentInPath'],
   response: { status: 200, schema: copyLastWeekResultSchema },
   errors: { not_found: 404, rota_already_published: 409, rota_has_shifts: 409 },
 });

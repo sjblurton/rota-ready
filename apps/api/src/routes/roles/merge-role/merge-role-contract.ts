@@ -9,6 +9,7 @@ export const mergeRoleContract = contract({
   description:
     "Staff Members, Shifts and Shift Needs move to the kept Role, and the merged Role is deleted. Responds with the kept Role. Merging a Role into itself, or into another Department's Role, is an invalid_request.",
   params: rolePathSchema,
+  records: ['activeRoleInPath'],
   body: mergeRoleSchema,
   response: { status: 200, schema: roleSchema },
   errors: { not_found: 404, invalid_request: 400 },
