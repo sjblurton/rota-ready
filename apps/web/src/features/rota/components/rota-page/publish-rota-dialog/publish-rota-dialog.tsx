@@ -1,5 +1,4 @@
-import { formatLocalDate, notifiedBy, rotaStatus } from '@rota-ready/shared';
-import { useState, type MouseEvent } from 'react';
+import { formatLocalDate, rotaStatus } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import {
   AlertDialog,
@@ -14,6 +13,7 @@ import {
 } from '@/shadcn/components/ui/alert-dialog';
 import { Button } from '@/shadcn/components/ui/button';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useNotifyDialog } from '@/features/rota/components/rota-page/use-notify-dialog/use-notify-dialog';
 import { usePublishRota } from '@/features/rota/components/rota-page/notify-staff-mutations/notify-staff-mutations';
 import { NotifyResultList } from '@/features/rota/components/rota-page/notify-result-list/notify-result-list';
 
@@ -24,21 +24,13 @@ interface PublishRotaDialogProps {
 export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
   const { t } = useTranslation();
   const published = useRotaWeek(rotaRef).status === rotaStatus.published;
-  const [open, setOpen] = useState(false);
+  const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(usePublishRota, rotaRef);
   const date = formatLocalDate(rotaRef.weekStart, { withYear: true });
-  const publish = usePublishRota(rotaRef, { onAlreadyPublished: () => setOpen(false) });
-  const result = publish.data;
-  const notified = result && (result.notifiedBy === notifiedBy.rota_ready ? result.emails : result.staffMembers);
-
-  function confirm(event: MouseEvent) {
-    event.preventDefault();
-    publish.mutate();
-  }
 
   if (published && !open) return null;
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
+    <AlertDialog open={open} onOpenChange={changeOpen}>
       {!published && (
         <AlertDialogTrigger asChild>
           <Button size="sm">{t('rota.publish.button')}</Button>
@@ -68,7 +60,7 @@ export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{t('rota.publish.cancel')}</AlertDialogCancel>
-              <AlertDialogAction disabled={publish.isPending} onClick={confirm}>
+              <AlertDialogAction disabled={isPending} onClick={confirm}>
                 {t('rota.publish.confirm')}
               </AlertDialogAction>
             </AlertDialogFooter>
