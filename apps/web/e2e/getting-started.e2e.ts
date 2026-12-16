@@ -13,6 +13,12 @@ const taskCards = [
   'Change a published Week',
   'Draft a week with AI',
 ];
+const setUpYourVenueSteps = [
+  'Enter your email and a password, then click Create account.',
+  'Name your Venue and choose its Timezone, then click Create venue.',
+  'On the Settings tab, click Manage Roles and add the Roles people work, such as Bar or Floor.',
+  'Click Edit on a day to set its Opening Hours.',
+];
 const buildAWeekSteps = [
   "Click the + on the day, in the Staff Member's row.",
   'Pick the Role for the Shift.',
@@ -86,10 +92,48 @@ test.describe.serial('The Getting started page', () => {
     await screenshotCloseUp(cards, 'task-cards', browserName, testInfo);
   });
 
-  test('sends a card for a page not built yet to its old section', async () => {
+  test('opens Set up your Venue from its card with a step and a picture for each', async ({
+    browserName,
+  }, testInfo) => {
     await page.getByRole('region', { name: 'Pick a task' }).getByRole('link', { name: 'Set up your Venue' }).click();
-    await expect(page).toHaveURL(/\/help#venue$/);
-    await expect(page.getByRole('heading', { name: 'Sign up and set up your Venue' })).toBeInViewport();
+    await expect(page).toHaveURL(/\/help\/set-up-your-venue$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Set up your Venue');
+    const steps = page.getByRole('main').locator('ol > li');
+    await expect(steps).toHaveText(setUpYourVenueSteps);
+    await expect(page.getByRole('main').getByRole('img')).toHaveCount(setUpYourVenueSteps.length);
+    for (const step of setUpYourVenueSteps) {
+      await expect(page.getByRole('img', { name: step })).toBeVisible();
+    }
+    const images = page.getByRole('main').getByRole('img');
+    await expect
+      .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
+      .toBe(true);
+    await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
+  });
+
+  test('ends Set up your Venue with Tips on the confirmation email, Timezone, Special Days, Bank Holidays and Departments', async ({
+    browserName,
+  }, testInfo) => {
+    const tipItems = page.getByRole('main').locator('ul > li');
+    await expect(tipItems).toHaveText([
+      /check your email.*confirms your account/,
+      /Timezone/,
+      /Special Day.*Repeat every year/,
+      /Bank Holidays.*Make it a Special Day/,
+      /Department for each.*its own Opening Hours/,
+    ]);
+    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
+  });
+
+  test('goes back to all the help from Set up your Venue', async () => {
+    await page.getByRole('link', { name: 'All help' }).click();
+    await expect(page).toHaveURL(/\/help$/);
+  });
+
+  test('sends a card for a page not built yet to its old section', async () => {
+    await page.getByRole('region', { name: 'Pick a task' }).getByRole('link', { name: 'Add your staff' }).click();
+    await expect(page).toHaveURL(/\/help#staff$/);
+    await expect(page.getByRole('heading', { name: 'Add your Staff Members' })).toBeInViewport();
   });
 
   test('opens Build a week from its card with a step and a picture for each', async ({ browserName }, testInfo) => {
