@@ -46,15 +46,17 @@ async function boxAround(targets: Locator[]) {
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-async function drawRing(page: Page, box: { x: number; y: number; width: number; height: number }, stepNumber: number) {
+type Box = { x: number; y: number; width: number; height: number };
+
+async function drawRing(page: Page, box: Box, stepNumber: number, position: 'fixed' | 'absolute' = 'fixed') {
   await page.evaluate(
-    ({ box: ringBox, stepNumber: number, colour, gap, badgeSize }) => {
+    ({ box: ringBox, stepNumber: number, colour, gap, badgeSize, position: ringPosition }) => {
       const ring = document.createElement('div');
       ring.dataset.helpRing = 'true';
       Object.assign(ring.style, {
-        position: 'fixed',
-        left: `${ringBox.x - gap}px`,
-        top: `${ringBox.y - gap}px`,
+        position: ringPosition,
+        left: `${ringBox.x - gap + (ringPosition === 'absolute' ? window.scrollX : 0)}px`,
+        top: `${ringBox.y - gap + (ringPosition === 'absolute' ? window.scrollY : 0)}px`,
         width: `${ringBox.width + gap * 2}px`,
         height: `${ringBox.height + gap * 2}px`,
         boxSizing: 'border-box',
@@ -82,11 +84,11 @@ async function drawRing(page: Page, box: { x: number; y: number; width: number; 
       ring.append(badge);
       document.body.append(ring);
     },
-    { box, stepNumber, colour: RING_COLOUR, gap: RING_GAP, badgeSize: BADGE_SIZE },
+    { box, stepNumber, colour: RING_COLOUR, gap: RING_GAP, badgeSize: BADGE_SIZE, position },
   );
 }
 
-function clipAround(page: Page, box: { x: number; y: number; width: number; height: number }, padding: Padding) {
+function clipAround(page: Page, box: Box, padding: Padding) {
   const viewport = page.viewportSize();
   if (!viewport) throw new Error('The page has no viewport');
   const x = Math.max(0, box.x - padding.x);
@@ -97,6 +99,28 @@ function clipAround(page: Page, box: { x: number; y: number; width: number; heig
     width: Math.min(viewport.width - x, box.x + box.width + padding.x - x),
     height: Math.min(viewport.height - y, box.y + box.height + padding.y - y),
   };
+}
+
+async function removeRings(page: Page) {
+  await page.locator('[data-help-ring]').evaluateAll((rings) => {
+    rings.forEach((ring) => {
+      ring.remove();
+    });
+  });
+}
+
+export async function expectHelpOverview(
+  page: Page,
+  { task, steps }: { task: string; steps: { stepNumber: number; target: Locator }[] },
+) {
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => document.fonts.ready);
+  for (const { stepNumber, target } of steps) {
+    const box = await boxAround([target]);
+    await drawRing(page, box, stepNumber, 'absolute');
+  }
+  await expect(page).toHaveScreenshot(['help', task, `${task}-overview.png`], { fullPage: true, scale: 'device' });
+  await removeRings(page);
 }
 
 export async function expectHelpScreenshot(
@@ -111,7 +135,5 @@ export async function expectHelpScreenshot(
     clip: clipAround(page, box, padding),
     scale: 'device',
   });
-  await page.locator('[data-help-ring]').evaluate((ring) => {
-    ring.remove();
-  });
+  await removeRings(page);
 }
