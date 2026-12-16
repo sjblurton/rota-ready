@@ -8,7 +8,7 @@ export const listShiftNeedsContract = contract({
   summary: "List a Department's Shift Needs",
   description: 'Needs the Shift Needs plan feature. An archived Department can still be read.',
   params: departmentPathSchema,
-  records: ['readableShiftNeedsDepartment'],
+  records: ['shiftNeedsDepartmentInPathEvenIfArchived'],
   response: { status: 200, schema: shiftNeedListSchema },
   errors: { not_found: 404, not_in_plan: 403 },
 });

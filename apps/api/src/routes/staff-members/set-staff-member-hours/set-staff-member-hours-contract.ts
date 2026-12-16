@@ -9,6 +9,7 @@ export const setStaffMemberHoursContract = contract({
   description:
     'Either may be null for no limit. Hours go in quarter hours, and the target may not be over the maximum.',
   params: staffMemberPathSchema,
+  records: ['activeStaffMemberInPath'],
   body: staffMemberHoursSchema,
   response: { status: 200, schema: staffMemberSchema },
   errors: { not_found: 404 },

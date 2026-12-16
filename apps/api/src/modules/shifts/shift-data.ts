@@ -1,4 +1,4 @@
-import type { Prisma, Shift } from '#src/generated/prisma/client.js';
+import { RotaStatus, type Prisma, type Shift } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { weekStartDate } from '#src/modules/rotas/rota-data.js';
 
@@ -84,3 +84,11 @@ export function findOverlappingShift(
 }
 
 export type OverlappingShift = NonNullable<Awaited<ReturnType<typeof findOverlappingShift>>>;
+
+export function publishedShiftOf(staffMemberId: string, shiftId: string) {
+  return { id: shiftId, staffMemberId, deletedAt: null, rota: { status: RotaStatus.published } };
+}
+
+export async function publishedShiftExists(db: DbClient, staffMemberId: string, shiftId: string) {
+  return (await db.shift.count({ where: publishedShiftOf(staffMemberId, shiftId) })) > 0;
+}
