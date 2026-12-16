@@ -645,4 +645,5 @@ export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
   });
   await seedDraftWeek(seeder, world, draftWeek);
   await seedRoleMovedAwayFromBar(seeder, world, draftWeek);
+  await seeder.addOperatorRecords(world.venue, owner, zonedTimeToUtc(today, '12:00', TIME_ZONE));
 };

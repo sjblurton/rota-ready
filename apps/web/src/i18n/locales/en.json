@@ -989,6 +989,7 @@
     }
   },
   "operator": {
+    "link": "Operator",
     "title": "Operator",
     "errors": {
       "title": "Errors",

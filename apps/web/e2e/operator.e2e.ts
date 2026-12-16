@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
@@ -62,7 +62,19 @@ test.describe.serial('The Operator page', () => {
     const role = await addRole(owner, venueId, 'Kitchen');
     const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: role.id, email: 'sam@example.com' });
     staffLinkUrl = await staffLinkOf(owner, venueId, sam.id);
+    const recordedErrors: string[] = [];
+    const noteRecording = (request: Request) => {
+      if (request.url().endsWith('/api/browser-errors')) recordedErrors.push(request.postData() ?? '');
+    };
+    page.on('request', noteRecording);
+    const operatorAsked = page.waitForResponse((response) => response.url().endsWith('/api/operator'));
     await logInAs(page, owner);
+    expect((await operatorAsked).status()).toBe(404);
+    await expect(page.getByRole('link', { name: 'Help' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Operator' })).toHaveCount(0);
+    await page.waitForTimeout(1000);
+    expect(recordedErrors).toEqual([]);
+    page.off('request', noteRecording);
     await page.goto('/operator');
     await expect(page.getByText("We couldn't find what you were looking for.")).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: 'Operator' })).toHaveCount(0);
@@ -141,7 +153,9 @@ test.describe.serial('The Operator page', () => {
     await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
     await logInAs(page, operator);
-    await page.goto('/operator');
+    await screenshotCloseUp(page.getByRole('banner'), 'header', browserName, testInfo);
+    await page.getByRole('banner').getByRole('link', { name: 'Operator' }).click();
+    await expect(page).toHaveURL(/\/operator$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Operator' })).toBeVisible();
     for (const section of ['Errors', 'Usage', 'Venues']) {
       await expect(page.getByRole('heading', { level: 2, name: section })).toBeVisible();
