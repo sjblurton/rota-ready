@@ -11,7 +11,7 @@ export const removeRowContract = contract({
   description:
     "Deletes the Staff Member's Shifts of the Week with the row. A Week that has ended, or a Shift that has started, refuses it.",
   params: departmentWeekRowPathSchema,
-  records: ['activeDepartment'],
+  records: ['activeDepartmentInPath', 'activeStaffMemberInPath'],
   response: { status: 204 },
   errors: removeRowErrors,
 });

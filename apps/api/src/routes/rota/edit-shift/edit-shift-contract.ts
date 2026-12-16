@@ -17,7 +17,7 @@ export const editShiftContract = contract({
   description:
     "The Shift keeps its Department, whatever the new Role's Department is. Moving it to another Staff Member or another start or end resets the Staff Member's response to pending.",
   params: departmentWeekShiftPathSchema,
-  records: ['activeDepartment', 'shiftInWeek'],
+  records: ['activeDepartmentInPath', 'shiftInPath'],
   body: shiftRequestSchema,
   response: { status: 200, schema: shiftSchema },
   errors: editShiftErrors,

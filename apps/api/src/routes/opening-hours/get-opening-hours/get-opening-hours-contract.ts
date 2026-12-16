@@ -8,7 +8,7 @@ export const getOpeningHoursContract = contract({
   summary: "Get a Department's Opening Hours for each weekday",
   description: 'An archived Department can still be read.',
   params: departmentPathSchema,
-  records: ['readableDepartment'],
+  records: ['departmentInPathEvenIfArchived'],
   response: { status: 200, schema: openingHoursSchema },
   errors: { not_found: 404 },
 });

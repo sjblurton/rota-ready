@@ -8,6 +8,7 @@ export const setStaffMemberRolesContract = contract({
   summary: "Replace an active Staff Member's Roles and usual Role",
   description: "Every Role must be one of the Venue's active Roles, and usualRoleId must be one of roleIds.",
   params: staffMemberPathSchema,
+  records: ['activeStaffMemberInPath'],
   body: staffMemberRolesSchema,
   response: { status: 200, schema: staffMemberSchema },
   errors: { not_found: 404 },
