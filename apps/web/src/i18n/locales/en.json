@@ -1066,6 +1066,46 @@
     "intro": "Your first week with Rota Ready, one step at a time.",
     "contents": "Steps",
     "backToVenue": "Back to your Venue",
+    "backToHelp": "All help",
+    "tasksHeading": "Pick a task",
+    "tips": "Tips",
+    "setUpYourVenue": {
+      "title": "Set up your Venue"
+    },
+    "addYourStaff": {
+      "title": "Add your staff"
+    },
+    "buildAWeek": {
+      "title": "Build a week",
+      "steps": {
+        "day": "Click the **+** on the day, in the Staff Member's row.",
+        "role": "Pick the **Role** for the Shift.",
+        "times": "Pick the **Start** and **End** times.",
+        "save": "Click **Add Shift**.",
+        "result": "The Shift shows on the Rota. Click it to change or delete it."
+      },
+      "tips": {
+        "overnight": "A Shift that ends after midnight is an Overnight Shift. Pick an End time marked **(next day)**, such as 02:00.",
+        "untilClose": "Tick **Until close** to end the Shift when the Department closes. It moves with your Opening Hours.",
+        "rest": "A **Rest** badge means less than {{dailyRestHours}} hours off between working days, or no {{weeklyRestHours}}-hour break in the Week. You can still save and Publish.",
+        "hours": "An **Unavailable** or **Max hours** badge is a warning, not a block. Click the Shift to see why."
+      }
+    },
+    "copyLastWeek": {
+      "title": "Copy last week"
+    },
+    "publishAndSendStaffLinks": {
+      "title": "Publish and send Staff Links"
+    },
+    "seeWhosConfirmed": {
+      "title": "See who's confirmed"
+    },
+    "changeAPublishedWeek": {
+      "title": "Change a published Week"
+    },
+    "draftAWeekWithAi": {
+      "title": "Draft a week with AI"
+    },
     "venue": {
       "title": "Sign up and set up your Venue",
       "account": "Create an account with your email and a password. If Rota Ready asks you to check your email, open the link in it: that confirms your account and logs you in. Give your Venue its name and timezone: every Shift's times are in that timezone.",

@@ -55,3 +55,9 @@ On every PR from this repo, CI's **Key screens** job runs with `--update-snapsho
 The job fails without pushing when the screens changed again on CI's own commit, because that means a screen isn't deterministic, and pushing would start a loop. It also fails when the token is set but the push is refused, such as after the token expires.
 
 CI pushes with a fine-grained personal access token in the `SCREENS_PUSH_TOKEN` Actions secret, scoped to this repository with Contents read and write. A push with the built-in `GITHUB_TOKEN` starts no new run, so the PR's head commit would have no checks. Until the secret exists, the job still passes. It lists the changed screens in the CI report, uploads them as the `changed-screens` artifact, and warns that it didn't push.
+
+## Help screens
+
+Each help page's screenshots come from `apps/web/e2e/help/<task>.screens.ts`, which runs in the same **Key screens** job and config as `key-screens.screens.ts`, at the same fixed instant on the dev seed's busy Venue. For each step the suite opens the screen, calls `expectHelpScreenshot` from `e2e/help-screen.ts`, and that draws a ring and the step's number around the element, then compares a close-up of it with padding against `e2e/__screens__/help/<task>/<task>-step-<n>.png`. The ring is drawn by the test and removed afterwards, so it is never part of the app. The page shows the PNGs through a Vite glob, so a screenshot CI commits is the one users see after the next deploy.
+
+CI commits changed help screenshots to the PR exactly as it does key screens: one `test(screens): update the key screens CI took` commit, one job, one `__screens__` folder. A PNG that doesn't exist yet is written by the first CI run. Take a first copy locally with `pnpm --filter @rota-ready/web screens --update-snapshots=changed help/` so the page has pictures before CI runs; CI replaces it when Chromium on its runner draws it differently.

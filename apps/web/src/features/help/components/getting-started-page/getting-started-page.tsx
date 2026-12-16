@@ -1,6 +1,7 @@
 import { DAILY_REST_HOURS, WEEKLY_REST_HOURS, planAllows } from '@rota-ready/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { HelpTaskCards } from './help-task-cards/help-task-cards';
 import { UpgradeToProDialog } from '@/features/plans/components/upgrade-to-pro-dialog/upgrade-to-pro-dialog';
 import { PublicHeader } from '@/features/users/components/public-header/public-header';
 
@@ -106,6 +107,7 @@ export function GettingStartedPage({ loggedIn }: { loggedIn: boolean }) {
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('help.title')}</h1>
           <p className="text-lg text-muted-foreground">{t('help.intro')}</p>
         </div>
+        <HelpTaskCards />
         <nav aria-labelledby="help-steps" className="flex flex-col gap-2">
           <h2 id="help-steps" className="text-sm font-medium text-muted-foreground">
             {t('help.contents')}
