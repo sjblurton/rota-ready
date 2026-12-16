@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { emailsTo, newestConfirmationLink } from './mailpit';
 import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep } from './journey-page';
 
 const email = `e2e-${Date.now()}@example.com`;
@@ -111,11 +112,14 @@ test.describe.serial('Sign-up and the Venue', () => {
     await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
   });
 
-  test('signs up and shows the new email address in the header', async () => {
+  test('signs up, asks the new Owner to check their email, and shows the new email address in the header once the emailed link is followed', async () => {
     await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(password);
     await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+    await expect.poll(async () => (await emailsTo(email)).length).toBe(1);
+    await page.goto(await newestConfirmationLink(email));
     await expect(page.getByRole('banner')).toContainText(email);
   });
 

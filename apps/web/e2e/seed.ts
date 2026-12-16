@@ -1,4 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { expect, request, type APIRequestContext, type APIResponse, type Page } from '@playwright/test';
 import {
   departmentListSchema,
@@ -53,6 +55,28 @@ function supabaseAuth() {
   }).auth;
 }
 
+let serviceRoleKey: string | undefined;
+
+function localServiceRoleKey() {
+  serviceRoleKey ??= (
+    JSON.parse(
+      execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], {
+        cwd: fileURLToPath(new URL('../../..', import.meta.url)),
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }),
+    ) as { SERVICE_ROLE_KEY: string }
+  ).SERVICE_ROLE_KEY;
+  return serviceRoleKey;
+}
+
+async function createConfirmedUser(email: string, password: string) {
+  const { error } = await createClient(requiredEnv('VITE_SUPABASE_URL'), localServiceRoleKey(), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  }).auth.admin.createUser({ email, password, email_confirm: true });
+  if (error) throw new Error(`Could not create ${email}: ${error.message}`);
+}
+
 async function ownerWithToken(baseURL: string, email: string, password: string, accessToken: string) {
   const api = await request.newContext({
     baseURL,
@@ -69,8 +93,9 @@ export async function signUpOwner(
 ): Promise<Owner> {
   if (!baseURL) throw new Error('Set use.baseURL in playwright.config.ts');
   const password = OWNER_PASSWORD;
-  const { data, error } = await supabaseAuth().signUp({ email, password });
-  if (error || !data.session) throw new Error(`Could not sign up ${email}: ${String(error?.message)}`);
+  await createConfirmedUser(email, password);
+  const { data, error } = await supabaseAuth().signInWithPassword({ email, password });
+  if (error) throw new Error(`Could not sign in ${email}: ${error.message}`);
   const owner = await ownerWithToken(baseURL, email, password, data.session.access_token);
   await ok(await owner.api.put('/api/me'));
   return owner;
