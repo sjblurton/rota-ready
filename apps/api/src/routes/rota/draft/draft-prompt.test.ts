@@ -234,13 +234,45 @@ describe('draftPrompt', () => {
 
     it('splits the Shifts into the Sunday before, this Week and the Monday after', () => {
       expect(blockOf(drafted.prompt, 'shifts').split('\n')).toEqual([
-        'The Sunday before the Week:',
+        'The Sunday before the Week, with any Saturday Shift that runs into it:',
         '- Sun 20 Dec (2026-12-20), 17:00–00:30 (+1): s1, Bartender, Bar Department',
         'This Week:',
         '- Tue 22 Dec (2026-12-22), 12:00–20:00: Gus Gone (left), Chef',
         'The Monday after the Week:',
         '- Mon 28 Dec (2026-12-28), 12:00–20:00: s2, Chef',
       ]);
+    });
+  });
+
+  describe('when a Saturday overnight Shift runs into the Sunday before the Week', () => {
+    beforeEach(() => {
+      drafted = draftPrompt(
+        weekOf(CHRISTMAS_WEEK, {
+          shifts: [shiftOf(TOM, '2026-12-19T18:00:00Z', '2026-12-20T02:00:00Z')],
+        }),
+      );
+    });
+
+    it('lists it under a heading that names the Saturday', () => {
+      expect(blockOf(drafted.prompt, 'shifts').split('\n').slice(0, 2)).toEqual([
+        'The Sunday before the Week, with any Saturday Shift that runs into it:',
+        '- Sat 19 Dec (2026-12-19), 18:00–02:00 (+1): s2, Chef',
+      ]);
+    });
+  });
+
+  describe("when a Staff Member's usual Role belongs to another Department", () => {
+    beforeEach(() => {
+      const kit: StaffMemberToDraft = { ...TOM, name: 'Kit Lane', roles: ['Chef'], usualRole: 'Glass Collector' };
+      drafted = draftPrompt(weekOf(CHRISTMAS_WEEK, { staff: [kit] }));
+    });
+
+    it('lists what they can work here and no usual Role', () => {
+      expect(blockOf(drafted.prompt, 'staff')).toMatch(/^- s1: Kit Lane; can work: Chef; Target Hours:/);
+    });
+
+    it("does not name the other Department's Role", () => {
+      expect(drafted.prompt).not.toContain('Glass Collector');
     });
   });
 
