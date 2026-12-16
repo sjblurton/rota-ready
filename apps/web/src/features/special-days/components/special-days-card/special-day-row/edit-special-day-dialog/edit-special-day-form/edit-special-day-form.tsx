@@ -1,32 +1,17 @@
-import type { BankHoliday, SpecialDay, SpecialDayRequest } from '@rota-ready/shared';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import type { SpecialDay } from '@rota-ready/shared';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogFooter } from '@/shadcn/components/ui/dialog';
-import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { CancelButton } from '@/features/special-days/components/cancel-button/cancel-button';
 import { DateField } from '@/features/special-days/components/date-field/date-field';
 import { NoteField } from '@/features/special-days/components/note-field/note-field';
 import { RepeatEveryYearField } from '@/features/special-days/components/repeat-every-year-field/repeat-every-year-field';
 import { SaveButton } from '@/features/special-days/components/save-button/save-button';
 import { SpecialDayHoursFields } from '@/features/special-days/components/special-day-hours-fields/special-day-hours-fields';
-import { useSpecialDayForm } from '@/features/special-days/hooks/use-special-day-form/use-special-day-form';
-import {
-  useAddSpecialDay,
-  useEditSpecialDay,
-  useRemoveSpecialDay,
-} from '@/features/special-days/queries/special-day-mutations/special-day-mutations';
-import { specialDayFormValues } from '@/features/special-days/utils/special-day-form-values/special-day-form-values';
-import { withBankHoliday } from '@/features/special-days/utils/with-bank-holiday/with-bank-holiday';
-import { changeScope, type ChangeScope } from './change-scope';
 import { ChangeScopeField } from './change-scope-field/change-scope-field';
+import { useEditSpecialDayForm } from './use-edit-special-day-form';
 import { YearField } from './year-field/year-field';
-
-function bankHolidayFollowedBy(specialDay: SpecialDay): BankHoliday | null {
-  return specialDay.followsBankHoliday && { title: specialDay.followsBankHoliday.title, date: specialDay.date };
-}
 
 export function EditSpecialDayForm({
   venueId,
@@ -38,27 +23,8 @@ export function EditSpecialDayForm({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
-  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
-  const form = useSpecialDayForm(specialDayFormValues(specialDay, departments));
-  const bankHoliday = bankHolidayFollowedBy(specialDay);
-  const [scope, setScope] = useState<ChangeScope>(changeScope.everyYear);
-  const edit = useEditSpecialDay(venueId, specialDay.id, { form, onSuccess: onDone });
-  const addOneYear = useAddSpecialDay(venueId, { form, onSuccess: onDone });
-  const remove = useRemoveSpecialDay(venueId, specialDay.id, { onSuccess: onDone });
-  const saving = edit.isPending || addOneYear.isPending || remove.isPending;
-  const oneYearOnly = scope === changeScope.oneYear;
-
-  function chooseScope(nextScope: ChangeScope) {
-    setScope(nextScope);
-    form.clearErrors('date');
-    form.setValue('date', specialDay.date);
-    form.setValue('repeatsEveryYear', nextScope === changeScope.everyYear);
-  }
-
-  function save(request: SpecialDayRequest) {
-    if (oneYearOnly) addOneYear.mutate(request);
-    else edit.mutate(withBankHoliday(request, bankHoliday));
-  }
+  const { form, departments, bankHoliday, scope, oneYearOnly, saving, chooseScope, save, remove } =
+    useEditSpecialDayForm(venueId, specialDay, onDone);
 
   return (
     <FormProvider {...form}>
@@ -77,7 +43,7 @@ export function EditSpecialDayForm({
               variant="destructive"
               className="sm:mr-auto"
               disabled={saving}
-              onClick={() => remove.mutate()}
+              onClick={() => remove()}
             >
               {t('specialDays.form.remove')}
             </Button>
