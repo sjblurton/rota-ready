@@ -79,6 +79,7 @@ describe('Draft with AI limits, monthly', () => {
       beforeEach(async () => {
         app.setClock('2026-02-01T00:00:00.000Z');
         response = await draft(FEBRUARY_WEEK);
+        await response.text();
       });
 
       it('allows a draft again', () => {
@@ -113,6 +114,7 @@ describe('Draft with AI limits, monthly', () => {
           as: OTHER_OWNER,
           body: {},
         });
+        await response.text();
       });
 
       it('has its own count', () => {
