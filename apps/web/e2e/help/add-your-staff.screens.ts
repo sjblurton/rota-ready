@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectHelpScreenshot, openSeededVenue } from '../help-screen';
+import { expectHelpOverview, expectHelpScreenshot, openSeededVenue } from '../help-screen';
 
 const TASK = 'add-your-staff';
 const STAFF_MEMBER = 'Dan Price';
@@ -38,6 +38,18 @@ test.describe.serial('Add your staff', () => {
   test("2. click a Staff Member's Roles", async () => {
     const roles = page.getByRole('button', { name: new RegExp(`edit ${STAFF_MEMBER}'s Roles$`) });
     await expectHelpScreenshot(page, { task: TASK, stepNumber: 2, targets: [roles], padding: { x: 300, y: 90 } });
+  });
+
+  test('the Staff tab with every step ringed that shows before a Staff Member is opened', async () => {
+    const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add staff member' }) });
+    await expectHelpOverview(page, {
+      task: TASK,
+      steps: [
+        { stepNumber: 1, target: form },
+        { stepNumber: 2, target: page.getByRole('button', { name: new RegExp(`edit ${STAFF_MEMBER}'s Roles$`) }) },
+        { stepNumber: 3, target: page.getByRole('button', { name: new RegExp(`edit ${STAFF_MEMBER}'s hours$`) }) },
+      ],
+    });
   });
 
   test('3. click their Hours', async () => {

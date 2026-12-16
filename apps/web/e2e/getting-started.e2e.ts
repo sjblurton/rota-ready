@@ -139,11 +139,13 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add your staff');
     const steps = page.getByRole('main').locator('ol > li');
     await expect(steps).toHaveText(addYourStaffSteps);
-    await expect(page.getByRole('main').getByRole('img')).toHaveCount(addYourStaffSteps.length);
+    await expect(page.getByRole('main').getByRole('img')).toHaveCount(addYourStaffSteps.length + 1);
+    await expect(page.getByRole('img', { name: overviewOf(addYourStaffSteps) })).toBeVisible();
     for (const step of addYourStaffSteps) {
-      await expect(page.getByRole('img', { name: step })).toBeVisible();
+      await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
     }
     const images = page.getByRole('main').getByRole('img');
+    for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
