@@ -13,7 +13,9 @@ const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType> | null> = {
     })),
   ),
 
-  'add-your-staff': null,
+  'add-your-staff': lazy(() =>
+    import('./add-your-staff-page/add-your-staff-page').then((module) => ({ default: module.AddYourStaffPage })),
+  ),
 
   'build-a-week': lazy(() =>
     import('./build-a-week-page/build-a-week-page').then((module) => ({ default: module.BuildAWeekPage })),
