@@ -1,8 +1,25 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import { createVenue, logIn, signUpOwner, type Owner } from './seed';
 
 const venueName = 'The Rose & Crown';
+const taskCards = [
+  'Set up your Venue',
+  'Add your staff',
+  'Build a week',
+  'Copy last week',
+  'Publish and send Staff Links',
+  "See who's confirmed",
+  'Change a published Week',
+  'Draft a week with AI',
+];
+const buildAWeekSteps = [
+  "Click the + on the day, in the Staff Member's row.",
+  'Pick the Role for the Shift.',
+  'Pick the Start and End times.',
+  'Click Add Shift.',
+  'The Shift shows on the Rota. Click it to change or delete it.',
+];
 const stepHeadings = [
   'Sign up and set up your Venue',
   'Add your Staff Members',
@@ -30,7 +47,10 @@ test.describe.serial('The Getting started page', () => {
   let owner: Owner;
 
   function stepHeadingsShown() {
-    return page.getByRole('main').getByRole('heading', { level: 2 }).filter({ hasNotText: 'Steps' });
+    return page
+      .getByRole('main')
+      .getByRole('heading', { level: 2 })
+      .filter({ hasNotText: /^(Steps|Pick a task)$/ });
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -58,6 +78,65 @@ test.describe.serial('The Getting started page', () => {
   test('offers a logged-out visitor Log in and Sign up', async () => {
     await expect(page.getByRole('banner').getByRole('link', { name: 'Sign up' })).toBeVisible();
     await expect(page.getByRole('banner').getByRole('link', { name: 'Log in' })).toBeVisible();
+  });
+
+  test('shows a card for each task, in order', async ({ browserName }, testInfo) => {
+    const cards = page.getByRole('region', { name: 'Pick a task' });
+    await expect(cards.getByRole('link')).toHaveText(taskCards);
+    await screenshotCloseUp(cards, 'task-cards', browserName, testInfo);
+  });
+
+  test('sends a card for a page not built yet to its old section', async () => {
+    await page.getByRole('region', { name: 'Pick a task' }).getByRole('link', { name: 'Set up your Venue' }).click();
+    await expect(page).toHaveURL(/\/help#venue$/);
+    await expect(page.getByRole('heading', { name: 'Sign up and set up your Venue' })).toBeInViewport();
+  });
+
+  test('opens Build a week from its card with a step and a picture for each', async ({ browserName }, testInfo) => {
+    await page.getByRole('region', { name: 'Pick a task' }).getByRole('link', { name: 'Build a week' }).click();
+    await expect(page).toHaveURL(/\/help\/build-a-week$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Build a week');
+    const steps = page.getByRole('main').locator('ol > li');
+    await expect(steps).toHaveText(buildAWeekSteps);
+    await expect(page.getByRole('main').getByRole('img')).toHaveCount(buildAWeekSteps.length);
+    for (const step of buildAWeekSteps) {
+      await expect(page.getByRole('img', { name: step })).toBeVisible();
+    }
+    await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
+  });
+
+  test('shows every picture of Build a week loaded', async () => {
+    const images = page.getByRole('main').getByRole('img');
+    await expect
+      .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
+      .toBe(true);
+  });
+
+  test('ends Build a week with Tips on overnight Shifts, Until close, Rest and hours warnings', async ({
+    browserName,
+  }, testInfo) => {
+    const tips = page.getByRole('main').getByRole('heading', { name: 'Tips' });
+    await tips.scrollIntoViewIfNeeded();
+    const tipItems = page.getByRole('main').locator('ul > li');
+    await expect(tipItems).toHaveText([
+      /Overnight Shift.*\(next day\)/,
+      /Until close.*when the Department closes/,
+      /Rest badge.*less than 11 hours.*24-hour break/,
+      /Unavailable or Max hours badge/,
+    ]);
+    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
+  });
+
+  test('goes back to all the help from Build a week', async () => {
+    await page.getByRole('link', { name: 'All help' }).click();
+    await expect(page).toHaveURL(/\/help$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
+  });
+
+  test('sends an address with no matching task to a not found message', async () => {
+    await page.goto('/help/no-such-task');
+    await expect(page.getByText("We couldn't find what you were looking for.")).toBeVisible();
+    await page.goto('/help');
   });
 
   test('explains that, when asked to check their email, the Owner opens the link to confirm the account and log in', async () => {
@@ -260,10 +339,18 @@ test.describe.serial('The Getting started page', () => {
     expect(await textLeftInPlainEnglish(page.locator('body'))).toEqual([]);
   });
 
+  test('shows every step and tip of Build a week as pseudo-text with ?lng=pseudo', async () => {
+    await page.goto('/help/build-a-week?lng=pseudo');
+    await expect(page.getByRole('img').first()).toBeVisible();
+    const texts = await page.getByRole('main').locator('li').allTextContents();
+    expect(texts.filter((text) => !/^\[.*\]$/s.test(text))).toEqual([]);
+  });
+
   test('opens from the logged-in header', async () => {
     await logIn(page, owner, venueName);
     await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
+    await expect(page.getByRole('region', { name: 'Pick a task' }).getByRole('link')).toHaveText(taskCards);
   });
 
   test('takes a logged-in Owner back to their Venue', async () => {
