@@ -28,6 +28,15 @@ export const reportBrowserErrorRequestSchema = z.object({
   venueId: z.uuid().nullable(),
 });
 
+export const reportStaffLinkErrorRequestSchema = reportBrowserErrorRequestSchema.omit({
+  venueId: true,
+  screen: true,
+});
+
+export type ReportStaffLinkErrorRequest = z.input<typeof reportStaffLinkErrorRequestSchema>;
+
+export type ReportStaffLinkError = z.output<typeof reportStaffLinkErrorRequestSchema>;
+
 export type ReportBrowserErrorRequest = z.input<typeof reportBrowserErrorRequestSchema>;
 
 export type ReportBrowserError = z.output<typeof reportBrowserErrorRequestSchema>;
