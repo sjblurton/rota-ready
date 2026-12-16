@@ -48,9 +48,18 @@ All UI text through `t()`; dates through the shared format helpers in `packages/
 
 Every new env var goes into `.env.example` with a comment: what it does, its default, and whether it is required. Comment it out when it is optional. `apps/api/src/env-example/env-example.test.ts` fails, naming the variable, when source reads one that `.env.example` doesn't list. It finds `process.env.NAME`, `process.env['NAME']`, `import.meta.env.NAME`, destructuring, `loadEnv(...).NAME` and names passed to `requiredEnv` or `wholeNumberAboveZero`; use one of those forms.
 
-## Getting started page
+## Help pages
 
-`/help` (`apps/web/src/features/help/components/getting-started-page/getting-started-page.tsx`) walks a new Owner through their first week. When a change alters a screen or step it describes, or adds something a new Owner needs, update the page and `apps/web/e2e/getting-started.e2e.ts` in the same PR.
+`/help` opens with one card per task, then the old long page. Each task has its own page at `/help/<task>`: a title, 3 to 6 numbered one-line steps, each with a screenshot, and a Tips box. The task list is `apps/web/src/features/help/utils/help-tasks/help-tasks.ts`, and the slug-to-page map is `pages` in `apps/web/src/features/help/components/help-task-page/help-task-page.tsx`. A task whose page isn't built links to its old section of the long page.
+
+A page owns four things, so two page PRs never conflict:
+
+- its component folder, `help-task-page/<task>-page/<task>-page.tsx`, which gives `HelpTaskSteps` its steps and tips
+- its `help.<task>` block of keys in `en.json` (steps in `steps`, Tips in `tips`, bold with `**`)
+- its screens suite, `apps/web/e2e/help/<task>.screens.ts`, one `expectHelpScreenshot` per step
+- its screenshot folder, `apps/web/e2e/__screens__/help/<task>/<task>-step-<n>.png`
+
+CI takes the screenshots and commits the ones that changed to the PR, like the key screens (`docs/testing-and-ci.md`, **Help screens**), so a PR that moves a button updates its help picture. The step text doesn't update itself: when a change alters a screen a help page shows, or adds something a new Owner needs, update that page's steps and screens suite in the same PR, and `apps/web/e2e/getting-started.e2e.ts` while the old long page (`getting-started-page.tsx`) exists.
 
 ## Testing
 
