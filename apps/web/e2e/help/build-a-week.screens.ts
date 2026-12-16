@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { expectHelpScreenshot, openSeededVenue, thisWeek } from '../help-screen';
+import { expectHelpOverview, expectHelpScreenshot, openSeededVenue, thisWeek } from '../help-screen';
 
 const TASK = 'build-a-week';
 const STAFF_MEMBER = 'Dan Price';
@@ -65,5 +65,23 @@ test.describe.serial('Build a week', () => {
     });
     await expect(shift).toBeVisible();
     await expectHelpScreenshot(page, { task: TASK, stepNumber: 5, targets: [shift], padding: { x: 420, y: 90 } });
+  });
+
+  test('the Rota with the + and the new Shift ringed', async () => {
+    await expectHelpOverview(page, {
+      task: TASK,
+      steps: [
+        {
+          stepNumber: 1,
+          target: page.getByRole('button', { name: `Add Shift for ${STAFF_MEMBER}, ${formatLocalDate(day)}` }),
+        },
+        {
+          stepNumber: 5,
+          target: page.getByRole('button', {
+            name: `Edit ${STAFF_MEMBER}'s Shift on ${formatLocalDate(day)}, 17:00–22:00`,
+          }),
+        },
+      ],
+    });
   });
 });

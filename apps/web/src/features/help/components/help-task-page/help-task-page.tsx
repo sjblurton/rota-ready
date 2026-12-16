@@ -7,7 +7,11 @@ import { NotFoundMessage } from '@/components/not-found-message/not-found-messag
 import { PublicHeader } from '@/features/users/components/public-header/public-header';
 
 const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType> | null> = {
-  'set-up-your-venue': null,
+  'set-up-your-venue': lazy(() =>
+    import('./set-up-your-venue-page/set-up-your-venue-page').then((module) => ({
+      default: module.SetUpYourVenuePage,
+    })),
+  ),
 
   'add-your-staff': null,
 
