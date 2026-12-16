@@ -1,70 +1,107 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
-import { expectHelpScreenshot, openSeededVenue } from '../help-screen';
-import { OWNER_PASSWORD, signUpOwner } from '../seed';
+import { expect, test, type Page } from '@playwright/test';
+import { answerGovUkWith } from '../gov-uk-stub';
+import { expectHelpOverview, expectHelpScreenshot, openSeededVenue } from '../help-screen';
 
 const TASK = 'set-up-your-venue';
 
-async function openFixedClockPage(browser: Browser) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
-  await page.clock.setFixedTime(new Date(process.env.FIXED_NOW ?? ''));
-  return page;
-}
-
 test.describe.serial('Set up your Venue', () => {
-  test('1. create the account', async ({ browser }) => {
-    const page = await openFixedClockPage(browser);
-    await page.goto('/signup');
-    const create = page.getByRole('button', { name: 'Create account' });
-    await expect(create).toBeVisible();
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    await answerGovUkWith({
+      englandAndWales: [
+        { title: "New Year's Day", date: '2027-01-01' },
+        { title: 'Good Friday', date: '2027-03-26' },
+        { title: 'Easter Monday', date: '2027-03-29' },
+      ],
+      scotland: [],
+      northernIreland: [],
+    });
+    ({ page } = await openSeededVenue(browser));
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await expect(page.getByRole('heading', { name: 'A usual week' })).toBeVisible();
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  function manageRoles() {
+    return page.getByRole('button', { name: 'Manage Roles' });
+  }
+
+  function editTuesday() {
+    return page.getByRole('button', { name: "Edit Tuesday's Opening Hours" });
+  }
+
+  function addSpecialDay() {
+    return page.getByRole('button', { name: 'Add Special Day' });
+  }
+
+  function makeItASpecialDay() {
+    return page.getByRole('button', { name: /^Make it a Special Day: / }).first();
+  }
+
+  function addDepartment() {
+    return page.getByRole('button', { name: 'Add a Department' });
+  }
+
+  test('the whole Settings tab with every step ringed', async () => {
+    await expect(makeItASpecialDay()).toBeVisible();
+    await expectHelpOverview(page, {
+      task: TASK,
+      steps: [
+        { stepNumber: 1, target: manageRoles() },
+        { stepNumber: 2, target: addDepartment() },
+        { stepNumber: 3, target: editTuesday() },
+        { stepNumber: 4, target: addSpecialDay() },
+        { stepNumber: 5, target: makeItASpecialDay() },
+      ],
+    });
+  });
+
+  test('1. click Manage Roles', async () => {
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 1,
-      targets: [page.getByLabel('Email'), page.getByLabel('Password', { exact: true }), create],
-      padding: { x: 60, y: 90 },
+      targets: [manageRoles()],
+      padding: { x: 560, y: 110 },
     });
-    await page.close();
   });
 
-  test('2. name the Venue and choose its Timezone', async ({ browser, baseURL }) => {
-    const owner = await signUpOwner(baseURL);
-    await owner.api.dispose();
-    const page = await openFixedClockPage(browser);
-    await page.goto('/login');
-    await page.getByLabel('Email').fill(owner.email);
-    await page.getByLabel('Password').fill(OWNER_PASSWORD);
-    await page.getByRole('button', { name: 'Log in' }).click();
-    const create = page.getByRole('button', { name: 'Create venue' });
-    await expect(create).toBeVisible();
+  test('2. click Add a Department', async () => {
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 2,
-      targets: [page.getByLabel('Venue name'), page.getByLabel('Timezone'), create],
-      padding: { x: 60, y: 80 },
+      targets: [addDepartment()],
+      padding: { x: 330, y: 100 },
     });
-    await page.close();
   });
 
-  test.describe('on the Settings tab', () => {
-    let page: Page;
-
-    test.beforeAll(async ({ browser }) => {
-      ({ page } = await openSeededVenue(browser));
-      await page.getByRole('tab', { name: 'Settings' }).click();
-      await expect(page.getByRole('heading', { name: 'A usual week' })).toBeVisible();
+  test('3. click Edit on a day', async () => {
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      stepNumber: 3,
+      targets: [editTuesday()],
+      padding: { x: 230, y: 90 },
     });
+  });
 
-    test.afterAll(async () => {
-      await page.close();
+  test('4. click Add Special Day', async () => {
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      stepNumber: 4,
+      targets: [addSpecialDay()],
+      padding: { x: 330, y: 100 },
     });
+  });
 
-    test('3. click Manage Roles', async () => {
-      const manage = page.getByRole('button', { name: 'Manage Roles' });
-      await expectHelpScreenshot(page, { task: TASK, stepNumber: 3, targets: [manage], padding: { x: 560, y: 110 } });
-    });
-
-    test('4. click Edit on a day', async () => {
-      const edit = page.getByRole('button', { name: "Edit Tuesday's Opening Hours" });
-      await expectHelpScreenshot(page, { task: TASK, stepNumber: 4, targets: [edit], padding: { x: 230, y: 90 } });
+  test('5. click Make it a Special Day next to a Bank Holiday', async () => {
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      stepNumber: 5,
+      targets: [makeItASpecialDay()],
+      padding: { x: 330, y: 100 },
     });
   });
 });

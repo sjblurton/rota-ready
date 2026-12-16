@@ -8,18 +8,13 @@ export function SetUpYourVenuePage() {
     <HelpTaskSteps
       task="set-up-your-venue"
       steps={[
-        t('help.setUpYourVenue.steps.signUp'),
-        t('help.setUpYourVenue.steps.venue'),
         t('help.setUpYourVenue.steps.roles'),
+        t('help.setUpYourVenue.steps.departments'),
         t('help.setUpYourVenue.steps.openingHours'),
+        t('help.setUpYourVenue.steps.specialDays'),
+        t('help.setUpYourVenue.steps.bankHolidays'),
       ]}
-      tips={[
-        t('help.setUpYourVenue.tips.confirmEmail'),
-        t('help.setUpYourVenue.tips.timezone'),
-        t('help.setUpYourVenue.tips.specialDays'),
-        t('help.setUpYourVenue.tips.bankHolidays'),
-        t('help.setUpYourVenue.tips.departments'),
-      ]}
+      tips={[]}
     />
   );
 }

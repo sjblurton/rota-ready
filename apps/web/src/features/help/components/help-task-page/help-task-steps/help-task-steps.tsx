@@ -1,14 +1,23 @@
 import { useTranslation } from 'react-i18next';
 import { BOLD_MARK, BoldedText } from './bolded-text';
-import { helpScreenshotUrl } from './help-screenshot';
+import { helpOverviewUrl, helpScreenshotUrl } from './help-screenshot';
 import type { HelpTaskSlug } from '@/features/help/utils/help-tasks/help-tasks';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 
 export function HelpTaskSteps({ task, steps, tips }: { task: HelpTaskSlug; steps: string[]; tips: string[] }) {
   const { t } = useTranslation();
+  const overview = helpOverviewUrl(task);
+  const plainSteps = steps.map((step) => step.replaceAll(BOLD_MARK, ''));
 
   return (
     <>
+      {overview && (
+        <img
+          src={overview}
+          alt={t('help.overviewAlt', { steps: plainSteps.map((step, index) => `${index + 1}. ${step}`).join(' ') })}
+          className="w-full rounded-lg border"
+        />
+      )}
       <ol className="flex list-decimal flex-col gap-10 pl-6 marker:font-semibold marker:text-foreground">
         {steps.map((step, index) => {
           const screenshot = helpScreenshotUrl(task, index + 1);
@@ -19,12 +28,7 @@ export function HelpTaskSteps({ task, steps, tips }: { task: HelpTaskSlug; steps
                   <BoldedText text={step} />
                 </p>
                 {screenshot && (
-                  <img
-                    src={screenshot}
-                    alt={step.replaceAll(BOLD_MARK, '')}
-                    className="w-full rounded-lg border"
-                    loading="lazy"
-                  />
+                  <img src={screenshot} alt={plainSteps[index]} className="w-full rounded-lg border" loading="lazy" />
                 )}
               </div>
             </li>

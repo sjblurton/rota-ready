@@ -14,10 +14,11 @@ const taskCards = [
   'Draft a week with AI',
 ];
 const setUpYourVenueSteps = [
-  'Enter your email and a password, then click Create account.',
-  'Name your Venue and choose its Timezone, then click Create venue.',
   'On the Settings tab, click Manage Roles and add the Roles people work, such as Bar or Floor.',
+  'If different people run different parts of your Venue, such as the kitchen and the bar, click Add a Department for each. Each Department has its own Opening Hours.',
   'Click Edit on a day to set its Opening Hours.',
+  "For a date you're closed or open different hours, such as Christmas Day, click Add Special Day. Tick Repeat every year if it comes round every year.",
+  "Under Bank Holidays, choose your part of the UK, then click Make it a Special Day next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does.",
 ];
 const buildAWeekSteps = [
   "Click the + on the day, in the Staff Member's row.",
@@ -26,6 +27,9 @@ const buildAWeekSteps = [
   'Click Add Shift.',
   'The Shift shows on the Rota. Click it to change or delete it.',
 ];
+function overviewOf(steps: string[]) {
+  return `The whole screen with each step ringed and numbered. ${steps.map((step, index) => `${index + 1}. ${step}`).join(' ')}`;
+}
 const stepHeadings = [
   'Sign up and set up your Venue',
   'Add your Staff Members',
@@ -100,29 +104,21 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Set up your Venue');
     const steps = page.getByRole('main').locator('ol > li');
     await expect(steps).toHaveText(setUpYourVenueSteps);
-    await expect(page.getByRole('main').getByRole('img')).toHaveCount(setUpYourVenueSteps.length);
+    await expect(page.getByRole('main').getByRole('img')).toHaveCount(setUpYourVenueSteps.length + 1);
+    await expect(page.getByRole('img', { name: overviewOf(setUpYourVenueSteps) })).toBeVisible();
     for (const step of setUpYourVenueSteps) {
-      await expect(page.getByRole('img', { name: step })).toBeVisible();
+      await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
     }
     const images = page.getByRole('main').getByRole('img');
+    for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
     await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
   });
 
-  test('ends Set up your Venue with Tips on the confirmation email, Timezone, Special Days, Bank Holidays and Departments', async ({
-    browserName,
-  }, testInfo) => {
-    const tipItems = page.getByRole('main').locator('ul > li');
-    await expect(tipItems).toHaveText([
-      /check your email.*confirms your account/,
-      /Timezone/,
-      /Special Day.*Repeat every year/,
-      /Bank Holidays.*Make it a Special Day/,
-      /Department for each.*its own Opening Hours/,
-    ]);
-    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
+  test('ends Set up your Venue with its last step and no Tips', async () => {
+    await expect(page.getByRole('main').getByRole('heading', { name: 'Tips' })).toHaveCount(0);
   });
 
   test('goes back to all the help from Set up your Venue', async () => {
@@ -142,15 +138,17 @@ test.describe.serial('The Getting started page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Build a week');
     const steps = page.getByRole('main').locator('ol > li');
     await expect(steps).toHaveText(buildAWeekSteps);
-    await expect(page.getByRole('main').getByRole('img')).toHaveCount(buildAWeekSteps.length);
+    await expect(page.getByRole('main').getByRole('img')).toHaveCount(buildAWeekSteps.length + 1);
+    await expect(page.getByRole('img', { name: overviewOf(buildAWeekSteps) })).toBeVisible();
     for (const step of buildAWeekSteps) {
-      await expect(page.getByRole('img', { name: step })).toBeVisible();
+      await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
     }
     await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
   });
 
   test('shows every picture of Build a week loaded', async () => {
     const images = page.getByRole('main').getByRole('img');
+    for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
