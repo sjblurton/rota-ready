@@ -3,13 +3,15 @@ import {
   shiftEndsAt,
   unavailableClashesOf,
   unavailableOfStaffMember,
-  untilCloseEndIn,
   wallClockTimeSchema,
   wholeDaysOf,
-  zonedTimeToUtc,
   type UnavailableClash,
 } from '@rota-ready/shared';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import {
+  shiftStartsAt,
+  untilCloseEndsAt,
+} from '@/features/rota/components/rota-page/rota-grid/shift-fields/until-close-ends-at/until-close-ends-at';
 import type { ShiftDepartmentClose } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 
 export interface ShiftFormTimes {
@@ -29,10 +31,10 @@ function shiftTimesOrWholeDay(
 ) {
   const { timeZone } = departmentClose;
   const wholeDay = wholeDaysOf(date, date, timeZone);
-  if (!isTime(startTime)) return wholeDay;
-  const startsAt = zonedTimeToUtc(date, startTime, timeZone);
+  const startsAt = shiftStartsAt(date, startTime, timeZone);
+  if (!startsAt) return wholeDay;
   if (untilClose) {
-    const closesAt = untilCloseEndIn(startsAt, departmentClose);
+    const closesAt = untilCloseEndsAt(date, startTime, departmentClose);
     return closesAt ? { startsAt, endsAt: closesAt } : wholeDay;
   }
   return isTime(endTime) ? { startsAt, endsAt: shiftEndsAt(date, startTime, endTime, timeZone) } : wholeDay;
