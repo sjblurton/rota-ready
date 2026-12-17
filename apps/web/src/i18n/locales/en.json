@@ -1081,7 +1081,18 @@
       }
     },
     "addYourStaff": {
-      "title": "Add your staff"
+      "title": "Add your staff",
+      "steps": {
+        "add": "On the **Staff** tab, fill in the **Name**, **Email** and **Role**, then click **Add staff member**.",
+        "roles": "Click a Staff Member's **Roles**, tick every Role they can work and choose their usual Role.",
+        "hours": "Click their **Hours** to set their **Target Hours** and **Maximum Hours**.",
+        "note": "Open their **Note** to tell the AI anything it should know.",
+        "unavailable": "Open their **Unavailable** section to add dates they can't work."
+      },
+      "tips": {
+        "unavailable": "Add a range for a holiday, or use **Every week** for times they can never work, such as Monday to Friday before 12:00. You can still save a Shift on those days, and Rota Ready warns you first.",
+        "archive": "Free allows up to {{staffMemberLimit}} Staff Members. When someone leaves, archive them once none of their Shifts is still to come. That makes room for someone new."
+      }
     },
     "buildAWeek": {
       "title": "Build a week",

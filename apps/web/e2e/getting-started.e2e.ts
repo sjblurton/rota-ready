@@ -20,6 +20,13 @@ const setUpYourVenueSteps = [
   "For a date you're closed or open different hours, such as Christmas Day, click Add Special Day. Tick Repeat every year if it comes round every year.",
   "Under Bank Holidays, choose your part of the UK, then click Make it a Special Day next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does.",
 ];
+const addYourStaffSteps = [
+  'On the Staff tab, fill in the Name, Email and Role, then click Add staff member.',
+  "Click a Staff Member's Roles, tick every Role they can work and choose their usual Role.",
+  'Click their Hours to set their Target Hours and Maximum Hours.',
+  'Open their Note to tell the AI anything it should know.',
+  "Open their Unavailable section to add dates they can't work.",
+];
 const buildAWeekSteps = [
   "Click the + on the day, in the Staff Member's row.",
   'Pick the Role for the Shift.',
@@ -126,10 +133,43 @@ test.describe.serial('The Getting started page', () => {
     await expect(page).toHaveURL(/\/help$/);
   });
 
-  test('sends a card for a page not built yet to its old section', async () => {
+  test('opens Add your staff from its card with a step and a picture for each', async ({ browserName }, testInfo) => {
     await page.getByRole('region', { name: 'Pick a task' }).getByRole('link', { name: 'Add your staff' }).click();
-    await expect(page).toHaveURL(/\/help#staff$/);
-    await expect(page.getByRole('heading', { name: 'Add your Staff Members' })).toBeInViewport();
+    await expect(page).toHaveURL(/\/help\/add-your-staff$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add your staff');
+    const steps = page.getByRole('main').locator('ol > li');
+    await expect(steps).toHaveText(addYourStaffSteps);
+    await expect(page.getByRole('main').getByRole('img')).toHaveCount(addYourStaffSteps.length + 1);
+    await expect(page.getByRole('img', { name: overviewOf(addYourStaffSteps) })).toBeVisible();
+    for (const step of addYourStaffSteps) {
+      await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
+    }
+    const images = page.getByRole('main').getByRole('img');
+    for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
+      .toBe(true);
+    await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
+  });
+
+  test('ends Add your staff with Tips on Unavailable days and archiving', async ({ browserName }, testInfo) => {
+    const tipItems = page.getByRole('main').locator('ul > li');
+    await expect(tipItems).toHaveText([
+      /Every week.*Monday to Friday before 12:00/,
+      /Free allows up to 15 Staff Members.*archive them/,
+    ]);
+    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
+  });
+
+  test('goes back to all the help from Add your staff', async () => {
+    await page.getByRole('link', { name: 'All help' }).click();
+    await expect(page).toHaveURL(/\/help$/);
+  });
+
+  test('sends a card for a page not built yet to its old section', async () => {
+    await page.getByRole('region', { name: 'Pick a task' }).getByRole('link', { name: 'Copy last week' }).click();
+    await expect(page).toHaveURL(/\/help#week$/);
+    await expect(page.getByRole('heading', { name: 'Build the week' })).toBeInViewport();
   });
 
   test('opens Build a week from its card with a step and a picture for each', async ({ browserName }, testInfo) => {
