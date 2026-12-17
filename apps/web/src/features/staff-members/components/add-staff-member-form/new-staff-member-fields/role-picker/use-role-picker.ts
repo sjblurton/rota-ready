@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { useAddRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
+import { roleLabel } from '@/features/staff-members/utils/role-label/role-label';
 import { canAddRole } from './can-add-role';
 import { matchingRolesInOrder } from './matching-roles-in-order';
 
@@ -46,7 +47,7 @@ export function useRolePicker({
   const canAdd = canAddRole({ typed, roles, venueRoles });
 
   function nameOf(role: StaffMemberRole) {
-    return role.id === usualRole?.id ? t('staff.rolePicker.usual', { name: role.name }) : role.name;
+    return roleLabel(t, role, usualRole);
   }
 
   function choose(chosenId: string) {
