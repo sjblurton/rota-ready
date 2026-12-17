@@ -7,7 +7,7 @@ import type { z } from 'zod';
 import { Field, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { shiftRoleChoices } from '@/features/rota/components/rota-page/rota-grid/shift-roles/shift-roles';
+import { roleAfterStaffMemberChange } from './role-after-staff-member-change';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 
 export function ShiftPersonAndDayFields({ rotaRef }: { rotaRef: RotaRef }) {
@@ -26,9 +26,8 @@ export function ShiftPersonAndDayFields({ rotaRef }: { rotaRef: RotaRef }) {
   function onStaffMemberChange(event: ChangeEvent<HTMLSelectElement>) {
     clearFormError();
     const chosen = staffMembers.find((staffMember) => staffMember.id === event.target.value);
-    const choices = chosen ? shiftRoleChoices(chosen, venueRoles, rotaRef.departmentId) : [];
-    const theyWorkTheChosenRole = choices.some(({ id: choice }) => choice === getValues('roleId'));
-    if (!theyWorkTheChosenRole) setValue('roleId', choices[0]?.id ?? '');
+    const roleId = roleAfterStaffMemberChange(chosen, venueRoles, rotaRef.departmentId, getValues('roleId'));
+    if (roleId !== null) setValue('roleId', roleId);
   }
 
   return (

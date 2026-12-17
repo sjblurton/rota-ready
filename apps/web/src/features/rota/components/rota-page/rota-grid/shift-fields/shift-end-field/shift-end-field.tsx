@@ -1,11 +1,4 @@
-import {
-  formatTime,
-  isLocalDate,
-  untilCloseEndIn,
-  wallClockTimeSchema,
-  zonedTimeToUtc,
-  type shiftFormSchema,
-} from '@rota-ready/shared';
+import { formatTime, type shiftFormSchema } from '@rota-ready/shared';
 import { useId } from 'react';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +6,7 @@ import type { z } from 'zod';
 import { Checkbox } from '@/shadcn/components/ui/checkbox';
 import { Field, FieldDescription, FieldError, FieldLabel, FieldTitle } from '@/shadcn/components/ui/field';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
+import { untilCloseEndsAt } from '@/features/rota/components/rota-page/rota-grid/shift-fields/until-close-ends-at/until-close-ends-at';
 import { ShiftEndTimeField } from './shift-end-time-field/shift-end-time-field';
 
 export function ShiftEndField({ closeOfShiftDepartment }: { closeOfShiftDepartment: CloseOfShiftDepartment }) {
@@ -26,11 +20,7 @@ export function ShiftEndField({ closeOfShiftDepartment }: { closeOfShiftDepartme
   });
   const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
   const error = formState.errors.untilClose;
-  const startsAt =
-    isLocalDate(date) && wallClockTimeSchema.safeParse(startTime).success
-      ? zonedTimeToUtc(date, startTime, departmentClose.timeZone)
-      : null;
-  const closesAt = startsAt && untilCloseEndIn(startsAt, departmentClose);
+  const closesAt = untilCloseEndsAt(date, startTime, departmentClose);
 
   function onCheckedChange(checked: boolean | 'indeterminate') {
     clearErrors('root');
