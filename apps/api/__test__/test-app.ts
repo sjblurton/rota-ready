@@ -359,6 +359,7 @@ export async function startTestApp({
 
   async function close() {
     await Promise.all([...unfinishedLocks].map((rollBack) => rollBack()));
+    server.closeAllConnections();
     await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
     await db.$disconnect();
   }
