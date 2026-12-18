@@ -454,12 +454,21 @@
     "noCloseTime": "No close time",
     "notFollowingClose": "Not following close",
     "venueClosed": "Venue closed",
-    "venueClosedWarning": {
-      "line": "{{name}} has a Shift on {{day}}, {{times}}, but the Venue is closed"
+    "departmentClosedWarning": {
+      "theVenue": "the Venue",
+      "line": "{{name}} has a Shift on {{day}}, {{times}}, but {{department}} is closed"
+    },
+    "noCloseTimeWarning": {
+      "line": "{{name}}: the Until Close Shift on {{day}}, {{times}} has no close time"
+    },
+    "notFollowingCloseWarning": {
+      "line": "{{name}}: the Until Close Shift on {{day}}, {{times}} no longer follows close"
     },
     "warnings": {
-      "otherSummary_one": "{{count}} Maximum Hours, Unavailable or Venue closed warning. You can still save and Publish.",
-      "otherSummary_other": "{{count}} Maximum Hours, Unavailable or Venue closed warnings. You can still save and Publish.",
+      "summary_one": "{{count}} warning. You can still save and Publish.",
+      "summary_other": "{{count}} warnings. You can still save and Publish.",
+      "otherHeading_one": "{{count}} other warning",
+      "otherHeading_other": "{{count}} other warnings",
       "otherListLabel": "Other warnings",
       "showAll_one": "Show the warning",
       "showAll_other": "Show all {{count}} warnings",
@@ -469,7 +478,8 @@
       "worked": "{{worked}}",
       "target": "Target {{target}}",
       "maximum": "Max {{maximum}}",
-      "over": "{{over}} over"
+      "over": "{{over}} over",
+      "minutesOnly": "{{minutes}}m"
     },
     "restWarning": {
       "badge": "Rest",
@@ -485,8 +495,8 @@
       "lineDaily": "{{name}}: only {{rest}} between {{earlier}} and {{later}}",
       "lineShift": "{{day}}, {{times}}",
       "lineShiftInDepartment": "{{day}}, {{times}} in {{department}}",
-      "summary_one": "{{count}} rest warning. Staff need {{dailyRestHours}} hours off between working days and {{weeklyRestHours}} hours off each Week, unless an exception applies. You can still save and Publish.",
-      "summary_other": "{{count}} rest warnings. Staff need {{dailyRestHours}} hours off between working days and {{weeklyRestHours}} hours off each Week, unless an exception applies. You can still save and Publish."
+      "summary_one": "{{count}} rest warning. Staff need {{dailyRestHours}} hours off between working days and {{weeklyRestHours}} hours off each Week, unless an exception applies.",
+      "summary_other": "{{count}} rest warnings. Staff need {{dailyRestHours}} hours off between working days and {{weeklyRestHours}} hours off each Week, unless an exception applies."
     },
     "day": {
       "today": "Today",

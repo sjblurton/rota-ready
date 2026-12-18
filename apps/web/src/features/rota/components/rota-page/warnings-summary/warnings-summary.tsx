@@ -26,29 +26,29 @@ export function WarningsSummary({ rotaRef }: { rotaRef: RotaRef }) {
           : undefined
       }
     >
-      <div role="status" className="flex flex-col gap-1">
-        {rest.length > 0 && (
+      <div role="status">
+        {hasWarnings && (
           <p className="flex items-start gap-2">
             <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            <span>
-              {t('rota.restWarning.summary', {
-                count: rest.length,
-                dailyRestHours: DAILY_REST_HOURS,
-                weeklyRestHours: WEEKLY_REST_HOURS,
-              })}
-            </span>
-          </p>
-        )}
-        {other.length > 0 && (
-          <p className="flex items-start gap-2">
-            <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            <span>{t('rota.warnings.otherSummary', { count: other.length })}</span>
+            <span>{t('rota.warnings.summary', { count: all.length })}</span>
           </p>
         )}
       </div>
       {hasWarnings && (
         <>
+          {rest.length > 0 && (
+            <p className="pl-6 font-medium">
+              {t('rota.restWarning.summary', {
+                count: rest.length,
+                dailyRestHours: DAILY_REST_HOURS,
+                weeklyRestHours: WEEKLY_REST_HOURS,
+              })}
+            </p>
+          )}
           <WarningList label={t('rota.restWarning.listLabel')} lines={rest.filter(({ key }) => shown.has(key))} />
+          {rest.length > 0 && other.length > 0 && (
+            <p className="pl-6 font-medium">{t('rota.warnings.otherHeading', { count: other.length })}</p>
+          )}
           <WarningList label={t('rota.warnings.otherListLabel')} lines={other.filter(({ key }) => shown.has(key))} />
           {collapsible && (
             <Button

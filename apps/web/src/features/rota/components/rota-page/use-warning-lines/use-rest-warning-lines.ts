@@ -9,7 +9,9 @@ import type { WarningLine } from './warning-line';
 
 export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
   const { t } = useTranslation();
-  const { restWarnings, shifts, staffMembers, staffMembersOnRota, timeZone } = useRotaWeek(rotaRef);
+  const { restWarnings, shifts, staffMembers, staffMembersOnRota, staffMembersRemovedFromRota, timeZone } =
+    useRotaWeek(rotaRef);
+  const onGrid = new Set([...staffMembersOnRota, ...staffMembersRemovedFromRota].map(({ id }) => id));
   const restDuration = useDurationText();
   const shiftTimes = useShiftTimesFormat(timeZone);
   const nameOf = (staffMemberId: string) => staffMembers.find(({ id }) => id === staffMemberId)?.name ?? '';
@@ -22,6 +24,7 @@ export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
   };
   const lines = restWarnings.flatMap((warning) => {
     if (warning.rule === restRule.weekly_rest) {
+      if (!onGrid.has(warning.staffMemberId)) return [];
       return [
         {
           key: `${warning.rule}-${warning.staffMemberId}`,
@@ -36,7 +39,7 @@ export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
       ];
     }
     const shift = shifts.find(({ id }) => id === warning.shiftId);
-    if (!shift) return [];
+    if (!shift || !onGrid.has(shift.staffMemberId)) return [];
     const warned = shiftOn({ ...shift, department: null });
     const other = shiftOn(warning.otherShift);
     const comesBefore = warning.otherShiftComes === otherShiftComes.before;

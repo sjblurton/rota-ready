@@ -1,5 +1,7 @@
 import { formatDate, localDateOf } from '@rota-ready/shared';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { useDurationText } from '@/features/rota/components/rota-page/duration-text/duration-text';
@@ -9,26 +11,43 @@ import type { WarningLine } from './warning-line';
 
 export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
   const { t } = useTranslation();
-  const { maximumHoursWarnings, unavailableWarnings, shifts, closedDates, staffMembers, staffMembersOnRota, timeZone } =
-    useRotaWeek(rotaRef);
+  const {
+    maximumHoursWarnings,
+    unavailableWarnings,
+    shifts,
+    closedDates,
+    staffMembers,
+    staffMembersOnRota,
+    staffMembersRemovedFromRota,
+    timeZone,
+  } = useRotaWeek(rotaRef);
+  const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
+  const closedName =
+    departments.length === 1
+      ? t('rota.departmentClosedWarning.theVenue')
+      : (departments.find(({ id }) => id === rotaRef.departmentId)?.name ?? '');
+  const onGrid = new Set([...staffMembersOnRota, ...staffMembersRemovedFromRota].map(({ id }) => id));
+  const shiftsOnGrid = shifts.filter(({ staffMemberId }) => onGrid.has(staffMemberId));
   const duration = useDurationText();
   const clashText = useUnavailableClashText();
   const shiftTimes = useShiftTimesFormat(timeZone);
   const nameOf = (staffMemberId: string) => staffMembers.find(({ id }) => id === staffMemberId)?.name ?? '';
   const rowOrder = (staffMemberId: string) => staffMembersOnRota.findIndex(({ id }) => id === staffMemberId);
 
-  const maximumHours = maximumHoursWarnings.map((warning) => ({
-    key: `maximum-hours-${warning.staffMemberId}`,
-    targetId: rotaRowNameId(warning.staffMemberId),
-    order: [rowOrder(warning.staffMemberId), 0],
-    text: t('rota.maximumHoursWarning.line', {
-      name: nameOf(warning.staffMemberId),
-      worked: duration(warning.workedMinutes),
-      maximum: duration(warning.maximumMinutes),
-    }),
-  }));
+  const maximumHours = maximumHoursWarnings
+    .filter(({ staffMemberId }) => onGrid.has(staffMemberId))
+    .map((warning) => ({
+      key: `maximum-hours-${warning.staffMemberId}`,
+      targetId: rotaRowNameId(warning.staffMemberId),
+      order: [rowOrder(warning.staffMemberId), 0],
+      text: t('rota.maximumHoursWarning.line', {
+        name: nameOf(warning.staffMemberId),
+        worked: duration(warning.workedMinutes),
+        maximum: duration(warning.maximumMinutes),
+      }),
+    }));
   const unavailable = unavailableWarnings.flatMap((warning) => {
-    const shift = shifts.find(({ id }) => id === warning.shiftId);
+    const shift = shiftsOnGrid.find(({ id }) => id === warning.shiftId);
     if (!shift) return [];
     return [
       {
@@ -42,19 +61,33 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
       },
     ];
   });
-  const venueClosed = shifts
+  const shiftOn = (shift: (typeof shifts)[number]) => ({
+    name: nameOf(shift.staffMemberId),
+    day: formatDate(new Date(shift.startsAt), { timeZone }),
+    times: shiftTimes.times(shift),
+  });
+  const shiftLine = (shift: (typeof shifts)[number], kind: string, text: string) => ({
+    key: `${kind}-${shift.id}`,
+    targetId: shiftButtonId(shift.id),
+    order: [rowOrder(shift.staffMemberId), new Date(shift.startsAt).getTime()],
+    text,
+  });
+  const closed = shiftsOnGrid
     .filter((shift) => closedDates.includes(localDateOf(new Date(shift.startsAt), timeZone)))
-    .map((shift) => ({
-      key: `venue-closed-${shift.id}`,
-      targetId: shiftButtonId(shift.id),
-      order: [rowOrder(shift.staffMemberId), new Date(shift.startsAt).getTime()],
-      text: t('rota.venueClosedWarning.line', {
-        name: nameOf(shift.staffMemberId),
-        day: formatDate(new Date(shift.startsAt), { timeZone }),
-        times: shiftTimes.times(shift),
-      }),
-    }));
-  return [...maximumHours, ...unavailable, ...venueClosed]
+    .map((shift) =>
+      shiftLine(
+        shift,
+        'department-closed',
+        t('rota.departmentClosedWarning.line', { ...shiftOn(shift), department: closedName }),
+      ),
+    );
+  const noCloseTime = shiftsOnGrid
+    .filter((shift) => shift.noCloseTime)
+    .map((shift) => shiftLine(shift, 'no-close-time', t('rota.noCloseTimeWarning.line', shiftOn(shift))));
+  const notFollowingClose = shiftsOnGrid
+    .filter((shift) => shift.notFollowingClose)
+    .map((shift) => shiftLine(shift, 'not-following-close', t('rota.notFollowingCloseWarning.line', shiftOn(shift))));
+  return [...maximumHours, ...unavailable, ...closed, ...noCloseTime, ...notFollowingClose]
     .toSorted((a, b) => (a.order[0] ?? 0) - (b.order[0] ?? 0) || (a.order[1] ?? 0) - (b.order[1] ?? 0))
     .map(({ key, targetId, text }) => ({ key, targetId, text }));
 }

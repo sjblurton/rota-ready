@@ -426,6 +426,10 @@ test.describe.serial('The Rota follows Special Days', () => {
     await expect(mondayCell()).toContainText('17:00–close');
     await expect(mondayCell()).toContainText('Venue closed');
     await expect(mondayCell()).toContainText('No close time');
+    const warnings = page.getByRole('list', { name: 'Other warnings' });
+    const day = formatLocalDate(plannedWeek);
+    await expect(warnings).toContainText(`Alex Smith has a Shift on ${day}, 17:00–close, but the Venue is closed`);
+    await expect(warnings).toContainText(`Alex Smith: the Until Close Shift on ${day}, 17:00–close has no close time`);
   });
 });
 
@@ -491,6 +495,9 @@ test.describe.serial('An Until Close Shift that would overlap another Shift keep
     await page.getByRole('tab', { name: 'Rota' }).click();
     await expect(mondayCell()).toContainText('Not following close');
     await expect(mondayCell()).not.toContainText('No close time');
+    await expect(page.getByRole('list', { name: 'Other warnings' })).toContainText(
+      `Sam Jones: the Until Close Shift on ${formatLocalDate(plannedWeek)}, 17:00–close no longer follows close`,
+    );
     await screenshotCloseUp(mondayCell(), 'not-following-close', browserName, testInfo);
   });
 });
