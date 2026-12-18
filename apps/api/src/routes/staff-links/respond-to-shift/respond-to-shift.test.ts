@@ -108,6 +108,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
           id: thursday.id,
           ...THURSDAY_9_TO_5,
           untilClose: false,
+          roleId: expect.any(String),
           role: 'Kitchen',
           departmentId: expect.any(String),
           department: 'Main',
@@ -115,6 +116,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
           response: 'confirmed',
           declineReason: null,
           started: false,
+          changed: false,
           previous: null,
         },
       ]);
@@ -162,6 +164,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
           id: thursday.id,
           ...THURSDAY_9_TO_5,
           untilClose: false,
+          roleId: expect.any(String),
           role: 'Kitchen',
           departmentId: expect.any(String),
           department: 'Main',
@@ -169,6 +172,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
           response: 'declined',
           declineReason: 'Dentist appointment',
           started: false,
+          changed: false,
           previous: null,
         },
       ]);
