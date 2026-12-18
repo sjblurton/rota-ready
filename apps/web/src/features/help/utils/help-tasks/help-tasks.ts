@@ -1,3 +1,4 @@
+import { feature, type Feature } from '@rota-ready/shared';
 import type { ParseKeys } from 'i18next';
 
 type HelpTaskDefinition = {
@@ -54,4 +55,12 @@ export type HelpTaskSlug = HelpTask['slug'];
 
 export function helpTaskBySlug(slug: string): HelpTask | undefined {
   return helpTasks.find((task) => task.slug === slug);
+}
+
+const paidExtras: Partial<Record<HelpTaskSlug, Feature>> = {
+  'draft-a-week-with-ai': feature.draft_rota,
+};
+
+export function paidExtraOf(slug: HelpTaskSlug): Feature | undefined {
+  return paidExtras[slug];
 }

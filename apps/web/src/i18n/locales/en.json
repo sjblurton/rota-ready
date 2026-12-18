@@ -1069,6 +1069,7 @@
     "backToHelp": "All help",
     "tasksHeading": "Pick a task",
     "tips": "Tips",
+    "paidExtra": "Paid extra",
     "overviewAlt": "The whole screen with each step ringed and numbered. {{steps}}",
     "setUpYourVenue": {
       "title": "Set up your Venue",
@@ -1171,7 +1172,22 @@
       }
     },
     "draftAWeekWithAi": {
-      "title": "Draft a week with AI"
+      "title": "Draft a week with AI",
+      "steps": {
+        "open": "Open a **Draft** Week that hasn't started.",
+        "start": "Click **Draft with AI**.",
+        "draft": "Click **Draft**, and watch the Shifts appear.",
+        "review": "Check each Shift marked **Drafted by AI**.",
+        "edit": "Click a Shift to change or delete it.",
+        "publish": "Click **Publish** when the Week looks right."
+      },
+      "tips": {
+        "shiftNeeds": "Before you draft, add your Shift Needs in Settings. These are the Shifts you want filled every week. The AI treats them as the minimum, so check the Rota for any day it left short and add someone yourself. With none, it needs an earlier Published Week to learn from.",
+        "staff": "Set each Staff Member's Target Hours, Maximum Hours, Note and Unavailable days on the Staff tab. The AI reads them, and never goes over Maximum Hours or puts someone on a day they're Unavailable.",
+        "instructions": "Use the Instructions box for what's different this Week, such as \"Friday will be about a third busier\".",
+        "stop": "Click **Stop** to keep the Shifts already added, then **Retry** to carry on. The panel shows how many drafts are left this month.",
+        "badge": "The AI can be wrong, so check every Shift before you Publish. Staff never see **Drafted by AI**."
+      }
     },
     "venue": {
       "title": "Sign up and set up your Venue",

@@ -3,7 +3,7 @@ import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-pa
 import { createVenue, logIn, signUpOwner, type Owner } from './seed';
 
 const venueName = 'The Rose & Crown';
-const taskCards = [
+const taskCards: (string | RegExp)[] = [
   'Set up your Venue',
   'Add your staff',
   'Build a week',
@@ -11,7 +11,7 @@ const taskCards = [
   'Publish and send Staff Links',
   "See who's confirmed",
   'Change a published Week',
-  'Draft a week with AI',
+  /^Draft a week with AI\s*Paid extra$/,
 ];
 const setUpYourVenueSteps = [
   'On the Settings tab, click Manage Roles and add the Roles people work, such as Bar or Floor.',
@@ -52,6 +52,14 @@ const changeSteps = [
   'Click Send Updates above the Rota.',
   'Click Send Updates again to confirm.',
   'Click Copy link next to each Staff Member listed, then tell them what changed.',
+];
+const draftSteps = [
+  "Open a Draft Week that hasn't started.",
+  'Click Draft with AI.',
+  'Click Draft, and watch the Shifts appear.',
+  'Check each Shift marked Drafted by AI.',
+  'Click a Shift to change or delete it.',
+  'Click Publish when the Week looks right.',
 ];
 const confirmedSteps = [
   'Open a Published Week on the Rota.',
@@ -227,12 +235,6 @@ test.describe.serial('The Getting started page', () => {
     await expect(page).toHaveURL(/\/help$/);
   });
 
-  test('sends a card for a page not built yet to its old section', async () => {
-    await page.getByRole('region', { name: 'Pick a task' }).getByRole('link', { name: 'Draft a week with AI' }).click();
-    await expect(page).toHaveURL(/\/help$/);
-    await expect(page.getByRole('region', { name: 'Pick a task' })).toBeVisible();
-  });
-
   test('opens Publish and send Staff Links from its card with a step and a picture for each', async ({
     browserName,
   }, testInfo) => {
@@ -348,6 +350,47 @@ test.describe.serial('The Getting started page', () => {
   });
 
   test('goes back to all the help from Change a published Week', async () => {
+    await page.getByRole('link', { name: 'All help' }).click();
+    await expect(page).toHaveURL(/\/help$/);
+  });
+
+  test('opens Draft a week with AI from its card with a step and a picture for each, and Paid extra', async ({
+    browserName,
+  }, testInfo) => {
+    await page.getByRole('region', { name: 'Pick a task' }).getByRole('link', { name: 'Draft a week with AI' }).click();
+    await expect(page).toHaveURL(/\/help\/draft-a-week-with-ai$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Draft a week with AI');
+    await expect(page.getByRole('main').getByText('Paid extra', { exact: true })).toBeVisible();
+    const steps = page.getByRole('main').locator('ol > li');
+    await expect(steps).toHaveText(draftSteps);
+    await expect(page.getByRole('main').getByRole('img')).toHaveCount(draftSteps.length + 1);
+    await expect(page.getByRole('img', { name: overviewOf(draftSteps) })).toBeVisible();
+    for (const step of draftSteps) {
+      await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
+    }
+    const images = page.getByRole('main').getByRole('img');
+    for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
+      .toBe(true);
+    await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
+  });
+
+  test('ends Draft a week with AI with Tips on Shift Needs, Staff details, Instructions, Stop and checking Shifts', async ({
+    browserName,
+  }, testInfo) => {
+    const tipItems = page.getByRole('main').locator('ul > li');
+    await expect(tipItems).toHaveText([
+      /Before you draft, add your Shift Needs in Settings/,
+      /Target Hours, Maximum Hours, Note and Unavailable days/,
+      /Use the Instructions box/,
+      /Click Stop to keep the Shifts already added/,
+      /Staff never see Drafted by AI/,
+    ]);
+    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
+  });
+
+  test('goes back to all the help from Draft a week with AI', async () => {
     await page.getByRole('link', { name: 'All help' }).click();
     await expect(page).toHaveURL(/\/help$/);
   });

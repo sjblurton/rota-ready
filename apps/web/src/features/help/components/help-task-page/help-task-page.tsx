@@ -1,9 +1,10 @@
 import { Link, Navigate } from '@tanstack/react-router';
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { helpTaskBySlug, type HelpTaskSlug } from '@/features/help/utils/help-tasks/help-tasks';
+import { helpTaskBySlug, paidExtraOf, type HelpTaskSlug } from '@/features/help/utils/help-tasks/help-tasks';
 import { Button } from '@/shadcn/components/ui/button';
 import { NotFoundMessage } from '@/components/not-found-message/not-found-message';
+import { PaidExtraBadge } from '@/features/help/components/paid-extra-badge/paid-extra-badge';
 import { PublicHeader } from '@/features/users/components/public-header/public-header';
 
 const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType> | null> = {
@@ -43,7 +44,11 @@ const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType> | null> = {
     })),
   ),
 
-  'draft-a-week-with-ai': null,
+  'draft-a-week-with-ai': lazy(() =>
+    import('./draft-a-week-with-ai-page/draft-a-week-with-ai-page').then((module) => ({
+      default: module.DraftAWeekWithAiPage,
+    })),
+  ),
 };
 
 export function HelpTaskPage({ loggedIn, slug }: { loggedIn: boolean; slug: string }) {
@@ -65,6 +70,7 @@ export function HelpTaskPage({ loggedIn, slug }: { loggedIn: boolean; slug: stri
       </>
     );
   const Page = pages[task.slug];
+  const paidExtra = paidExtraOf(task.slug);
   if (!Page) return <Navigate to="/help" replace {...(task.oldSection && { hash: task.oldSection })} />;
 
   return (
@@ -75,7 +81,10 @@ export function HelpTaskPage({ loggedIn, slug }: { loggedIn: boolean; slug: stri
           <Button asChild variant="link" size="sm" className="self-start px-0">
             <Link to="/help">{t('help.backToHelp')}</Link>
           </Button>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t(task.titleKey)}</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t(task.titleKey)}</h1>
+            {paidExtra && <PaidExtraBadge loggedIn={loggedIn} feature={paidExtra} />}
+          </div>
         </div>
         <Suspense fallback={null}>
           <Page />

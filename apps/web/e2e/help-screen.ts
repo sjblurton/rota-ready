@@ -48,9 +48,23 @@ async function boxAround(targets: Locator[]) {
 
 type Box = { x: number; y: number; width: number; height: number };
 
-async function drawRing(page: Page, box: Box, stepNumber: number, position: 'fixed' | 'absolute' = 'fixed') {
+async function drawRing(
+  page: Page,
+  box: Box,
+  stepNumber: number,
+  position: 'fixed' | 'absolute' = 'fixed',
+  badgeOnTop = false,
+) {
   await page.evaluate(
-    ({ box: ringBox, stepNumber: number, colour, gap, badgeSize, position: ringPosition }) => {
+    ({
+      box: ringBox,
+      stepNumber: number,
+      colour,
+      gap,
+      badgeSize,
+      position: ringPosition,
+      badgeOnTop: separateBadge,
+    }) => {
       const ring = document.createElement('div');
       ring.dataset.helpRing = 'true';
       Object.assign(ring.style, {
@@ -81,10 +95,27 @@ async function drawRing(page: Page, box: Box, stepNumber: number, position: 'fix
         alignItems: 'center',
         justifyContent: 'center',
       });
-      ring.append(badge);
-      document.body.append(ring);
+      if (!separateBadge) {
+        ring.append(badge);
+        document.body.append(ring);
+        return;
+      }
+      const ringLeft = ringBox.x - gap + window.scrollX;
+      const ringTop = ringBox.y - gap + window.scrollY;
+      const badgeHolder = document.createElement('div');
+      badgeHolder.dataset.helpRing = 'true';
+      Object.assign(badgeHolder.style, {
+        position: 'absolute',
+        left: `${ringLeft}px`,
+        top: `${ringTop}px`,
+        pointerEvents: 'none',
+        zIndex: '2147483647',
+      });
+      badgeHolder.append(badge);
+      ring.style.zIndex = '2147483646';
+      document.body.append(ring, badgeHolder);
     },
-    { box, stepNumber, colour: RING_COLOUR, gap: RING_GAP, badgeSize: BADGE_SIZE, position },
+    { box, stepNumber, colour: RING_COLOUR, gap: RING_GAP, badgeSize: BADGE_SIZE, position, badgeOnTop },
   );
 }
 
@@ -117,7 +148,7 @@ export async function expectHelpOverview(
   await page.evaluate(() => document.fonts.ready);
   for (const { stepNumber, target } of steps) {
     const box = await boxAround([target]);
-    await drawRing(page, box, stepNumber, 'absolute');
+    await drawRing(page, box, stepNumber, 'absolute', true);
   }
   await expect(page).toHaveScreenshot(['help', task, `${task}-overview.png`], { fullPage: true, scale: 'device' });
   await removeRings(page);
