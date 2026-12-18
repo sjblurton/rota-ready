@@ -45,10 +45,26 @@ export function savedRotaQuery(rotaRef: RotaRef) {
   return { ...rotaQuery(rotaRef), staleTime: 'static' as const };
 }
 
+const rotasAwaitingRefetch = new Set<string>();
+
+function refetchOnceAfterInFlightFetch(queryClient: QueryClient, rotaRef: RotaRef) {
+  const query = queryClient.getQueryCache().find({ queryKey: rotaQuery(rotaRef).queryKey, exact: true });
+  if (!query || query.state.fetchStatus !== 'fetching' || rotasAwaitingRefetch.has(query.queryHash)) return;
+  rotasAwaitingRefetch.add(query.queryHash);
+  query
+    .fetch()
+    .catch(() => undefined)
+    .then(() => {
+      rotasAwaitingRefetch.delete(query.queryHash);
+      return query.fetch();
+    })
+    .catch(() => undefined);
+}
+
 function setRota(queryClient: QueryClient, rotaRef: RotaRef, update: (rota: Rota) => Rota) {
-  const { queryKey } = rotaQuery(rotaRef);
-  void queryClient.cancelQueries({ queryKey, exact: true }, { revert: false, silent: true });
-  queryClient.setQueryData(queryKey, (rota) => rota && update(rota));
+  if (queryClient.getQueryData(rotaQuery(rotaRef).queryKey) === undefined) return;
+  queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) => rota && update(rota));
+  refetchOnceAfterInFlightFetch(queryClient, rotaRef);
 }
 
 export function rotaStatusesQuery(venueId: string, weekStart: string) {
