@@ -10,7 +10,7 @@ Vite reads a `.env.production` only for `pnpm build`, never for `pnpm dev`. The 
 
 ## Production
 
-**Live:** https://rota-ready.onrender.com. **API docs:** [Scalar at `/api/docs`](https://rota-ready.onrender.com/api/docs), from the OpenAPI 3.1 document at [`/api/openapi.json`](https://rota-ready.onrender.com/api/openapi.json) (ADR-0020). Only the endpoints converted to contracts are listed so far.
+**Live:** https://rotaready.dev. Render's own address, https://rota-ready.onrender.com, serves the same site. **API docs:** [Scalar at `/api/docs`](https://rotaready.dev/api/docs), from the OpenAPI 3.1 document at [`/api/openapi.json`](https://rotaready.dev/api/openapi.json) (ADR-0020). Only the endpoints converted to contracts are listed so far.
 
 The API sleeps after 15 minutes without traffic, so the first request after a quiet spell takes about a minute. While the API wakes, the web app shows "This is taking longer than usual" after 5 seconds. It waits up to 90 seconds before it says it can't reach the API. The web app behaves the same on any Plan and in dev, and never calls the API just to keep it awake.
 
@@ -44,7 +44,7 @@ Secrets live in the hosts' secret stores, never in the repo.
 | Render `rota-ready` | `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key (`sb_publishable_…`), safe to ship to browsers |
 | Render `rota-ready-api` | `SMTP_URL` | Resend's SMTP endpoint with the API key as the password: `smtps://resend:<api-key>@smtp.resend.com:2465`. Use port 2465, because Render's free plan blocks outbound 25, 465 and 587, so sends on those ports time out and show as Failed |
 | Render `rota-ready-api` | `EMAIL_FROM` | `Rota Ready <onboarding@resend.dev>`, Resend's test sender, until a domain is verified in Resend. It only delivers to the Resend account's own address, so emails to anyone else show as Failed |
-| Render `rota-ready-api` | `WEB_URL` | `https://rota-ready.onrender.com`, the base of the Staff Links in emails |
+| Render `rota-ready-api` | `WEB_URL` | `https://rotaready.dev`, the base of the Staff Links in emails |
 | Render `rota-ready-api` | `ANTHROPIC_API_KEY` | Optional. A Claude Console API key for Draft with AI ([ADR-0015](adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md)). Without it the feature is off for every Venue. Set a monthly spend limit in the Console |
 | Render `rota-ready-api` | `DRAFT_ENABLED`, `DRAFT_MODEL` | Optional. Draft with AI is off unless `DRAFT_ENABLED` is `true`, and it also needs `ANTHROPIC_API_KEY` and a Preview Venue. Keep it unset in production. `DRAFT_MODEL` defaults to `claude-sonnet-5-5` ([ADR-0015](adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md)) |
 | Render `rota-ready-api` | `DRAFT_PER_MONTH`, `DRAFT_PER_10_MINUTES` | Optional. How many drafts a Venue may start in a calendar month (in its time zone), and a User in a rolling 10 minutes. Default to `20` and `5`. A Retry that carries on a stopped or failed draft does not use a monthly draft but counts towards the 10 minutes. The 10-minute count is held in memory, so it resets on each deploy ([ADR-0015](adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md)) |
@@ -52,7 +52,7 @@ Secrets live in the hosts' secret stores, never in the repo.
 
 ### Production auth and email settings
 
-Rota Ready is a free proof of concept, with no paid Supabase plan, no domain and no paid email service. These settings live in the Supabase and Render dashboards, where no agent can see them, so keep this table current when one changes. A change that only works with one of these settings changed, or with a paid service added, needs the project owner's approval first.
+Rota Ready is a free proof of concept, with no paid Supabase plan and no paid email service. These settings live in the Supabase and Render dashboards, where no agent can see them, so keep this table current when one changes. A change that only works with one of these settings changed, or with a paid service added, needs the project owner's approval first.
 
 | Setting | Value | What it means |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ Rota Ready is a free proof of concept, with no paid Supabase plan, no domain and
 | Phone confirmation (Supabase: Authentication → Sign In / Providers → Phone → Confirm phone) | Not checked | Measured locally (#38): Supabase only stops revealing existing Users at sign-up when this and email confirmation are both on, even with SMS off. Locally it's `[auth.sms] enable_confirmations` in `supabase/config.toml` |
 | Auth email sender (Supabase: Authentication → Emails → SMTP Settings) | Supabase's built-in sender until the steps below are done, then Resend | The built-in sender only reaches the project's team members and is rate-limited, so confirmation emails can't reach real Users. Resend sends from `noreply@rotaready.dev` once that domain is verified |
 | App email sender (Render `rota-ready-api`: `SMTP_URL`, `EMAIL_FROM`) | Resend's test sender, `onboarding@resend.dev` | Only Pro Venues send emails (#134), and no Venue can become Pro yet. Pro's Publish and Send Updates emails would only reach the Resend account's own address (see `EMAIL_FROM` above) |
-| Site URL (Supabase: Authentication → URL Configuration) | `https://rota-ready.onrender.com` | Where links in Supabase's auth emails point |
+| Site URL (Supabase: Authentication → URL Configuration) | `https://rotaready.dev` | Where links in Supabase's auth emails point |
 
 ### Turning on email confirmation
 
@@ -72,7 +72,7 @@ The app is ready for confirmation: with it on, sign-up shows **Check your email*
    - Sender email: `noreply@rotaready.dev`, sender name `Rota Ready`
    - Host: `smtp.resend.com`, port `465`
    - Username: `resend`, password: a Resend API key with sending access
-4. **Supabase: allow the confirmation link's landing page.** In Authentication → URL Configuration, add `https://rota-ready.onrender.com/**` to Redirect URLs. The link lands on `/confirm-email` on the site the User signed up from. Without this entry, Supabase sends them to the Site URL instead.
+4. **Supabase: allow the confirmation link's landing page.** In Authentication → URL Configuration, add `https://rotaready.dev/**` and `https://rota-ready.onrender.com/**` to Redirect URLs, because the site answers at both. The link lands on `/confirm-email` on the site the User signed up from. Without the entry for that site, Supabase sends them to the Site URL instead.
 5. **Render: send the app's own email from the domain.** On `rota-ready-api`, set `EMAIL_FROM` to `Rota Ready <noreply@rotaready.dev>` and `SMTP_URL` to `smtps://resend:<api-key>@smtp.resend.com:2465`. Render uses port 2465 because its free plan blocks outbound 465.
 6. **Supabase: switch Confirm email on.** In Authentication → Sign In / Providers → Email, turn on **Confirm email**, and update the settings table above.
 7. **Check it.** Sign up with a real address, check the email arrives, follow the link and land on **Set up your venue**.
