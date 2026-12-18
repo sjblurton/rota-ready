@@ -341,17 +341,23 @@ describe('/api/venues/:venueId/staff-members', () => {
         });
       });
 
-      it('responds with 400', () => {
-        expect(response.status).toBe(400);
+      it('responds with 200 and no email', async () => {
+        expect([response.status, await response.json()]).toEqual([200, expect.objectContaining({ email: null })]);
       });
 
-      it('keeps the old email', async () => {
-        expect(
-          await app.db.staffMember.findUnique({
-            where: { id: staffMemberId },
-            select: { email: true },
-          }),
-        ).toEqual({ email: ALEX.email });
+      it('stores a null email, not an empty string', async () => {
+        expect(await app.db.staffMember.findUnique({ where: { id: staffMemberId }, select: { email: true } })).toEqual({
+          email: null,
+        });
+      });
+
+      it('lets a second Staff Member lose their email too', async () => {
+        const jo = await createActiveStaffMember(app.db, ownVenue, SAM);
+        const second = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${jo.id}`, {
+          as: OWNER,
+          body: { name: SAM.name, email: '', phone: null },
+        });
+        expect(second.status).toBe(200);
       });
     });
   });

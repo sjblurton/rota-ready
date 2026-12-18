@@ -21,7 +21,7 @@ export function createAddStaffMemberService({ db, staffLinkKey }: { db: Db; staf
       if ((await countActiveStaffMembers(tx, venue.id)) >= planAllows[venue.plan].staffMemberLimit) {
         return refuse(apiErrorCode.staff_member_limit_reached);
       }
-      if (await isEmailTaken(tx, venue.id, contact.email)) {
+      if (contact.email && (await isEmailTaken(tx, venue.id, contact.email))) {
         return refuse(apiErrorCode.staff_member_email_taken);
       }
       const staffMember = await createStaffMember(tx, {

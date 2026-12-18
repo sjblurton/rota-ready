@@ -149,12 +149,15 @@ test.describe.serial('Staff Members', () => {
     await expect(page.getByText('No Staff Members yet. Add the first one below.')).toBeVisible();
   });
 
-  test('rejects a Staff Member with no email address', async () => {
+  test('rejects a wrongly typed email address', async () => {
     const addForm = staffForm('Add staff member');
     await addForm.getByLabel('Name').fill('Alex Smith');
     await chooseRole(addForm, 'Bar');
+    await addForm.getByLabel('Email').fill('alex-at-example');
     await addForm.getByRole('button', { name: 'Add staff member' }).click();
-    await expect(addForm.getByLabel('Email')).toHaveAccessibleDescription('This field is required.');
+    await expect(addForm.getByLabel('Email')).toHaveAccessibleDescription('Enter a valid email address.');
+    await addForm.getByLabel('Name').clear();
+    await addForm.getByLabel('Email').clear();
   });
 
   test('adds three Staff Members with Enter, returning focus to Name, and lists them by name', async () => {

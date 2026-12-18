@@ -28,7 +28,7 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
     let venues: [Venue, ...Venue[]];
     let departments: [{ id: string; name: string }, ...{ id: string; name: string }[]];
     let kitchenRota: { closedDates: string[] };
-    let staffMembers: { targetHours: number | null }[];
+    let staffMembers: { targetHours: number | null; email: string | null }[];
     let unavailableDates: unknown;
     let unavailableEveryWeek: unknown;
     let specialDays: unknown;
@@ -51,12 +51,13 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
       )) as [typeof kitchenRota, typeof staffMembers, unknown, unknown, unknown];
     });
 
-    it('builds The Red Lion: a Kitchen closed on Mondays, a Bar, twelve active Staff Members, eleven with Hours, one Unavailable this Week, two next Week and one over Christmas, three Unavailable every week, and three Special Days', () => {
+    it('builds The Red Lion: a Kitchen closed on Mondays, a Bar, twelve active Staff Members, eleven with Hours, one with no email, one Unavailable this Week, two next Week and one over Christmas, three Unavailable every week, and three Special Days', () => {
       expect({
         venues: venues.map(({ name }) => name),
         departments: departments.map(({ name }) => name),
         activeStaffMembers: staffMembers.length,
         withHours: staffMembers.filter(({ targetHours }) => targetHours !== null).length,
+        withoutEmail: staffMembers.filter(({ email }) => email === null).length,
         kitchenClosed: kitchenRota.closedDates,
         unavailableDates,
         unavailableEveryWeek,
@@ -66,6 +67,7 @@ describe('seeding the busy Venue for the dev User: its Venue, Departments and St
         departments: ['Kitchen', 'Bar'],
         activeStaffMembers: 12,
         withHours: 11,
+        withoutEmail: 1,
         kitchenClosed: [THIS_WEEK],
         unavailableDates: [
           { firstDate: '2026-01-07', lastDate: '2026-01-08', note: 'Holiday' },

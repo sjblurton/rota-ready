@@ -74,9 +74,9 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
           <AccordionTrigger ref={detailsTrigger} className={triggerClassName}>
             <span className="w-24 shrink-0 font-semibold">{t('staff.sections.details')}</span>
             <span className="min-w-0 flex-1 truncate font-normal text-muted-foreground">
-              {staffMember.phone
+              {staffMember.email && staffMember.phone
                 ? t('staff.sections.contactWithPhone', { email: staffMember.email, phone: staffMember.phone })
-                : staffMember.email}
+                : (staffMember.email ?? staffMember.phone)}
             </span>
           </AccordionTrigger>
           <AccordionContent className={contentClassName}>

@@ -6,7 +6,8 @@ export const editStaffMemberContract = contract({
   path: '/api/venues/{venueId}/staff-members/{staffMemberId}',
   access: 'venueMember',
   summary: "Change an active Staff Member's name, email and phone",
-  description: "The email must stay unique among the Venue's active Staff Members.",
+  description:
+    "The email is optional and can be removed. When given, it must stay unique among the Venue's active Staff Members.",
   params: staffMemberPathSchema,
   records: ['activeStaffMemberInPath'],
   body: staffMemberContactSchema,

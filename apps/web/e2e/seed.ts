@@ -166,7 +166,7 @@ export async function addRoleToDepartment(owner: Owner, venueId: string, name: s
 export async function addStaffMember(
   owner: Owner,
   venueId: string,
-  details: { name: string; roleId: string; email: string; phone?: string },
+  details: { name: string; roleId: string; email?: string; phone?: string },
 ) {
   return staffMemberSchema.parse(
     await ok(await owner.api.post(`/api/venues/${venueId}/staff-members`, { data: details })),

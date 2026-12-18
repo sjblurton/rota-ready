@@ -18,6 +18,7 @@ const WEEK_START = '2026-11-16';
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
 const JO = { name: 'Jo Bloggs', role: 'Floor', email: 'jo@example.com', phone: null };
 const ALEX = { name: 'Alex Smith', role: 'Bar', email: 'alex@example.com', phone: null };
+const KIT = { name: 'Kit Quiet', role: 'Bar', email: null, phone: null };
 const PAT = { name: 'Pat Gone', role: 'Bar', phone: null };
 const MONDAY_9_TO_5 = {
   startsAt: '2026-11-16T09:00:00.000Z',
@@ -152,8 +153,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
             {
               notifiedBy: 'rota_ready',
               emails: [
-                { staffMemberId: jo.id, name: JO.name, status: 'sent' },
-                { staffMemberId: sam.id, name: SAM.name, status: 'sent' },
+                { staffMemberId: jo.id, name: JO.name, status: 'sent', staffLinkToken: null },
+                { staffMemberId: sam.id, name: SAM.name, status: 'sent', staffLinkToken: null },
               ],
             },
           ]);
@@ -178,6 +179,43 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
             'Your Shifts at The Crown for the Week of Mon, 16 Nov 2026',
           );
         });
+      });
+    });
+
+    describe('when Sam has a Shift and Kit has one but no email address', () => {
+      let sam: { id: string };
+      let kit: { id: string };
+
+      beforeEach(async () => {
+        const rota = await createRotaFor(app.db, ownVenue, WEEK_START);
+        const inRota = { id: rota.id, venueId: ownVenue.id };
+        sam = await createActiveStaffMember(app.db, ownVenue, SAM);
+        kit = await createActiveStaffMember(app.db, ownVenue, KIT);
+        await createShift(app.db, inRota, sam, MONDAY_9_TO_5);
+        await createShift(app.db, inRota, kit, MONDAY_9_TO_5);
+        response = await app.request('POST', await publishPath(app.db, ownVenue, WEEK_START), { as: OWNER });
+      });
+
+      it('responds with 200, Kit as No email with their Staff Link and Sam as sent', async () => {
+        expect([response.status, await response.json()]).toEqual([
+          200,
+          {
+            notifiedBy: 'rota_ready',
+            emails: [
+              {
+                staffMemberId: kit.id,
+                name: KIT.name,
+                status: 'no_email',
+                staffLinkToken: await staffLinkTokenOf(app, ownVenue, kit),
+              },
+              { staffMemberId: sam.id, name: SAM.name, status: 'sent', staffLinkToken: null },
+            ],
+          },
+        ]);
+      });
+
+      it('emails only Sam', () => {
+        expect(recipients(app)).toEqual([SAM.email]);
       });
     });
   });

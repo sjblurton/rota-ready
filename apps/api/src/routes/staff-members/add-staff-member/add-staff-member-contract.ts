@@ -7,7 +7,7 @@ export const addStaffMemberContract = contract({
   access: 'venueMember',
   summary: 'Add a Staff Member with one Role as their usual Role',
   description:
-    "The Role must be one of the Venue's active Roles. The email must be unique among the Venue's active Staff Members, and the plan limits how many active Staff Members a Venue has. A Staff Link is made for the new Staff Member.",
+    "The Role must be one of the Venue's active Roles. The email is optional. When given, it must be unique among the Venue's active Staff Members, and the plan limits how many active Staff Members a Venue has. A Staff Link is made for the new Staff Member.",
   params: venuePathSchema,
   body: staffMemberDetailsSchema,
   response: { status: 201, schema: staffMemberSchema },
