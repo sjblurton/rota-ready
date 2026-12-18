@@ -1124,7 +1124,20 @@
       }
     },
     "publishAndSendStaffLinks": {
-      "title": "Publish and send Staff Links"
+      "title": "Publish and send Staff Links",
+      "steps": {
+        "publish": "Click **Publish** above the Rota, once the Week looks right.",
+        "confirm": "Click **Publish** again to confirm.",
+        "copy": "Click **Copy link** next to a Staff Member, then send it to them, for example on WhatsApp. Do this for each one.",
+        "later": "To find a link again, click **Staff Link** on their row on the Staff tab."
+      },
+      "tips": {
+        "check": "You can't unpublish a Rota, so check the Week first. You can still change Shifts afterwards.",
+        "departments": "If you have Departments, each one is published on its own, so click **Publish** on each Department's tab.",
+        "private": "Anyone with a Staff Link can see that Staff Member's Shifts, so send it only to them.",
+        "stable": "A Staff Link stays the same until you click **Regenerate** on it, so send it once and they can keep it for every Week.",
+        "pro": "On Pro, coming soon, Rota Ready emails each Staff Member their Staff Link when you Publish, so you can skip the Copy link step."
+      }
     },
     "seeWhosConfirmed": {
       "title": "See who's confirmed"

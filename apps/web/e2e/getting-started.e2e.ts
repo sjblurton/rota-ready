@@ -39,6 +39,12 @@ const buildAWeekSteps = [
   'Click Add Shift.',
   'The Shift shows on the Rota. Click it to change or delete it.',
 ];
+const publishSteps = [
+  'Click Publish above the Rota, once the Week looks right.',
+  'Click Publish again to confirm.',
+  'Click Copy link next to a Staff Member, then send it to them, for example on WhatsApp. Do this for each one.',
+  'To find a link again, click Staff Link on their row on the Staff tab.',
+];
 function overviewOf(steps: string[]) {
   return `The whole screen with each step ringed and numbered. ${steps.map((step, index) => `${index + 1}. ${step}`).join(' ')}`;
 }
@@ -208,12 +214,53 @@ test.describe.serial('The Getting started page', () => {
   });
 
   test('sends a card for a page not built yet to its old section', async () => {
+    await page.getByRole('region', { name: 'Pick a task' }).getByRole('link', { name: "See who's confirmed" }).click();
+    await expect(page).toHaveURL(/\/help#responses$/);
+    await expect(page.getByRole('heading', { name: 'Responses', exact: true })).toBeInViewport();
+    await page.goto('/help');
+  });
+
+  test('opens Publish and send Staff Links from its card with a step and a picture for each', async ({
+    browserName,
+  }, testInfo) => {
     await page
       .getByRole('region', { name: 'Pick a task' })
       .getByRole('link', { name: 'Publish and send Staff Links' })
       .click();
-    await expect(page).toHaveURL(/\/help#publish$/);
-    await expect(page.getByRole('heading', { name: 'Publish', exact: true })).toBeInViewport();
+    await expect(page).toHaveURL(/\/help\/publish-and-send-staff-links$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Publish and send Staff Links');
+    const steps = page.getByRole('main').locator('ol > li');
+    await expect(steps).toHaveText(publishSteps);
+    await expect(page.getByRole('main').getByRole('img')).toHaveCount(publishSteps.length + 1);
+    await expect(page.getByRole('img', { name: overviewOf(publishSteps) })).toBeVisible();
+    for (const step of publishSteps) {
+      await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
+    }
+    const images = page.getByRole('main').getByRole('img');
+    for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
+      .toBe(true);
+    await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
+  });
+
+  test('ends Publish and send Staff Links with Tips on checking first, Departments, privacy and Pro', async ({
+    browserName,
+  }, testInfo) => {
+    const tipItems = page.getByRole('main').locator('ul > li');
+    await expect(tipItems).toHaveText([
+      /can't unpublish a Rota/,
+      /each one is published on its own/,
+      /send it only to them/,
+      /stays the same until you click Regenerate/,
+      /On Pro, coming soon, Rota Ready emails each Staff Member/,
+    ]);
+    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
+  });
+
+  test('goes back to all the help from Publish and send Staff Links', async () => {
+    await page.getByRole('link', { name: 'All help' }).click();
+    await expect(page).toHaveURL(/\/help$/);
   });
 
   test('opens Build a week from its card with a step and a picture for each', async ({ browserName }, testInfo) => {
