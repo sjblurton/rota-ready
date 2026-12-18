@@ -206,33 +206,17 @@ test.describe.serial('Building the Rota', () => {
     await expect(weekHeading(thisWeek)).toBeVisible();
   });
 
-  test("keeps each Venue's Week apart", async ({ baseURL }) => {
-    await expect(weekHeading(thisWeek)).toBeVisible();
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
-    const otherOwner = await signUpOwner(baseURL);
-    const swan = await createVenue(otherOwner, { name: 'The Swan', timeZone: 'Europe/London' });
-    await otherOwner.api.dispose();
-    await page.getByRole('button', { name: 'Log out' }).click();
-    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
-    await logIn(page, otherOwner, 'The Swan');
-    await expect(weekHeading(thisWeek)).toBeVisible();
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(weekHeading(addDays(thisWeek, 14))).toBeVisible();
-    const remembered = await page.evaluate(() => {
-      const weeks: Record<string, string | null> = {};
-      for (const key of Object.keys(sessionStorage)) {
-        if (key.startsWith('rota-ready:last-viewed-week:'))
-          weeks[key.split(':').pop() ?? key] = sessionStorage.getItem(key);
-      }
-      return weeks;
-    });
-    expect(remembered).toMatchObject({ [venueId]: addDays(thisWeek, 7), [swan.id]: addDays(thisWeek, 14) });
-    await page.getByRole('button', { name: 'Log out' }).click();
-    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
-    await logIn(page, owner, venueName);
+  test('keeps the later Week you were on when you leave through Help and Back to your Venue, and from the Rota tab', async () => {
+    const laterWeek = addDays(thisWeek, 14);
+    await page.goto(`/venues/${venueId}/rota/${laterWeek}`);
+    await expect(weekHeading(laterWeek)).toBeVisible();
+    await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
+    await page.getByRole('link', { name: 'Back to your Venue' }).click();
+    await expect(weekHeading(laterWeek)).toBeVisible();
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await expect(weekHeading(laterWeek)).toBeVisible();
   });
 
   test("opens a dialog fixed to Sam and Sunday from the + in Sam's Sunday, with Sam's usual Role", async () => {
