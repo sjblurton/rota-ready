@@ -1,10 +1,11 @@
 import { rotaSchema, rotaStatus, type Rota, type Shift } from '@rota-ready/shared';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addRowToRota,
   addShiftToRota,
   markRotaPublished,
+  forgetRotas,
   refetchRota,
   rotaQuery,
   savedRotaQuery,
@@ -224,5 +225,173 @@ describe('when the Rota is loading for the first time as a row is added', () => 
   it('asks once and ends idle', () => {
     expect(network.requests()).toBe(1);
     expect(queryClient.getQueryState(queryKey)?.fetchStatus).toBe('idle');
+  });
+});
+
+describe('when the cache is cleared during a refetch', () => {
+  beforeEach(async () => {
+    queryClient.setQueryData(queryKey, rotaWith([]));
+    refetchRota(queryClient, rotaRef);
+    await settle();
+    queryClient.clear();
+    network.answer(0, rotaWith([]));
+    await settle();
+  });
+
+  it('does not ask again', () => {
+    expect(network.requests()).toBe(1);
+  });
+});
+
+describe.each([rotaStatus.published, rotaStatus.draft])(
+  'when a %s Rota is refetched again during a refetch',
+  (status) => {
+    beforeEach(async () => {
+      queryClient.setQueryData(queryKey, rotaWith([], status));
+      refetchRota(queryClient, rotaRef);
+      await settle();
+      refetchRota(queryClient, rotaRef);
+      await settle();
+    });
+
+    it('asks again', () => {
+      expect(network.requests()).toBe(2);
+    });
+
+    describe('and the answer from before the second call arrives', () => {
+      beforeEach(async () => {
+        network.answer(0, rotaWith([first], status));
+        await settle();
+      });
+
+      it('does not show it', () => {
+        expect(cachedShifts(queryClient)).toEqual([]);
+      });
+
+      describe('and the answer to the second call arrives', () => {
+        beforeEach(async () => {
+          network.answer(1, rotaWith([second], status));
+          await settle();
+        });
+
+        it('ends with the newer answer', () => {
+          expect(cachedShifts(queryClient)).toEqual([second]);
+        });
+
+        it('ends idle without further requests', () => {
+          expect(queryClient.getQueryState(queryKey)?.fetchStatus).toBe('idle');
+          expect(network.requests()).toBe(2);
+        });
+      });
+    });
+  },
+);
+
+describe('when the shown Rotas are forgotten during a refetch', () => {
+  let stopShowing: () => void;
+
+  afterEach(() => {
+    stopShowing();
+  });
+
+  beforeEach(async () => {
+    queryClient.setQueryData(queryKey, rotaWith([]));
+    stopShowing = new QueryObserver(queryClient, savedRotaQuery(rotaRef)).subscribe(() => undefined);
+    refetchRota(queryClient, rotaRef);
+    await settle();
+    forgetRotas(queryClient, rotaRef.venueId);
+    await settle();
+    network.answer(0, rotaWith([first]));
+    network.answer(1, rotaWith([second]));
+    await settle();
+  });
+
+  it('ends with the answer to the later request', () => {
+    expect(cachedShifts(queryClient)).toEqual([second]);
+  });
+});
+
+describe('when a refetch is called during the first load', () => {
+  let loaded: Rota | undefined;
+  let failure: unknown;
+
+  beforeEach(async () => {
+    const loading = queryClient
+      .query(savedRotaQuery(rotaRef))
+      .then((rota) => (loaded = rota))
+      .catch((error: unknown) => (failure = error));
+    await settle();
+    refetchRota(queryClient, rotaRef);
+    await settle();
+    network.answer(0, rotaWith([first]));
+    await loading;
+    await settle();
+  });
+
+  it('still resolves the load', () => {
+    expect(failure).toBeUndefined();
+    expect(loaded?.shifts).toEqual([first]);
+  });
+
+  it('ends idle', () => {
+    expect(queryClient.getQueryState(queryKey)?.fetchStatus).toBe('idle');
+  });
+});
+
+describe('when many Shifts are streamed into a Draft during one refetch', () => {
+  const streamed = [1, 2, 3, 4, 5].map(shiftNumber);
+
+  beforeEach(async () => {
+    queryClient.setQueryData(queryKey, rotaWith([], rotaStatus.draft));
+    refetchRota(queryClient, rotaRef);
+    await settle();
+    for (const shift of streamed) addShiftToRota(queryClient, rotaRef, shift);
+  });
+
+  it('shows every Shift as they arrive', () => {
+    expect(cachedShifts(queryClient)).toEqual(streamed);
+  });
+
+  describe('and the older answer arrives', () => {
+    beforeEach(async () => {
+      network.answer(0, rotaWith([], rotaStatus.draft));
+      await settle();
+    });
+
+    it('keeps every Shift', () => {
+      expect(cachedShifts(queryClient)).toEqual(streamed);
+    });
+
+    describe('and the second answer arrives', () => {
+      beforeEach(async () => {
+        network.answer(1, rotaWith(streamed, rotaStatus.draft));
+        await settle();
+      });
+
+      it('keeps every Shift', () => {
+        expect(cachedShifts(queryClient)).toEqual(streamed);
+      });
+
+      it('made two requests for five Shifts', () => {
+        expect(network.requests()).toBe(2);
+      });
+    });
+  });
+});
+
+describe('when a refetch is replaced by a newer one and the Owner then edits', () => {
+  beforeEach(async () => {
+    queryClient.setQueryData(queryKey, rotaWith([]));
+    refetchRota(queryClient, rotaRef);
+    await settle();
+    refetchRota(queryClient, rotaRef);
+    await settle();
+    addShiftToRota(queryClient, rotaRef, first);
+    network.answer(0, rotaWith([]));
+    await settle();
+  });
+
+  it('does not let the replaced request ask again', () => {
+    expect(network.requests()).toBe(2);
   });
 });
