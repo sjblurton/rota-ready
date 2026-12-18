@@ -302,4 +302,63 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
       expect(app.outbox.sent).toEqual([]);
     });
   });
+
+  describe('when the Owner moved a Bar Shift into the past for the same person and sent no update', () => {
+    let moved: { id: string };
+    let barRotaPath: string;
+
+    async function samsUpcomingShiftIds() {
+      const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${sam.id}/staff-link`, {
+        as: OWNER,
+      });
+      const { token } = (await link.json()) as { token: string };
+      const page = await app.request('GET', `/api/staff-links/${token}`);
+      return ((await page.json()) as { shifts: { id: string }[] }).shifts.map(({ id }) => id);
+    }
+
+    beforeEach(async () => {
+      await createRole(app.db, venue, 'Bartender', { department: bar });
+      const rota = await createPublishedRotaFor(app.db, venue, THIS_WEEK, { department: bar });
+      moved = await createShift(app.db, rota, sam, { ...FRIDAY_9_TO_5, role: 'Bartender' });
+      barRotaPath = `/api/venues/${venue.id}/departments/${bar.id}/rotas/${THIS_WEEK}`;
+      await app.request('PATCH', `${barRotaPath}/shifts/${moved.id}`, {
+        as: OWNER,
+        body: { staffMemberId: sam.id, startsAt: '2026-11-24T09:00:00.000Z', endsAt: '2026-11-24T17:00:00.000Z' },
+      });
+      await app.db.role.updateMany({ where: { departmentId: bar.id }, data: { archivedAt: new Date(NOW) } });
+    });
+
+    it('archives the Department', async () => {
+      expect((await archive(bar)).status).toBe(204);
+    });
+
+    it("takes the old upcoming Shift off Sam's Staff Link, which nobody could correct once Bar is archived", async () => {
+      await archive(bar);
+      expect(await samsUpcomingShiftIds()).toEqual([]);
+    });
+
+    describe('when a Send Updates for that Rota is holding its lock', () => {
+      it('waits for it before settling', async () => {
+        let archived = false;
+        let release = () => {};
+        const held = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        const holding = app.db.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT 1 FROM rotas WHERE department_id = ${bar.id}::uuid FOR NO KEY UPDATE`;
+          await held;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        const archiving = archive(bar).then(() => {
+          archived = true;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        expect(archived).toBe(false);
+        release();
+        await holding;
+        await archiving;
+        expect(archived).toBe(true);
+      });
+    });
+  });
 });

@@ -10,9 +10,11 @@ export function toIsoTimes({ startsAt, endsAt, untilClose }: ShownShiftTimes) {
 
 export function toStaffLinkShift(shift: ShownToStaff<StaffLinkShift>, clock: Clock) {
   const previous = previousShownToStaff(shift);
+  const { roleId, ...fields } = shiftFields(shift, clock.now());
   return staffLinkShiftSchema.parse({
-    ...shiftFields(shift, clock.now()),
-    ...(!shift.sameStaffMember && { notes: null, role: null }),
+    ...fields,
+    ...(shift.sameStaffMember ? { roleId } : { notes: null, role: null }),
+    changed: false,
     department: shift.department.name,
     previous: previous && toIsoTimes(previous),
   });

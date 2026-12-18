@@ -150,8 +150,6 @@ export async function answerShiftShownToStartingAfter(
   return count === 1;
 }
 
-export function findShiftsOfDepartmentNoLongerWithNotified(db: DbClient, departmentId: string) {
-  return db.shift.findMany({
-    where: { departmentId, rota: { status: RotaStatus.published }, notifiedStaffMemberId: { not: null } },
-  });
+export function findShiftsOfPublishedRotasOfDepartment(db: DbClient, departmentId: string) {
+  return db.shift.findMany({ where: { departmentId, rota: { status: RotaStatus.published } } });
 }

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import {
   createActiveStaffMember,
   createPublishedRotaFor,
@@ -305,6 +306,47 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
         200,
         expect.objectContaining({ ...NINE_TO_FIVE, notes: null, role: null, response: 'confirmed' }),
       ]);
+    });
+  });
+
+  describe('when a Staff Link page from before this change answers, and later when it is reassigned', () => {
+    const oldStaffLinkShiftSchema = z.object({
+      id: z.uuid(),
+      startsAt: z.iso.datetime(),
+      endsAt: z.iso.datetime(),
+      untilClose: z.boolean(),
+      roleId: z.uuid(),
+      role: z.string(),
+      departmentId: z.uuid(),
+      notes: z.string().nullable(),
+      response: z.enum(['pending', 'confirmed', 'declined']),
+      declineReason: z.string().nullable(),
+      started: z.boolean(),
+      changed: z.boolean(),
+      department: z.string(),
+      previous: z.object({ startsAt: z.iso.datetime(), endsAt: z.iso.datetime(), untilClose: z.boolean() }).nullable(),
+    });
+
+    it("sends a body the old page's schema accepts, with Sam's own Role", async () => {
+      const response = await app.request('PUT', `/api/staff-links/${token}/shifts/${thursday.id}/response`, {
+        body: { response: 'confirmed' },
+      });
+      expect([response.status, oldStaffLinkShiftSchema.safeParse(await response.json()).success]).toEqual([200, true]);
+    });
+
+    it("leaves Jo's Role name, notes and role id out once the Shift is Jo's", async () => {
+      const jo = await createActiveStaffMember(app.db, venue, {
+        name: 'Jo Bloggs',
+        role: 'Kitchen',
+        email: 'jo@example.com',
+        phone: null,
+      });
+      await app.request('PATCH', `${await rotaPath()}/shifts/${thursday.id}`, {
+        as: OWNER,
+        body: { staffMemberId: jo.id, ...NINE_TO_FIVE, notes: 'Jo only' },
+      });
+      const body = (await (await answer(NINE_TO_FIVE)).json()) as Record<string, unknown>;
+      expect([body.role, body.notes, 'roleId' in body]).toEqual([null, null, false]);
     });
   });
 });

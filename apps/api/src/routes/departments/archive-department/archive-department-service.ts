@@ -8,7 +8,7 @@ import {
   hasSeveralActiveDepartments,
   type DepartmentKey,
 } from '#src/modules/departments/department-data.js';
-import { settleRemovalsOfDepartment } from '#src/modules/shift-notifications/settle-unsent-deletions.js';
+import { settleUnsentChangesOfDepartment } from '#src/modules/shift-notifications/settle-unsent-changes.js';
 import { withVenueLocked } from '#src/modules/departments/department-service.js';
 import { archiveDepartment, hasActiveRoles, hasShiftEndingAfter } from './archive-department-data.js';
 
@@ -32,7 +32,7 @@ export function createArchiveDepartmentService({ db, clock }: { db: Db; clock: C
     return withVenueLocked(db, key.venueId, async (tx) => {
       const refused = await archiveRefusal(tx, key, now);
       if (refused) return refused;
-      await settleRemovalsOfDepartment(tx, key.id);
+      await settleUnsentChangesOfDepartment(tx, key.id);
       await archiveDepartment(tx, key.id, now);
       return { ok: true };
     });
