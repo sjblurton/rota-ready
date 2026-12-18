@@ -27,6 +27,10 @@ Flag custom wrappers, scripts or helpers that redo what a dependency already doe
 
 Every helper, option, script and config line in the diff is used by the ticket's behaviour or its tests. Flag anything a reviewer would ask "do we need this?" about: speculative parameters, unused exports, a dependency nothing imports, or a check script for something CI or Playwright already covers.
 
+## The same control sits in the same place
+
+When a diff adds a control to several screens, or to a screen whose siblings already have it, put the screens' screenshots side by side, at computer and phone width. It has the same position, wording and look on each. Flag a difference that the ticket doesn't ask for.
+
 ## Where code lives
 
 - **Private until shared.** A helper that one file uses stays in that file, unexported, and moves to its own file when a second file needs it. In `apps/web`, an item's private components, hooks and helpers go in its item folder, which only the files in that folder can import (ADR-0018). In `apps/api`, each endpoint's controller, service, data and tests go in its endpoint folder, which only its feature's router and the dev seed can import from outside (ADR-0019).
