@@ -434,6 +434,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm wt:done <dir>` | Removes the worktree once everything in it is committed and pushed. |
 | `pnpm ci:wait <pr>` | Waits for CI on a PR's head commit (or `--main` for `main`), then prints every check and fails if any failed. |
 | `pnpm pr:shot <pr> <png>...` | Commits screenshots to the permanent `pr-screenshots` branch and prints an image line for each, for a PR body. |
+| `pnpm pr:wait [<pr>]` | Waits until a PR is merged, or any open PR when none is named, then lists the PRs still open. |
 | `pnpm prove-red <file> <old> <new> -- <command>` | Breaks one line, runs the command to show a test goes red, then puts the file back. |
 | `pnpm test:scripts`, `pnpm test:hooks` | Tests for the CI scripts in `.github/scripts/` and the agent hooks in `.claude/hooks/`. |
 | `pnpm test:file-times` | Fails when a test file runs far over its run's median, as CI does. |

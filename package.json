@@ -31,6 +31,7 @@
     "test:scripts": "vitest run --dir .github/scripts",
     "prove-red": ".github/scripts/prove-red.sh",
     "pr:shot": ".github/scripts/pr-shot.sh",
+    "pr:wait": ".github/scripts/pr-wait-merge.sh",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @rota-ready/api exec prisma generate && pnpm -r test",
     "test:coverage": "pnpm --filter @rota-ready/api exec prisma generate && pnpm -r --no-bail test:coverage"
