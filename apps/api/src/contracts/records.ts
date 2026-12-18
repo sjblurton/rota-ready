@@ -5,7 +5,8 @@ import { apiErrorCode } from '@rota-ready/shared';
 import { createDepartmentService } from '#src/modules/departments/department-service.js';
 import { departmentOfVenue, type ArchivedDepartment } from '#src/modules/departments/require-department.js';
 import { findActiveRole } from '#src/modules/roles/role-data.js';
-import { findShiftInWeek, publishedShiftExists } from '#src/modules/shifts/shift-data.js';
+import { findShiftInWeek } from '#src/modules/shifts/shift-data.js';
+import { findPublishedShiftShownTo } from '#src/modules/shift-notifications/shift-notification-data.js';
 import { shiftNeedExists } from '#src/modules/shift-needs/shift-need-data.js';
 import { specialDayExists } from '#src/modules/special-days/special-day-data.js';
 import { activeStaffMemberExists } from '#src/modules/staff-members/staff-member-data.js';
@@ -99,7 +100,7 @@ export function recordFinders({ db }: { db: Db }) {
         }),
       ),
     publishedShiftOfStaffLinkInPath: async ({ staffMember, params }: StaffLinkShiftInput) =>
-      foundIf(await publishedShiftExists(db, staffMember.id, params.shiftId)),
+      foundIf((await findPublishedShiftShownTo(db, staffMember.id, params.shiftId)) !== null),
   };
 }
 

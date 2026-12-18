@@ -1,6 +1,8 @@
-import { RotaStatus, type Prisma } from '#src/generated/prisma/client.js';
+import { RotaStatus, ShiftResponse, type Prisma } from '#src/generated/prisma/client.js';
+import type { ShiftTimesResponse } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 import type { NotifiedShiftTimes } from '#src/modules/shifts/shift-data.js';
+import { withRoleDepartmentAndRota } from '#src/modules/staff-links/staff-link-data.js';
 import type { SentUpdate } from './shift-notification.js';
 
 function notifiedColumns(notified: NotifiedShiftTimes | null) {
@@ -21,10 +23,10 @@ function previousColumns(previous: NotifiedShiftTimes | null) {
   };
 }
 
-function publishedShiftNoLongerWith(staffMemberId: string) {
+function publishedShiftNotShownTo(staffMemberId: string) {
   return {
     rota: { status: RotaStatus.published },
-    OR: [{ deletedAt: { not: null } }, { staffMemberId: { not: staffMemberId } }],
+    OR: [{ notifiedStaffMemberId: null }, { notifiedStaffMemberId: { not: staffMemberId } }],
   };
 }
 
@@ -66,7 +68,11 @@ export async function writeSentUpdate(
   }
   await db.shift.update({
     where: { id: shiftId },
-    data: { ...previousColumns(notifiedBefore), ...notifiedColumns(nowNotified) },
+    data: {
+      ...previousColumns(notifiedBefore),
+      ...notifiedColumns(nowNotified),
+      ...(nowNotified && { response: ShiftResponse.pending, declineReason: null, respondedAt: null }),
+    },
   });
 }
 
@@ -78,22 +84,12 @@ export function softDeleteShift(db: DbClient, id: string, deletedAt: Date) {
   return db.shift.update({ where: { id }, data: { deletedAt } });
 }
 
-export function findRemovedShiftsStartingAfter(db: DbClient, staffMemberId: string, instant: Date) {
-  return db.shift.findMany({
-    where: {
-      ...publishedShiftNoLongerWith(staffMemberId),
-      notifiedStaffMemberId: staffMemberId,
-      notifiedStartsAt: { gt: instant },
-    },
-  });
-}
-
 export function findSentRemovalsStartingAfter(db: DbClient, staffMemberId: string, instant: Date) {
   return db.shiftRemoval.findMany({
     where: {
       staffMemberId,
       startsAt: { gt: instant },
-      shift: publishedShiftNoLongerWith(staffMemberId),
+      shift: publishedShiftNotShownTo(staffMemberId),
     },
   });
 }
@@ -107,4 +103,49 @@ export function clearPreviousTimesShownTo(db: DbClient, staffMemberId: string, s
     where: { id: shiftId, previousStaffMemberId: staffMemberId },
     data: previousColumns(null),
   });
+}
+
+function publishedShiftShownTo(staffMemberId: string, shiftId: string) {
+  return { id: shiftId, notifiedStaffMemberId: staffMemberId, rota: { status: RotaStatus.published } };
+}
+
+export function findPublishedShiftShownTo(db: DbClient, staffMemberId: string, shiftId: string) {
+  return db.shift.findFirst({ where: publishedShiftShownTo(staffMemberId, shiftId) });
+}
+
+export function findShiftsShownToEndingAfter(db: DbClient, staffMemberId: string, instant: Date) {
+  return db.shift.findMany({
+    where: {
+      notifiedStaffMemberId: staffMemberId,
+      rota: { status: RotaStatus.published },
+      OR: [
+        { notifiedEndsAt: { gt: instant } },
+        { notifiedUntilClose: true, untilClose: true, endsAt: { gt: instant } },
+      ],
+    },
+    orderBy: [{ notifiedStartsAt: 'asc' }, { createdAt: 'asc' }],
+    include: withRoleDepartmentAndRota,
+  });
+}
+
+export async function answerShiftShownToStartingAfter(
+  db: DbClient,
+  {
+    staffMemberId,
+    shiftId,
+    shown: { startsAt, endsAt, untilClose },
+    instant,
+  }: { staffMemberId: string; shiftId: string; shown: ShiftTimesResponse; instant: Date },
+  data: Pick<Prisma.ShiftUpdateManyMutationInput, 'response' | 'declineReason' | 'respondedAt'>,
+) {
+  const { count } = await db.shift.updateMany({
+    where: {
+      ...publishedShiftShownTo(staffMemberId, shiftId),
+      notifiedStartsAt: { equals: new Date(startsAt), gt: instant },
+      notifiedUntilClose: untilClose,
+      ...(!untilClose && { notifiedEndsAt: new Date(endsAt) }),
+    },
+    data,
+  });
+  return count === 1;
 }

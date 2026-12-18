@@ -142,7 +142,7 @@ Filling an empty Draft Rota with the same Department's previous Week's Rota Rows
 ## Staff responses
 
 **Staff Link**:
-A Staff Member's private, stable URL showing their own upcoming Shifts in Published Rotas, from every Department, in one list. One live Staff Link per Staff Member; regenerating it revokes the old one.
+A Staff Member's private, stable URL showing their own upcoming Shifts in Published Rotas, from every Department, in one list. One live Staff Link per Staff Member; regenerating it revokes the old one. It shows each Shift as the Staff Member was last notified of it, so a change the Owner makes to a Published Rota reaches it only at Send Updates, and a Shift added since doesn't show yet. Notes and Role aren't part of what staff are notified of, so they show as they are now.
 _Avoid_: Magic link, invite, login link
 
 **Shift Response**:
@@ -157,15 +157,15 @@ How a Shift shows once it has started while its Shift Response is still Pending.
 _Avoid_: Missed, expired, no-show (it says nothing about whether they turned up)
 
 **Changed Shift**:
-A Shift in a Published Rota whose date, time or Staff Member has been changed since the affected staff were last notified, by the Owner on Free or by Rota Ready on Pro. Switching a Shift to or from Until Close counts as a change of time; an Until Close Shift's end moving with its Department's close does not, because staff still see "until close". A change of this kind resets the Shift Response to Pending; changing notes or Role does not.
+A Shift in a Published Rota whose date, time or Staff Member has been changed since the affected staff were last notified, by the Owner on Free or by Rota Ready on Pro. Switching a Shift to or from Until Close counts as a change of time; an Until Close Shift's end moving with its Department's close does not, because staff still see "until close". Staff keep seeing the Shift as it was until Send Updates. The Shift Response resets to Pending when the update is sent, not when the Owner edits: until then a Staff Member can still answer the version they see, and the Owner's Rota shows the Changed Shift as Pending. Changing notes or Role is not a change of this kind and resets nothing.
 _Avoid_: Edited shift, dirty shift
 
 **Removed Shift**:
-What a Staff Member sees when a Shift they were notified about is deleted or reassigned to someone else.
+What a Staff Member sees, once Send Updates has run, when a Shift they were notified about is deleted or reassigned to someone else. Until then the Shift still shows as it was.
 _Avoid_: Cancelled shift
 
 **Send Updates**:
-Notifying only the Staff Members affected by Changed Shifts and Removed Shifts since they were last notified: on Free the Owner tells them, on Pro Rota Ready does. Either way, they then count as notified.
+Notifying only the Staff Members affected by Changed Shifts and Removed Shifts since they were last notified: on Free the Owner tells them, on Pro Rota Ready does. Either way, they then count as notified, and their Staff Link shows the changes whether or not an email reached them.
 _Avoid_: Republish, notify all
 
 ## Plans

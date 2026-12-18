@@ -2,7 +2,7 @@ import {
   apiErrorCode,
   staffLinkSchema,
   staffLinkShiftSchema,
-  type ShiftResponseRequest,
+  type ShiftAnswer,
   type StaffLinkShift,
 } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import {
   replaceStaffLinkShift,
   setStaffLink,
+  staffLinkPageQuery,
   shiftResponsePath,
   staffLinkPath,
 } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
@@ -47,8 +48,12 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (request: ShiftResponseRequest) =>
-      apiPut(shiftResponsePath(token, shift.id), request, staffLinkShiftSchema),
+    mutationFn: (answer: ShiftAnswer) =>
+      apiPut(
+        shiftResponsePath(token, shift.id),
+        { ...answer, shown: { startsAt: shift.startsAt, endsAt: shift.endsAt, untilClose: shift.untilClose } },
+        staffLinkShiftSchema,
+      ),
     onSuccess: (updated) => {
       replaceStaffLinkShift(queryClient, token, updated);
       onSuccess?.();
@@ -57,6 +62,10 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
       toastApiError(t, error);
       if (hasErrorCode(error, apiErrorCode.shift_started)) {
         replaceStaffLinkShift(queryClient, token, { ...shift, started: true });
+        onSuccess?.();
+      }
+      if (hasErrorCode(error, apiErrorCode.shift_changed)) {
+        void queryClient.refetchQueries({ queryKey: staffLinkPageQuery(token).queryKey });
         onSuccess?.();
       }
     },

@@ -23,6 +23,8 @@ const THURSDAY_9_TO_5 = {
   startsAt: '2026-11-19T09:00:00.000Z',
   endsAt: '2026-11-19T17:00:00.000Z',
 };
+const SHOWN = { ...THURSDAY_9_TO_5, untilClose: false };
+const STARTED_SHOWN = { startsAt: WEDNESDAY_NOON, endsAt: '2026-11-18T18:00:00.000Z', untilClose: false };
 
 function responsePath(token: string, shift: { id: string }) {
   return `/api/staff-links/${token}/shifts/${shift.id}/response`;
@@ -62,7 +64,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
 
   afterEach(() => app.close());
 
-  describe('when Sam answers a Shift that was published and then deleted', () => {
+  describe('when Sam answers a Shift that was published, deleted and then removed by Send Updates', () => {
     let deleted: { id: string };
 
     beforeEach(async () => {
@@ -75,8 +77,11 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
       await app.request('DELETE', `${await firstDepartmentPath(app.db, venue)}/rotas/2026-11-23/shifts/${deleted.id}`, {
         as: OWNER,
       });
+      await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/2026-11-23/send-updates`, {
+        as: OWNER,
+      });
       response = await app.request('PUT', responsePath(token, deleted), {
-        body: { response: 'confirmed' },
+        body: { response: 'confirmed', shown: SHOWN },
       });
     });
 
@@ -92,7 +97,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
   describe('when Sam Confirms their Thursday Shift', () => {
     beforeEach(async () => {
       response = await app.request('PUT', responsePath(token, thursday), {
-        body: { response: 'confirmed' },
+        body: { response: 'confirmed', shown: SHOWN },
       });
     });
 
@@ -111,7 +116,6 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
           response: 'confirmed',
           declineReason: null,
           started: false,
-          changed: true,
           previous: null,
         },
       ]);
@@ -132,7 +136,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
     describe('when Sam changes their mind and Declines it with a reason', () => {
       beforeEach(async () => {
         response = await app.request('PUT', responsePath(token, thursday), {
-          body: { response: 'declined', declineReason: 'Dentist' },
+          body: { response: 'declined', declineReason: 'Dentist', shown: SHOWN },
         });
       });
 
@@ -148,7 +152,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
   describe('when Sam Declines their Thursday Shift with a reason', () => {
     beforeEach(async () => {
       response = await app.request('PUT', responsePath(token, thursday), {
-        body: { response: 'declined', declineReason: '  Dentist appointment  ' },
+        body: { response: 'declined', declineReason: '  Dentist appointment  ', shown: SHOWN },
       });
     });
 
@@ -167,7 +171,6 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
           response: 'declined',
           declineReason: 'Dentist appointment',
           started: false,
-          changed: true,
           previous: null,
         },
       ]);
@@ -190,7 +193,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
     describe('when Sam changes their mind and Confirms it', () => {
       beforeEach(async () => {
         response = await app.request('PUT', responsePath(token, thursday), {
-          body: { response: 'confirmed' },
+          body: { response: 'confirmed', shown: SHOWN },
         });
       });
 
@@ -206,7 +209,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
   describe('when Sam Declines their Thursday Shift without a reason', () => {
     beforeEach(async () => {
       response = await app.request('PUT', responsePath(token, thursday), {
-        body: { response: 'declined' },
+        body: { response: 'declined', shown: SHOWN },
       });
     });
 
@@ -221,7 +224,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
   describe.each([
     {
       scenario: 'the Decline Reason is over 200 characters',
-      body: { response: 'declined', declineReason: 'x'.repeat(201) },
+      body: { response: 'declined', declineReason: 'x'.repeat(201), shown: SHOWN },
     },
     { scenario: 'the Shift Response is not Confirmed or Declined', body: { response: 'pending' } },
   ])('when $scenario', ({ body }) => {
@@ -251,7 +254,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         endsAt: '2026-11-18T18:00:00.000Z',
       });
       response = await app.request('PUT', responsePath(token, started), {
-        body: { response: 'declined', declineReason: 'Ill' },
+        body: { response: 'declined', declineReason: 'Ill', shown: STARTED_SHOWN },
       });
     });
 
@@ -271,7 +274,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
       const jo = await createActiveStaffMember(app.db, venue, JO);
       josShift = await createShift(app.db, published, jo, THURSDAY_9_TO_5);
       response = await app.request('PUT', responsePath(token, josShift), {
-        body: { response: 'declined' },
+        body: { response: 'declined', shown: SHOWN },
       });
     });
 
@@ -294,7 +297,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         endsAt: '2026-11-23T17:00:00.000Z',
       });
       response = await app.request('PUT', responsePath(token, draftShift), {
-        body: { response: 'confirmed' },
+        body: { response: 'confirmed', shown: SHOWN },
       });
     });
 
@@ -325,7 +328,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
       const theirRota = await createPublishedRotaFor(app.db, otherVenue, '2026-11-16');
       theirShift = await createShift(app.db, theirRota, pat, THURSDAY_9_TO_5);
       response = await app.request('PUT', responsePath(token, theirShift), {
-        body: { response: 'confirmed' },
+        body: { response: 'confirmed', shown: SHOWN },
       });
     });
 
@@ -358,7 +361,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         data: { archivedAt: new Date(WEDNESDAY_NOON), email: null },
       });
       response = await app.request('PUT', responsePath(token, thursday), {
-        body: { response: 'confirmed' },
+        body: { response: 'confirmed', shown: SHOWN },
       });
     });
 
@@ -370,7 +373,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
   describe('when the Shift ID is not a UUID', () => {
     beforeEach(async () => {
       response = await app.request('PUT', responsePath(token, { id: 'abc' }), {
-        body: { response: 'confirmed' },
+        body: { response: 'confirmed', shown: SHOWN },
       });
     });
 

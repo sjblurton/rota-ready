@@ -167,31 +167,16 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(rotaCell('Jo Bloggs', thursday, nextWeek)).toHaveText('18:00–23:00Open up at 17:45PendingChanged');
   });
 
-  test("shows the reassigned Shift as Removed on Sam's Staff Link page", async ({ browser }) => {
-    const thursday = addDays(plannedWeek, 10);
+  test("keeps the reassigned Shift on Sam's Staff Link page until Send Updates", async ({ browser }) => {
+    const thursday = addDays(nextWeek, 3);
     privateWindow = await browser.newContext();
     staffLinkPage = await privateWindow.newPage();
     await staffLinkPage.goto(samsNewLink);
-    await expect(staffLinkPage.getByRole('list', { name: 'Removed Shifts' }).getByRole('listitem')).toHaveText([
-      `${formatLocalDate(thursday)}18:00–23:00Removed`,
-    ]);
-    await expect(staffLinkPage.getByRole('region', { name: 'Your upcoming Shifts' })).not.toContainText(
-      formatLocalDate(thursday),
-    );
+    await expect(staffLinkShift(thursday)).toContainText('18:00–23:00');
+    await expect(staffLinkPage.getByRole('list', { name: 'Removed Shifts' })).toHaveCount(0);
   });
 
-  test("puts the Removed Shifts above the upcoming Shifts, grouped by Week, on Sam's Staff Link page", async () => {
-    await expect(staffLinkPage.getByRole('heading', { level: 2 })).toHaveText([
-      'Removed Shifts',
-      'Your upcoming Shifts',
-    ]);
-    await expect(
-      staffLinkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('heading', { level: 3 }).first(),
-    ).toHaveText(`Week of ${formatLocalDate(plannedWeek)}`);
-  });
-
-  test("shows the reassigned Shift as Pending on Jo's Staff Link page", async () => {
-    const thursday = addDays(plannedWeek, 10);
+  test("doesn't show the reassigned Shift on Jo's Staff Link page until Send Updates", async () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
     await page.getByRole('button', { name: 'Staff Link for Jo Bloggs' }).click();
     await expect(page.getByRole('dialog').getByLabel('Link')).toHaveValue(/\/s\/[\w-]{43}$/);
@@ -199,8 +184,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
     await staffLinkPage.goto(josLink);
-    await expect(staffLinkShift(thursday)).toContainText('18:00–23:00');
-    await expect(staffLinkShift(thursday)).toContainText('Pending');
+    await expect(staffLinkPage.getByText('You have no upcoming Shifts.')).toBeVisible();
     await expect(staffLinkPage.getByRole('list', { name: 'Removed Shifts' })).toHaveCount(0);
     await privateWindow.close();
   });
@@ -214,6 +198,19 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
     await expect(rotaCell('Sam Jones', wednesday, nextWeek)).toHaveText('13:00–18:00PendingChanged');
+  });
+
+  test("keeps Sam's Wednesday Shift at its old times on the Staff Link page until Send Updates", async ({
+    browser,
+  }) => {
+    const wednesday = addDays(nextWeek, 2);
+    privateWindow = await browser.newContext();
+    staffLinkPage = await privateWindow.newPage();
+    await staffLinkPage.goto(samsNewLink);
+    await expect(staffLinkShift(wednesday)).toContainText('12:00–18:00');
+    await expect(staffLinkShift(wednesday)).toContainText('Declined');
+    await expect(staffLinkShift(wednesday)).not.toContainText('13:00');
+    await privateWindow.close();
   });
 
   test('asks for confirmation before sending updates', async () => {
@@ -265,6 +262,17 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(staffLinkPage.getByRole('list', { name: 'Removed Shifts' }).getByRole('listitem')).toHaveText([
       `${formatLocalDate(addDays(nextWeek, 3))}18:00–23:00Removed`,
     ]);
+    await expect(staffLinkShift(wednesday)).toContainText('Pending');
+  });
+
+  test("puts the Removed Shifts above the upcoming Shifts, grouped by Week, on Sam's Staff Link page", async () => {
+    await expect(staffLinkPage.getByRole('heading', { level: 2 })).toHaveText([
+      'Removed Shifts',
+      'Your upcoming Shifts',
+    ]);
+    await expect(
+      staffLinkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('heading', { level: 3 }).first(),
+    ).toHaveText(`Week of ${formatLocalDate(plannedWeek)}`);
   });
 
   test('shows Jo the reassigned Shift without old times, since Jo was never notified of them', async () => {

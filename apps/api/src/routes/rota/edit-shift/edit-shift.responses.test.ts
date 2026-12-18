@@ -123,11 +123,27 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
         expect(await response.json()).toMatchObject({ response: 'pending', declineReason: null });
       });
 
-      it('clears the stored answer', async () => {
+      it("keeps Sam's stored answer until the update is sent", async () => {
         expect(await storedResponse()).toEqual({
-          response: 'pending',
-          declineReason: null,
-          respondedAt: null,
+          response: 'declined',
+          declineReason: 'Dentist',
+          respondedAt: RESPONDED_AT,
+        });
+      });
+
+      describe('when the Owner sends updates', () => {
+        beforeEach(async () => {
+          await app.request('POST', `${await firstDepartmentPath(app.db, ownVenue)}/rotas/2026-11-23/send-updates`, {
+            as: OWNER,
+          });
+        });
+
+        it('clears the stored answer', async () => {
+          expect(await storedResponse()).toEqual({
+            response: 'pending',
+            declineReason: null,
+            respondedAt: null,
+          });
         });
       });
     });
@@ -144,8 +160,20 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
         });
       });
 
-      it('resets it to Pending', async () => {
-        expect(await storedResponse()).toMatchObject({ response: 'pending', declineReason: null });
+      it("keeps Sam's stored Decline until the update is sent", async () => {
+        expect(await storedResponse()).toMatchObject({ response: 'declined', declineReason: 'Dentist' });
+      });
+
+      describe('when the Owner sends updates', () => {
+        beforeEach(async () => {
+          await app.request('POST', `${await firstDepartmentPath(app.db, ownVenue)}/rotas/2026-11-23/send-updates`, {
+            as: OWNER,
+          });
+        });
+
+        it('resets it to Pending', async () => {
+          expect(await storedResponse()).toMatchObject({ response: 'pending', declineReason: null });
+        });
       });
     });
 
@@ -369,11 +397,26 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
       });
     });
 
-    it('resets it to Pending for Jo', async () => {
+    it('moves it to Jo but keeps the stored answer until the update is sent', async () => {
       expect(await app.db.shift.findUnique({ where: { id: confirmed.id } })).toMatchObject({
         staffMemberId: jo.id,
-        response: 'pending',
-        respondedAt: null,
+        response: 'confirmed',
+      });
+    });
+
+    describe('when the Owner sends updates', () => {
+      beforeEach(async () => {
+        await app.request('POST', `${await firstDepartmentPath(app.db, ownVenue)}/rotas/2026-11-23/send-updates`, {
+          as: OWNER,
+        });
+      });
+
+      it('resets it to Pending for Jo', async () => {
+        expect(await app.db.shift.findUnique({ where: { id: confirmed.id } })).toMatchObject({
+          staffMemberId: jo.id,
+          response: 'pending',
+          respondedAt: null,
+        });
       });
     });
   });

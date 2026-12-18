@@ -30,6 +30,7 @@
     "forbidden": "You don't have access to this.",
     "venueAlreadyExists": "You already have a venue. Reload the page to open it.",
     "rotaAlreadyPublished": "This Week's Rota is already Published.",
+    "shiftChanged": "This Shift was just updated. The page now shows the new version, so please answer again.",
     "shiftStarted": "This Shift has already started, so you can't change your answer.",
     "staffMemberHasUpcomingShifts": "They still have upcoming Shifts. Delete those Shifts from the Rota first, then archive them.",
     "rotaNotPublished": "Publish this Week's Rota before sending updates.",
@@ -857,7 +858,6 @@
       "invalidTitle": "This link isn't valid",
       "invalidDescription": "Ask your manager for a new link.",
       "previousTimes": "was {{times}}",
-      "changed": "Changed",
       "departmentRole": "{{department}} · {{role}}"
     }
   },
@@ -876,7 +876,7 @@
       },
       "publish": {
         "title": "Publish it",
-        "body": "Publishing puts the week's Shifts on each Staff Member's private Staff Link. Change a Shift later and they see what changed."
+        "body": "Publishing puts the week's Shifts on each Staff Member's private Staff Link. Change a Shift later, click Send Updates, and they see what changed."
       },
       "confirm": {
         "title": "Staff confirm",
@@ -1153,7 +1153,7 @@
       },
       "tips": {
         "pending": "Pending means they haven't answered yet. On Free, Rota Ready doesn't remind them, so message anyone still Pending.",
-        "changed": "Change a Shift's day, times or Staff Member and its badge goes back to Pending, so use **Send Updates** to tell them.",
+        "changed": "Change a Shift's day, times or Staff Member and it shows **Pending** until you click **Send Updates**, which tells them and asks for a new answer.",
         "departments": "If you have Departments, each tab shows its own Shifts and answers, so check every tab."
       }
     },
@@ -1162,7 +1162,7 @@
       "steps": {
         "open": "Click a Shift on a **Published** Week.",
         "edit": "Change its day, times or Staff Member, then click **Save changes**.",
-        "changed": "The Shift shows **Changed**, and its answer goes back to **Pending**.",
+        "changed": "The Shift shows **Changed** and **Pending** on your Rota. Staff still see the old Shift.",
         "sendUpdates": "Click **Send Updates** above the Rota.",
         "confirm": "Click **Send Updates** again to confirm.",
         "tell": "Click **Copy link** next to each Staff Member listed, then tell them what changed."
@@ -1170,7 +1170,7 @@
       "tips": {
         "removed": "Delete a Shift, or give it to someone else, and it shows **Removed** for the person who had it. If someone else has it now, it shows **Changed** for them.",
         "notes": "Changing only a Shift's notes or Role doesn't mark it Changed, so Send Updates doesn't list it.",
-        "live": "Staff see a change on their Staff Link as soon as you save it, so click **Send Updates** soon after to tell them.",
+        "live": "Staff keep seeing the old Shift on their Staff Link until you click **Send Updates**, so click it once you've made all your changes.",
         "departments": "If you have Departments, click **Send Updates** on each Department's tab."
       }
     },

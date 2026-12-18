@@ -53,18 +53,24 @@ function differsFromNotified(notified: NotifiedShiftTimes, live: NotifiedShiftTi
   );
 }
 
-function previousShownWith(shift: Shift): ShownShiftTimes | null {
-  const {
-    staffMemberId,
-    notifiedStaffMemberId,
-    previousStaffMemberId,
-    previousStartsAt,
-    previousEndsAt,
-    previousUntilClose,
-  } = shift;
-  const sentToTheSameStaffMember = notifiedStaffMemberId === staffMemberId && previousStaffMemberId === staffMemberId;
+export function previousShownToStaff(shift: Shift): ShownShiftTimes | null {
+  const { notifiedStaffMemberId, previousStaffMemberId, previousStartsAt, previousEndsAt, previousUntilClose } = shift;
+  const sentToTheSameStaffMember = notifiedStaffMemberId !== null && previousStaffMemberId === notifiedStaffMemberId;
   if (!sentToTheSameStaffMember || !previousStartsAt || !previousEndsAt) return null;
   return { startsAt: previousStartsAt, endsAt: previousEndsAt, untilClose: previousUntilClose };
+}
+
+export function shownToStaff<S extends Shift>(shift: S): S | null {
+  const notified = notifiedOf(shift);
+  if (!notified) return null;
+  const endFollowsClose = notified.untilClose && shift.untilClose;
+  return {
+    ...shift,
+    staffMemberId: notified.staffMemberId,
+    startsAt: notified.startsAt,
+    endsAt: endFollowsClose ? shift.endsAt : notified.endsAt,
+    untilClose: notified.untilClose,
+  };
 }
 
 export function notificationOf(shift: Shift, rotaStatus: RotaStatus): ShiftNotification {
@@ -75,7 +81,7 @@ export function notificationOf(shift: Shift, rotaStatus: RotaStatus): ShiftNotif
     rotaStatus === RotaStatus.published &&
     (notified === null || differsFromNotified(notified, liveTimesOf(shift)));
   const removedFrom = notified !== null && (!live || notified.staffMemberId !== shift.staffMemberId) ? notified : null;
-  return { notified, changed, removedFrom, previous: changed ? null : previousShownWith(shift) };
+  return { notified, changed, removedFrom, previous: changed ? null : previousShownToStaff(shift) };
 }
 
 export function sentUpdateOf(shift: Shift, rotaStatus: RotaStatus): SentUpdate | null {

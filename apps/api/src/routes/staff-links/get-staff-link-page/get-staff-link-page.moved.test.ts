@@ -52,7 +52,7 @@ describe('GET /api/staff-links/:token', () => {
       const { token: theirToken } = (await link.json()) as { token: string };
       const page = await app.request('GET', `/api/staff-links/${theirToken}`);
       return (await page.json()) as {
-        shifts: { id: string; response: string; changed: boolean; previous: object | null }[];
+        shifts: { id: string; startsAt: string; endsAt: string; response: string; previous: object | null }[];
         removedShifts: { id: string }[];
       };
     }
@@ -96,9 +96,12 @@ describe('GET /api/staff-links/:token', () => {
         expect(await previousOf(sam, thursday)).toBeNull();
       });
 
-      it('marks it Changed for Sam before the update is sent', async () => {
+      it('still shows Sam the times Sam was notified of before the update is sent', async () => {
         const { shifts } = await staffLinkPageOf(sam);
-        expect(shifts.find(({ id }) => id === thursday.id)?.changed).toBe(true);
+        expect(shifts.find(({ id }) => id === thursday.id)).toMatchObject({
+          startsAt: THURSDAY_9_TO_5.startsAt,
+          endsAt: THURSDAY_9_TO_5.endsAt,
+        });
       });
 
       describe('when the Owner sends updates', () => {
@@ -108,9 +111,12 @@ describe('GET /api/staff-links/:token', () => {
           expect(await previousOf(sam, thursday)).toEqual(THURSDAY_9_TO_5);
         });
 
-        it('no longer marks it Changed for Sam', async () => {
+        it('shows Sam the new times', async () => {
           const { shifts } = await staffLinkPageOf(sam);
-          expect(shifts.find(({ id }) => id === thursday.id)?.changed).toBe(false);
+          expect(shifts.find(({ id }) => id === thursday.id)).toMatchObject({
+            startsAt: '2026-11-19T10:00:00.000Z',
+            endsAt: '2026-11-19T18:00:00.000Z',
+          });
         });
 
         describe('when Sam Confirms it', () => {
@@ -118,7 +124,10 @@ describe('GET /api/staff-links/:token', () => {
             const link = await app.request('GET', staffLinkPath(), { as: OWNER });
             const { token: samsToken } = (await link.json()) as { token: string };
             await app.request('PUT', `/api/staff-links/${samsToken}/shifts/${thursday.id}/response`, {
-              body: { response: 'confirmed' },
+              body: {
+                response: 'confirmed',
+                shown: { startsAt: '2026-11-19T10:00:00.000Z', endsAt: '2026-11-19T18:00:00.000Z', untilClose: false },
+              },
             });
           });
 
@@ -139,8 +148,13 @@ describe('GET /api/staff-links/:token', () => {
             });
           });
 
-          it('shows Sam no earlier times until that update is sent', async () => {
-            expect(await previousOf(sam, thursday)).toBeNull();
+          it('still shows Sam the times from the last update, with the earlier times it replaced', async () => {
+            expect(await previousOf(sam, thursday)).toEqual(THURSDAY_9_TO_5);
+          });
+
+          it('still shows Sam the 10:00 start from the last update', async () => {
+            const { shifts } = await staffLinkPageOf(sam);
+            expect(shifts.find(({ id }) => id === thursday.id)?.startsAt).toBe('2026-11-19T10:00:00.000Z');
           });
         });
       });
