@@ -1,0 +1,133 @@
+import { expect, test, type Page, type Route } from '@playwright/test';
+import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
+import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep } from './journey-page';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  createVenue,
+  logIn,
+  publishWeek,
+  respondAsStaffMember,
+  signUpOwner,
+  staffLinkOf,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
+
+const rotaWeekUrl = /\/rota\/\d{4}-\d{2}-\d{2}$/;
+
+test.describe.serial('Refreshing a Published Rota when the Owner comes back to it', () => {
+  let page: Page;
+  let owner: Owner;
+  let week: string;
+  let samsLink: string;
+  let tuesdayShiftId: string;
+  let wednesdayShiftId: string;
+  let thursdayShiftId: string;
+
+  function rotaCell(day: string) {
+    return page
+      .getByRole('table', { name: 'Rota' })
+      .getByRole('row', { name: 'Sam Jones' })
+      .getByRole('cell')
+      .nth(1 + daysBetween(week, day));
+  }
+
+  async function setTabVisibility(state: 'hidden' | 'visible') {
+    await page.evaluate((visibility) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    }, state);
+  }
+
+  function isRotaRequest(url: URL) {
+    return /\/departments\/[^/]+\/rotas\/\d{4}-\d{2}-\d{2}$/.test(url.pathname);
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: 'The Rose & Crown', timeZone: 'Europe/London' });
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, 'The Rose & Crown');
+    week = addDays(await thisWeekShownTo(page, venue.id), 14);
+    const floor = await addRole(owner, venue.id, 'Floor');
+    const sam = await addStaffMember(owner, venue.id, {
+      name: 'Sam Jones',
+      roleId: floor.id,
+      email: 'sam@example.com',
+    });
+    const shiftOn = (date: string) =>
+      addShift(owner, venue, { staffMemberId: sam.id, date, startTime: '10:00', endTime: '16:00' });
+    tuesdayShiftId = (await shiftOn(addDays(week, 1))).id;
+    wednesdayShiftId = (await shiftOn(addDays(week, 2))).id;
+    thursdayShiftId = (await shiftOn(addDays(week, 3))).id;
+    await publishWeek(owner, venue.id, week);
+    samsLink = await staffLinkOf(owner, venue.id, sam.id);
+    await page.goto(`/venues/${venue.id}/rota/${week}`);
+    await expect(rotaCell(addDays(week, 1))).toContainText('10:00–16:00');
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, browserName, testInfo);
+  });
+
+  test('shows an answer given while the tab was hidden as soon as the Owner returns, without the 30-second timer', async () => {
+    await fastForwardOnceApiIsIdle(page, 5_000);
+    await setTabVisibility('hidden');
+    await respondAsStaffMember(owner, samsLink, tuesdayShiftId, { response: 'confirmed' });
+    await expect(rotaCell(addDays(week, 1))).not.toContainText('Confirmed');
+    await setTabVisibility('visible');
+    await expect(rotaCell(addDays(week, 1))).toContainText('Confirmed');
+  });
+
+  test('shows an answer given while the Owner was on the Staff page when they come back, keeping the saved Rota on screen meanwhile', async () => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(page.getByRole('heading', { name: 'Staff', exact: true })).toBeVisible();
+    await respondAsStaffMember(owner, samsLink, wednesdayShiftId, { response: 'confirmed' });
+    await fastForwardOnceApiIsIdle(page, 5_000);
+    let release: (() => void) | undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const heldRequests: Route[] = [];
+    await page.route(
+      (url) => isRotaRequest(url),
+      async (route) => {
+        heldRequests.push(route);
+        await held;
+        await route.continue();
+      },
+    );
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await page.waitForURL(rotaWeekUrl);
+    await expect(rotaCell(addDays(week, 2))).toContainText('10:00–16:00');
+    await expect(rotaCell(addDays(week, 2))).not.toContainText('Confirmed');
+    await expect.poll(() => heldRequests.length).toBeGreaterThan(0);
+    release?.();
+    await expect(rotaCell(addDays(week, 2))).toContainText('Confirmed');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test('keeps an open dialog and what the Owner typed in it when the Rota refreshes', async () => {
+    await page
+      .getByRole('button', { name: new RegExp(`^Edit Sam Jones's Shift on ${formatLocalDate(addDays(week, 3))}`) })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await dialog.getByLabel('Notes (optional)').fill('Bring the keys');
+    await fastForwardOnceApiIsIdle(page, 5_000);
+    await setTabVisibility('hidden');
+    await respondAsStaffMember(owner, samsLink, thursdayShiftId, { response: 'confirmed' });
+    const refreshed = page.waitForResponse((response) => isRotaRequest(new URL(response.url())));
+    await setTabVisibility('visible');
+    await refreshed;
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel('Notes (optional)')).toHaveValue('Bring the keys');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(rotaCell(addDays(week, 3))).toContainText('Confirmed');
+  });
+});
