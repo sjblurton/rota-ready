@@ -5,7 +5,7 @@ import { departmentsQuery } from '@/features/departments/queries/department-quer
 import { rememberViewedWeek } from '@/features/rota/utils/last-viewed-week/last-viewed-week';
 import { RotaLoadError } from '@/features/rota/components/rota-load-error/rota-load-error';
 import { RotaPage } from '@/features/rota/components/rota-page/rota-page';
-import { rotaStatusesQuery, savedRotaQuery } from '@/features/rota/queries/rota-queries/rota-queries';
+import { rotaQuery, rotaStatusesQuery } from '@/features/rota/queries/rota-queries/rota-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
@@ -26,7 +26,7 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
     const departmentId = deps.department ?? departments[0]?.id ?? '';
     const rotaRef = { venueId, departmentId, weekStart };
     await Promise.all([
-      context.queryClient.query(savedRotaQuery(rotaRef)),
+      context.queryClient.query(rotaQuery(rotaRef)),
       context.queryClient.query(rotaStatusesQuery(venueId, weekStart)),
       context.queryClient.query(staffMembersQuery(venueId)),
       context.queryClient.query(rolesQuery(venueId)),

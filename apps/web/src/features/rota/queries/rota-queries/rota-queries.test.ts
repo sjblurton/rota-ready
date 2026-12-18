@@ -8,7 +8,6 @@ import {
   forgetRotas,
   refetchRota,
   rotaQuery,
-  savedRotaQuery,
   type RotaRef,
 } from './rota-queries';
 
@@ -208,7 +207,7 @@ describe('when the Rota is loading for the first time as a row is added', () => 
 
   beforeEach(async () => {
     const loading = queryClient
-      .query(savedRotaQuery(rotaRef))
+      .query(rotaQuery(rotaRef))
       .then((rota) => (loaded = rota))
       .catch((error: unknown) => (failure = error));
     await settle();
@@ -296,7 +295,7 @@ describe('when the shown Rotas are forgotten during a refetch', () => {
 
   beforeEach(async () => {
     queryClient.setQueryData(queryKey, rotaWith([]));
-    stopShowing = new QueryObserver(queryClient, savedRotaQuery(rotaRef)).subscribe(() => undefined);
+    stopShowing = new QueryObserver(queryClient, rotaQuery(rotaRef)).subscribe(() => undefined);
     refetchRota(queryClient, rotaRef);
     await settle();
     forgetRotas(queryClient, rotaRef.venueId);
@@ -317,7 +316,7 @@ describe('when a refetch is called during the first load', () => {
 
   beforeEach(async () => {
     const loading = queryClient
-      .query(savedRotaQuery(rotaRef))
+      .query(rotaQuery(rotaRef))
       .then((rota) => (loaded = rota))
       .catch((error: unknown) => (failure = error));
     await settle();
@@ -427,7 +426,7 @@ describe('when a refetch is replaced by a newer one and the Owner then edits', (
 describe('when the last observer of a Draft leaves before its refetch answers', () => {
   beforeEach(async () => {
     queryClient.setQueryData(queryKey, rotaWith([], rotaStatus.draft));
-    const stopShowing = new QueryObserver(queryClient, savedRotaQuery(rotaRef)).subscribe(() => undefined);
+    const stopShowing = new QueryObserver(queryClient, rotaQuery(rotaRef)).subscribe(() => undefined);
     addShiftToRota(queryClient, rotaRef, first);
     refetchRota(queryClient, rotaRef);
     await settle();
