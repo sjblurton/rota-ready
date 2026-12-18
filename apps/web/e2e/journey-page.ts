@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 import {
+  errors,
   expect,
   type Browser,
   type BrowserContextOptions,
@@ -10,6 +11,7 @@ import {
 } from '@playwright/test';
 
 const API_QUIET_FOR_MS = 500;
+const SCREENSHOT_TIMEOUT_MS = 5_000;
 
 type ApiTraffic = { inFlight: Set<Request>; lastActivityAt: number };
 
@@ -65,16 +67,44 @@ function screenshotStem(browserName: string, testInfo: TestInfo) {
   return `${dir}/${journey}-${step}-${browserName}-${slug}`;
 }
 
+async function skipWhenStuck(testInfo: TestInfo, takeScreenshot: () => Promise<unknown>) {
+  try {
+    await takeScreenshot();
+  } catch (error) {
+    if (!(error instanceof errors.TimeoutError)) throw error;
+    testInfo.annotations.push({ type: 'screenshot skipped', description: error.message });
+  }
+}
+
 export async function screenshotStep(page: Page, browserName: string, testInfo: TestInfo) {
   const stem = screenshotStem(browserName, testInfo);
   if (!stem) return;
-  await page.screenshot({ path: `${stem}.png`, fullPage: true });
+  await skipWhenStuck(testInfo, () =>
+    page.screenshot({ path: `${stem}.png`, fullPage: true, timeout: SCREENSHOT_TIMEOUT_MS }),
+  );
 }
 
 export async function screenshotCloseUp(element: Locator, name: string, browserName: string, testInfo: TestInfo) {
   const stem = screenshotStem(browserName, testInfo);
   if (!stem) return;
   await element.screenshot({ path: `${stem}-close-up-${name}.png` });
+}
+
+async function waitForAnimations(inside: Locator) {
+  await inside.evaluate((element) =>
+    Promise.allSettled(
+      element
+        .getAnimations({ subtree: true })
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished),
+    ),
+  );
+}
+
+export async function openSection(trigger: Locator, container: Locator) {
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await waitForAnimations(container);
 }
 
 export function calendarOf(page: Page) {
