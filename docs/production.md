@@ -10,7 +10,7 @@ Vite reads a `.env.production` only for `pnpm build`, never for `pnpm dev`. The 
 
 ## Production
 
-**Live:** https://rota-ready.onrender.com. **API docs:** [Scalar at `/api/docs`](https://rota-ready.onrender.com/api/docs), from the OpenAPI 3.1 document at [`/api/openapi.json`](https://rota-ready.onrender.com/api/openapi.json) (ADR-0020). Only the endpoints converted to contracts are listed so far.
+**Live:** https://rotaready.dev. Render's own address, https://rota-ready.onrender.com, serves the same site. **API docs:** [Scalar at `/api/docs`](https://rotaready.dev/api/docs), from the OpenAPI 3.1 document at [`/api/openapi.json`](https://rotaready.dev/api/openapi.json) (ADR-0020). Only the endpoints converted to contracts are listed so far.
 
 The API sleeps after 15 minutes without traffic, so the first request after a quiet spell takes about a minute. While the API wakes, the web app shows "This is taking longer than usual" after 5 seconds. It waits up to 90 seconds before it says it can't reach the API. The web app behaves the same on any Plan and in dev, and never calls the API just to keep it awake.
 
