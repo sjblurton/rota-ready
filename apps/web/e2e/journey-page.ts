@@ -77,6 +77,17 @@ export async function screenshotCloseUp(element: Locator, name: string, browserN
   await element.screenshot({ path: `${stem}-close-up-${name}.png` });
 }
 
+export async function waitForAnimations(inside: Locator) {
+  await inside.evaluate((element) =>
+    Promise.allSettled(
+      element
+        .getAnimations({ subtree: true })
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished),
+    ),
+  );
+}
+
 export function calendarOf(page: Page) {
   return page.getByRole('dialog').filter({ has: page.getByRole('grid') });
 }

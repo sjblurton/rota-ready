@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { plan } from '@rota-ready/shared';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep, waitForAnimations } from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -252,6 +252,7 @@ test.describe.serial('Shift Needs on the usual week', () => {
   test("removes Saturday's Glass collector in Saturday's edit dialog, leaving Friday's", async () => {
     await page.getByRole('button', { name: "Edit Saturday's Opening Hours and Shift Needs" }).click();
     await dialog().getByRole('button', { name: 'Shift Need 3: Glass collector, 19:00–23:00, 1 person' }).click();
+    await waitForAnimations(dialog());
     await dialog().getByRole('button', { name: 'Remove Shift Need 3' }).click();
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
