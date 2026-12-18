@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shadcn/components/ui/tooltip';
 import { useUnavailableDateText } from '@/features/unavailable-dates/hooks/unavailable-date-text/unavailable-date-text';
 import { useUnavailableEveryWeekText } from '@/features/unavailable-every-week/hooks/unavailable-every-week-text/unavailable-every-week-text';
-import { usePartDayTimes } from '@/features/rota/components/rota-page/rota-grid/use-part-day-times/use-part-day-times';
+import { usePartDayTimes } from '@/features/rota/components/rota-page/use-part-day-times/use-part-day-times';
 import type { UnavailableDay } from '@/features/rota/components/rota-page/rota-grid/unavailable-on-rota/unavailable-on-rota';
 
 export function UnavailableDayCue({ venueId, unavailable }: { venueId: string; unavailable: UnavailableDay }) {

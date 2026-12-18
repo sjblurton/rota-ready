@@ -18,7 +18,13 @@ const WEEK_START = '2026-11-16';
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
 
 interface RotaBody {
-  maximumHoursWarnings: unknown[];
+  maximumHoursWarnings: { workedMinutes: number }[];
+  hours: {
+    staffMemberId: string;
+    workedMinutes: number;
+    targetMinutes: number | null;
+    maximumMinutes: number | null;
+  }[];
 }
 
 function rotaPath(venue: { id: string }, department: { id: string }, weekStart: string) {
@@ -36,6 +42,11 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
   async function maximumHoursWarningsOf(department: { id: string }) {
     const response = await app.request('GET', rotaPath(venue, department, WEEK_START), { as: OWNER });
     return ((await response.json()) as RotaBody).maximumHoursWarnings;
+  }
+
+  async function hoursOf(department: { id: string }) {
+    const response = await app.request('GET', rotaPath(venue, department, WEEK_START), { as: OWNER });
+    return ((await response.json()) as RotaBody).hours;
   }
 
   async function setSamsMaximum(maximumHours: number | null) {
@@ -79,8 +90,9 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
       await setSamsMaximum(24);
     });
 
-    it('returns no Maximum Hours warnings', async () => {
+    it('returns no Maximum Hours warnings, but still the 24 hours', async () => {
       expect(await maximumHoursWarningsOf(kitchen)).toEqual([]);
+      expect((await hoursOf(kitchen))[0]?.workedMinutes).toBe(1440);
     });
 
     describe('and a Sunday Shift last Week ends inside this Week', () => {
@@ -101,6 +113,13 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
   describe('when Sam works 24 hours in the Kitchen with a Maximum of 20', () => {
     beforeEach(async () => {
       await setSamsMaximum(20);
+    });
+
+    it("returns Sam's 24 hours, the same as the warning", async () => {
+      const [warning] = await maximumHoursWarningsOf(kitchen);
+      expect(await hoursOf(kitchen)).toEqual([
+        { staffMemberId: sam.id, workedMinutes: warning?.workedMinutes, targetMinutes: null, maximumMinutes: 1200 },
+      ]);
     });
 
     it('warns that Sam works 24 hours, with no other Department', async () => {
@@ -142,6 +161,12 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
           otherDepartments: [{ department: 'Bar', minutes: 360 }],
         },
       ]);
+    });
+
+    it('shows the same 30 hours as the warning, on either Department Rota', async () => {
+      const expected = [{ staffMemberId: sam.id, workedMinutes: 1800, targetMinutes: null, maximumMinutes: 1680 }];
+      expect(await hoursOf(kitchen)).toEqual(expected);
+      expect(await hoursOf(bar)).toEqual(expected);
     });
 
     it("warns on the Bar Rota, naming the Kitchen's 24 hours", async () => {

@@ -454,6 +454,23 @@
     "noCloseTime": "No close time",
     "notFollowingClose": "Not following close",
     "venueClosed": "Venue closed",
+    "venueClosedWarning": {
+      "line": "{{name}} has a Shift on {{day}}, {{times}}, but the Venue is closed"
+    },
+    "warnings": {
+      "otherSummary_one": "{{count}} Maximum Hours, Unavailable or Venue closed warning. You can still save and Publish.",
+      "otherSummary_other": "{{count}} Maximum Hours, Unavailable or Venue closed warnings. You can still save and Publish.",
+      "otherListLabel": "Other warnings",
+      "showAll_one": "Show the warning",
+      "showAll_other": "Show all {{count}} warnings",
+      "showFewer": "Show fewer"
+    },
+    "hours": {
+      "worked": "{{worked}}",
+      "target": "Target {{target}}",
+      "maximum": "Max {{maximum}}",
+      "over": "{{over}} over"
+    },
     "restWarning": {
       "badge": "Rest",
       "hours": "{{hours}}h",
@@ -583,6 +600,9 @@
       "button": "Publish",
       "title": "Publish the Week of {{date}}?",
       "description": "You can still change Shifts afterwards, but you can't unpublish a Rota.",
+      "warnings_one": "{{count}} warning is open. You can still Publish.",
+      "warnings_other": "{{count}} warnings are open. You can still Publish.",
+      "warningsListLabel": "Open warnings",
       "confirm": "Publish",
       "cancel": "Cancel",
       "publishedTitle": "Published the Week of {{date}}",
@@ -704,7 +724,8 @@
       "badge": "Max hours",
       "shift": "Over Maximum Hours: {{worked}} this Week, Maximum {{maximum}}",
       "shiftWithOtherDepartments": "Over Maximum Hours: {{worked}} this Week, including {{others}}, Maximum {{maximum}}",
-      "inDepartment": "{{worked}} in {{department}}"
+      "inDepartment": "{{worked}} in {{department}}",
+      "line": "{{name}}: {{worked}} this Week, over the Maximum of {{maximum}}"
     }
   },
   "staff": {
@@ -1110,7 +1131,7 @@
         "overnight": "A Shift that ends after midnight is an Overnight Shift. Pick an End time marked **(next day)**, such as 02:00.",
         "untilClose": "Tick **Until close** to end the Shift when the Department closes. It moves with your Opening Hours.",
         "rest": "A **Rest** badge means less than {{dailyRestHours}} hours off between working days, or no {{weeklyRestHours}}-hour break in the Week. You can still save and Publish.",
-        "hours": "An **Unavailable** or **Max hours** badge is a warning, not a block. Click the Shift to see why."
+        "hours": "An **Unavailable** or **Max hours** badge is a warning, not a block. Click the Shift to see why, or read the warnings above the grid. Each Staff Member's hours for the Week show under their name."
       }
     },
     "copyLastWeek": {

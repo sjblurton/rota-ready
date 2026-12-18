@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { maximumHoursBreach } from './maximum-hours.js';
+import { rotaSchema } from './shift.js';
 
 function shift(startsAt: string, endsAt: string) {
   return { startsAt: new Date(startsAt), endsAt: new Date(endsAt) };
@@ -40,5 +41,30 @@ describe('maximumHoursBreach', () => {
     it('counts the real hours worked, 9 rather than the 10 on the clock', () => {
       expect(breach).toEqual({ workedMinutes: 9 * 60, maximumMinutes: 8 * 60 });
     });
+  });
+});
+
+describe('rotaSchema while the API and the web app run different versions', () => {
+  const rotaWithoutHours = {
+    weekStart: '2026-11-16',
+    status: 'draft',
+    rows: [],
+    shifts: [],
+    removedShifts: [],
+    closedDates: [],
+    bankHolidays: [],
+    restWarnings: [],
+    maximumHoursWarnings: [],
+    unavailableWarnings: [],
+    unavailable: { dates: [], everyWeek: [] },
+    closes: [],
+  };
+
+  it('accepts a Rota from an API that sends no hours, as having none', () => {
+    expect(rotaSchema.parse(rotaWithoutHours).hours).toEqual([]);
+  });
+
+  it('accepts a Rota with a field this version does not know', () => {
+    expect(rotaSchema.safeParse({ ...rotaWithoutHours, somethingNew: [] }).success).toBe(true);
   });
 });

@@ -5,13 +5,9 @@ import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/sh
 import { useDurationText } from '@/features/rota/components/rota-page/duration-text/duration-text';
 import { rotaRowNameId, shiftButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
 
-interface RestWarningLine {
-  key: string;
-  targetId: string;
-  text: string;
-}
+import type { WarningLine } from './warning-line';
 
-export function useRestWarningLines(rotaRef: RotaRef): RestWarningLine[] {
+export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
   const { t } = useTranslation();
   const { restWarnings, shifts, staffMembers, staffMembersOnRota, timeZone } = useRotaWeek(rotaRef);
   const restDuration = useDurationText();

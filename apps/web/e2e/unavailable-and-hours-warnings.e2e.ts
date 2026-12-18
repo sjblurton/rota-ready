@@ -141,6 +141,36 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await screenshotCloseUp(susansRow(), 'warning-badges', browserName, testInfo);
   });
 
+  test("shows Susan's 24 hours across both Departments with her Maximum, and 4 hours over", async ({
+    browserName,
+  }, testInfo) => {
+    const hours = susansRow().getByRole('rowheader').or(susansRow().getByRole('cell').first());
+    await expect(hours).toContainText('24h');
+    await expect(hours).toContainText('Max 20h');
+    await expect(hours).toContainText('4h over');
+    await screenshotCloseUp(hours, 'staff-hours', browserName, testInfo);
+  });
+
+  test('lists the Maximum Hours and Unavailable warnings in the banner', async () => {
+    const warnings = page.getByRole('list', { name: 'Other warnings' });
+    await expect(warnings).toContainText('Susan Clarke: 24h this Week, over the Maximum of 20h');
+    await expect(warnings).toContainText('Susan Clarke is Unavailable before 12:00');
+  });
+
+  test('lists the open warnings in the Publish dialog, and Publish is still there', async ({
+    browserName,
+  }, testInfo) => {
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog.getByRole('list', { name: 'Open warnings' })).toContainText(
+      'Susan Clarke: 24h this Week, over the Maximum of 20h',
+    );
+    await expect(dialog.getByRole('button', { name: 'Publish', exact: true })).toBeEnabled();
+    await screenshotCloseUp(dialog, 'publish-warnings', browserName, testInfo);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
   test('shows the Maximum Hours warning in the Edit Shift dialog', async ({ browserName }, testInfo) => {
     await susansShift(THURSDAY, '09:00–17:00').click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
@@ -166,6 +196,8 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await expect(susansCell(MONDAY).getByText('Unavailable', { exact: true })).toHaveCount(0);
     await expect(susansCell(MONDAY).getByRole('button', { name: 'Unavailable before 12:00' })).toBeVisible();
     await expect(badges('Max hours')).toHaveCount(2);
+    await expect(susansRow().getByText('21h', { exact: true })).toBeVisible();
+    await expect(susansRow().getByText('1h over')).toBeVisible();
   });
 
   test("clears the Maximum Hours warning when the Owner raises Susan's Maximum", async () => {
