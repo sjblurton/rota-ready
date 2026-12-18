@@ -192,7 +192,7 @@ jobs:
           VITE_PSEUDO_LOCALE: 'true'
 
       - name: Run this shard of the Playwright journey against the builds and the real stack
-        run: pnpm --filter @rota-ready/web e2e shift-needs staff-hours-and-note --repeat-each=20 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        run: pnpm --filter @rota-ready/web e2e shift-needs staff-hours-and-note send-updates --repeat-each=20 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           E2E_BUILDS: 'true'
           E2E_SCREENSHOTS: ${{ github.workspace }}/journey-screenshots
