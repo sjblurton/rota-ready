@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { HelpLink } from '@/features/help/components/help-link/help-link';
+import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 import { DepartmentsCard } from '@/features/departments/components/departments-card/departments-card';
 import { UsualWeekCard } from '@/features/opening-hours/components/usual-week-card/usual-week-card';
@@ -12,9 +12,7 @@ export function VenueSettingsPage({ venueId }: { venueId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="-mt-2 flex justify-end">
-        <HelpLink task="set-up-your-venue" />
-      </div>
+      <PageHelpLink task="set-up-your-venue" />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6">
           <Card>

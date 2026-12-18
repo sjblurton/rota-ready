@@ -5,7 +5,7 @@ import { BankHolidaysThisWeekAlert } from '@/features/bank-holidays/components/b
 import { RotaDayKey } from './rota-day-key/rota-day-key';
 import { RestWarningsSummary } from './rest-warnings-summary/rest-warnings-summary';
 import { RotaGrid } from './rota-grid/rota-grid';
-import { HelpLink } from '@/features/help/components/help-link/help-link';
+import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
 import { Card, CardContent } from '@/shadcn/components/ui/card';
 import { AddRowForm } from './add-row-form/add-row-form';
 import { CopyLastWeekButton } from './copy-last-week-button/copy-last-week-button';
@@ -34,6 +34,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
 
   return (
     <div className="flex flex-col gap-4">
+      <PageHelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">
           {t('rota.weekOf', {
@@ -73,7 +74,6 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
             {hasGridRows(rota) && <RestWarningsSummary rotaRef={rotaRef} />}
             {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} />}
             <AddRowForm key={rotaKey} rotaRef={rotaRef} />
-            <HelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
           </CardContent>
         </Card>
       </DepartmentTabs>

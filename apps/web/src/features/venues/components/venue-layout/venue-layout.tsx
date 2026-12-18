@@ -23,7 +23,7 @@ export function VenueLayout({ venueId, children }: { venueId: string; children: 
         <h1 className="text-2xl font-semibold">{venue.name}</h1>
         <p className="text-sm text-muted-foreground">{t('venue.timeZoneValue', { timeZone: venue.timeZone })}</p>
       </div>
-      <Tabs value={tab} activationMode="manual">
+      <Tabs value={tab} activationMode="manual" className="relative">
         <TabsList aria-label={t('venue.nav.label')}>
           <TabsTrigger value="rota" asChild>
             <Link to="/venues/$venueId/rota" params={{ venueId }}>

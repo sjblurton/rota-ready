@@ -35,6 +35,13 @@ test.describe.serial('The How does this work? links', () => {
     expect(page.url()).toBe(originalUrl);
   }
 
+  async function placeBesideTabs(link: Locator) {
+    const tabs = await page.getByRole('tablist').first().boundingBox();
+    const box = await link.boundingBox();
+    if (!tabs || !box) throw new Error('The tabs and the help link must both be on the screen');
+    return { gapAfterTabs: box.x - (tabs.x + tabs.width), belowTopOfTabs: box.y - tabs.y };
+  }
+
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
@@ -88,6 +95,31 @@ test.describe.serial('The How does this work? links', () => {
     await screenshotCloseUp(page.getByRole('main'), 'staff', browserName, testInfo);
     await opensInNewTab(helpLink(page, 'Add your staff'), '/help/add-your-staff');
   });
+
+  for (const [screen, viewport] of [
+    ['desktop', { width: 1280, height: 720 }],
+    ['phone', { width: 390, height: 844 }],
+  ] as const) {
+    test(`sits in the same place on the Rota, Settings and Staff tabs on a ${screen}, clear of the tabs`, async ({
+      browserName,
+    }, testInfo) => {
+      await page.setViewportSize(viewport);
+      const places = [];
+      for (const [tab, task] of [
+        ['Settings', 'Set up your Venue'],
+        ['Staff', 'Add your staff'],
+        ['Rota', 'Build a week'],
+      ] as const) {
+        await page.getByRole('tab', { name: tab, exact: true }).click();
+        await expect(helpLink(page, task)).toBeVisible();
+        await screenshotCloseUp(page.getByRole('main'), `${screen}-${tab.toLowerCase()}`, browserName, testInfo);
+        places.push(await placeBesideTabs(helpLink(page, task)));
+      }
+      expect(places).toEqual([places[0], places[0], places[0]]);
+      expect(places[0]?.gapAfterTabs).toBeGreaterThan(0);
+      await page.setViewportSize({ width: 1280, height: 720 });
+    });
+  }
 
   test('offers Build a week, and only that, on a Draft Week', async ({ browserName }, testInfo) => {
     await page.goto(`/venues/${venueId}/rota/${draftWeek}`);
