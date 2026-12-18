@@ -45,6 +45,12 @@ const publishSteps = [
   'Click Copy link next to a Staff Member, then send it to them, for example on WhatsApp. Do this for each one.',
   'To find a link again, click Staff Link on their row on the Staff tab.',
 ];
+const confirmedSteps = [
+  'Open a Published Week on the Rota.',
+  'Read the badge under each Shift: Pending or Confirmed.',
+  'Click a Declined badge to read the reason, if they gave one.',
+  'No reply means the Shift has started and they never answered.',
+];
 function overviewOf(steps: string[]) {
   return `The whole screen with each step ringed and numbered. ${steps.map((step, index) => `${index + 1}. ${step}`).join(' ')}`;
 }
@@ -214,9 +220,12 @@ test.describe.serial('The Getting started page', () => {
   });
 
   test('sends a card for a page not built yet to its old section', async () => {
-    await page.getByRole('region', { name: 'Pick a task' }).getByRole('link', { name: "See who's confirmed" }).click();
-    await expect(page).toHaveURL(/\/help#responses$/);
-    await expect(page.getByRole('heading', { name: 'Responses', exact: true })).toBeInViewport();
+    await page
+      .getByRole('region', { name: 'Pick a task' })
+      .getByRole('link', { name: 'Change a published Week' })
+      .click();
+    await expect(page).toHaveURL(/\/help#changes$/);
+    await expect(page.getByRole('heading', { name: 'Changing a published Rota', exact: true })).toBeInViewport();
     await page.goto('/help');
   });
 
@@ -259,6 +268,40 @@ test.describe.serial('The Getting started page', () => {
   });
 
   test('goes back to all the help from Publish and send Staff Links', async () => {
+    await page.getByRole('link', { name: 'All help' }).click();
+    await expect(page).toHaveURL(/\/help$/);
+  });
+
+  test("opens See who's confirmed from its card with a step and a picture for each", async ({
+    browserName,
+  }, testInfo) => {
+    await page.getByRole('region', { name: 'Pick a task' }).getByRole('link', { name: "See who's confirmed" }).click();
+    await expect(page).toHaveURL(/\/help\/see-whos-confirmed$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText("See who's confirmed");
+    const steps = page.getByRole('main').locator('ol > li');
+    await expect(steps).toHaveText(confirmedSteps);
+    await expect(page.getByRole('main').getByRole('img')).toHaveCount(confirmedSteps.length + 1);
+    await expect(page.getByRole('img', { name: overviewOf(confirmedSteps) })).toBeVisible();
+    for (const step of confirmedSteps) {
+      await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
+    }
+    const images = page.getByRole('main').getByRole('img');
+    for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
+      .toBe(true);
+    await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
+  });
+
+  test("ends See who's confirmed with Tips on Pending, changed Shifts and Departments", async ({
+    browserName,
+  }, testInfo) => {
+    const tipItems = page.getByRole('main').locator('ul > li');
+    await expect(tipItems).toHaveText([/message anyone still Pending/, /goes back to Pending/, /check every tab/]);
+    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
+  });
+
+  test("goes back to all the help from See who's confirmed", async () => {
     await page.getByRole('link', { name: 'All help' }).click();
     await expect(page).toHaveURL(/\/help$/);
   });

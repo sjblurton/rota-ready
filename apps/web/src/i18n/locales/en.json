@@ -1140,7 +1140,18 @@
       }
     },
     "seeWhosConfirmed": {
-      "title": "See who's confirmed"
+      "title": "See who's confirmed",
+      "steps": {
+        "open": "Open a **Published** Week on the Rota.",
+        "answer": "Read the badge under each Shift: **Pending** or **Confirmed**.",
+        "declined": "Click a **Declined** badge to read the reason, if they gave one.",
+        "noReply": "**No reply** means the Shift has started and they never answered."
+      },
+      "tips": {
+        "pending": "Pending means they haven't answered yet. On Free, Rota Ready doesn't remind them, so message anyone still Pending.",
+        "changed": "Change a Shift's day, times or Staff Member and its badge goes back to Pending, so use **Send Updates** to tell them.",
+        "departments": "If you have Departments, each tab shows its own Shifts and answers, so check every tab."
+      }
     },
     "changeAPublishedWeek": {
       "title": "Change a published Week"
