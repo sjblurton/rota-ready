@@ -43,7 +43,7 @@ cd <scratchpad>/<slug>-wt
 
 `pnpm wt` fetches, adds a worktree detached on `origin/main` (local `main` is often stale), copies the git-ignored `.env` that tests and dev need, and installs. Detached, the worktree never holds a branch, so the user can always check out the PR branch; you name the branch when you push (step 6). Use the session's scratchpad directory for the worktree.
 
-Tests and the journey need local Supabase (`pnpm db:start`), which needs Docker Desktop. When `supabase start` can't reach Docker, run `systemctl --user start docker-desktop` and prefix the command with `DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock`.
+Tests and the journey need local Supabase (`pnpm db:start`), which needs Docker Desktop. Start it from the main checkout, never from a worktree: Studio mounts a folder from where it starts, and Docker Desktop can't mount one under `/tmp`. When `supabase start` can't reach Docker, run `systemctl --user start docker-desktop` and prefix the command with `DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock`.
 
 Done when `pnpm typecheck` passes in the worktree.
 

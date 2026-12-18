@@ -1,6 +1,6 @@
 ---
 name: coordinate
-description: Run a queue of tickets unattended, one sub-agent each, reviewing every PR and keeping main deployable.
+description: Run a queue of tickets unattended, up to two sub-agents at once, reviewing every PR and keeping main deployable.
 disable-model-invocation: true
 ---
 
@@ -18,13 +18,15 @@ Send the stderr of your own `gh` commands to `/dev/null` (`2>/dev/null`), which 
 
 Done when main's state is known and you can name the next ticket.
 
-## 2. Launch one sub-agent
+## 2. Launch sub-agents
 
-Run sub-agents in series, one at a time: the machine has 14 GB of RAM. The next starts as soon as the previous one hands back, while its CI still runs.
+Run up to two sub-agents at once, each on its own ticket. The limit is the machine's 8 CPU threads: more load makes tests time out. Pair tickets that change different files. When the next ticket overlaps the running one, pick another from the queue or wait. Run a ticket about flaky or slow tests alone, so the other sub-agent's load doesn't distort its results. The next starts as soon as one hands back, while its CI still runs.
 
 The brief is one line plus what ship-ticket can't know: "Read `.claude/skills/ship-ticket/SKILL.md` from `origin/main` (`git fetch -q && git show origin/main:.claude/skills/ship-ticket/SKILL.md`) and follow it for #<n>, running unattended." Add the scratchpad path, answers the user already gave, the open PRs it may overlap, and a stacked base when it builds on an unmerged PR (at most one PR stacked at a time; it opens as a draft).
 
-Done when the sub-agent is running.
+When two run at once, add to both briefs: "Another sub-agent is building #<m>. Pass `--workers=2` to `e2e:isolated`, run only the test and journey files your change affects, and leave the full suite to CI." If the first sub-agent started alone, send it this when the second starts.
+
+Done when two sub-agents are running, or no other ticket can start beside the one that is.
 
 ## 3. On hand-back
 
