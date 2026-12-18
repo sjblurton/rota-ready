@@ -21,11 +21,10 @@ export type StaffMemberWithStaffLink<Recipient extends StaffMemberToNotify = Sta
   staffLinkToken: string;
 };
 
-export interface StaffLinkEmailResult {
-  staffMember: StaffMember;
+export type StaffLinkEmailResult<Recipient extends StaffMemberToNotify = StaffMemberToNotify> = Recipient & {
   status: EmailStatus;
   staffLinkToken: string | null;
-}
+};
 
 interface Email {
   subject: string;
@@ -36,7 +35,7 @@ type ComposeEmail<Recipient extends StaffMemberToNotify> = (recipient: Recipient
 
 export type NotifyResult<Recipient extends StaffMemberToNotify> =
   | { notifiedBy: typeof notifiedBy.owner; staffMembers: StaffMemberWithStaffLink<Recipient>[] }
-  | { notifiedBy: typeof notifiedBy.rota_ready; emails: StaffLinkEmailResult[] };
+  | { notifiedBy: typeof notifiedBy.rota_ready; emails: StaffLinkEmailResult<Recipient>[] };
 
 type Notifier = <Recipient extends StaffMemberToNotify>(
   recipients: Recipient[],
@@ -49,17 +48,17 @@ export function createNotifyStaff({ db, staffLinkKey, emailSender, webUrl, logge
   async function emailStaffLink<Recipient extends StaffMemberToNotify>(
     recipient: Recipient,
     message: ComposeEmail<Recipient>,
-  ): Promise<StaffLinkEmailResult> {
+  ): Promise<StaffLinkEmailResult<Recipient>> {
     const { staffMember } = recipient;
     const token = await staffLinkTokenOf(staffMember);
-    if (!staffMember.email) return { staffMember, status: emailStatusSchema.enum.no_email, staffLinkToken: token };
+    if (!staffMember.email) return { ...recipient, status: emailStatusSchema.enum.no_email, staffLinkToken: token };
     const email = message(recipient, new URL(`/s/${token}`, webUrl).href);
     const sent = await emailSender.send({ to: staffMember.email, ...email });
     if (!sent.ok) {
       logger.warn({ staffMemberId: staffMember.id }, 'Staff Link email failed');
-      return { staffMember, status: emailStatusSchema.enum.failed, staffLinkToken: token };
+      return { ...recipient, status: emailStatusSchema.enum.failed, staffLinkToken: token };
     }
-    return { staffMember, status: emailStatusSchema.enum.sent, staffLinkToken: null };
+    return { ...recipient, status: emailStatusSchema.enum.sent, staffLinkToken: null };
   }
 
   const notifiers: Record<keyof typeof notifiedBy, Notifier> = {

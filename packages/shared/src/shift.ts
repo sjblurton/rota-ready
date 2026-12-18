@@ -456,6 +456,10 @@ const staffLinkEmailSchema = z.object({
 
 export type StaffLinkEmail = z.infer<typeof staffLinkEmailSchema>;
 
+const staffLinkEmailWithUpdatesSchema = staffLinkEmailSchema.extend({ updates: z.array(shiftUpdateSchema) });
+
+export type StaffLinkEmailWithUpdates = z.infer<typeof staffLinkEmailWithUpdatesSchema>;
+
 const staffMemberToNotifySchema = z.object({
   staffMemberId: z.uuid(),
   name: z.string(),
@@ -490,7 +494,10 @@ export const sendUpdatesResultSchema = z.discriminatedUnion('notifiedBy', [
     notifiedBy: z.literal(notifiedBy.owner),
     staffMembers: z.array(staffMemberToUpdateSchema),
   }),
-  rotaReadyNotifiedResultSchema,
+  z.object({
+    notifiedBy: z.literal(notifiedBy.rota_ready),
+    emails: z.array(staffLinkEmailWithUpdatesSchema),
+  }),
 ]);
 
 export type SendUpdatesResult = z.infer<typeof sendUpdatesResultSchema>;

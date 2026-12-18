@@ -1,5 +1,6 @@
-import { emailStatusSchema, type EmailStatus, type StaffLinkEmail } from '@rota-ready/shared';
+import { emailStatus, type EmailStatus, type StaffLinkEmail, type StaffLinkEmailWithUpdates } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { ShiftUpdateLines } from '../shift-update-lines/shift-update-lines';
 import { Button } from '@/shadcn/components/ui/button';
 import { useCopyStaffLink } from '@/features/staff-links/hooks/copy-staff-link/copy-staff-link';
 import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
@@ -13,10 +14,11 @@ const variants = {
 } as const satisfies Record<EmailStatus, string>;
 
 interface StaffLinkEmailResultsProps {
-  emails: StaffLinkEmail[];
+  timeZone: string;
+  emails: (StaffLinkEmail & Partial<Pick<StaffLinkEmailWithUpdates, 'updates'>>)[];
 }
 
-export function StaffLinkEmailResults({ emails }: StaffLinkEmailResultsProps) {
+export function StaffLinkEmailResults({ timeZone, emails }: StaffLinkEmailResultsProps) {
   const { t } = useTranslation();
   const copyStaffLink = useCopyStaffLink();
 
@@ -25,10 +27,11 @@ export function StaffLinkEmailResults({ emails }: StaffLinkEmailResultsProps) {
   return (
     <>
       <ItemGroup aria-label={t('rota.emails.label')} className="max-h-[50vh] gap-2 overflow-y-auto">
-        {emails.map(({ staffMemberId, name, status, staffLinkToken }) => (
+        {emails.map(({ staffMemberId, name, status, staffLinkToken, updates = [] }) => (
           <Item key={staffMemberId} role="listitem" variant="outline" size="sm" className="flex-nowrap">
             <ItemContent className="min-w-0">
               <ItemTitle>{name}</ItemTitle>
+              <ShiftUpdateLines timeZone={timeZone} updates={updates} />
             </ItemContent>
             <ItemActions>
               <Badge variant={variants[status]}>{t(`rota.emails.status.${status}`)}</Badge>
@@ -46,9 +49,9 @@ export function StaffLinkEmailResults({ emails }: StaffLinkEmailResultsProps) {
           </Item>
         ))}
       </ItemGroup>
-      {emails.some(({ status }) => status === emailStatusSchema.enum.failed) && (
+      {emails.some(({ status }) => status !== emailStatus.sent) && (
         <Alert variant="destructive">
-          <AlertDescription>{t('rota.emails.someFailed')}</AlertDescription>
+          <AlertDescription>{t('rota.emails.someNotSent')}</AlertDescription>
         </Alert>
       )}
     </>

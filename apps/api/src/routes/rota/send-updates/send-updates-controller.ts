@@ -1,5 +1,6 @@
 import {
   byStaffMemberName,
+  emailStatus,
   notifiedBy,
   sendUpdatesResultSchema,
   shiftUpdateKind,
@@ -21,7 +22,16 @@ function toShiftUpdate(update: ShiftUpdate): ShiftUpdateResponse {
 
 function toSendUpdatesResult(result: NotifyResult<StaffMemberToUpdate>) {
   if (result.notifiedBy === notifiedBy.rota_ready) {
-    return sendUpdatesResultSchema.parse({ notifiedBy: result.notifiedBy, emails: toEmails(result.emails) });
+    const updatesOf = new Map(
+      result.emails.map(({ staffMember, status, updates }) => [
+        staffMember.id,
+        status === emailStatus.sent ? [] : updates.map(toShiftUpdate),
+      ]),
+    );
+    return sendUpdatesResultSchema.parse({
+      notifiedBy: result.notifiedBy,
+      emails: toEmails(result.emails).map((email) => ({ ...email, updates: updatesOf.get(email.staffMemberId) })),
+    });
   }
   return sendUpdatesResultSchema.parse({
     notifiedBy: result.notifiedBy,
