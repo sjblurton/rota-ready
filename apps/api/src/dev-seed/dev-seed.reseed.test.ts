@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createActiveStaffMember, createUser, createVenueFor } from '#test/seed.js';
+import { createActiveStaffMember, createRotaFor, createShift, createUser, createVenueFor } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 import { seedSmallVenue } from '#test/small-venue-seed.js';
 import { reseedVenueOf } from './reseed.js';
@@ -9,6 +9,8 @@ const DEV_USER = { id: '3b8f2c1a-5d6e-4f70-8a9b-0c1d2e3f4a5b', email: 'dev@seede
 const OTHER_OWNER = { id: '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b', email: 'other@example.com' };
 const TODAY = '2026-01-07';
 const NOW = '2026-01-07T12:00:00.000Z';
+const WEEK_START = '2026-01-12';
+const MONDAY_9_TO_5 = { startsAt: '2026-01-12T09:00:00.000Z', endsAt: '2026-01-12T17:00:00.000Z' };
 
 interface Venue {
   id: string;
@@ -60,6 +62,30 @@ describe('reseeding a Venue for the dev User', () => {
         devVenues: [{ name: 'The Red Lion', rebuilt: true }],
         otherVenueStaff: [{ name: 'Alex Hill' }],
       });
+    });
+  });
+
+  describe('when a Removed Shift was sent with Send Updates and it is seeded again', () => {
+    let firstVenueId: string | undefined;
+
+    beforeEach(async () => {
+      await seed();
+      const [venue] = venues;
+      if (!venue) throw new Error('The dev User has no Venue');
+      firstVenueId = venue.id;
+      const sam = await app.db.staffMember.findFirstOrThrow({ where: { venueId: venue.id } });
+      const kitchen = await app.db.department.findFirstOrThrow({ where: { venueId: venue.id } });
+      const draft = await createRotaFor(app.db, venue, WEEK_START);
+      const shift = await createShift(app.db, draft, sam, MONDAY_9_TO_5);
+      const rotaPath = `/api/venues/${venue.id}/departments/${kitchen.id}/rotas/${WEEK_START}`;
+      await app.request('POST', `${rotaPath}/publish`, { as: DEV_USER });
+      await app.request('DELETE', `${rotaPath}/shifts/${shift.id}`, { as: DEV_USER });
+      await app.request('POST', `${rotaPath}/send-updates`, { as: DEV_USER });
+      await seed();
+    });
+
+    it("rebuilds the dev User's Venue", () => {
+      expect(venues.map(({ id }) => id !== firstVenueId)).toStrictEqual([true]);
     });
   });
 });
