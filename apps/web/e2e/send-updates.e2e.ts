@@ -175,9 +175,19 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(staffLinkPage.getByRole('list', { name: 'Removed Shifts' }).getByRole('listitem')).toHaveText([
       `${formatLocalDate(thursday)}18:00–23:00Removed`,
     ]);
-    await expect(staffLinkPage.getByRole('list', { name: 'Your upcoming Shifts' })).not.toContainText(
+    await expect(staffLinkPage.getByRole('region', { name: 'Your upcoming Shifts' })).not.toContainText(
       formatLocalDate(thursday),
     );
+  });
+
+  test("puts the Removed Shifts above the upcoming Shifts, grouped by Week, on Sam's Staff Link page", async () => {
+    await expect(staffLinkPage.getByRole('heading', { level: 2 })).toHaveText([
+      'Removed Shifts',
+      'Your upcoming Shifts',
+    ]);
+    await expect(
+      staffLinkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('heading', { level: 3 }).first(),
+    ).toHaveText(/^Week of Mon \d+ \w{3}$/);
   });
 
   test("shows the reassigned Shift as Pending on Jo's Staff Link page", async () => {
