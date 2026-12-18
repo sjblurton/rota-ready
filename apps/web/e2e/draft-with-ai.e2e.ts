@@ -129,6 +129,13 @@ test.describe.serial('Draft with AI', () => {
     await expect(samsShift(addDays(plannedWeek, 2))).toHaveCount(0);
     await screenshotCloseUp(panel(), 'drafting', browserName, testInfo);
     await expect(spokenBy()).toHaveText('Finished: 3 Shifts added');
+    await expect(
+      page
+        .getByRole('table')
+        .getByRole('row', { name: /Sam Jones/ })
+        .getByRole('cell')
+        .first(),
+    ).toContainText('24h');
     await expect(panel().getByText('19 of 20 drafts left this month')).toBeVisible();
     await expect(samsShift(addDays(plannedWeek, 1))).toBeVisible();
     await expect(samsShift(addDays(plannedWeek, 2))).toBeVisible();

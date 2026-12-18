@@ -110,6 +110,9 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await expect(samsRow()).toContainText('15:00–23:00');
     await expect(restBadges()).toHaveCount(0);
     await expect(restWarningsStatus()).toHaveCount(0);
+    await page.locator('[role="status"]').evaluateAll((statuses) => {
+      for (const status of statuses) status.setAttribute('data-mounted-before-warning', 'true');
+    });
   });
 
   test("marks Sam's Tuesday Shift, added 10 hours after Monday's, with a Rest badge described by the warning", async ({
@@ -121,6 +124,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
     );
     await expect(restBadges()).toHaveCount(1);
     await expect(restWarningsStatus()).toHaveText(/^1 rest warning\. Staff need 11 hours off between working days/);
+    await expect(restWarningsStatus()).toHaveAttribute('data-mounted-before-warning', 'true');
     await screenshotCloseUp(samsRow(), 'tuesday-warning', browserName, testInfo);
   });
 
