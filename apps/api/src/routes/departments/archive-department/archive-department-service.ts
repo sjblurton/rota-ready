@@ -8,7 +8,7 @@ import {
   hasSeveralActiveDepartments,
   type DepartmentKey,
 } from '#src/modules/departments/department-data.js';
-import { settleRemovalsOfDepartment } from '#src/modules/shift-notifications/settle-removals.js';
+import { settleRemovalsOfDepartment } from '#src/modules/shift-notifications/settle-unsent-deletions.js';
 import { withVenueLocked } from '#src/modules/departments/department-service.js';
 import { archiveDepartment, hasActiveRoles, hasShiftEndingAfter } from './archive-department-data.js';
 
