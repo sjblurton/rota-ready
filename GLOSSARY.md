@@ -25,8 +25,16 @@ A Venue Member whose Member Role is `owner`.
 _Avoid_: Manager (a different Member Role), boss
 
 **Manager**:
-A Venue Member whose Member Role is `manager`, on Pro. A Manager runs the Rotas of the one or more Departments the Owner gives them, and the Venue's Staff Members, but not its Plan, billing, text costs, Departments or Venue Members, which stay with the Owner.
+A Venue Member whose Member Role is `manager`, on Pro. What they can see and change in each Department is their Department Access. Being a Manager doesn't make someone a Staff Member: a Manager who also works Shifts is added as a Staff Member like anyone else, and the two aren't linked. Only the Owner adds and removes Managers. The Plan, billing, text costs, Departments, Opening Hours, Close-down Times, Special Days and Venue Members stay with the Owner.
 _Avoid_: Admin, supervisor
+
+**Department Access**:
+What the Owner lets one Manager do in one Department: No access, Can view or Can edit. Can view shows the Department's Published Rotas, never its Drafts. Can edit includes everything Can view allows, and Drafts, the Department's Roles and Shift Needs, and changing the details of any Staff Member who works one of the Department's Roles. A Manager with Can edit can also bring in any other Staff Member at the Venue, seeing only their name and usual Role until they give them one of the Department's Roles. A new Manager has No access to every Department until the Owner changes it. Several Managers can have Can edit on the same Department.
+_Avoid_: Permission, rights, read/write
+
+**Manager Invite**:
+What the Owner sends to make someone a Manager: a link for one email address, with the Department Access they'll have. It works once and expires after 7 days, and the Owner can cancel it or send a new one.
+_Avoid_: Staff Link (that shows a Staff Member their Shifts, with no login)
 
 **Operator**:
 A User who runs Rota Ready itself, not a Venue. The Operator can see how every Venue uses the app and the errors people hit, but no Venue's Rotas or Staff Members through that view. Being the Operator doesn't make someone a Venue Member.
@@ -37,7 +45,7 @@ A person who works shifts at a Venue. Staff Members never log in; they reach the
 _Avoid_: Employee, worker, user, team member
 
 **Archive**:
-What the Owner does when a Staff Member stops working at the Venue. The Owner can archive someone only once none of their Shifts is still to come, so no Shift is left with a person who has gone. An archived Staff Member drops off the staff list and future Rotas, and their email address is removed, so the same person can be added again later.
+What the Owner or a Manager does when a Staff Member stops working at the Venue. A Manager can archive someone only with Can edit on every Department whose Roles they work; otherwise the Owner does it. Someone can be archived only once none of their Shifts is still to come, so no Shift is left with a person who has gone. An archived Staff Member drops off the staff list and future Rotas, and their email address is removed, so the same person can be added again later.
 The Owner also archives a Role the Venue no longer uses. It can be archived only once it's nobody's usual Role. An archived Role can't be picked for new Shifts or cover needs, comes off the Roles Staff Members can work, and stays on the Shifts that already have it.
 The Owner archives a Department once none of its Shifts is still to come and none of its Roles is still in use. A Venue's last Department can't be archived.
 _Avoid_: Delete, remove, deactivate
@@ -123,6 +131,10 @@ _Avoid_: Send, release
 **Suggested Shift**:
 A Shift the AI added to a Draft that the Owner hasn't yet edited or Published. It shows a "Drafted by AI" badge while the Rota is a Draft. Editing it clears the badge, and Publishing the Rota hides it, so Staff never see it. Copy Last Week never makes one.
 _Avoid_: AI Shift, draft Shift, proposed Shift
+
+**Rota History**:
+The saved record of who changed a Rota, when, and what it said before and after. It covers Shifts, Rota Rows, Copy Last Week, Publish and Send Updates, and is kept for 12 months. Nobody sees it in the app yet.
+_Avoid_: Audit log, activity, usage (what Rota Ready records about how the app is used)
 
 **Copy Last Week**:
 Filling an empty Draft Rota with the same Department's previous Week's Rota Rows and Shifts, moved forward by seven days. A Shift that would overlap one the Staff Member already has, in any Department, is left out.
