@@ -109,8 +109,26 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   test("lands on this Week's Rota when a signed-in Owner opens the home address", async () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
     await page.goto('/');
-    await expect(page).toHaveURL(rotaWeekUrl);
+    await expect(page).toHaveURL(new RegExp(`/rota/${thisWeek}$`));
     await expect(page.getByRole('heading', { name: /^Week of / })).toBeVisible();
+  });
+
+  test('lands on the Rota from the app name without asking the API for the staff list again', async () => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(page.getByRole('tab', { name: 'Staff' })).toHaveAttribute('aria-selected', 'true');
+    await page.route('**/api/venues/*/staff-members', (route) => route.abort());
+    await page.getByRole('link', { name: 'Rota Ready home' }).click();
+    await expect(page).toHaveURL(new RegExp(`/rota/${thisWeek}$`));
+    await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: /Sam Jones/ })).toBeVisible();
+    await page.unroute('**/api/venues/*/staff-members');
+  });
+
+  test('lands on Settings when the staff list cannot be fetched on a fresh load', async () => {
+    await page.route('**/api/venues/*/staff-members', (route) => route.abort());
+    await page.goto('/');
+    await expect(page).toHaveURL(settingsUrl);
+    await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
+    await page.unroute('**/api/venues/*/staff-members');
   });
 
   test("shows another Owner's Rota as not found, with no Try again and a way home", async ({

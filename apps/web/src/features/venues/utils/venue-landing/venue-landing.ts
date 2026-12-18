@@ -6,7 +6,7 @@ export function landingAfterCreatingVenue(venueId: string) {
 }
 
 export async function landingForVenue(queryClient: QueryClient, venueId: string) {
-  const staffMembers = await queryClient.query({ ...staffMembersQuery(venueId), staleTime: 0 });
+  const staffMembers = await queryClient.query(staffMembersQuery(venueId)).catch(() => []);
   if (staffMembers.length === 0) return landingAfterCreatingVenue(venueId);
   return { to: '/venues/$venueId/rota', params: { venueId } } as const;
 }
