@@ -1111,7 +1111,17 @@
       }
     },
     "copyLastWeek": {
-      "title": "Copy last week"
+      "title": "Copy last week",
+      "steps": {
+        "nextWeek": "Click **Next Week** until you reach a Week with no Shifts yet.",
+        "copy": "Click **Copy Last Week** to fill it with last Week's Shifts, moved forward seven days.",
+        "check": "Check the Shifts it added, and click one to change it."
+      },
+      "tips": {
+        "emptyWeek": "**Copy Last Week** only shows on a Draft Week with no Shifts. Click it before you add a Shift of your own.",
+        "overlap": "A Shift that would overlap one the Staff Member already has is left out, and the Rota says how many. Add those yourself with the + on the day.",
+        "departments": "If you have Departments, each Department's tab copies its own last Week, so click **Copy Last Week** on each tab."
+      }
     },
     "publishAndSendStaffLinks": {
       "title": "Publish and send Staff Links"

@@ -27,6 +27,11 @@ const addYourStaffSteps = [
   'Open their Note to tell the AI anything it should know.',
   "Open their Unavailable section to add dates they can't work.",
 ];
+const copyLastWeekSteps = [
+  'Click Next Week until you reach a Week with no Shifts yet.',
+  "Click Copy Last Week to fill it with last Week's Shifts, moved forward seven days.",
+  'Check the Shifts it added, and click one to change it.',
+];
 const buildAWeekSteps = [
   "Click the + on the day, in the Staff Member's row.",
   'Pick the Role for the Shift.',
@@ -166,10 +171,49 @@ test.describe.serial('The Getting started page', () => {
     await expect(page).toHaveURL(/\/help$/);
   });
 
-  test('sends a card for a page not built yet to its old section', async () => {
+  test('opens Copy last week from its card with a step and a picture for each', async ({ browserName }, testInfo) => {
     await page.getByRole('region', { name: 'Pick a task' }).getByRole('link', { name: 'Copy last week' }).click();
-    await expect(page).toHaveURL(/\/help#week$/);
-    await expect(page.getByRole('heading', { name: 'Build the week' })).toBeInViewport();
+    await expect(page).toHaveURL(/\/help\/copy-last-week$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Copy last week');
+    const steps = page.getByRole('main').locator('ol > li');
+    await expect(steps).toHaveText(copyLastWeekSteps);
+    await expect(page.getByRole('main').getByRole('img')).toHaveCount(copyLastWeekSteps.length + 1);
+    await expect(page.getByRole('img', { name: overviewOf(copyLastWeekSteps) })).toBeVisible();
+    for (const step of copyLastWeekSteps) {
+      await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
+    }
+    const images = page.getByRole('main').getByRole('img');
+    for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
+      .toBe(true);
+    await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
+  });
+
+  test('ends Copy last week with Tips on the empty Week, overlapping Shifts and Departments', async ({
+    browserName,
+  }, testInfo) => {
+    const tipItems = page.getByRole('main').locator('ul > li');
+    await expect(tipItems).toHaveText([
+      /only shows on a Draft Week with no Shifts/,
+      /would overlap one the Staff Member already has is left out.*the \+ on the day/,
+      /each Department's tab copies its own last Week/,
+    ]);
+    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
+  });
+
+  test('goes back to all the help from Copy last week', async () => {
+    await page.getByRole('link', { name: 'All help' }).click();
+    await expect(page).toHaveURL(/\/help$/);
+  });
+
+  test('sends a card for a page not built yet to its old section', async () => {
+    await page
+      .getByRole('region', { name: 'Pick a task' })
+      .getByRole('link', { name: 'Publish and send Staff Links' })
+      .click();
+    await expect(page).toHaveURL(/\/help#publish$/);
+    await expect(page.getByRole('heading', { name: 'Publish', exact: true })).toBeInViewport();
   });
 
   test('opens Build a week from its card with a step and a picture for each', async ({ browserName }, testInfo) => {
