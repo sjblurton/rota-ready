@@ -43,13 +43,16 @@ export function rotaQuery({ venueId, departmentId, weekStart }: RotaRef) {
         if (cachedAfter === undefined || cachedAfter === cachedBefore) return answer;
       }
     },
-    staleTime: (query) => (query.state.data?.status === rotaStatus.published ? JUST_FETCHED_MS : 'static'),
-    refetchInterval: (query) => (query.state.data?.status === rotaStatus.published ? PUBLISHED_ROTA_REFRESH_MS : false),
+    staleTime: 'static',
   });
 }
 
-export function savedRotaQuery(rotaRef: RotaRef) {
-  return { ...rotaQuery(rotaRef), staleTime: 'static' as const };
+export function refreshingRotaQuery(rotaRef: RotaRef) {
+  return queryOptions({
+    ...rotaQuery(rotaRef),
+    staleTime: (query) => (query.state.data?.status === rotaStatus.published ? JUST_FETCHED_MS : 'static'),
+    refetchInterval: (query) => (query.state.data?.status === rotaStatus.published ? PUBLISHED_ROTA_REFRESH_MS : false),
+  });
 }
 
 function setRota(queryClient: QueryClient, rotaRef: RotaRef, update: (rota: Rota) => Rota) {

@@ -130,4 +130,26 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await expect(dialog).toBeHidden();
     await expect(rotaCell(addDays(week, 3))).toContainText('Confirmed');
   });
+
+  test('sends no Rota request when the Owner opens an Add or Edit Shift dialog', async () => {
+    await fastForwardOnceApiIsIdle(page, 5_000);
+    const rotaRequests: string[] = [];
+    page.on('request', (request) => {
+      if (isRotaRequest(new URL(request.url()))) rotaRequests.push(request.url());
+    });
+    await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(addDays(week, 4))}` }).click();
+    const addDialog = page.getByRole('dialog', { name: 'Add a Shift' });
+    await expect(addDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(addDialog).toBeHidden();
+    await page
+      .getByRole('button', { name: new RegExp(`^Edit Sam Jones's Shift on ${formatLocalDate(addDays(week, 1))}`) })
+      .click();
+    const editDialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(editDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(editDialog).toBeHidden();
+    await fastForwardOnceApiIsIdle(page, 1_000);
+    expect(rotaRequests).toEqual([]);
+  });
 });
