@@ -81,7 +81,7 @@ export function moveVenueToPreview(db: Db, venue: { id: string }) {
 export interface SeedStaffMember {
   name: string;
   role: string;
-  email: string;
+  email: string | null;
   phone: string | null;
 }
 
@@ -112,7 +112,7 @@ export async function createShiftNeed(db: Db, venue: { id: string }, roleName: s
 async function createStaffMemberWithUsualRole(
   db: Db,
   venue: { id: string },
-  { role, ...details }: Omit<SeedStaffMember, 'email'> & { email: string | null; archivedAt?: Date },
+  { role, ...details }: SeedStaffMember & { archivedAt?: Date },
 ) {
   const usualRole = await roleFor(db, venue, role);
   return db.staffMember.create({

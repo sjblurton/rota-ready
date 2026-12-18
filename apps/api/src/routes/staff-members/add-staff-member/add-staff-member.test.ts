@@ -15,6 +15,7 @@ const OTHER_OWNER = {
 };
 
 const ALEX = { name: 'Alex Smith', role: 'Bar', email: 'alex@example.com', phone: null };
+const PAT = { name: 'Pat Quiet', role: 'Bar', email: null, phone: null };
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: '07700 900123' };
 
 describe('/api/venues/:venueId/staff-members', () => {
@@ -52,11 +53,19 @@ describe('/api/venues/:venueId/staff-members', () => {
     return role;
   }
 
-  function asRequest({ role, ...details }: { name: string; role: string; email: string; phone: string | null }) {
+  function asRequest({ role, ...details }: { name: string; role: string; email: string | null; phone: string | null }) {
     return { ...details, roleId: roleNamed(role).id };
   }
 
-  function asResponse({ role, ...details }: { name: string; role: string; email: string; phone: string | null }) {
+  function asResponse({
+    role,
+    ...details
+  }: {
+    name: string;
+    role: string;
+    email: string | null;
+    phone: string | null;
+  }) {
     const usualRole = { id: roleNamed(role).id, name: role };
     return { ...details, usualRole, roles: [usualRole], targetHours: null, maximumHours: null, note: null };
   }
@@ -263,8 +272,32 @@ describe('/api/venues/:venueId/staff-members', () => {
     });
 
     describe.each([
-      { scenario: 'a blank email', body: () => ({ ...asRequest(SAM), email: '  ' }) },
-      { scenario: 'no email', body: () => ({ name: SAM.name, roleId: roleNamed('Kitchen').id, phone: SAM.phone }) },
+      { scenario: 'no email', body: () => ({ name: PAT.name, roleId: roleNamed('Bar').id }) },
+      { scenario: 'a blank email', body: () => ({ ...asRequest(PAT), email: '  ' }) },
+      { scenario: 'a null email', body: () => ({ ...asRequest(PAT), email: null }) },
+    ])('when the Owner adds a Staff Member with $scenario', ({ body }) => {
+      beforeEach(async () => {
+        response = await app.request('POST', staffMembersPath(ownVenue), { as: OWNER, body: body() });
+      });
+
+      it('responds with 201 and the Staff Member without an email', async () => {
+        expect([response.status, await response.json()]).toEqual([201, { id: expect.any(String), ...asResponse(PAT) }]);
+      });
+
+      it('stores a null email, not an empty string', async () => {
+        expect(await app.db.staffMember.findMany({ select: { email: true } })).toEqual([{ email: null }]);
+      });
+
+      it('lets a second Staff Member with no email join them', async () => {
+        const second = await app.request('POST', staffMembersPath(ownVenue), {
+          as: OWNER,
+          body: { ...asRequest(PAT), name: 'Pat Two' },
+        });
+        expect(second.status).toBe(201);
+      });
+    });
+
+    describe.each([
       { scenario: 'a blank name', body: () => ({ ...asRequest(ALEX), name: ' ' }) },
       { scenario: 'no Role', body: () => ({ ...asRequest(ALEX), roleId: '' }) },
       { scenario: 'an invalid email', body: () => ({ ...asRequest(ALEX), email: 'alex-at-example' }) },

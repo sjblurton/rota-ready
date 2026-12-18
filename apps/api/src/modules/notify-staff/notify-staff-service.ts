@@ -24,6 +24,7 @@ export type StaffMemberWithStaffLink<Recipient extends StaffMemberToNotify = Sta
 export interface StaffLinkEmailResult {
   staffMember: StaffMember;
   status: EmailStatus;
+  staffLinkToken: string | null;
 }
 
 interface Email {
@@ -50,15 +51,15 @@ export function createNotifyStaff({ db, staffLinkKey, emailSender, webUrl, logge
     message: ComposeEmail<Recipient>,
   ): Promise<StaffLinkEmailResult> {
     const { staffMember } = recipient;
-    if (!staffMember.email) return { staffMember, status: emailStatusSchema.enum.no_email };
     const token = await staffLinkTokenOf(staffMember);
+    if (!staffMember.email) return { staffMember, status: emailStatusSchema.enum.no_email, staffLinkToken: token };
     const email = message(recipient, new URL(`/s/${token}`, webUrl).href);
     const sent = await emailSender.send({ to: staffMember.email, ...email });
     if (!sent.ok) {
       logger.warn({ staffMemberId: staffMember.id }, 'Staff Link email failed');
-      return { staffMember, status: emailStatusSchema.enum.failed };
+      return { staffMember, status: emailStatusSchema.enum.failed, staffLinkToken: token };
     }
-    return { staffMember, status: emailStatusSchema.enum.sent };
+    return { staffMember, status: emailStatusSchema.enum.sent, staffLinkToken: null };
   }
 
   const notifiers: Record<keyof typeof notifiedBy, Notifier> = {

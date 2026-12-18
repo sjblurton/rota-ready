@@ -22,8 +22,13 @@ export const staffMemberContactSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .min(1, validationMessage.required)
-    .pipe(z.email(validationMessage.invalidEmail).max(STAFF_MEMBER_EMAIL_MAX_LENGTH, validationMessage.invalidEmail)),
+    .pipe(
+      z
+        .union([z.literal(''), z.email(validationMessage.invalidEmail)])
+        .refine((email) => email.length <= STAFF_MEMBER_EMAIL_MAX_LENGTH, validationMessage.invalidEmail),
+    )
+    .nullish()
+    .transform((email) => email || null),
   phone: z
     .string()
     .trim()
@@ -84,7 +89,7 @@ export const staffMemberSchema = z.object({
   name: z.string(),
   usualRole: staffMemberRoleSchema,
   roles: z.array(staffMemberRoleSchema),
-  email: z.string(),
+  email: z.string().nullable(),
   phone: z.string().nullable(),
   targetHours: z.number().nullable(),
   maximumHours: z.number().nullable(),
