@@ -74,3 +74,7 @@ export async function replaceShiftNeedsOn(
 export async function moveShiftNeeds(db: DbClient, venueId: string, fromRoleId: string, intoRoleId: string) {
   await db.shiftNeed.updateMany({ where: { venueId, roleId: fromRoleId }, data: { roleId: intoRoleId } });
 }
+
+export async function shiftNeedExists(db: DbClient, { id, department }: ShiftNeedKey) {
+  return (await db.shiftNeed.count({ where: { id, ...ofActiveRoleIn(department) } })) > 0;
+}

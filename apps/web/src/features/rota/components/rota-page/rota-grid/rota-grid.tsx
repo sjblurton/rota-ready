@@ -1,8 +1,9 @@
-import { rotaStatus, type StaffMember } from '@rota-ready/shared';
+import { rotaStatus } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
 import { Badge } from '@/shadcn/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shadcn/components/ui/table';
+import { canRemoveFromRota } from './can-remove-from-rota/can-remove-from-rota';
 import { AddShiftDialog } from './add-shift-dialog/add-shift-dialog';
 import { EditShiftDialog } from './edit-shift-dialog/edit-shift-dialog';
 import { RemoveFromRotaButton } from './remove-from-rota-button/remove-from-rota-button';
@@ -46,10 +47,6 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
   const shiftsIn = layOutShifts(shifts, shiftTimesFormat);
   const removedShiftsIn = layOutShifts(removedShifts, shiftTimesFormat);
   const removedFromRota = new Set(staffMembersRemovedFromRota.map(({ id }) => id));
-  const hasStartedShift = (staffMember: StaffMember) =>
-    shifts.some(({ staffMemberId, started }) => staffMemberId === staffMember.id && started);
-  const canRemove = (staffMember: StaffMember) =>
-    !removedFromRota.has(staffMember.id) && !weekEnded && !hasStartedShift(staffMember);
 
   return (
     <Table aria-label={t('rota.title')} className="h-px">
@@ -84,7 +81,9 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                 {removedFromRota.has(staffMember.id) && (
                   <Badge variant="secondary">{t('rota.removeRow.removedFromRota')}</Badge>
                 )}
-                {canRemove(staffMember) && <RemoveFromRotaButton rotaRef={rotaRef} staffMember={staffMember} />}
+                {canRemoveFromRota(staffMember, { removedFromRota, weekEnded, shifts }) && (
+                  <RemoveFromRotaButton rotaRef={rotaRef} staffMember={staffMember} />
+                )}
               </div>
             </TableCell>
             {days.map((day) => {

@@ -9,7 +9,7 @@ export const editShiftNeedContract = contract({
   description:
     "Needs the Shift Needs plan feature. The Role must be one of the Department's active Roles: another Department's Role is an invalid_request.",
   params: shiftNeedPathSchema,
-  records: ['activeShiftNeedsDepartment'],
+  records: ['activeShiftNeedsDepartmentInPath', 'shiftNeedInPath'],
   body: shiftNeedRequestSchema,
   response: { status: 200, schema: shiftNeedSchema },
   errors: { not_found: 404, not_in_plan: 403, invalid_request: 400 },

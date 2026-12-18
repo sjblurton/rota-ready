@@ -222,3 +222,7 @@ export async function createSpecialDay(
 export async function moveSpecialDayTo(db: DbClient, id: string, date: string) {
   await db.specialDay.update({ where: { id }, data: { date: localDateColumn(date) } });
 }
+
+export async function specialDayExists(db: DbClient, { venueId, id }: { venueId: string; id: string }) {
+  return (await db.specialDay.count({ where: { id, venueId } })) > 0;
+}

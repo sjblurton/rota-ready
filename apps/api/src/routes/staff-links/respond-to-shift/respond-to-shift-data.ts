@@ -1,10 +1,7 @@
-import { RotaStatus, type Prisma } from '#src/generated/prisma/client.js';
+import type { Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
+import { publishedShiftOf } from '#src/modules/shifts/shift-data.js';
 import { withRoleDepartmentAndRota } from '#src/modules/staff-links/staff-link-data.js';
-
-function publishedShiftOf(staffMemberId: string, shiftId: string) {
-  return { id: shiftId, staffMemberId, deletedAt: null, rota: { status: RotaStatus.published } };
-}
 
 export async function answerPublishedShiftStartingAfter(
   db: DbClient,
@@ -16,10 +13,6 @@ export async function answerPublishedShiftStartingAfter(
     data,
   });
   return count === 1;
-}
-
-export async function publishedShiftExists(db: DbClient, staffMemberId: string, shiftId: string) {
-  return (await db.shift.count({ where: publishedShiftOf(staffMemberId, shiftId) })) > 0;
 }
 
 export function findShift(db: DbClient, id: string) {
