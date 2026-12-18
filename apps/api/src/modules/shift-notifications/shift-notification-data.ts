@@ -1,4 +1,4 @@
-import { RotaStatus } from '#src/generated/prisma/client.js';
+import { RotaStatus, type Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import type { NotifiedShiftTimes } from '#src/modules/shifts/shift-data.js';
 import type { SentUpdate } from './shift-notification.js';
@@ -96,6 +96,10 @@ export function findSentRemovalsStartingAfter(db: DbClient, staffMemberId: strin
       shift: publishedShiftNoLongerWith(staffMemberId),
     },
   });
+}
+
+export function deleteRemovedShiftsOfVenues(db: DbClient, venue: Prisma.VenueWhereInput) {
+  return db.shiftRemoval.deleteMany({ where: { staffMember: { venue } } });
 }
 
 export function clearPreviousTimesShownTo(db: DbClient, staffMemberId: string, shiftId: string) {

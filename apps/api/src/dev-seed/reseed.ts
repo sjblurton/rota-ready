@@ -1,5 +1,6 @@
 import { MemberRole } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
+import { deleteRemovedShiftsOfVenues } from '#src/modules/shift-notifications/shift-notification-data.js';
 import { createSeeder, type SeedOwner, type VenueSeed } from './seeder.js';
 
 export async function reseedVenueOf(
@@ -9,6 +10,8 @@ export async function reseedVenueOf(
   today: string,
 ) {
   await db.bankHolidayCopy.deleteMany();
-  await db.venue.deleteMany({ where: { members: { some: { userId: owner.id, role: MemberRole.owner } } } });
+  const ownedBy = { members: { some: { userId: owner.id, role: MemberRole.owner } } };
+  await deleteRemovedShiftsOfVenues(db, ownedBy);
+  await db.venue.deleteMany({ where: ownedBy });
   await seedVenue(createSeeder({ db, staffLinkKey }), owner, today);
 }
