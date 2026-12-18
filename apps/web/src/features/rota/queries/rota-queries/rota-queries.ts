@@ -150,7 +150,12 @@ export function addShiftToRota(queryClient: QueryClient, rotaRef: RotaRef, shift
     queryClient.removeQueries({ queryKey: rotaQuery({ ...rotaRef, departmentId: shift.departmentId }).queryKey });
     return;
   }
-  setRota(queryClient, rotaRef, (rota) => ({ ...withRow(rota, shift.staffMemberId), shifts: [...rota.shifts, shift] }));
+  setRota(queryClient, rotaRef, (rota) => ({
+    ...withRow(rota, shift.staffMemberId),
+    shifts: rota.shifts.some((existing) => existing.id === shift.id)
+      ? rota.shifts.map((existing) => (existing.id === shift.id ? shift : existing))
+      : [...rota.shifts, shift],
+  }));
 }
 
 export function shiftPath(rotaRef: RotaRef, shiftId: string) {

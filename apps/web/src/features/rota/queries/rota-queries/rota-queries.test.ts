@@ -156,6 +156,17 @@ describe('when a refetch is in flight as the Owner adds a Shift', () => {
   });
 });
 
+describe('when a drafted Shift arrives after a refetch already brought it', () => {
+  beforeEach(() => {
+    queryClient.setQueryData(queryKey, rotaWith([first, second], rotaStatus.draft));
+    addShiftToRota(queryClient, rotaRef, first);
+  });
+
+  it('lists it once, in its place', () => {
+    expect(cachedShifts(queryClient)).toEqual([first, second]);
+  });
+});
+
 describe('when a refetch is in flight as the Owner makes two quick edits', () => {
   beforeEach(async () => {
     queryClient.setQueryData(queryKey, rotaWith([]));
