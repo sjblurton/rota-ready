@@ -282,4 +282,37 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(staffLinkShift(thursday)).not.toContainText('was');
     await privateWindow.close();
   });
+
+  test("opens Sam's Staff Link page, then the Owner changes the Wednesday Shift and sends updates", async ({
+    browser,
+  }) => {
+    const wednesday = addDays(nextWeek, 2);
+    privateWindow = await browser.newContext();
+    staffLinkPage = await privateWindow.newPage();
+    await staffLinkPage.goto(samsNewLink);
+    await expect(staffLinkShift(wednesday)).toContainText('13:00–18:00');
+    await editShiftButton('Sam Jones', wednesday, '13:00–18:00').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Start').selectOption('14:00');
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog).toBeHidden();
+    await page.getByRole('button', { name: 'Send Updates' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Send Updates' }).click();
+    await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Done' })).toBeVisible();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
+  });
+
+  test('tells Sam the Shift was updated, shows the new times, and then takes the answer', async () => {
+    const wednesday = addDays(nextWeek, 2);
+    await staffLinkShift(wednesday)
+      .getByRole('button', { name: /Confirm/ })
+      .click();
+    await expect(staffLinkPage.getByText('This Shift was just updated')).toBeVisible();
+    await expect(staffLinkShift(wednesday)).toContainText('14:00–18:00');
+    await staffLinkShift(wednesday)
+      .getByRole('button', { name: /Confirm/ })
+      .click();
+    await expect(staffLinkShift(wednesday)).toContainText('Confirmed');
+    await privateWindow.close();
+  });
 });

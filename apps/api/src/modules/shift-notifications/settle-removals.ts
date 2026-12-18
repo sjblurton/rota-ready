@@ -1,5 +1,4 @@
-import type { Prisma } from '#src/generated/prisma/client.js';
-import { RotaStatus } from '#src/generated/prisma/client.js';
+import { RotaStatus, type Prisma } from '#src/generated/prisma/client.js';
 import { findShiftsOfDepartmentNoLongerWithNotified, writeSentUpdate } from './shift-notification-data.js';
 import { sentUpdateOf } from './shift-notification.js';
 
