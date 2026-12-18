@@ -7,13 +7,13 @@
 **Weekly staff rotas for UK bars and restaurants.** Owners build the week, and staff confirm their shifts from a private link.
 
 [![CI](https://github.com/sjblurton/rota-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/sjblurton/rota-ready/actions/workflows/ci.yml)
-[![Live demo](https://img.shields.io/badge/live_demo-rota--ready.onrender.com-brightgreen)](https://rota-ready.onrender.com)
+[![Live demo](https://img.shields.io/badge/live_demo-rotaready.dev-brightgreen)](https://rotaready.dev)
 [![Projects board](https://img.shields.io/badge/board-Rota_Ready_MVP-blue)](https://github.com/users/sjblurton/projects/1)
 [![Future work](https://img.shields.io/badge/board-future_work-blueviolet)](https://github.com/users/sjblurton/projects/2)
 [![PRD](https://img.shields.io/badge/PRD-%231-informational)](https://github.com/sjblurton/rota-ready/issues/1)
 [![Pro PRD](https://img.shields.io/badge/Pro_PRD-%23152-informational)](https://github.com/sjblurton/rota-ready/issues/152)
 [![Draft PRD](https://img.shields.io/badge/Draft_PRD-%23188-informational)](https://github.com/sjblurton/rota-ready/issues/188)
-[![API docs](https://img.shields.io/badge/API_docs-Scalar-orange)](https://rota-ready.onrender.com/api/docs)
+[![API docs](https://img.shields.io/badge/API_docs-Scalar-orange)](https://rotaready.dev/api/docs)
 
 Built by an ex-chef who has been on the wrong end of a WhatsApp rota.
 
@@ -61,7 +61,7 @@ The screenshots come from the real app. To take them again, see [Retake the READ
 
 ### Plans
 
-[The landing page](https://rota-ready.onrender.com) offers two Plans:
+[The landing page](https://rotaready.dev) offers two Plans:
 
 - **Free** is the working app today. It has one Venue, up to 15 Staff Members who aren't archived, weekly Rotas, Publish, Send Updates and Copy Last Week. Staff Members confirm or decline from their Staff Link. On Free, Rota Ready sends Staff Members nothing. Publish and Send Updates list each Staff Member to tell, with a **Copy link** button. Send Updates also lists what changed.
 - **Pro** is coming soon. Rota Ready emails each Staff Member their Staff Link and what changed, sends an email Reminder the day before each Shift, and allows unlimited Staff Members. Texts are optional, paid per text up to a monthly limit the Owner sets. More than one Venue, and Managers, come in a later version.
@@ -434,6 +434,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm wt:done <dir>` | Removes the worktree once everything in it is committed and pushed. |
 | `pnpm ci:wait <pr>` | Waits for CI on a PR's head commit (or `--main` for `main`), then prints every check and fails if any failed. |
 | `pnpm pr:shot <pr> <png>...` | Commits screenshots to the permanent `pr-screenshots` branch and prints an image line for each, for a PR body. |
+| `pnpm pr:wait [<pr>]` | Waits until a PR is merged, or any open PR when none is named, then lists the PRs still open. |
 | `pnpm prove-red <file> <old> <new> -- <command>` | Breaks one line, runs the command to show a test goes red, then puts the file back. |
 | `pnpm test:scripts`, `pnpm test:hooks` | Tests for the CI scripts in `.github/scripts/` and the agent hooks in `.claude/hooks/`. |
 | `pnpm test:file-times` | Fails when a test file runs far over its run's median, as CI does. |
@@ -483,6 +484,9 @@ docs/
   adr/                 Architecture decision records
   agents/              Configuration for the agent skills
   building-ui.md       How components are composed from shadcn/ui
+  help-pages.md        Rules for the in-app help pages
+  production.md        Hosting, deploys, secrets and production settings
+  testing-and-ci.md    Test databases, CI jobs and key screens
 GLOSSARY.md            The domain language (Venue, Rota, Shift, Staff Link, …)
 CODING_STANDARDS.md    The judgement calls a reviewer checks in every diff
 ```
@@ -518,7 +522,7 @@ CODING_STANDARDS.md    The judgement calls a reviewer checks in every diff
 | HTTP API | Almost all behaviour, including auth failures and cross-venue 404s. The default place for a new test | Vitest against `createApp`, real Postgres (a dedicated test database, truncated before each test) |
 | Email | Who was and wasn't emailed on a Pro Venue, and which link they got, and that a Free Venue is sent nothing (#134) | In-memory outbox passed into `createApp` from #11. A test moves the Venue to Pro in the database, since no API does yet |
 | Clock | "Upcoming", "has started", "No reply", March and October clock changes | API tests run on a fixed default instant passed into `createApp`. A time scenario sets its own. React and shared tests take instants as input. No test result depends on the day it runs |
-| Row locks | Two requests racing on the same Staff Member or Rota | API tests that force the race: a second connection holds the row lock (`holdStaffMemberLock` in `test-app.ts`) until the request is blocked on it. The Staff Member lock is covered (#82). The Rota lock isn't yet (#113) |
+| Row locks | Two requests racing on the same Staff Member or Rota | API tests that force the race: a second connection holds the row lock (`holdStaffMemberLock` in `test-app.ts`) until the request is blocked on it. Both the Staff Member lock (#82) and the Rota lock (#113) are covered |
 | Shared logic | Week attribution, Shift times across clock changes, date formatting | Vitest unit tests in `packages/shared` |
 | End to end | Independent journeys, one per area, through the real stack, on real time, with their Shifts two Weeks ahead so none starts during a run. Each creates its own User and Venue, and sets up through the API what it isn't testing, so the journeys run in parallel and one failure doesn't skip the others. One step per screen or message. Rule variants stay in API tests | Playwright against local Supabase (`apps/web/e2e/*.e2e.ts`), with a screenshot of every step |
 | Key screens | About 20 screens a reviewer should see change, each committed as a PNG, so a PR that changes one shows it before and after in **Files changed** | Playwright `toHaveScreenshot` (`apps/web/e2e/key-screens.screens.ts`) against the dev seed's busy Venue, with the browser and the API both fixed at 10:00 UTC on Wednesday 18 November 2026 |
@@ -555,7 +559,7 @@ This repo is set up so that tests catch that bug:
 
 ### What "verified" means
 
-- **Every PR has a "How I verified it" section.** It lists browser steps a reviewer can repeat, plus the automated tests that cover the change.
+- **Every PR has a "Test it yourself" section.** It lists browser steps a reviewer can repeat. The PR also names the automated tests that cover the change.
 - **Integration tests hit a real Postgres database.** There is no mocked ORM, and no transaction rollback that hides bugs that show up only when a transaction commits.
 - **Nothing fakes the API.** The web app has no MSW and no mocked API client. The only test doubles sit at outside boundaries: the email outbox, the clock and the JWT signing key.
 - **Cross-venue 404 tests.** For every venue-scoped route, a member of venue A asks for venue B's data and must get a 404.
@@ -591,14 +595,17 @@ The MVP in [the PRD](https://github.com/sjblurton/rota-ready/issues/1) is done. 
 - **Draft with AI** ([#203](https://github.com/sjblurton/rota-ready/issues/203) to [#205](https://github.com/sjblurton/rota-ready/issues/205)), behind an off switch.
 - **API contracts** ([#466](https://github.com/sjblurton/rota-ready/issues/466)): each endpoint mounts, parses and documents itself, with Scalar docs at `/api/docs`.
 - **A teal brand colour** ([#528](https://github.com/sjblurton/rota-ready/issues/528)), with contrast checked by machine.
+- **The Operator page** ([#544](https://github.com/sjblurton/rota-ready/issues/544)): usage and errors, recorded in our own database.
+- **Help pages** ([#598](https://github.com/sjblurton/rota-ready/issues/598) to [#606](https://github.com/sjblurton/rota-ready/issues/606)): one short page per task, with screenshots that CI retakes when a screen changes.
+- **Staff Members without an email address** ([#628](https://github.com/sjblurton/rota-ready/issues/628)): the Owner copies their Staff Link instead.
 
 ### Future work
 
 The [future-work board](https://github.com/users/sjblurton/projects/2) groups what's next by theme:
 
-- **Paid version.** [The Pro PRD](https://github.com/sjblurton/rota-ready/issues/152), and what needs a paid plan, a domain or an email sender, such as a sign-up that never reveals whether an email already belongs to a User.
+- **Paid version.** [The Pro PRD](https://github.com/sjblurton/rota-ready/issues/152), and what needs a paid service, such as Stripe or texts. Managers, who run the Departments an Owner gives them, are ticketed in [#638](https://github.com/sjblurton/rota-ready/issues/638) to [#648](https://github.com/sjblurton/rota-ready/issues/648).
 - **Product.** One history of what each Staff Member was notified about, the Staff Link page at phone width in the journey, and more.
-- **Engineering.** Faster CI, more row-lock tests, lint rules, and list rows built on shadcn's Item.
+- **Engineering.** Faster CI, lint rules, and list rows built on shadcn's Item.
 - **Agent workflow.** Guardrails and skills for the agents that build the app.
 
 Other ideas, not yet ticketed: open (unassigned) Shifts and shift swaps.
