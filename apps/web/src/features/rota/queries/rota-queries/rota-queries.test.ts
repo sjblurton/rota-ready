@@ -387,11 +387,60 @@ describe('when a refetch is replaced by a newer one and the Owner then edits', (
     refetchRota(queryClient, rotaRef);
     await settle();
     addShiftToRota(queryClient, rotaRef, first);
-    network.answer(0, rotaWith([]));
+  });
+
+  describe('and the replaced request answers, asks once more and is answered', () => {
+    beforeEach(async () => {
+      network.answer(0, rotaWith([]));
+      await settle();
+      network.answer(2, rotaWith([]));
+      await settle();
+    });
+
+    it('never lets its answers into the cache', () => {
+      expect(cachedShifts(queryClient)).toEqual([first]);
+    });
+
+    it('ends after one extra request', () => {
+      expect(network.requests()).toBe(3);
+    });
+
+    describe('and the newer request answers and asks again', () => {
+      beforeEach(async () => {
+        network.answer(1, rotaWith([]));
+        await settle();
+        network.answer(3, rotaWith([first]));
+        await settle();
+      });
+
+      it('ends with the Shift', () => {
+        expect(cachedShifts(queryClient)).toEqual([first]);
+      });
+
+      it('ends idle', () => {
+        expect(queryClient.getQueryState(queryKey)?.fetchStatus).toBe('idle');
+      });
+    });
+  });
+});
+
+describe('when the last observer of a Draft leaves before its refetch answers', () => {
+  beforeEach(async () => {
+    queryClient.setQueryData(queryKey, rotaWith([], rotaStatus.draft));
+    const stopShowing = new QueryObserver(queryClient, savedRotaQuery(rotaRef)).subscribe(() => undefined);
+    addShiftToRota(queryClient, rotaRef, first);
+    refetchRota(queryClient, rotaRef);
+    await settle();
+    stopShowing();
+    network.answer(0, { ...rotaWith([first], rotaStatus.draft), closedDates: ['2027-01-06'] });
     await settle();
   });
 
-  it('does not let the replaced request ask again', () => {
-    expect(network.requests()).toBe(2);
+  it('keeps the edit', () => {
+    expect(cachedShifts(queryClient)).toEqual([first]);
+  });
+
+  it('brings the new answer in', () => {
+    expect(queryClient.getQueryData(queryKey)?.closedDates).toEqual(['2027-01-06']);
   });
 });

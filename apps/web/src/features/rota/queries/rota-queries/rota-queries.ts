@@ -35,12 +35,12 @@ export function forgetRotas(queryClient: QueryClient, venueId: string) {
 export function rotaQuery({ venueId, departmentId, weekStart }: RotaRef) {
   return queryOptions({
     queryKey: [...allRotasKey(venueId), departmentId, weekStart],
-    queryFn: async ({ client, queryKey, signal }) => {
+    queryFn: async ({ client, queryKey }) => {
       for (;;) {
         const cachedBefore = client.getQueryData(queryKey);
         const answer = await apiGet(rotaPath({ venueId, departmentId, weekStart }), rotaSchema);
         const cachedAfter = client.getQueryData(queryKey);
-        if (signal.aborted || cachedAfter === undefined || cachedAfter === cachedBefore) return answer;
+        if (cachedAfter === undefined || cachedAfter === cachedBefore) return answer;
       }
     },
     staleTime: (query) => (query.state.data?.status === rotaStatus.published ? JUST_FETCHED_MS : 'static'),
