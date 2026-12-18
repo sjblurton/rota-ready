@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/shadcn/components/ui/alert-dialog';
+import { HelpLink } from '@/features/help/components/help-link/help-link';
 import { Button } from '@/shadcn/components/ui/button';
 import { useHasUnsentChanges, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useNotifyDialog } from '@/features/rota/components/rota-page/use-notify-dialog/use-notify-dialog';
@@ -47,6 +48,7 @@ export function SendUpdatesDialog({ rotaRef }: SendUpdatesDialogProps) {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <NotifyResultList rotaRef={rotaRef} result={result} />
+            <HelpLink task="change-a-published-week" />
             <AlertDialogFooter>
               <AlertDialogAction>{t('rota.sendUpdates.done')}</AlertDialogAction>
             </AlertDialogFooter>
@@ -57,6 +59,7 @@ export function SendUpdatesDialog({ rotaRef }: SendUpdatesDialogProps) {
               <AlertDialogTitle>{t('rota.sendUpdates.title', { date })}</AlertDialogTitle>
               <AlertDialogDescription>{t(`rota.sendUpdates.description.${staffNotifiedBy}`)}</AlertDialogDescription>
             </AlertDialogHeader>
+            <HelpLink task="change-a-published-week" />
             <AlertDialogFooter>
               <AlertDialogCancel>{t('rota.sendUpdates.cancel')}</AlertDialogCancel>
               <AlertDialogAction disabled={isPending} onClick={confirm}>

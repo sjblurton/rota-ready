@@ -1064,10 +1064,11 @@
     "link": "Help",
     "title": "Getting started",
     "intro": "Your first week with Rota Ready, one step at a time.",
-    "contents": "Steps",
     "backToVenue": "Back to your Venue",
     "backToHelp": "All help",
     "tasksHeading": "Pick a task",
+    "howDoesThisWork": "How does this work?",
+    "howDoesThisWorkTask": "How does this work? {{task}} (opens in a new tab)",
     "tips": "Tips",
     "paidExtra": "Paid extra",
     "overviewAlt": "The whole screen with each step ringed and numbered. {{steps}}",
@@ -1188,47 +1189,6 @@
         "stop": "Click **Stop** to keep the Shifts already added, then **Retry** to carry on. The panel shows how many drafts are left this month.",
         "badge": "The AI can be wrong, so check every Shift before you Publish. Staff never see **Drafted by AI**."
       }
-    },
-    "venue": {
-      "title": "Sign up and set up your Venue",
-      "account": "Create an account with your email and a password. If Rota Ready asks you to check your email, open the link in it: that confirms your account and logs you in. Give your Venue its name and timezone: every Shift's times are in that timezone.",
-      "settings": "On the Settings tab, add the Roles people work, such as Bar or Floor. Set each day's Opening Hours, and add a Special Day for any date you're closed or open different hours, such as Christmas Day. Tick Repeat every year for a date that comes round every year. Under Bank Holidays, choose your part of the UK (England and Wales, Scotland or Northern Ireland) to see the Bank Holidays coming up. Press Make it a Special Day next to one to close or open different hours that day every year, even when its date moves, as Easter Monday's does.",
-      "shiftNeeds": "Shift Needs are part of the Preview Plan, ready for Draft with AI, which is coming later. They're optional: the Shifts you want filled every week. Under a day in A usual week, select + Shift Need and choose a Role, a start or From opening, an end or Until close, and how many people, such as Bar, 18:00 until close, 2 people. From opening starts when the Department opens that day, at its first opening if the day is split, and follows a Special Day's hours. Select a Shift Need to change or remove it. A day's Edit lists its Shift Needs alongside its opening periods, one line each that you select to open and change, so you can change them together, and Copy to other days copies both. With Departments, each Department's tab shows the Shift Needs for its Roles. Anyone who can work a Shift Need's Role counts towards it, so to let your Sous Chef cover the Head Chef, add Head Chef to the Roles they can work."
-    },
-    "staff": {
-      "title": "Add your Staff Members",
-      "add": "On the Staff tab, add each Staff Member with their name, email and the Roles they can work, one of them their usual Role. Staff Members never log in, so they don't need an account.",
-      "archive": "Free allows up to {{staffMemberLimit}} Staff Members. When someone leaves, archive them once none of their Shifts is still to come. They drop off the staff list and future Rotas, which makes room for someone new.",
-      "hoursAndNote": "Open someone's Hours to set the Target Hours and Maximum Hours they work each Week, and their Note for anything the AI should know when it drafts a Rota, such as \"prefers not to close two nights running\". Both are optional, and they never see either.",
-      "unavailable": "If someone can't work some days, such as a holiday, open the Unavailable section for them and add the dates: one day or a range, with a note only you see. If they can never work certain times, such as Monday to Friday before 12:00, add them under Every week. The Unavailable column shows both; hover over or tab to it for the full list. Time that overlaps Shifts already on the Rota still saves, and lists those Shifts with a link to each, and a Shift you add while someone is Unavailable shows a warning before you save it."
-    },
-    "week": {
-      "title": "Build the week",
-      "shifts": "On the Rota tab, Add row, under the grid, puts someone on the Rota: someone who works one of the Rota's Roles, anyone else at the Venue (they're given one of the Rota's Roles and keep their usual Role), or a new Staff Member. Then select the + in their row on a day to give them a Shift: a start, an end and one of the Roles they work in that Department, another of that Department's Roles to give them, or New Role… to create one there and give it to them. A day that already has a Shift keeps its +, for a split shift. Select a Shift on the Rota to edit or delete it. Remove, under a name, takes that person off this Week's Rota with their Shifts on it, so next Week starts without them; a Week that has ended, or someone whose Shift has started, stays as it is.",
-      "days": "The Rota marks Today, past days, closed days and Bank Holidays, with a key above the grid. A Bank Holiday has a flag by its date, and a note at the top of the Week names each one, with Make it a Special Day next to any still to come that isn't one yet. A closed day is one with no Opening Hours that weekday, or a closed Special Day. A Bank Holiday never changes your hours by itself: add a Special Day if you close or open different hours that day. You can still add and edit Shifts on either: the Shift form warns when the Venue is closed that day, or when the Shift has already started.",
-      "rest": "A Shift that leaves someone less than {{dailyRestHours}} hours off between working days, or a Week with no {{weeklyRestHours}}-hour break, shows a Rest badge on the Rota, and the warning above the grid lists them. Select one to go to that Shift or row. Shifts in every Department count, Drafts included. You can still save and Publish, because the law allows some exceptions.",
-      "overnight": "A Shift that ends after midnight is an Overnight Shift, such as 20:00–02:00 (+1). Tick Until close to end a Shift at closing time, plus its Close-down Time. If your Opening Hours change before it starts, it moves with them, unless that would overlap another of that person's Shifts: then it keeps its end and shows Not following close.",
-      "copy": "Each new Week starts with last Week's rows and no Shifts, and a Department's first Week with everyone who works one of its Roles. Copy Last Week fills an empty Week with last Week's Shifts too, moved forward seven days.",
-      "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, add a Department for each on the Settings tab. Each Department has its own Opening Hours and Close-down Time under its tab in A usual week, and a new Department starts with a copy of the one you choose. An Until close Shift ends when its own Department closes, so a Bar Shift can run later than a Kitchen one. A Special Day sets every Department's hours at once; under Departments in its form, each Department shows its hours that day on one line: select the line to keep it on its usual Opening Hours, close it, or give it its own hours, such as closing the Kitchen at 20:00 on Boxing Day while the Bar stays open late. The Rota then has a tab for each Department, with its own Draft or Published badge, Publish, Copy Last Week and Send Updates. On the Staff tab, each Staff Member's Roles are grouped by Department, and the Department filter shows just the people who work in one. A Staff Member who works in two Departments sees all their Shifts on one Staff Link.",
-      "unavailableAndHours": "Someone's Unavailable days are shaded in their row: a darker tint for all day, and a lighter one with the times for part of the day. Hover over or tab to the mark for the dates, times and note. A Shift while they're Unavailable shows an Unavailable badge, and each Shift of someone over their Maximum Hours for the Week shows a Max hours badge, counting Shifts in every Department, Drafts included. Select the Shift to read why. You can still save and Publish."
-    },
-    "publish": {
-      "title": "Publish",
-      "draft": "Until you Publish, the Rota is a Draft and Staff Members can't see it. Publishing puts each Staff Member's Shifts on their Staff Link, a private page they open on their phone with no app or login. You can still change Shifts afterwards.",
-      "staffLinks": "On Free, you tell your staff yourself. After you Publish, copy each Staff Link from the list and send it to that Staff Member, for example on WhatsApp. A Staff Link stays the same until you regenerate it on the Staff tab, so they can keep it for every Week."
-    },
-    "responses": {
-      "title": "Responses",
-      "intro": "Each Shift on the Rota shows its Staff Member's Shift Response:",
-      "pending": "Pending: they haven't answered yet.",
-      "confirmed": "Confirmed: they'll work it.",
-      "declined": "Declined: they can't work it. Select the badge to read their Decline Reason, if they gave one.",
-      "noReply": "No Reply: the Shift has started and they never answered."
-    },
-    "changes": {
-      "title": "Changing a published Rota",
-      "changed": "Change a Shift's day, times or Staff Member after you Publish and it shows as Changed, and its Shift Response goes back to Pending. A Shift you delete or give to someone else shows as Removed. Changing only the notes or the Role doesn't count.",
-      "sendUpdates": "When you're done, use Send Updates. It lists only the Staff Members affected, what changed for each and their Staff Link, so you tell just those people."
     },
     "plans": {
       "title": "Free and Pro",

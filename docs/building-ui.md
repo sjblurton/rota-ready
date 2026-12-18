@@ -44,7 +44,7 @@ apps/web/src/
 │   ├── shift-needs/       Shift Need
 │   ├── staff-links/       the Staff Link page, Shift Response, Decline Reason
 │   ├── plans/             Plan, Free, Pro and the landing page that shows them
-│   ├── help/              the Getting started page, a first week for a new Owner
+│   ├── help/              the help pages: a card per task, a page for each, and the link to it from each screen
 │   └── users/             logging in, signing up, the current User and the header
 ├── i18n/                  translations, shared by every feature
 ├── lib/                   infrastructure: the API client, Supabase

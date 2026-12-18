@@ -1,10 +1,11 @@
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { addDays, formatLocalDate, rotaStatus } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { BankHolidaysThisWeekAlert } from '@/features/bank-holidays/components/bank-holidays-this-week-alert/bank-holidays-this-week-alert';
 import { RotaDayKey } from './rota-day-key/rota-day-key';
 import { RestWarningsSummary } from './rest-warnings-summary/rest-warnings-summary';
 import { RotaGrid } from './rota-grid/rota-grid';
+import { HelpLink } from '@/features/help/components/help-link/help-link';
 import { Card, CardContent } from '@/shadcn/components/ui/card';
 import { AddRowForm } from './add-row-form/add-row-form';
 import { CopyLastWeekButton } from './copy-last-week-button/copy-last-week-button';
@@ -72,6 +73,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
             {hasGridRows(rota) && <RestWarningsSummary rotaRef={rotaRef} />}
             {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} />}
             <AddRowForm key={rotaKey} rotaRef={rotaRef} />
+            <HelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
           </CardContent>
         </Card>
       </DepartmentTabs>
