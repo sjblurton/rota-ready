@@ -52,7 +52,7 @@ Secrets live in the hosts' secret stores, never in the repo.
 
 ### Production auth and email settings
 
-Rota Ready is a free proof of concept, with no paid Supabase plan, no domain and no paid email service. These settings live in the Supabase and Render dashboards, where no agent can see them, so keep this table current when one changes. A change that only works with one of these settings changed, or with a paid service added, needs the project owner's approval first.
+Rota Ready is a free proof of concept, with no paid Supabase plan and no paid email service. These settings live in the Supabase and Render dashboards, where no agent can see them, so keep this table current when one changes. A change that only works with one of these settings changed, or with a paid service added, needs the project owner's approval first.
 
 | Setting | Value | What it means |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ The app is ready for confirmation: with it on, sign-up shows **Check your email*
    - Sender email: `noreply@rotaready.dev`, sender name `Rota Ready`
    - Host: `smtp.resend.com`, port `465`
    - Username: `resend`, password: a Resend API key with sending access
-4. **Supabase: allow the confirmation link's landing page.** In Authentication → URL Configuration, add `https://rota-ready.onrender.com/**` to Redirect URLs. The link lands on `/confirm-email` on the site the User signed up from. Without this entry, Supabase sends them to the Site URL instead.
+4. **Supabase: allow the confirmation link's landing page.** In Authentication → URL Configuration, add `https://rotaready.dev/**` and `https://rota-ready.onrender.com/**` to Redirect URLs, because the site answers at both. The link lands on `/confirm-email` on the site the User signed up from. Without the entry for that site, Supabase sends them to the Site URL instead.
 5. **Render: send the app's own email from the domain.** On `rota-ready-api`, set `EMAIL_FROM` to `Rota Ready <noreply@rotaready.dev>` and `SMTP_URL` to `smtps://resend:<api-key>@smtp.resend.com:2465`. Render uses port 2465 because its free plan blocks outbound 465.
 6. **Supabase: switch Confirm email on.** In Authentication → Sign In / Providers → Email, turn on **Confirm email**, and update the settings table above.
 7. **Check it.** Sign up with a real address, check the email arrives, follow the link and land on **Set up your venue**.
