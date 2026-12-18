@@ -1,4 +1,4 @@
-import { Link, Navigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { helpTaskBySlug, paidExtraOf, type HelpTaskSlug } from '@/features/help/utils/help-tasks/help-tasks';
@@ -7,7 +7,7 @@ import { NotFoundMessage } from '@/components/not-found-message/not-found-messag
 import { PaidExtraBadge } from '@/features/help/components/paid-extra-badge/paid-extra-badge';
 import { PublicHeader } from '@/features/users/components/public-header/public-header';
 
-const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType> | null> = {
+const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType>> = {
   'set-up-your-venue': lazy(() =>
     import('./set-up-your-venue-page/set-up-your-venue-page').then((module) => ({
       default: module.SetUpYourVenuePage,
@@ -71,7 +71,6 @@ export function HelpTaskPage({ loggedIn, slug }: { loggedIn: boolean; slug: stri
     );
   const Page = pages[task.slug];
   const paidExtra = paidExtraOf(task.slug);
-  if (!Page) return <Navigate to="/help" replace {...(task.oldSection && { hash: task.oldSection })} />;
 
   return (
     <>
