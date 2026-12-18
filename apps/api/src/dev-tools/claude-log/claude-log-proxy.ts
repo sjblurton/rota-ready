@@ -103,7 +103,6 @@ async function relay(
     response += `proxy error: ${error instanceof Error ? error.message : String(error)}`;
     if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain' });
   }
-  res.end();
   const call: LoggedCall = {
     at: new Date().toISOString(),
     method,
@@ -115,6 +114,7 @@ async function relay(
   await appendFile(logFile, `${JSON.stringify(call)}\n`).catch((error: unknown) => {
     console.error(`Could not write the Claude log: ${error instanceof Error ? error.message : String(error)}`);
   });
+  res.end();
 }
 
 export async function startClaudeLogProxy({
