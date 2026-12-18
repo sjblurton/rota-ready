@@ -376,17 +376,16 @@ test.describe.serial('The Getting started page', () => {
     await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
   });
 
-  test('ends Draft a week with AI with Tips on Shift Needs, Staff details, Instructions, Stop and the badge', async ({
+  test('ends Draft a week with AI with Tips on Shift Needs, Staff details, Instructions, Stop and checking Shifts', async ({
     browserName,
   }, testInfo) => {
     const tipItems = page.getByRole('main').locator('ul > li');
     await expect(tipItems).toHaveText([
-      /Add Shift Needs in Settings first/,
+      /Before you draft, add your Shift Needs in Settings/,
       /Target Hours, Maximum Hours, Note and Unavailable days/,
       /Use the Instructions box/,
       /Click Stop to keep the Shifts already added/,
-      /Editing a Shift or Publishing the Week removes Drafted by AI/,
-      /No Draft with AI button\?/,
+      /Staff never see Drafted by AI/,
     ]);
     await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
   });
