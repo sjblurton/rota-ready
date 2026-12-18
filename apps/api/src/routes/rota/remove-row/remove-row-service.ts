@@ -5,9 +5,11 @@ import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import {
   deleteRotaRow,
+  findOrStartRota,
   findRotaOfWeek,
   hasRotaRow,
   lockRotaUntilCommit,
+  startingStaffOf,
   type RotaDepartment,
 } from '#src/modules/rotas/rota-data.js';
 import { findLiveShiftsOfStaffMemberOnRota } from '#src/modules/shifts/shift-data.js';
@@ -21,9 +23,12 @@ export function createRemoveRowService({ db, clock }: { db: Db; clock: Clock }) 
     weekStart: string,
     staffMemberId: string,
   ): Promise<{ ok: true } | Refused<'not_found' | 'rota_week_ended' | 'rota_row_shift_started'>> {
-    const rota = await findRotaOfWeek(db, department.id, weekStart);
-    if (!rota) return refuse(apiErrorCode.not_found);
+    const saved = await findRotaOfWeek(db, department.id, weekStart);
+    if (!saved && !(await startingStaffOf(db, department, weekStart)).includes(staffMemberId)) {
+      return refuse(apiErrorCode.not_found);
+    }
     return db.$transaction(async (tx) => {
+      const rota = saved ?? (await findOrStartRota(tx, department, weekStart));
       await lockRotaUntilCommit(tx, rota.id);
       if (!(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
         return refuse(apiErrorCode.not_found);

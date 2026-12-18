@@ -131,9 +131,24 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
     });
   });
 
-  describe("when the Owner removes a Week's row that has no Rota yet", () => {
+  describe('when the Owner removes Sam from a Week that has no Rota yet, which would start with Sam from last Week', () => {
     beforeEach(async () => {
-      response = await removeRow(sam.id, { weekStart: '2026-11-30' });
+      response = await removeRow(sam.id, { weekStart: NEXT_WEEK });
+    });
+
+    it('responds with 204', () => {
+      expect(response.status).toBe(204);
+    });
+
+    it('saves the Week without Sam, and Sam stays off when the Week is opened again', async () => {
+      expect((await rotaOf(NEXT_WEEK)).rows).toEqual([{ staffMemberId: jo.id }]);
+    });
+  });
+
+  describe('when the Owner removes Kim from a Week that has no Rota yet and would not start with Kim', () => {
+    beforeEach(async () => {
+      const kim = await createActiveStaffMember(app.db, venue, KIM);
+      response = await removeRow(kim.id, { weekStart: NEXT_WEEK });
     });
 
     it('responds with 404 not_found', async () => {
@@ -141,7 +156,7 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
     });
 
     it('stores no Rota for that Week', async () => {
-      expect(await app.db.rota.count({ where: { weekStart: new Date('2026-11-30T00:00:00Z') } })).toBe(0);
+      expect(await app.db.rota.count({ where: { weekStart: new Date(`${NEXT_WEEK}T00:00:00Z`) } })).toBe(0);
     });
   });
 

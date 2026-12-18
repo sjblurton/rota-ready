@@ -104,8 +104,8 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart', 
       expect(responses.map((each) => each.status)).toEqual([200, 200]);
     });
 
-    it('stores only one Rota', async () => {
-      expect(await app.db.rota.count()).toBe(1);
+    it('stores no Rota and no rows', async () => {
+      expect([await app.db.rota.count(), await app.db.rotaRow.count()]).toEqual([0, 0]);
     });
   });
 
@@ -135,10 +135,8 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart', 
       });
     });
 
-    it('stores the Rota for the venue', async () => {
-      expect(await app.db.rota.findMany({ select: { venueId: true, status: true } })).toEqual([
-        { venueId: ownVenue.id, status: 'draft' },
-      ]);
+    it('stores no Rota and no rows', async () => {
+      expect([await app.db.rota.count(), await app.db.rotaRow.count()]).toEqual([0, 0]);
     });
 
     describe('when the Owner opens the same Week again', () => {
@@ -150,8 +148,8 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart', 
         expect(await response.json()).toMatchObject({ weekStart: WEEK_START, status: 'draft' });
       });
 
-      it('still stores only one Rota', async () => {
-        expect(await app.db.rota.count()).toBe(1);
+      it('still stores no Rota', async () => {
+        expect(await app.db.rota.count()).toBe(0);
       });
     });
   });

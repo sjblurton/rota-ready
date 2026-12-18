@@ -167,15 +167,67 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
   });
 
   describe('when this Week was opened before last Week listed Alex', () => {
+    let alex: { id: string };
+
     beforeEach(async () => {
       await rowsOf(kitchen, THIS_WEEK);
-      const alex = await createActiveStaffMember(app.db, venue, ALEX);
+      alex = await createActiveStaffMember(app.db, venue, ALEX);
       const lastWeek = await createRotaFor(app.db, venue, LAST_WEEK);
       await app.db.rotaRow.create({ data: { rotaId: lastWeek.id, staffMemberId: alex.id } });
     });
 
-    it('keeps the rows it started with', async () => {
-      expect((await rowsOf(kitchen, THIS_WEEK)).sort()).toEqual([sam.id, jo.id].sort());
+    it("starts with last Week's rows, since opening a Week saves nothing", async () => {
+      expect(await rowsOf(kitchen, THIS_WEEK)).toEqual([alex.id]);
+    });
+  });
+
+  describe('when the Owner opens the Rota with Sam, adds Jo and Alex, and opens it again', () => {
+    let alex: { id: string };
+
+    beforeEach(async () => {
+      await app.db.staffMemberRole.deleteMany({ where: { staffMemberId: jo.id } });
+      expect(await rowsOf(kitchen, THIS_WEEK)).toEqual([sam.id]);
+      alex = await createActiveStaffMember(app.db, venue, ALEX);
+      await app.db.staffMemberRole.create({
+        data: {
+          staffMemberId: jo.id,
+          roleId: (await app.db.staffMemberRole.findFirstOrThrow({ where: { staffMemberId: sam.id } })).roleId,
+        },
+      });
+    });
+
+    it('lists all three', async () => {
+      expect((await rowsOf(kitchen, THIS_WEEK)).sort()).toEqual([sam.id, jo.id, alex.id].sort());
+    });
+
+    describe('when the Owner changes the Week and staff are added afterwards', () => {
+      beforeEach(async () => {
+        await app.request('DELETE', `${rotaPath(kitchen, THIS_WEEK)}/rows/${jo.id}`, { as: OWNER });
+        await createActiveStaffMember(app.db, venue, { ...SAM, name: 'Late Joiner', email: 'late@example.com' });
+      });
+
+      it('keeps the saved list', async () => {
+        expect((await rowsOf(kitchen, THIS_WEEK)).sort()).toEqual([sam.id, alex.id].sort());
+      });
+    });
+  });
+
+  describe("when the Bar's Rota is opened before anyone works a Bar Role", () => {
+    let bar: { id: string };
+
+    beforeEach(async () => {
+      bar = await createDepartment(app.db, venue, 'Bar');
+      await createRole(app.db, venue, 'Bartender', { department: bar });
+      expect(await rowsOf(bar, THIS_WEEK)).toEqual([]);
+    });
+
+    it('lists Pat once Pat has a Bar Role', async () => {
+      const pat = await createActiveStaffMember(app.db, venue, PAT);
+      expect(await rowsOf(bar, THIS_WEEK)).toEqual([pat.id]);
+    });
+
+    it('stores no Rota for the Bar', async () => {
+      expect(await app.db.rota.count({ where: { departmentId: bar.id } })).toBe(0);
     });
   });
 
