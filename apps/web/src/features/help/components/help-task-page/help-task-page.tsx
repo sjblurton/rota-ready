@@ -37,7 +37,11 @@ const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType> | null> = {
     })),
   ),
 
-  'change-a-published-week': null,
+  'change-a-published-week': lazy(() =>
+    import('./change-a-published-week-page/change-a-published-week-page').then((module) => ({
+      default: module.ChangeAPublishedWeekPage,
+    })),
+  ),
 
   'draft-a-week-with-ai': null,
 };
