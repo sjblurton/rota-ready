@@ -3,11 +3,13 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import { shells, splitIntoSimpleCommands, takeAssignmentsAndPrefixes } from './shell-commands.mjs';
 
 const subcommandsThatMoveTheCheckout = new Set(['checkout', 'switch', 'merge', 'rebase', 'reset', 'pull']);
 const gitOptionsWithValue = new Set(['-c', '--namespace', '--exec-path', '--config-env']);
 const gitRepositoryOptions = { '--git-dir': 'GIT_DIR', '--work-tree': 'GIT_WORK_TREE' };
+const controlOperators = new Set(['&&', '||', ';', '|', '&', '\n', '(', ')', '{', '}']);
+const commandPrefixes = new Set(['command', 'exec', 'nohup', 'time', 'sudo', 'env', 'export']);
+const shells = new Set(['bash', 'sh', 'zsh']);
 const configReadOptions = new Set([
   '--get',
   '--get-all',
@@ -32,6 +34,63 @@ const configWriteOptions = new Set([
 ]);
 const configOptionsWithValue = new Set(['--file', '-f', '--blob', '--type', '--default', '--comment']);
 const unresolvable = Symbol('unresolvable');
+
+function tokenize(command) {
+  const tokens = [];
+  let word = null;
+  let quote = null;
+  const pushWord = () => {
+    if (word !== null) tokens.push(word);
+    word = null;
+  };
+  for (let index = 0; index < command.length; index += 1) {
+    const char = command[index];
+    if (quote) {
+      if (char === quote) quote = null;
+      else if (char === '\\' && quote === '"' && index + 1 < command.length) word += command[(index += 1)];
+      else word += char;
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      quote = char;
+      word ??= '';
+      continue;
+    }
+    if (char === '\\' && index + 1 < command.length) {
+      const next = command[(index += 1)];
+      if (next !== '\n') word = (word ?? '') + next;
+      continue;
+    }
+    const pair = command.slice(index, index + 2);
+    if (pair === '&&' || pair === '||') {
+      pushWord();
+      tokens.push({ operator: pair });
+      index += 1;
+      continue;
+    }
+    if (controlOperators.has(char)) {
+      pushWord();
+      tokens.push({ operator: char });
+      continue;
+    }
+    if (/\s/.test(char)) {
+      pushWord();
+      continue;
+    }
+    word = (word ?? '') + char;
+  }
+  pushWord();
+  return tokens;
+}
+
+function splitIntoSimpleCommands(tokens) {
+  const commands = [{ words: [], after: null }];
+  for (const token of tokens) {
+    if (typeof token === 'string') commands.at(-1).words.push(token);
+    else commands.push({ words: [], after: token.operator });
+  }
+  return commands;
+}
 
 function expand(word, variables) {
   let unresolved = false;
@@ -125,12 +184,33 @@ function parseGitInvocation(words, directory, variables, assignments) {
   return { runsIn, repositoryEnv, subcommand: words[index], args: words.slice(index + 1) };
 }
 
+function takeAssignmentsAndPrefixes(words, variables) {
+  const assignments = new Map();
+  let index = 0;
+  while (index < words.length) {
+    const assignment = /^(\w+)=(.*)$/s.exec(words[index]);
+    if (assignment) {
+      assignments.set(assignment[1], assignment[2]);
+      index += 1;
+    } else if (commandPrefixes.has(words[index])) {
+      index += 1;
+    } else if (words[index] === 'timeout') {
+      index += 2;
+    } else {
+      break;
+    }
+  }
+  const command = words.slice(index);
+  if (command.length === 0) for (const [name, value] of assignments) variables.set(name, value);
+  return { command, assignments };
+}
+
 function findBlockedGitCommand(shellCommand, startDirectory) {
   const variables = new Map();
   let directory = startDirectory;
   let stopsOnError = false;
   const directoriesOutsideSubshells = [];
-  for (const { words: rawWords, after } of splitIntoSimpleCommands(shellCommand)) {
+  for (const { words: rawWords, after } of splitIntoSimpleCommands(tokenize(shellCommand))) {
     if (after === '(') directoriesOutsideSubshells.push(directory);
     if (after === ')') directory = directoriesOutsideSubshells.pop() ?? directory;
     const { command: words, assignments } = takeAssignmentsAndPrefixes(rawWords, variables);

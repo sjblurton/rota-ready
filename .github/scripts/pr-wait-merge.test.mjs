@@ -8,9 +8,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 const script = path.join(import.meta.dirname, 'pr-wait-merge.sh');
 
 const fakeGh = `#!/usr/bin/env bash
-if [ "$2" = list ] && [ "$4" = number ]; then printf '%s\\n' $OPEN_PRS; exit; fi
-if [ "$2" = list ]; then echo "  #2 Another change"; exit; fi
-polls=$(cat "$POLLS" 2>/dev/null || echo 0); echo $((polls + 1)) > "$POLLS"
+if [ -n "$GH_FAILS" ]; then echo "gh: not logged in" >&2; exit 1; fi
+polls=$(cat "$POLLS" 2>/dev/null || echo 0)
+if [ "$2" = list ] && [[ "$*" == *title* ]]; then echo "  #2 Another change"; exit; fi
+if [ "$2" = list ]; then echo 2; [ "$polls" -ge 2 ] && echo 1; exit 0; fi
+echo $((polls + 1)) > "$POLLS"
 if [ "$3" = 1 ] && [ "$polls" -ge 2 ]; then echo "$FINAL_STATE"; else echo OPEN; fi
 `;
 
@@ -44,8 +46,8 @@ describe('pr-wait-merge', () => {
     expect([status, stdout]).toEqual([0, 'Merged: #1\nStill open:\n  #2 Another change\n']);
   });
 
-  it('waits for any open PR when none is named', () => {
-    const { status, stdout } = wait([], { OPEN_PRS: '1 2', FINAL_STATE: 'MERGED' });
+  it('notices the merge of a PR opened after the wait began', () => {
+    const { status, stdout } = wait([], { FINAL_STATE: 'MERGED' });
     expect([status, stdout]).toEqual([0, 'Merged: #1\nStill open:\n  #2 Another change\n']);
   });
 
@@ -53,7 +55,8 @@ describe('pr-wait-merge', () => {
     expect(wait(['1'], { FINAL_STATE: 'CLOSED' }).status).toBe(1);
   });
 
-  it('fails when no PR is open to wait for', () => {
-    expect(wait([], { OPEN_PRS: '' }).status).toBe(1);
+  it('gives up and shows the error when GitHub keeps failing', () => {
+    const { status, stderr } = wait(['1'], { GH_FAILS: 'yes' });
+    expect([status, stderr]).toEqual([2, expect.stringContaining('gh: not logged in')]);
   });
 });
