@@ -24,11 +24,11 @@ export function createRemoveRowService({ db, clock }: { db: Db; clock: Clock }) 
     staffMemberId: string,
   ): Promise<{ ok: true } | Refused<'not_found' | 'rota_week_ended' | 'rota_row_shift_started'>> {
     return db.$transaction(async (tx) => {
+      const saved = await findRotaOfWeek(tx, department.id, weekStart);
+      if (saved) await lockRotaUntilCommit(tx, saved.id);
       if (!(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
         return refuse(apiErrorCode.not_found);
       }
-      const saved = await findRotaOfWeek(tx, department.id, weekStart);
-      if (saved) await lockRotaUntilCommit(tx, saved.id);
       const onRota = saved
         ? await hasRotaRow(tx, saved.id, staffMemberId)
         : (await startingStaffOf(tx, department, weekStart)).includes(staffMemberId);

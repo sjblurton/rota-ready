@@ -167,10 +167,12 @@ export function refetchRota(queryClient: QueryClient, rotaRef: RotaRef) {
 
 export function forgetOtherRotas(queryClient: QueryClient, rotaRef: RotaRef) {
   const shownRota = hashKey(rotaQuery(rotaRef).queryKey);
-  queryClient.removeQueries({
-    queryKey: allRotasKey(rotaRef.venueId),
-    predicate: (query) => query.queryHash !== shownRota,
-  });
+  const isOther = (query: { queryHash: string }) => query.queryHash !== shownRota;
+  queryClient.removeQueries({ queryKey: allRotasKey(rotaRef.venueId), type: 'inactive', predicate: isOther });
+  const active = queryClient.getQueryCache().findAll({ queryKey: allRotasKey(rotaRef.venueId), type: 'active' });
+  for (const shownElsewhere of active.filter(isOther)) {
+    shownElsewhere.fetch(undefined, { cancelRefetch: true }).catch(() => undefined);
+  }
 }
 
 export function refetchRotaAfterShiftsChange(queryClient: QueryClient, rotaRef: RotaRef) {
