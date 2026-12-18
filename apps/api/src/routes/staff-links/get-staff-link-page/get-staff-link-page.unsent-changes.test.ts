@@ -20,7 +20,14 @@ const TUESDAY = { startsAt: '2026-11-17T09:00:00.000Z', endsAt: '2026-11-17T17:0
 const WEDNESDAY = { startsAt: '2026-11-18T09:00:00.000Z', endsAt: '2026-11-18T17:00:00.000Z' };
 
 interface StaffLinkPage {
-  shifts: { id: string; startsAt: string; notes: string | null; response: string; previous: object | null }[];
+  shifts: {
+    id: string;
+    startsAt: string;
+    notes: string | null;
+    role: string | null;
+    response: string;
+    previous: object | null;
+  }[];
   removedShifts: { id: string }[];
 }
 
@@ -244,6 +251,17 @@ describe('GET /api/staff-links/:token while changes wait for Send Updates', () =
 
     it('shows the change on the Staff Link, since Send Updates marked Sam as told', async () => {
       expect(await shiftStartsOf(sam)).toEqual(['2026-11-16T10:00:00.000Z']);
+    });
+  });
+
+  describe('when the Owner reassigns the Monday Shift to Jo, with notes for Jo, and sends no update', () => {
+    beforeEach(async () => {
+      const jo = await createActiveStaffMember(app.db, venue, { ...SAM, name: 'Jo Bloggs', email: 'jo@example.com' });
+      await editShift(monday, jo, { notes: 'Jo only: ring the supplier' });
+    });
+
+    it("keeps Jo's notes and Role off Sam's page, which still shows the Shift", async () => {
+      expect((await pageOf(sam)).body.shifts).toMatchObject([{ id: monday.id, notes: null, role: null }]);
     });
   });
 });

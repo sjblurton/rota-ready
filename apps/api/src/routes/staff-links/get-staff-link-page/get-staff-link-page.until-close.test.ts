@@ -47,6 +47,13 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
     });
   }
 
+  async function setMondayAndTuesdayHours() {
+    return app.request('PUT', `${await firstDepartmentPath(app.db, venue)}/opening-hours`, {
+      as: OWNER,
+      body: { weekdays: [MONDAY, MONDAY + 1], periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
+    });
+  }
+
   async function addAndPublish(body: object) {
     const added = await app.request('POST', `${await rotaPath()}/shifts`, {
       as: OWNER,
@@ -237,4 +244,22 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
       });
     });
   });
+
+  describe.each([
+    ['later in the Week', MONDAY_18_00, '2026-11-17T18:00:00.000Z', MIDNIGHT],
+    ['earlier in the Week', '2026-11-17T18:00:00.000Z', MONDAY_18_00, '2026-11-18T00:00:00.000Z'],
+  ])(
+    'when the Owner moves an Until Close Shift %s and sends no update',
+    (_move, notifiedStart, movedStart, notifiedEnd) => {
+      beforeEach(async () => {
+        await setMondayAndTuesdayHours();
+        await addAndPublish({ untilClose: true, startsAt: notifiedStart });
+        await editShift({ untilClose: true, startsAt: movedStart });
+      });
+
+      it("shows Sam the day and end Sam was notified of, not one day's start with the other's close", async () => {
+        expect(await samsShift()).toMatchObject({ startsAt: notifiedStart, endsAt: notifiedEnd, untilClose: true });
+      });
+    },
+  );
 });

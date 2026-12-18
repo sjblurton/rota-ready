@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import {
   replaceStaffLinkShift,
   setStaffLink,
-  staffLinkPageQuery,
+  refetchStaffLinkPage,
   shiftResponsePath,
   staffLinkPath,
 } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
@@ -65,7 +65,7 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
         onSuccess?.();
       }
       if (hasErrorCode(error, apiErrorCode.shift_changed)) {
-        void queryClient.refetchQueries({ queryKey: staffLinkPageQuery(token).queryKey });
+        refetchStaffLinkPage(queryClient, token);
         onSuccess?.();
       }
     },

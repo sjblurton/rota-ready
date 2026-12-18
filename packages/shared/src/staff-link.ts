@@ -15,8 +15,9 @@ export const staffLinkPathSchema = z.object({ token: z.string() });
 export const staffLinkShiftPathSchema = staffLinkPathSchema.extend({ shiftId: z.uuid() });
 
 export const staffLinkShiftSchema = shiftSchema
-  .omit({ staffMemberId: true, changed: true, noCloseTime: true, notFollowingClose: true, drafted: true })
+  .omit({ staffMemberId: true, changed: true, roleId: true, noCloseTime: true, notFollowingClose: true, drafted: true })
   .extend({
+    role: z.string().nullable(),
     department: z.string(),
     previous: shiftTimesResponseSchema.nullable(),
   });
@@ -55,8 +56,12 @@ export const shiftAnswerSchema = z.discriminatedUnion('response', [
 export type ShiftAnswer = z.output<typeof shiftAnswerSchema>;
 
 export const shiftResponseRequestSchema = z.discriminatedUnion('response', [
-  z.object({ response: z.literal('confirmed'), shown: shiftTimesResponseSchema }),
-  z.object({ response: z.literal('declined'), declineReason: declineReasonSchema, shown: shiftTimesResponseSchema }),
+  z.object({ response: z.literal('confirmed'), shown: shiftTimesResponseSchema.optional() }),
+  z.object({
+    response: z.literal('declined'),
+    declineReason: declineReasonSchema,
+    shown: shiftTimesResponseSchema.optional(),
+  }),
 ]);
 
 export type ShiftResponseRequest = z.output<typeof shiftResponseRequestSchema>;

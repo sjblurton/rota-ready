@@ -60,17 +60,30 @@ export function previousShownToStaff(shift: Shift): ShownShiftTimes | null {
   return { startsAt: previousStartsAt, endsAt: previousEndsAt, untilClose: previousUntilClose };
 }
 
-export function shownToStaff<S extends Shift>(shift: S): S | null {
+export type ShownToStaff<S extends Shift> = S & { sameStaffMember: boolean };
+
+function shownEndOf(shift: Shift, notified: NotifiedShiftTimes) {
+  const followsClose =
+    notified.untilClose && shift.untilClose && shift.startsAt.getTime() === notified.startsAt.getTime();
+  return followsClose ? shift.endsAt : notified.endsAt;
+}
+
+export function shownToStaff<S extends Shift>(shift: S): ShownToStaff<S> | null {
   const notified = notifiedOf(shift);
   if (!notified) return null;
-  const endFollowsClose = notified.untilClose && shift.untilClose;
   return {
     ...shift,
-    staffMemberId: notified.staffMemberId,
     startsAt: notified.startsAt,
-    endsAt: endFollowsClose ? shift.endsAt : notified.endsAt,
+    endsAt: shownEndOf(shift, notified),
     untilClose: notified.untilClose,
+    sameStaffMember: notified.staffMemberId === shift.staffMemberId,
   };
+}
+
+export function liveMatchesNotified(shift: Shift): ShownShiftTimes | null {
+  const notified = notifiedOf(shift);
+  if (!notified || shift.deletedAt !== null || differsFromNotified(notified, liveTimesOf(shift))) return null;
+  return { startsAt: notified.startsAt, endsAt: notified.endsAt, untilClose: notified.untilClose };
 }
 
 export function notificationOf(shift: Shift, rotaStatus: RotaStatus): ShiftNotification {

@@ -267,4 +267,39 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
       expect(response.status).toBe(204);
     });
   });
+  describe('when the Owner deleted a Bar Shift on a Published Rota and sent no update', () => {
+    let deleted: { id: string };
+
+    async function staffLinkPageOf(staffMember: { id: string }) {
+      const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${staffMember.id}/staff-link`, {
+        as: OWNER,
+      });
+      const { token } = (await link.json()) as { token: string };
+      const page = await app.request('GET', `/api/staff-links/${token}`);
+      return (await page.json()) as { shifts: { id: string }[]; removedShifts: { id: string }[] };
+    }
+
+    beforeEach(async () => {
+      await createRole(app.db, venue, 'Bartender', { department: bar });
+      const rota = await createPublishedRotaFor(app.db, venue, THIS_WEEK, { department: bar });
+      deleted = await createShift(app.db, rota, sam, { ...FRIDAY_9_TO_5, role: 'Bartender' });
+      const rotaPath = `/api/venues/${venue.id}/departments/${bar.id}/rotas/${THIS_WEEK}/shifts`;
+      await app.request('DELETE', `${rotaPath}/${deleted.id}`, { as: OWNER });
+      await app.db.role.updateMany({ where: { departmentId: bar.id }, data: { archivedAt: new Date(NOW) } });
+      response = await archive(bar);
+    });
+
+    it('archives the Department', () => {
+      expect(response.status).toBe(204);
+    });
+
+    it('shows Sam the Shift as Removed, since Send Updates can no longer run for the Department', async () => {
+      const page = await staffLinkPageOf(sam);
+      expect([page.shifts, page.removedShifts.map(({ id }) => id).sort()]).toEqual([[], [deleted.id]]);
+    });
+
+    it('sends no email', () => {
+      expect(app.outbox.sent).toEqual([]);
+    });
+  });
 });

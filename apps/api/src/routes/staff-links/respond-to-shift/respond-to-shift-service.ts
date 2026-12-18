@@ -10,20 +10,36 @@ import {
 } from '#src/modules/shift-notifications/shift-notification-data.js';
 import type { StaffLinkShift } from '#src/modules/staff-links/staff-link-data.js';
 import type { LinkedStaffMember } from '#src/modules/staff-links/staff-link-service.js';
-import { shownToStaff } from '#src/modules/shift-notifications/shift-notification.js';
+import {
+  liveMatchesNotified,
+  shownToStaff,
+  type ShownToStaff,
+} from '#src/modules/shift-notifications/shift-notification.js';
 import { findShift } from './respond-to-shift-data.js';
 
+const NEVER_SHOWN = { startsAt: '1970-01-01T00:00:00.000Z', endsAt: '1970-01-01T00:00:00.000Z', untilClose: false };
+
 export function createRespondToShiftService({ db, clock }: { db: Db; clock: Clock }) {
+  async function shownBeforeDeploy(staffMemberId: string, shiftId: string) {
+    const stored = await findPublishedShiftShownTo(db, staffMemberId, shiftId);
+    const times = stored && liveMatchesNotified(stored);
+    if (!times) return null;
+    return { startsAt: times.startsAt.toISOString(), endsAt: times.endsAt.toISOString(), untilClose: times.untilClose };
+  }
+
   return async function respondToShift(
     staffMember: LinkedStaffMember,
     shiftId: string,
     request: ShiftResponseRequest,
-  ): Promise<{ ok: true; shift: StaffLinkShift } | Refused<'not_found' | 'shift_started' | 'shift_changed'>> {
+  ): Promise<
+    { ok: true; shift: ShownToStaff<StaffLinkShift> } | Refused<'not_found' | 'shift_started' | 'shift_changed'>
+  > {
     const now = clock.now();
+    const shown = request.shown ?? (await shownBeforeDeploy(staffMember.id, shiftId));
     const answered = await db.$transaction(async (tx) => {
       const updated = await answerShiftShownToStartingAfter(
         tx,
-        { staffMemberId: staffMember.id, shiftId, shown: request.shown, instant: now },
+        { staffMemberId: staffMember.id, shiftId, shown: shown ?? NEVER_SHOWN, instant: now },
         {
           response: request.response,
           declineReason: request.response === ShiftResponse.declined ? request.declineReason : null,

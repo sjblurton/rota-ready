@@ -254,4 +254,57 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
       expect([200, 409]).toContain(answers.status);
     });
   });
+
+  describe('when an old Staff Link page answers without saying what it showed', () => {
+    function answerWithoutShown(body: object = { response: 'confirmed' }) {
+      return app.request('PUT', `/api/staff-links/${token}/shifts/${thursday.id}/response`, { body });
+    }
+
+    it('accepts the answer while the Shift is as Sam was last notified', async () => {
+      expect((await answerWithoutShown()).status).toBe(200);
+      expect(await storedAnswer()).toMatchObject({ response: 'confirmed' });
+    });
+
+    describe('when the Owner has moved the Shift and not sent the update', () => {
+      let response: Response;
+
+      beforeEach(async () => {
+        await moveToTenToSix();
+        response = await answerWithoutShown();
+      });
+
+      it('responds with 409 and the shift_changed code', async () => {
+        expect([response.status, await response.json()]).toEqual([409, { code: 'shift_changed' }]);
+      });
+
+      it('saves no answer', async () => {
+        expect(await storedAnswer()).toMatchObject({ response: 'pending' });
+      });
+    });
+  });
+
+  describe('when the Owner reassigns the Shift to Jo, with notes meant for Jo, and sends no update', () => {
+    let response: Response;
+
+    beforeEach(async () => {
+      const jo = await createActiveStaffMember(app.db, venue, {
+        name: 'Jo Bloggs',
+        role: 'Kitchen',
+        email: 'jo@example.com',
+        phone: null,
+      });
+      await app.request('PATCH', `${await rotaPath()}/shifts/${thursday.id}`, {
+        as: OWNER,
+        body: { staffMemberId: jo.id, ...NINE_TO_FIVE, notes: 'Jo only: ring the supplier' },
+      });
+      response = await answer(NINE_TO_FIVE);
+    });
+
+    it("shows Sam the Shift the way Sam was told, without Jo's notes or Role", async () => {
+      expect([response.status, await response.json()]).toEqual([
+        200,
+        expect.objectContaining({ ...NINE_TO_FIVE, notes: null, role: null, response: 'confirmed' }),
+      ]);
+    });
+  });
 });
