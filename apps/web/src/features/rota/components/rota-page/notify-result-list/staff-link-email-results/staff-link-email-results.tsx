@@ -28,8 +28,8 @@ export function StaffLinkEmailResults({ timeZone, emails }: StaffLinkEmailResult
     <>
       <ItemGroup aria-label={t('rota.emails.label')} className="max-h-[50vh] gap-2 overflow-y-auto">
         {emails.map(({ staffMemberId, name, status, staffLinkToken, updates = [] }) => (
-          <Item key={staffMemberId} role="listitem" variant="outline" size="sm" className="flex-nowrap">
-            <ItemContent className="min-w-0">
+          <Item key={staffMemberId} role="listitem" variant="outline" size="sm" className="flex-wrap sm:flex-nowrap">
+            <ItemContent className="min-w-0 basis-full sm:basis-0">
               <ItemTitle>{name}</ItemTitle>
               <ShiftUpdateLines timeZone={timeZone} updates={updates} />
             </ItemContent>

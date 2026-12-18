@@ -21,7 +21,7 @@ export function ShiftUpdateLines({ timeZone, updates }: ShiftUpdateLinesProps) {
   }
 
   return updates.map((update) => (
-    <ItemDescription key={`${update.kind}-${update.startsAt}`} className="tabular-nums">
+    <ItemDescription key={`${update.kind}-${update.startsAt}`} className="line-clamp-none tabular-nums">
       {describe(update)}
     </ItemDescription>
   ));
