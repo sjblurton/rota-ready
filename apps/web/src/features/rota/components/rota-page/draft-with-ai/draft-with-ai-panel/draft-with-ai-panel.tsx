@@ -11,6 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
+import { HelpLink } from '@/features/help/components/help-link/help-link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
 import { Textarea } from '@/shadcn/components/ui/textarea';
@@ -111,6 +112,9 @@ export function DraftWithAiPanel({ rotaRef }: DraftWithAiPanelProps) {
           <h3 id="draft-title">{t('rota.draft.title')}</h3>
         </CardTitle>
         <CardDescription>{t('rota.draft.description')}</CardDescription>
+        <div className="pt-1">
+          <HelpLink task="draft-a-week-with-ai" />
+        </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <form noValidate className="flex flex-col gap-3" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
