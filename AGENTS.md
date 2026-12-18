@@ -35,7 +35,7 @@ SET LOCAL lock_timeout = '5s';
 COMMIT;
 ```
 
-`pnpm lint:migrations` checks the wrapper and lints new migrations with squawk. `pnpm test:migrations` runs `main`'s API tests against your migrations, to prove the running API still works with them. `pnpm db:check-migrations` fails when the migrations don't produce exactly `schema.prisma`. Write changes the running API can live with: add first, and remove in a later deploy. To drop a column, first remove it from `schema.prisma` with no migration and deploy that, because Prisma reads every declared column; drop it in a later PR. When a statement must break a rule on purpose, put `-- squawk-ignore <rule>` above that statement only, and link the earlier deployed PR in the PR description.
+`pnpm lint:migrations` checks the wrapper and lints new migrations with squawk. `pnpm test:migrations` runs `main`'s API tests against your migrations, to prove the running API still works with them. `pnpm db:check-migrations` fails when the migrations don't produce exactly `schema.prisma`. `schema.prisma` doesn't show `CHECK` constraints: they are only in the migrations, so search `apps/api/prisma/migrations` for the table's `CONSTRAINT`s before you say what a column allows. Write changes the running API can live with: add first, and remove in a later deploy. To drop a column, first remove it from `schema.prisma` with no migration and deploy that, because Prisma reads every declared column; drop it in a later PR. When a statement must break a rule on purpose, put `-- squawk-ignore <rule>` above that statement only, and link the earlier deployed PR in the PR description.
 
 ## AI features
 
@@ -51,22 +51,7 @@ Every new env var goes into `.env.example` with a comment: what it does, its def
 
 ## Help pages
 
-`/help` is one card per task, then a small Plans card. Each task has its own page at `/help/<task>`: a title, 3 to 6 numbered one-line steps, each with a screenshot, and a Tips box. The task list is `apps/web/src/features/help/utils/help-tasks/help-tasks.ts`, and the slug-to-page map is `pages` in `apps/web/src/features/help/components/help-task-page/help-task-page.tsx`. Each screen a task page covers carries a `HelpLink` (`features/help/components/help-link/help-link.tsx`, which takes the task slug) that opens the page in a new tab, so the Owner keeps what they were doing. The link for a whole tab of the Venue is a `PageHelpLink`, which puts it in the same place on every tab. A new task page adds its link to its screen.
-
-Rules for every help page:
-
-- No page has sign-up steps: not creating the account, confirming the email, or naming the Venue on the screen straight after sign-up. A page covers one task on the screens an Owner already has.
-- A Tip must give the Owner something to do. Make a step of anything that is part of the task, and drop a tip that only warns or explains.
-- The page opens with one whole-screen picture, `<task>-overview.png`, with every step's number ringed on the screen where the task happens, then the per-step close-ups. The suite takes it once with `expectHelpOverview`; the test draws the rings, never the app. When a step's element only shows after an earlier step, such as a dialog, ring what is visible on the main screen and leave that step's ring off.
-
-A page owns four things, so two page PRs never conflict:
-
-- its component folder, `help-task-page/<task>-page/<task>-page.tsx`, which gives `HelpTaskSteps` its steps and tips
-- its `help.<task>` block of keys in `en.json` (steps in `steps`, Tips in `tips`, bold with `**`)
-- its screens suite, `apps/web/e2e/help/<task>.screens.ts`, an `expectHelpOverview` for the whole screen, then one `expectHelpScreenshot` per step
-- its screenshot folder, `apps/web/e2e/__screens__/help/<task>/<task>-step-<n>.png` and `<task>-overview.png`
-
-CI takes the screenshots and commits the ones that changed to the PR, like the key screens (`docs/testing-and-ci.md`, **Help screens**), so a PR that moves a button updates its help picture. The step text doesn't update itself: when a change alters a screen a help page shows, or adds something a new Owner needs, update that page's steps and screens suite in the same PR, and `apps/web/e2e/getting-started.e2e.ts`.
+Before adding or changing a help page, or changing a screen one shows, read `docs/help-pages.md`. Its step text doesn't update itself, so it changes in the same PR as the screen.
 
 ## Testing
 

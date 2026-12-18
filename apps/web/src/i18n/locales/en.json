@@ -588,7 +588,7 @@
       "publishedTitle": "Published the Week of {{date}}",
       "notified": {
         "owner": "Send each Staff Member with Shifts this Week their Staff Link, so they can see and confirm their Shifts.",
-        "rota_ready": "Each Staff Member with Shifts this Week was emailed their Staff Link."
+        "rota_ready": "Each Staff Member with Shifts this Week who has an email address was emailed their Staff Link. For anyone marked No email or Failed, use Copy link and send it another way."
       },
       "nobodyToNotify": {
         "owner": "Nobody has Shifts this Week, so there's no one to notify.",
@@ -601,7 +601,7 @@
       "title": "Send updates for the Week of {{date}}?",
       "description": {
         "owner": "Everyone affected by a Changed or Removed Shift is marked as notified. Next you'll see who they are, what changed for each, and their Staff Link to send them.",
-        "rota_ready": "Each Staff Member affected by a Changed or Removed Shift gets one email with their Staff Link and what changed."
+        "rota_ready": "Each Staff Member affected by a Changed or Removed Shift who has an email address gets one email with their Staff Link and what changed. For anyone without one, you'll see what changed and a Copy link button."
       },
       "confirm": "Send Updates",
       "cancel": "Cancel",
@@ -611,7 +611,7 @@
       },
       "notified": {
         "owner": "Tell each Staff Member what changed and send them their Staff Link.",
-        "rota_ready": "Each affected Staff Member was emailed their Staff Link and what changed."
+        "rota_ready": "Each affected Staff Member who has an email address was emailed their Staff Link and what changed. For anyone marked No email or Failed, use Copy link and tell them what changed another way."
       },
       "nobodyToNotify": {
         "owner": "Nothing had changed since the last update, so there's no one to notify.",
@@ -626,7 +626,7 @@
         "no_email": "No email",
         "failed": "Failed"
       },
-      "someFailed": "Some emails didn't send. Use Copy link on those Staff Members and send the link another way."
+      "someNotSent": "Anyone marked No email or Failed wasn't emailed. Use Copy link next to them and send the link another way."
     },
     "notify": {
       "label": "Staff Members to notify",
