@@ -7,7 +7,7 @@ import {
   type Rota,
   type Shift,
 } from '@rota-ready/shared';
-import { hashKey, queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
+import { hashKey, queryOptions, useSuspenseQuery, type QueryClient, type QueryFunction } from '@tanstack/react-query';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { apiGet } from '@/lib/api/api';
@@ -28,18 +28,19 @@ export function allRotasKey(venueId: string) {
 export function forgetRotas(queryClient: QueryClient, venueId: string) {
   queryClient.removeQueries({ queryKey: allRotasKey(venueId), type: 'inactive' });
   for (const shownRota of queryClient.getQueryCache().findAll({ queryKey: allRotasKey(venueId), type: 'active' })) {
-    void shownRota.fetch();
+    shownRota.fetch(undefined, { cancelRefetch: true }).catch(() => undefined);
   }
 }
 
 export function rotaQuery({ venueId, departmentId, weekStart }: RotaRef) {
   return queryOptions({
     queryKey: [...allRotasKey(venueId), departmentId, weekStart],
-    queryFn: async ({ client, queryKey }) => {
+    queryFn: async ({ client, queryKey, signal }) => {
       for (;;) {
         const cachedBefore = client.getQueryData(queryKey);
         const answer = await apiGet(rotaPath({ venueId, departmentId, weekStart }), rotaSchema);
-        if (client.getQueryData(queryKey) === cachedBefore) return answer;
+        const cachedAfter = client.getQueryData(queryKey);
+        if (signal.aborted || cachedAfter === undefined || cachedAfter === cachedBefore) return answer;
       }
     },
     staleTime: (query) => (query.state.data?.status === rotaStatus.published ? JUST_FETCHED_MS : 'static'),
@@ -152,7 +153,13 @@ export function removeShiftFromRota(queryClient: QueryClient, rotaRef: RotaRef, 
 }
 
 export function refetchRota(queryClient: QueryClient, rotaRef: RotaRef) {
-  queryClient.query({ ...rotaQuery(rotaRef), staleTime: 0 }).catch(() => undefined);
+  const { queryKey, queryFn } = rotaQuery(rotaRef);
+  const options = { queryKey: [...queryKey], queryFn: queryFn as QueryFunction };
+  queryClient
+    .getQueryCache()
+    .build(queryClient, options)
+    .fetch(options, { cancelRefetch: true })
+    .catch(() => undefined);
 }
 
 export function forgetOtherRotas(queryClient: QueryClient, rotaRef: RotaRef) {
