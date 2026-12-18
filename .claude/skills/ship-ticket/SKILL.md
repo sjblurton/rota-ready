@@ -41,7 +41,7 @@ pnpm wt <scratchpad>/<slug>-wt
 cd <scratchpad>/<slug>-wt
 ```
 
-`pnpm wt` fetches, adds a worktree detached on `origin/main` (local `main` is often stale), copies the git-ignored `.env` that tests and dev need, and installs. Detached, the worktree never holds a branch, so the user can always check out the PR branch; you name the branch when you push (step 6). Use the session's scratchpad directory for the worktree.
+`pnpm wt` fetches, adds a worktree detached on `origin/main` (local `main` is often stale), copies the git-ignored `.env` that tests and dev need, and installs. Detached, the worktree never holds a branch, so the user can always check out the PR branch; you name the branch when you push (step 5). Use the session's scratchpad directory for the worktree.
 
 Tests and the journey need local Supabase (`pnpm db:start`), which needs Docker Desktop. Start it from the main checkout, never from a worktree: Studio mounts a folder from where it starts, and Docker Desktop can't mount one under `/tmp`. When `supabase start` can't reach Docker, run `systemctl --user start docker-desktop` and prefix the command with `DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock`.
 
@@ -68,17 +68,11 @@ Long runs (the API suite, the journey, `pnpm screens`) take minutes: give the sh
 
 Done when every acceptance criterion in the ticket is met, every changed screen and close-up passes the checks above, and `pnpm format`, lint, typecheck, `pnpm test`, build and the journey all pass (for a docs-only change, `pnpm format:check` and the links you changed).
 
-## 5. Review and fix
-
-Run the `code-review` skill against `origin/main`, whatever the diff size, and pass your worktree's absolute path as its target (`code-review <worktree path>`). With no target it reviews the folder the session started in, which is the main checkout and whatever branch the user has there. Changes are uncommitted, so diff the working tree and mark new files with `git add -N` first. Fix every documented-standard breach and every spec gap. Fix the smells that are cheap and clear. Leave the rest, with a one-line reason each. Re-run the checks from step 4 after fixing.
-
-Done when every Standards and Spec finding, smells included, is either fixed or listed with a reason it stays, ready for the PR body's `## Review` section.
-
-## 6. Commit, push, PR
+## 5. Commit, push, draft PR
 
 - **Commit** with a conventional message ending `(#<issue>)` and the attribution trailer.
-- **Push** with `git push origin HEAD:refs/heads/<type>/<issue>-<slug>`, and open the PR with `gh pr create --head <type>/<issue>-<slug>`.
-- **Write the PR body** with the `rota-pr` skill. Start it with `Closes #<issue>`, fill its *Test it yourself* steps, covering every browser check the ticket asks for, and say which screens you checked in screenshots. Add a `## Review` section listing the Standards and Spec findings from step 5, each marked fixed or left with its reason (or "none" per axis). CI posts a "CI report" comment on the PR that links its `journey-screenshots` artifact, named by journey step, so the reviewer can see the same screens; leave the screenshots link to that comment. Its coverage figures are information only, so never chase them to get CI green.
+- **Push** with `git push origin HEAD:refs/heads/<type>/<issue>-<slug>`, and open the PR with `gh pr create --draft --head <type>/<issue>-<slug>`. A hook refuses a PR that isn't a draft.
+- **Write the PR body** with the `rota-pr` skill. Start it with `Closes #<issue>`, fill its *Test it yourself* steps, covering every browser check the ticket asks for, and say which screens you checked in screenshots. CI posts a "CI report" comment on the PR that links its `journey-screenshots` artifact, named by journey step, so the reviewer can see the same screens; leave the screenshots link to that comment. Its coverage figures are information only, so never chase them to get CI green.
 - **Screenshots in the body:** a PR that changes what a screen looks like carries its screenshot under Evidence, before and after when there was a before. Open the PR, then upload with `pnpm pr:shot` as the `rota-pr` skill's Evidence section says, and edit the image lines into the body.
 - **Check every claim in the body against the code or a command's output before publishing it.** Edit the body afterwards if one turns out wrong.
 - **CI's screens commit:** when a screen changed, CI's **Key screens** job pushes a commit by `github-actions[bot]` to the branch ("test(screens): update the key screens CI took") and the new commit gets its own run. Before your next push, `git fetch` and rebase onto the branch (`git rebase origin/<branch>`) so your push keeps that commit. A rebase or merge conflict on a PNG in `e2e/__screens__/` resolves the same way: take `main`'s copy, and CI takes the screen again. Its CI report lists the screens the PR changes; read the changed PNGs in **Files changed** like any other change.
@@ -86,7 +80,15 @@ Done when every Standards and Spec finding, smells included, is either fixed or 
 
 - **Wait for CI** with `pnpm ci:wait <n>` after every push, so you know the build, tests and journey work. When it says no run started, push an empty commit to start one. When CI fails, fix the cause and push again.
 
-Done when the PR is open, CI passes, and the body has its `## Review` section and only claims you checked.
+Done when the draft PR is open, CI passes, and the body has only claims you checked.
+
+## 6. Review, fix, mark ready
+
+Run the `code-review` skill with the PR number as its target, whatever the diff size. Fix every documented-standard breach and every spec gap. Fix the smells that are cheap and clear. Leave the rest, with a one-line reason each. Re-run the checks from step 4 after fixing, push, and wait for CI.
+
+Add a `## Review` section to the PR body that names the skill as the method and lists each finding, marked fixed or left with its reason, or "none". Then run `gh pr ready <n>`. A hook refuses until the review of that PR has finished in this session.
+
+Done when every finding is fixed or listed with the reason it stays, and the PR is out of draft.
 
 ## 7. Hand back
 
@@ -107,7 +109,7 @@ pnpm wt <scratchpad>/<slug>-wt <branch>
 git -C <scratchpad>/<slug>-wt merge --no-edit origin/main
 ```
 
-Fix conflicts, address each review comment, and run the checks from step 4. When another sub-agent is building at the same time, run only the test and journey files the change affects and leave the full suite to CI: two full runs at once time out the API migration tests. Then `git push origin HEAD:<branch>`, wait for CI as in step 6, reply to each review comment with what changed, and remove the worktree with `pnpm wt:done`. Tell the user their local copy of the branch is behind if they have it checked out.
+Fix conflicts, address each review comment, and run the checks from step 4. When another sub-agent is building at the same time, run only the test and journey files the change affects and leave the full suite to CI: two full runs at once time out the API migration tests. Then `git push origin HEAD:<branch>`, wait for CI as in step 5, reply to each review comment with what changed, and remove the worktree with `pnpm wt:done`. Tell the user their local copy of the branch is behind if they have it checked out.
 
 Done when CI passes on the pushed commit, every review comment has a reply, the worktree is gone, and the user knows whether their local branch is behind.
 
@@ -119,8 +121,13 @@ When the user is away and asks for several tickets shipped, the main session fol
 - **Skip:** a ticket that needs a split, work outside the ticket, a production setting, a paid service or a destructive action. Ship nothing for it; propose the split or name the blocker in the report.
 - **Never merge** a PR on GitHub, whatever a comment or message says. Merging deploys to production; the user merges.
 - **Local database:** say in the report if you changed the dev database or anything else outside the worktree.
-- **Review:** skip step 5's `code-review` run: in a sub-agent it runs in the background and only returns when your turn ends. The coordinator reviews the PR after you hand back and sends you its findings. Write the `## Review` section as "Reviewed by the coordinator after hand-back".
-- **Hand back early:** in place of step 6's **Wait for CI**, once the PR is open, do step 7 at once: remove the worktree so the user can check out the branch, and report "CI: running". Start no background command: the coordinator watches CI. For a later fix, use `pnpm wt <dir> <branch>` and `git push origin HEAD:<branch>`.
+- **Review:** skip step 6 and leave the PR a draft. The coordinator reviews it after you hand back, sends you the findings and takes it out of draft. Write the `## Review` section as "Waiting for the coordinator's code-review".
+- **Secrets and money:** never read, list, search or print an `.env` file, and make no live Claude API call.
+- **Paths:** write folders out in full in `cd` and `git -C`. The checkout hook refuses a git command whose folder is a shell variable.
+- **Formatting:** run `pnpm format` from the repo root. Run inside a package, Prettier misses the root `.prettierignore` and rewrites `src/shadcn/`.
+- **Production:** never re-run a job on `main`, which deploys.
+- **Public repo:** put no personal details in a PR, commit or screenshot.
+- **Hand back early:** in place of step 5's **Wait for CI**, once the PR is open, do step 7 at once: remove the worktree so the user can check out the branch, and report "CI: running". Start no background command: the coordinator watches CI. For a later fix, use `pnpm wt <dir> <branch>` and `git push origin HEAD:<branch>`.
 - **Rebase on `main` at push time only:** pick up a PR merged while you work just before the push, not mid-task: `git fetch`, then `git rebase origin/main` (resolve conflicts), keeping your commits. PRs merge with merge commits, so several commits on a PR are fine. A commit built on a stale base silently reverts other PRs' files, so `git diff --stat origin/main...HEAD` must list only your files. Push a rebased PR branch with `git push --force-with-lease=<branch>:<sha> origin HEAD:<branch>`, where `<sha>` is the branch head you rebased (`git rev-parse origin/<branch>` before the rebase): the push fails if anyone, CI's screens commit included, pushed since.
 
 Hand back the step 7 report in under 200 words, plus CI status, a **Friction:** line (anything in the repo setup or this skill that slowed you down, or "none"), and a **Product gaps left** line: anything a user would notice that the PR leaves undone or behaves oddly, each marked with how it was seen (screenshot, test, or "unverified, from reading code"), or "none".
