@@ -1164,9 +1164,9 @@
         "tell": "Click **Copy link** next to each Staff Member listed, then tell them what changed."
       },
       "tips": {
-        "removed": "A Shift you delete or give to someone else shows **Removed** for the person who had it, and **Changed** for the new one.",
+        "removed": "Delete a Shift, or give it to someone else, and it shows **Removed** for the person who had it. If someone else has it now, it shows **Changed** for them.",
         "notes": "Changing only a Shift's notes or Role doesn't mark it Changed, so Send Updates doesn't list it.",
-        "live": "Staff see a change on their Staff Link as soon as you save it, so Send Updates soon after, to tell them.",
+        "live": "Staff see a change on their Staff Link as soon as you save it, so click **Send Updates** soon after to tell them.",
         "departments": "If you have Departments, click **Send Updates** on each Department's tab."
       }
     },

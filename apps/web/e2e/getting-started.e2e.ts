@@ -339,9 +339,9 @@ test.describe.serial('The Getting started page', () => {
   }, testInfo) => {
     const tipItems = page.getByRole('main').locator('ul > li');
     await expect(tipItems).toHaveText([
-      /shows Removed for the person who had it/,
+      /and it shows Removed for the person who had it/,
       /only a Shift's notes or Role/,
-      /as soon as you save it/,
+      /click Send Updates soon after to tell them/,
       /click Send Updates on each Department's tab/,
     ]);
     await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
