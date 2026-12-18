@@ -1,7 +1,7 @@
 import { notifiedBy, type PublishResult, type SendUpdatesResult } from '@rota-ready/shared';
 import { StaffLinkEmailResults } from './staff-link-email-results/staff-link-email-results';
 import { StaffToNotifyList } from './staff-to-notify-list/staff-to-notify-list';
-import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 
 interface NotifyResultListProps {
   rotaRef: RotaRef;
@@ -9,6 +9,8 @@ interface NotifyResultListProps {
 }
 
 export function NotifyResultList({ rotaRef, result }: NotifyResultListProps) {
-  if (result.notifiedBy === notifiedBy.rota_ready) return <StaffLinkEmailResults emails={result.emails} />;
-  return <StaffToNotifyList rotaRef={rotaRef} staffMembers={result.staffMembers} />;
+  const { timeZone } = useRotaWeek(rotaRef);
+  if (result.notifiedBy === notifiedBy.rota_ready)
+    return <StaffLinkEmailResults timeZone={timeZone} emails={result.emails} />;
+  return <StaffToNotifyList timeZone={timeZone} staffMembers={result.staffMembers} />;
 }
