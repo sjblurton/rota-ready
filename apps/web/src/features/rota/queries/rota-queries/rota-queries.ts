@@ -35,7 +35,13 @@ export function forgetRotas(queryClient: QueryClient, venueId: string) {
 export function rotaQuery({ venueId, departmentId, weekStart }: RotaRef) {
   return queryOptions({
     queryKey: [...allRotasKey(venueId), departmentId, weekStart],
-    queryFn: () => apiGet(rotaPath({ venueId, departmentId, weekStart }), rotaSchema),
+    queryFn: async ({ client, queryKey }) => {
+      for (;;) {
+        const cachedBefore = client.getQueryData(queryKey);
+        const answer = await apiGet(rotaPath({ venueId, departmentId, weekStart }), rotaSchema);
+        if (client.getQueryData(queryKey) === cachedBefore) return answer;
+      }
+    },
     staleTime: (query) => (query.state.data?.status === rotaStatus.published ? JUST_FETCHED_MS : 'static'),
     refetchInterval: (query) => (query.state.data?.status === rotaStatus.published ? PUBLISHED_ROTA_REFRESH_MS : false),
   });
@@ -45,26 +51,8 @@ export function savedRotaQuery(rotaRef: RotaRef) {
   return { ...rotaQuery(rotaRef), staleTime: 'static' as const };
 }
 
-const rotasAwaitingRefetch = new Set<string>();
-
-function refetchOnceAfterInFlightFetch(queryClient: QueryClient, rotaRef: RotaRef) {
-  const query = queryClient.getQueryCache().find({ queryKey: rotaQuery(rotaRef).queryKey, exact: true });
-  if (!query || query.state.fetchStatus !== 'fetching' || rotasAwaitingRefetch.has(query.queryHash)) return;
-  rotasAwaitingRefetch.add(query.queryHash);
-  query
-    .fetch()
-    .catch(() => undefined)
-    .then(() => {
-      rotasAwaitingRefetch.delete(query.queryHash);
-      return query.fetch();
-    })
-    .catch(() => undefined);
-}
-
 function setRota(queryClient: QueryClient, rotaRef: RotaRef, update: (rota: Rota) => Rota) {
-  if (queryClient.getQueryData(rotaQuery(rotaRef).queryKey) === undefined) return;
   queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) => rota && update(rota));
-  refetchOnceAfterInFlightFetch(queryClient, rotaRef);
 }
 
 export function rotaStatusesQuery(venueId: string, weekStart: string) {
