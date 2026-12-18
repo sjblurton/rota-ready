@@ -128,9 +128,9 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
             {
               notifiedBy: 'rota_ready',
               emails: [
-                { staffMemberId: alex.id, name: 'Alex Smith', status: 'sent' },
-                { staffMemberId: jo.id, name: 'Jo Bloggs', status: 'sent' },
-                { staffMemberId: sam.id, name: 'Sam Jones', status: 'sent' },
+                { staffMemberId: alex.id, name: 'Alex Smith', status: 'sent', staffLinkToken: null },
+                { staffMemberId: jo.id, name: 'Jo Bloggs', status: 'sent', staffLinkToken: null },
+                { staffMemberId: sam.id, name: 'Sam Jones', status: 'sent', staffLinkToken: null },
               ],
             },
           ]);

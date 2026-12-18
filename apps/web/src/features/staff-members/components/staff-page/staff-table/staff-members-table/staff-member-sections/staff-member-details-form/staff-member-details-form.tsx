@@ -20,7 +20,7 @@ export function StaffMemberDetailsForm({ venueId, staffMember, onDone }: StaffMe
     resolver: zodResolver(staffMemberContactSchema),
     defaultValues: {
       name: staffMember.name,
-      email: staffMember.email,
+      email: staffMember.email ?? '',
       phone: staffMember.phone ?? '',
     },
   });

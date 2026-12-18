@@ -7,6 +7,11 @@ export function toStaffMemberToNotify({ staffMember: { id, name }, staffLinkToke
 
 export function toEmails(emails: StaffLinkEmailResult[]) {
   return emails
-    .map(({ staffMember: { id, name }, status }) => ({ staffMemberId: id, name, status }))
+    .map(({ staffMember: { id, name }, status, staffLinkToken }) => ({
+      staffMemberId: id,
+      name,
+      status,
+      staffLinkToken,
+    }))
     .sort(byStaffMemberName);
 }

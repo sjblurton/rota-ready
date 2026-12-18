@@ -626,7 +626,7 @@
         "no_email": "No email",
         "failed": "Failed"
       },
-      "someFailed": "Some emails didn't send. Copy those Staff Links from the Staff page and send them another way."
+      "someFailed": "Some emails didn't send. Use Copy link on those Staff Members and send the link another way."
     },
     "notify": {
       "label": "Staff Members to notify",
@@ -712,7 +712,7 @@
     "empty": "No Staff Members yet. Add the first one below.",
     "name": "Name",
     "role": "Role",
-    "email": "Email",
+    "email": "Email (optional)",
     "phone": "Phone (optional)",
     "actions": "Actions",
     "add": {
@@ -727,6 +727,7 @@
       "button": "Edit",
       "label": "Edit {{name}}",
       "detailsLabel": "{{name}} {{email}}, edit {{name}}'s details",
+      "detailsLabelNoEmail": "{{name}}, edit {{name}}'s details",
       "rolesLabel": "{{roles}}, edit {{name}}'s Roles",
       "hoursLabel": "{{hours}}, edit {{name}}'s hours"
     },
@@ -1085,7 +1086,7 @@
     "addYourStaff": {
       "title": "Add your staff",
       "steps": {
-        "add": "On the **Staff** tab, fill in the **Name**, **Email** and **Role**, then click **Add staff member**.",
+        "add": "On the **Staff** tab, fill in the **Name** and **Role**, add an **Email** if they have one, then click **Add staff member**.",
         "roles": "Click a Staff Member's **Roles**, tick every Role they can work and choose their usual Role.",
         "hours": "Click their **Hours** to set their **Target Hours** and **Maximum Hours**.",
         "note": "Open their **Note** to tell the AI anything it should know.",
@@ -1138,7 +1139,7 @@
         "departments": "If you have Departments, each one is published on its own, so click **Publish** on each Department's tab.",
         "private": "Anyone with a Staff Link can see that Staff Member's Shifts, so send it only to them.",
         "stable": "A Staff Link stays the same until you click **Regenerate** on it, so send it once and they can keep it for every Week.",
-        "pro": "On Pro, coming soon, Rota Ready emails each Staff Member their Staff Link when you Publish, so you can skip the Copy link step."
+        "pro": "On Pro, coming soon, Rota Ready emails each Staff Member who has an email address their Staff Link when you Publish, so you can skip the Copy link step for them."
       }
     },
     "seeWhosConfirmed": {

@@ -1,5 +1,7 @@
 import { emailStatusSchema, type EmailStatus, type StaffLinkEmail } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/shadcn/components/ui/button';
+import { useCopyStaffLink } from '@/features/staff-links/hooks/copy-staff-link/copy-staff-link';
 import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
 import { Badge } from '@/shadcn/components/ui/badge';
 import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from '@/shadcn/components/ui/item';
@@ -16,19 +18,30 @@ interface StaffLinkEmailResultsProps {
 
 export function StaffLinkEmailResults({ emails }: StaffLinkEmailResultsProps) {
   const { t } = useTranslation();
+  const copyStaffLink = useCopyStaffLink();
 
   if (emails.length === 0) return null;
 
   return (
     <>
       <ItemGroup aria-label={t('rota.emails.label')} className="max-h-[50vh] gap-2 overflow-y-auto">
-        {emails.map(({ staffMemberId, name, status }) => (
+        {emails.map(({ staffMemberId, name, status, staffLinkToken }) => (
           <Item key={staffMemberId} role="listitem" variant="outline" size="sm" className="flex-nowrap">
             <ItemContent className="min-w-0">
               <ItemTitle>{name}</ItemTitle>
             </ItemContent>
             <ItemActions>
               <Badge variant={variants[status]}>{t(`rota.emails.status.${status}`)}</Badge>
+              {staffLinkToken && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={t('rota.notify.copyLabel', { name })}
+                  onClick={() => void copyStaffLink(staffLinkToken)}
+                >
+                  {t('staffLink.copy')}
+                </Button>
+              )}
             </ItemActions>
           </Item>
         ))}

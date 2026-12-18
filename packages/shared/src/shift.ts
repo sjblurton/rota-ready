@@ -451,6 +451,7 @@ const staffLinkEmailSchema = z.object({
   staffMemberId: z.uuid(),
   name: z.string(),
   status: emailStatusSchema,
+  staffLinkToken: z.string().nullable(),
 });
 
 export type StaffLinkEmail = z.infer<typeof staffLinkEmailSchema>;

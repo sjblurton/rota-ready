@@ -30,7 +30,7 @@ type PlannedShift = [day: number, startTime: string, endTime: string, role?: str
 
 interface PlannedStaffMember {
   name: string;
-  email: string;
+  email: string | null;
   phone: string | null;
   usualRole: string;
   otherRoles?: string[];
@@ -156,7 +156,7 @@ const STAFF: PlannedStaffMember[] = [
   },
   {
     name: 'Kit Morgan',
-    email: 'kit@example.com',
+    email: null,
     phone: '07700 900111',
     usualRole: 'Glass Collector',
     otherRoles: ['Kitchen Porter'],

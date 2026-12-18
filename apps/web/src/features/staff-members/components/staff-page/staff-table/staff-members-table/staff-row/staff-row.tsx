@@ -34,12 +34,16 @@ export function StaffRow({ venueId, staffMember, focusEdit, onOpen }: StaffRowPr
       <TableCell className="p-0">
         <Button
           variant="ghost"
-          aria-label={t('staff.edit.detailsLabel', { name: staffMember.name, email: staffMember.email })}
+          aria-label={
+            staffMember.email
+              ? t('staff.edit.detailsLabel', { name: staffMember.name, email: staffMember.email })
+              : t('staff.edit.detailsLabelNoEmail', { name: staffMember.name })
+          }
           className="h-auto w-full flex-col items-start gap-0 rounded-none p-2 text-left font-normal"
           onClick={() => onOpen(staffMemberSection.details)}
         >
           <span className="font-medium">{staffMember.name}</span>{' '}
-          <span className="text-xs text-muted-foreground">{staffMember.email}</span>
+          {staffMember.email && <span className="text-xs text-muted-foreground">{staffMember.email}</span>}
         </Button>
       </TableCell>
       <TableCell className="p-0">
