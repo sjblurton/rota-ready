@@ -25,11 +25,27 @@ export function allRotasKey(venueId: string) {
   return ['venues', venueId, 'rotas'] as const;
 }
 
-export function forgetRotas(queryClient: QueryClient, venueId: string) {
-  queryClient.removeQueries({ queryKey: allRotasKey(venueId), type: 'inactive' });
-  for (const shownRota of queryClient.getQueryCache().findAll({ queryKey: allRotasKey(venueId), type: 'active' })) {
-    shownRota.fetch(undefined, { cancelRefetch: true }).catch(() => undefined);
+function refreshOrForget(queryClient: QueryClient, venueId: string, keep?: string) {
+  const cache = queryClient.getQueryCache();
+  for (const query of cache.findAll({ queryKey: allRotasKey(venueId) })) {
+    if (query.queryHash === keep) continue;
+    const answeringNow = query.state.fetchStatus === 'fetching';
+    if (answeringNow && (query.state.data === undefined || !query.isActive())) {
+      query
+        .fetch()
+        .catch(() => undefined)
+        .then(() => query.fetch(undefined, { cancelRefetch: true }))
+        .catch(() => undefined);
+    } else if (query.isActive()) {
+      query.fetch(undefined, { cancelRefetch: true }).catch(() => undefined);
+    } else if (!answeringNow) {
+      cache.remove(query);
+    }
   }
+}
+
+export function forgetRotas(queryClient: QueryClient, venueId: string) {
+  refreshOrForget(queryClient, venueId);
 }
 
 export function rotaQuery({ venueId, departmentId, weekStart }: RotaRef) {
@@ -166,13 +182,7 @@ export function refetchRota(queryClient: QueryClient, rotaRef: RotaRef) {
 }
 
 export function forgetOtherRotas(queryClient: QueryClient, rotaRef: RotaRef) {
-  const shownRota = hashKey(rotaQuery(rotaRef).queryKey);
-  const isOther = (query: { queryHash: string }) => query.queryHash !== shownRota;
-  queryClient.removeQueries({ queryKey: allRotasKey(rotaRef.venueId), type: 'inactive', predicate: isOther });
-  const active = queryClient.getQueryCache().findAll({ queryKey: allRotasKey(rotaRef.venueId), type: 'active' });
-  for (const shownElsewhere of active.filter(isOther)) {
-    shownElsewhere.fetch(undefined, { cancelRefetch: true }).catch(() => undefined);
-  }
+  refreshOrForget(queryClient, rotaRef.venueId, hashKey(rotaQuery(rotaRef).queryKey));
 }
 
 export function refetchRotaAfterShiftsChange(queryClient: QueryClient, rotaRef: RotaRef) {

@@ -516,3 +516,34 @@ describe('when the Owner changes Week while a write is saving', () => {
     expect(queryClient.getQueryData(queryKey)).toBeDefined();
   });
 });
+
+describe.each([
+  ['forgetRotas', () => forgetRotas(queryClient, rotaRef.venueId)],
+  ['forgetOtherRotas', () => forgetOtherRotas(queryClient, { ...rotaRef, weekStart: '2027-01-25' })],
+])('when %s runs while the route loader is still fetching a Week', (_name, forget) => {
+  let loaded: Promise<Rota>;
+  let outcome: PromiseSettledResult<Rota>;
+
+  beforeEach(async () => {
+    loaded = queryClient.query(rotaQuery(rotaRef));
+    await settle();
+    forget();
+    network.answer(0, rotaWith([]));
+    [outcome] = await Promise.allSettled([loaded]);
+    await settle();
+  });
+
+  it('lets the loader resolve', () => {
+    expect(outcome.status).toBe('fulfilled');
+  });
+
+  it('asks again once the first answer is in', () => {
+    expect(network.requests()).toBe(2);
+  });
+
+  it('ends with the answer read after the write', async () => {
+    network.answer(1, rotaWith([first]));
+    await settle();
+    expect(cachedShifts(queryClient)).toEqual([first]);
+  });
+});
