@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { STUB_DRAFT_SHIFT, STUB_FAIL_ONCE_AFTER_ONE_SHIFT, STUB_PROPOSE_FIRST_SHIFT_TWICE } from './anthropic-stub';
+import {
+  STUB_DRAFT_SHIFT,
+  STUB_FAIL_ONCE_AFTER_ONE_SHIFT,
+  STUB_HOLD_AFTER_ONE_SHIFT,
+  STUB_PROPOSE_FIRST_SHIFT_TWICE,
+} from './anthropic-stub';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
@@ -163,6 +168,7 @@ test.describe.serial('Draft with AI', () => {
     const weekAfter = addDays(plannedWeek, 7);
     await page.goto(`/venues/${venueId}/rota/${weekAfter}`);
     await openPanel();
+    await instructionsBox().fill(STUB_HOLD_AFTER_ONE_SHIFT);
     await panel().getByRole('button', { name: 'Draft', exact: true }).click();
     await expect(samsShift(weekAfter)).toBeVisible();
     await panel().getByRole('button', { name: 'Stop' }).click();
@@ -208,5 +214,30 @@ test.describe.serial('Draft with AI', () => {
     );
     await expect(samsShift(lastWeek)).toHaveCount(1);
     await screenshotCloseUp(panel(), 'skipped', browserName, testInfo);
+  });
+
+  test('keeps the hours right when the Owner leaves the Week while a draft is running', async () => {
+    const farWeek = addDays(plannedWeek, 28);
+    await page.goto(`/venues/${venueId}/rota/${farWeek}`);
+    await openPanel();
+    await instructionsBox().fill(STUB_HOLD_AFTER_ONE_SHIFT);
+    await panel().getByRole('button', { name: 'Draft', exact: true }).click();
+    await expect(samsShift(farWeek)).toBeVisible();
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(
+      page.getByRole('heading', { name: `Week of ${formatLocalDate(addDays(farWeek, 7), { withYear: true })}` }),
+    ).toBeVisible();
+    await page.getByRole('link', { name: 'Previous Week' }).click();
+    await expect(
+      page.getByRole('heading', { name: `Week of ${formatLocalDate(farWeek, { withYear: true })}` }),
+    ).toBeVisible();
+    await expect(samsShift(farWeek)).toBeVisible();
+    await expect(
+      page
+        .getByRole('table')
+        .getByRole('row', { name: /Sam Jones/ })
+        .getByRole('cell')
+        .first(),
+    ).toContainText('8h');
   });
 });

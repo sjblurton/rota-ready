@@ -6,6 +6,8 @@ export const STUB_PROPOSE_FIRST_SHIFT_TWICE = 'stub-propose-first-shift-twice';
 
 export const STUB_FAIL_ONCE_AFTER_ONE_SHIFT = 'Stub: fail once after one Shift';
 
+export const STUB_HOLD_AFTER_ONE_SHIFT = 'Stub: hold after one Shift';
+
 const CHUNK_DELAY_MS = 700;
 const port = Number(process.env.ANTHROPIC_STUB_PORT ?? 3001);
 const promptsAlreadyFailed = new Set<string>();
@@ -83,6 +85,11 @@ function failsAfterOneShift(prompt: string) {
   return true;
 }
 
+function holdsAfterOneShift(prompt: string) {
+  const [instructions = ''] = /<instructions>[\s\S]*<\/instructions>/.exec(prompt) ?? [];
+  return instructions.includes(STUB_HOLD_AFTER_ONE_SHIFT);
+}
+
 function failMidStream(res: ServerResponse) {
   res.write(
     `event: error\ndata: ${JSON.stringify({ type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } })}\n\n`,
@@ -93,10 +100,15 @@ function failMidStream(res: ServerResponse) {
 async function streamShiftProposals(res: ServerResponse, model: string, toolName: string, prompt: string) {
   const proposals = shiftsToPropose(prompt);
   const failAfterOne = failsAfterOneShift(prompt);
+  const holdAfterOne = holdsAfterOneShift(prompt);
   startMessage(res, model);
   for (const [index, input] of proposals.entries()) {
     if (failAfterOne && index === 1) {
       failMidStream(res);
+      return;
+    }
+    if (holdAfterOne && index === 1) {
+      await new Promise((resolve) => res.once('close', resolve));
       return;
     }
     await pause();

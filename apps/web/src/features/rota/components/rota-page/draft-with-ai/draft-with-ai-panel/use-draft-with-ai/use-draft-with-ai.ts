@@ -99,7 +99,15 @@ export function useDraftWithAi(rotaRef: RotaRef) {
   const inFlight = useRef<AbortController | null>(null);
   const lastRequest = useRef<DraftBody>({ instructions: null });
 
-  useEffect(() => () => inFlight.current?.abort(), []);
+  const { venueId, departmentId, weekStart } = rotaRef;
+  useEffect(
+    () => () => {
+      if (!inFlight.current) return;
+      inFlight.current.abort();
+      refetchRotaAfterShiftsChange(queryClient, { venueId, departmentId, weekStart });
+    },
+    [queryClient, venueId, departmentId, weekStart],
+  );
 
   function onAction(action: DraftAction) {
     if (action.event === draftEventName.shift) addShiftToRota(queryClient, rotaRef, action.data);
@@ -108,6 +116,7 @@ export function useDraftWithAi(rotaRef: RotaRef) {
       action.event === draftEventName.done ||
       action.event === draftEventName.stopped_early
     ) {
+      inFlight.current = null;
       refetchRotaAfterShiftsChange(queryClient, rotaRef);
     }
     if (action.event !== draftEventName.shift) refetchDraftAllowance(queryClient, rotaRef);
