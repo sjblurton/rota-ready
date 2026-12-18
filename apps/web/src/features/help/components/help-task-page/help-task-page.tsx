@@ -31,7 +31,11 @@ const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType> | null> = {
     })),
   ),
 
-  'see-whos-confirmed': null,
+  'see-whos-confirmed': lazy(() =>
+    import('./see-whos-confirmed-page/see-whos-confirmed-page').then((module) => ({
+      default: module.SeeWhosConfirmedPage,
+    })),
+  ),
 
   'change-a-published-week': null,
 
