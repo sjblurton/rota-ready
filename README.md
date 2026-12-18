@@ -409,7 +409,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | --- | --- |
 | `pnpm dev` | Starts the web app on http://localhost:5173 and the API on http://localhost:3000. Never changes data. |
 | `pnpm dev:seed [<issue>]` | Runs `pnpm db:seed [<issue>]`, then `pnpm dev`. |
-| `pnpm db:start` | Starts the local Supabase stack (Postgres, Auth and the Mailpit inbox) in Docker. |
+| `pnpm db:start` | Starts the local Supabase stack (Postgres, Auth, the Mailpit inbox and Studio) in Docker. Studio, at http://127.0.0.1:54323, shows the database's tables. |
 | `pnpm db:stop` | Stops the local Supabase stack. |
 | `pnpm db:migrate` | Applies the Prisma migrations to the local database. |
 | `pnpm db:seed [<issue>]` | Rebuilds the busy Venue for `dev@seeded.com`, and a ticket seed's Venue for `<issue>@seeded.com`, password `seeded`, without starting the app. Local databases only. |
