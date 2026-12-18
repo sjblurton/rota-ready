@@ -107,7 +107,7 @@ export function GettingStartedPage({ loggedIn }: { loggedIn: boolean }) {
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('help.title')}</h1>
           <p className="text-lg text-muted-foreground">{t('help.intro')}</p>
         </div>
-        <HelpTaskCards />
+        <HelpTaskCards loggedIn={loggedIn} />
         <nav aria-labelledby="help-steps" className="flex flex-col gap-2">
           <h2 id="help-steps" className="text-sm font-medium text-muted-foreground">
             {t('help.contents')}
