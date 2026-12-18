@@ -25,7 +25,11 @@ const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType> | null> = {
     import('./copy-last-week-page/copy-last-week-page').then((module) => ({ default: module.CopyLastWeekPage })),
   ),
 
-  'publish-and-send-staff-links': null,
+  'publish-and-send-staff-links': lazy(() =>
+    import('./publish-and-send-staff-links-page/publish-and-send-staff-links-page').then((module) => ({
+      default: module.PublishAndSendStaffLinksPage,
+    })),
+  ),
 
   'see-whos-confirmed': null,
 
