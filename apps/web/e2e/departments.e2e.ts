@@ -10,6 +10,7 @@ import {
   signUpOwner,
   type Owner,
 } from './seed';
+import { openSettings } from './open-settings';
 
 const venueName = 'The Lamb & Flag';
 const timeZone = 'Europe/London';
@@ -52,6 +53,7 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
     await setCloseDownTime(owner, venue.id, 30);
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
+    await openSettings(page);
   });
 
   test.afterAll(async () => {

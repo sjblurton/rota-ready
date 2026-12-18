@@ -3,6 +3,7 @@ import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screensho
 import { createVenue, logIn, signUpOwner, type Owner } from './seed';
 
 const venueName = 'The Rose & Crown';
+const rotaWeekUrl = /\/venues\/[^/]+\/rota\/\d{4}-\d{2}-\d{2}$/;
 
 async function textLeftInPlainEnglish(root: Locator): Promise<string[]> {
   return root.evaluate((element) => {
@@ -19,6 +20,7 @@ async function textLeftInPlainEnglish(root: Locator): Promise<string[]> {
 test.describe.serial('Sessions and the pseudo-locale', () => {
   let page: Page;
   let owner: Owner;
+  let settingsPath: string;
 
   function toast() {
     return page.locator('[data-sonner-toast]');
@@ -60,7 +62,8 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
 
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
-    await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    settingsPath = `/venues/${venue.id}`;
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
   });
@@ -74,9 +77,23 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await screenshotStep(page, browserName, testInfo);
   });
 
+  test("lands on this Week's Rota after logging in", async () => {
+    await expect(page).toHaveURL(rotaWeekUrl);
+    await expect(page.getByRole('tab', { name: 'Rota' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('heading', { name: /^Week of / })).toBeVisible();
+  });
+
   test('keeps a User with a Venue out of onboarding', async () => {
     await page.goto('/onboarding');
+    await expect(page).toHaveURL(rotaWeekUrl);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+  });
+
+  test("lands on this Week's Rota when a signed-in Owner opens the home address", async () => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await page.goto('/');
+    await expect(page).toHaveURL(rotaWeekUrl);
+    await expect(page.getByRole('heading', { name: /^Week of / })).toBeVisible();
   });
 
   test("shows another Owner's Rota as not found, with no Try again and a way home", async ({
@@ -106,7 +123,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
     await expect(page.getByRole('tab', { name: 'Staff' })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('link', { name: 'Rota Ready home' }).click();
-    await expect(page).toHaveURL(/\/venues\/[^/]+$/);
+    await expect(page).toHaveURL(rotaWeekUrl);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
   });
 
@@ -138,6 +155,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Log in' }).click();
     await expect(page.getByRole('banner')).toContainText(owner.email);
+    await expect(page).toHaveURL(rotaWeekUrl);
   });
 
   test('lands on the Venue after logging back in', async () => {
@@ -153,6 +171,8 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
 
   test('sends a User whose session the API rejects on a form submit to log in again', async () => {
     await logBackIn();
+    await page.goto(settingsPath);
+    await expect(page.getByRole('button', { name: 'Save name' })).toBeVisible();
     await invalidateSessionToken();
     await page.getByRole('button', { name: 'Save name' }).click();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
@@ -171,12 +191,13 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     });
     await page.goto('/');
     await expect(page.getByText('Loading…')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName, { timeout: 15_000 });
+    await expect(page).toHaveURL(rotaWeekUrl);
     await page.unroute('**/api/me');
   });
 
   test('shows every string as pseudo-text with ?lng=pseudo, apart from the email address, Venue name and Bank Holidays from gov.uk', async () => {
-    await page.goto('/?lng=pseudo');
+    await page.goto(`${settingsPath}?lng=pseudo`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
     await expect(page.getByRole('tab').first()).toHaveText(/^\[.*\]$/);
     expect(await textLeftInPlainEnglishApartFromGovUk()).toEqual([owner.email, venueName]);
