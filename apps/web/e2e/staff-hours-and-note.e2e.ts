@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotCloseUp, screenshotStep, waitForAnimations } from './journey-page';
+import { openJourneyPage, openSection, screenshotCloseUp, screenshotStep } from './journey-page';
 import { addRole, addStaffMember, createVenue, logIn, signUpOwner, staffLinkOf, type Owner } from './seed';
 
 const venueName = 'The Plough';
@@ -86,18 +86,14 @@ test.describe.serial("A Staff Member's hours and note", () => {
   });
 
   test('clears the Target and keeps the Maximum', async () => {
-    await samsSections()
-      .getByRole('button', { name: /^Hours/ })
-      .click();
-    await waitForAnimations(samsSections());
+    await openSection(samsSections().getByRole('button', { name: /^Hours/ }), samsSections());
     await page.getByLabel('Target Hours (optional)').clear();
     await page.getByRole('button', { name: 'Save hours' }).click();
     await expect(samsSections().getByRole('button', { name: /^Hours/ })).toHaveText('Hours40 max');
   });
 
   test('shows the note copy about the AI and under-18s, and counts the characters', async () => {
-    await samsSections().getByRole('button', { name: /^Note/ }).click();
-    await waitForAnimations(samsSections());
+    await openSection(samsSections().getByRole('button', { name: /^Note/ }), samsSections());
     const noteBox = page.getByLabel('Note for the AI (optional)');
     await expect(noteBox).toHaveAccessibleDescription(
       /Sent to the AI when it drafts a Rota\. They never see it\. Keep health and personal details out\./,
@@ -134,8 +130,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
   test('wraps a 500-character note with no spaces inside the Staff card while editing it', async ({
     browserName,
   }, testInfo) => {
-    await samsSections().getByRole('button', { name: /^Note/ }).click();
-    await waitForAnimations(samsSections());
+    await openSection(samsSections().getByRole('button', { name: /^Note/ }), samsSections());
     await page.getByLabel('Note for the AI (optional)').fill(unbrokenNote);
     await expect.poll(staffTableFit).toEqual(fitsTheCard);
     await screenshotCloseUp(samsSections(), 'unbroken-note-editing', browserName, testInfo);
@@ -151,8 +146,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
   });
 
   test('saves the note', async () => {
-    await samsSections().getByRole('button', { name: /^Note/ }).click();
-    await waitForAnimations(samsSections());
+    await openSection(samsSections().getByRole('button', { name: /^Note/ }), samsSections());
     await page.getByLabel('Note for the AI (optional)').fill(note);
     await page.getByRole('button', { name: 'Save note' }).click();
     await expect(samsSections().getByRole('button', { name: /^Note/ })).toHaveText(`Note${note}`);
