@@ -12,6 +12,7 @@ import { useEffect, useReducer, useRef } from 'react';
 import {
   draftPath,
   refetchDraftAllowance,
+  forgetOtherRotas,
   refetchRota,
   addShiftToRota,
   type RotaRef,
@@ -102,7 +103,10 @@ export function useDraftWithAi(rotaRef: RotaRef) {
   useEffect(() => () => inFlight.current?.abort(), []);
 
   function onAction(action: DraftAction) {
-    if (action.event === draftEventName.shift) addShiftToRota(queryClient, rotaRef, action.data);
+    if (action.event === draftEventName.shift) {
+      addShiftToRota(queryClient, rotaRef, action.data);
+      forgetOtherRotas(queryClient, rotaRef);
+    }
     if (action.event === draftEventName.error) refetchRota(queryClient, rotaRef);
     if (action.event !== draftEventName.shift) refetchDraftAllowance(queryClient, rotaRef);
     if (action.event === draftEventName.done) recordUsageEvent(usageEventName.draft_finished, rotaRef.venueId);

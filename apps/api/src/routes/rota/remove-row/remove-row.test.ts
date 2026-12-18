@@ -160,6 +160,20 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
     });
   });
 
+  describe('when the Owner removes Sam from a Week that has ended and has no Rota yet', () => {
+    beforeEach(async () => {
+      response = await removeRow(sam.id, { weekStart: '2026-11-02' });
+    });
+
+    it('responds with 409 rota_week_ended', async () => {
+      expect([response.status, await response.json()]).toEqual([409, { code: 'rota_week_ended' }]);
+    });
+
+    it('stores no Rota for that Week', async () => {
+      expect(await app.db.rota.count({ where: { weekStart: new Date('2026-11-02T00:00:00Z') } })).toBe(0);
+    });
+  });
+
   describe('when the Staff Member id is not a uuid', () => {
     beforeEach(async () => {
       response = await removeRow('sam');
