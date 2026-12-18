@@ -187,7 +187,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     ]);
     await expect(
       staffLinkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('heading', { level: 3 }).first(),
-    ).toHaveText(/^Week of Mon \d+ \w{3}$/);
+    ).toHaveText(`Week of ${formatLocalDate(plannedWeek)}`);
   });
 
   test("shows the reassigned Shift as Pending on Jo's Staff Link page", async () => {

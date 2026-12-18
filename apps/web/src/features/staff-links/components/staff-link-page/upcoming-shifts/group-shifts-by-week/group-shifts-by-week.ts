@@ -9,7 +9,7 @@ export function groupShiftsByWeek<Shift extends { startsAt: string }>(
   shifts: Shift[],
   timeZone: string,
 ): ShiftsInWeek<Shift>[] {
-  const inDateOrder = shifts.toSorted((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  const inDateOrder = [...shifts].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
   const weeks: ShiftsInWeek<Shift>[] = [];
   for (const shift of inDateOrder) {
     const weekStart = weekStartOf(new Date(shift.startsAt), timeZone);
