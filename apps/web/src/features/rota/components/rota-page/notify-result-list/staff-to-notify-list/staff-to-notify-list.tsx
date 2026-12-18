@@ -1,35 +1,18 @@
-import {
-  formatDate,
-  shiftUpdateKind,
-  type ShiftUpdate,
-  type StaffMemberToNotify,
-  type StaffMemberToUpdate,
-} from '@rota-ready/shared';
+import type { StaffMemberToNotify, StaffMemberToUpdate } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/shadcn/components/ui/item';
-import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
+import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from '@/shadcn/components/ui/item';
+import { ShiftUpdateLines } from '../shift-update-lines/shift-update-lines';
 import { useCopyStaffLink } from '@/features/staff-links/hooks/copy-staff-link/copy-staff-link';
 
 interface StaffToNotifyListProps {
-  rotaRef: RotaRef;
+  timeZone: string;
   staffMembers: (StaffMemberToNotify & Partial<Pick<StaffMemberToUpdate, 'updates'>>)[];
 }
 
-export function StaffToNotifyList({ rotaRef, staffMembers }: StaffToNotifyListProps) {
+export function StaffToNotifyList({ timeZone, staffMembers }: StaffToNotifyListProps) {
   const { t } = useTranslation();
-  const { timeZone } = useRotaWeek(rotaRef);
   const copyStaffLink = useCopyStaffLink();
-  const shiftTimes = useShiftTimesFormat(timeZone);
-
-  function describe(update: ShiftUpdate) {
-    const day = formatDate(new Date(update.startsAt), { timeZone });
-    const times = shiftTimes.times(update);
-    if (update.kind !== shiftUpdateKind.changed) return t(`rota.notify.update.${update.kind}`, { day, times });
-    const previousTimes = shiftTimes.previousTimes(update.previous, update.startsAt);
-    return t('rota.notify.update.changed', { day, times, previousTimes });
-  }
 
   if (staffMembers.length === 0) return null;
 
@@ -39,11 +22,7 @@ export function StaffToNotifyList({ rotaRef, staffMembers }: StaffToNotifyListPr
         <Item key={staffMemberId} role="listitem" variant="outline" size="sm" className="flex-nowrap">
           <ItemContent className="min-w-0">
             <ItemTitle>{name}</ItemTitle>
-            {updates.map((update) => (
-              <ItemDescription key={`${update.kind}-${update.startsAt}`} className="tabular-nums">
-                {describe(update)}
-              </ItemDescription>
-            ))}
+            <ShiftUpdateLines timeZone={timeZone} updates={updates} />
           </ItemContent>
           <ItemActions>
             <Button
