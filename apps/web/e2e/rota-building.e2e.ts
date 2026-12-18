@@ -156,6 +156,7 @@ test.describe.serial('Building the Rota', () => {
 
   test('fits the Week links on a phone, from a Week ahead', async () => {
     await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
     await page.getByRole('link', { name: 'Next Week' }).click();
     await expect(weekHeading(addDays(thisWeek, 14))).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
@@ -196,12 +197,42 @@ test.describe.serial('Building the Rota', () => {
     await expect(weekHeading(thisWeek)).toBeVisible();
   });
 
-  test("keeps each Venue's Week apart", async () => {
+  test('opens this Week after logging in, not the Week last viewed', async () => {
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
     await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
     await logIn(page, owner, venueName);
-    await page.getByRole('tab', { name: 'Rota' }).click();
+    await expect(weekHeading(thisWeek)).toBeVisible();
+  });
+
+  test("keeps each Venue's Week apart", async ({ baseURL }) => {
+    await expect(weekHeading(thisWeek)).toBeVisible();
+    await page.getByRole('link', { name: 'Next Week' }).click();
     await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
+    const otherOwner = await signUpOwner(baseURL);
+    const swan = await createVenue(otherOwner, { name: 'The Swan', timeZone: 'Europe/London' });
+    await otherOwner.api.dispose();
+    await page.getByRole('button', { name: 'Log out' }).click();
+    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
+    await logIn(page, otherOwner, 'The Swan');
+    await expect(weekHeading(thisWeek)).toBeVisible();
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(weekHeading(addDays(thisWeek, 14))).toBeVisible();
+    const remembered = await page.evaluate(() => {
+      const weeks: Record<string, string | null> = {};
+      for (const key of Object.keys(sessionStorage)) {
+        if (key.startsWith('rota-ready:last-viewed-week:'))
+          weeks[key.split(':').pop() ?? key] = sessionStorage.getItem(key);
+      }
+      return weeks;
+    });
+    expect(remembered).toMatchObject({ [venueId]: addDays(thisWeek, 7), [swan.id]: addDays(thisWeek, 14) });
+    await page.getByRole('button', { name: 'Log out' }).click();
+    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
+    await logIn(page, owner, venueName);
   });
 
   test("opens a dialog fixed to Sam and Sunday from the + in Sam's Sunday, with Sam's usual Role", async () => {

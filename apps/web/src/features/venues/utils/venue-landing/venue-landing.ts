@@ -1,5 +1,5 @@
 export function landingAfterLogin(venueId: string) {
-  return { to: '/venues/$venueId/rota', params: { venueId } } as const;
+  return { to: '/venues/$venueId/rota', params: { venueId }, search: { thisWeek: true } } as const;
 }
 
 export function landingAfterCreatingVenue(venueId: string) {
