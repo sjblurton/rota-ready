@@ -242,7 +242,7 @@ The seeded Owners (`pnpm dev:seed`) and the journey's Owners are created already
 
 `pnpm dev:seed` rebuilds The Red Lion for `dev@seeded.com`, then starts `pnpm dev`. To rebuild it without starting the app, run `pnpm db:seed`.
 
-The seed also makes `manager@seeded.com` (password `seeded`) a Manager of The Red Lion. Nothing is open to a Manager yet, so logging in as them shows the page that tells them to ask the Owner. The Venue is on Free, so it says Managers are part of Pro; [put it on Pro](#put-a-venue-on-pro-or-preview) to see the other message.
+The seed also makes `manager@seeded.com` (password `seeded`) a Manager of The Red Lion. A Manager can read Published Rotas and change nothing. They have Can view on the first Department only. The Venue is on Free, so logging in as them shows the page that says Managers are part of Pro; [put it on Pro](#put-a-venue-on-pro-or-preview) and log in again to read that Department's Published Rotas.
 
 The seed lives in `apps/api/src/dev-seed/`, so each branch seeds its own version. To see what a branch changed, switch to it and run the seed again.
 

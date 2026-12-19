@@ -1,0 +1,64 @@
+import { rotaStatus, rotaViewSchema } from '@rota-ready/shared';
+import { RotaStatus, type Venue } from '#src/generated/prisma/client.js';
+import type { Clock } from '#src/lib/clock.js';
+import type { Db } from '#src/lib/db.js';
+import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
+import { findRotaOfWeek, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
+import { findLiveAndNotifiedShiftsOfRota } from '#src/modules/shift-notifications/shift-notification-data.js';
+import { lastSentVersionOf, roleShownWith } from '#src/modules/shift-notifications/shift-notification.js';
+import { findStaffMemberNames } from '#src/modules/staff-members/staff-member-data.js';
+import { closedDatesIn, closesOf } from '#src/modules/until-close/until-close.js';
+
+interface GetPublishedRotaServiceDependencies {
+  db: Db;
+  clock: Clock;
+  bankHolidays: BankHolidayService;
+}
+
+export function createGetPublishedRotaService({ db, clock, bankHolidays }: GetPublishedRotaServiceDependencies) {
+  return async function getPublishedRota(venue: Venue, department: RotaDepartment, weekStart: string) {
+    const rota = await findRotaOfWeek(db, department.id, weekStart);
+    if (rota?.status !== RotaStatus.published) {
+      return rotaViewSchema.parse({
+        weekStart,
+        status: rotaStatus.draft,
+        staff: [],
+        shifts: [],
+        closedDates: [],
+        bankHolidays: [],
+      });
+    }
+    const now = clock.now();
+    const [saved, departmentClose, bankHolidaysInWeek] = await Promise.all([
+      findLiveAndNotifiedShiftsOfRota(db, rota.id),
+      closesOf(db, venue, department.id),
+      bankHolidays.inWeek(venue, weekStart),
+    ]);
+    const lastSent = saved.flatMap((shift) => lastSentVersionOf(shift) ?? []);
+    const staff = await findStaffMemberNames(db, venue.id, [
+      ...new Set(lastSent.map(({ staffMemberId }) => staffMemberId)),
+    ]);
+    return rotaViewSchema.parse({
+      weekStart,
+      status: rotaStatus.published,
+      staff,
+      shifts: lastSent.map((shown) => {
+        const { id, staffMemberId, startsAt, endsAt, untilClose, response } = shown;
+        return {
+          id,
+          staffMemberId,
+          startsAt: startsAt.toISOString(),
+          endsAt: endsAt.toISOString(),
+          untilClose,
+          role: roleShownWith(shown),
+          response,
+          started: startsAt <= now,
+        };
+      }),
+      closedDates: closedDatesIn(weekStart, departmentClose),
+      bankHolidays: bankHolidaysInWeek,
+    });
+  };
+}
+
+export type GetPublishedRotaService = ReturnType<typeof createGetPublishedRotaService>;

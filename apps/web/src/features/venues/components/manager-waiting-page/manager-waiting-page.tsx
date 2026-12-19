@@ -1,9 +1,11 @@
 import { planAllows, type Venue } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { useLeaveWhenAccessGiven } from './use-leave-when-access-given/use-leave-when-access-given';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 
 export function ManagerWaitingPage({ venue }: { venue: Venue }) {
   const { t } = useTranslation();
+  useLeaveWhenAccessGiven(venue.id);
   const onPlanWithManagers = planAllows[venue.plan].managersAllowed;
 
   return (

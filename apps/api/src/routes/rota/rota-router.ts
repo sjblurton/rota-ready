@@ -31,6 +31,9 @@ import { createEditShiftService } from '#src/routes/rota/edit-shift/edit-shift-s
 import { getRotaContract } from '#src/routes/rota/get-rota/get-rota-contract.js';
 import { getRotaController } from '#src/routes/rota/get-rota/get-rota-controller.js';
 import { createGetRotaService } from '#src/routes/rota/get-rota/get-rota-service.js';
+import { getPublishedRotaContract } from '#src/routes/rota/get-published-rota/get-published-rota-contract.js';
+import { getPublishedRotaController } from '#src/routes/rota/get-published-rota/get-published-rota-controller.js';
+import { createGetPublishedRotaService } from '#src/routes/rota/get-published-rota/get-published-rota-service.js';
 import { getRotaStatusesContract } from '#src/routes/rota/get-rota-statuses/get-rota-statuses-contract.js';
 import { getRotaStatusesController } from '#src/routes/rota/get-rota-statuses/get-rota-statuses-controller.js';
 import { createGetRotaStatusesService } from '#src/routes/rota/get-rota-statuses/get-rota-statuses-service.js';
@@ -85,6 +88,7 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
     draftSettings,
   } = dependencies;
   const getRota = getRotaController(createGetRotaService({ db, clock, bankHolidays }), clock);
+  const getPublishedRota = getPublishedRotaController(createGetPublishedRotaService({ db, clock, bankHolidays }));
   const getRotaStatuses = getRotaStatusesController(createGetRotaStatusesService({ db }));
   const addRow = addRowController(createAddRowService({ db, clock }));
   const removeRow = removeRowController(createRemoveRowService({ db, clock }));
@@ -104,6 +108,7 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
     endpoints: [
       endpoint(getRotaContract, getRota.inDepartment),
       endpoint(getRotaStatusesContract, getRotaStatuses),
+      endpoint(getPublishedRotaContract, getPublishedRota),
       endpoint(addRowContract, addRow.inDepartment),
       endpoint(removeRowContract, removeRow.inDepartment),
       endpoint(publishContract, publish.inDepartment),

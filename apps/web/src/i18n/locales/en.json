@@ -455,6 +455,11 @@
     "nextWeek": "Next Week",
     "departmentTabs": "Departments",
     "goToThisWeek": "Go to this Week",
+    "viewer": {
+      "notPublished": "Not published yet",
+      "nothingThisDay": "Nobody is working",
+      "shiftOf": "{{name}}, {{times}}"
+    },
     "staffMember": "Staff Member",
     "noStaff": "Add Staff Members to start building the Rota.",
     "noRows": "Nobody is on this Rota yet. Add a row below, then select the + in a day to give them a Shift.",

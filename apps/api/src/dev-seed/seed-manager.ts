@@ -1,4 +1,4 @@
-import { MemberRole } from '#src/generated/prisma/client.js';
+import { DepartmentAccessLevel, MemberRole } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { createSeeder, type SeedOwner } from './seeder.js';
 
@@ -10,5 +10,7 @@ export async function seedManagerOfVenueOwnedBy(
   const venue = await db.venue.findFirstOrThrow({
     where: { members: { some: { userId: owner.id, role: MemberRole.owner } } },
   });
-  await createSeeder({ db, staffLinkKey }).addManager(venue, manager);
+  const seeder = createSeeder({ db, staffLinkKey });
+  await seeder.addManager(venue, manager);
+  await seeder.giveDepartmentAccess(manager, await seeder.firstDepartmentOf(venue), DepartmentAccessLevel.view);
 }

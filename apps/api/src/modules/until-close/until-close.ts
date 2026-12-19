@@ -42,6 +42,10 @@ export async function closesOf(
   };
 }
 
+export function closedDatesIn(weekStart: string, close: DepartmentClose): string[] {
+  return weekDays(weekStart).filter((day) => closedDayOn(day, close) !== null);
+}
+
 export function weekClosesOf(weekStart: string, close: DepartmentClose) {
   return {
     closeDownMinutes: close.closeDownMinutes,
