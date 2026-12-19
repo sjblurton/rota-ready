@@ -15,17 +15,17 @@ import {
 import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
 import { apiDelete, apiPost } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
+import { type StaffMemberRef } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 
 export function useAddUnavailableDate(
-  venueId: string,
-  staffMemberId: string,
+  { venueId, staffMemberId }: StaffMemberRef,
   { onSuccess }: { onSuccess: () => void },
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: UnavailableDateRequest) =>
-      apiPost(staffMemberUnavailableDatesPath(venueId, staffMemberId), request, addedUnavailableDateSchema),
+      apiPost(staffMemberUnavailableDatesPath({ venueId, staffMemberId }), request, addedUnavailableDateSchema),
     onSuccess: (added) => {
       putInUnavailableDates(queryClient, venueId, unavailableDateSchema.parse(added));
       forgetRotas(queryClient, venueId);
@@ -41,11 +41,11 @@ export function useRemoveUnavailableDate(venueId: string, unavailableDate: Unava
   return useMutation({
     mutationFn: () =>
       apiDelete(
-        `${staffMemberUnavailableDatesPath(venueId, unavailableDate.staffMemberId)}/${unavailableDate.id}`,
+        `${staffMemberUnavailableDatesPath({ venueId, staffMemberId: unavailableDate.staffMemberId })}/${unavailableDate.id}`,
         z.undefined(),
       ),
     onSuccess: () => {
-      removeFromUnavailableDates(queryClient, venueId, unavailableDate.id);
+      removeFromUnavailableDates(queryClient, { venueId, unavailableDateId: unavailableDate.id });
       forgetRotas(queryClient, venueId);
     },
     onError: (error) => toastApiError(t, error),

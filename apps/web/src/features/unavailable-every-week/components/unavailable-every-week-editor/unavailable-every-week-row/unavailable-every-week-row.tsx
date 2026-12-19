@@ -4,7 +4,9 @@ import { Button } from '@/shadcn/components/ui/button';
 import { useUnavailableEveryWeekText } from '@/features/unavailable-every-week/hooks/unavailable-every-week-text/unavailable-every-week-text';
 import { useRemoveUnavailableEveryWeek } from '../unavailable-every-week-mutations/unavailable-every-week-mutations';
 
-export function UnavailableEveryWeekRow({ venueId, entry }: { venueId: string; entry: UnavailableEveryWeek }) {
+type UnavailableEveryWeekRowProps = { venueId: string; entry: UnavailableEveryWeek };
+
+export function UnavailableEveryWeekRow({ venueId, entry }: UnavailableEveryWeekRowProps) {
   const { t } = useTranslation();
   const { summaryOf } = useUnavailableEveryWeekText();
   const remove = useRemoveUnavailableEveryWeek(venueId, entry);

@@ -46,8 +46,8 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
-    const chef = await addRole(owner, venue.id, 'Chef');
-    await addRole(owner, venue.id, 'Bartender');
+    const chef = await addRole(owner, { venueId: venue.id, name: 'Chef' });
+    await addRole(owner, { venueId: venue.id, name: 'Bartender' });
     await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });
     await setOpeningHours(owner, venue.id, { weekdays: [1], periods: [{ opensAt: '12:00', closesAt: '22:00' }] });
     await setCloseDownTime(owner, venue.id, 30);

@@ -36,9 +36,12 @@ export function AddUnavailableEveryWeekForm({ venueId, staffMember }: AddUnavail
   });
   const { errors } = form.formState;
   const time = useWatch({ control: form.control, name: 'time' });
-  const add = useAddUnavailableEveryWeek(venueId, staffMember.id, {
-    onSuccess: () => form.reset(blankForm, { keepFieldsRef: true }),
-  });
+  const add = useAddUnavailableEveryWeek(
+    { venueId, staffMemberId: staffMember.id },
+    {
+      onSuccess: () => form.reset(blankForm, { keepFieldsRef: true }),
+    },
+  );
 
   function clearEndsAtNotAfter(event: ChangeEvent<HTMLSelectElement>) {
     const endsAt = form.getValues('endsAt');

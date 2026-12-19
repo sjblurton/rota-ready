@@ -49,7 +49,7 @@ test.describe.serial('A Manager who can view a Department', () => {
     const kitchen = departments.find(({ name }) => name === 'Kitchen');
     if (!kitchen) throw new Error('No Kitchen');
     kitchenId = kitchen.id;
-    const cook = await addRole(owner, venueId, 'Cook');
+    const cook = await addRole(owner, { venueId, name: 'Cook' });
     const sam = await addStaffMember(owner, venueId, {
       name: 'Sam Jones',
       roleId: cook.id,
@@ -67,10 +67,10 @@ test.describe.serial('A Manager who can view a Department', () => {
       endTime: '17:00',
     });
     shiftId = shift.id;
-    await publishWeek(owner, venueId, thisWeek);
-    samStaffLink = await staffLinkOf(owner, venueId, sam.id);
-    manager = await signUpManager(baseURL, venueId);
-    await giveManagerAccess(manager, kitchen, 'view');
+    await publishWeek(owner, { venueId, weekStart: thisWeek });
+    samStaffLink = await staffLinkOf(owner, { venueId, staffMemberId: sam.id });
+    manager = await signUpManager({ baseURL, venueId });
+    await giveManagerAccess(manager, kitchen.id, 'view');
     page = await openJourneyPage(browser);
   });
 
@@ -123,7 +123,7 @@ test.describe.serial('A Manager who can view a Department', () => {
       startTime: '10:00',
       endTime: '18:00',
     });
-    await publishWeek(owner, venueId, nextWeek);
+    await publishWeek(owner, { venueId, weekStart: nextWeek });
     await fastForwardOnceApiIsIdle(page, 31_000);
     await expect(page.getByText('Sam Jones')).toBeVisible();
     await expect(page.getByText('Not published yet', { exact: true })).toHaveCount(0);
@@ -162,7 +162,7 @@ test.describe.serial('A Manager who can view a Department', () => {
   });
 
   test('is taken from the waiting page to the Rota within 30 seconds of being given access', async () => {
-    await giveManagerAccess(manager, { id: kitchenId }, 'view');
+    await giveManagerAccess(manager, kitchenId, 'view');
     await fastForwardOnceApiIsIdle(page, 31_000);
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
     await expect(page.getByText('Sam Jones')).toBeVisible();
@@ -179,7 +179,7 @@ test.describe.serial('A Manager who can view a Department', () => {
   });
 
   test('ends on the onboarding page when removed from the Venue altogether', async () => {
-    await giveManagerAccess(manager, { id: kitchenId }, 'view');
+    await giveManagerAccess(manager, kitchenId, 'view');
     await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
     await expect(page.getByText('Sam Jones')).toBeVisible();
     await removeManagerFromVenue(manager, venueId);

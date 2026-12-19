@@ -15,6 +15,7 @@ import {
   removeFromSpecialDays,
   specialDayPath,
   specialDaysPath,
+  type SpecialDayRef,
 } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
 import { apiDelete, apiPost, apiPut, hasErrorCode } from '@/lib/api/api';
@@ -61,15 +62,14 @@ export function useAddSpecialDay(venueId: string, { form, onSuccess }: UseSpecia
 }
 
 export function useEditSpecialDay(
-  venueId: string,
-  specialDayId: string,
+  { venueId, specialDayId }: SpecialDayRef,
   { form, onSuccess }: UseSpecialDayFormMutationOptions,
 ) {
   const queryClient = useQueryClient();
   const showError = useShowSpecialDayError(form);
   return useMutation({
     mutationFn: (request: SpecialDayRequest) =>
-      apiPut(specialDayPath(venueId, specialDayId), request, specialDaySchema),
+      apiPut(specialDayPath({ venueId, specialDayId }), request, specialDaySchema),
     onSuccess: (edited) => {
       putInSpecialDays(queryClient, venueId, edited);
       void refetchSpecialDays(queryClient, venueId);
@@ -80,13 +80,16 @@ export function useEditSpecialDay(
   });
 }
 
-export function useRemoveSpecialDay(venueId: string, specialDayId: string, { onSuccess }: { onSuccess: () => void }) {
+export function useRemoveSpecialDay(
+  { venueId, specialDayId }: SpecialDayRef,
+  { onSuccess }: { onSuccess: () => void },
+) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => apiDelete(specialDayPath(venueId, specialDayId), z.undefined()),
+    mutationFn: () => apiDelete(specialDayPath({ venueId, specialDayId }), z.undefined()),
     onSuccess: () => {
-      removeFromSpecialDays(queryClient, venueId, specialDayId);
+      removeFromSpecialDays(queryClient, { venueId, specialDayId });
       forgetRotas(queryClient, venueId);
       onSuccess();
     },

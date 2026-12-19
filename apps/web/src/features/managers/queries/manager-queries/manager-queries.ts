@@ -6,7 +6,9 @@ function managersPath(venueId: string) {
   return `/api/venues/${venueId}/managers`;
 }
 
-export function managerPath(venueId: string, managerId: string) {
+export type ManagerRef = { venueId: string; managerId: string };
+
+export function managerPath({ venueId, managerId }: ManagerRef) {
   return `${managersPath(venueId)}/${managerId}`;
 }
 
@@ -18,11 +20,9 @@ export function managersQuery(venueId: string) {
   });
 }
 
-export function withAccess(
-  managers: Manager[],
-  managerId: string,
-  { departmentId, level }: { departmentId: string; level: DepartmentAccessChoice },
-) {
+type WithAccessArgs = { departmentId: string; level: DepartmentAccessChoice };
+
+export function withAccess(managers: Manager[], managerId: string, { departmentId, level }: WithAccessArgs) {
   return managers.map((manager) => {
     if (manager.id !== managerId) return manager;
     const others = manager.access.filter((access) => access.departmentId !== departmentId);

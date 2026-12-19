@@ -51,7 +51,7 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     page = await openJourneyPage(browser);
     await logIn(page, owner, 'The Rose & Crown');
     week = addDays(await thisWeekShownTo(page, venue.id), 14);
-    const floor = await addRole(owner, venue.id, 'Floor');
+    const floor = await addRole(owner, { venueId: venue.id, name: 'Floor' });
     const sam = await addStaffMember(owner, venue.id, {
       name: 'Sam Jones',
       roleId: floor.id,
@@ -62,8 +62,8 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     tuesdayShiftId = (await shiftOn(addDays(week, 1))).id;
     wednesdayShiftId = (await shiftOn(addDays(week, 2))).id;
     thursdayShiftId = (await shiftOn(addDays(week, 3))).id;
-    await publishWeek(owner, venue.id, week);
-    samsLink = await staffLinkOf(owner, venue.id, sam.id);
+    await publishWeek(owner, { venueId: venue.id, weekStart: week });
+    samsLink = await staffLinkOf(owner, { venueId: venue.id, staffMemberId: sam.id });
     await page.goto(`/venues/${venue.id}/rota/${week}`);
     await expect(rotaCell(addDays(week, 1))).toContainText('10:00–16:00');
   });

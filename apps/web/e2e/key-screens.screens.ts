@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { addDays, formatLocalDate, weekStartOf } from '@rota-ready/shared';
-import { OWNER_PASSWORD, signUpOwner } from './seed';
+import { OWNER_PASSWORD, signUpOwner, type Credentials } from './seed';
 
 const SEEDED_OWNER = { email: 'dev@seeded.com', password: 'seeded' };
 const SEEDED_VENUE = 'The Red Lion';
@@ -26,7 +26,7 @@ async function openFixedClockPage(browser: Browser, options: Parameters<Browser[
   return page;
 }
 
-async function logInAs(page: Page, { email, password }: { email: string; password: string }) {
+async function logInAs(page: Page, { email, password }: Credentials) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
@@ -133,6 +133,8 @@ test.describe('when a new Owner has no Venue yet', () => {
   });
 });
 
+type OpenWeekArgs = { weekStart: string; department?: string };
+
 test.describe.serial('when the Owner of the busy Venue is signed in', () => {
   let page: Page;
   let venueId: string;
@@ -149,7 +151,7 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
     return page.getByRole('table', { name: 'Rota' });
   }
 
-  async function openWeek(weekStart: string, department = 'Kitchen') {
+  async function openWeek({ weekStart, department = 'Kitchen' }: OpenWeekArgs) {
     await page.goto(`/venues/${venueId}/rota/${weekStart}`);
     await page.getByRole('tablist', { name: 'Departments' }).getByRole('tab', { name: department }).click();
     await expect(
@@ -171,7 +173,7 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
   });
 
   test("this Week's Kitchen Rota, with a Changed and a Removed Shift", async () => {
-    await openWeek(thisWeek);
+    await openWeek({ weekStart: thisWeek });
     await readyForScreenshot(page);
     await expect(page).toHaveScreenshot('rota-this-week-kitchen.png', { fullPage: true });
   });
@@ -184,13 +186,13 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
   });
 
   test("this Week's Bar Rota", async () => {
-    await openWeek(thisWeek, 'Bar');
+    await openWeek({ weekStart: thisWeek, department: 'Bar' });
     await readyForScreenshot(page);
     await expect(page).toHaveScreenshot('rota-this-week-bar.png', { fullPage: true });
   });
 
   test('editing a Shift', async () => {
-    await openWeek(thisWeek);
+    await openWeek({ weekStart: thisWeek });
     await rotaGrid()
       .getByRole('row', { name: 'Priya Shah' })
       .getByRole('button', { name: /^Edit Priya Shah's Shift/ })
@@ -201,7 +203,7 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
   });
 
   test('the Draft Week with a Special Day', async () => {
-    await openWeek(draftWeek);
+    await openWeek({ weekStart: draftWeek });
     await readyForScreenshot(page);
     await expect(page).toHaveScreenshot('rota-draft-week.png', { fullPage: true });
   });

@@ -21,7 +21,7 @@ function operatorEmail() {
 async function theOperator(baseURL: string | undefined, isRetry: boolean) {
   const email = operatorEmail();
   if (isRetry) return signInOwner(baseURL, { email, password: OWNER_PASSWORD });
-  return signUpOwner(baseURL, email);
+  return signUpOwner(baseURL, { email });
 }
 
 async function logInAs(page: Page, owner: Owner) {
@@ -31,6 +31,8 @@ async function logInAs(page: Page, owner: Owner) {
   await page.getByRole('button', { name: 'Log in' }).click();
   await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible({ timeout: 15_000 });
 }
+
+type RecordedResponse = { url(): string; status(): number };
 
 test.describe.serial('The Operator page', () => {
   let page: Page;
@@ -59,9 +61,9 @@ test.describe.serial('The Operator page', () => {
   test('shows an Owner the not-found screen at /operator', async ({ baseURL }) => {
     const owner = await signUpOwner(baseURL);
     venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
-    const role = await addRole(owner, venueId, 'Kitchen');
+    const role = await addRole(owner, { venueId, name: 'Kitchen' });
     const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: role.id, email: 'sam@example.com' });
-    staffLinkUrl = await staffLinkOf(owner, venueId, sam.id);
+    staffLinkUrl = await staffLinkOf(owner, { venueId, staffMemberId: sam.id });
     const recordedErrors: string[] = [];
     const noteRecording = (request: Request) => {
       if (request.url().endsWith('/api/browser-errors')) recordedErrors.push(request.postData() ?? '');
@@ -94,7 +96,7 @@ test.describe.serial('The Operator page', () => {
 
   test('records a network failure and a server error from the API', async () => {
     const departmentsPath = '**/api/venues/*/departments';
-    const isRecorded = (response: { url(): string; status(): number }) =>
+    const isRecorded = (response: RecordedResponse) =>
       response.url().endsWith('/api/browser-errors') && response.status() === 204;
 
     await page.route(departmentsPath, (route) => route.abort());
@@ -131,7 +133,7 @@ test.describe.serial('The Operator page', () => {
   });
 
   test('records a page view and an error from a Staff Link page', async () => {
-    const isRecorded = (endsWith: string) => (response: { url(): string; status(): number }) =>
+    const isRecorded = (endsWith: string) => (response: RecordedResponse) =>
       response.url().endsWith(endsWith) && response.status() === 204;
     const pageViewRecorded = page.waitForResponse(isRecorded('/page-views'));
     await page.goto(staffLinkUrl);

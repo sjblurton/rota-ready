@@ -4,13 +4,12 @@ import { Button } from '@/shadcn/components/ui/button';
 import { useUnavailableDateText } from '@/features/unavailable-dates/hooks/unavailable-date-text/unavailable-date-text';
 import { useRemoveUnavailableDate } from '../unavailable-date-mutations/unavailable-date-mutations';
 
-export function UnavailableDateRow({
-  venueId,
-  unavailableDate,
-}: {
+type UnavailableDateRowProps = {
   venueId: string;
   unavailableDate: UnavailableDate;
-}) {
+};
+
+export function UnavailableDateRow({ venueId, unavailableDate }: UnavailableDateRowProps) {
   const { t } = useTranslation();
   const { datesOf } = useUnavailableDateText(venueId);
   const remove = useRemoveUnavailableDate(venueId, unavailableDate);

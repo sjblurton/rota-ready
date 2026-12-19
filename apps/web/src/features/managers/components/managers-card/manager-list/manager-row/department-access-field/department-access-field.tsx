@@ -10,20 +10,17 @@ import { useTranslation } from 'react-i18next';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { useSetManagerAccess } from '@/features/managers/components/managers-card/manager-mutations/manager-mutations';
 
-export function DepartmentAccessField({
-  venueId,
-  manager,
-  department,
-  labelledBy,
-}: {
+type DepartmentAccessFieldProps = {
   venueId: string;
   manager: Manager;
   department: Department;
   labelledBy: string | null;
-}) {
+};
+
+export function DepartmentAccessField({ venueId, manager, department, labelledBy }: DepartmentAccessFieldProps) {
   const { t } = useTranslation();
   const id = useId();
-  const setAccess = useSetManagerAccess(venueId, manager.id, department.id);
+  const setAccess = useSetManagerAccess({ venueId, managerId: manager.id, departmentId: department.id });
   const label = labelledBy ?? t('managers.access.single');
   const choices = [
     [departmentAccessChoice.none, t('managers.access.none')],

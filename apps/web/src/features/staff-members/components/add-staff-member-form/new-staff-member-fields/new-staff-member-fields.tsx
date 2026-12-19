@@ -7,7 +7,9 @@ import { Field, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
 import { StaffMemberContactFields } from '@/features/staff-members/components/staff-member-contact-fields/staff-member-contact-fields';
 import { RolePicker } from './role-picker/role-picker';
 
-export function NewStaffMemberFields({ venueId, departmentId }: { venueId: string; departmentId?: string }) {
+type NewStaffMemberFieldsProps = { venueId: string; departmentId?: string };
+
+export function NewStaffMemberFields({ venueId, departmentId }: NewStaffMemberFieldsProps) {
   const { t } = useTranslation();
   const id = useId();
   const { formState, control } = useFormContext<z.input<typeof staffMemberDetailsSchema>>();

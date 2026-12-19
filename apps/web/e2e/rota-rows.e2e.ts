@@ -53,7 +53,7 @@ test.describe.serial('Add row brings in anyone at the Venue', () => {
     const venue = await createVenue(owner, { name: venueName, timeZone });
     venueId = venue.id;
     await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
-    const chef = await addRole(owner, venueId, 'Chef');
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
     const bartender = await addRoleToDepartment(owner, { venueId, name: 'Bartender', departmentName: 'Bar' });
     await addRoleToDepartment(owner, { venueId, name: 'Barback', departmentName: 'Bar' });
     await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });

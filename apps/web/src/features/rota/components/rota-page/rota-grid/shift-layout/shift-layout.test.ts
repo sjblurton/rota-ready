@@ -1,25 +1,21 @@
 import type { Shift } from '@rota-ready/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { layOutShifts, type ShiftInCell } from './shift-layout';
+import { layOutShifts, type ShiftCell, type ShiftInCell } from './shift-layout';
 
 const SAM = 'a1b2c3d4-0000-4000-8000-000000000001';
 const JO = 'a1b2c3d4-0000-4000-8000-000000000002';
 const LONDON = 'Europe/London';
 const format = { timeZone: LONDON, formatUntilClose: (start: string) => `${start}–close` };
 
-function shift({
-  id,
-  staffMemberId,
-  startsAt,
-  endsAt,
-  untilClose = false,
-}: {
+type ShiftArgs = {
   id: string;
   staffMemberId: string;
   startsAt: string;
   endsAt: string;
   untilClose?: boolean;
-}): Shift {
+};
+
+function shift({ id, staffMemberId, startsAt, endsAt, untilClose = false }: ShiftArgs): Shift {
   return {
     id,
     staffMemberId,
@@ -39,7 +35,7 @@ function shift({
 }
 
 describe('layOutShifts', () => {
-  let shiftsIn: (staffMemberId: string, day: string) => ShiftInCell[];
+  let shiftsIn: (cell: ShiftCell) => ShiftInCell[];
 
   describe('when a Shift starts and ends on the same day', () => {
     beforeEach(() => {
@@ -57,13 +53,13 @@ describe('layOutShifts', () => {
     });
 
     it("shows it in the Staff Member's row on that day", () => {
-      expect(shiftsIn(SAM, '2026-11-16')).toEqual([
+      expect(shiftsIn({ staffMemberId: SAM, day: '2026-11-16' })).toEqual([
         { shift: expect.objectContaining({ id: 'day' }), times: '09:00–17:00' },
       ]);
     });
 
     it("leaves other Staff Members' rows empty", () => {
-      expect(shiftsIn(JO, '2026-11-16')).toEqual([]);
+      expect(shiftsIn({ staffMemberId: JO, day: '2026-11-16' })).toEqual([]);
     });
   });
 
@@ -83,13 +79,13 @@ describe('layOutShifts', () => {
     });
 
     it('shows it on Tuesday, marked (+1)', () => {
-      expect(shiftsIn(SAM, '2026-11-17')).toEqual([
+      expect(shiftsIn({ staffMemberId: SAM, day: '2026-11-17' })).toEqual([
         { shift: expect.objectContaining({ id: 'overnight' }), times: '20:00–02:00 (+1)' },
       ]);
     });
 
     it('leaves Wednesday empty', () => {
-      expect(shiftsIn(SAM, '2026-11-18')).toEqual([]);
+      expect(shiftsIn({ staffMemberId: SAM, day: '2026-11-18' })).toEqual([]);
     });
   });
 
@@ -109,13 +105,13 @@ describe('layOutShifts', () => {
     });
 
     it('shows it on the local day it starts', () => {
-      expect(shiftsIn(SAM, '2026-07-13')).toEqual([
+      expect(shiftsIn({ staffMemberId: SAM, day: '2026-07-13' })).toEqual([
         { shift: expect.objectContaining({ id: 'early' }), times: '00:30–08:30' },
       ]);
     });
 
     it('leaves the UTC day before empty', () => {
-      expect(shiftsIn(SAM, '2026-07-12')).toEqual([]);
+      expect(shiftsIn({ staffMemberId: SAM, day: '2026-07-12' })).toEqual([]);
     });
   });
 
@@ -143,7 +139,9 @@ describe('layOutShifts', () => {
     });
 
     it('shows local wall-clock times on the Saturday it starts', () => {
-      expect(shiftsIn(SAM, day)).toEqual([{ shift: expect.objectContaining({ id: 'across' }), times }]);
+      expect(shiftsIn({ staffMemberId: SAM, day })).toEqual([
+        { shift: expect.objectContaining({ id: 'across' }), times },
+      ]);
     });
   });
 
@@ -169,7 +167,10 @@ describe('layOutShifts', () => {
     });
 
     it('lists them earliest first', () => {
-      expect(shiftsIn(SAM, '2026-11-16').map(({ shift }) => shift.id)).toEqual(['morning', 'evening']);
+      expect(shiftsIn({ staffMemberId: SAM, day: '2026-11-16' }).map(({ shift }) => shift.id)).toEqual([
+        'morning',
+        'evening',
+      ]);
     });
   });
 
@@ -190,7 +191,7 @@ describe('layOutShifts', () => {
     });
 
     it('shows its start and close instead of its end, on the day it starts', () => {
-      expect(shiftsIn(SAM, '2026-11-16')).toEqual([
+      expect(shiftsIn({ staffMemberId: SAM, day: '2026-11-16' })).toEqual([
         { shift: expect.objectContaining({ id: 'closer' }), times: '18:00–close' },
       ]);
     });

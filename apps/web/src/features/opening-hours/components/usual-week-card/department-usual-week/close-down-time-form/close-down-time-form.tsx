@@ -8,14 +8,16 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@/shadcn/compon
 import { Input } from '@/shadcn/components/ui/input';
 import { useSetCloseDownTime } from '@/features/departments/queries/department-mutations/department-mutations';
 
-export function CloseDownTimeForm({ venueId, department }: { venueId: string; department: Department }) {
+type CloseDownTimeFormProps = { venueId: string; department: Department };
+
+export function CloseDownTimeForm({ venueId, department }: CloseDownTimeFormProps) {
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({
     resolver: zodResolver(closeDownTimeRequestSchema),
     defaultValues: { closeDownMinutes: department.closeDownMinutes },
   });
-  const save = useSetCloseDownTime(venueId, department.id);
+  const save = useSetCloseDownTime({ venueId, departmentId: department.id });
   const error = form.formState.errors.closeDownMinutes;
 
   function onSubmit(request: CloseDownTimeRequest) {

@@ -69,7 +69,7 @@ test.describe.serial('Accessibility of the main screens', () => {
       weekdays: [1, 2, 3, 4, 5, 6],
       periods: [{ opensAt: '11:00', closesAt: '23:00' }],
     });
-    const floor = await addRole(owner, venue.id, 'Floor');
+    const floor = await addRole(owner, { venueId: venue.id, name: 'Floor' });
     const sam = await addStaffMember(owner, venue.id, {
       name: 'Sam Jones',
       roleId: floor.id,
@@ -97,16 +97,16 @@ test.describe.serial('Accessibility of the main screens', () => {
       startTime: '17:00',
       endTime: '23:00',
     });
-    await publishWeek(owner, venue.id, plannedWeek);
+    await publishWeek(owner, { venueId: venue.id, weekStart: plannedWeek });
     await respondAsStaffMember(owner, {
-      staffLink: await staffLinkOf(owner, venue.id, sam.id),
+      staffLink: await staffLinkOf(owner, { venueId: venue.id, staffMemberId: sam.id }),
       shiftId: samsShift.id,
       response: {
         response: 'confirmed',
       },
     });
     await respondAsStaffMember(owner, {
-      staffLink: await staffLinkOf(owner, venue.id, jo.id),
+      staffLink: await staffLinkOf(owner, { venueId: venue.id, staffMemberId: jo.id }),
       shiftId: josShift.id,
       response: {
         response: 'declined',

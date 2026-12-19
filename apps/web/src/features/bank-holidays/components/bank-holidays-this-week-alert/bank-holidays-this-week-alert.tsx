@@ -5,7 +5,9 @@ import { Alert, AlertDescription, AlertTitle } from '@/shadcn/components/ui/aler
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { MakeBankHolidayASpecialDayDialog } from '@/features/special-days/components/make-bank-holiday-a-special-day-dialog/make-bank-holiday-a-special-day-dialog';
 
-export function BankHolidaysThisWeekAlert({ rotaRef, today }: { rotaRef: RotaRef; today: string }) {
+type BankHolidaysThisWeekAlertProps = { rotaRef: RotaRef; today: string };
+
+export function BankHolidaysThisWeekAlert({ rotaRef, today }: BankHolidaysThisWeekAlertProps) {
   const { t } = useTranslation();
   const { bankHolidays } = useRotaWeek(rotaRef);
   if (bankHolidays.length === 0) return null;

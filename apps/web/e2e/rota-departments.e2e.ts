@@ -58,7 +58,7 @@ test.describe.serial('A Rota for each Department', () => {
     const browser = page.context().browser();
     if (!browser) throw new Error('No browser to open the Staff Link in');
     const linkPage = await browser.newPage(phoneOptions(browser));
-    await linkPage.goto(await staffLinkOf(owner, venueId, samId));
+    await linkPage.goto(await staffLinkOf(owner, { venueId, staffMemberId: samId }));
     await expect(linkPage.getByRole('heading', { level: 1 })).toHaveText('Hi Sam');
     return linkPage;
   }
@@ -67,7 +67,7 @@ test.describe.serial('A Rota for each Department', () => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
     venueId = venue.id;
-    const chef = await addRole(owner, venueId, 'Chef');
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
     samId = (await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' })).id;
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);

@@ -1,7 +1,9 @@
 import { TriangleAlert } from 'lucide-react';
 import { Badge } from '@/shadcn/components/ui/badge';
 
-export function WarningBadge({ label, describedBy }: { label: string; describedBy?: string | undefined }) {
+type WarningBadgeProps = { label: string; describedBy?: string | undefined };
+
+export function WarningBadge({ label, describedBy }: WarningBadgeProps) {
   return (
     <Badge
       variant="outline"

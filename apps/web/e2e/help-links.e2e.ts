@@ -55,7 +55,7 @@ test.describe.serial('The How does this work? links', () => {
     await logIn(page, owner, venueName);
     publishedWeek = addDays(await thisWeekShownTo(page, venue.id), 14);
     draftWeek = addDays(publishedWeek, 7);
-    const floor = await addRole(owner, venue.id, 'Floor');
+    const floor = await addRole(owner, { venueId: venue.id, name: 'Floor' });
     const sam = await addStaffMember(owner, venue.id, {
       name: 'Sam Jones',
       roleId: floor.id,
@@ -73,7 +73,7 @@ test.describe.serial('The How does this work? links', () => {
       startTime: '09:00',
       endTime: '17:00',
     });
-    await publishWeek(owner, venue.id, publishedWeek);
+    await publishWeek(owner, { venueId: venue.id, weekStart: publishedWeek });
     await putVenueOnPlan(venue.id, 'preview');
   });
 
@@ -269,7 +269,7 @@ test.describe.serial('The How does this work? links', () => {
 
 test.describe('The header on a computer with a long email', () => {
   test('stays on one row, shortening the email', async ({ browser, baseURL }) => {
-    const owner = await signUpOwner(baseURL, `e2e-${'long-address-'.repeat(4)}${randomUUID()}@example.com`);
+    const owner = await signUpOwner(baseURL, { email: `e2e-${'long-address-'.repeat(4)}${randomUUID()}@example.com` });
     await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     const page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);

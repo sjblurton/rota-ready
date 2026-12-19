@@ -20,7 +20,7 @@ export function MoveRoleForm({ venueId, role, others, onDone }: MoveRoleFormProp
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(moveRoleSchema), defaultValues: { departmentId: '' } });
-  const move = useMoveRole(venueId, role.id, { onSuccess: onDone });
+  const move = useMoveRole({ venueId, roleId: role.id }, { onSuccess: onDone });
   const error = form.formState.errors.departmentId;
 
   useFocusOnMount(form.setFocus, 'departmentId');

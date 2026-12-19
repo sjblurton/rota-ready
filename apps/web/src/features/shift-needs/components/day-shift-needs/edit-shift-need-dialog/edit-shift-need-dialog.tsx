@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/shadcn/components/ui/dialog';
-import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { useShiftNeedText } from '@/features/shift-needs/hooks/shift-need-text/shift-need-text';
 import { EditShiftNeedForm } from './edit-shift-need-form/edit-shift-need-form';
 

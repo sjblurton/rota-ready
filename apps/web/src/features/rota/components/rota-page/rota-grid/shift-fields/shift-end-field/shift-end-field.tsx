@@ -20,7 +20,7 @@ export function ShiftEndField({ closeOfShiftDepartment }: { closeOfShiftDepartme
   });
   const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
   const error = formState.errors.untilClose;
-  const closesAt = untilCloseEndsAt(date, startTime, departmentClose);
+  const closesAt = untilCloseEndsAt({ date, startTime }, departmentClose);
 
   function onCheckedChange(checked: boolean | 'indeterminate') {
     clearErrors('root');

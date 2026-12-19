@@ -6,19 +6,15 @@ import { RenameDepartmentForm } from './rename-department-form/rename-department
 
 export type DepartmentEditAction = 'rename' | 'archive';
 
-export function DepartmentRow({
-  venueId,
-  department,
-  action,
-  onEdit,
-  onDone,
-}: {
+type DepartmentRowProps = {
   venueId: string;
   department: Department;
   action: DepartmentEditAction | null;
   onEdit: (action: DepartmentEditAction) => void;
   onDone: () => void;
-}) {
+};
+
+export function DepartmentRow({ venueId, department, action, onEdit, onDone }: DepartmentRowProps) {
   const { t } = useTranslation();
 
   if (action === 'rename') return <RenameDepartmentForm venueId={venueId} department={department} onDone={onDone} />;

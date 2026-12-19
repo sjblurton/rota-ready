@@ -4,11 +4,11 @@ import { GlanceAxis } from './glance-axis/glance-axis';
 import { GlanceDayRow } from './glance-day-row/glance-day-row';
 import { GlanceKey } from './glance-key/glance-key';
 import { weekGlance } from './week-glance-layout/week-glance-layout';
-import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import {
-  openingHoursQuery,
+  departmentsQuery,
   type DepartmentRef,
-} from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+} from '@/features/departments/queries/department-queries/department-queries';
+import { openingHoursQuery } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 
 export function WeekAtAGlance({ department }: { department: DepartmentRef }) {
   const { t } = useTranslation();

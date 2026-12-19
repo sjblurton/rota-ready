@@ -32,9 +32,12 @@ export function AddUnavailableDateForm({ venueId, staffMember }: AddUnavailableD
   });
   const { errors } = form.formState;
   const firstDate = useWatch({ control: form.control, name: 'firstDate' });
-  const add = useAddUnavailableDate(venueId, staffMember.id, {
-    onSuccess: () => form.reset(blankForm, { keepFieldsRef: true }),
-  });
+  const add = useAddUnavailableDate(
+    { venueId, staffMemberId: staffMember.id },
+    {
+      onSuccess: () => form.reset(blankForm, { keepFieldsRef: true }),
+    },
+  );
 
   useFocusOnMount(form.setFocus, 'firstDate');
 

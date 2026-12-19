@@ -20,7 +20,10 @@ describe('when a Manager reads a Week, whether it is a Draft or Published', () =
   });
 
   it("asks for the Department tabs' statuses on the same schedule", () => {
-    const { refetchInterval, staleTime } = refreshingRotaStatusesQuery(rotaRef.venueId, rotaRef.weekStart);
+    const { refetchInterval, staleTime } = refreshingRotaStatusesQuery({
+      venueId: rotaRef.venueId,
+      weekStart: rotaRef.weekStart,
+    });
     expect([refetchInterval, staleTime]).toEqual([30_000, 2_000]);
   });
 

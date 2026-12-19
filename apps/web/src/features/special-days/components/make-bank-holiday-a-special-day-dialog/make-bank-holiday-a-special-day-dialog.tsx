@@ -14,13 +14,12 @@ import {
 import { AddSpecialDayForm } from '@/features/special-days/components/add-special-day-form/add-special-day-form';
 import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 
-export function MakeBankHolidayASpecialDayDialog({
-  venueId,
-  bankHoliday,
-}: {
+type MakeBankHolidayASpecialDayDialogProps = {
   venueId: string;
   bankHoliday: BankHoliday;
-}) {
+};
+
+export function MakeBankHolidayASpecialDayDialog({ venueId, bankHoliday }: MakeBankHolidayASpecialDayDialogProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { data: specialDays } = useSuspenseQuery(specialDaysQuery(venueId));

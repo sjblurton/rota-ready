@@ -14,15 +14,13 @@ import { OpeningPeriodsFields } from '@/features/opening-hours/components/openin
 import { choiceHoursShown, type ChoiceStyle } from './choice-hours-shown';
 import { useHoursOfEachChoice, type DepartmentHoursChoice } from './use-hours-of-each-choice';
 
-export function DepartmentHoursFields({
-  venueId,
-  department,
-  index,
-}: {
+type DepartmentHoursFieldsProps = {
   venueId: string;
   department: Department;
   index: number;
-}) {
+};
+
+export function DepartmentHoursFields({ venueId, department, index }: DepartmentHoursFieldsProps) {
   const { t } = useTranslation();
   const id = useId();
   const { control, formState } = useFormContext<SpecialDayForm>();

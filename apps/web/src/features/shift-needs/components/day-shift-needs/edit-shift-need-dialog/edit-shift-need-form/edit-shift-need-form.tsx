@@ -3,21 +3,19 @@ import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogFooter } from '@/shadcn/components/ui/dialog';
-import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { ShiftNeedFields } from '@/features/shift-needs/components/shift-need-fields/shift-need-fields';
 import { CancelButton } from '../../cancel-button/cancel-button';
 import { useEditShiftNeed, useRemoveShiftNeed } from '../../shift-need-mutations/shift-need-mutations';
 import { useShiftNeedForm } from '../../use-shift-need-form';
 
-export function EditShiftNeedForm({
-  department,
-  shiftNeed,
-  onDone,
-}: {
+type EditShiftNeedFormProps = {
   department: DepartmentRef;
   shiftNeed: ShiftNeed;
   onDone: () => void;
-}) {
+};
+
+export function EditShiftNeedForm({ department, shiftNeed, onDone }: EditShiftNeedFormProps) {
   const { t } = useTranslation();
   const form = useShiftNeedForm(shiftNeed.weekday, { shiftNeeds: [shiftNeedFieldsOf(shiftNeed)] });
   const edit = useEditShiftNeed(department, shiftNeed.id, { onSuccess: onDone });

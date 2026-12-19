@@ -90,7 +90,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
               </div>
             </TableCell>
             {days.map((day) => {
-              const unavailable = unavailableOn(staffMember.id, day.date);
+              const unavailable = unavailableOn({ staffMemberId: staffMember.id, localDate: day.date });
               return (
                 <TableCell
                   key={day.date}
@@ -101,7 +101,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                 >
                   <div className="flex h-full min-w-24 flex-col items-start gap-1">
                     {unavailable && <UnavailableDayCue venueId={rotaRef.venueId} unavailable={unavailable} />}
-                    {shiftsIn(staffMember.id, day.date).map(({ shift, times }) => (
+                    {shiftsIn({ staffMemberId: staffMember.id, day: day.date }).map(({ shift, times }) => (
                       <div key={shift.id} className="flex flex-col items-start gap-1">
                         <EditShiftDialog rotaRef={rotaRef} shift={shift} times={times} />
                         <ShiftWarningBadges rotaRef={rotaRef} shift={shift} />
@@ -127,7 +127,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
                         )}
                       </div>
                     ))}
-                    {removedShiftsIn(staffMember.id, day.date).map(({ shift, times }) => (
+                    {removedShiftsIn({ staffMemberId: staffMember.id, day: day.date }).map(({ shift, times }) => (
                       <div key={shift.id} className="flex flex-col items-start gap-1">
                         <span className="text-sm text-muted-foreground line-through">{times}</span>
                         <Badge variant="secondary">{t('rota.removed')}</Badge>

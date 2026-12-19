@@ -22,6 +22,7 @@ import {
   reportApiNetworkFailure,
   reportApiResponseMismatch,
   reportApiServerError,
+  type ApiCall,
 } from '@/lib/error-reporting/error-reporting';
 import { accessToken, supabase } from '@/lib/supabase/supabase';
 
@@ -49,7 +50,7 @@ class ApiDownError extends Error {
 }
 
 class ApiResponseError extends Error {
-  constructor(method: string, path: string, cause: unknown) {
+  constructor({ method, path }: ApiCall, cause: unknown) {
     super(`${method} ${path} answered with an unexpected shape`, { cause });
     this.name = 'ApiResponseError';
   }
@@ -98,7 +99,7 @@ function outageFound(outage: ApiOutage): never {
 }
 
 async function failureOf(response: Response, method: Method, path: string) {
-  if (response.status >= 500) reportApiServerError(method, path, response.status);
+  if (response.status >= 500) reportApiServerError({ method, path }, response.status);
   const body = await errorBodyOf(response);
   if (body?.code === apiErrorCode.unauthorized) return endSessionAndReloadAtLogin();
   if (GATEWAY_FAILURES.has(response.status) && !body) return outageFound(apiOutage.unreachable);
@@ -107,17 +108,14 @@ async function failureOf(response: Response, method: Method, path: string) {
   throw new ApiError(response.status, body?.code, body?.otherDepartmentShift);
 }
 
-async function apiFetch({
-  method,
-  path,
-  signal,
-  body,
-}: {
+type ApiFetchArgs = {
   method: Method;
   path: string;
   signal: AbortSignal;
   body?: unknown;
-}) {
+};
+
+async function apiFetch({ method, path, signal, body }: ApiFetchArgs) {
   const token = await accessToken();
   const headers: Record<string, string> = {};
   if (token) headers.authorization = `Bearer ${token}`;
@@ -129,7 +127,7 @@ async function apiFetch({
   noteApiCalled();
   const response = await fetch(`${apiBaseUrl}${path}`, init).catch((error: unknown) => {
     if (cancelledByCaller(signal)) throw error;
-    reportApiNetworkFailure(method, path);
+    reportApiNetworkFailure({ method, path });
     return outageFound(unreachableOutage());
   });
   if (!response.ok) return failureOf(response, method, path);
@@ -145,17 +143,19 @@ async function answerOf(response: Response, signal: AbortSignal): Promise<unknow
   });
 }
 
+type ApiRequestArgs<Schema extends z.ZodType> = {
+  method: Method;
+  path: string;
+  schema: Schema;
+  body?: unknown;
+};
+
 async function apiRequest<Schema extends z.ZodType>({
   method,
   path,
   schema,
   body,
-}: {
-  method: Method;
-  path: string;
-  schema: Schema;
-  body?: unknown;
-}): Promise<z.infer<Schema>> {
+}: ApiRequestArgs<Schema>): Promise<z.infer<Schema>> {
   const controller = new AbortController();
   const giveUp = setTimeout(() => controller.abort(gaveUpWaiting), API_GIVE_UP_AFTER_MS);
   const answer = apiFetch({ method, path, signal: controller.signal, body }).then((response) =>
@@ -164,8 +164,8 @@ async function apiRequest<Schema extends z.ZodType>({
   const answered = await whileTrackingSlowRequest(answer).finally(() => clearTimeout(giveUp));
   const parsed = schema.safeParse(answered);
   if (!parsed.success) {
-    reportApiResponseMismatch(method, path);
-    throw new ApiResponseError(method, path, parsed.error);
+    reportApiResponseMismatch({ method, path });
+    throw new ApiResponseError({ method, path }, parsed.error);
   }
   return parsed.data;
 }
