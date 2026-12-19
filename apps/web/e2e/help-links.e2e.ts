@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
@@ -242,6 +243,31 @@ test.describe.serial('The How does this work? links', () => {
       await expectInsideScreen(page.getByRole('alertdialog'));
       await screenshotCloseUp(page.getByRole('alertdialog'), 'phone-send-updates-dialog', browserName, testInfo);
       await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+      for (const path of ['/help', '/help/build-a-week']) {
+        await page.goto(path);
+        await expect(page.getByRole('main')).toBeVisible();
+        await expectNoSidewaysScroll();
+      }
     });
   }
+});
+
+test.describe('The header on a computer with a long email', () => {
+  test('stays on one row, shortening the email', async ({ browser, baseURL }) => {
+    const owner = await signUpOwner(baseURL, `e2e-${'long-address-'.repeat(4)}${randomUUID()}@example.com`);
+    await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    const page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    await page.setViewportSize({ width: 700, height: 844 });
+    const header = page.getByRole('banner');
+    async function logOutAboveEmailBottom() {
+      const email = await header.getByText(owner.email).boundingBox();
+      const logOut = await header.getByRole('button', { name: 'Log out' }).boundingBox();
+      if (!email || !logOut) throw new Error('The header must show the email and Log out');
+      return logOut.y < email.y + email.height;
+    }
+    await expect.poll(logOutAboveEmailBottom).toBe(true);
+    await page.close();
+    await owner.api.dispose();
+  });
 });

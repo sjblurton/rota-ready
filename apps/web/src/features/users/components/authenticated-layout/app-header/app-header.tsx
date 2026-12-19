@@ -17,7 +17,7 @@ export function AppHeader({ email, onLogOut }: AppHeaderProps) {
     <header className="border-b">
       <div className="mx-auto flex max-w-app items-center justify-between gap-x-4 px-6 py-3 sm:px-10">
         <AppNameHomeLink />
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-2 sm:gap-x-3">
+        <div className="flex min-w-0 flex-wrap items-center sm:flex-nowrap justify-end gap-x-2 sm:gap-x-3">
           {email && <span className="truncate text-sm text-muted-foreground">{email}</span>}
           <OperatorLink />
           <Button asChild variant="ghost" size="sm">
