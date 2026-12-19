@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
-import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep, phoneOptions } from './journey-page';
 import {
   addRole,
   addShift,
@@ -167,13 +167,17 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(rotaCell('Jo Bloggs', thursday, nextWeek)).toHaveText('18:00–23:00Open up at 17:45PendingChanged');
   });
 
-  test("keeps the reassigned Shift on Sam's Staff Link page until Send Updates", async ({ browser }) => {
+  test("keeps the reassigned Shift on Sam's Staff Link page until Send Updates", async ({
+    browser,
+    browserName,
+  }, testInfo) => {
     const thursday = addDays(nextWeek, 3);
-    privateWindow = await browser.newContext();
+    privateWindow = await browser.newContext(phoneOptions(browser));
     staffLinkPage = await privateWindow.newPage();
     await staffLinkPage.goto(samsNewLink);
     await expect(staffLinkShift(thursday)).toContainText('18:00–23:00');
     await expect(staffLinkPage.getByRole('list', { name: 'Removed Shifts' })).toHaveCount(0);
+    await screenshotStep(staffLinkPage, browserName, testInfo, 'staff-link');
   });
 
   test("doesn't show the reassigned Shift on Jo's Staff Link page until Send Updates", async () => {
@@ -204,7 +208,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     browser,
   }) => {
     const wednesday = addDays(nextWeek, 2);
-    privateWindow = await browser.newContext();
+    privateWindow = await browser.newContext(phoneOptions(browser));
     staffLinkPage = await privateWindow.newPage();
     await staffLinkPage.goto(samsNewLink);
     await expect(staffLinkShift(wednesday)).toContainText('12:00–18:00');
@@ -252,9 +256,10 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
 
   test("shows the Wednesday Shift's old times on Sam's Staff Link page, and keeps the Removed Shift", async ({
     browser,
-  }) => {
+    browserName,
+  }, testInfo) => {
     const wednesday = addDays(nextWeek, 2);
-    privateWindow = await browser.newContext();
+    privateWindow = await browser.newContext(phoneOptions(browser));
     staffLinkPage = await privateWindow.newPage();
     await staffLinkPage.goto(samsNewLink);
     await expect(staffLinkShift(wednesday)).toContainText('13:00–18:00');
@@ -263,9 +268,12 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
       `${formatLocalDate(addDays(nextWeek, 3))}18:00–23:00Removed`,
     ]);
     await expect(staffLinkShift(wednesday)).toContainText('Pending');
+    await screenshotStep(staffLinkPage, browserName, testInfo, 'staff-link');
   });
 
-  test("puts the Removed Shifts above the upcoming Shifts, grouped by Week, on Sam's Staff Link page", async () => {
+  test("puts the Removed Shifts above the upcoming Shifts, grouped by Week, on Sam's Staff Link page", async ({
+    browserName,
+  }, testInfo) => {
     await expect(staffLinkPage.getByRole('heading', { level: 2 })).toHaveText([
       'Removed Shifts',
       'Your upcoming Shifts',
@@ -273,6 +281,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(
       staffLinkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('heading', { level: 3 }).first(),
     ).toHaveText(`Week of ${formatLocalDate(plannedWeek)}`);
+    await screenshotStep(staffLinkPage, browserName, testInfo, 'staff-link');
   });
 
   test('shows Jo the reassigned Shift without old times, since Jo was never notified of them', async () => {
@@ -287,7 +296,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     browser,
   }) => {
     const wednesday = addDays(nextWeek, 2);
-    privateWindow = await browser.newContext();
+    privateWindow = await browser.newContext(phoneOptions(browser));
     staffLinkPage = await privateWindow.newPage();
     await staffLinkPage.goto(samsNewLink);
     await expect(staffLinkShift(wednesday)).toContainText('13:00–18:00');
@@ -302,7 +311,9 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
   });
 
-  test('tells Sam the Shift was updated, shows the new times, and then takes the answer', async () => {
+  test('tells Sam the Shift was updated, shows the new times, and then takes the answer', async ({
+    browserName,
+  }, testInfo) => {
     const wednesday = addDays(nextWeek, 2);
     await staffLinkShift(wednesday)
       .getByRole('button', { name: /Confirm/ })
@@ -313,6 +324,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
       .getByRole('button', { name: /Confirm/ })
       .click();
     await expect(staffLinkShift(wednesday)).toContainText('Confirmed');
+    await screenshotStep(staffLinkPage, browserName, testInfo, 'staff-link');
     await privateWindow.close();
   });
 
@@ -342,7 +354,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     browser,
   }) => {
     const wednesday = addDays(nextWeek, 2);
-    privateWindow = await browser.newContext();
+    privateWindow = await browser.newContext(phoneOptions(browser));
     staffLinkPage = await privateWindow.newPage();
     await staffLinkPage.goto(samsNewLink);
     await expect(staffLinkShift(wednesday)).toContainText('14:00–18:00');
