@@ -38,7 +38,8 @@ function mayImportEndpoint(layout: RepoLayout, importer: string, { feature, endp
   return (
     importer.startsWith(endpoint + path.sep) ||
     isRouterOf({ file: importer, feature }) ||
-    importer.startsWith(layout.apiDevSeed + path.sep)
+    importer.startsWith(layout.apiDevSeed + path.sep) ||
+    importer.startsWith(layout.apiReadyMadeVenue + path.sep)
   );
 }
 
@@ -57,7 +58,7 @@ export function privateChildren(root: string): Rule.RuleModule {
       schema: [],
       messages: {
         privateToEndpoint:
-          "'{{source}}' is private to the {{endpoint}} endpoint. Only the files in {{endpoint}}/, the {{feature}} router and dev-seed/ can import it (ADR-0019).",
+          "'{{source}}' is private to the {{endpoint}} endpoint. Only the files in {{endpoint}}/, the {{feature}} router, dev-seed/ and ready-made-venue/ can import it (ADR-0019).",
         privateToItem: "'{{source}}' is private to {{owner}}. Only the files in {{owner}}/ can import it (ADR-0018).",
       },
     },

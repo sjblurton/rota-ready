@@ -13,7 +13,7 @@ import {
   type UnavailableEveryWeekRequest,
 } from '@rota-ready/shared';
 import { ShiftResponse, type Shift, type StaffMember, type Venue } from '#src/generated/prisma/client.js';
-import type { SeedDepartment, Seeder, VenueSeed } from './seeder.js';
+import type { SeedDepartment, SeedOwner, Seeder } from './seeder.js';
 
 const TIME_ZONE = 'Europe/London';
 const UNTIL_CLOSE = 'close';
@@ -518,7 +518,7 @@ async function seedBoxingDay(seeder: Seeder, { venue, departments }: World, boxi
   });
 }
 
-async function setUpVenue(seeder: Seeder, owner: Parameters<VenueSeed>[1], setUpAt: string): Promise<World> {
+async function setUpVenue(seeder: Seeder, owner: SeedOwner, setUpAt: string): Promise<World> {
   seeder.setClock(instantAt({ date: setUpAt, time: '10:00' }));
   const created = await seeder.createVenue(owner, { name: 'The Red Lion', timeZone: TIME_ZONE });
   const venue = await seeder.putOnPlan(created, venuePlan.preview);
@@ -619,7 +619,9 @@ function staffMemberNamed(world: World, name: string) {
   return found.staffMember;
 }
 
-export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
+type SeedRedLionArgs = { owner: SeedOwner; today: string };
+
+export async function seedRedLion(seeder: Seeder, { owner, today }: SeedRedLionArgs): Promise<Venue> {
   const thisWeek = weekOf(today);
   const lastWeek = addDays(thisWeek, -7);
   const nextWeek = addDays(thisWeek, 7);
@@ -672,9 +674,5 @@ export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
   });
   await seedDraftWeek(seeder, world, draftWeek);
   await seedRoleMovedAwayFromBar(seeder, world, draftWeek);
-  await seeder.addOperatorRecords(
-    world.venue,
-    owner,
-    zonedTimeToUtc({ localDate: today, time: '12:00', timeZone: TIME_ZONE }),
-  );
-};
+  return world.venue;
+}

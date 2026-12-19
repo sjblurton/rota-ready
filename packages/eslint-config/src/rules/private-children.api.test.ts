@@ -7,7 +7,7 @@ import { privateChildren } from './private-children.ts';
 const repoRoot = fileURLToPath(new URL('../../../..', import.meta.url));
 const rota = 'apps/api/src/routes/rota';
 const ENDPOINT_FILE = '#src/routes/rota/publish-rota/publish-rota-service.js';
-const PRIVATE_TO_PUBLISH_ROTA = `'${ENDPOINT_FILE}' is private to the publish-rota endpoint. Only the files in publish-rota/, the rota router and dev-seed/ can import it (ADR-0019).`;
+const PRIVATE_TO_PUBLISH_ROTA = `'${ENDPOINT_FILE}' is private to the publish-rota endpoint. Only the files in publish-rota/, the rota router, dev-seed/ and ready-made-venue/ can import it (ADR-0019).`;
 
 function importing(source: string) {
   return `import { publish } from '${source}';
@@ -33,7 +33,8 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
         ],
         ["the endpoint's own test", importing(ENDPOINT_FILE), `${rota}/publish-rota/publish-rota.emails.test.ts`],
         ["the feature's router", importing(ENDPOINT_FILE), `${rota}/rota-router.ts`],
-        ['the dev seed', importing(ENDPOINT_FILE), 'apps/api/src/dev-seed/seeder.ts'],
+        ['the dev seed', importing(ENDPOINT_FILE), 'apps/api/src/dev-seed/dev-seeder.ts'],
+        ['the ready-made Venue', importing(ENDPOINT_FILE), 'apps/api/src/ready-made-venue/seeder.ts'],
         ['a dev seed test', importing(ENDPOINT_FILE), 'apps/api/src/dev-seed/dev-seed.weeks.test.ts'],
         [
           'a sibling in the endpoint folder through ./',
