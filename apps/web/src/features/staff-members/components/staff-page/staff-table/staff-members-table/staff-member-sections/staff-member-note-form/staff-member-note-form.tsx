@@ -19,10 +19,11 @@ import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 interface StaffMemberNoteFormProps {
   venueId: string;
   staffMember: StaffMember;
+  draftsWithAi: boolean;
   onDone: () => void;
 }
 
-export function StaffMemberNoteForm({ venueId, staffMember, onDone }: StaffMemberNoteFormProps) {
+export function StaffMemberNoteForm({ venueId, staffMember, draftsWithAi, onDone }: StaffMemberNoteFormProps) {
   const { t } = useTranslation();
   const id = useId();
   const form = useForm<z.input<typeof staffMemberNoteSchema>, unknown, StaffMemberNote>({
@@ -43,8 +44,12 @@ export function StaffMemberNoteForm({ venueId, staffMember, onDone }: StaffMembe
     >
       <FieldGroup>
         <Field data-invalid={!!errors.note}>
-          <FieldLabel htmlFor={`${id}-note`}>{t('staff.note.label')}</FieldLabel>
-          <FieldDescription id={`${id}-note-ai`}>{t('staff.note.aiCopy')}</FieldDescription>
+          <FieldLabel htmlFor={`${id}-note`}>
+            {t(draftsWithAi ? 'staff.note.label' : 'staff.note.labelWithoutAi')}
+          </FieldLabel>
+          <FieldDescription id={`${id}-note-ai`}>
+            {t(draftsWithAi ? 'staff.note.aiCopy' : 'staff.note.copyWithoutAi')}
+          </FieldDescription>
           <Textarea
             id={`${id}-note`}
             placeholder={t('staff.note.placeholder')}

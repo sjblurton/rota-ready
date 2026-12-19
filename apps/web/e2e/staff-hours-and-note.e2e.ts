@@ -69,8 +69,15 @@ test.describe.serial("A Staff Member's hours and note", () => {
     await expect(samsHours()).toHaveAccessibleName("Not set, edit Sam Jones's hours");
   });
 
-  test('refuses a Target above the Maximum', async () => {
+  test('describes the hours without the AI on Free, and refuses a Target above the Maximum', async () => {
     await samsHours().click();
+    await expect(page.getByLabel('Target Hours (optional)')).toHaveAccessibleDescription(
+      "Your own guide to how many hours to give them. Rota Ready doesn't check it.",
+    );
+    await expect(page.getByLabel('Maximum Hours (optional)')).toHaveAccessibleDescription(
+      /Max hours warning once they go over this in a Week/,
+    );
+    await expect(samsSections().getByText(/\bAI\b/)).toHaveCount(0);
     await page.getByLabel('Target Hours (optional)').fill('45');
     await page.getByLabel('Maximum Hours (optional)').fill('40');
     await page.getByRole('button', { name: 'Save hours' }).click();
@@ -92,11 +99,11 @@ test.describe.serial("A Staff Member's hours and note", () => {
     await expect(samsSections().getByRole('button', { name: /^Hours/ })).toHaveText('Hours40 max');
   });
 
-  test('shows the note copy about the AI and under-18s, and counts the characters', async () => {
+  test('shows the note copy and under-18s, and counts the characters', async () => {
     await openSection(samsSections().getByRole('button', { name: /^Note/ }), samsSections());
-    const noteBox = page.getByLabel('Note for the AI (optional)');
+    const noteBox = page.getByLabel('Note (optional)');
     await expect(noteBox).toHaveAccessibleDescription(
-      /Sent to the AI when it drafts a Rota\. They never see it\. Keep health and personal details out\./,
+      /Only you see this\. Staff never do\. Keep health and personal details out\./,
     );
     await expect(samsSections().getByText("Rota Ready doesn't check the extra limits for under-18s")).toBeVisible();
     await noteBox.fill(note);
@@ -106,13 +113,13 @@ test.describe.serial("A Staff Member's hours and note", () => {
   test('grows the Note section with a twelve-line note so Save note and Cancel stay in view', async ({
     browserName,
   }, testInfo) => {
-    await page.getByLabel('Note for the AI (optional)').fill(twelveLineNote);
+    await page.getByLabel('Note (optional)').fill(twelveLineNote);
     await expect.poll(noteSectionCutsOffItsBottom).toBe(false);
     await screenshotCloseUp(samsSections(), 'long-note-editing', browserName, testInfo);
   });
 
   test("counts 501 characters as over the limit and doesn't save them", async ({ browserName }, testInfo) => {
-    const noteBox = page.getByLabel('Note for the AI (optional)');
+    const noteBox = page.getByLabel('Note (optional)');
     await noteBox.fill(` ${longestNote}s `);
     await page.getByRole('button', { name: 'Save note' }).click();
     await expect(noteBox).toHaveAccessibleDescription(/501 \/ 500 Use 500 characters or fewer\./);
@@ -121,7 +128,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
   });
 
   test('counts 500 characters followed by spaces as 500 / 500 and saves them', async () => {
-    await page.getByLabel('Note for the AI (optional)').fill(`${longestNote}   `);
+    await page.getByLabel('Note (optional)').fill(`${longestNote}   `);
     await expect(samsSections().getByText('500 / 500')).toBeVisible();
     await page.getByRole('button', { name: 'Save note' }).click();
     await expect(samsSections().getByRole('button', { name: /^Note/ })).toHaveText(`Note${longestNote}`);
@@ -131,7 +138,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
     browserName,
   }, testInfo) => {
     await openSection(samsSections().getByRole('button', { name: /^Note/ }), samsSections());
-    await page.getByLabel('Note for the AI (optional)').fill(unbrokenNote);
+    await page.getByLabel('Note (optional)').fill(unbrokenNote);
     await expect.poll(staffTableFit).toEqual(fitsTheCard);
     await screenshotCloseUp(samsSections(), 'unbroken-note-editing', browserName, testInfo);
   });
@@ -147,7 +154,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
 
   test('saves the note', async () => {
     await openSection(samsSections().getByRole('button', { name: /^Note/ }), samsSections());
-    await page.getByLabel('Note for the AI (optional)').fill(note);
+    await page.getByLabel('Note (optional)').fill(note);
     await page.getByRole('button', { name: 'Save note' }).click();
     await expect(samsSections().getByRole('button', { name: /^Note/ })).toHaveText(`Note${note}`);
   });
