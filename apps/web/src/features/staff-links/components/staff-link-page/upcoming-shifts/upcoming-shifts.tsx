@@ -1,7 +1,6 @@
 import { formatDate, formatLocalDate } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/shadcn/components/ui/badge';
 import { Card, CardContent } from '@/shadcn/components/ui/card';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { groupShiftsByWeek } from './group-shifts-by-week/group-shifts-by-week';
@@ -47,7 +46,9 @@ export function UpcomingShifts({ token }: { token: string }) {
                       </div>
                       {showsDepartments && (
                         <p className="text-sm text-muted-foreground">
-                          {t('staffLink.page.departmentRole', { department: shift.department, role: shift.role })}
+                          {shift.role
+                            ? t('staffLink.page.departmentRole', { department: shift.department, role: shift.role })
+                            : shift.department}
                         </p>
                       )}
                       {previousTimes && (
@@ -56,10 +57,7 @@ export function UpcomingShifts({ token }: { token: string }) {
                         </p>
                       )}
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap gap-2">
-                          <ShiftResponseBadge response={shift.response} started={shift.started} />
-                          {shift.changed && <Badge variant="secondary">{t('staffLink.page.changed')}</Badge>}
-                        </div>
+                        <ShiftResponseBadge response={shift.response} started={shift.started} />
                         <RespondToShift token={token} shift={shift} day={day} times={times} />
                       </div>
                       {shift.declineReason && <p className="text-sm text-muted-foreground">{shift.declineReason}</p>}

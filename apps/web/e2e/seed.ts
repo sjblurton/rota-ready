@@ -309,7 +309,15 @@ export async function respondAsStaffMember(
 ) {
   const token = new URL(staffLink).pathname.split('/').at(-1);
   const staffMember = await request.newContext({ baseURL: owner.baseURL });
-  await ok(await staffMember.put(`/api/staff-links/${String(token)}/shifts/${shiftId}/response`, { data: response }));
+  const page = (await ok(await staffMember.get(`/api/staff-links/${String(token)}`))) as {
+    shifts: { id: string; startsAt: string; endsAt: string; untilClose: boolean }[];
+  };
+  const { startsAt, endsAt, untilClose } = page.shifts.find(({ id }) => id === shiftId) ?? {};
+  await ok(
+    await staffMember.put(`/api/staff-links/${String(token)}/shifts/${shiftId}/response`, {
+      data: { ...response, shown: { startsAt, endsAt, untilClose } },
+    }),
+  );
   await staffMember.dispose();
 }
 

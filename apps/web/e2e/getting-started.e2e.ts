@@ -49,7 +49,7 @@ const publishSteps = [
 const changeSteps = [
   'Click a Shift on a Published Week.',
   'Change its day, times or Staff Member, then click Save changes.',
-  'The Shift shows Changed, and its answer goes back to Pending.',
+  'The Shift shows Changed and Pending on your Rota. Staff still see the old Shift.',
   'Click Send Updates above the Rota.',
   'Click Send Updates again to confirm.',
   'Click Copy link next to each Staff Member listed, then tell them what changed.',
@@ -291,7 +291,11 @@ test.describe.serial('The Getting started page', () => {
     browserName,
   }, testInfo) => {
     const tipItems = page.getByRole('main').locator('ul > li');
-    await expect(tipItems).toHaveText([/message anyone still Pending/, /goes back to Pending/, /check every tab/]);
+    await expect(tipItems).toHaveText([
+      /message anyone still Pending/,
+      /shows Pending until you click Send Updates/,
+      /check every tab/,
+    ]);
     await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
   });
 
@@ -331,7 +335,7 @@ test.describe.serial('The Getting started page', () => {
     await expect(tipItems).toHaveText([
       /and it shows Removed for the person who had it/,
       /only a Shift's notes or Role/,
-      /click Send Updates soon after to tell them/,
+      /Staff keep seeing the old Shift on their Staff Link until you click Send Updates/,
       /click Send Updates on each Department's tab/,
     ]);
     await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);

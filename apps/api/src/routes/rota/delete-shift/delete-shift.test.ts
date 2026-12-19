@@ -216,6 +216,7 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
       published = await createShift(app.db, publishedRota, sam, {
         startsAt: '2026-11-23T09:00:00.000Z',
         endsAt: '2026-11-23T17:00:00.000Z',
+        notified: false,
       });
       await app.db.shift.update({
         where: { id: published.id },
