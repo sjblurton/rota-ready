@@ -7,7 +7,7 @@ import {
 import { apiBaseUrl } from '@/lib/api-base-url/api-base-url';
 import { accessToken } from '@/lib/supabase/supabase';
 
-export interface ErrorSite {
+interface ErrorSite {
   screen: string;
   venueId: string | null;
   staffLinkToken: string | null;

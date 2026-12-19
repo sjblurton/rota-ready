@@ -14,7 +14,7 @@ import {
 } from '@/features/rota/components/rota-page/rota-grid/shift-fields/until-close-ends-at/until-close-ends-at';
 import type { ShiftDepartmentClose } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 
-export interface ShiftFormTimes {
+interface ShiftFormTimes {
   date: string;
   startTime: string;
   endTime: string;
