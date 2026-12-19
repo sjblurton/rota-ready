@@ -1,0 +1,23 @@
+name: Weekly dependency audit
+
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit the lockfile for high and critical warnings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac
+
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Fail on a high or critical warning
+        run: pnpm audit --audit-level high
