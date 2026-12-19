@@ -48,14 +48,14 @@ describe('answering a Shift while the Owner reassigns it to a colleague and send
     app = await startTestApp();
     app.setClock(WEDNESDAY_NOON);
     await createUser(app.db, OWNER);
-    const venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    const sam = await createActiveStaffMember(app.db, venue, {
+    const venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    const sam = await createActiveStaffMember(app.db, venue.id, {
       name: 'Sam Jones',
       role: 'Kitchen',
       email: 'sam@example.com',
       phone: null,
     });
-    const jo = await createActiveStaffMember(app.db, venue, {
+    const jo = await createActiveStaffMember(app.db, venue.id, {
       name: 'Jo Bloggs',
       role: 'Kitchen',
       email: 'jo@example.com',
@@ -63,9 +63,9 @@ describe('answering a Shift while the Owner reassigns it to a colleague and send
     });
     const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${sam.id}/staff-link`, { as: OWNER });
     const { token } = (await link.json()) as { token: string };
-    const published = await createPublishedRotaFor(app.db, { venue, weekStart: WEEK_START });
-    const shift = await createShift(app.db, { rota: published, staffMember: sam, ...NINE_TO_FIVE });
-    const rotaPath = `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}`;
+    const published = await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
+    const shift = await createShift(app.db, { rota: published, staffMemberId: sam.id, ...NINE_TO_FIVE });
+    const rotaPath = `${await firstDepartmentPath(app.db, venue.id)}/rotas/${WEEK_START}`;
     const reassignToJoAndSend = async () => {
       await app.request('PATCH', `${rotaPath}/shifts/${shift.id}`, {
         as: OWNER,

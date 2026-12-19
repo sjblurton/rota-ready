@@ -40,7 +40,9 @@ function localServiceRoleKey() {
   }
 }
 
-async function createConfirmedUser(supabaseUrl: string, email: string) {
+type CreateConfirmedUserArgs = { supabaseUrl: string; email: string };
+
+async function createConfirmedUser({ supabaseUrl, email }: CreateConfirmedUserArgs) {
   const { data, error } = await createClient(supabaseUrl, localServiceRoleKey(), {
     auth: { persistSession: false, autoRefreshToken: false },
   }).auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
@@ -48,12 +50,14 @@ async function createConfirmedUser(supabaseUrl: string, email: string) {
   return data.user;
 }
 
-async function signInOrSignUp(supabaseUrl: string, publishableKey: string, email: string): Promise<SeedOwner> {
+type SignInOrSignUpArgs = { supabaseUrl: string; publishableKey: string; email: string };
+
+async function signInOrSignUp({ supabaseUrl, publishableKey, email }: SignInOrSignUpArgs): Promise<SeedOwner> {
   const auth = createClient(supabaseUrl, publishableKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   }).auth;
   const signedIn = await auth.signInWithPassword({ email, password: PASSWORD });
-  const user = signedIn.data.user ?? (await createConfirmedUser(supabaseUrl, email));
+  const user = signedIn.data.user ?? (await createConfirmedUser({ supabaseUrl, email }));
   return { id: user.id, email };
 }
 
@@ -82,11 +86,11 @@ let failure: unknown = null;
 try {
   execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], { stdio: 'inherit' });
   for (const [email, seedVenue] of seeds) {
-    const owner = await signInOrSignUp(supabaseUrl, publishableKey, email);
+    const owner = await signInOrSignUp({ supabaseUrl, publishableKey, email });
     await reseedVenueOf({ db, staffLinkKey }, { owner, seedVenue, today });
     console.log(`Seeded ${email} (password: ${PASSWORD})`);
     if (email === DEV_EMAIL) {
-      const manager = await signInOrSignUp(supabaseUrl, publishableKey, MANAGER_EMAIL);
+      const manager = await signInOrSignUp({ supabaseUrl, publishableKey, email: MANAGER_EMAIL });
       await seedManagerOfVenueOwnedBy({ db, staffLinkKey }, owner, manager);
       console.log(`Seeded ${MANAGER_EMAIL}, a Manager of ${DEV_EMAIL}'s Venue (password: ${PASSWORD})`);
     }

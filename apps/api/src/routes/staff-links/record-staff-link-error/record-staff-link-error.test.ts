@@ -29,18 +29,20 @@ describe('POST /api/staff-links/:token/errors', () => {
   let sam: { id: string };
   let token: string;
 
-  async function addStaffMember(owner: typeof OWNER, in_: { id: string }, name: string) {
-    const added = await app.request('POST', `/api/venues/${in_.id}/staff-members`, {
+  type AddStaffMemberArgs = { in_Id: string; name: string };
+
+  async function addStaffMember(owner: typeof OWNER, { in_Id, name }: AddStaffMemberArgs) {
+    const added = await app.request('POST', `/api/venues/${in_Id}/staff-members`, {
       as: owner,
       body: {
         name,
         email: `${name.replace(' ', '.').toLowerCase()}@example.com`,
         phone: null,
-        roleId: (await roleFor(app.db, in_, SAM.role)).id,
+        roleId: (await roleFor(app.db, { venueId: in_Id, name: SAM.role })).id,
       },
     });
     const member = (await added.json()) as { id: string };
-    const link = await app.request('GET', `/api/venues/${in_.id}/staff-members/${member.id}/staff-link`, {
+    const link = await app.request('GET', `/api/venues/${in_Id}/staff-members/${member.id}/staff-link`, {
       as: owner,
     });
     return { member, token: ((await link.json()) as { token: string }).token };
@@ -51,9 +53,9 @@ describe('POST /api/staff-links/:token/errors', () => {
     app.setClock(NOW.toISOString());
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
-    ({ member: sam, token } = await addStaffMember(OWNER, venue, SAM.name));
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' });
+    ({ member: sam, token } = await addStaffMember(OWNER, { in_Id: venue.id, name: SAM.name }));
   });
 
   afterEach(() => app.close());
@@ -146,7 +148,7 @@ describe('POST /api/staff-links/:token/errors', () => {
 
   describe('when a Staff Member of another Venue reports through their own link', () => {
     beforeEach(async () => {
-      const { token: otherToken } = await addStaffMember(OTHER_OWNER, otherVenue, 'Jo Bloggs');
+      const { token: otherToken } = await addStaffMember(OTHER_OWNER, { in_Id: otherVenue.id, name: 'Jo Bloggs' });
       response = await app.request('POST', `/api/staff-links/${otherToken}/errors`, { body: report() });
     });
 

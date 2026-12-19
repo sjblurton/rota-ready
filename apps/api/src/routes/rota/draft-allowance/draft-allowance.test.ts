@@ -32,17 +32,17 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/dr
     app = await startTestApp({ draftLimits: { draftsPerMonth: 3, draftsPerTenMinutes: 100 }, ...options });
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    venue = await createVenueFor(app.db, OWNER, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       firstDepartment: 'Kitchen',
     });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Kitchen' });
-    await moveVenueToPreview(app.db, venue);
-    await moveVenueToPreview(app.db, otherVenue);
-    path = await firstDepartmentPath(app.db, venue);
-    otherPath = await firstDepartmentPath(app.db, otherVenue);
-    await createActiveStaffMember(app.db, venue, SAM);
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', firstDepartment: 'Kitchen' });
+    await moveVenueToPreview(app.db, venue.id);
+    await moveVenueToPreview(app.db, otherVenue.id);
+    path = await firstDepartmentPath(app.db, venue.id);
+    otherPath = await firstDepartmentPath(app.db, otherVenue.id);
+    await createActiveStaffMember(app.db, venue.id, SAM);
     app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
   }
 
@@ -56,7 +56,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/dr
   describe('when the Department has Shift Needs and the Venue has drafted once this month', () => {
     beforeEach(async () => {
       await startApp();
-      await createShiftNeed(app.db, venue, SAM.role);
+      await createShiftNeed(app.db, { venueId: venue.id, roleName: SAM.role });
       await draftToTheEnd();
       response = await allowance();
     });
@@ -83,7 +83,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/dr
   describe('when the Venue has used every draft this month', () => {
     beforeEach(async () => {
       await startApp({ draftLimits: { draftsPerMonth: 1, draftsPerTenMinutes: 100 } });
-      await createShiftNeed(app.db, venue, SAM.role);
+      await createShiftNeed(app.db, { venueId: venue.id, roleName: SAM.role });
       await draftToTheEnd();
       response = await allowance();
     });

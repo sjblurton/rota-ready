@@ -45,8 +45,8 @@ describe('API error responses', () => {
     beforeEach(async () => {
       app = await startTestApp();
       await createUser(app.db, USER);
-      const venue = await createVenueFor(app.db, USER, { name: 'The Crown', timeZone: 'Mars/Phobos' });
-      const staffMember = await createActiveStaffMember(app.db, venue, {
+      const venue = await createVenueFor(app.db, USER.id, { name: 'The Crown', timeZone: 'Mars/Phobos' });
+      const staffMember = await createActiveStaffMember(app.db, venue.id, {
         name: 'Susan Clarke',
         role: 'Bar',
         email: 'susan@example.com',

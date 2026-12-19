@@ -21,12 +21,12 @@ const TUESDAY = 2;
 const FRIDAY = 5;
 const SAM = { name: 'Sam Jones', role: 'Bar', email: 'sam@example.com', phone: null };
 
-function venuePath(venue: { id: string }) {
-  return `/api/venues/${venue.id}`;
+function venuePath(venueId: string) {
+  return `/api/venues/${venueId}`;
 }
 
-async function shiftsPath(db: Db, venue: { id: string }) {
-  return `${await firstDepartmentPath(db, venue)}/rotas/${WEEK_START}/shifts`;
+async function shiftsPath(db: Db, venueId: string) {
+  return `${await firstDepartmentPath(db, venueId)}/rotas/${WEEK_START}/shifts`;
 }
 
 describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/shifts with Until Close', () => {
@@ -36,7 +36,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
   let sam: { id: string };
 
   async function addUntilCloseShift(startsAt: string, as = OWNER, venue = ownVenue) {
-    return app.request('POST', await shiftsPath(app.db, venue), {
+    return app.request('POST', await shiftsPath(app.db, venue.id), {
       as,
       body: { staffMemberId: sam.id, startsAt, untilClose: true },
     });
@@ -45,9 +45,9 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    sam = await createActiveStaffMember(app.db, ownVenue, SAM);
-    await app.request('PUT', `${await firstDepartmentPath(app.db, ownVenue)}/opening-hours`, {
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    sam = await createActiveStaffMember(app.db, ownVenue.id, SAM);
+    await app.request('PUT', `${await firstDepartmentPath(app.db, ownVenue.id)}/opening-hours`, {
       as: OWNER,
       body: {
         weekdays: [MONDAY],
@@ -57,11 +57,11 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
         ],
       },
     });
-    await app.request('PUT', `${await firstDepartmentPath(app.db, ownVenue)}/opening-hours`, {
+    await app.request('PUT', `${await firstDepartmentPath(app.db, ownVenue.id)}/opening-hours`, {
       as: OWNER,
       body: { weekdays: [FRIDAY], periods: [{ opensAt: '18:00', closesAt: '02:00' }] },
     });
-    await app.request('PATCH', await firstDepartmentPath(app.db, ownVenue), {
+    await app.request('PATCH', await firstDepartmentPath(app.db, ownVenue.id), {
       as: OWNER,
       body: { closeDownMinutes: 30 },
     });
@@ -72,7 +72,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
       await createUser(app.db, OTHER_OWNER);
-      await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
+      await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
       response = await addUntilCloseShift('2026-11-16T17:00:00.000Z', OTHER_OWNER);
     });
 
@@ -130,7 +130,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
   describe("when Monday's Special Day closes at 21:00", () => {
     beforeEach(async () => {
-      await app.request('POST', `${venuePath(ownVenue)}/special-days`, {
+      await app.request('POST', `${venuePath(ownVenue.id)}/special-days`, {
         as: OWNER,
         body: { date: WEEK_START, note: null, periods: [{ opensAt: '18:00', closesAt: '21:00' }] },
       });
@@ -147,7 +147,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
   describe("when Monday's Special Day closes the Venue", () => {
     beforeEach(async () => {
-      await app.request('POST', `${venuePath(ownVenue)}/special-days`, {
+      await app.request('POST', `${venuePath(ownVenue.id)}/special-days`, {
         as: OWNER,
         body: { date: WEEK_START, note: 'Deep clean', periods: [] },
       });
@@ -165,7 +165,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
     describe('when the Owner adds a Shift with set times that day', () => {
       beforeEach(async () => {
-        response = await app.request('POST', await shiftsPath(app.db, ownVenue), {
+        response = await app.request('POST', await shiftsPath(app.db, ownVenue.id), {
           as: OWNER,
           body: {
             staffMemberId: sam.id,
@@ -183,10 +183,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
   describe('when Sam already has a Shift from 23:00 on Monday', () => {
     beforeEach(async () => {
-      const rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
+      const rota = await createRotaFor(app.db, { venueId: ownVenue.id, weekStart: WEEK_START });
       await createShift(app.db, {
         rota,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-11-16T23:00:00.000Z',
         endsAt: '2026-11-17T01:00:00.000Z',
       });
@@ -200,7 +200,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
   describe('when the Until Close Shift would be longer than 16 hours', () => {
     beforeEach(async () => {
-      await app.request('PUT', `${await firstDepartmentPath(app.db, ownVenue)}/opening-hours`, {
+      await app.request('PUT', `${await firstDepartmentPath(app.db, ownVenue.id)}/opening-hours`, {
         as: OWNER,
         body: { weekdays: [TUESDAY], periods: [{ opensAt: '08:00', closesAt: '23:00' }] },
       });
@@ -214,7 +214,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
   describe('when the request is not Until Close and has no end', () => {
     beforeEach(async () => {
-      response = await app.request('POST', await shiftsPath(app.db, ownVenue), {
+      response = await app.request('POST', await shiftsPath(app.db, ownVenue.id), {
         as: OWNER,
         body: { staffMemberId: sam.id, startsAt: '2026-11-16T17:00:00.000Z', untilClose: false },
       });

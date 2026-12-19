@@ -2,8 +2,10 @@ import { DepartmentAccessLevel, MemberRole } from '#src/generated/prisma/client.
 import type { Db } from '#src/lib/db.js';
 import { createSeeder, type SeedOwner } from './seeder.js';
 
+type SeedManagerOfVenueOwnedByArgs = { db: Db; staffLinkKey: Buffer };
+
 export async function seedManagerOfVenueOwnedBy(
-  { db, staffLinkKey }: { db: Db; staffLinkKey: Buffer },
+  { db, staffLinkKey }: SeedManagerOfVenueOwnedByArgs,
   owner: SeedOwner,
   manager: SeedOwner,
 ) {

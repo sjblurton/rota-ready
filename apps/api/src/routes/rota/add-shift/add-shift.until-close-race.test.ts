@@ -16,13 +16,13 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     app = await startTestApp();
     app.setClock('2026-11-14T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       closeDownMinutes: 60,
     });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    await app.request('PUT', `${await firstDepartmentPath(app.db, venue)}/opening-hours`, {
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    await app.request('PUT', `${await firstDepartmentPath(app.db, venue.id)}/opening-hours`, {
       as: OWNER,
       body: { weekdays: [MONDAY], periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
     });
@@ -35,7 +35,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
     beforeEach(async () => {
       const lock: VenueLock = await app.holdVenueLock(venue.id);
-      const pending = app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}/shifts`, {
+      const pending = app.request('POST', `${await firstDepartmentPath(app.db, venue.id)}/rotas/${WEEK_START}/shifts`, {
         as: OWNER,
         body: { staffMemberId: sam.id, startsAt: '2026-11-16T18:00:00.000Z', untilClose: true },
       });

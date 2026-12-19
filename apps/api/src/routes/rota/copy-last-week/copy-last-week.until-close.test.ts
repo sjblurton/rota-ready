@@ -30,29 +30,29 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
     app = await startTestApp();
     app.setClock('2026-11-20T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    sam = await createActiveStaffMember(app.db, ownVenue, SAM);
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    sam = await createActiveStaffMember(app.db, ownVenue.id, SAM);
   });
 
   afterEach(() => app.close());
 
   describe('when last Monday had an Until Close Shift ending at 23:00, and Monday now closes at 23:00 with an hour to close down', () => {
     beforeEach(async () => {
-      const lastWeek = await createRotaFor(app.db, { venue: ownVenue, weekStart: LAST_WEEK });
+      const lastWeek = await createRotaFor(app.db, { venueId: ownVenue.id, weekStart: LAST_WEEK });
       await createShift(app.db, {
         rota: lastWeek,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-11-16T17:00:00.000Z',
         endsAt: '2026-11-16T23:00:00.000Z',
         untilClose: true,
       });
-      await app.request('PUT', `${await firstDepartmentPath(app.db, ownVenue)}/opening-hours`, {
+      await app.request('PUT', `${await firstDepartmentPath(app.db, ownVenue.id)}/opening-hours`, {
         as: OWNER,
         body: { weekdays: [MONDAY], periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
       });
       const response = await app.request(
         'POST',
-        `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${THIS_WEEK}/copy-last-week`,
+        `${await firstDepartmentPath(app.db, ownVenue.id)}/rotas/${THIS_WEEK}/copy-last-week`,
         {
           as: OWNER,
         },
@@ -73,15 +73,15 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
 
   describe("when last Monday had an Until Close Shift, and this Monday's Special Day closes at 21:00", () => {
     beforeEach(async () => {
-      const lastWeek = await createRotaFor(app.db, { venue: ownVenue, weekStart: LAST_WEEK });
+      const lastWeek = await createRotaFor(app.db, { venueId: ownVenue.id, weekStart: LAST_WEEK });
       await createShift(app.db, {
         rota: lastWeek,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-11-16T17:00:00.000Z',
         endsAt: '2026-11-16T23:00:00.000Z',
         untilClose: true,
       });
-      await app.request('PUT', `${await firstDepartmentPath(app.db, ownVenue)}/opening-hours`, {
+      await app.request('PUT', `${await firstDepartmentPath(app.db, ownVenue.id)}/opening-hours`, {
         as: OWNER,
         body: { weekdays: [MONDAY], periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
       });
@@ -91,7 +91,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
       });
       const response = await app.request(
         'POST',
-        `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${THIS_WEEK}/copy-last-week`,
+        `${await firstDepartmentPath(app.db, ownVenue.id)}/rotas/${THIS_WEEK}/copy-last-week`,
         {
           as: OWNER,
         },
@@ -112,17 +112,17 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
 
   describe('when last Monday had an Until Close Shift and Monday now has no Opening Hours', () => {
     beforeEach(async () => {
-      const lastWeek = await createRotaFor(app.db, { venue: ownVenue, weekStart: LAST_WEEK });
+      const lastWeek = await createRotaFor(app.db, { venueId: ownVenue.id, weekStart: LAST_WEEK });
       await createShift(app.db, {
         rota: lastWeek,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-11-16T17:00:00.000Z',
         endsAt: '2026-11-16T23:00:00.000Z',
         untilClose: true,
       });
       const response = await app.request(
         'POST',
-        `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${THIS_WEEK}/copy-last-week`,
+        `${await firstDepartmentPath(app.db, ownVenue.id)}/rotas/${THIS_WEEK}/copy-last-week`,
         {
           as: OWNER,
         },

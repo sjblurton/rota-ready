@@ -25,20 +25,24 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       firstDepartment: 'Kitchen',
     });
-    await moveVenueToPreview(app.db, venue);
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    await createShiftNeed(app.db, venue, SAM.role);
-    await createRotaFor(app.db, { venue, weekStart: NEXT_WEEK });
+    await moveVenueToPreview(app.db, venue.id);
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    await createShiftNeed(app.db, { venueId: venue.id, roleName: SAM.role });
+    await createRotaFor(app.db, { venueId: venue.id, weekStart: NEXT_WEEK });
     app.answerModel.callToolWith([[TUESDAY_9_TO_5, WEDNESDAY_10_TO_2, UNKNOWN_STAFF_MEMBER]]);
-    const response = await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${NEXT_WEEK}/draft`, {
-      as: OWNER,
-      body: { instructions: null },
-    });
+    const response = await app.request(
+      'POST',
+      `${await firstDepartmentPath(app.db, venue.id)}/rotas/${NEXT_WEEK}/draft`,
+      {
+        as: OWNER,
+        body: { instructions: null },
+      },
+    );
     await response.text();
   });
 

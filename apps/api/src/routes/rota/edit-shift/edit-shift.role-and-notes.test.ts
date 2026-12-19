@@ -23,11 +23,10 @@ const MONDAY_9_TO_5 = {
   endsAt: '2026-11-16T17:00:00.000Z',
 };
 
-async function shiftPath(
-  db: Db,
-  { venue, weekStart, shift }: { venue: { id: string }; weekStart: string; shift: { id: string } },
-) {
-  return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}/shifts/${shift.id}`;
+type ShiftPathArgs = { venueId: string; weekStart: string; shiftId: string };
+
+async function shiftPath(db: Db, { venueId, weekStart, shiftId }: ShiftPathArgs) {
+  return `${await firstDepartmentPath(db, venueId)}/rotas/${weekStart}/shifts/${shiftId}`;
 }
 
 describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/shifts/:shiftId', () => {
@@ -43,17 +42,17 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, {
+    ownVenue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
     });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, {
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, {
       name: 'The Anchor',
       timeZone: 'Europe/London',
     });
-    sam = await createActiveStaffMember(app.db, ownVenue, SAM);
-    rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
-    shift = await createShift(app.db, { rota, staffMember: sam, ...MONDAY_9_TO_5 });
+    sam = await createActiveStaffMember(app.db, ownVenue.id, SAM);
+    rota = await createRotaFor(app.db, { venueId: ownVenue.id, weekStart: WEEK_START });
+    shift = await createShift(app.db, { rota, staffMemberId: sam.id, ...MONDAY_9_TO_5 });
   });
 
   afterEach(() => app.close());
@@ -62,13 +61,13 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     beforeEach(async () => {
       response = await app.request(
         'PATCH',
-        await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+        await shiftPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START, shiftId: shift.id }),
         {
           as: OWNER,
           body: {
             staffMemberId: sam.id,
             ...MONDAY_9_TO_5,
-            roleId: (await createRole(app.db, { venue: ownVenue, name: 'Bar' })).id,
+            roleId: (await createRole(app.db, { venueId: ownVenue.id, name: 'Bar' })).id,
             notes: 'Prep the specials',
           },
         },
@@ -86,7 +85,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
       beforeEach(async () => {
         response = await app.request(
           'PATCH',
-          await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+          await shiftPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START, shiftId: shift.id }),
           {
             as: OWNER,
             body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, roleId: '', notes: null },
@@ -102,10 +101,10 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
 
   describe('when the Role belongs to another venue', () => {
     beforeEach(async () => {
-      const otherRole = await createRole(app.db, { venue: otherVenue, name: 'Bar' });
+      const otherRole = await createRole(app.db, { venueId: otherVenue.id, name: 'Bar' });
       response = await app.request(
         'PATCH',
-        await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+        await shiftPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START, shiftId: shift.id }),
         {
           as: OWNER,
           body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, roleId: otherRole.id },
@@ -134,7 +133,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     beforeEach(async () => {
       response = await app.request(
         'PATCH',
-        await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+        await shiftPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START, shiftId: shift.id }),
         {
           as: OWNER,
           body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, [field]: value },

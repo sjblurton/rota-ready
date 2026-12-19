@@ -42,11 +42,11 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
-    kitchen = await firstDepartmentOf(app.db, venue);
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    await createRotaFor(app.db, { venue, weekStart: LAST_WEEK });
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' });
+    kitchen = await firstDepartmentOf(app.db, venue.id);
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    await createRotaFor(app.db, { venueId: venue.id, weekStart: LAST_WEEK });
   });
 
   afterEach(() => app.close());
@@ -81,7 +81,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
 
   describe('when the Owner adds a Staff Member who is archived', () => {
     beforeEach(async () => {
-      const left = await createArchivedStaffMember(app.db, venue, LEFT);
+      const left = await createArchivedStaffMember(app.db, venue.id, LEFT);
       response = await addRow(left.id);
     });
 
@@ -104,7 +104,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
 
   describe("when the Owner adds another Venue's Staff Member", () => {
     beforeEach(async () => {
-      const pat = await createActiveStaffMember(app.db, otherVenue, PAT);
+      const pat = await createActiveStaffMember(app.db, otherVenue.id, PAT);
       response = await addRow(pat.id);
     });
 

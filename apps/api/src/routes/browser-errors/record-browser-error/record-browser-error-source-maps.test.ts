@@ -12,7 +12,9 @@ const SOURCE_MAP = JSON.stringify({
   mappings: 'AAMA',
 });
 
-function reportWithStack(stack: string, message = 'Cannot read properties of undefined') {
+type ReportWithStackArgs = { stack: string; message?: string };
+
+function reportWithStack({ stack, message = 'Cannot read properties of undefined' }: ReportWithStackArgs) {
   return {
     kind: 'uncaught',
     message,
@@ -41,12 +43,13 @@ describe('POST /api/browser-errors stack mapping', () => {
 
   describe('when the web app serves the map for the bundle in the stack', () => {
     beforeEach(async () => {
-      app.webMaps.serve('/assets/index-abc.js.map', SOURCE_MAP);
+      app.webMaps.serve({ path: '/assets/index-abc.js.map', body: SOURCE_MAP });
       await app.request('POST', '/api/browser-errors', {
         as: OWNER,
-        body: reportWithStack(
-          'TypeError: x\n    at render (http://web.test/assets/index-abc.js:1:1)\n    at http://web.test/assets/index-abc.js:1:1',
-        ),
+        body: reportWithStack({
+          stack:
+            'TypeError: x\n    at render (http://web.test/assets/index-abc.js:1:1)\n    at http://web.test/assets/index-abc.js:1:1',
+        }),
       });
     });
 
@@ -67,11 +70,11 @@ describe('POST /api/browser-errors stack mapping', () => {
 
   describe('when a second error comes from the same bundle', () => {
     beforeEach(async () => {
-      app.webMaps.serve('/assets/index-abc.js.map', SOURCE_MAP);
+      app.webMaps.serve({ path: '/assets/index-abc.js.map', body: SOURCE_MAP });
       for (const message of ['first', 'second']) {
         await app.request('POST', '/api/browser-errors', {
           as: OWNER,
-          body: reportWithStack('TypeError: x\n    at http://web.test/assets/index-abc.js:1:1', message),
+          body: reportWithStack({ stack: 'TypeError: x\n    at http://web.test/assets/index-abc.js:1:1', message }),
         });
       }
     });
@@ -94,8 +97,8 @@ describe('POST /api/browser-errors stack mapping', () => {
     ].join('\n');
 
     beforeEach(async () => {
-      app.webMaps.serve('/assets/index-abc.js.map', SOURCE_MAP);
-      await app.request('POST', '/api/browser-errors', { as: OWNER, body: reportWithStack(stack) });
+      app.webMaps.serve({ path: '/assets/index-abc.js.map', body: SOURCE_MAP });
+      await app.request('POST', '/api/browser-errors', { as: OWNER, body: reportWithStack({ stack }) });
     });
 
     it('makes no request to any host', () => {
@@ -112,7 +115,7 @@ describe('POST /api/browser-errors stack mapping', () => {
     const stack = 'TypeError: x\n    at http://web.test/assets/old-deploy.js:1:1';
 
     beforeEach(async () => {
-      await app.request('POST', '/api/browser-errors', { as: OWNER, body: reportWithStack(stack) });
+      await app.request('POST', '/api/browser-errors', { as: OWNER, body: reportWithStack({ stack }) });
     });
 
     it('keeps the minified stack', async () => {
@@ -127,10 +130,10 @@ describe('POST /api/browser-errors stack mapping', () => {
 
   describe('when the map is not a source map', () => {
     beforeEach(async () => {
-      app.webMaps.serve('/assets/index-abc.js.map', '<!doctype html>');
+      app.webMaps.serve({ path: '/assets/index-abc.js.map', body: '<!doctype html>' });
       await app.request('POST', '/api/browser-errors', {
         as: OWNER,
-        body: reportWithStack('TypeError: x\n    at http://web.test/assets/index-abc.js:1:1'),
+        body: reportWithStack({ stack: 'TypeError: x\n    at http://web.test/assets/index-abc.js:1:1' }),
       });
     });
 
@@ -145,7 +148,7 @@ describe('POST /api/browser-errors stack mapping', () => {
       const frames = Array.from({ length: 20 }, (_, n) => `    at http://web.test/assets/chunk-${n}.js:1:1`);
       await app.request('POST', '/api/browser-errors', {
         as: OWNER,
-        body: reportWithStack(['TypeError: x', ...frames].join('\n')),
+        body: reportWithStack({ stack: ['TypeError: x', ...frames].join('\n') }),
       });
     });
 
@@ -156,12 +159,12 @@ describe('POST /api/browser-errors stack mapping', () => {
 
   describe('when many reports arrive at once for the same bundle', () => {
     beforeEach(async () => {
-      app.webMaps.serve('/assets/index-abc.js.map', SOURCE_MAP);
+      app.webMaps.serve({ path: '/assets/index-abc.js.map', body: SOURCE_MAP });
       await Promise.all(
         ['a', 'b', 'c'].map((message) =>
           app.request('POST', '/api/browser-errors', {
             as: OWNER,
-            body: reportWithStack('TypeError: x\n    at http://web.test/assets/index-abc.js:1:1', message),
+            body: reportWithStack({ stack: 'TypeError: x\n    at http://web.test/assets/index-abc.js:1:1', message }),
           }),
         ),
       );
@@ -174,10 +177,13 @@ describe('POST /api/browser-errors stack mapping', () => {
 
   describe('when a report names a Venue the User is not in', () => {
     beforeEach(async () => {
-      const other = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
+      const other = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' });
       await app.request('POST', '/api/browser-errors', {
         as: OWNER,
-        body: { ...reportWithStack('TypeError: x\n    at http://web.test/assets/index-abc.js:1:1'), venueId: other.id },
+        body: {
+          ...reportWithStack({ stack: 'TypeError: x\n    at http://web.test/assets/index-abc.js:1:1' }),
+          venueId: other.id,
+        },
       });
     });
 

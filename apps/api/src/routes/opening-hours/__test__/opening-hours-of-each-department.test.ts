@@ -22,21 +22,23 @@ describe('/api/venues/:venueId/departments/:departmentId/opening-hours', () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Kitchen' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Main' });
-    kitchen = await firstDepartmentOf(app.db, ownVenue);
-    bar = await createDepartment(app.db, { venue: ownVenue, name: 'Bar' });
-    otherMain = await firstDepartmentOf(app.db, otherVenue);
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', firstDepartment: 'Kitchen' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', firstDepartment: 'Main' });
+    kitchen = await firstDepartmentOf(app.db, ownVenue.id);
+    bar = await createDepartment(app.db, { venueId: ownVenue.id, name: 'Bar' });
+    otherMain = await firstDepartmentOf(app.db, otherVenue.id);
   });
 
   afterEach(() => app.close());
 
-  function departmentHoursPath(venue: { id: string }, department: { id: string }) {
-    return `/api/venues/${venue.id}/departments/${department.id}/opening-hours`;
+  type DepartmentHoursPathArgs = { venueId: string; departmentId: string };
+
+  function departmentHoursPath({ venueId, departmentId }: DepartmentHoursPathArgs) {
+    return `/api/venues/${venueId}/departments/${departmentId}/opening-hours`;
   }
 
-  function venueHoursPath(venue: { id: string }) {
-    return `/api/venues/${venue.id}/opening-hours`;
+  function venueHoursPath(venueId: string) {
+    return `/api/venues/${venueId}/opening-hours`;
   }
 
   async function mondayAt(path: string, as = OWNER) {
@@ -48,7 +50,9 @@ describe('/api/venues/:venueId/departments/:departmentId/opening-hours', () => {
 
   describe('when a member of another venue reads them', () => {
     beforeEach(async () => {
-      response = await app.request('GET', departmentHoursPath(otherVenue, otherMain), { as: OWNER });
+      response = await app.request('GET', departmentHoursPath({ venueId: otherVenue.id, departmentId: otherMain.id }), {
+        as: OWNER,
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -58,11 +62,11 @@ describe('/api/venues/:venueId/departments/:departmentId/opening-hours', () => {
 
   describe('when a member of another venue sets them', () => {
     beforeEach(async () => {
-      await app.request('PUT', departmentHoursPath(otherVenue, otherMain), {
+      await app.request('PUT', departmentHoursPath({ venueId: otherVenue.id, departmentId: otherMain.id }), {
         as: OTHER_OWNER,
         body: { weekdays: [MONDAY], periods: [ALL_DAY] },
       });
-      response = await app.request('PUT', departmentHoursPath(otherVenue, otherMain), {
+      response = await app.request('PUT', departmentHoursPath({ venueId: otherVenue.id, departmentId: otherMain.id }), {
         as: OWNER,
         body: { weekdays: [MONDAY], periods: [LUNCH] },
       });
@@ -73,13 +77,15 @@ describe('/api/venues/:venueId/departments/:departmentId/opening-hours', () => {
     });
 
     it("leaves the other venue's Department unchanged", async () => {
-      expect(await mondayAt(departmentHoursPath(otherVenue, otherMain), OTHER_OWNER)).toEqual([ALL_DAY]);
+      expect(
+        await mondayAt(departmentHoursPath({ venueId: otherVenue.id, departmentId: otherMain.id }), OTHER_OWNER),
+      ).toEqual([ALL_DAY]);
     });
   });
 
   describe("when the Owner names another venue's Department under their own Venue", () => {
     beforeEach(async () => {
-      response = await app.request('PUT', departmentHoursPath(ownVenue, otherMain), {
+      response = await app.request('PUT', departmentHoursPath({ venueId: ownVenue.id, departmentId: otherMain.id }), {
         as: OWNER,
         body: { weekdays: [MONDAY], periods: [LUNCH] },
       });
@@ -92,7 +98,9 @@ describe('/api/venues/:venueId/departments/:departmentId/opening-hours', () => {
 
   describe('when the Department id is not a UUID', () => {
     beforeEach(async () => {
-      response = await app.request('GET', departmentHoursPath(ownVenue, { id: 'bar' }), { as: OWNER });
+      response = await app.request('GET', departmentHoursPath({ venueId: ownVenue.id, departmentId: 'bar' }), {
+        as: OWNER,
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -103,11 +111,11 @@ describe('/api/venues/:venueId/departments/:departmentId/opening-hours', () => {
   describe('when the Owner sets the hours of an archived Department', () => {
     beforeEach(async () => {
       const archived = await createDepartment(app.db, {
-        venue: ownVenue,
+        venueId: ownVenue.id,
         name: 'Terrace',
         archivedAt: new Date('2026-01-01'),
       });
-      response = await app.request('PUT', departmentHoursPath(ownVenue, archived), {
+      response = await app.request('PUT', departmentHoursPath({ venueId: ownVenue.id, departmentId: archived.id }), {
         as: OWNER,
         body: { weekdays: [MONDAY], periods: [LUNCH] },
       });
@@ -120,11 +128,11 @@ describe('/api/venues/:venueId/departments/:departmentId/opening-hours', () => {
 
   describe("when the Owner sets the Bar's Monday", () => {
     beforeEach(async () => {
-      await app.request('PUT', departmentHoursPath(ownVenue, kitchen), {
+      await app.request('PUT', departmentHoursPath({ venueId: ownVenue.id, departmentId: kitchen.id }), {
         as: OWNER,
         body: { weekdays: [MONDAY], periods: [LUNCH] },
       });
-      response = await app.request('PUT', departmentHoursPath(ownVenue, bar), {
+      response = await app.request('PUT', departmentHoursPath({ venueId: ownVenue.id, departmentId: bar.id }), {
         as: OWNER,
         body: { weekdays: [MONDAY], periods: [LATE_BAR] },
       });
@@ -136,17 +144,17 @@ describe('/api/venues/:venueId/departments/:departmentId/opening-hours', () => {
     });
 
     it("keeps the Bar's hours", async () => {
-      expect(await mondayAt(departmentHoursPath(ownVenue, bar))).toEqual([LATE_BAR]);
+      expect(await mondayAt(departmentHoursPath({ venueId: ownVenue.id, departmentId: bar.id }))).toEqual([LATE_BAR]);
     });
 
     it("leaves the Kitchen's hours alone", async () => {
-      expect(await mondayAt(departmentHoursPath(ownVenue, kitchen))).toEqual([LUNCH]);
+      expect(await mondayAt(departmentHoursPath({ venueId: ownVenue.id, departmentId: kitchen.id }))).toEqual([LUNCH]);
     });
   });
 
   describe('when a request sets hours on the Venue itself', () => {
     beforeEach(async () => {
-      response = await app.request('PUT', venueHoursPath(ownVenue), {
+      response = await app.request('PUT', venueHoursPath(ownVenue.id), {
         as: OWNER,
         body: { weekdays: [MONDAY], periods: [ALL_DAY] },
       });
@@ -158,8 +166,8 @@ describe('/api/venues/:venueId/departments/:departmentId/opening-hours', () => {
 
     it("leaves every Department's hours unchanged", async () => {
       expect([
-        await mondayAt(departmentHoursPath(ownVenue, kitchen)),
-        await mondayAt(departmentHoursPath(ownVenue, bar)),
+        await mondayAt(departmentHoursPath({ venueId: ownVenue.id, departmentId: kitchen.id })),
+        await mondayAt(departmentHoursPath({ venueId: ownVenue.id, departmentId: bar.id })),
       ]).toEqual([[], []]);
     });
   });

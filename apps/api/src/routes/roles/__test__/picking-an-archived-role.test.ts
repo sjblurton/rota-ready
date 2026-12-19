@@ -26,13 +26,13 @@ describe('picking a Role after it is archived', () => {
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    bar = await createRole(app.db, { venue, name: 'Bar' });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    const rota = await createRotaFor(app.db, { venue, weekStart: THIS_WEEK });
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    bar = await createRole(app.db, { venueId: venue.id, name: 'Bar' });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: THIS_WEEK });
     barShift = await createShift(app.db, {
       rota,
-      staffMember: sam,
+      staffMemberId: sam.id,
       startsAt: '2026-01-06T17:00:00.000Z',
       endsAt: '2026-01-06T23:00:00.000Z',
       role: 'Bar',
@@ -43,7 +43,7 @@ describe('picking a Role after it is archived', () => {
   afterEach(() => app.close());
 
   async function shiftRolesIn(weekStart: string) {
-    const rota = await app.request('GET', `${await firstDepartmentPath(app.db, venue)}/rotas/${weekStart}`, {
+    const rota = await app.request('GET', `${await firstDepartmentPath(app.db, venue.id)}/rotas/${weekStart}`, {
       as: OWNER,
     });
     const { shifts } = (await rota.json()) as { shifts: { role: string }[] };
@@ -52,7 +52,7 @@ describe('picking a Role after it is archived', () => {
 
   describe('when the Owner adds a Shift with it', () => {
     beforeEach(async () => {
-      response = await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${NEXT_WEEK}/shifts`, {
+      response = await app.request('POST', `${await firstDepartmentPath(app.db, venue.id)}/rotas/${NEXT_WEEK}/shifts`, {
         as: OWNER,
         body: {
           staffMemberId: sam.id,
@@ -72,7 +72,7 @@ describe('picking a Role after it is archived', () => {
     beforeEach(async () => {
       response = await app.request(
         'PATCH',
-        `${await firstDepartmentPath(app.db, venue)}/rotas/${THIS_WEEK}/shifts/${barShift.id}`,
+        `${await firstDepartmentPath(app.db, venue.id)}/rotas/${THIS_WEEK}/shifts/${barShift.id}`,
         {
           as: OWNER,
           body: {
@@ -121,7 +121,7 @@ describe('picking a Role after it is archived', () => {
     beforeEach(async () => {
       response = await app.request(
         'POST',
-        `${await firstDepartmentPath(app.db, venue)}/rotas/${NEXT_WEEK}/copy-last-week`,
+        `${await firstDepartmentPath(app.db, venue.id)}/rotas/${NEXT_WEEK}/copy-last-week`,
         {
           as: OWNER,
         },
@@ -158,7 +158,7 @@ describe('picking a Role after it is archived', () => {
   describe('when the Venue has 49 Roles that are not archived', () => {
     beforeEach(async () => {
       for (let number = 1; number <= 48; number++) {
-        await createRole(app.db, { venue, name: `Role ${number}` });
+        await createRole(app.db, { venueId: venue.id, name: `Role ${number}` });
       }
       response = await app.request('POST', `/api/venues/${venue.id}/roles`, { as: OWNER, body: { name: 'Pastry' } });
     });

@@ -27,24 +27,26 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-    bar = await createRole(app.db, { venue: ownVenue, name: 'Bar' });
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
+    bar = await createRole(app.db, { venueId: ownVenue.id, name: 'Bar' });
   });
 
   afterEach(() => app.close());
 
-  function rolePath(venue: { id: string }, role: { id: string }) {
-    return `/api/venues/${venue.id}/roles/${role.id}`;
+  type RolePathArgs = { venueId: string; roleId: string };
+
+  function rolePath({ venueId, roleId }: RolePathArgs) {
+    return `/api/venues/${venueId}/roles/${roleId}`;
   }
 
-  async function roleNamesIn(venue: { id: string }) {
-    const roles = await app.db.role.findMany({ where: { venueId: venue.id }, orderBy: { name: 'asc' } });
+  async function roleNamesIn(venueId: string) {
+    const roles = await app.db.role.findMany({ where: { venueId }, orderBy: { name: 'asc' } });
     return roles.map(({ name }) => name);
   }
 
   async function shiftRolesIn(weekStart: string) {
-    const rota = await app.request('GET', `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${weekStart}`, {
+    const rota = await app.request('GET', `${await firstDepartmentPath(app.db, ownVenue.id)}/rotas/${weekStart}`, {
       as: OWNER,
     });
     const { shifts } = (await rota.json()) as { shifts: { role: string }[] };
@@ -53,7 +55,9 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('PATCH', rolePath(ownVenue, bar), { body: { name: 'Bar staff' } });
+      response = await app.request('PATCH', rolePath({ venueId: ownVenue.id, roleId: bar.id }), {
+        body: { name: 'Bar staff' },
+      });
     });
 
     it('responds with 401', () => {
@@ -65,8 +69,11 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
     let floor: { id: string };
 
     beforeEach(async () => {
-      floor = await createRole(app.db, { venue: otherVenue, name: 'Floor' });
-      response = await app.request('PATCH', rolePath(otherVenue, floor), { as: OWNER, body: { name: 'Waiting' } });
+      floor = await createRole(app.db, { venueId: otherVenue.id, name: 'Floor' });
+      response = await app.request('PATCH', rolePath({ venueId: otherVenue.id, roleId: floor.id }), {
+        as: OWNER,
+        body: { name: 'Waiting' },
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -74,7 +81,7 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
     });
 
     it("leaves the other venue's Role unchanged", async () => {
-      expect(await roleNamesIn(otherVenue)).toEqual(['Floor']);
+      expect(await roleNamesIn(otherVenue.id)).toEqual(['Floor']);
     });
   });
 
@@ -82,8 +89,11 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
     let floor: { id: string };
 
     beforeEach(async () => {
-      floor = await createRole(app.db, { venue: otherVenue, name: 'Floor' });
-      response = await app.request('PATCH', rolePath(ownVenue, floor), { as: OWNER, body: { name: 'Waiting' } });
+      floor = await createRole(app.db, { venueId: otherVenue.id, name: 'Floor' });
+      response = await app.request('PATCH', rolePath({ venueId: ownVenue.id, roleId: floor.id }), {
+        as: OWNER,
+        body: { name: 'Waiting' },
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -91,13 +101,13 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
     });
 
     it("leaves the other venue's Role unchanged", async () => {
-      expect(await roleNamesIn(otherVenue)).toEqual(['Floor']);
+      expect(await roleNamesIn(otherVenue.id)).toEqual(['Floor']);
     });
   });
 
   describe('when the Role id is not a uuid', () => {
     beforeEach(async () => {
-      response = await app.request('PATCH', rolePath(ownVenue, { id: 'bar' }), {
+      response = await app.request('PATCH', rolePath({ venueId: ownVenue.id, roleId: 'bar' }), {
         as: OWNER,
         body: { name: 'Bar staff' },
       });
@@ -110,19 +120,19 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
 
   describe('when the Role is on a Staff Member and on past and future Shifts', () => {
     beforeEach(async () => {
-      const sam = await createActiveStaffMember(app.db, ownVenue, SAM);
-      const pastRota = await createRotaFor(app.db, { venue: ownVenue, weekStart: PAST_WEEK });
-      const futureRota = await createRotaFor(app.db, { venue: ownVenue, weekStart: FUTURE_WEEK });
+      const sam = await createActiveStaffMember(app.db, ownVenue.id, SAM);
+      const pastRota = await createRotaFor(app.db, { venueId: ownVenue.id, weekStart: PAST_WEEK });
+      const futureRota = await createRotaFor(app.db, { venueId: ownVenue.id, weekStart: FUTURE_WEEK });
       await createShift(app.db, {
         rota: pastRota,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2025-12-30T17:00:00.000Z',
         endsAt: '2025-12-30T23:00:00.000Z',
         role: 'Bar',
       });
       await createShift(app.db, {
         rota: futureRota,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-01-13T17:00:00.000Z',
         endsAt: '2026-01-13T23:00:00.000Z',
         role: 'Bar',
@@ -131,7 +141,10 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
 
     describe('when the Owner renames it', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', rolePath(ownVenue, bar), { as: OWNER, body: { name: ' Bar staff ' } });
+        response = await app.request('PATCH', rolePath({ venueId: ownVenue.id, roleId: bar.id }), {
+          as: OWNER,
+          body: { name: ' Bar staff ' },
+        });
       });
 
       it('responds with 200 and the Role, trimmed', async () => {
@@ -158,7 +171,10 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
 
   describe('when the Owner changes only its case', () => {
     beforeEach(async () => {
-      response = await app.request('PATCH', rolePath(ownVenue, bar), { as: OWNER, body: { name: 'BAR' } });
+      response = await app.request('PATCH', rolePath({ venueId: ownVenue.id, roleId: bar.id }), {
+        as: OWNER,
+        body: { name: 'BAR' },
+      });
     });
 
     it('responds with 200 and the new spelling', async () => {
@@ -171,8 +187,11 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
 
   describe("when another of the venue's Roles has the name in another case", () => {
     beforeEach(async () => {
-      await createRole(app.db, { venue: ownVenue, name: 'Floor' });
-      response = await app.request('PATCH', rolePath(ownVenue, bar), { as: OWNER, body: { name: 'floor' } });
+      await createRole(app.db, { venueId: ownVenue.id, name: 'Floor' });
+      response = await app.request('PATCH', rolePath({ venueId: ownVenue.id, roleId: bar.id }), {
+        as: OWNER,
+        body: { name: 'floor' },
+      });
     });
 
     it('responds with 409 and the role_name_taken code', async () => {
@@ -180,7 +199,7 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
     });
 
     it('keeps both names', async () => {
-      expect(await roleNamesIn(ownVenue)).toEqual(['Bar', 'Floor']);
+      expect(await roleNamesIn(ownVenue.id)).toEqual(['Bar', 'Floor']);
     });
   });
 
@@ -189,7 +208,10 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
 
     beforeEach(async () => {
       lock = await app.holdVenueLock(ownVenue.id);
-      const pending = app.request('PATCH', rolePath(ownVenue, bar), { as: OWNER, body: { name: 'Floor' } });
+      const pending = app.request('PATCH', rolePath({ venueId: ownVenue.id, roleId: bar.id }), {
+        as: OWNER,
+        body: { name: 'Floor' },
+      });
       await lock.waitForBlockedRequest();
       await lock.commitAfter((tx) =>
         tx.role.create({
@@ -204,14 +226,17 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
     });
 
     it('keeps both names', async () => {
-      expect(await roleNamesIn(ownVenue)).toEqual(['Bar', 'Floor']);
+      expect(await roleNamesIn(ownVenue.id)).toEqual(['Bar', 'Floor']);
     });
   });
 
   describe('when only another venue has the name', () => {
     beforeEach(async () => {
-      await createRole(app.db, { venue: otherVenue, name: 'Floor' });
-      response = await app.request('PATCH', rolePath(ownVenue, bar), { as: OWNER, body: { name: 'Floor' } });
+      await createRole(app.db, { venueId: otherVenue.id, name: 'Floor' });
+      response = await app.request('PATCH', rolePath({ venueId: ownVenue.id, roleId: bar.id }), {
+        as: OWNER,
+        body: { name: 'Floor' },
+      });
     });
 
     it('responds with 200', () => {
@@ -224,7 +249,10 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
     { scenario: 'the name is over 50 characters', name: 'x'.repeat(51) },
   ])('when $scenario', ({ name }) => {
     beforeEach(async () => {
-      response = await app.request('PATCH', rolePath(ownVenue, bar), { as: OWNER, body: { name } });
+      response = await app.request('PATCH', rolePath({ venueId: ownVenue.id, roleId: bar.id }), {
+        as: OWNER,
+        body: { name },
+      });
     });
 
     it('responds with 400 and the invalid_request code', async () => {
@@ -232,7 +260,7 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
     });
 
     it('keeps the old name', async () => {
-      expect(await roleNamesIn(ownVenue)).toEqual(['Bar']);
+      expect(await roleNamesIn(ownVenue.id)).toEqual(['Bar']);
     });
   });
 });

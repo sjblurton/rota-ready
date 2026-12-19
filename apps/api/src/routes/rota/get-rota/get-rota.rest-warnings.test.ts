@@ -20,8 +20,10 @@ interface RotaBody {
   restWarnings: unknown[];
 }
 
-function rotaPath(venue: { id: string }, department: { id: string }, weekStart: string) {
-  return `/api/venues/${venue.id}/departments/${department.id}/rotas/${weekStart}`;
+type RotaPathArgs = { venueId: string; departmentId: string; weekStart: string };
+
+function rotaPath({ venueId, departmentId, weekStart }: RotaPathArgs) {
+  return `/api/venues/${venueId}/departments/${departmentId}/rotas/${weekStart}`;
 }
 
 describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart rest warnings', () => {
@@ -33,8 +35,10 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart re
   let barRota: { id: string; venueId: string };
   let sam: { id: string };
 
-  async function restWarningsOf(department: { id: string }, weekStart = WEEK_START) {
-    const response = await app.request('GET', rotaPath(venue, department, weekStart), { as: OWNER });
+  type RestWarningsOfArgs = { departmentId: string; weekStart?: string };
+
+  async function restWarningsOf({ departmentId, weekStart = WEEK_START }: RestWarningsOfArgs) {
+    const response = await app.request('GET', rotaPath({ venueId: venue.id, departmentId, weekStart }), { as: OWNER });
     return ((await response.json()) as RotaBody).restWarnings;
   }
 
@@ -42,18 +46,18 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart re
     app = await startTestApp();
     app.setClock('2026-11-02T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       firstDepartment: 'Kitchen',
     });
-    kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, { venue, name: 'Bar' });
-    await createRole(app.db, { venue, name: 'Chef', department: kitchen });
-    await createRole(app.db, { venue, name: 'Bartender', department: bar });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    kitchenRota = await createRotaFor(app.db, { venue, weekStart: WEEK_START, department: kitchen });
-    barRota = await createRotaFor(app.db, { venue, weekStart: WEEK_START, department: bar });
+    kitchen = await firstDepartmentOf(app.db, venue.id);
+    bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+    await createRole(app.db, { venueId: venue.id, name: 'Chef', departmentId: kitchen.id });
+    await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    kitchenRota = await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START, departmentId: kitchen.id });
+    barRota = await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START, departmentId: bar.id });
   });
 
   afterEach(() => app.close());
@@ -62,20 +66,20 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart re
     beforeEach(async () => {
       await createShift(app.db, {
         rota: kitchenRota,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-11-16T12:00:00.000Z',
         endsAt: '2026-11-16T22:00:00.000Z',
       });
       await createShift(app.db, {
         rota: kitchenRota,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-11-17T10:00:00.000Z',
         endsAt: '2026-11-17T18:00:00.000Z',
       });
     });
 
     it('returns no rest warnings', async () => {
-      expect(await restWarningsOf(kitchen)).toEqual([]);
+      expect(await restWarningsOf({ departmentId: kitchen.id })).toEqual([]);
     });
   });
 
@@ -85,20 +89,20 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart re
     beforeEach(async () => {
       await createShift(app.db, {
         rota: kitchenRota,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-11-16T15:00:00.000Z',
         endsAt: '2026-11-16T23:00:00.000Z',
       });
       tuesday = await createShift(app.db, {
         rota: kitchenRota,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-11-17T09:00:00.000Z',
         endsAt: '2026-11-17T17:00:00.000Z',
       });
     });
 
     it("warns on Tuesday's Shift, naming Monday's times and no Department", async () => {
-      expect(await restWarningsOf(kitchen)).toEqual([
+      expect(await restWarningsOf({ departmentId: kitchen.id })).toEqual([
         {
           rule: 'daily_rest',
           shiftId: tuesday.id,
@@ -120,23 +124,27 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart re
     let monday: { id: string };
 
     beforeEach(async () => {
-      const previousRota = await createRotaFor(app.db, { venue, weekStart: PREVIOUS_WEEK_START, department: kitchen });
+      const previousRota = await createRotaFor(app.db, {
+        venueId: venue.id,
+        weekStart: PREVIOUS_WEEK_START,
+        departmentId: kitchen.id,
+      });
       sunday = await createShift(app.db, {
         rota: previousRota,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-11-15T18:00:00.000Z',
         endsAt: '2026-11-16T02:00:00.000Z',
       });
       monday = await createShift(app.db, {
         rota: kitchenRota,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-11-16T09:00:00.000Z',
         endsAt: '2026-11-16T17:00:00.000Z',
       });
     });
 
     it("warns on Monday's Shift, naming the Sunday Shift before it", async () => {
-      expect(await restWarningsOf(kitchen)).toEqual([
+      expect(await restWarningsOf({ departmentId: kitchen.id })).toEqual([
         expect.objectContaining({
           shiftId: monday.id,
           restMinutes: 420,
@@ -147,7 +155,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart re
     });
 
     it("warns on the previous Week's Sunday Shift, naming the Monday Shift after it", async () => {
-      expect(await restWarningsOf(kitchen, PREVIOUS_WEEK_START)).toEqual([
+      expect(await restWarningsOf({ departmentId: kitchen.id, weekStart: PREVIOUS_WEEK_START })).toEqual([
         expect.objectContaining({
           shiftId: sunday.id,
           restMinutes: 420,
@@ -165,21 +173,21 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart re
     beforeEach(async () => {
       barMonday = await createShift(app.db, {
         rota: barRota,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-11-16T15:00:00.000Z',
         endsAt: '2026-11-16T23:00:00.000Z',
         role: 'Bartender',
       });
       kitchenTuesday = await createShift(app.db, {
         rota: kitchenRota,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-11-17T09:00:00.000Z',
         endsAt: '2026-11-17T17:00:00.000Z',
       });
     });
 
     it("warns on Kitchen's Tuesday Shift, naming Bar", async () => {
-      expect(await restWarningsOf(kitchen)).toEqual([
+      expect(await restWarningsOf({ departmentId: kitchen.id })).toEqual([
         expect.objectContaining({
           shiftId: kitchenTuesday.id,
           otherShiftComes: 'before',
@@ -189,7 +197,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart re
     });
 
     it("warns on Bar's Monday Shift, naming Kitchen", async () => {
-      expect(await restWarningsOf(bar)).toEqual([
+      expect(await restWarningsOf({ departmentId: bar.id })).toEqual([
         expect.objectContaining({
           shiftId: barMonday.id,
           otherShiftComes: 'after',
@@ -204,14 +212,14 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart re
       for (const date of ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21']) {
         await createShift(app.db, {
           rota: kitchenRota,
-          staffMember: sam,
+          staffMemberId: sam.id,
           startsAt: `${date}T09:00:00.000Z`,
           endsAt: `${date}T17:00:00.000Z`,
         });
       }
       await createShift(app.db, {
         rota: barRota,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-11-22T09:00:00.000Z',
         endsAt: '2026-11-22T17:00:00.000Z',
         role: 'Bartender',
@@ -219,7 +227,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart re
     });
 
     it('warns that Sam has no 24-hour break, the longest being 16 hours', async () => {
-      expect(await restWarningsOf(kitchen)).toEqual([
+      expect(await restWarningsOf({ departmentId: kitchen.id })).toEqual([
         { rule: 'weekly_rest', staffMemberId: sam.id, longestRestMinutes: 960 },
       ]);
     });

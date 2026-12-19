@@ -74,13 +74,17 @@ describe('when the app is running, every route open to a Manager who can view a 
   let kitchen: { id: string };
   let routes: ViewerRoute[];
 
-  function concretePath(route: string, departmentId: string) {
+  type ConcretePathArgs = { route: string; departmentId: string };
+
+  function concretePath({ route, departmentId }: ConcretePathArgs) {
     const known: Record<string, string> = { venueId, departmentId, weekStart: WEEK_START };
     return route.replaceAll(/:(\w+)/g, (_, name: string) => known[name] ?? randomUUID());
   }
 
-  async function answerTo(as: { id: string; email: string }, { method, route }: ViewerRoute, departmentId: string) {
-    const response = await app.request(method, concretePath(route, departmentId), { as });
+  type AnswerToArgs = { id: string; email: string };
+
+  async function answerTo(as: AnswerToArgs, { method, route }: ViewerRoute, departmentId: string) {
+    const response = await app.request(method, concretePath({ route, departmentId }), { as });
     return { status: response.status, body: await response.text() };
   }
 
@@ -89,12 +93,12 @@ describe('when the app is running, every route open to a Manager who can view a 
     await createUser(app.db, OWNER);
     await createUser(app.db, MANAGER);
     await createUser(app.db, OUTSIDER);
-    const venue = await moveVenueToPro(app.db, await createVenueFor(app.db, OWNER, { name: 'The Crown' }));
+    const venue = await moveVenueToPro(app.db, (await createVenueFor(app.db, OWNER.id, { name: 'The Crown' })).id);
     venueId = venue.id;
-    floor = await firstDepartmentOf(app.db, venue);
-    kitchen = await createDepartment(app.db, { venue, name: 'Kitchen' });
-    await createManagerFor(app.db, MANAGER, venue);
-    await giveDepartmentAccess(app.db, { user: MANAGER, department: floor, level: 'view' });
+    floor = await firstDepartmentOf(app.db, venue.id);
+    kitchen = await createDepartment(app.db, { venueId: venue.id, name: 'Kitchen' });
+    await createManagerFor(app.db, { userId: MANAGER.id, venueId: venue.id });
+    await giveDepartmentAccess(app.db, { userId: MANAGER.id, departmentId: floor.id, level: 'view' });
     const document = (await (await app.request('GET', '/api/openapi.json')).json()) as OpenApiDocument;
     routes = servedRoutes(app.app).flatMap((served) => {
       const [method, route] = served.split(' ') as [string, string];
@@ -170,7 +174,7 @@ describe('when the app is running, every route open to a Manager who can view a 
 
   describe('when the Venue is on Free', () => {
     beforeEach(async () => {
-      await moveVenueToFree(app.db, { id: venueId });
+      await moveVenueToFree(app.db, venueId);
     });
 
     it('gets the answer an outsider gets, from each', async () => {
@@ -194,7 +198,7 @@ describe('when the app is running, every route open to a Manager who can view a 
 
     beforeEach(async () => {
       const venue = { id: venueId };
-      const sam = await createActiveStaffMember(app.db, venue, {
+      const sam = await createActiveStaffMember(app.db, venue.id, {
         name: 'Sam Jones',
         role: 'Waiter',
         email: 'sam@example.com',
@@ -204,11 +208,11 @@ describe('when the app is running, every route open to a Manager who can view a 
         where: { id: sam.id },
         data: { note: 'allergic to nuts', targetMinutes: 1800, maximumMinutes: 2400 },
       });
-      await createRole(app.db, { venue, name: 'Cook', department: kitchen });
-      const rota = await createPublishedRotaFor(app.db, { venue, weekStart: WEEK_START });
+      await createRole(app.db, { venueId: venue.id, name: 'Cook', departmentId: kitchen.id });
+      const rota = await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
       await createShift(app.db, {
         rota,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-11-17T09:00:00Z',
         endsAt: '2026-11-17T17:00:00Z',
       });

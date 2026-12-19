@@ -24,27 +24,27 @@ describe('POST /api/venues/:venueId/special-days', () => {
     app.setClock(NOW);
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
   });
 
   afterEach(() => app.close());
 
-  function specialDaysPath(venue: { id: string }) {
-    return `/api/venues/${venue.id}/special-days`;
+  function specialDaysPath(venueId: string) {
+    return `/api/venues/${venueId}/special-days`;
   }
 
-  function addSpecialDay(venue: { id: string }, body: object, as = OWNER) {
-    return app.request('POST', specialDaysPath(venue), { as, body });
+  function addSpecialDay(venueId: string, body: object, as = OWNER) {
+    return app.request('POST', specialDaysPath(venueId), { as, body });
   }
 
-  async function specialDaysOf(venue: { id: string }, as = OWNER) {
-    return (await app.request('GET', specialDaysPath(venue), { as })).json();
+  async function specialDaysOf(venueId: string, as = OWNER) {
+    return (await app.request('GET', specialDaysPath(venueId), { as })).json();
   }
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('POST', specialDaysPath(ownVenue), {
+      response = await app.request('POST', specialDaysPath(ownVenue.id), {
         body: { date: CHRISTMAS, note: null, periods: [] },
       });
     });
@@ -56,7 +56,7 @@ describe('POST /api/venues/:venueId/special-days', () => {
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      response = await addSpecialDay(otherVenue, { date: CHRISTMAS, note: null, periods: [] });
+      response = await addSpecialDay(otherVenue.id, { date: CHRISTMAS, note: null, periods: [] });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -64,13 +64,13 @@ describe('POST /api/venues/:venueId/special-days', () => {
     });
 
     it('adds nothing to the other venue', async () => {
-      expect(await specialDaysOf(otherVenue, OTHER_OWNER)).toEqual([]);
+      expect(await specialDaysOf(otherVenue.id, OTHER_OWNER)).toEqual([]);
     });
   });
 
   describe('when the Owner closes Christmas Day, with a note', () => {
     beforeEach(async () => {
-      response = await addSpecialDay(ownVenue, { date: CHRISTMAS, note: ' Christmas Day ', periods: [] });
+      response = await addSpecialDay(ownVenue.id, { date: CHRISTMAS, note: ' Christmas Day ', periods: [] });
     });
 
     it('responds with 201 and the closed Special Day, its note trimmed', async () => {
@@ -89,7 +89,7 @@ describe('POST /api/venues/:venueId/special-days', () => {
     });
 
     it('lists it', async () => {
-      expect(await specialDaysOf(ownVenue)).toEqual([
+      expect(await specialDaysOf(ownVenue.id)).toEqual([
         {
           id: expect.any(String),
           date: CHRISTMAS,
@@ -104,7 +104,7 @@ describe('POST /api/venues/:venueId/special-days', () => {
 
     describe('when the Owner adds another Special Day on Christmas Day', () => {
       beforeEach(async () => {
-        response = await addSpecialDay(ownVenue, { date: CHRISTMAS, note: null, periods: [LUNCH] });
+        response = await addSpecialDay(ownVenue.id, { date: CHRISTMAS, note: null, periods: [LUNCH] });
       });
 
       it('responds with 409 and the special_day_taken code', async () => {
@@ -112,13 +112,13 @@ describe('POST /api/venues/:venueId/special-days', () => {
       });
 
       it('keeps the first one', async () => {
-        expect(await specialDaysOf(ownVenue)).toEqual([expect.objectContaining({ periods: [] })]);
+        expect(await specialDaysOf(ownVenue.id)).toEqual([expect.objectContaining({ periods: [] })]);
       });
     });
 
     describe('when another venue closes Christmas Day too', () => {
       beforeEach(async () => {
-        response = await addSpecialDay(otherVenue, { date: CHRISTMAS, note: null, periods: [] }, OTHER_OWNER);
+        response = await addSpecialDay(otherVenue.id, { date: CHRISTMAS, note: null, periods: [] }, OTHER_OWNER);
       });
 
       it('responds with 201', () => {
@@ -129,7 +129,7 @@ describe('POST /api/venues/:venueId/special-days', () => {
 
   describe("when the Owner gives New Year's Eve a party past midnight and lunch, out of order, with a blank note", () => {
     beforeEach(async () => {
-      response = await addSpecialDay(ownVenue, {
+      response = await addSpecialDay(ownVenue.id, {
         date: NEW_YEARS_EVE,
         note: '   ',
         periods: [PARTY_PAST_MIDNIGHT, LUNCH],
@@ -154,7 +154,7 @@ describe('POST /api/venues/:venueId/special-days', () => {
 
   describe('when the date is today', () => {
     beforeEach(async () => {
-      response = await addSpecialDay(ownVenue, { date: TODAY, note: null, periods: [] });
+      response = await addSpecialDay(ownVenue.id, { date: TODAY, note: null, periods: [] });
     });
 
     it('responds with 201', () => {
@@ -164,7 +164,7 @@ describe('POST /api/venues/:venueId/special-days', () => {
 
   describe('when the date has passed', () => {
     beforeEach(async () => {
-      response = await addSpecialDay(ownVenue, { date: YESTERDAY, note: null, periods: [] });
+      response = await addSpecialDay(ownVenue.id, { date: YESTERDAY, note: null, periods: [] });
     });
 
     it('responds with 409 and the special_day_past code', async () => {
@@ -177,9 +177,12 @@ describe('POST /api/venues/:venueId/special-days', () => {
 
     beforeEach(async () => {
       await createUser(app.db, AUCKLAND_OWNER);
-      aucklandVenue = await createVenueFor(app.db, AUCKLAND_OWNER, { name: 'The Kiwi', timeZone: 'Pacific/Auckland' });
+      aucklandVenue = await createVenueFor(app.db, AUCKLAND_OWNER.id, {
+        name: 'The Kiwi',
+        timeZone: 'Pacific/Auckland',
+      });
       app.setClock('2026-01-05T20:00:00.000Z');
-      response = await addSpecialDay(aucklandVenue, { date: TODAY, note: null, periods: [] }, AUCKLAND_OWNER);
+      response = await addSpecialDay(aucklandVenue.id, { date: TODAY, note: null, periods: [] }, AUCKLAND_OWNER);
     });
 
     it('responds with 409 and the special_day_past code', async () => {
@@ -213,7 +216,7 @@ describe('POST /api/venues/:venueId/special-days', () => {
     },
   ])('when $scenario', ({ body }) => {
     beforeEach(async () => {
-      response = await addSpecialDay(ownVenue, body);
+      response = await addSpecialDay(ownVenue.id, body);
     });
 
     it('responds with 400 and the invalid_request code', async () => {
@@ -221,7 +224,7 @@ describe('POST /api/venues/:venueId/special-days', () => {
     });
 
     it('adds nothing', async () => {
-      expect(await specialDaysOf(ownVenue)).toEqual([]);
+      expect(await specialDaysOf(ownVenue.id)).toEqual([]);
     });
   });
 });

@@ -24,38 +24,34 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
     app.setClock(NOW);
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-    susan = await createActiveStaffMember(app.db, ownVenue, SUSAN);
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
+    susan = await createActiveStaffMember(app.db, ownVenue.id, SUSAN);
   });
 
   afterEach(() => app.close());
 
-  function everyWeekPath(venue: Venue, staffMember: StaffMember) {
-    return `/api/venues/${venue.id}/staff-members/${staffMember.id}/unavailable-every-week`;
+  type EveryWeekPathArgs = { venueId: string; staffMemberId: string };
+
+  function everyWeekPath({ venueId, staffMemberId }: EveryWeekPathArgs) {
+    return `/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-every-week`;
   }
 
-  function addEveryWeek({
-    venue,
-    staffMember,
-    body,
-    as = OWNER,
-  }: {
-    venue: Venue;
-    staffMember: StaffMember;
-    body: object;
-    as?: typeof OWNER;
-  }) {
-    return app.request('POST', everyWeekPath(venue, staffMember), { as, body });
+  type AddEveryWeekArgs = { venueId: string; staffMemberId: string; body: object; as?: typeof OWNER };
+
+  function addEveryWeek({ venueId, staffMemberId, body, as = OWNER }: AddEveryWeekArgs) {
+    return app.request('POST', everyWeekPath({ venueId, staffMemberId }), { as, body });
   }
 
-  async function everyWeekOf(venue: Venue, as = OWNER) {
-    return (await app.request('GET', `/api/venues/${venue.id}/unavailable-every-week`, { as })).json();
+  async function everyWeekOf(venueId: string, as = OWNER) {
+    return (await app.request('GET', `/api/venues/${venueId}/unavailable-every-week`, { as })).json();
   }
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('POST', everyWeekPath(ownVenue, susan), { body: SCHOOL_RUN });
+      response = await app.request('POST', everyWeekPath({ venueId: ownVenue.id, staffMemberId: susan.id }), {
+        body: SCHOOL_RUN,
+      });
     });
 
     it('responds with 401', () => {
@@ -65,7 +61,12 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      response = await addEveryWeek({ venue: ownVenue, staffMember: susan, body: SCHOOL_RUN, as: OTHER_OWNER });
+      response = await addEveryWeek({
+        venueId: ownVenue.id,
+        staffMemberId: susan.id,
+        body: SCHOOL_RUN,
+        as: OTHER_OWNER,
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -73,7 +74,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
     });
 
     it('stores nothing', async () => {
-      expect(await everyWeekOf(ownVenue)).toEqual([]);
+      expect(await everyWeekOf(ownVenue.id)).toEqual([]);
     });
   });
 
@@ -81,8 +82,8 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
     let anchorJo: StaffMember;
 
     beforeEach(async () => {
-      anchorJo = await createActiveStaffMember(app.db, otherVenue, JO);
-      response = await addEveryWeek({ venue: ownVenue, staffMember: anchorJo, body: SCHOOL_RUN });
+      anchorJo = await createActiveStaffMember(app.db, otherVenue.id, JO);
+      response = await addEveryWeek({ venueId: ownVenue.id, staffMemberId: anchorJo.id, body: SCHOOL_RUN });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -90,13 +91,13 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
     });
 
     it("stores nothing for the other venue's Staff Member", async () => {
-      expect(await everyWeekOf(otherVenue, OTHER_OWNER)).toEqual([]);
+      expect(await everyWeekOf(otherVenue.id, OTHER_OWNER)).toEqual([]);
     });
   });
 
   describe('when the Staff Member id is not a uuid', () => {
     beforeEach(async () => {
-      response = await addEveryWeek({ venue: ownVenue, staffMember: { id: 'susan' }, body: SCHOOL_RUN });
+      response = await addEveryWeek({ venueId: ownVenue.id, staffMemberId: 'susan', body: SCHOOL_RUN });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -106,12 +107,12 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
 
   describe('when the Staff Member is archived', () => {
     beforeEach(async () => {
-      const archived = await createArchivedStaffMember(app.db, ownVenue, {
+      const archived = await createArchivedStaffMember(app.db, ownVenue.id, {
         name: 'Jo Bloggs',
         role: 'Kitchen',
         phone: null,
       });
-      response = await addEveryWeek({ venue: ownVenue, staffMember: archived, body: SCHOOL_RUN });
+      response = await addEveryWeek({ venueId: ownVenue.id, staffMemberId: archived.id, body: SCHOOL_RUN });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -121,7 +122,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
 
   describe('when the Owner adds Monday to Friday before 12:00', () => {
     beforeEach(async () => {
-      response = await addEveryWeek({ venue: ownVenue, staffMember: susan, body: SCHOOL_RUN });
+      response = await addEveryWeek({ venueId: ownVenue.id, staffMemberId: susan.id, body: SCHOOL_RUN });
     });
 
     it('responds with 201 and the entry', async () => {
@@ -140,7 +141,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
 
     it('lists it for the Venue', async () => {
       const { id } = (await response.json()) as { id: string };
-      expect(await everyWeekOf(ownVenue)).toEqual([
+      expect(await everyWeekOf(ownVenue.id)).toEqual([
         { id, staffMemberId: susan.id, days: 'monday_to_friday', startsAt: null, endsAt: '12:00' },
       ]);
     });
@@ -169,7 +170,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
     },
   ])('when the Owner adds $case', ({ body, stored }) => {
     beforeEach(async () => {
-      response = await addEveryWeek({ venue: ownVenue, staffMember: susan, body });
+      response = await addEveryWeek({ venueId: ownVenue.id, staffMemberId: susan.id, body });
     });
 
     it('responds with 201 and keeps only the times that option uses', async () => {
@@ -201,7 +202,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
     },
   ])('when $case', ({ body }) => {
     beforeEach(async () => {
-      response = await addEveryWeek({ venue: ownVenue, staffMember: susan, body });
+      response = await addEveryWeek({ venueId: ownVenue.id, staffMemberId: susan.id, body });
     });
 
     it('responds with 400 and the invalid_request code', async () => {
@@ -215,7 +216,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
 
     beforeEach(async () => {
       lock = await app.holdStaffMemberLock(susan.id);
-      pending = addEveryWeek({ venue: ownVenue, staffMember: susan, body: SCHOOL_RUN });
+      pending = addEveryWeek({ venueId: ownVenue.id, staffMemberId: susan.id, body: SCHOOL_RUN });
       await lock.waitForBlockedRequest();
       await lock.commitAfter((tx) =>
         tx.staffMember.update({ where: { id: susan.id }, data: { archivedAt: new Date(NOW), email: null } }),

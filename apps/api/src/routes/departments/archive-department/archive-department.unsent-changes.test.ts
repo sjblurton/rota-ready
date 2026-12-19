@@ -23,17 +23,17 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive when chang
   let bar: { id: string };
   let sam: { id: string };
 
-  function archive(department: { id: string }) {
-    return app.request('POST', `/api/venues/${venue.id}/departments/${department.id}/archive`, { as: OWNER });
+  function archive(departmentId: string) {
+    return app.request('POST', `/api/venues/${venue.id}/departments/${departmentId}/archive`, { as: OWNER });
   }
 
   beforeEach(async () => {
     app = await startTestApp();
     app.setClock(NOW);
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Kitchen' });
-    bar = await createDepartment(app.db, { venue, name: 'Bar' });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', firstDepartment: 'Kitchen' });
+    bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
   });
 
   afterEach(() => app.close());
@@ -41,8 +41,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive when chang
   describe('when the Owner deleted a Bar Shift on a Published Rota and sent no update', () => {
     let deleted: { id: string };
 
-    async function staffLinkPageOf(staffMember: { id: string }) {
-      const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${staffMember.id}/staff-link`, {
+    async function staffLinkPageOf(staffMemberId: string) {
+      const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${staffMemberId}/staff-link`, {
         as: OWNER,
       });
       const { token } = (await link.json()) as { token: string };
@@ -51,13 +51,17 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive when chang
     }
 
     beforeEach(async () => {
-      await createRole(app.db, { venue, name: 'Bartender', department: bar });
-      const rota = await createPublishedRotaFor(app.db, { venue, weekStart: THIS_WEEK, department: bar });
-      deleted = await createShift(app.db, { rota, staffMember: sam, ...FRIDAY_9_TO_5, role: 'Bartender' });
+      await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+      const rota = await createPublishedRotaFor(app.db, {
+        venueId: venue.id,
+        weekStart: THIS_WEEK,
+        departmentId: bar.id,
+      });
+      deleted = await createShift(app.db, { rota, staffMemberId: sam.id, ...FRIDAY_9_TO_5, role: 'Bartender' });
       const rotaPath = `/api/venues/${venue.id}/departments/${bar.id}/rotas/${THIS_WEEK}/shifts`;
       await app.request('DELETE', `${rotaPath}/${deleted.id}`, { as: OWNER });
       await app.db.role.updateMany({ where: { departmentId: bar.id }, data: { archivedAt: new Date(NOW) } });
-      response = await archive(bar);
+      response = await archive(bar.id);
     });
 
     it('archives the Department', () => {
@@ -65,7 +69,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive when chang
     });
 
     it('shows Sam the Shift as Removed, since Send Updates can no longer run for the Department', async () => {
-      const page = await staffLinkPageOf(sam);
+      const page = await staffLinkPageOf(sam.id);
       expect([page.shifts, page.removedShifts.map(({ id }) => id).sort()]).toEqual([[], [deleted.id]]);
     });
 
@@ -88,9 +92,13 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive when chang
     }
 
     beforeEach(async () => {
-      await createRole(app.db, { venue, name: 'Bartender', department: bar });
-      const rota = await createPublishedRotaFor(app.db, { venue, weekStart: THIS_WEEK, department: bar });
-      moved = await createShift(app.db, { rota, staffMember: sam, ...FRIDAY_9_TO_5, role: 'Bartender' });
+      await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+      const rota = await createPublishedRotaFor(app.db, {
+        venueId: venue.id,
+        weekStart: THIS_WEEK,
+        departmentId: bar.id,
+      });
+      moved = await createShift(app.db, { rota, staffMemberId: sam.id, ...FRIDAY_9_TO_5, role: 'Bartender' });
       barRotaPath = `/api/venues/${venue.id}/departments/${bar.id}/rotas/${THIS_WEEK}`;
       await app.request('PATCH', `${barRotaPath}/shifts/${moved.id}`, {
         as: OWNER,
@@ -100,11 +108,11 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive when chang
     });
 
     it('archives the Department', async () => {
-      expect((await archive(bar)).status).toBe(204);
+      expect((await archive(bar.id)).status).toBe(204);
     });
 
     it("takes the old upcoming Shift off Sam's Staff Link, which nobody could correct once Bar is archived", async () => {
-      await archive(bar);
+      await archive(bar.id);
       expect(await samsUpcomingShiftIds()).toEqual([]);
     });
 
@@ -120,7 +128,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive when chang
           await held;
         });
         await new Promise((resolve) => setTimeout(resolve, 200));
-        const archiving = archive(bar).then(() => {
+        const archiving = archive(bar.id).then(() => {
           archived = true;
         });
         await new Promise((resolve) => setTimeout(resolve, 500));
@@ -138,8 +146,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive when chang
     let archived: Response;
 
     beforeEach(async () => {
-      await createRole(app.db, { venue, name: 'Bartender', department: bar });
-      await createPublishedRotaFor(app.db, { venue, weekStart: THIS_WEEK, department: bar });
+      await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+      await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: THIS_WEEK, departmentId: bar.id });
       await app.db.role.updateMany({ where: { departmentId: bar.id }, data: { archivedAt: new Date(NOW) } });
       editor = app.db.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT 1 FROM rotas WHERE department_id = ${bar.id}::uuid FOR NO KEY UPDATE`;
@@ -147,7 +155,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive when chang
         await tx.$queryRaw`SELECT 1 FROM venues WHERE id = ${venue.id}::uuid FOR SHARE`;
       });
       await new Promise((resolve) => setTimeout(resolve, 200));
-      archived = await archive(bar);
+      archived = await archive(bar.id);
     });
 
     it('lets both finish, the edit holding the Rota first and then taking the Venue', async () => {

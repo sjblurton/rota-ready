@@ -18,7 +18,9 @@ const NEXT_WEEK = '2026-01-12';
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
 
-function proposal({ date, start, end, role = 'Chef' }: { date: string; start: string; end: string; role?: string }) {
+type ProposalArgs = { date: string; start: string; end: string; role?: string };
+
+function proposal({ date, start, end, role = 'Chef' }: ProposalArgs) {
   return { staff_member: 's1', date, start, end, role };
 }
 
@@ -54,12 +56,14 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     return shifts.map(({ startsAt }) => startsAt);
   }
 
-  async function addBarShift(startsAt: string, endsAt: string) {
+  type AddBarShiftArgs = { startsAt: string; endsAt: string };
+
+  async function addBarShift({ startsAt, endsAt }: AddBarShiftArgs) {
     const rota =
       (await app.db.rota.findFirst({
         where: { departmentId: bar.id, weekStart: new Date(`${NEXT_WEEK}T00:00:00Z`) },
-      })) ?? (await createRotaFor(app.db, { venue, weekStart: NEXT_WEEK, department: bar }));
-    return createShift(app.db, { rota, staffMember: sam, startsAt, endsAt, role: 'Bartender' });
+      })) ?? (await createRotaFor(app.db, { venueId: venue.id, weekStart: NEXT_WEEK, departmentId: bar.id }));
+    return createShift(app.db, { rota, staffMemberId: sam.id, startsAt, endsAt, role: 'Bartender' });
   }
 
   function setOpeningHours(weekdays: number[], closesAt: string) {
@@ -72,19 +76,19 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       closeDownMinutes: 30,
       firstDepartment: 'Kitchen',
     });
-    await moveVenueToPreview(app.db, venue);
-    path = await firstDepartmentPath(app.db, venue);
-    bar = await createDepartment(app.db, { venue, name: 'Bar' });
-    await createRole(app.db, { venue, name: 'Bartender', department: bar });
-    await createRole(app.db, { venue, name: 'Sous Chef' });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    await createShiftNeed(app.db, venue, SAM.role);
+    await moveVenueToPreview(app.db, venue.id);
+    path = await firstDepartmentPath(app.db, venue.id);
+    bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+    await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+    await createRole(app.db, { venueId: venue.id, name: 'Sous Chef' });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    await createShiftNeed(app.db, { venueId: venue.id, roleName: SAM.role });
     await setOpeningHours(EVERY_DAY, '23:00');
   });
 
@@ -92,7 +96,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
 
   describe("when the model proposes a Shift that overlaps Sam's Bar Shift", () => {
     beforeEach(async () => {
-      await addBarShift('2026-01-14T12:00:00.000Z', '2026-01-14T18:00:00.000Z');
+      await addBarShift({ startsAt: '2026-01-14T12:00:00.000Z', endsAt: '2026-01-14T18:00:00.000Z' });
       app.answerModel.callToolWith([[proposal({ date: '2026-01-14', start: '10:00', end: '14:00' })]]);
       await draft();
     });
@@ -161,7 +165,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
         as: OWNER,
         body: { targetHours: null, maximumHours: 12 },
       });
-      await addBarShift('2026-01-14T12:00:00.000Z', '2026-01-14T18:00:00.000Z');
+      await addBarShift({ startsAt: '2026-01-14T12:00:00.000Z', endsAt: '2026-01-14T18:00:00.000Z' });
       app.answerModel.callToolWith([
         [
           proposal({ date: '2026-01-13', start: '12:00', end: '18:00' }),
@@ -187,7 +191,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
 
   describe('when Sam closed the Bar at 01:45 and the model proposes a Shift at 12:00 the same Sunday', () => {
     beforeEach(async () => {
-      await addBarShift('2026-01-17T18:00:00.000Z', '2026-01-18T01:45:00.000Z');
+      await addBarShift({ startsAt: '2026-01-17T18:00:00.000Z', endsAt: '2026-01-18T01:45:00.000Z' });
       app.answerModel.callToolWith([[proposal({ date: '2026-01-18', start: '12:00', end: '20:00' })]]);
       await draft();
     });
@@ -276,7 +280,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
         as: OWNER,
         body: { targetHours: null, maximumHours: 3 },
       });
-      await addBarShift('2026-01-14T12:00:00.000Z', '2026-01-14T18:00:00.000Z');
+      await addBarShift({ startsAt: '2026-01-14T12:00:00.000Z', endsAt: '2026-01-14T18:00:00.000Z' });
       app.answerModel.callToolWith([
         [proposal({ date: '2026-01-14', start: '10:00', end: '14:00', role: 'Sous Chef' })],
       ]);
@@ -298,7 +302,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
 
   describe('when the model proposes a replacement after a skipped Shift', () => {
     beforeEach(async () => {
-      await addBarShift('2026-01-14T12:00:00.000Z', '2026-01-14T18:00:00.000Z');
+      await addBarShift({ startsAt: '2026-01-14T12:00:00.000Z', endsAt: '2026-01-14T18:00:00.000Z' });
       app.answerModel.callToolWith([
         [proposal({ date: '2026-01-14', start: '12:00', end: '16:00' })],
         [proposal({ date: '2026-01-15', start: '12:00', end: '16:00' })],

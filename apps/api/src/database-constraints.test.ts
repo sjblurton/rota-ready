@@ -21,13 +21,13 @@ describe('Shift snapshot constraints', () => {
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    const venue = await createVenueFor(app.db, OWNER, {
+    const venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
     });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    const rota = await createPublishedRotaFor(app.db, { venue, weekStart: '2026-11-16' });
-    shift = await createShift(app.db, { rota, staffMember: sam, ...MONDAY_9_TO_5, notified: false });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    const rota = await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: '2026-11-16' });
+    shift = await createShift(app.db, { rota, staffMemberId: sam.id, ...MONDAY_9_TO_5, notified: false });
   });
 
   afterEach(() => app.close());

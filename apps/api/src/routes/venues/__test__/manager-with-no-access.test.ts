@@ -22,8 +22,8 @@ describe('a Manager of a Venue who has been given nothing yet', () => {
     app = await startTestApp({ operatorEmails: [OWNER.email] });
     await createUser(app.db, OWNER);
     await createUser(app.db, MANAGER);
-    venue = await moveVenueToPro(app.db, await createVenueFor(app.db, OWNER, { name: 'The Crown' }));
-    await createManagerFor(app.db, MANAGER, venue);
+    venue = await moveVenueToPro(app.db, (await createVenueFor(app.db, OWNER.id, { name: 'The Crown' })).id);
+    await createManagerFor(app.db, { userId: MANAGER.id, venueId: venue.id });
   });
 
   afterEach(() => app.close());
@@ -49,7 +49,7 @@ describe('a Manager of a Venue who has been given nothing yet', () => {
 
   describe('when the Venue is on Free', () => {
     beforeEach(async () => {
-      await moveVenueToFree(app.db, venue);
+      await moveVenueToFree(app.db, venue.id);
       response = await app.request('GET', '/api/venues', { as: MANAGER });
     });
 
@@ -139,8 +139,8 @@ describe('a Manager of a Venue who has been given nothing yet', () => {
   describe('when the Owner adds a Department after the Manager has Can edit on the first', () => {
     beforeEach(async () => {
       await giveDepartmentAccess(app.db, {
-        user: MANAGER,
-        department: await firstDepartmentOf(app.db, venue),
+        userId: MANAGER.id,
+        departmentId: (await firstDepartmentOf(app.db, venue.id)).id,
         level: 'edit',
       });
       response = await app.request('POST', `/api/venues/${venue.id}/departments`, {
@@ -158,12 +158,12 @@ describe('a Manager of a Venue who has been given nothing yet', () => {
   describe('when the Venue moves from Pro to Free and back with Can edit on its first Department', () => {
     beforeEach(async () => {
       await giveDepartmentAccess(app.db, {
-        user: MANAGER,
-        department: await firstDepartmentOf(app.db, venue),
+        userId: MANAGER.id,
+        departmentId: (await firstDepartmentOf(app.db, venue.id)).id,
         level: 'edit',
       });
-      await moveVenueToFree(app.db, venue);
-      await moveVenueToPro(app.db, venue);
+      await moveVenueToFree(app.db, venue.id);
+      await moveVenueToPro(app.db, venue.id);
     });
 
     it('keeps the Can edit', async () => {

@@ -18,7 +18,7 @@ function serverUrl() {
 }
 
 function withBusyVenueLock<T>(work: (admin: pg.Client) => Promise<T>) {
-  return withClient(databaseUrlOnServer(serverUrl(), 'postgres'), async (admin) => {
+  return withClient(databaseUrlOnServer({ serverUrl: serverUrl(), database: 'postgres' }), async (admin) => {
     await admin.query('SELECT pg_advisory_lock($1)', [BUSY_VENUE_LOCK]);
     return work(admin);
   });
@@ -43,17 +43,18 @@ async function dropDatabase(admin: pg.Client, database: string) {
   await admin.query(`DROP DATABASE IF EXISTS ${admin.escapeIdentifier(database)} WITH (FORCE)`);
 }
 
-async function clone(admin: pg.Client, template: string, database: string) {
+type CloneArgs = { template: string; database: string };
+
+async function clone(admin: pg.Client, { template, database }: CloneArgs) {
   await admin.query(`CREATE DATABASE ${admin.escapeIdentifier(database)} TEMPLATE ${admin.escapeIdentifier(template)}`);
 }
 
-async function seedTemplate(
-  admin: pg.Client,
-  { template, building, today }: { template: string; building: string; today: string },
-) {
+type SeedTemplateArgs = { template: string; building: string; today: string };
+
+async function seedTemplate(admin: pg.Client, { template, building, today }: SeedTemplateArgs) {
   await dropDatabase(admin, building);
-  await clone(admin, `${inject('runName')}_pristine`, building);
-  const db = createDb(databaseUrlOnServer(serverUrl(), building));
+  await clone(admin, { template: `${inject('runName')}_pristine`, database: building });
+  const db = createDb(databaseUrlOnServer({ serverUrl: serverUrl(), database: building }));
   try {
     await seedBusyVenue(createSeeder({ db, staffLinkKey: randomBytes(32) }), DEV_USER, today);
     await db.$disconnect();
@@ -78,17 +79,22 @@ export async function startTestAppOnBusyVenue(
   const database = `${run}_clone_${randomBytes(6).toString('hex')}`;
 
   function dropClone() {
-    return withClient(databaseUrlOnServer(serverUrl(), 'postgres'), (admin) => dropDatabase(admin, database));
+    return withClient(databaseUrlOnServer({ serverUrl: serverUrl(), database: 'postgres' }), (admin) =>
+      dropDatabase(admin, database),
+    );
   }
 
   await withBusyVenueLock(async (admin) => {
     if (!(await databaseExists(admin, template))) {
       await seedTemplate(admin, { template, building: `${run}_building_${date}`, today });
     }
-    await clone(admin, template, database);
+    await clone(admin, { template, database });
   });
   try {
-    const app = await startTestApp({ databaseUrl: databaseUrlOnServer(serverUrl(), database), operatorEmails });
+    const app = await startTestApp({
+      databaseUrl: databaseUrlOnServer({ serverUrl: serverUrl(), database }),
+      operatorEmails,
+    });
     async function close() {
       try {
         await app.close();

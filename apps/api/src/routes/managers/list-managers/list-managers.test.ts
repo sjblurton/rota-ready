@@ -27,25 +27,27 @@ describe('GET /api/venues/:venueId/managers', () => {
   beforeEach(async () => {
     app = await startTestApp();
     for (const user of [OWNER, MANAGER, NO_ACCESS_MANAGER, OTHER_OWNER, OTHER_MANAGER]) await createUser(app.db, user);
-    venue = await createVenueFor(app.db, OWNER, { firstDepartment: 'Kitchen' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
-    kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, { venue, name: 'Bar' });
-    await createManagerFor(app.db, MANAGER, venue);
-    await createManagerFor(app.db, NO_ACCESS_MANAGER, venue);
-    await createManagerFor(app.db, OTHER_MANAGER, otherVenue);
-    await giveDepartmentAccess(app.db, { user: MANAGER, department: kitchen, level: 'edit' });
-    await giveDepartmentAccess(app.db, { user: MANAGER, department: bar, level: 'view' });
+    venue = await createVenueFor(app.db, OWNER.id, { firstDepartment: 'Kitchen' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' });
+    kitchen = await firstDepartmentOf(app.db, venue.id);
+    bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+    await createManagerFor(app.db, { userId: MANAGER.id, venueId: venue.id });
+    await createManagerFor(app.db, { userId: NO_ACCESS_MANAGER.id, venueId: venue.id });
+    await createManagerFor(app.db, { userId: OTHER_MANAGER.id, venueId: otherVenue.id });
+    await giveDepartmentAccess(app.db, { userId: MANAGER.id, departmentId: kitchen.id, level: 'edit' });
+    await giveDepartmentAccess(app.db, { userId: MANAGER.id, departmentId: bar.id, level: 'view' });
     await giveDepartmentAccess(app.db, {
-      user: OTHER_MANAGER,
-      department: await firstDepartmentOf(app.db, otherVenue),
+      userId: OTHER_MANAGER.id,
+      departmentId: (await firstDepartmentOf(app.db, otherVenue.id)).id,
       level: 'edit',
     });
   });
 
   afterEach(() => app.close());
 
-  function listFor(as: { id: string; email: string }, target = venue) {
+  type ListForArgs = { id: string; email: string };
+
+  function listFor(as: ListForArgs, target = venue) {
     return app.request('GET', `/api/venues/${target.id}/managers`, { as });
   }
 
@@ -90,7 +92,7 @@ describe('GET /api/venues/:venueId/managers', () => {
 
   describe('when the Venue is on Free', () => {
     beforeEach(async () => {
-      await moveVenueToFree(app.db, venue);
+      await moveVenueToFree(app.db, venue.id);
       response = await listFor(OWNER);
     });
 

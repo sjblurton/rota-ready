@@ -10,6 +10,7 @@ const INVALID_BODY = { invalid: true, note: 5 };
 
 type Fault = 'own' | 'unknown' | "another Venue's" | 'archived';
 type Ids = Record<Fault, string>;
+type EndpointIds = { role: Ids; department: Ids };
 
 const faults: [Fault, number, string][] = [
   ['own', 400, 'invalid_request'],
@@ -18,7 +19,7 @@ const faults: [Fault, number, string][] = [
   ['archived', 404, 'not_found'],
 ];
 
-const endpoints: [string, 'POST' | 'PATCH', (ids: { role: Ids; department: Ids }, fault: Fault) => string][] = [
+const endpoints: [string, 'POST' | 'PATCH', (ids: EndpointIds, fault: Fault) => string][] = [
   ['rename a Role', 'PATCH', ({ role }, fault) => `/roles/${role[fault]}`],
   ['merge a Role', 'POST', ({ role }, fault) => `/roles/${role[fault]}/merge`],
   ['move a Role', 'POST', ({ role }, fault) => `/roles/${role[fault]}/move`],
@@ -29,33 +30,37 @@ describe('a request that names a Role or Department in its path and sends an inv
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
-  let ids: { role: Ids; department: Ids };
+  let ids: EndpointIds;
 
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    const otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-    const ownDepartment = await firstDepartmentOf(app.db, ownVenue);
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    const otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
+    const ownDepartment = await firstDepartmentOf(app.db, ownVenue.id);
     const archivedDepartment = await createDepartment(app.db, {
-      venue: ownVenue,
+      venueId: ownVenue.id,
       name: 'Terrace',
       archivedAt: ARCHIVED_AT,
     });
-    const archivedRole = await createRole(app.db, { venue: ownVenue, name: 'Retired', department: ownDepartment });
+    const archivedRole = await createRole(app.db, {
+      venueId: ownVenue.id,
+      name: 'Retired',
+      departmentId: ownDepartment.id,
+    });
     await app.db.role.update({ where: { id: archivedRole.id }, data: { archivedAt: ARCHIVED_AT } });
     ids = {
       role: {
-        own: (await roleFor(app.db, ownVenue, 'Cook')).id,
+        own: (await roleFor(app.db, { venueId: ownVenue.id, name: 'Cook' })).id,
         unknown: randomUUID(),
-        "another Venue's": (await roleFor(app.db, otherVenue, 'Cook')).id,
+        "another Venue's": (await roleFor(app.db, { venueId: otherVenue.id, name: 'Cook' })).id,
         archived: archivedRole.id,
       },
       department: {
         own: ownDepartment.id,
         unknown: randomUUID(),
-        "another Venue's": (await firstDepartmentOf(app.db, otherVenue)).id,
+        "another Venue's": (await firstDepartmentOf(app.db, otherVenue.id)).id,
         archived: archivedDepartment.id,
       },
     };

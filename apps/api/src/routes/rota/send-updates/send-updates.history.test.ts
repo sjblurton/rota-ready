@@ -21,7 +21,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
   let shift: { id: string };
 
   async function rotaPath() {
-    return `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}`;
+    return `${await firstDepartmentPath(app.db, venue.id)}/rotas/${WEEK_START}`;
   }
 
   async function sendUpdates() {
@@ -32,12 +32,12 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     app = await startTestApp();
     app.setClock('2026-11-14T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    const sam = await createActiveStaffMember(app.db, venue, SAM);
-    rota = await createPublishedRotaFor(app.db, { venue, weekStart: WEEK_START });
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    const sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    rota = await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
     shift = await createShift(app.db, {
       rota: { ...rota, venueId: venue.id, status: 'published' },
-      staffMember: sam,
+      staffMemberId: sam.id,
       ...MONDAY_9_TO_5,
     });
   });

@@ -36,10 +36,10 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Un
     return (await response.json()) as RotaBody;
   }
 
-  async function addUnavailableDates(staffMember: { id: string }, body: object) {
+  async function addUnavailableDates(staffMemberId: string, body: object) {
     const response = await app.request(
       'POST',
-      `/api/venues/${venue.id}/staff-members/${staffMember.id}/unavailable-dates`,
+      `/api/venues/${venue.id}/staff-members/${staffMemberId}/unavailable-dates`,
       {
         as: OWNER,
         body,
@@ -48,10 +48,10 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Un
     return (await response.json()) as { id: string };
   }
 
-  async function addUnavailableEveryWeek(staffMember: { id: string }, body: object) {
+  async function addUnavailableEveryWeek(staffMemberId: string, body: object) {
     const response = await app.request(
       'POST',
-      `/api/venues/${venue.id}/staff-members/${staffMember.id}/unavailable-every-week`,
+      `/api/venues/${venue.id}/staff-members/${staffMemberId}/unavailable-every-week`,
       { as: OWNER, body },
     );
     return (await response.json()) as { id: string };
@@ -61,30 +61,34 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Un
     app = await startTestApp();
     app.setClock('2026-11-02T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       firstDepartment: 'Kitchen',
     });
-    kitchen = await firstDepartmentOf(app.db, venue);
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    jo = await createActiveStaffMember(app.db, venue, JO);
-    const kitchenRota = await createRotaFor(app.db, { venue, weekStart: WEEK_START, department: kitchen });
+    kitchen = await firstDepartmentOf(app.db, venue.id);
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    jo = await createActiveStaffMember(app.db, venue.id, JO);
+    const kitchenRota = await createRotaFor(app.db, {
+      venueId: venue.id,
+      weekStart: WEEK_START,
+      departmentId: kitchen.id,
+    });
     tuesdayEvening = await createShift(app.db, {
       rota: kitchenRota,
-      staffMember: sam,
+      staffMemberId: sam.id,
       startsAt: '2026-11-17T18:00:00.000Z',
       endsAt: '2026-11-17T22:00:00.000Z',
     });
     wednesday = await createShift(app.db, {
       rota: kitchenRota,
-      staffMember: sam,
+      staffMemberId: sam.id,
       startsAt: '2026-11-18T09:00:00.000Z',
       endsAt: '2026-11-18T17:00:00.000Z',
     });
     friday = await createShift(app.db, {
       rota: kitchenRota,
-      staffMember: sam,
+      staffMemberId: sam.id,
       startsAt: '2026-11-20T09:00:00.000Z',
       endsAt: '2026-11-20T17:00:00.000Z',
     });
@@ -106,7 +110,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Un
     let fridayOff: { id: string };
 
     beforeEach(async () => {
-      fridayOff = await addUnavailableDates(sam, { firstDate: '2026-11-20', note: 'Wedding' });
+      fridayOff = await addUnavailableDates(sam.id, { firstDate: '2026-11-20', note: 'Wedding' });
     });
 
     it('warns on the Friday Shift only, for the whole day', async () => {
@@ -140,7 +144,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Un
 
   describe('when Sam is Unavailable every Wednesday', () => {
     beforeEach(async () => {
-      await addUnavailableEveryWeek(sam, { days: 'wednesday', time: 'all_day' });
+      await addUnavailableEveryWeek(sam.id, { days: 'wednesday', time: 'all_day' });
     });
 
     it('warns on the Wednesday Shift for the whole day', async () => {
@@ -152,7 +156,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Un
 
   describe('when Sam is Unavailable every day after 19:00', () => {
     beforeEach(async () => {
-      await addUnavailableEveryWeek(sam, { days: 'every_day', time: 'after', startsAt: '19:00' });
+      await addUnavailableEveryWeek(sam.id, { days: 'every_day', time: 'after', startsAt: '19:00' });
     });
 
     it('warns on the Tuesday evening Shift only, for part of the day', async () => {
@@ -169,7 +173,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Un
     let mondays: { id: string };
 
     beforeEach(async () => {
-      mondays = await addUnavailableEveryWeek(jo, { days: 'monday', time: 'all_day' });
+      mondays = await addUnavailableEveryWeek(jo.id, { days: 'monday', time: 'all_day' });
     });
 
     it('sends it with the Week’s unavailability, for the Shift form', async () => {
@@ -181,8 +185,8 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Un
 
   describe('when Sam’s dates end the day before the Week, and others start the day after it ends', () => {
     beforeEach(async () => {
-      await addUnavailableDates(sam, { firstDate: '2026-11-10', lastDate: '2026-11-15' });
-      await addUnavailableDates(sam, { firstDate: '2026-11-24', lastDate: '2026-11-30' });
+      await addUnavailableDates(sam.id, { firstDate: '2026-11-10', lastDate: '2026-11-15' });
+      await addUnavailableDates(sam.id, { firstDate: '2026-11-24', lastDate: '2026-11-30' });
     });
 
     it('leaves both out of the Week’s unavailability', async () => {
@@ -194,7 +198,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Un
     let nextMonday: { id: string };
 
     beforeEach(async () => {
-      nextMonday = await addUnavailableDates(sam, { firstDate: '2026-11-23' });
+      nextMonday = await addUnavailableDates(sam.id, { firstDate: '2026-11-23' });
     });
 
     it('keeps them in the Week’s unavailability', async () => {

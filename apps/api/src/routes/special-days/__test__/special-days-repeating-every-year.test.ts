@@ -21,7 +21,7 @@ describe('Special Days that repeat every year', () => {
     app = await startTestApp();
     app.setClock(NOW);
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
   });
 
   afterEach(() => app.close());
@@ -41,7 +41,7 @@ describe('Special Days that repeat every year', () => {
   describe('when a member of another venue adds a repeating Special Day to it', () => {
     beforeEach(async () => {
       await createUser(app.db, OTHER_OWNER);
-      await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
+      await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
       response = await addSpecialDay(
         { date: CHRISTMAS_2026, note: null, periods: [], repeatsEveryYear: true },
         OTHER_OWNER,

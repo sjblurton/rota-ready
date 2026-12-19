@@ -36,16 +36,20 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
   let runner: { id: string };
   let sam: { id: string };
 
-  function movePath(ownerVenue: { id: string }, role: { id: string }) {
-    return `/api/venues/${ownerVenue.id}/roles/${role.id}/move`;
+  type MovePathArgs = { ownerVenueId: string; roleId: string };
+
+  function movePath({ ownerVenueId, roleId }: MovePathArgs) {
+    return `/api/venues/${ownerVenueId}/roles/${roleId}/move`;
   }
 
-  function rotaPath(department: { id: string }, weekStart = THIS_WEEK) {
-    return `/api/venues/${venue.id}/departments/${department.id}/rotas/${weekStart}`;
+  type DepartmentWeek = { departmentId: string; weekStart?: string };
+
+  function rotaPath({ departmentId, weekStart = THIS_WEEK }: DepartmentWeek) {
+    return `/api/venues/${venue.id}/departments/${departmentId}/rotas/${weekStart}`;
   }
 
-  async function shiftIdsOn(department: { id: string }, weekStart = THIS_WEEK) {
-    const rota = await app.request('GET', rotaPath(department, weekStart), { as: OWNER });
+  async function shiftIdsOn({ departmentId, weekStart = THIS_WEEK }: DepartmentWeek) {
+    const rota = await app.request('GET', rotaPath({ departmentId, weekStart }), { as: OWNER });
     return ((await rota.json()) as { shifts: ShiftBody[] }).shifts.map(({ id }) => id);
   }
 
@@ -60,19 +64,21 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
     app.setClock('2026-11-25T10:00:00.000Z');
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Bar' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
-    bar = await firstDepartmentOf(app.db, venue);
-    floor = await createDepartment(app.db, { venue, name: 'Floor' });
-    runner = await createRole(app.db, { venue, name: 'Runner', department: bar });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', firstDepartment: 'Bar' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' });
+    bar = await firstDepartmentOf(app.db, venue.id);
+    floor = await createDepartment(app.db, { venueId: venue.id, name: 'Floor' });
+    runner = await createRole(app.db, { venueId: venue.id, name: 'Runner', departmentId: bar.id });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
   });
 
   afterEach(() => app.close());
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('POST', movePath(venue, runner), { body: { departmentId: floor.id } });
+      response = await app.request('POST', movePath({ ownerVenueId: venue.id, roleId: runner.id }), {
+        body: { departmentId: floor.id },
+      });
     });
 
     it('responds with 401', () => {
@@ -82,7 +88,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      response = await app.request('POST', movePath(venue, runner), {
+      response = await app.request('POST', movePath({ ownerVenueId: venue.id, roleId: runner.id }), {
         as: OTHER_OWNER,
         body: { departmentId: floor.id },
       });
@@ -101,8 +107,8 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
     let otherRole: { id: string };
 
     beforeEach(async () => {
-      otherRole = await createRole(app.db, { venue: otherVenue, name: 'Porter' });
-      response = await app.request('POST', movePath(venue, otherRole), {
+      otherRole = await createRole(app.db, { venueId: otherVenue.id, name: 'Porter' });
+      response = await app.request('POST', movePath({ ownerVenueId: venue.id, roleId: otherRole.id }), {
         as: OWNER,
         body: { departmentId: floor.id },
       });
@@ -115,8 +121,8 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
 
   describe("when the Owner moves a Role into another venue's Department", () => {
     beforeEach(async () => {
-      const otherDepartment = await firstDepartmentOf(app.db, otherVenue);
-      response = await app.request('POST', movePath(venue, runner), {
+      const otherDepartment = await firstDepartmentOf(app.db, otherVenue.id);
+      response = await app.request('POST', movePath({ ownerVenueId: venue.id, roleId: runner.id }), {
         as: OWNER,
         body: { departmentId: otherDepartment.id },
       });
@@ -133,8 +139,12 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
 
   describe('when the Owner moves a Role into an archived Department', () => {
     beforeEach(async () => {
-      const terrace = await createDepartment(app.db, { venue, name: 'Terrace', archivedAt: new Date('2026-11-01') });
-      response = await app.request('POST', movePath(venue, runner), {
+      const terrace = await createDepartment(app.db, {
+        venueId: venue.id,
+        name: 'Terrace',
+        archivedAt: new Date('2026-11-01'),
+      });
+      response = await app.request('POST', movePath({ ownerVenueId: venue.id, roleId: runner.id }), {
         as: OWNER,
         body: { departmentId: terrace.id },
       });
@@ -148,7 +158,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
   describe('when the Owner moves an archived Role', () => {
     beforeEach(async () => {
       await app.db.role.update({ where: { id: runner.id }, data: { archivedAt: new Date('2026-11-01') } });
-      response = await app.request('POST', movePath(venue, runner), {
+      response = await app.request('POST', movePath({ ownerVenueId: venue.id, roleId: runner.id }), {
         as: OWNER,
         body: { departmentId: floor.id },
       });
@@ -161,7 +171,10 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
 
   describe('when no Department is sent', () => {
     beforeEach(async () => {
-      response = await app.request('POST', movePath(venue, runner), { as: OWNER, body: {} });
+      response = await app.request('POST', movePath({ ownerVenueId: venue.id, roleId: runner.id }), {
+        as: OWNER,
+        body: {},
+      });
     });
 
     it('responds with 400 and the invalid_request code', async () => {
@@ -175,16 +188,16 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
 
     beforeEach(async () => {
       pastShift = await createShift(app.db, {
-        rota: await createPublishedRotaFor(app.db, { venue, weekStart: LAST_WEEK, department: bar }),
-        staffMember: sam,
+        rota: await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: LAST_WEEK, departmentId: bar.id }),
+        staffMemberId: sam.id,
         ...LAST_MONDAY_9_TO_5,
       });
       comingShift = await createShift(app.db, {
-        rota: await createRotaFor(app.db, { venue, weekStart: THIS_WEEK, department: bar }),
-        staffMember: sam,
+        rota: await createRotaFor(app.db, { venueId: venue.id, weekStart: THIS_WEEK, departmentId: bar.id }),
+        staffMemberId: sam.id,
         ...THIS_FRIDAY_9_TO_5,
       });
-      response = await app.request('POST', movePath(venue, runner), {
+      response = await app.request('POST', movePath({ ownerVenueId: venue.id, roleId: runner.id }), {
         as: OWNER,
         body: { departmentId: floor.id },
       });
@@ -198,18 +211,24 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
     });
 
     it("leaves last Week's Shift on Bar's Rota", async () => {
-      expect([await shiftIdsOn(bar, LAST_WEEK), await shiftIdsOn(floor, LAST_WEEK)]).toEqual([[pastShift.id], []]);
+      expect([
+        await shiftIdsOn({ departmentId: bar.id, weekStart: LAST_WEEK }),
+        await shiftIdsOn({ departmentId: floor.id, weekStart: LAST_WEEK }),
+      ]).toEqual([[pastShift.id], []]);
     });
 
     it("leaves the Shift still to come on Bar's Rota", async () => {
-      expect([await shiftIdsOn(bar), await shiftIdsOn(floor)]).toEqual([[comingShift.id], []]);
+      expect([await shiftIdsOn({ departmentId: bar.id }), await shiftIdsOn({ departmentId: floor.id })]).toEqual([
+        [comingShift.id],
+        [],
+      ]);
     });
 
     describe('when the Owner adds a new Runner Shift', () => {
       let added: ShiftBody;
 
       beforeEach(async () => {
-        response = await app.request('POST', `${rotaPath(bar)}/shifts`, {
+        response = await app.request('POST', `${rotaPath({ departmentId: bar.id })}/shifts`, {
           as: OWNER,
           body: { staffMemberId: sam.id, ...THIS_SATURDAY_9_TO_5, roleId: runner.id },
         });
@@ -217,7 +236,11 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
       });
 
       it("puts it on Floor's Rota", async () => {
-        expect([response.status, added.departmentId, await shiftIdsOn(floor)]).toEqual([201, floor.id, [added.id]]);
+        expect([response.status, added.departmentId, await shiftIdsOn({ departmentId: floor.id })]).toEqual([
+          201,
+          floor.id,
+          [added.id],
+        ]);
       });
     });
   });
@@ -228,12 +251,15 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
     beforeEach(async () => {
       app.setClock('2026-11-20T10:00:00.000Z');
       await createShift(app.db, {
-        rota: await createRotaFor(app.db, { venue, weekStart: LAST_WEEK, department: bar }),
-        staffMember: sam,
+        rota: await createRotaFor(app.db, { venueId: venue.id, weekStart: LAST_WEEK, departmentId: bar.id }),
+        staffMemberId: sam.id,
         ...LAST_MONDAY_9_TO_5,
       });
-      await app.request('POST', movePath(venue, runner), { as: OWNER, body: { departmentId: floor.id } });
-      response = await app.request('POST', `${rotaPath(bar)}/copy-last-week`, { as: OWNER });
+      await app.request('POST', movePath({ ownerVenueId: venue.id, roleId: runner.id }), {
+        as: OWNER,
+        body: { departmentId: floor.id },
+      });
+      response = await app.request('POST', `${rotaPath({ departmentId: bar.id })}/copy-last-week`, { as: OWNER });
       copy = (await response.json()) as typeof copy;
     });
 

@@ -15,19 +15,19 @@ describe('GET /api/venues/:venueId/departments', () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Main' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Main' });
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', firstDepartment: 'Main' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', firstDepartment: 'Main' });
   });
 
   afterEach(() => app.close());
 
-  function departmentsPath(venue: { id: string }) {
-    return `/api/venues/${venue.id}/departments`;
+  function departmentsPath(venueId: string) {
+    return `/api/venues/${venueId}/departments`;
   }
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('GET', departmentsPath(ownVenue));
+      response = await app.request('GET', departmentsPath(ownVenue.id));
     });
 
     it('responds with 401', () => {
@@ -37,7 +37,7 @@ describe('GET /api/venues/:venueId/departments', () => {
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      response = await app.request('GET', departmentsPath(otherVenue), { as: OWNER });
+      response = await app.request('GET', departmentsPath(otherVenue.id), { as: OWNER });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -51,16 +51,16 @@ describe('GET /api/venues/:venueId/departments', () => {
     let kitchen: { id: string };
 
     beforeEach(async () => {
-      main = await firstDepartmentOf(app.db, ownVenue);
-      bar = await createDepartment(app.db, { venue: ownVenue, name: 'Bar' });
+      main = await firstDepartmentOf(app.db, ownVenue.id);
+      bar = await createDepartment(app.db, { venueId: ownVenue.id, name: 'Bar' });
       await createDepartment(app.db, {
-        venue: ownVenue,
+        venueId: ownVenue.id,
         name: 'Terrace',
         archivedAt: new Date('2026-01-01T00:00:00.000Z'),
       });
-      kitchen = await createDepartment(app.db, { venue: ownVenue, name: 'Kitchen' });
-      await createDepartment(app.db, { venue: otherVenue, name: 'Cellar' });
-      response = await app.request('GET', departmentsPath(ownVenue), { as: OWNER });
+      kitchen = await createDepartment(app.db, { venueId: ownVenue.id, name: 'Kitchen' });
+      await createDepartment(app.db, { venueId: otherVenue.id, name: 'Cellar' });
+      response = await app.request('GET', departmentsPath(ownVenue.id), { as: OWNER });
     });
 
     it('returns only the Departments not archived, oldest first', async () => {

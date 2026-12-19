@@ -26,16 +26,20 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Main', plan: plan.preview });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, {
+    ownVenue = await createVenueFor(app.db, OWNER.id, {
+      name: 'The Crown',
+      firstDepartment: 'Main',
+      plan: plan.preview,
+    });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, {
       name: 'The Anchor',
       firstDepartment: 'Main',
       plan: plan.preview,
     });
-    main = await firstDepartmentOf(app.db, ownVenue);
-    bar = await createRole(app.db, { venue: ownVenue, name: 'Bar', department: main });
-    floor = await createRole(app.db, { venue: ownVenue, name: 'Floor', department: main });
-    const added = await app.request('POST', shiftNeedsPath(ownVenue, main), {
+    main = await firstDepartmentOf(app.db, ownVenue.id);
+    bar = await createRole(app.db, { venueId: ownVenue.id, name: 'Bar', departmentId: main.id });
+    floor = await createRole(app.db, { venueId: ownVenue.id, name: 'Floor', departmentId: main.id });
+    const added = await app.request('POST', shiftNeedsPath({ venueId: ownVenue.id, departmentId: main.id }), {
       as: OWNER,
       body: { weekday: FRIDAY, roleId: bar.id, startTime: '18:00', endTime: '23:00', headcount: 2 },
     });
@@ -44,28 +48,29 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
 
   afterEach(() => app.close());
 
-  function shiftNeedsPath(venue: Venue, department: Department) {
-    return `/api/venues/${venue.id}/departments/${department.id}/shift-needs`;
+  type ShiftNeedsPathArgs = { venueId: string; departmentId: string };
+
+  function shiftNeedsPath({ venueId, departmentId }: ShiftNeedsPathArgs) {
+    return `/api/venues/${venueId}/departments/${departmentId}/shift-needs`;
   }
 
-  function editShiftNeed({
-    venue,
-    department,
-    shiftNeed,
-    body,
-    as = OWNER,
-  }: {
-    venue: Venue;
-    department: Department;
-    shiftNeed: ShiftNeed;
+  type EditShiftNeedArgs = {
+    venueId: string;
+    departmentId: string;
+    shiftNeedId: string;
     body: object;
     as?: typeof OWNER;
-  }) {
-    return app.request('PUT', `${shiftNeedsPath(venue, department)}/${shiftNeed.id}`, { as, body });
+  };
+
+  function editShiftNeed({ venueId, departmentId, shiftNeedId, body, as = OWNER }: EditShiftNeedArgs) {
+    return app.request('PUT', `${shiftNeedsPath({ venueId, departmentId })}/${shiftNeedId}`, {
+      as,
+      body,
+    });
   }
 
-  async function shiftNeedsOf(department: Department) {
-    return (await app.request('GET', shiftNeedsPath(ownVenue, department), { as: OWNER })).json();
+  async function shiftNeedsOf(departmentId: string) {
+    return (await app.request('GET', shiftNeedsPath({ venueId: ownVenue.id, departmentId }), { as: OWNER })).json();
   }
 
   const saturdayFloorUntilClose = () => ({
@@ -79,9 +84,9 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
       response = await editShiftNeed({
-        venue: ownVenue,
-        department: main,
-        shiftNeed: fridayBar,
+        venueId: ownVenue.id,
+        departmentId: main.id,
+        shiftNeedId: fridayBar.id,
         body: saturdayFloorUntilClose(),
         as: OTHER_OWNER,
       });
@@ -92,7 +97,7 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
     });
 
     it('leaves the Shift Need unchanged', async () => {
-      expect(await shiftNeedsOf(main)).toEqual([
+      expect(await shiftNeedsOf(main.id)).toEqual([
         { id: fridayBar.id, weekday: FRIDAY, roleId: bar.id, startTime: '18:00', endTime: '23:00', headcount: 2 },
       ]);
     });
@@ -100,11 +105,11 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
 
   describe("when the Owner edits it through another venue's Department", () => {
     beforeEach(async () => {
-      const otherMain = await firstDepartmentOf(app.db, otherVenue);
+      const otherMain = await firstDepartmentOf(app.db, otherVenue.id);
       response = await editShiftNeed({
-        venue: ownVenue,
-        department: otherMain,
-        shiftNeed: fridayBar,
+        venueId: ownVenue.id,
+        departmentId: otherMain.id,
+        shiftNeedId: fridayBar.id,
         body: saturdayFloorUntilClose(),
       });
     });
@@ -116,12 +121,12 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
 
   describe('when the Owner edits it through another of their Departments', () => {
     beforeEach(async () => {
-      const kitchen = await createDepartment(app.db, { venue: ownVenue, name: 'Kitchen' });
-      const chef = await createRole(app.db, { venue: ownVenue, name: 'Chef', department: kitchen });
+      const kitchen = await createDepartment(app.db, { venueId: ownVenue.id, name: 'Kitchen' });
+      const chef = await createRole(app.db, { venueId: ownVenue.id, name: 'Chef', departmentId: kitchen.id });
       response = await editShiftNeed({
-        venue: ownVenue,
-        department: kitchen,
-        shiftNeed: fridayBar,
+        venueId: ownVenue.id,
+        departmentId: kitchen.id,
+        shiftNeedId: fridayBar.id,
         body: { ...saturdayFloorUntilClose(), roleId: chef.id },
       });
     });
@@ -134,9 +139,9 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
   describe('when the Shift Need id is not a UUID', () => {
     beforeEach(async () => {
       response = await editShiftNeed({
-        venue: ownVenue,
-        department: main,
-        shiftNeed: { id: 'friday' },
+        venueId: ownVenue.id,
+        departmentId: main.id,
+        shiftNeedId: 'friday',
         body: saturdayFloorUntilClose(),
       });
     });
@@ -148,12 +153,12 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
 
   describe("when the Owner moves it to another Department's Role", () => {
     beforeEach(async () => {
-      const kitchen = await createDepartment(app.db, { venue: ownVenue, name: 'Kitchen' });
-      const chef = await createRole(app.db, { venue: ownVenue, name: 'Chef', department: kitchen });
+      const kitchen = await createDepartment(app.db, { venueId: ownVenue.id, name: 'Kitchen' });
+      const chef = await createRole(app.db, { venueId: ownVenue.id, name: 'Chef', departmentId: kitchen.id });
       response = await editShiftNeed({
-        venue: ownVenue,
-        department: main,
-        shiftNeed: fridayBar,
+        venueId: ownVenue.id,
+        departmentId: main.id,
+        shiftNeedId: fridayBar.id,
         body: { ...saturdayFloorUntilClose(), roleId: chef.id },
       });
     });
@@ -166,9 +171,9 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
   describe('when the Owner makes it a Saturday Until Close Floor Shift Need for 3', () => {
     beforeEach(async () => {
       response = await editShiftNeed({
-        venue: ownVenue,
-        department: main,
-        shiftNeed: fridayBar,
+        venueId: ownVenue.id,
+        departmentId: main.id,
+        shiftNeedId: fridayBar.id,
         body: saturdayFloorUntilClose(),
       });
     });
@@ -181,16 +186,16 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
     });
 
     it('keeps the change', async () => {
-      expect(await shiftNeedsOf(main)).toEqual([await response.json()]);
+      expect(await shiftNeedsOf(main.id)).toEqual([await response.json()]);
     });
   });
 
   describe('when the body is invalid', () => {
     beforeEach(async () => {
       response = await editShiftNeed({
-        venue: ownVenue,
-        department: main,
-        shiftNeed: fridayBar,
+        venueId: ownVenue.id,
+        departmentId: main.id,
+        shiftNeedId: fridayBar.id,
         body: { ...saturdayFloorUntilClose(), headcount: 0 },
       });
     });

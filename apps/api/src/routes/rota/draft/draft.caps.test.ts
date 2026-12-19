@@ -34,15 +34,15 @@ describe('Draft with AI limits, caps', () => {
     app = await startTestApp({ draftLimits: { draftsPerTenMinutes: 100, ...draftLimits } });
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    venue = await createVenueFor(app.db, OWNER, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       firstDepartment: 'Kitchen',
     });
-    await moveVenueToPreview(app.db, venue);
-    path = await firstDepartmentPath(app.db, venue);
-    await createActiveStaffMember(app.db, venue, SAM);
-    if (withCover) await createShiftNeed(app.db, venue, SAM.role);
+    await moveVenueToPreview(app.db, venue.id);
+    path = await firstDepartmentPath(app.db, venue.id);
+    await createActiveStaffMember(app.db, venue.id, SAM);
+    if (withCover) await createShiftNeed(app.db, { venueId: venue.id, roleName: SAM.role });
     app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
   }
 

@@ -23,25 +23,31 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/note', () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-    alexId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
+    alexId = (await createActiveStaffMember(app.db, ownVenue.id, ALEX)).id;
   });
 
   afterEach(() => app.close());
 
-  function notePath(venue: { id: string }, staffMemberId: string) {
-    return `/api/venues/${venue.id}/staff-members/${staffMemberId}/note`;
+  type NotePathArgs = { venueId: string; staffMemberId: string };
+
+  function notePath({ venueId, staffMemberId }: NotePathArgs) {
+    return `/api/venues/${venueId}/staff-members/${staffMemberId}/note`;
   }
 
-  async function notesAsListed(venue: { id: string }, as: { id: string; email: string }) {
-    const list = await app.request('GET', `/api/venues/${venue.id}/staff-members`, { as });
+  type NotesAsListedArgs = { id: string; email: string };
+
+  async function notesAsListed(venueId: string, as: NotesAsListedArgs) {
+    const list = await app.request('GET', `/api/venues/${venueId}/staff-members`, { as });
     return ((await list.json()) as StaffMember[]).map(({ note }) => note);
   }
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('PUT', notePath(ownVenue, alexId), { body: { note: NOTE } });
+      response = await app.request('PUT', notePath({ venueId: ownVenue.id, staffMemberId: alexId }), {
+        body: { note: NOTE },
+      });
     });
 
     it('responds with 401', () => {
@@ -51,8 +57,11 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/note', () => {
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      const samId = (await createActiveStaffMember(app.db, otherVenue, SAM)).id;
-      response = await app.request('PUT', notePath(otherVenue, samId), { as: OWNER, body: { note: NOTE } });
+      const samId = (await createActiveStaffMember(app.db, otherVenue.id, SAM)).id;
+      response = await app.request('PUT', notePath({ venueId: otherVenue.id, staffMemberId: samId }), {
+        as: OWNER,
+        body: { note: NOTE },
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -60,14 +69,17 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/note', () => {
     });
 
     it("leaves the other venue's Staff Member without a note", async () => {
-      expect(await notesAsListed(otherVenue, OTHER_OWNER)).toEqual([null]);
+      expect(await notesAsListed(otherVenue.id, OTHER_OWNER)).toEqual([null]);
     });
   });
 
   describe("when the Owner sends another venue's Staff Member ID through their own venue's URL", () => {
     beforeEach(async () => {
-      const samId = (await createActiveStaffMember(app.db, otherVenue, SAM)).id;
-      response = await app.request('PUT', notePath(ownVenue, samId), { as: OWNER, body: { note: NOTE } });
+      const samId = (await createActiveStaffMember(app.db, otherVenue.id, SAM)).id;
+      response = await app.request('PUT', notePath({ venueId: ownVenue.id, staffMemberId: samId }), {
+        as: OWNER,
+        body: { note: NOTE },
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -80,15 +92,19 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/note', () => {
     { scenario: 'ID is not a UUID', staffMemberId: () => Promise.resolve('not-a-uuid') },
     {
       scenario: 'is archived',
-      staffMemberId: async (venue: { id: string }) =>
-        (await createArchivedStaffMember(app.db, venue, { ...SAM, name: 'Jo Archived' })).id,
+      staffMemberId: async (venueId: string) =>
+        (await createArchivedStaffMember(app.db, venueId, { ...SAM, name: 'Jo Archived' })).id,
     },
   ])('when the Staff Member $scenario', ({ staffMemberId }) => {
     beforeEach(async () => {
-      response = await app.request('PUT', notePath(ownVenue, await staffMemberId(ownVenue)), {
-        as: OWNER,
-        body: { note: NOTE },
-      });
+      response = await app.request(
+        'PUT',
+        notePath({ venueId: ownVenue.id, staffMemberId: await staffMemberId(ownVenue.id) }),
+        {
+          as: OWNER,
+          body: { note: NOTE },
+        },
+      );
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -98,7 +114,10 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/note', () => {
 
   describe('when the Owner saves a note with spaces around it', () => {
     beforeEach(async () => {
-      response = await app.request('PUT', notePath(ownVenue, alexId), { as: OWNER, body: { note: `  ${NOTE}  ` } });
+      response = await app.request('PUT', notePath({ venueId: ownVenue.id, staffMemberId: alexId }), {
+        as: OWNER,
+        body: { note: `  ${NOTE}  ` },
+      });
     });
 
     it('returns Alex with the trimmed note', async () => {
@@ -109,7 +128,7 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/note', () => {
     });
 
     it('lists Alex with the note', async () => {
-      expect(await notesAsListed(ownVenue, OWNER)).toEqual([NOTE]);
+      expect(await notesAsListed(ownVenue.id, OWNER)).toEqual([NOTE]);
     });
 
     describe('and Alex opens their Staff Link', () => {
@@ -130,41 +149,50 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/note', () => {
 
     describe('and then clears it', () => {
       beforeEach(async () => {
-        response = await app.request('PUT', notePath(ownVenue, alexId), { as: OWNER, body: { note: '   ' } });
+        response = await app.request('PUT', notePath({ venueId: ownVenue.id, staffMemberId: alexId }), {
+          as: OWNER,
+          body: { note: '   ' },
+        });
       });
 
       it('lists Alex with no note', async () => {
-        expect(await notesAsListed(ownVenue, OWNER)).toEqual([null]);
+        expect(await notesAsListed(ownVenue.id, OWNER)).toEqual([null]);
       });
     });
   });
 
   describe('when the Owner saves a note of exactly 500 characters', () => {
     beforeEach(async () => {
-      response = await app.request('PUT', notePath(ownVenue, alexId), { as: OWNER, body: { note: 'a'.repeat(500) } });
+      response = await app.request('PUT', notePath({ venueId: ownVenue.id, staffMemberId: alexId }), {
+        as: OWNER,
+        body: { note: 'a'.repeat(500) },
+      });
     });
 
     it('saves it', async () => {
-      expect(await notesAsListed(ownVenue, OWNER)).toEqual(['a'.repeat(500)]);
+      expect(await notesAsListed(ownVenue.id, OWNER)).toEqual(['a'.repeat(500)]);
     });
   });
 
   describe('when the Owner saves a note of 500 characters followed by spaces', () => {
     beforeEach(async () => {
-      response = await app.request('PUT', notePath(ownVenue, alexId), {
+      response = await app.request('PUT', notePath({ venueId: ownVenue.id, staffMemberId: alexId }), {
         as: OWNER,
         body: { note: `${'a'.repeat(500)}   ` },
       });
     });
 
     it('saves the 500 characters', async () => {
-      expect(await notesAsListed(ownVenue, OWNER)).toEqual(['a'.repeat(500)]);
+      expect(await notesAsListed(ownVenue.id, OWNER)).toEqual(['a'.repeat(500)]);
     });
   });
 
   describe('when the Owner sends a note of 501 characters', () => {
     beforeEach(async () => {
-      response = await app.request('PUT', notePath(ownVenue, alexId), { as: OWNER, body: { note: 'a'.repeat(501) } });
+      response = await app.request('PUT', notePath({ venueId: ownVenue.id, staffMemberId: alexId }), {
+        as: OWNER,
+        body: { note: 'a'.repeat(501) },
+      });
     });
 
     it('responds with 400 and the invalid_request code', async () => {
@@ -172,7 +200,7 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/note', () => {
     });
 
     it('leaves Alex without a note', async () => {
-      expect(await notesAsListed(ownVenue, OWNER)).toEqual([null]);
+      expect(await notesAsListed(ownVenue.id, OWNER)).toEqual([null]);
     });
   });
 });

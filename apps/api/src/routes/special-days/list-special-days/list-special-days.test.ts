@@ -23,23 +23,23 @@ describe('GET /api/venues/:venueId/special-days', () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
   });
 
   afterEach(() => app.close());
 
-  function specialDaysPath(venue: { id: string }) {
-    return `/api/venues/${venue.id}/special-days`;
+  function specialDaysPath(venueId: string) {
+    return `/api/venues/${venueId}/special-days`;
   }
 
-  function addSpecialDay(venue: { id: string }, body: object, as = OWNER) {
-    return app.request('POST', specialDaysPath(venue), { as, body });
+  function addSpecialDay(venueId: string, body: object, as = OWNER) {
+    return app.request('POST', specialDaysPath(venueId), { as, body });
   }
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('GET', specialDaysPath(ownVenue));
+      response = await app.request('GET', specialDaysPath(ownVenue.id));
     });
 
     it('responds with 401', () => {
@@ -50,8 +50,8 @@ describe('GET /api/venues/:venueId/special-days', () => {
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
       app.setClock(NOW);
-      await addSpecialDay(otherVenue, { date: CHRISTMAS, note: 'Christmas Day', periods: [] }, OTHER_OWNER);
-      response = await app.request('GET', specialDaysPath(otherVenue), { as: OWNER });
+      await addSpecialDay(otherVenue.id, { date: CHRISTMAS, note: 'Christmas Day', periods: [] }, OTHER_OWNER);
+      response = await app.request('GET', specialDaysPath(otherVenue.id), { as: OWNER });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -61,7 +61,7 @@ describe('GET /api/venues/:venueId/special-days', () => {
 
   describe('when the Venue has no Special Days', () => {
     beforeEach(async () => {
-      response = await app.request('GET', specialDaysPath(ownVenue), { as: OWNER });
+      response = await app.request('GET', specialDaysPath(ownVenue.id), { as: OWNER });
     });
 
     it('responds with 200 and an empty list', async () => {
@@ -72,12 +72,12 @@ describe('GET /api/venues/:venueId/special-days', () => {
   describe('when the Venue has Special Days last year, today and later, and another venue has one', () => {
     beforeEach(async () => {
       app.setClock(LAST_YEAR);
-      await addSpecialDay(ownVenue, { date: LAST_CHRISTMAS, note: 'Christmas Day', periods: [] });
+      await addSpecialDay(ownVenue.id, { date: LAST_CHRISTMAS, note: 'Christmas Day', periods: [] });
       app.setClock(NOW);
-      await addSpecialDay(ownVenue, { date: NEW_YEARS_EVE, note: 'Party', periods: [PARTY_PAST_MIDNIGHT, LUNCH] });
-      await addSpecialDay(ownVenue, { date: TODAY, note: null, periods: [] });
-      await addSpecialDay(otherVenue, { date: CHRISTMAS, note: 'Christmas Day', periods: [] }, OTHER_OWNER);
-      response = await app.request('GET', specialDaysPath(ownVenue), { as: OWNER });
+      await addSpecialDay(ownVenue.id, { date: NEW_YEARS_EVE, note: 'Party', periods: [PARTY_PAST_MIDNIGHT, LUNCH] });
+      await addSpecialDay(ownVenue.id, { date: TODAY, note: null, periods: [] });
+      await addSpecialDay(otherVenue.id, { date: CHRISTMAS, note: 'Christmas Day', periods: [] }, OTHER_OWNER);
+      response = await app.request('GET', specialDaysPath(ownVenue.id), { as: OWNER });
     });
 
     it("responds with today's and later ones in date order, each with its periods in opening order", async () => {

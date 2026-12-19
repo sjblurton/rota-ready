@@ -36,16 +36,16 @@ describe('a request that names a Staff Member in its path and sends an invalid b
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    const otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    const otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
     const sam = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
     const theirs = { name: 'Alex Hart', role: 'Barista', email: 'alex@example.com', phone: null };
     const old = { name: 'Old Hand', role: 'Chef', phone: null };
     staffMemberIds = {
-      own: (await createActiveStaffMember(app.db, ownVenue, sam)).id,
+      own: (await createActiveStaffMember(app.db, ownVenue.id, sam)).id,
       unknown: randomUUID(),
-      "another Venue's": (await createActiveStaffMember(app.db, otherVenue, theirs)).id,
-      archived: (await createArchivedStaffMember(app.db, ownVenue, old)).id,
+      "another Venue's": (await createActiveStaffMember(app.db, otherVenue.id, theirs)).id,
+      archived: (await createArchivedStaffMember(app.db, ownVenue.id, old)).id,
     };
   });
 

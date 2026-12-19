@@ -15,18 +15,20 @@ describe('POST /api/staff-links/:token/page-views', () => {
   let sam: { id: string };
   let token: string;
 
-  async function addStaffMember(owner: typeof OWNER, in_: { id: string }, name: string) {
-    const added = await app.request('POST', `/api/venues/${in_.id}/staff-members`, {
+  type AddStaffMemberArgs = { in_Id: string; name: string };
+
+  async function addStaffMember(owner: typeof OWNER, { in_Id, name }: AddStaffMemberArgs) {
+    const added = await app.request('POST', `/api/venues/${in_Id}/staff-members`, {
       as: owner,
       body: {
         name,
         email: `${name.replace(' ', '.').toLowerCase()}@example.com`,
         phone: null,
-        roleId: (await roleFor(app.db, in_, 'Kitchen')).id,
+        roleId: (await roleFor(app.db, { venueId: in_Id, name: 'Kitchen' })).id,
       },
     });
     const member = (await added.json()) as { id: string };
-    const link = await app.request('GET', `/api/venues/${in_.id}/staff-members/${member.id}/staff-link`, {
+    const link = await app.request('GET', `/api/venues/${in_Id}/staff-members/${member.id}/staff-link`, {
       as: owner,
     });
     return { member, token: ((await link.json()) as { token: string }).token };
@@ -36,8 +38,8 @@ describe('POST /api/staff-links/:token/page-views', () => {
     app = await startTestApp();
     app.setClock(NOW.toISOString());
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown' });
-    ({ member: sam, token } = await addStaffMember(OWNER, venue, 'Sam Jones'));
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown' });
+    ({ member: sam, token } = await addStaffMember(OWNER, { in_Id: venue.id, name: 'Sam Jones' }));
   });
 
   afterEach(() => app.close());
@@ -77,8 +79,8 @@ describe('POST /api/staff-links/:token/page-views', () => {
 
     beforeEach(async () => {
       await createUser(app.db, OTHER_OWNER);
-      otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
-      const { token: otherToken } = await addStaffMember(OTHER_OWNER, otherVenue, 'Jo Bloggs');
+      otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' });
+      const { token: otherToken } = await addStaffMember(OTHER_OWNER, { in_Id: otherVenue.id, name: 'Jo Bloggs' });
       response = await app.request('POST', `/api/staff-links/${otherToken}/page-views`, { body: {} });
     });
 

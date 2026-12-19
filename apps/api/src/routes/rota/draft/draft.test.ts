@@ -78,20 +78,20 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       firstDepartment: 'Kitchen',
     });
-    await moveVenueToPreview(app.db, venue);
-    path = await firstDepartmentPath(app.db, venue);
-    const bar = await createDepartment(app.db, { venue, name: 'Bar' });
-    await createRole(app.db, { venue, name: 'Bartender', department: bar });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    await createShiftNeed(app.db, venue, SAM.role);
+    await moveVenueToPreview(app.db, venue.id);
+    path = await firstDepartmentPath(app.db, venue.id);
+    const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+    await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    await createShiftNeed(app.db, { venueId: venue.id, roleName: SAM.role });
     await createShift(app.db, {
-      rota: await createRotaFor(app.db, { venue, weekStart: NEXT_WEEK, department: bar }),
-      staffMember: sam,
+      rota: await createRotaFor(app.db, { venueId: venue.id, weekStart: NEXT_WEEK, departmentId: bar.id }),
+      staffMemberId: sam.id,
       ...SAMS_WEDNESDAY_AT_THE_BAR,
     });
   });

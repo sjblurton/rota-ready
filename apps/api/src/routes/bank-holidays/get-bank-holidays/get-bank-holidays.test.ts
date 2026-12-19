@@ -43,14 +43,14 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
     app.setClock(NEW_YEAR);
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
   });
 
   afterEach(() => app.close());
 
-  function bankHolidaysOf(venue: { id: string }, as = OWNER) {
-    return app.request('GET', `/api/venues/${venue.id}/bank-holidays`, { as });
+  function bankHolidaysOf(venueId: string, as = OWNER) {
+    return app.request('GET', `/api/venues/${venueId}/bank-holidays`, { as });
   }
 
   describe('when no token is sent', () => {
@@ -77,7 +77,7 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
   describe('when gov.uk has no Bank Holiday in the next 30 days', () => {
     beforeEach(async () => {
       app.govUk.answerWith(govUkWith([BOXING_DAY, SPRING, GOOD_FRIDAY, EASTER_MONDAY, EARLY_MAY]));
-      response = await bankHolidaysOf(ownVenue);
+      response = await bankHolidaysOf(ownVenue.id);
     });
 
     it('responds with England and Wales and the next 3 Bank Holidays in date order', async () => {
@@ -91,7 +91,7 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
       beforeEach(async () => {
         app.setClock('2026-01-05T20:00:00.000Z');
         app.govUk.answerWith(govUkWith([SUMMER]));
-        response = await bankHolidaysOf(ownVenue);
+        response = await bankHolidaysOf(ownVenue.id);
       });
 
       it('answers from the copy without asking gov.uk again', async () => {
@@ -106,7 +106,7 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
       beforeEach(async () => {
         app.setClock('2026-01-06T12:00:00.000Z');
         app.govUk.answerWith(govUkWith([SUMMER]));
-        response = await bankHolidaysOf(ownVenue);
+        response = await bankHolidaysOf(ownVenue.id);
       });
 
       it("answers with gov.uk's new list", async () => {
@@ -118,7 +118,7 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
       beforeEach(async () => {
         app.setClock('2026-01-06T12:00:00.000Z');
         app.govUk.fail();
-        response = await bankHolidaysOf(ownVenue);
+        response = await bankHolidaysOf(ownVenue.id);
       });
 
       it('responds with 200 and the last copy', async () => {
@@ -131,7 +131,7 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
       describe('when the Owner looks again within the hour', () => {
         beforeEach(async () => {
           app.setClock('2026-01-06T12:59:00.000Z');
-          await bankHolidaysOf(ownVenue);
+          await bankHolidaysOf(ownVenue.id);
         });
 
         it('waits before asking gov.uk again', () => {
@@ -143,7 +143,7 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
         beforeEach(async () => {
           app.setClock('2026-01-06T13:00:00.000Z');
           app.govUk.answerWith(govUkWith([SUMMER]));
-          response = await bankHolidaysOf(ownVenue);
+          response = await bankHolidaysOf(ownVenue.id);
         });
 
         it("answers with gov.uk's new list", async () => {
@@ -156,7 +156,7 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
       beforeEach(async () => {
         app.setClock('2026-01-06T12:00:00.000Z');
         app.govUk.answerWith({ message: 'Service unavailable' });
-        response = await bankHolidaysOf(ownVenue);
+        response = await bankHolidaysOf(ownVenue.id);
       });
 
       it('responds with 200 and the last copy', async () => {
@@ -175,7 +175,7 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
         govUkWith([CHRISTMAS], [CHRISTMAS, BOXING_DAY_SUBSTITUTE, NEW_YEARS_DAY, SECOND_JANUARY, GOOD_FRIDAY_2027]),
       );
       await app.request('PUT', `/api/venues/${ownVenue.id}/bank-holidays`, { as: OWNER, body: { area: 'scotland' } });
-      response = await bankHolidaysOf(ownVenue);
+      response = await bankHolidaysOf(ownVenue.id);
     });
 
     it("lists Scotland's from today until 30 days ahead, and no later ones", async () => {
@@ -189,7 +189,7 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
   describe('when gov.uk has never answered', () => {
     beforeEach(async () => {
       app.govUk.fail();
-      response = await bankHolidaysOf(ownVenue);
+      response = await bankHolidaysOf(ownVenue.id);
     });
 
     it('responds with 200 and no Bank Holidays', async () => {

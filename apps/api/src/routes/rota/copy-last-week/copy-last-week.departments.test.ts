@@ -24,8 +24,10 @@ interface CopyResult {
   skippedShifts: number;
 }
 
-function rotaPath(venue: { id: string }, department: { id: string }, weekStart = THIS_WEEK) {
-  return `/api/venues/${venue.id}/departments/${department.id}/rotas/${weekStart}`;
+type RotaPathArgs = { venueId: string; departmentId: string; weekStart?: string };
+
+function rotaPath({ venueId, departmentId, weekStart = THIS_WEEK }: RotaPathArgs) {
+  return `/api/venues/${venueId}/departments/${departmentId}/rotas/${weekStart}`;
 }
 
 describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/copy-last-week', () => {
@@ -40,20 +42,20 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
     app = await startTestApp();
     app.setClock('2026-11-20T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Kitchen' });
-    kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, { venue, name: 'Bar' });
-    await createRole(app.db, { venue, name: 'Bartender', department: bar });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    const alex = await createActiveStaffMember(app.db, venue, ALEX);
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', firstDepartment: 'Kitchen' });
+    kitchen = await firstDepartmentOf(app.db, venue.id);
+    bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+    await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    const alex = await createActiveStaffMember(app.db, venue.id, ALEX);
     await createShift(app.db, {
-      rota: await createRotaFor(app.db, { venue, weekStart: LAST_WEEK }),
-      staffMember: sam,
+      rota: await createRotaFor(app.db, { venueId: venue.id, weekStart: LAST_WEEK }),
+      staffMemberId: sam.id,
       ...LAST_MONDAY_9_TO_5,
     });
     await createShift(app.db, {
-      rota: await createRotaFor(app.db, { venue, weekStart: LAST_WEEK, department: bar }),
-      staffMember: alex,
+      rota: await createRotaFor(app.db, { venueId: venue.id, weekStart: LAST_WEEK, departmentId: bar.id }),
+      staffMemberId: alex.id,
       ...LAST_MONDAY_9_TO_5,
     });
   });
@@ -62,7 +64,11 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
 
   describe("when the Owner copies last Week into Kitchen's Rota", () => {
     beforeEach(async () => {
-      response = await app.request('POST', `${rotaPath(venue, kitchen)}/copy-last-week`, { as: OWNER });
+      response = await app.request(
+        'POST',
+        `${rotaPath({ venueId: venue.id, departmentId: kitchen.id })}/copy-last-week`,
+        { as: OWNER },
+      );
     });
 
     it("copies only Kitchen's Shifts, into Kitchen", async () => {
@@ -75,7 +81,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
     });
 
     it("leaves Bar's Rota empty", async () => {
-      const barRota = await app.request('GET', rotaPath(venue, bar), { as: OWNER });
+      const barRota = await app.request('GET', rotaPath({ venueId: venue.id, departmentId: bar.id }), { as: OWNER });
       expect(await barRota.json()).toMatchObject({ shifts: [] });
     });
   });
@@ -83,12 +89,16 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
   describe('when Sam already has a Bar Shift this Week where the copy would land', () => {
     beforeEach(async () => {
       await createShift(app.db, {
-        rota: await createRotaFor(app.db, { venue, weekStart: THIS_WEEK, department: bar }),
-        staffMember: sam,
+        rota: await createRotaFor(app.db, { venueId: venue.id, weekStart: THIS_WEEK, departmentId: bar.id }),
+        staffMemberId: sam.id,
         ...THIS_MONDAY_NOON_TO_8,
         role: 'Bartender',
       });
-      response = await app.request('POST', `${rotaPath(venue, kitchen)}/copy-last-week`, { as: OWNER });
+      response = await app.request(
+        'POST',
+        `${rotaPath({ venueId: venue.id, departmentId: kitchen.id })}/copy-last-week`,
+        { as: OWNER },
+      );
     });
 
     it('skips the copy that would overlap it', async () => {
@@ -101,10 +111,12 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
 
   describe("when Alex's Bar Role from last Week is archived and their usual Role is in Kitchen", () => {
     beforeEach(async () => {
-      const cook = await createRole(app.db, { venue, name: 'Cook', department: kitchen });
+      const cook = await createRole(app.db, { venueId: venue.id, name: 'Cook', departmentId: kitchen.id });
       await app.db.staffMember.updateMany({ where: { name: ALEX.name }, data: { usualRoleId: cook.id } });
       await app.db.role.updateMany({ where: { departmentId: bar.id }, data: { archivedAt: new Date('2026-11-19') } });
-      response = await app.request('POST', `${rotaPath(venue, bar)}/copy-last-week`, { as: OWNER });
+      response = await app.request('POST', `${rotaPath({ venueId: venue.id, departmentId: bar.id })}/copy-last-week`, {
+        as: OWNER,
+      });
     });
 
     it("leaves the Shift out of Bar's Rota rather than give it a Kitchen Role", async () => {

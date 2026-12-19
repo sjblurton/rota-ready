@@ -37,21 +37,21 @@ describe("Until Close Shifts whose Department's close would move them over anoth
   let samsBarShift: { id: string };
   let samsKitchenShift: { id: string };
 
-  function departmentPath(department: { id: string }) {
-    return `/api/venues/${venue.id}/departments/${department.id}`;
+  function departmentPath(departmentId: string) {
+    return `/api/venues/${venue.id}/departments/${departmentId}`;
   }
 
-  function rotaPath(department: { id: string }) {
-    return `${departmentPath(department)}/rotas/${THIS_WEEK}`;
+  function rotaPath(departmentId: string) {
+    return `${departmentPath(departmentId)}/rotas/${THIS_WEEK}`;
   }
 
   async function barShift() {
-    const rota = (await (await app.request('GET', rotaPath(bar), { as: OWNER })).json()) as { shifts: RotaShift[] };
+    const rota = (await (await app.request('GET', rotaPath(bar.id), { as: OWNER })).json()) as { shifts: RotaShift[] };
     return rota.shifts.find(({ id }) => id === samsBarShift.id);
   }
 
-  async function addShift(department: { id: string }, body: object) {
-    const added = await app.request('POST', `${rotaPath(department)}/shifts`, {
+  async function addShift(departmentId: string, body: object) {
+    const added = await app.request('POST', `${rotaPath(departmentId)}/shifts`, {
       as: OWNER,
       body: { staffMemberId: sam.id, ...body },
     });
@@ -59,7 +59,7 @@ describe("Until Close Shifts whose Department's close would move them over anoth
   }
 
   function setBarMondayClose(closesAt: string) {
-    return app.request('PUT', `${departmentPath(bar)}/opening-hours`, {
+    return app.request('PUT', `${departmentPath(bar.id)}/opening-hours`, {
       as: OWNER,
       body: { weekdays: [MONDAY], periods: [{ opensAt: '12:00', closesAt }] },
     });
@@ -69,20 +69,20 @@ describe("Until Close Shifts whose Department's close would move them over anoth
     app = await startTestApp();
     app.setClock('2026-11-10T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       firstDepartment: 'Kitchen',
       closeDownMinutes: 0,
     });
-    kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, { venue, name: 'Bar', closeDownMinutes: 0 });
-    await createRole(app.db, { venue, name: 'Chef', department: kitchen });
-    bartender = await createRole(app.db, { venue, name: 'Bartender', department: bar });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
+    kitchen = await firstDepartmentOf(app.db, venue.id);
+    bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar', closeDownMinutes: 0 });
+    await createRole(app.db, { venueId: venue.id, name: 'Chef', departmentId: kitchen.id });
+    bartender = await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
     await setBarMondayClose('22:00');
-    samsBarShift = await addShift(bar, { startsAt: THIS_MONDAY_18_00, untilClose: true, roleId: bartender.id });
-    samsKitchenShift = await addShift(kitchen, { startsAt: KITCHEN_SHIFT_STARTS, endsAt: KITCHEN_SHIFT_ENDS });
+    samsBarShift = await addShift(bar.id, { startsAt: THIS_MONDAY_18_00, untilClose: true, roleId: bartender.id });
+    samsKitchenShift = await addShift(kitchen.id, { startsAt: KITCHEN_SHIFT_STARTS, endsAt: KITCHEN_SHIFT_ENDS });
   });
 
   afterEach(() => app.close());
@@ -110,7 +110,7 @@ describe("Until Close Shifts whose Department's close would move them over anoth
 
     describe('when the Owner removes the Kitchen Shift and moves the Bar close to 00:30', () => {
       beforeEach(async () => {
-        await app.request('DELETE', `${rotaPath(kitchen)}/shifts/${samsKitchenShift.id}`, { as: OWNER });
+        await app.request('DELETE', `${rotaPath(kitchen.id)}/shifts/${samsKitchenShift.id}`, { as: OWNER });
         await setBarMondayClose('00:30');
       });
 
@@ -129,7 +129,7 @@ describe("Until Close Shifts whose Department's close would move them over anoth
       const lock: StaffMemberLock = await app.holdStaffMemberLock(sam.id);
       await lock.releaseInOrder([
         () =>
-          app.request('POST', `${rotaPath(kitchen)}/shifts`, {
+          app.request('POST', `${rotaPath(kitchen.id)}/shifts`, {
             as: OWNER,
             body: { staffMemberId: sam.id, startsAt: '2026-11-16T22:30:00.000Z', endsAt: '2026-11-16T23:15:00.000Z' },
           }),
@@ -158,7 +158,7 @@ describe("Until Close Shifts whose Department's close would move them over anoth
 
   describe("when the Owner gives the Bar two hours' Close-down Time, which would end the Shift at midnight", () => {
     beforeEach(async () => {
-      response = await app.request('PATCH', departmentPath(bar), { as: OWNER, body: { closeDownMinutes: 120 } });
+      response = await app.request('PATCH', departmentPath(bar.id), { as: OWNER, body: { closeDownMinutes: 120 } });
     });
 
     it('keeps the Bar Shift ending at the old close and marks it', async () => {

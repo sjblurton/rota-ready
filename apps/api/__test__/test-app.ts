@@ -134,6 +134,8 @@ function createScriptedAnswerModel() {
   };
 }
 
+type ServeArgs = { path: string; body: string };
+
 function createScriptedWebMaps() {
   const maps = new Map<string, string>();
   const requested: string[] = [];
@@ -147,7 +149,7 @@ function createScriptedWebMaps() {
   return {
     source,
     requested: () => [...requested],
-    serve(path: string, body: string) {
+    serve({ path, body }: ServeArgs) {
       maps.set(new URL(path, WEB_URL).href, body);
     },
   };
@@ -174,19 +176,21 @@ function createScriptedGovUk() {
   };
 }
 
+type StartTestAppArgs = {
+  databaseUrl?: string;
+  withAnswerModel?: boolean;
+  draftEnabled?: boolean;
+  draftLimits?: Partial<DraftSettings>;
+  operatorEmails?: readonly string[];
+};
+
 export async function startTestApp({
   databaseUrl = workerDatabaseUrl(),
   withAnswerModel = true,
   draftEnabled = true,
   draftLimits = {},
   operatorEmails = [],
-}: {
-  databaseUrl?: string;
-  withAnswerModel?: boolean;
-  draftEnabled?: boolean;
-  draftLimits?: Partial<DraftSettings>;
-  operatorEmails?: readonly string[];
-} = {}) {
+}: StartTestAppArgs = {}) {
   const { publicKey, privateKey } = await generateKeyPair('ES256');
   const publicJwk = { ...(await exportJWK(publicKey)), kid: KEY_ID, alg: 'ES256' };
   const db: Db = createDb(databaseUrl);
