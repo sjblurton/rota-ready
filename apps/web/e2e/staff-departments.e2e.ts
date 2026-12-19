@@ -39,7 +39,7 @@ test.describe.serial('Departments on the Staff tab', () => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
     venueId = venue.id;
-    chefId = (await addRole(owner, venueId, 'Chef')).id;
+    chefId = (await addRole(owner, { venueId, name: 'Chef' })).id;
     samId = (await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: chefId, email: 'sam@example.com' })).id;
     await addStaffMember(owner, venueId, { name: 'Alex Smith', roleId: chefId, email: 'alex@example.com' });
     page = await openJourneyPage(browser);

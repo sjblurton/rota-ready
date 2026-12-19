@@ -24,7 +24,7 @@ export function StaffMemberDetailsForm({ venueId, staffMember, onDone }: StaffMe
       phone: staffMember.phone ?? '',
     },
   });
-  const edit = useEditStaffMemberContact(venueId, staffMember.id, { form, onSuccess: onDone });
+  const edit = useEditStaffMemberContact({ venueId, staffMemberId: staffMember.id }, { form, onSuccess: onDone });
 
   useFocusOnMount(form.setFocus, 'name');
 

@@ -6,7 +6,9 @@ import { useTranslation } from 'react-i18next';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shadcn/components/ui/tabs';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
-export function VenueLayout({ venueId, children }: { venueId: string; children: ReactNode }) {
+type VenueLayoutProps = { venueId: string; children: ReactNode };
+
+export function VenueLayout({ venueId, children }: VenueLayoutProps) {
   const { t } = useTranslation();
   const { data: venue } = useSuspenseQuery(venueQuery(venueId));
   const matchRoute = useMatchRoute();

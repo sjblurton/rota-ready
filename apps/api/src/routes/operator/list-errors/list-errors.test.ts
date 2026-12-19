@@ -13,7 +13,7 @@ describe('GET /api/operator/errors', () => {
     app = await startTestApp({ operatorEmails: [OPERATOR.email] });
     await createUser(app.db, OPERATOR);
     await createUser(app.db, OWNER);
-    await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
+    await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
     await app.db.errorGroup.createMany({
       data: [
         {

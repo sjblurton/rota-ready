@@ -25,7 +25,7 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
   async function deleteShift(shiftId = shift.id) {
     response = await app.request(
       'DELETE',
-      `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}/shifts/${shiftId}`,
+      `${await firstDepartmentPath(app.db, venue.id)}/rotas/${WEEK_START}/shifts/${shiftId}`,
       { as: OWNER },
     );
   }
@@ -34,8 +34,8 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
     app = await startTestApp();
     app.setClock('2026-11-14T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
   });
 
   afterEach(() => app.close());
@@ -43,8 +43,8 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
   describe('when the Owner deletes a Shift in a Draft Rota, which removes it from the database', () => {
     beforeEach(async () => {
       shift = await createShift(app.db, {
-        rota: await createRotaFor(app.db, { venue, weekStart: WEEK_START }),
-        staffMember: sam,
+        rota: await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START }),
+        staffMemberId: sam.id,
         ...MONDAY_9_TO_5,
       });
       await deleteShift();
@@ -67,8 +67,8 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
   describe('when the Owner deletes a Shift staff were told about', () => {
     beforeEach(async () => {
       shift = await createShift(app.db, {
-        rota: await createPublishedRotaFor(app.db, { venue, weekStart: WEEK_START }),
-        staffMember: sam,
+        rota: await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START }),
+        staffMemberId: sam.id,
         ...MONDAY_9_TO_5,
       });
       await deleteShift();
@@ -82,8 +82,8 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
   describe('when the Shift does not exist', () => {
     beforeEach(async () => {
       shift = await createShift(app.db, {
-        rota: await createRotaFor(app.db, { venue, weekStart: WEEK_START }),
-        staffMember: sam,
+        rota: await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START }),
+        staffMemberId: sam.id,
         ...MONDAY_9_TO_5,
       });
       await deleteShift('0b3f3c1e-9f0a-4c0e-8a53-7a1d3c2b4e5f');

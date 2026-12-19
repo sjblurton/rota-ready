@@ -6,7 +6,9 @@ import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { openingHoursTickboxes, type ShiftNeedEdge } from '../opening-hours-tickboxes';
 import type { FormWithShiftNeeds, ShiftNeedName } from '../shift-need-fields';
 
-export function OpeningHoursTickboxField({ name, edge }: { name: ShiftNeedName; edge: ShiftNeedEdge }) {
+type OpeningHoursTickboxFieldProps = { name: ShiftNeedName; edge: ShiftNeedEdge };
+
+export function OpeningHoursTickboxField({ name, edge }: OpeningHoursTickboxFieldProps) {
   const { t } = useTranslation();
   const id = useId();
   const { tickbox, time, label } = openingHoursTickboxes[edge];

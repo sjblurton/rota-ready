@@ -19,6 +19,8 @@ import {
 const venueName = 'The Rose & Crown';
 const MONDAY = 1;
 
+type StaffMemberDay = { staffMemberName: string; day: string };
+
 test.describe.serial('Until Close Shifts', () => {
   let page: Page;
   let owner: Owner;
@@ -29,7 +31,7 @@ test.describe.serial('Until Close Shifts', () => {
   let staffLinkPage: Page;
   let pageInView: Page;
 
-  function rotaCell(staffMemberName: string, day: string) {
+  function rotaCell({ staffMemberName, day }: StaffMemberDay) {
     return page
       .getByRole('table', { name: 'Rota' })
       .getByRole('row', { name: staffMemberName })
@@ -66,13 +68,13 @@ test.describe.serial('Until Close Shifts', () => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     venueId = venue.id;
-    const bar = await addRole(owner, venueId, 'Bar');
+    const bar = await addRole(owner, { venueId, name: 'Bar' });
     const sam = await addStaffMember(owner, venueId, {
       name: 'Sam Jones',
       roleId: bar.id,
       email: 'sam@example.com',
     });
-    samsLink = await staffLinkOf(owner, venueId, sam.id);
+    samsLink = await staffLinkOf(owner, { venueId, staffMemberId: sam.id });
     await setOpeningHours(owner, venueId, {
       weekdays: [MONDAY],
       periods: [
@@ -109,7 +111,7 @@ test.describe.serial('Until Close Shifts', () => {
 
   test('adds it and shows it in the grid as 17:00–close', async () => {
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
-    await expect(rotaCell('Sam Jones', plannedWeek)).toHaveText('17:00–close');
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: plannedWeek })).toHaveText('17:00–close');
   });
 
   test("refuses an Until Close Shift that starts after the day's last period", async () => {
@@ -122,7 +124,7 @@ test.describe.serial('Until Close Shifts', () => {
       "The Venue has no opening period ending after this start, so there's no close to end at. Choose an end time instead.",
     );
     await form.getByRole('button', { name: 'Cancel' }).click();
-    await expect(rotaCell('Sam Jones', addDays(plannedWeek, 1))).toHaveText('');
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(plannedWeek, 1) })).toHaveText('');
   });
 
   test('opens the Shift with Until close ticked', async () => {
@@ -136,7 +138,7 @@ test.describe.serial('Until Close Shifts', () => {
     await dialog().getByLabel('End').selectOption('22:00');
     await dialog().getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog()).toHaveCount(0);
-    await expect(rotaCell('Sam Jones', plannedWeek)).toHaveText('17:00–22:00');
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: plannedWeek })).toHaveText('17:00–22:00');
   });
 
   test('makes it Until Close again', async () => {
@@ -144,7 +146,7 @@ test.describe.serial('Until Close Shifts', () => {
     await dialog().getByRole('checkbox', { name: 'Until close' }).click();
     await dialog().getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog()).toHaveCount(0);
-    await expect(rotaCell('Sam Jones', plannedWeek)).toHaveText('17:00–close');
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: plannedWeek })).toHaveText('17:00–close');
   });
 
   test("Publishes the Week and shows the Shift on Sam's Staff Link as 17:00–close", async ({ browser }) => {
@@ -218,7 +220,7 @@ test.describe.serial('Until Close Shifts follow changes to Opening Hours', () =>
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     venueId = venue.id;
-    const bar = await addRole(owner, venueId, 'Bar');
+    const bar = await addRole(owner, { venueId, name: 'Bar' });
     await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: bar.id, email: 'sam@example.com' });
     await setOpeningHours(owner, venueId, {
       weekdays: [MONDAY],
@@ -250,7 +252,7 @@ test.describe.serial('Until Close Shifts follow changes to Opening Hours', () =>
     await form.getByRole('checkbox', { name: 'Until close' }).click();
     await form.getByRole('button', { name: 'Add Shift' }).click();
     await expect(mondayCell()).toHaveText('17:00–close');
-    await publishWeek(owner, venueId, plannedWeek);
+    await publishWeek(owner, { venueId, weekStart: plannedWeek });
     await page.reload();
     await editSamsShift().click();
     await expect(dialog()).toContainText("Ends at 23:30: close plus 30 minutes' Close-down Time.");
@@ -327,7 +329,7 @@ test.describe.serial('The Rota follows Special Days', () => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     venueId = venue.id;
-    const bar = await addRole(owner, venueId, 'Bar');
+    const bar = await addRole(owner, { venueId, name: 'Bar' });
     await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: bar.id, email: 'sam@example.com' });
     await addStaffMember(owner, venueId, { name: 'Alex Smith', roleId: bar.id, email: 'alex@example.com' });
     await setOpeningHours(owner, venueId, {
@@ -451,7 +453,7 @@ test.describe.serial('An Until Close Shift that would overlap another Shift keep
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     venueId = venue.id;
-    const bar = await addRole(owner, venueId, 'Bar');
+    const bar = await addRole(owner, { venueId, name: 'Bar' });
     const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: bar.id, email: 'sam@example.com' });
     await setOpeningHours(owner, venueId, {
       weekdays: [MONDAY],

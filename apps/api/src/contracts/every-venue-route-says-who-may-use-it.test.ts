@@ -36,7 +36,9 @@ interface RouteToTry {
   declaredAccess: string | undefined;
 }
 
-function declaredAccessOf(document: OpenApiDocument, method: string, route: string) {
+type DeclaredAccessOfArgs = { method: string; route: string };
+
+function declaredAccessOf(document: OpenApiDocument, { method, route }: DeclaredAccessOfArgs) {
   const path = route.replaceAll(/:(\w+)/g, '{$1}');
   return document.paths[path]?.[method]?.['x-access'];
 }
@@ -52,7 +54,9 @@ describe('when the app is running, every route it serves', () => {
     return route.replaceAll(/:(\w+)/g, (_, name: string) => known[name] ?? randomUUID());
   }
 
-  async function answerTo(as: { id: string; email: string }, { method, route }: RouteToTry) {
+  type AnswerToArgs = { id: string; email: string };
+
+  async function answerTo(as: AnswerToArgs, { method, route }: RouteToTry) {
     const response = await app.request(method, concretePath(route), { as, body: method === 'GET' ? undefined : {} });
     return { status: response.status, body: await response.text() };
   }
@@ -64,19 +68,22 @@ describe('when the app is running, every route it serves', () => {
     await createUser(app.db, OUTSIDER);
     await createUser(app.db, MANAGER_OF_ANOTHER_VENUE);
     await createUser(app.db, OTHER_OWNER);
-    const otherVenue = await moveVenueToPro(app.db, await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' }));
-    await createManagerFor(app.db, MANAGER_OF_ANOTHER_VENUE, otherVenue);
+    const otherVenue = await moveVenueToPro(
+      app.db,
+      (await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' })).id,
+    );
+    await createManagerFor(app.db, { userId: MANAGER_OF_ANOTHER_VENUE.id, venueId: otherVenue.id });
     await giveDepartmentAccess(app.db, {
-      user: MANAGER_OF_ANOTHER_VENUE,
-      department: await firstDepartmentOf(app.db, otherVenue),
+      userId: MANAGER_OF_ANOTHER_VENUE.id,
+      departmentId: (await firstDepartmentOf(app.db, otherVenue.id)).id,
       level: 'edit',
     });
-    const venue = await moveVenueToPro(app.db, await createVenueFor(app.db, OWNER, { name: 'The Crown' }));
+    const venue = await moveVenueToPro(app.db, (await createVenueFor(app.db, OWNER.id, { name: 'The Crown' })).id);
     venueId = venue.id;
-    await createManagerFor(app.db, MANAGER, venue);
-    const department = await firstDepartmentOf(app.db, venue);
+    await createManagerFor(app.db, { userId: MANAGER.id, venueId: venue.id });
+    const department = await firstDepartmentOf(app.db, venue.id);
     departmentId = department.id;
-    await giveDepartmentAccess(app.db, { user: MANAGER, department, level: 'edit' });
+    await giveDepartmentAccess(app.db, { userId: MANAGER.id, departmentId: department.id, level: 'edit' });
     const document = (await (await app.request('GET', '/api/openapi.json')).json()) as OpenApiDocument;
     routes = servedRoutes(app.app)
       .filter((served) => !['get /api/openapi.json', 'get /api/docs'].includes(served))
@@ -85,7 +92,7 @@ describe('when the app is running, every route it serves', () => {
         return {
           method: method.toUpperCase() as RouteToTry['method'],
           route,
-          declaredAccess: declaredAccessOf(document, method, route),
+          declaredAccess: declaredAccessOf(document, { method, route }),
         };
       });
   });

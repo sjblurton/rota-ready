@@ -4,7 +4,9 @@ import { Field, FieldLabel, FieldLegend, FieldSet } from '@/shadcn/components/ui
 import { RadioGroup, RadioGroupItem } from '@/shadcn/components/ui/radio-group';
 import { changeScope, changeScopes, type ChangeScope } from '../change-scope';
 
-export function ChangeScopeField({ scope, onChange }: { scope: ChangeScope; onChange: (scope: ChangeScope) => void }) {
+type ChangeScopeFieldProps = { scope: ChangeScope; onChange: (scope: ChangeScope) => void };
+
+export function ChangeScopeField({ scope, onChange }: ChangeScopeFieldProps) {
   const { t } = useTranslation();
   const id = useId();
 

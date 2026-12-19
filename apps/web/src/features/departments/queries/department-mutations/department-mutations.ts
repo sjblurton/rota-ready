@@ -16,6 +16,7 @@ import {
   departmentsPath,
   removeDepartment,
   replaceDepartment,
+  type DepartmentRef,
 } from '@/features/departments/queries/department-queries/department-queries';
 import { openingHoursQuery } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -37,10 +38,9 @@ function useShowDepartmentError(form: DepartmentNameForm) {
   };
 }
 
-export function useAddDepartment(
-  venueId: string,
-  { form, onSuccess }: { form: DepartmentNameForm; onSuccess: () => void },
-) {
+type DepartmentNameOptions = { form: DepartmentNameForm; onSuccess: () => void };
+
+export function useAddDepartment(venueId: string, { form, onSuccess }: DepartmentNameOptions) {
   const queryClient = useQueryClient();
   const showError = useShowDepartmentError(form);
   return useMutation({
@@ -59,15 +59,14 @@ export function useAddDepartment(
 }
 
 export function useRenameDepartment(
-  venueId: string,
-  departmentId: string,
-  { form, onSuccess }: { form: DepartmentNameForm; onSuccess: () => void },
+  { venueId, departmentId }: DepartmentRef,
+  { form, onSuccess }: DepartmentNameOptions,
 ) {
   const queryClient = useQueryClient();
   const showError = useShowDepartmentError(form);
   return useMutation({
     mutationFn: (request: RenameDepartment) =>
-      apiPatch(departmentPath(venueId, departmentId), request, departmentSchema),
+      apiPatch(departmentPath({ venueId, departmentId }), request, departmentSchema),
     onSuccess: (renamed) => {
       replaceDepartment(queryClient, venueId, renamed);
       onSuccess();
@@ -76,12 +75,12 @@ export function useRenameDepartment(
   });
 }
 
-export function useSetCloseDownTime(venueId: string, departmentId: string) {
+export function useSetCloseDownTime({ venueId, departmentId }: DepartmentRef) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: CloseDownTimeRequest) =>
-      apiPatch(departmentPath(venueId, departmentId), request, departmentSchema),
+      apiPatch(departmentPath({ venueId, departmentId }), request, departmentSchema),
     onSuccess: (updated) => {
       replaceDepartment(queryClient, venueId, updated);
       forgetRotas(queryClient, venueId);
@@ -100,18 +99,19 @@ function isArchiveRefusal(error: Error) {
   return archiveRefusals.some((refusal) => hasErrorCode(error, refusal));
 }
 
+type UseArchiveDepartmentArgs = { onSuccess: () => void; onRefused: (refusal: Error) => void };
+
 export function useArchiveDepartment(
-  venueId: string,
-  departmentId: string,
-  { onSuccess, onRefused }: { onSuccess: () => void; onRefused: (refusal: Error) => void },
+  { venueId, departmentId }: DepartmentRef,
+  { onSuccess, onRefused }: UseArchiveDepartmentArgs,
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => apiPost(`${departmentPath(venueId, departmentId)}/archive`, undefined, z.undefined()),
+    mutationFn: () => apiPost(`${departmentPath({ venueId, departmentId })}/archive`, undefined, z.undefined()),
     onSuccess: () => {
       onSuccess();
-      removeDepartment(queryClient, venueId, departmentId);
+      removeDepartment(queryClient, { venueId, departmentId });
       forgetRotas(queryClient, venueId);
     },
     onError: (error) => {

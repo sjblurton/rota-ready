@@ -9,6 +9,7 @@ import {
   managersQuery,
   withAccess,
   withoutManager,
+  type ManagerRef,
 } from '@/features/managers/queries/manager-queries/manager-queries';
 import { apiDelete, apiPut, hasErrorCode } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
@@ -44,12 +45,14 @@ function useSettle(venueId: string) {
   };
 }
 
-export function useSetManagerAccess(venueId: string, managerId: string, departmentId: string) {
+type ManagerAccessRef = { venueId: string; managerId: string; departmentId: string };
+
+export function useSetManagerAccess({ venueId, managerId, departmentId }: ManagerAccessRef) {
   const { t } = useTranslation();
   const settle = useSettle(venueId);
   return useMutation({
     mutationFn: ({ level }: { level: DepartmentAccessChoice }) =>
-      apiPut(`${managerPath(venueId, managerId)}/access/${departmentId}`, { level }, z.undefined()),
+      apiPut(`${managerPath({ venueId, managerId })}/access/${departmentId}`, { level }, z.undefined()),
     scope: { id: `manager-access-${managerId}-${departmentId}` },
     onError: (error) => {
       if (hasErrorCode(error, apiErrorCode.not_found)) toast.error(t('managers.access.changedElsewhere'));
@@ -60,11 +63,11 @@ export function useSetManagerAccess(venueId: string, managerId: string, departme
   });
 }
 
-export function useRemoveManager(venueId: string, managerId: string, { onSuccess }: { onSuccess: () => void }) {
+export function useRemoveManager({ venueId, managerId }: ManagerRef, { onSuccess }: { onSuccess: () => void }) {
   const { t } = useTranslation();
   const settle = useSettle(venueId);
   return useMutation({
-    mutationFn: () => apiDelete(managerPath(venueId, managerId), z.undefined()),
+    mutationFn: () => apiDelete(managerPath({ venueId, managerId }), z.undefined()),
     onSuccess,
     onError: (error) => {
       if (hasErrorCode(error, apiErrorCode.not_found)) onSuccess();

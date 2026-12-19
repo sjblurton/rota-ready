@@ -10,7 +10,9 @@ const OTHER_OWNER = { id: '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b', email: 'other@
 const TODAY = '2026-01-07';
 const NOW = '2026-01-07T12:00:00.000Z';
 
-function govUkWith(bankHoliday: { title: string; date: string }) {
+type GovUkWithArgs = { title: string; date: string };
+
+function govUkWith(bankHoliday: GovUkWithArgs) {
   const division = (name: string) => ({ division: name, events: [{ ...bankHoliday, notes: '', bunting: true }] });
   return {
     'england-and-wales': division('england-and-wales'),
@@ -34,7 +36,10 @@ describe('reseeding a Venue for the dev User: its Bank Holidays', () => {
 
     beforeEach(async () => {
       await createUser(app.db, OTHER_OWNER);
-      const otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
+      const otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, {
+        name: 'The Anchor',
+        timeZone: 'Europe/London',
+      });
       app.govUk.answerWith(govUkWith({ title: 'Earlier copy', date: '2026-01-12' }));
       await app.request('GET', `/api/venues/${otherVenue.id}/bank-holidays`, { as: OTHER_OWNER });
       app.govUk.answerWith(govUkWith({ title: 'Fresh from gov.uk', date: '2026-01-14' }));

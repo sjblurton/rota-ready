@@ -15,6 +15,8 @@ import {
 const venueName = 'The Rose & Crown';
 const rotaWeekUrl = /\/rota\/\d{4}-\d{2}-\d{2}$/;
 
+type StaffMemberDay = { staffMemberName: string; day: string };
+
 test.describe.serial('Publishing and Staff Links', () => {
   let page: Page;
   let owner: Owner;
@@ -60,7 +62,7 @@ test.describe.serial('Publishing and Staff Links', () => {
     return page.getByRole('table', { name: 'Rota' });
   }
 
-  function rotaCell(staffMemberName: string, day: string, weekStart = plannedWeek) {
+  function rotaCell({ staffMemberName, day }: StaffMemberDay, weekStart = plannedWeek) {
     return rotaGrid()
       .getByRole('row', { name: staffMemberName })
       .getByRole('cell')
@@ -74,8 +76,8 @@ test.describe.serial('Publishing and Staff Links', () => {
     await logIn(page, owner, venueName);
     plannedWeek = addDays(await thisWeekShownTo(page, venue.id), 14);
     nextWeek = addDays(plannedWeek, 7);
-    const floor = await addRole(owner, venue.id, 'Floor');
-    const kitchen = await addRole(owner, venue.id, 'Kitchen');
+    const floor = await addRole(owner, { venueId: venue.id, name: 'Floor' });
+    const kitchen = await addRole(owner, { venueId: venue.id, name: 'Kitchen' });
     const sam = await addStaffMember(owner, venue.id, {
       name: 'Sam Jones',
       roleId: floor.id,
@@ -183,11 +185,13 @@ test.describe.serial('Publishing and Staff Links', () => {
   test('keeps the Week Published after a reload', async () => {
     await page.reload();
     await expect(page.getByRole('tabpanel').getByText('Published', { exact: true })).toBeVisible();
-    await expect(rotaCell('Sam Jones', addDays(plannedWeek, 6))).toContainText('20:00–02:00 (+1)');
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(plannedWeek, 6) })).toContainText(
+      '20:00–02:00 (+1)',
+    );
   });
 
   test('shows each Shift in the Published Rota as Pending', async () => {
-    await expect(rotaCell('Sam Jones', addDays(plannedWeek, 6))).toContainText('Pending');
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(plannedWeek, 6) })).toContainText('Pending');
   });
 
   test('keeps the next Week a Draft with a Publish button', async () => {

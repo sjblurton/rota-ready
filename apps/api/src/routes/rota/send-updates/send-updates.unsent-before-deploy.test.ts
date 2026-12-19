@@ -25,9 +25,9 @@ describe('Send Updates for a Published Week left with unsent changes by the code
   let reassigned: { id: string };
   let retimed: { id: string };
 
-  async function pageOf(staffMember: { id: string }) {
-    const venueId = (await app.db.staffMember.findUniqueOrThrow({ where: { id: staffMember.id } })).venueId;
-    const link = await app.request('GET', `/api/venues/${venueId}/staff-members/${staffMember.id}/staff-link`, {
+  async function pageOf(staffMemberId: string) {
+    const venueId = (await app.db.staffMember.findUniqueOrThrow({ where: { id: staffMemberId } })).venueId;
+    const link = await app.request('GET', `/api/venues/${venueId}/staff-members/${staffMemberId}/staff-link`, {
       as: OWNER,
     });
     const { token } = (await link.json()) as { token: string };
@@ -39,26 +39,26 @@ describe('Send Updates for a Published Week left with unsent changes by the code
     app = await startTestApp();
     app.setClock('2026-11-14T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    const venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    jo = await createActiveStaffMember(app.db, venue, JO);
-    const rota = await createPublishedRotaFor(app.db, { venue, weekStart: WEEK_START });
-    added = await createShift(app.db, { rota, staffMember: sam, ...MONDAY, notified: false });
+    const venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    jo = await createActiveStaffMember(app.db, venue.id, JO);
+    const rota = await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
+    added = await createShift(app.db, { rota, staffMemberId: sam.id, ...MONDAY, notified: false });
     await app.db.shift.update({
       where: { id: added.id },
       data: { response: 'confirmed', respondedAt: new Date('2026-11-13T10:00:00.000Z') },
     });
-    reassigned = await createShift(app.db, { rota, staffMember: jo, ...TUESDAY });
+    reassigned = await createShift(app.db, { rota, staffMemberId: jo.id, ...TUESDAY });
     await app.db.shift.update({
       where: { id: reassigned.id },
       data: { staffMemberId: sam.id },
     });
-    retimed = await createShift(app.db, { rota, staffMember: sam, ...WEDNESDAY });
+    retimed = await createShift(app.db, { rota, staffMemberId: sam.id, ...WEDNESDAY });
     await app.db.shift.update({
       where: { id: retimed.id },
       data: { startsAt: new Date('2026-11-18T10:00:00.000Z'), endsAt: new Date('2026-11-18T18:00:00.000Z') },
     });
-    await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}/send-updates`, {
+    await app.request('POST', `${await firstDepartmentPath(app.db, venue.id)}/rotas/${WEEK_START}/send-updates`, {
       as: OWNER,
     });
   });
@@ -66,14 +66,16 @@ describe('Send Updates for a Published Week left with unsent changes by the code
   afterEach(() => app.close());
 
   it('picks up the Shift added after Publish, the reassigned one and the re-timed one for Sam', async () => {
-    expect((await pageOf(sam)).shifts.map(({ id }) => id).sort()).toEqual([added.id, reassigned.id, retimed.id].sort());
+    expect((await pageOf(sam.id)).shifts.map(({ id }) => id).sort()).toEqual(
+      [added.id, reassigned.id, retimed.id].sort(),
+    );
   });
 
   it("starts the added Shift's answer again as Pending, even though Sam had Confirmed it", async () => {
-    expect((await pageOf(sam)).shifts.find(({ id }) => id === added.id)?.response).toBe('pending');
+    expect((await pageOf(sam.id)).shifts.find(({ id }) => id === added.id)?.response).toBe('pending');
   });
 
   it('shows Jo the reassigned Shift as Removed', async () => {
-    expect((await pageOf(jo)).removedShifts.map(({ id }) => id)).toEqual([reassigned.id]);
+    expect((await pageOf(jo.id)).removedShifts.map(({ id }) => id)).toEqual([reassigned.id]);
   });
 });

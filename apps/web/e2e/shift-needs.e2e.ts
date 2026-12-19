@@ -38,8 +38,8 @@ test.describe.serial('Shift Needs on the usual week', () => {
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     venueId = venue.id;
     await addDepartment(owner, venue.id, { name: 'Kitchen', currentDepartmentName: 'Bar' });
-    await addRole(owner, venue.id, 'Bar staff');
-    await addRole(owner, venue.id, 'Glass collector');
+    await addRole(owner, { venueId: venue.id, name: 'Bar staff' });
+    await addRole(owner, { venueId: venue.id, name: 'Glass collector' });
     await addRoleToDepartment(owner, { venueId: venue.id, name: 'Chef', departmentName: 'Kitchen' });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);

@@ -5,7 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/shadcn/components/ui/checkbox';
 import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
 
-export function CopyToOtherDays({ weekday, withShiftNeeds }: { weekday: Weekday; withShiftNeeds: boolean }) {
+type CopyToOtherDaysProps = { weekday: Weekday; withShiftNeeds: boolean };
+
+export function CopyToOtherDays({ weekday, withShiftNeeds }: CopyToOtherDaysProps) {
   const { t } = useTranslation();
   const id = useId();
   const { control } = useFormContext<UsualDayForm>();

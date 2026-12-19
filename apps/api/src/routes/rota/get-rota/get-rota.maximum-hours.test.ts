@@ -27,8 +27,10 @@ interface RotaBody {
   }[];
 }
 
-function rotaPath(venue: { id: string }, department: { id: string }, weekStart: string) {
-  return `/api/venues/${venue.id}/departments/${department.id}/rotas/${weekStart}`;
+type RotaPathArgs = { venueId: string; departmentId: string; weekStart: string };
+
+function rotaPath({ venueId, departmentId, weekStart }: RotaPathArgs) {
+  return `/api/venues/${venueId}/departments/${departmentId}/rotas/${weekStart}`;
 }
 
 describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Maximum Hours warnings', () => {
@@ -39,13 +41,17 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
   let kitchenRota: { id: string; venueId: string };
   let sam: { id: string };
 
-  async function maximumHoursWarningsOf(department: { id: string }) {
-    const response = await app.request('GET', rotaPath(venue, department, WEEK_START), { as: OWNER });
+  async function maximumHoursWarningsOf(departmentId: string) {
+    const response = await app.request('GET', rotaPath({ venueId: venue.id, departmentId, weekStart: WEEK_START }), {
+      as: OWNER,
+    });
     return ((await response.json()) as RotaBody).maximumHoursWarnings;
   }
 
-  async function hoursOf(department: { id: string }) {
-    const response = await app.request('GET', rotaPath(venue, department, WEEK_START), { as: OWNER });
+  async function hoursOf(departmentId: string) {
+    const response = await app.request('GET', rotaPath({ venueId: venue.id, departmentId, weekStart: WEEK_START }), {
+      as: OWNER,
+    });
     return ((await response.json()) as RotaBody).hours;
   }
 
@@ -59,7 +65,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
   async function addKitchenShift(day: string) {
     await createShift(app.db, {
       rota: kitchenRota,
-      staffMember: sam,
+      staffMemberId: sam.id,
       startsAt: `2026-11-${day}T09:00:00.000Z`,
       endsAt: `2026-11-${day}T17:00:00.000Z`,
     });
@@ -69,17 +75,17 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
     app = await startTestApp();
     app.setClock('2026-11-02T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       firstDepartment: 'Kitchen',
     });
-    kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, { venue, name: 'Bar' });
-    await createRole(app.db, { venue, name: 'Chef', department: kitchen });
-    await createRole(app.db, { venue, name: 'Bartender', department: bar });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    kitchenRota = await createRotaFor(app.db, { venue, weekStart: WEEK_START, department: kitchen });
+    kitchen = await firstDepartmentOf(app.db, venue.id);
+    bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+    await createRole(app.db, { venueId: venue.id, name: 'Chef', departmentId: kitchen.id });
+    await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    kitchenRota = await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START, departmentId: kitchen.id });
     await addKitchenShift('16');
     await addKitchenShift('17');
     await addKitchenShift('18');
@@ -93,27 +99,27 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
     });
 
     it('returns no Maximum Hours warnings, but still the 24 hours', async () => {
-      expect(await maximumHoursWarningsOf(kitchen)).toEqual([]);
-      expect((await hoursOf(kitchen))[0]?.workedMinutes).toBe(1440);
+      expect(await maximumHoursWarningsOf(kitchen.id)).toEqual([]);
+      expect((await hoursOf(kitchen.id))[0]?.workedMinutes).toBe(1440);
     });
 
     describe('and a Sunday Shift last Week ends inside this Week', () => {
       beforeEach(async () => {
         const previousRota = await createRotaFor(app.db, {
-          venue,
+          venueId: venue.id,
           weekStart: PREVIOUS_WEEK_START,
-          department: kitchen,
+          departmentId: kitchen.id,
         });
         await createShift(app.db, {
           rota: previousRota,
-          staffMember: sam,
+          staffMemberId: sam.id,
           startsAt: '2026-11-15T20:00:00.000Z',
           endsAt: '2026-11-16T02:00:00.000Z',
         });
       });
 
       it('counts it in the Week it starts, so still warns of nothing', async () => {
-        expect(await maximumHoursWarningsOf(kitchen)).toEqual([]);
+        expect(await maximumHoursWarningsOf(kitchen.id)).toEqual([]);
       });
     });
   });
@@ -124,14 +130,14 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
     });
 
     it("returns Sam's 24 hours, the same as the warning", async () => {
-      const [warning] = await maximumHoursWarningsOf(kitchen);
-      expect(await hoursOf(kitchen)).toEqual([
+      const [warning] = await maximumHoursWarningsOf(kitchen.id);
+      expect(await hoursOf(kitchen.id)).toEqual([
         { staffMemberId: sam.id, workedMinutes: warning?.workedMinutes, targetMinutes: null, maximumMinutes: 1200 },
       ]);
     });
 
     it('warns that Sam works 24 hours, with no other Department', async () => {
-      expect(await maximumHoursWarningsOf(kitchen)).toEqual([
+      expect(await maximumHoursWarningsOf(kitchen.id)).toEqual([
         { staffMemberId: sam.id, workedMinutes: 1440, maximumMinutes: 1200, otherDepartments: [] },
       ]);
     });
@@ -142,7 +148,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
       });
 
       it('clears the warning', async () => {
-        expect(await maximumHoursWarningsOf(kitchen)).toEqual([]);
+        expect(await maximumHoursWarningsOf(kitchen.id)).toEqual([]);
       });
     });
   });
@@ -152,10 +158,10 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
 
     beforeEach(async () => {
       await setSamsMaximum(28);
-      const barRota = await createRotaFor(app.db, { venue, weekStart: WEEK_START, department: bar });
+      const barRota = await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START, departmentId: bar.id });
       barShift = await createShift(app.db, {
         rota: barRota,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-11-20T18:00:00.000Z',
         endsAt: '2026-11-21T00:00:00.000Z',
         role: 'Bartender',
@@ -163,7 +169,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
     });
 
     it("warns on the Kitchen Rota, naming the Bar's 6 hours", async () => {
-      expect(await maximumHoursWarningsOf(kitchen)).toEqual([
+      expect(await maximumHoursWarningsOf(kitchen.id)).toEqual([
         {
           staffMemberId: sam.id,
           workedMinutes: 1800,
@@ -175,12 +181,12 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
 
     it('shows the same 30 hours as the warning, on either Department Rota', async () => {
       const expected = [{ staffMemberId: sam.id, workedMinutes: 1800, targetMinutes: null, maximumMinutes: 1680 }];
-      expect(await hoursOf(kitchen)).toEqual(expected);
-      expect(await hoursOf(bar)).toEqual(expected);
+      expect(await hoursOf(kitchen.id)).toEqual(expected);
+      expect(await hoursOf(bar.id)).toEqual(expected);
     });
 
     it("warns on the Bar Rota, naming the Kitchen's 24 hours", async () => {
-      expect(await maximumHoursWarningsOf(bar)).toEqual([
+      expect(await maximumHoursWarningsOf(bar.id)).toEqual([
         {
           staffMemberId: sam.id,
           workedMinutes: 1800,
@@ -192,11 +198,15 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
 
     describe('and the Bar Shift is deleted', () => {
       beforeEach(async () => {
-        await app.request('DELETE', `${rotaPath(venue, bar, WEEK_START)}/shifts/${barShift.id}`, { as: OWNER });
+        await app.request(
+          'DELETE',
+          `${rotaPath({ venueId: venue.id, departmentId: bar.id, weekStart: WEEK_START })}/shifts/${barShift.id}`,
+          { as: OWNER },
+        );
       });
 
       it('clears the warning', async () => {
-        expect(await maximumHoursWarningsOf(kitchen)).toEqual([]);
+        expect(await maximumHoursWarningsOf(kitchen.id)).toEqual([]);
       });
     });
   });
@@ -205,7 +215,11 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
     const UNSAVED_WEEK_START = '2026-11-23';
 
     async function unsavedKitchenWeek() {
-      const response = await app.request('GET', rotaPath(venue, kitchen, UNSAVED_WEEK_START), { as: OWNER });
+      const response = await app.request(
+        'GET',
+        rotaPath({ venueId: venue.id, departmentId: kitchen.id, weekStart: UNSAVED_WEEK_START }),
+        { as: OWNER },
+      );
       return (await response.json()) as RotaBody;
     }
 
@@ -223,10 +237,14 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
 
     describe('and Sam works 6 hours in the Bar that Week', () => {
       beforeEach(async () => {
-        const barRota = await createRotaFor(app.db, { venue, weekStart: UNSAVED_WEEK_START, department: bar });
+        const barRota = await createRotaFor(app.db, {
+          venueId: venue.id,
+          weekStart: UNSAVED_WEEK_START,
+          departmentId: bar.id,
+        });
         await createShift(app.db, {
           rota: barRota,
-          staffMember: sam,
+          staffMemberId: sam.id,
           startsAt: '2026-11-24T12:00:00.000Z',
           endsAt: '2026-11-24T18:00:00.000Z',
           role: 'Bartender',
@@ -253,8 +271,12 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
 
     beforeEach(async () => {
       await createUser(app.db, OTHER_OWNER);
-      await createVenueFor(app.db, OTHER_OWNER, { name: 'The Swan', timeZone: 'Europe/London' });
-      status = (await app.request('GET', rotaPath(venue, kitchen, WEEK_START), { as: OTHER_OWNER })).status;
+      await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Swan', timeZone: 'Europe/London' });
+      status = (
+        await app.request('GET', rotaPath({ venueId: venue.id, departmentId: kitchen.id, weekStart: WEEK_START }), {
+          as: OTHER_OWNER,
+        })
+      ).status;
     });
 
     it('responds with 404', () => {

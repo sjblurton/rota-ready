@@ -34,8 +34,8 @@ describe('reseeding a Venue for the dev User', () => {
     app = await startTestApp();
     app.setClock(NOW);
     await createUser(app.db, OTHER_OWNER);
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-    await createActiveStaffMember(app.db, otherVenue, {
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
+    await createActiveStaffMember(app.db, otherVenue.id, {
       name: 'Alex Hill',
       role: 'Bartender',
       email: 'alex@example.com',
@@ -78,8 +78,8 @@ describe('reseeding a Venue for the dev User', () => {
       firstVenueId = venue.id;
       const sam = await app.db.staffMember.findFirstOrThrow({ where: { venueId: venue.id } });
       const kitchen = await app.db.department.findFirstOrThrow({ where: { venueId: venue.id } });
-      const draft = await createRotaFor(app.db, { venue, weekStart: WEEK_START });
-      const shift = await createShift(app.db, { rota: draft, staffMember: sam, ...MONDAY_9_TO_5 });
+      const draft = await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
+      const shift = await createShift(app.db, { rota: draft, staffMemberId: sam.id, ...MONDAY_9_TO_5 });
       const rotaPath = `/api/venues/${venue.id}/departments/${kitchen.id}/rotas/${WEEK_START}`;
       await app.request('POST', `${rotaPath}/publish`, { as: DEV_USER });
       await app.request('DELETE', `${rotaPath}/shifts/${shift.id}`, { as: DEV_USER });

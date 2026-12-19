@@ -4,17 +4,16 @@ import { useTranslation } from 'react-i18next';
 import {
   openingHoursPath,
   openingHoursQuery,
-  type DepartmentRef,
 } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
 import { reloadShiftNeeds } from '@/features/shift-needs/queries/shift-need-queries/shift-need-queries';
 import { apiPut } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
-export function useSetOpeningHours(
-  department: DepartmentRef,
-  { withShiftNeeds, onSuccess }: { withShiftNeeds: boolean; onSuccess: () => void },
-) {
+type UseSetOpeningHoursArgs = { withShiftNeeds: boolean; onSuccess: () => void };
+
+export function useSetOpeningHours(department: DepartmentRef, { withShiftNeeds, onSuccess }: UseSetOpeningHoursArgs) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({

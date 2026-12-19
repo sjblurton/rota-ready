@@ -30,46 +30,40 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
     app.setClock(NOW);
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-    christmas = await addSpecialDay(ownVenue, { date: CHRISTMAS, note: 'Christmas Day', periods: [] });
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
+    christmas = await addSpecialDay(ownVenue.id, { date: CHRISTMAS, note: 'Christmas Day', periods: [] });
   });
 
   afterEach(() => app.close());
 
-  function specialDaysPath(venue: { id: string }) {
-    return `/api/venues/${venue.id}/special-days`;
+  function specialDaysPath(venueId: string) {
+    return `/api/venues/${venueId}/special-days`;
   }
 
-  function specialDayPath(venue: { id: string }, specialDay: { id: string }) {
-    return `${specialDaysPath(venue)}/${specialDay.id}`;
+  type SpecialDayPathArgs = { venueId: string; specialDayId: string };
+
+  function specialDayPath({ venueId, specialDayId }: SpecialDayPathArgs) {
+    return `${specialDaysPath(venueId)}/${specialDayId}`;
   }
 
-  async function addSpecialDay(venue: { id: string }, body: object, as = OWNER): Promise<SpecialDay> {
-    return (await app.request('POST', specialDaysPath(venue), { as, body })).json() as Promise<SpecialDay>;
+  async function addSpecialDay(venueId: string, body: object, as = OWNER): Promise<SpecialDay> {
+    return (await app.request('POST', specialDaysPath(venueId), { as, body })).json() as Promise<SpecialDay>;
   }
 
-  function editSpecialDay({
-    venue,
-    specialDay,
-    body,
-    as = OWNER,
-  }: {
-    venue: { id: string };
-    specialDay: { id: string };
-    body: object;
-    as?: typeof OWNER;
-  }) {
-    return app.request('PUT', specialDayPath(venue, specialDay), { as, body });
+  type EditSpecialDayArgs = { venueId: string; specialDayId: string; body: object; as?: typeof OWNER };
+
+  function editSpecialDay({ venueId, specialDayId, body, as = OWNER }: EditSpecialDayArgs) {
+    return app.request('PUT', specialDayPath({ venueId, specialDayId }), { as, body });
   }
 
-  async function specialDaysOf(venue: { id: string }, as = OWNER) {
-    return (await app.request('GET', specialDaysPath(venue), { as })).json();
+  async function specialDaysOf(venueId: string, as = OWNER) {
+    return (await app.request('GET', specialDaysPath(venueId), { as })).json();
   }
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('PUT', specialDayPath(ownVenue, christmas), {
+      response = await app.request('PUT', specialDayPath({ venueId: ownVenue.id, specialDayId: christmas.id }), {
         body: { date: CHRISTMAS, note: null, periods: [SHORT_DAY] },
       });
     });
@@ -83,10 +77,10 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
     let anchorChristmas: SpecialDay;
 
     beforeEach(async () => {
-      anchorChristmas = await addSpecialDay(otherVenue, { date: CHRISTMAS, note: null, periods: [] }, OTHER_OWNER);
+      anchorChristmas = await addSpecialDay(otherVenue.id, { date: CHRISTMAS, note: null, periods: [] }, OTHER_OWNER);
       response = await editSpecialDay({
-        venue: otherVenue,
-        specialDay: anchorChristmas,
+        venueId: otherVenue.id,
+        specialDayId: anchorChristmas.id,
         body: {
           date: CHRISTMAS,
           note: null,
@@ -100,7 +94,7 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
     });
 
     it("leaves the other venue's Special Day unchanged", async () => {
-      expect(await specialDaysOf(otherVenue, OTHER_OWNER)).toEqual([expect.objectContaining({ periods: [] })]);
+      expect(await specialDaysOf(otherVenue.id, OTHER_OWNER)).toEqual([expect.objectContaining({ periods: [] })]);
     });
   });
 
@@ -108,10 +102,10 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
     let anchorChristmas: SpecialDay;
 
     beforeEach(async () => {
-      anchorChristmas = await addSpecialDay(otherVenue, { date: CHRISTMAS, note: null, periods: [] }, OTHER_OWNER);
+      anchorChristmas = await addSpecialDay(otherVenue.id, { date: CHRISTMAS, note: null, periods: [] }, OTHER_OWNER);
       response = await editSpecialDay({
-        venue: ownVenue,
-        specialDay: anchorChristmas,
+        venueId: ownVenue.id,
+        specialDayId: anchorChristmas.id,
         body: { date: CHRISTMAS, note: null, periods: [SHORT_DAY] },
       });
     });
@@ -121,15 +115,15 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
     });
 
     it("leaves the other venue's Special Day unchanged", async () => {
-      expect(await specialDaysOf(otherVenue, OTHER_OWNER)).toEqual([expect.objectContaining({ periods: [] })]);
+      expect(await specialDaysOf(otherVenue.id, OTHER_OWNER)).toEqual([expect.objectContaining({ periods: [] })]);
     });
   });
 
   describe('when the Special Day id is not a uuid', () => {
     beforeEach(async () => {
       response = await editSpecialDay({
-        venue: ownVenue,
-        specialDay: { id: 'christmas' },
+        venueId: ownVenue.id,
+        specialDayId: 'christmas',
         body: { date: CHRISTMAS, note: null, periods: [] },
       });
     });
@@ -142,8 +136,8 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
   describe('when the Owner moves it to Christmas Eve, open with its own hours and a new note', () => {
     beforeEach(async () => {
       response = await editSpecialDay({
-        venue: ownVenue,
-        specialDay: christmas,
+        venueId: ownVenue.id,
+        specialDayId: christmas.id,
         body: {
           date: CHRISTMAS_EVE,
           note: 'Christmas Eve',
@@ -170,14 +164,14 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
     describe('when the Owner then closes it all day with no note', () => {
       beforeEach(async () => {
         await editSpecialDay({
-          venue: ownVenue,
-          specialDay: christmas,
+          venueId: ownVenue.id,
+          specialDayId: christmas.id,
           body: { date: CHRISTMAS_EVE, note: null, periods: [] },
         });
       });
 
       it('lists it closed, with no note', async () => {
-        expect(await specialDaysOf(ownVenue)).toEqual([
+        expect(await specialDaysOf(ownVenue.id)).toEqual([
           {
             id: christmas.id,
             date: CHRISTMAS_EVE,
@@ -194,10 +188,10 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
 
   describe('when the Owner moves it onto a date that has another Special Day', () => {
     beforeEach(async () => {
-      await addSpecialDay(ownVenue, { date: NEW_YEARS_EVE, note: null, periods: [PARTY_PAST_MIDNIGHT] });
+      await addSpecialDay(ownVenue.id, { date: NEW_YEARS_EVE, note: null, periods: [PARTY_PAST_MIDNIGHT] });
       response = await editSpecialDay({
-        venue: ownVenue,
-        specialDay: christmas,
+        venueId: ownVenue.id,
+        specialDayId: christmas.id,
         body: { date: NEW_YEARS_EVE, note: null, periods: [] },
       });
     });
@@ -207,7 +201,7 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
     });
 
     it('keeps both as they were', async () => {
-      expect(await specialDaysOf(ownVenue)).toEqual([
+      expect(await specialDaysOf(ownVenue.id)).toEqual([
         expect.objectContaining({ date: CHRISTMAS, periods: [] }),
         expect.objectContaining({ date: NEW_YEARS_EVE, periods: [PARTY_PAST_MIDNIGHT] }),
       ]);
@@ -217,8 +211,8 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
   describe('when the Owner moves it to a date that has passed', () => {
     beforeEach(async () => {
       response = await editSpecialDay({
-        venue: ownVenue,
-        specialDay: christmas,
+        venueId: ownVenue.id,
+        specialDayId: christmas.id,
         body: { date: YESTERDAY, note: null, periods: [] },
       });
     });
@@ -233,11 +227,11 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
 
     beforeEach(async () => {
       app.setClock(LAST_YEAR);
-      lastChristmas = await addSpecialDay(ownVenue, { date: LAST_CHRISTMAS, note: null, periods: [] });
+      lastChristmas = await addSpecialDay(ownVenue.id, { date: LAST_CHRISTMAS, note: null, periods: [] });
       app.setClock(NOW);
       response = await editSpecialDay({
-        venue: ownVenue,
-        specialDay: lastChristmas,
+        venueId: ownVenue.id,
+        specialDayId: lastChristmas.id,
         body: {
           date: LAST_CHRISTMAS,
           note: null,
@@ -258,8 +252,8 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
   describe('when the periods overlap', () => {
     beforeEach(async () => {
       response = await editSpecialDay({
-        venue: ownVenue,
-        specialDay: christmas,
+        venueId: ownVenue.id,
+        specialDayId: christmas.id,
         body: {
           date: CHRISTMAS,
           note: null,
@@ -273,7 +267,7 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
     });
 
     it('keeps it as it was', async () => {
-      expect(await specialDaysOf(ownVenue)).toEqual([
+      expect(await specialDaysOf(ownVenue.id)).toEqual([
         {
           id: christmas.id,
           date: CHRISTMAS,

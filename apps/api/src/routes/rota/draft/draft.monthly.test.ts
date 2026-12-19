@@ -27,15 +27,15 @@ describe('Draft with AI limits, monthly', () => {
     app = await startTestApp({ draftLimits: { draftsPerTenMinutes: 100, ...draftLimits } });
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    venue = await createVenueFor(app.db, OWNER, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       firstDepartment: 'Kitchen',
     });
-    await moveVenueToPreview(app.db, venue);
-    path = await firstDepartmentPath(app.db, venue);
-    await createActiveStaffMember(app.db, venue, SAM);
-    if (withCover) await createShiftNeed(app.db, venue, SAM.role);
+    await moveVenueToPreview(app.db, venue.id);
+    path = await firstDepartmentPath(app.db, venue.id);
+    await createActiveStaffMember(app.db, venue.id, SAM);
+    if (withCover) await createShiftNeed(app.db, { venueId: venue.id, roleName: SAM.role });
     app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
   }
 
@@ -102,14 +102,14 @@ describe('Draft with AI limits, monthly', () => {
       let otherPath: string;
 
       beforeEach(async () => {
-        const otherVenue = await createVenueFor(app.db, OTHER_OWNER, {
+        const otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, {
           name: 'The Anchor',
           firstDepartment: 'Kitchen',
         });
-        await moveVenueToPreview(app.db, otherVenue);
-        otherPath = await firstDepartmentPath(app.db, otherVenue);
-        await createActiveStaffMember(app.db, otherVenue, SAM);
-        await createShiftNeed(app.db, otherVenue, SAM.role);
+        await moveVenueToPreview(app.db, otherVenue.id);
+        otherPath = await firstDepartmentPath(app.db, otherVenue.id);
+        await createActiveStaffMember(app.db, otherVenue.id, SAM);
+        await createShiftNeed(app.db, { venueId: otherVenue.id, roleName: SAM.role });
         response = await app.request('POST', `${otherPath}/rotas/${NEXT_WEEK}/draft`, {
           as: OTHER_OWNER,
           body: {},

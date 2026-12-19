@@ -12,7 +12,7 @@ import {
 } from '@/shadcn/components/ui/dialog';
 import { EditDayForm } from './edit-day-form/edit-day-form';
 import { EditDayWithShiftNeeds } from './edit-day-with-shift-needs/edit-day-with-shift-needs';
-import { type DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 
 interface EditOpeningHoursDialogProps {
   department: DepartmentRef;

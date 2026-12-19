@@ -31,11 +31,11 @@ describe('/api/venues/:venueId/staff-members', () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, {
+    ownVenue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
     });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, {
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, {
       name: 'The Anchor',
       timeZone: 'Europe/London',
     });
@@ -43,8 +43,8 @@ describe('/api/venues/:venueId/staff-members', () => {
 
   afterEach(() => app.close());
 
-  function staffMembersPath(venue: { id: string }) {
-    return `/api/venues/${venue.id}/staff-members`;
+  function staffMembersPath(venueId: string) {
+    return `/api/venues/${venueId}/staff-members`;
   }
 
   describe.each([{ method: 'POST', route: '/staff-members/:staffMemberId/archive' }] as const)(
@@ -54,12 +54,14 @@ describe('/api/venues/:venueId/staff-members', () => {
       let otherStaffMemberId: string;
 
       beforeEach(async () => {
-        ownStaffMemberId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
-        otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue, SAM)).id;
+        ownStaffMemberId = (await createActiveStaffMember(app.db, ownVenue.id, ALEX)).id;
+        otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue.id, SAM)).id;
       });
 
-      function send(venue: { id: string }, staffMemberId: string, as?: typeof OWNER) {
-        const path = `/api/venues/${venue.id}${route.replace(':staffMemberId', staffMemberId)}`;
+      type SendArgs = { venueId: string; staffMemberId: string; as?: typeof OWNER };
+
+      function send({ venueId, staffMemberId, as }: SendArgs) {
+        const path = `/api/venues/${venueId}${route.replace(':staffMemberId', staffMemberId)}`;
         return app.request(method, path, {
           ...(as && { as }),
           body: { ...ALEX, name: 'Taken Over' },
@@ -68,7 +70,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
       describe('when no token is sent', () => {
         beforeEach(async () => {
-          response = await send(ownVenue, ownStaffMemberId);
+          response = await send({ venueId: ownVenue.id, staffMemberId: ownStaffMemberId });
         });
 
         it('responds with 401', () => {
@@ -78,7 +80,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
       describe('when a member of another venue requests it', () => {
         beforeEach(async () => {
-          response = await send(otherVenue, otherStaffMemberId, OWNER);
+          response = await send({ venueId: otherVenue.id, staffMemberId: otherStaffMemberId, as: OWNER });
         });
 
         it('responds with 404', () => {
@@ -113,7 +115,7 @@ describe('/api/venues/:venueId/staff-members', () => {
         let otherStaffMemberId: string;
 
         beforeEach(async () => {
-          otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue, SAM)).id;
+          otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue.id, SAM)).id;
           response = await send(otherStaffMemberId);
         });
 
@@ -157,7 +159,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
       describe('when the Staff Member is archived', () => {
         beforeEach(async () => {
-          const archived = await createArchivedStaffMember(app.db, ownVenue, ALEX);
+          const archived = await createArchivedStaffMember(app.db, ownVenue.id, ALEX);
           response = await send(archived.id);
         });
 
@@ -174,14 +176,14 @@ describe('/api/venues/:venueId/staff-members', () => {
     let rota: { id: string; venueId: string; departmentId: string };
 
     beforeEach(async () => {
-      staffMemberId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
-      samId = (await createActiveStaffMember(app.db, ownVenue, SAM)).id;
-      rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: '2026-11-16' });
+      staffMemberId = (await createActiveStaffMember(app.db, ownVenue.id, ALEX)).id;
+      samId = (await createActiveStaffMember(app.db, ownVenue.id, SAM)).id;
+      rota = await createRotaFor(app.db, { venueId: ownVenue.id, weekStart: '2026-11-16' });
       app.setClock('2026-11-18T12:00:00.000Z');
     });
 
     function archive() {
-      return app.request('POST', `${staffMembersPath(ownVenue)}/${staffMemberId}/archive`, {
+      return app.request('POST', `${staffMembersPath(ownVenue.id)}/${staffMemberId}/archive`, {
         as: OWNER,
       });
     }
@@ -211,7 +213,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
       describe('when the Owner then lists Staff Members', () => {
         beforeEach(async () => {
-          response = await app.request('GET', staffMembersPath(ownVenue), { as: OWNER });
+          response = await app.request('GET', staffMembersPath(ownVenue.id), { as: OWNER });
         });
 
         it('leaves the archived Staff Member out', async () => {
@@ -233,13 +235,13 @@ describe('/api/venues/:venueId/staff-members', () => {
 
       describe('when the Owner then adds them again with the same email', () => {
         beforeEach(async () => {
-          response = await app.request('POST', staffMembersPath(ownVenue), {
+          response = await app.request('POST', staffMembersPath(ownVenue.id), {
             as: OWNER,
             body: {
               name: ALEX.name,
               email: ALEX.email,
               phone: ALEX.phone,
-              roleId: (await roleFor(app.db, ownVenue, ALEX.role)).id,
+              roleId: (await roleFor(app.db, { venueId: ownVenue.id, name: ALEX.role })).id,
             },
           });
         });
@@ -257,7 +259,7 @@ describe('/api/venues/:venueId/staff-members', () => {
         shiftId = (
           await createShift(app.db, {
             rota,
-            staffMember: { id: staffMemberId },
+            staffMemberId,
             startsAt: '2026-11-19T09:00:00.000Z',
             endsAt: '2026-11-19T17:00:00.000Z',
           })
@@ -277,7 +279,7 @@ describe('/api/venues/:venueId/staff-members', () => {
         beforeEach(async () => {
           await app.request(
             'DELETE',
-            `${await firstDepartmentPath(app.db, ownVenue)}/rotas/2026-11-16/shifts/${shiftId}`,
+            `${await firstDepartmentPath(app.db, ownVenue.id)}/rotas/2026-11-16/shifts/${shiftId}`,
             { as: OWNER },
           );
           response = await archive();
@@ -291,19 +293,19 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe("when the Staff Member's only later Shift was published and then deleted", () => {
       beforeEach(async () => {
-        const later = await createRotaFor(app.db, { venue: ownVenue, weekStart: '2026-11-23' });
+        const later = await createRotaFor(app.db, { venueId: ownVenue.id, weekStart: '2026-11-23' });
         const shift = await createShift(app.db, {
           rota: later,
-          staffMember: { id: staffMemberId },
+          staffMemberId,
           startsAt: '2026-11-23T09:00:00.000Z',
           endsAt: '2026-11-23T17:00:00.000Z',
         });
-        await app.request('POST', `${await firstDepartmentPath(app.db, ownVenue)}/rotas/2026-11-23/publish`, {
+        await app.request('POST', `${await firstDepartmentPath(app.db, ownVenue.id)}/rotas/2026-11-23/publish`, {
           as: OWNER,
         });
         await app.request(
           'DELETE',
-          `${await firstDepartmentPath(app.db, ownVenue)}/rotas/2026-11-23/shifts/${shift.id}`,
+          `${await firstDepartmentPath(app.db, ownVenue.id)}/rotas/2026-11-23/shifts/${shift.id}`,
           { as: OWNER },
         );
         response = await archive();
@@ -332,7 +334,7 @@ describe('/api/venues/:venueId/staff-members', () => {
                 venueId: rota.venueId,
                 rotaId: rota.id,
                 departmentId: rota.departmentId,
-                staffMemberId: staffMemberId,
+                staffMemberId,
                 roleId: (await tx.staffMember.findUniqueOrThrow({ where: { id: staffMemberId } })).usualRoleId,
                 startsAt: new Date('2026-11-19T09:00:00.000Z'),
                 endsAt: new Date('2026-11-19T17:00:00.000Z'),
@@ -356,7 +358,7 @@ describe('/api/venues/:venueId/staff-members', () => {
       beforeEach(async () => {
         await createShift(app.db, {
           rota,
-          staffMember: { id: staffMemberId },
+          staffMemberId,
           startsAt: '2026-11-18T09:00:00.000Z',
           endsAt: '2026-11-18T17:00:00.000Z',
         });
@@ -372,7 +374,7 @@ describe('/api/venues/:venueId/staff-members', () => {
       beforeEach(async () => {
         await createShift(app.db, {
           rota,
-          staffMember: { id: staffMemberId },
+          staffMemberId,
           startsAt: '2026-11-17T09:00:00.000Z',
           endsAt: '2026-11-17T17:00:00.000Z',
         });
@@ -395,7 +397,7 @@ describe('/api/venues/:venueId/staff-members', () => {
       beforeEach(async () => {
         await createShift(app.db, {
           rota,
-          staffMember: { id: samId },
+          staffMemberId: samId,
           startsAt: '2026-11-19T09:00:00.000Z',
           endsAt: '2026-11-19T17:00:00.000Z',
         });

@@ -6,7 +6,9 @@ export function departmentsPath(venueId: string) {
   return `/api/venues/${venueId}/departments`;
 }
 
-export function departmentPath(venueId: string, departmentId: string) {
+export type DepartmentRef = { venueId: string; departmentId: string };
+
+export function departmentPath({ venueId, departmentId }: DepartmentRef) {
   return `${departmentsPath(venueId)}/${departmentId}`;
 }
 
@@ -27,13 +29,11 @@ export function refreshingDepartmentsQuery(venueId: string) {
   });
 }
 
+type AddToDepartmentsArgs = { venueId: string; added: Department; request: NewDepartment };
+
 export function addToDepartments(
   queryClient: QueryClient,
-  {
-    venueId,
-    added,
-    request: { currentDepartmentName },
-  }: { venueId: string; added: Department; request: NewDepartment },
+  { venueId, added, request: { currentDepartmentName } }: AddToDepartmentsArgs,
 ) {
   queryClient.setQueryData(departmentsQuery(venueId).queryKey, (current = []) => [
     ...current.map((department) =>
@@ -49,7 +49,7 @@ export function replaceDepartment(queryClient: QueryClient, venueId: string, ren
   );
 }
 
-export function removeDepartment(queryClient: QueryClient, venueId: string, departmentId: string) {
+export function removeDepartment(queryClient: QueryClient, { venueId, departmentId }: DepartmentRef) {
   queryClient.setQueryData(departmentsQuery(venueId).queryKey, (current) =>
     current?.filter((department) => department.id !== departmentId),
   );

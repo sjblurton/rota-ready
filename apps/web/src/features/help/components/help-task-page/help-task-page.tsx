@@ -51,7 +51,9 @@ const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType<{ loggedIn: 
   ),
 };
 
-export function HelpTaskPage({ loggedIn, slug }: { loggedIn: boolean; slug: string }) {
+type HelpTaskPageProps = { loggedIn: boolean; slug: string };
+
+export function HelpTaskPage({ loggedIn, slug }: HelpTaskPageProps) {
   const { t } = useTranslation();
   const task = helpTaskBySlug(slug);
   if (!task)

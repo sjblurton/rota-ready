@@ -3,7 +3,9 @@ import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shadcn/components/ui/badge';
 
-export function RoleGroupBadges({ staffMember, roles }: { staffMember: StaffMember; roles: StaffMemberRole[] }) {
+type RoleGroupBadgesProps = { staffMember: StaffMember; roles: StaffMemberRole[] };
+
+export function RoleGroupBadges({ staffMember, roles }: RoleGroupBadgesProps) {
   const { t } = useTranslation();
 
   return roles.map((role, index) => (

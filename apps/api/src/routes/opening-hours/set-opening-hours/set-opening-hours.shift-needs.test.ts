@@ -33,46 +33,68 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Main', plan: plan.preview });
-    main = await firstDepartmentOf(app.db, ownVenue);
-    bar = await createRole(app.db, { venue: ownVenue, name: 'Bar', department: main });
+    ownVenue = await createVenueFor(app.db, OWNER.id, {
+      name: 'The Crown',
+      firstDepartment: 'Main',
+      plan: plan.preview,
+    });
+    main = await firstDepartmentOf(app.db, ownVenue.id);
+    bar = await createRole(app.db, { venueId: ownVenue.id, name: 'Bar', departmentId: main.id });
     await setUsualDay({ weekdays: [FRIDAY], periods: [LUNCH] });
   });
 
   afterEach(() => app.close());
 
-  function departmentPath(venue: Venue, department: Department) {
-    return `/api/venues/${venue.id}/departments/${department.id}`;
+  type DepartmentPathArgs = { venueId: string; departmentId: string };
+
+  function departmentPath({ venueId, departmentId }: DepartmentPathArgs) {
+    return `/api/venues/${venueId}/departments/${departmentId}`;
   }
 
   function setUsualDay(body: object) {
-    return app.request('PUT', `${departmentPath(ownVenue, main)}/opening-hours`, { as: OWNER, body });
+    return app.request('PUT', `${departmentPath({ venueId: ownVenue.id, departmentId: main.id })}/opening-hours`, {
+      as: OWNER,
+      body,
+    });
   }
 
   function addShiftNeed(body: object) {
-    return app.request('POST', `${departmentPath(ownVenue, main)}/shift-needs`, { as: OWNER, body });
+    return app.request('POST', `${departmentPath({ venueId: ownVenue.id, departmentId: main.id })}/shift-needs`, {
+      as: OWNER,
+      body,
+    });
   }
 
   async function shiftNeedTimes() {
-    const listed = await app.request('GET', `${departmentPath(ownVenue, main)}/shift-needs`, { as: OWNER });
+    const listed = await app.request(
+      'GET',
+      `${departmentPath({ venueId: ownVenue.id, departmentId: main.id })}/shift-needs`,
+      { as: OWNER },
+    );
     const shiftNeeds = (await listed.json()) as ({ id: string } & Record<string, unknown>)[];
     return shiftNeeds.map(({ id: _id, ...times }) => times);
   }
 
   async function periodsOn(weekday: number) {
-    const got = await app.request('GET', `${departmentPath(ownVenue, main)}/opening-hours`, { as: OWNER });
+    const got = await app.request(
+      'GET',
+      `${departmentPath({ venueId: ownVenue.id, departmentId: main.id })}/opening-hours`,
+      { as: OWNER },
+    );
     const { days } = (await got.json()) as { days: { weekday: number; periods: unknown[] }[] };
     return days.find((day) => day.weekday === weekday)?.periods;
   }
 
-  function barFrom(startTime: string | null, endTime: string | null, headcount = 2) {
+  type BarFromArgs = { startTime: string | null; endTime: string | null; headcount?: number };
+
+  function barFrom({ startTime, endTime, headcount = 2 }: BarFromArgs) {
     return { roleId: bar.id, startTime, endTime, headcount };
   }
 
   describe('when Friday and Monday already have Shift Needs', () => {
     beforeEach(async () => {
-      await addShiftNeed({ weekday: FRIDAY, ...barFrom('12:00', '16:00', 1) });
-      await addShiftNeed({ weekday: MONDAY, ...barFrom('09:00', '17:00', 1) });
+      await addShiftNeed({ weekday: FRIDAY, ...barFrom({ startTime: '12:00', endTime: '16:00', headcount: 1 }) });
+      await addShiftNeed({ weekday: MONDAY, ...barFrom({ startTime: '09:00', endTime: '17:00', headcount: 1 }) });
     });
 
     describe("when the Owner saves Friday's day with two Shift Needs, one From opening, and copies it to Saturday", () => {
@@ -80,7 +102,10 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
         response = await setUsualDay({
           weekdays: [FRIDAY, SATURDAY],
           periods: [EVENING],
-          shiftNeeds: [barFrom('18:00', null), barFrom(null, '22:00', 1)],
+          shiftNeeds: [
+            barFrom({ startTime: '18:00', endTime: null }),
+            barFrom({ startTime: null, endTime: '22:00', headcount: 1 }),
+          ],
         });
       });
 
@@ -90,11 +115,11 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
 
       it("replaces Friday's Shift Needs, puts the same on Saturday and leaves Monday's", async () => {
         expect(await shiftNeedTimes()).toEqual([
-          { weekday: MONDAY, ...barFrom('09:00', '17:00', 1) },
-          { weekday: FRIDAY, ...barFrom(null, '22:00', 1) },
-          { weekday: FRIDAY, ...barFrom('18:00', null) },
-          { weekday: SATURDAY, ...barFrom(null, '22:00', 1) },
-          { weekday: SATURDAY, ...barFrom('18:00', null) },
+          { weekday: MONDAY, ...barFrom({ startTime: '09:00', endTime: '17:00', headcount: 1 }) },
+          { weekday: FRIDAY, ...barFrom({ startTime: null, endTime: '22:00', headcount: 1 }) },
+          { weekday: FRIDAY, ...barFrom({ startTime: '18:00', endTime: null }) },
+          { weekday: SATURDAY, ...barFrom({ startTime: null, endTime: '22:00', headcount: 1 }) },
+          { weekday: SATURDAY, ...barFrom({ startTime: '18:00', endTime: null }) },
         ]);
       });
     });
@@ -105,7 +130,9 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
       });
 
       it("removes Friday's Shift Needs only", async () => {
-        expect(await shiftNeedTimes()).toEqual([{ weekday: MONDAY, ...barFrom('09:00', '17:00', 1) }]);
+        expect(await shiftNeedTimes()).toEqual([
+          { weekday: MONDAY, ...barFrom({ startTime: '09:00', endTime: '17:00', headcount: 1 }) },
+        ]);
       });
     });
 
@@ -114,7 +141,7 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
       ['Pro', moveVenueToPro],
     ])('when the Venue moves to %s', (_plan, moveVenue) => {
       beforeEach(async () => {
-        await moveVenue(app.db, ownVenue);
+        await moveVenue(app.db, ownVenue.id);
       });
 
       describe("and the Owner saves Friday's day with Shift Needs", () => {
@@ -149,8 +176,8 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
 
       it('leaves every Shift Need as it was', async () => {
         expect(await shiftNeedTimes()).toEqual([
-          { weekday: MONDAY, ...barFrom('09:00', '17:00', 1) },
-          { weekday: FRIDAY, ...barFrom('12:00', '16:00', 1) },
+          { weekday: MONDAY, ...barFrom({ startTime: '09:00', endTime: '17:00', headcount: 1 }) },
+          { weekday: FRIDAY, ...barFrom({ startTime: '12:00', endTime: '16:00', headcount: 1 }) },
         ]);
       });
     });
@@ -159,10 +186,18 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
       await createUser(app.db, OTHER_OWNER);
-      response = await app.request('PUT', `${departmentPath(ownVenue, main)}/opening-hours`, {
-        as: OTHER_OWNER,
-        body: { weekdays: [FRIDAY], periods: [EVENING], shiftNeeds: [barFrom('18:00', null)] },
-      });
+      response = await app.request(
+        'PUT',
+        `${departmentPath({ venueId: ownVenue.id, departmentId: main.id })}/opening-hours`,
+        {
+          as: OTHER_OWNER,
+          body: {
+            weekdays: [FRIDAY],
+            periods: [EVENING],
+            shiftNeeds: [barFrom({ startTime: '18:00', endTime: null })],
+          },
+        },
+      );
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -177,17 +212,20 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
   describe("when a Shift Need has another venue's Role", () => {
     beforeEach(async () => {
       await createUser(app.db, OTHER_OWNER);
-      const otherVenue = await createVenueFor(app.db, OTHER_OWNER, {
+      const otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, {
         name: 'The Anchor',
         firstDepartment: 'Main',
         plan: plan.preview,
       });
-      const anchorMain = await firstDepartmentOf(app.db, otherVenue);
-      const anchorBar = await createRole(app.db, { venue: otherVenue, name: 'Bar', department: anchorMain });
+      const anchorMain = await firstDepartmentOf(app.db, otherVenue.id);
+      const anchorBar = await createRole(app.db, { venueId: otherVenue.id, name: 'Bar', departmentId: anchorMain.id });
       response = await setUsualDay({
         weekdays: [FRIDAY],
         periods: [EVENING],
-        shiftNeeds: [barFrom('18:00', null), { ...barFrom('18:00', null), roleId: anchorBar.id }],
+        shiftNeeds: [
+          barFrom({ startTime: '18:00', endTime: null }),
+          { ...barFrom({ startTime: '18:00', endTime: null }), roleId: anchorBar.id },
+        ],
       });
     });
 
@@ -206,12 +244,12 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
 
   describe("when a Shift Need has another Department's Role", () => {
     beforeEach(async () => {
-      const kitchen = await createDepartment(app.db, { venue: ownVenue, name: 'Kitchen' });
-      const chef = await createRole(app.db, { venue: ownVenue, name: 'Chef', department: kitchen });
+      const kitchen = await createDepartment(app.db, { venueId: ownVenue.id, name: 'Kitchen' });
+      const chef = await createRole(app.db, { venueId: ownVenue.id, name: 'Chef', departmentId: kitchen.id });
       response = await setUsualDay({
         weekdays: [FRIDAY],
         periods: [EVENING],
-        shiftNeeds: [{ ...barFrom('18:00', null), roleId: chef.id }],
+        shiftNeeds: [{ ...barFrom({ startTime: '18:00', endTime: null }), roleId: chef.id }],
       });
     });
 
@@ -226,12 +264,12 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
 
   describe('when a Shift Need has an archived Role', () => {
     beforeEach(async () => {
-      const cellar = await createRole(app.db, { venue: ownVenue, name: 'Cellar', department: main });
+      const cellar = await createRole(app.db, { venueId: ownVenue.id, name: 'Cellar', departmentId: main.id });
       await app.db.role.update({ where: { id: cellar.id }, data: { archivedAt: new Date('2026-01-01') } });
       response = await setUsualDay({
         weekdays: [FRIDAY],
         periods: [EVENING],
-        shiftNeeds: [{ ...barFrom('18:00', null), roleId: cellar.id }],
+        shiftNeeds: [{ ...barFrom({ startTime: '18:00', endTime: null }), roleId: cellar.id }],
       });
     });
 
@@ -249,7 +287,7 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
       response = await setUsualDay({
         weekdays: [FRIDAY],
         periods: [EVENING],
-        shiftNeeds: [{ ...barFrom('18:00', '23:00'), ...change }],
+        shiftNeeds: [{ ...barFrom({ startTime: '18:00', endTime: '23:00' }), ...change }],
       });
     });
 

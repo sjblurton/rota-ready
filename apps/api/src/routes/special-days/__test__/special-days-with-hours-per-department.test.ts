@@ -46,28 +46,36 @@ describe('Special Days with their own hours per Department', () => {
     return `/api/venues/${venue.id}${path}`;
   }
 
-  function rotaPath(department: { id: string }, weekStart = THIS_WEEK) {
-    return venuePath(`/departments/${department.id}/rotas/${weekStart}`);
+  type DepartmentWeek = { departmentId: string; weekStart?: string };
+
+  function rotaPath({ departmentId, weekStart = THIS_WEEK }: DepartmentWeek) {
+    return venuePath(`/departments/${departmentId}/rotas/${weekStart}`);
   }
 
-  async function rotaOf(department: { id: string }, weekStart = THIS_WEEK) {
-    return (await (await app.request('GET', rotaPath(department, weekStart), { as: OWNER })).json()) as Rota;
+  async function rotaOf({ departmentId, weekStart = THIS_WEEK }: DepartmentWeek) {
+    return (await (await app.request('GET', rotaPath({ departmentId, weekStart }), { as: OWNER })).json()) as Rota;
   }
 
-  async function shiftOf(department: { id: string }, shift: { id: string }) {
-    return (await rotaOf(department)).shifts.find(({ id }) => id === shift.id);
+  type ShiftOfArgs = { departmentId: string; shiftId: string };
+
+  async function shiftOf({ departmentId, shiftId }: ShiftOfArgs) {
+    return (await rotaOf({ departmentId })).shifts.find(({ id }) => id === shiftId);
   }
 
-  async function addUntilCloseShift(department: { id: string }, staffMemberId: string) {
-    const added = await app.request('POST', `${rotaPath(department)}/shifts`, {
+  type AddUntilCloseShiftArgs = { departmentId: string; staffMemberId: string };
+
+  async function addUntilCloseShift({ departmentId, staffMemberId }: AddUntilCloseShiftArgs) {
+    const added = await app.request('POST', `${rotaPath({ departmentId })}/shifts`, {
       as: OWNER,
       body: { staffMemberId, startsAt: THIS_MONDAY_18_00, untilClose: true },
     });
     return (await added.json()) as RotaShift;
   }
 
-  function setHours(department: { id: string }, closesAt: string) {
-    return app.request('PUT', venuePath(`/departments/${department.id}/opening-hours`), {
+  type SetHoursArgs = { departmentId: string; closesAt: string };
+
+  function setHours({ departmentId, closesAt }: SetHoursArgs) {
+    return app.request('PUT', venuePath(`/departments/${departmentId}/opening-hours`), {
       as: OWNER,
       body: { weekdays: EVERY_DAY, periods: [{ opensAt: '12:00', closesAt }] },
     });
@@ -84,22 +92,22 @@ describe('Special Days with their own hours per Department', () => {
     app = await startTestApp();
     app.setClock('2026-11-10T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       firstDepartment: 'Kitchen',
       closeDownMinutes: 30,
     });
-    kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, { venue, name: 'Bar', closeDownMinutes: 60 });
-    await createRole(app.db, { venue, name: 'Chef', department: kitchen });
-    await createRole(app.db, { venue, name: 'Bartender', department: bar });
-    const sam = await createActiveStaffMember(app.db, venue, SAM);
-    const alex = await createActiveStaffMember(app.db, venue, ALEX);
-    await setHours(kitchen, '22:00');
-    await setHours(bar, '23:00');
-    samsShift = await addUntilCloseShift(kitchen, sam.id);
-    alexsShift = await addUntilCloseShift(bar, alex.id);
+    kitchen = await firstDepartmentOf(app.db, venue.id);
+    bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar', closeDownMinutes: 60 });
+    await createRole(app.db, { venueId: venue.id, name: 'Chef', departmentId: kitchen.id });
+    await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+    const sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    const alex = await createActiveStaffMember(app.db, venue.id, ALEX);
+    await setHours({ departmentId: kitchen.id, closesAt: '22:00' });
+    await setHours({ departmentId: bar.id, closesAt: '23:00' });
+    samsShift = await addUntilCloseShift({ departmentId: kitchen.id, staffMemberId: sam.id });
+    alexsShift = await addUntilCloseShift({ departmentId: bar.id, staffMemberId: alex.id });
   });
 
   afterEach(() => app.close());
@@ -120,18 +128,18 @@ describe('Special Days with their own hours per Department', () => {
     });
 
     it("leaves Monday open on the Kitchen's Rota", async () => {
-      expect((await rotaOf(kitchen)).closedDates).toEqual([]);
+      expect((await rotaOf({ departmentId: kitchen.id })).closedDates).toEqual([]);
     });
 
     it("keeps a close time on the Kitchen's Until Close Shift", async () => {
-      expect((await shiftOf(kitchen, samsShift))?.noCloseTime).toBe(false);
+      expect((await shiftOf({ departmentId: kitchen.id, shiftId: samsShift.id }))?.noCloseTime).toBe(false);
     });
 
     it("ends the Kitchen's Until Close Shift at its usual close and the Bar's at the late close", async () => {
-      expect([(await shiftOf(kitchen, samsShift))?.endsAt, (await shiftOf(bar, alexsShift))?.endsAt]).toEqual([
-        '2026-11-16T22:30:00.000Z',
-        '2026-11-17T02:00:00.000Z',
-      ]);
+      expect([
+        (await shiftOf({ departmentId: kitchen.id, shiftId: samsShift.id }))?.endsAt,
+        (await shiftOf({ departmentId: bar.id, shiftId: alexsShift.id }))?.endsAt,
+      ]).toEqual(['2026-11-16T22:30:00.000Z', '2026-11-17T02:00:00.000Z']);
     });
 
     describe('when the Owner edits it so the Kitchen follows the Special Day too', () => {
@@ -143,7 +151,9 @@ describe('Special Days with their own hours per Department', () => {
       });
 
       it("moves the Kitchen's Until Close Shift to the late close", async () => {
-        expect((await shiftOf(kitchen, samsShift))?.endsAt).toBe('2026-11-17T01:30:00.000Z');
+        expect((await shiftOf({ departmentId: kitchen.id, shiftId: samsShift.id }))?.endsAt).toBe(
+          '2026-11-17T01:30:00.000Z',
+        );
       });
     });
   });
@@ -154,15 +164,20 @@ describe('Special Days with their own hours per Department', () => {
     });
 
     it("marks Monday closed on the Kitchen's Rota only", async () => {
-      expect([(await rotaOf(kitchen)).closedDates, (await rotaOf(bar)).closedDates]).toEqual([[THIS_MONDAY], []]);
+      expect([
+        (await rotaOf({ departmentId: kitchen.id })).closedDates,
+        (await rotaOf({ departmentId: bar.id })).closedDates,
+      ]).toEqual([[THIS_MONDAY], []]);
     });
 
     it("ends the Bar's Until Close Shift at the late close", async () => {
-      expect((await shiftOf(bar, alexsShift))?.endsAt).toBe('2026-11-17T02:00:00.000Z');
+      expect((await shiftOf({ departmentId: bar.id, shiftId: alexsShift.id }))?.endsAt).toBe(
+        '2026-11-17T02:00:00.000Z',
+      );
     });
 
     it("marks the Kitchen's Until Close Shift as having no close time", async () => {
-      expect((await shiftOf(kitchen, samsShift))?.noCloseTime).toBe(true);
+      expect((await shiftOf({ departmentId: kitchen.id, shiftId: samsShift.id }))?.noCloseTime).toBe(true);
     });
 
     it('lists the Special Day with the Kitchen closed', async () => {
@@ -181,7 +196,9 @@ describe('Special Days with their own hours per Department', () => {
     });
 
     it("ends the Kitchen's Until Close Shift at the Kitchen's own close", async () => {
-      expect((await shiftOf(kitchen, samsShift))?.endsAt).toBe('2026-11-16T20:30:00.000Z');
+      expect((await shiftOf({ departmentId: kitchen.id, shiftId: samsShift.id }))?.endsAt).toBe(
+        '2026-11-16T20:30:00.000Z',
+      );
     });
   });
 
@@ -213,8 +230,11 @@ describe('Special Days with their own hours per Department', () => {
   describe('when the Owner names a Department of another Venue', () => {
     beforeEach(async () => {
       await createUser(app.db, OTHER_OWNER);
-      const otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-      const otherKitchen = await firstDepartmentOf(app.db, otherVenue);
+      const otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, {
+        name: 'The Anchor',
+        timeZone: 'Europe/London',
+      });
+      const otherKitchen = await firstDepartmentOf(app.db, otherVenue.id);
       response = await addSpecialDay({ departments: [{ departmentId: otherKitchen.id, hours: 'closed' }] });
     });
 
@@ -232,8 +252,11 @@ describe('Special Days with their own hours per Department', () => {
     beforeEach(async () => {
       const added = (await (await addSpecialDay({ departments: [] })).json()) as { id: string };
       await createUser(app.db, OTHER_OWNER);
-      const otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-      const otherKitchen = await firstDepartmentOf(app.db, otherVenue);
+      const otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, {
+        name: 'The Anchor',
+        timeZone: 'Europe/London',
+      });
+      const otherKitchen = await firstDepartmentOf(app.db, otherVenue.id);
       response = await app.request('PUT', venuePath(`/special-days/${added.id}`), {
         as: OWNER,
         body: {
@@ -262,7 +285,11 @@ describe('Special Days with their own hours per Department', () => {
       await addSpecialDay({ date: NEXT_MONDAY, departments: [{ departmentId: kitchen.id, hours: 'closed' }] });
       skipped = [];
       for (const department of [kitchen, bar]) {
-        const copied = await app.request('POST', `${rotaPath(department, NEXT_MONDAY)}/copy-last-week`, { as: OWNER });
+        const copied = await app.request(
+          'POST',
+          `${rotaPath({ departmentId: department.id, weekStart: NEXT_MONDAY })}/copy-last-week`,
+          { as: OWNER },
+        );
         skipped.push(((await copied.json()) as { skippedShifts: number }).skippedShifts);
       }
     });
@@ -285,8 +312,8 @@ describe('Special Days with their own hours per Department', () => {
 
     it("marks next year's date closed on the Kitchen's Rota only", async () => {
       expect([
-        (await rotaOf(kitchen, NEXT_YEARS_WEEK)).closedDates,
-        (await rotaOf(bar, NEXT_YEARS_WEEK)).closedDates,
+        (await rotaOf({ departmentId: kitchen.id, weekStart: NEXT_YEARS_WEEK })).closedDates,
+        (await rotaOf({ departmentId: bar.id, weekStart: NEXT_YEARS_WEEK })).closedDates,
       ]).toEqual([[NEXT_YEAR], []]);
     });
 
@@ -299,7 +326,7 @@ describe('Special Days with their own hours per Department', () => {
       });
 
       it("leaves next year's date open on the Kitchen's Rota", async () => {
-        expect((await rotaOf(kitchen, NEXT_YEARS_WEEK)).closedDates).toEqual([]);
+        expect((await rotaOf({ departmentId: kitchen.id, weekStart: NEXT_YEARS_WEEK })).closedDates).toEqual([]);
       });
     });
 
@@ -313,11 +340,11 @@ describe('Special Days with their own hours per Department', () => {
       });
 
       it("keeps this year's date closed on the Kitchen's Rota", async () => {
-        expect((await rotaOf(kitchen)).closedDates).toEqual([THIS_MONDAY]);
+        expect((await rotaOf({ departmentId: kitchen.id })).closedDates).toEqual([THIS_MONDAY]);
       });
 
       it("leaves next year's date open on the Kitchen's Rota", async () => {
-        expect((await rotaOf(kitchen, NEXT_YEARS_WEEK)).closedDates).toEqual([]);
+        expect((await rotaOf({ departmentId: kitchen.id, weekStart: NEXT_YEARS_WEEK })).closedDates).toEqual([]);
       });
     });
   });

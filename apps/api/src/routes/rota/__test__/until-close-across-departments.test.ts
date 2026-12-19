@@ -45,32 +45,38 @@ describe('Until Close Shifts in a Venue whose Departments close at different tim
   let samsShift: { id: string };
   let alexsShift: { id: string };
 
-  function departmentPath(department: { id: string }) {
-    return `/api/venues/${venue.id}/departments/${department.id}`;
+  function departmentPath(departmentId: string) {
+    return `/api/venues/${venue.id}/departments/${departmentId}`;
   }
 
-  function rotaPath(department: { id: string }, weekStart = THIS_WEEK) {
-    return `${departmentPath(department)}/rotas/${weekStart}`;
+  type DepartmentWeek = { departmentId: string; weekStart?: string };
+
+  function rotaPath({ departmentId, weekStart = THIS_WEEK }: DepartmentWeek) {
+    return `${departmentPath(departmentId)}/rotas/${weekStart}`;
   }
 
-  async function rotaOf(department: { id: string }, weekStart = THIS_WEEK) {
-    return (await (await app.request('GET', rotaPath(department, weekStart), { as: OWNER })).json()) as Rota;
+  async function rotaOf({ departmentId, weekStart = THIS_WEEK }: DepartmentWeek) {
+    return (await (await app.request('GET', rotaPath({ departmentId, weekStart }), { as: OWNER })).json()) as Rota;
   }
 
-  async function endOf(department: { id: string }, shift: { id: string }) {
-    return (await rotaOf(department)).shifts.find(({ id }) => id === shift.id)?.endsAt;
+  type EndOfArgs = { departmentId: string; shiftId: string };
+
+  async function endOf({ departmentId, shiftId }: EndOfArgs) {
+    return (await rotaOf({ departmentId })).shifts.find(({ id }) => id === shiftId)?.endsAt;
   }
 
-  async function addUntilCloseShift(through: { id: string }, body: object) {
-    response = await app.request('POST', `${rotaPath(through)}/shifts`, {
+  async function addUntilCloseShift(throughId: string, body: object) {
+    response = await app.request('POST', `${rotaPath({ departmentId: throughId })}/shifts`, {
       as: OWNER,
       body: { startsAt: THIS_MONDAY_18_00, untilClose: true, ...body },
     });
     return (await response.json()) as RotaShift;
   }
 
-  function setMondayHours(department: { id: string }, closesAt: string) {
-    return app.request('PUT', `${departmentPath(department)}/opening-hours`, {
+  type SetMondayHoursArgs = { departmentId: string; closesAt: string };
+
+  function setMondayHours({ departmentId, closesAt }: SetMondayHoursArgs) {
+    return app.request('PUT', `${departmentPath(departmentId)}/opening-hours`, {
       as: OWNER,
       body: { weekdays: [MONDAY], periods: [{ opensAt: '12:00', closesAt }] },
     });
@@ -80,73 +86,73 @@ describe('Until Close Shifts in a Venue whose Departments close at different tim
     app = await startTestApp();
     app.setClock('2026-11-10T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       firstDepartment: 'Kitchen',
       closeDownMinutes: 30,
     });
-    kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, { venue, name: 'Bar', closeDownMinutes: 60 });
-    await createRole(app.db, { venue, name: 'Chef', department: kitchen });
-    bartender = await createRole(app.db, { venue, name: 'Bartender', department: bar });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    alex = await createActiveStaffMember(app.db, venue, ALEX);
-    await setMondayHours(kitchen, '22:00');
-    await setMondayHours(bar, '01:00');
+    kitchen = await firstDepartmentOf(app.db, venue.id);
+    bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar', closeDownMinutes: 60 });
+    await createRole(app.db, { venueId: venue.id, name: 'Chef', departmentId: kitchen.id });
+    bartender = await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    alex = await createActiveStaffMember(app.db, venue.id, ALEX);
+    await setMondayHours({ departmentId: kitchen.id, closesAt: '22:00' });
+    await setMondayHours({ departmentId: bar.id, closesAt: '01:00' });
   });
 
   afterEach(() => app.close());
 
   describe('when the Owner adds an 18:00–close Shift in each Department from the Kitchen Rota', () => {
     beforeEach(async () => {
-      samsShift = await addUntilCloseShift(kitchen, { staffMemberId: sam.id });
-      alexsShift = await addUntilCloseShift(kitchen, { staffMemberId: alex.id, roleId: bartender.id });
+      samsShift = await addUntilCloseShift(kitchen.id, { staffMemberId: sam.id });
+      alexsShift = await addUntilCloseShift(kitchen.id, { staffMemberId: alex.id, roleId: bartender.id });
     });
 
     it("ends each at its own Department's close plus its Close-down Time", async () => {
-      expect([await endOf(kitchen, samsShift), await endOf(bar, alexsShift)]).toEqual([
-        KITCHEN_CLOSE_PLUS_30,
-        BAR_CLOSE_PLUS_60,
-      ]);
+      expect([
+        await endOf({ departmentId: kitchen.id, shiftId: samsShift.id }),
+        await endOf({ departmentId: bar.id, shiftId: alexsShift.id }),
+      ]).toEqual([KITCHEN_CLOSE_PLUS_30, BAR_CLOSE_PLUS_60]);
     });
 
     describe("when the Owner changes the Bar's Monday to close at midnight", () => {
       beforeEach(async () => {
-        await setMondayHours(bar, '00:00');
+        await setMondayHours({ departmentId: bar.id, closesAt: '00:00' });
       });
 
       it('moves only the Bar Shift', async () => {
-        expect([await endOf(kitchen, samsShift), await endOf(bar, alexsShift)]).toEqual([
-          KITCHEN_CLOSE_PLUS_30,
-          '2026-11-17T01:00:00.000Z',
-        ]);
+        expect([
+          await endOf({ departmentId: kitchen.id, shiftId: samsShift.id }),
+          await endOf({ departmentId: bar.id, shiftId: alexsShift.id }),
+        ]).toEqual([KITCHEN_CLOSE_PLUS_30, '2026-11-17T01:00:00.000Z']);
       });
     });
 
     describe("when the Owner changes the Bar's Close-down Time to 15 minutes", () => {
       beforeEach(async () => {
-        await app.request('PATCH', departmentPath(bar), { as: OWNER, body: { closeDownMinutes: 15 } });
+        await app.request('PATCH', departmentPath(bar.id), { as: OWNER, body: { closeDownMinutes: 15 } });
       });
 
       it('moves only the Bar Shift', async () => {
-        expect([await endOf(kitchen, samsShift), await endOf(bar, alexsShift)]).toEqual([
-          KITCHEN_CLOSE_PLUS_30,
-          '2026-11-17T01:15:00.000Z',
-        ]);
+        expect([
+          await endOf({ departmentId: kitchen.id, shiftId: samsShift.id }),
+          await endOf({ departmentId: bar.id, shiftId: alexsShift.id }),
+        ]).toEqual([KITCHEN_CLOSE_PLUS_30, '2026-11-17T01:15:00.000Z']);
       });
     });
 
     describe("when the Owner changes the Kitchen's Monday to close at 21:00", () => {
       beforeEach(async () => {
-        await setMondayHours(kitchen, '21:00');
+        await setMondayHours({ departmentId: kitchen.id, closesAt: '21:00' });
       });
 
       it('moves only the Kitchen Shift', async () => {
-        expect([await endOf(kitchen, samsShift), await endOf(bar, alexsShift)]).toEqual([
-          '2026-11-16T21:30:00.000Z',
-          BAR_CLOSE_PLUS_60,
-        ]);
+        expect([
+          await endOf({ departmentId: kitchen.id, shiftId: samsShift.id }),
+          await endOf({ departmentId: bar.id, shiftId: alexsShift.id }),
+        ]).toEqual(['2026-11-16T21:30:00.000Z', BAR_CLOSE_PLUS_60]);
       });
     });
 
@@ -159,10 +165,10 @@ describe('Until Close Shifts in a Venue whose Departments close at different tim
       });
 
       it("ends each Shift at 21:00 plus its own Department's Close-down Time", async () => {
-        expect([await endOf(kitchen, samsShift), await endOf(bar, alexsShift)]).toEqual([
-          '2026-11-16T21:30:00.000Z',
-          '2026-11-16T22:00:00.000Z',
-        ]);
+        expect([
+          await endOf({ departmentId: kitchen.id, shiftId: samsShift.id }),
+          await endOf({ departmentId: bar.id, shiftId: alexsShift.id }),
+        ]).toEqual(['2026-11-16T21:30:00.000Z', '2026-11-16T22:00:00.000Z']);
       });
     });
 
@@ -175,14 +181,17 @@ describe('Until Close Shifts in a Venue whose Departments close at different tim
       });
 
       it('marks Monday closed on every Department’s Rota, as well as the days with no Opening Hours', async () => {
-        expect([(await rotaOf(kitchen)).closedDates, (await rotaOf(bar)).closedDates]).toEqual([
-          weekDays(THIS_MONDAY),
-          weekDays(THIS_MONDAY),
-        ]);
+        expect([
+          (await rotaOf({ departmentId: kitchen.id })).closedDates,
+          (await rotaOf({ departmentId: bar.id })).closedDates,
+        ]).toEqual([weekDays(THIS_MONDAY), weekDays(THIS_MONDAY)]);
       });
 
       it('marks both Shifts as having no close time', async () => {
-        expect([(await rotaOf(kitchen)).shifts, (await rotaOf(bar)).shifts]).toEqual([
+        expect([
+          (await rotaOf({ departmentId: kitchen.id })).shifts,
+          (await rotaOf({ departmentId: bar.id })).shifts,
+        ]).toEqual([
           [expect.objectContaining({ id: samsShift.id, noCloseTime: true })],
           [expect.objectContaining({ id: alexsShift.id, noCloseTime: true })],
         ]);
@@ -191,11 +200,15 @@ describe('Until Close Shifts in a Venue whose Departments close at different tim
 
     describe("when the Owner copies last Week into the Bar's next Week", () => {
       beforeEach(async () => {
-        response = await app.request('POST', `${rotaPath(bar, NEXT_WEEK)}/copy-last-week`, { as: OWNER });
+        response = await app.request(
+          'POST',
+          `${rotaPath({ departmentId: bar.id, weekStart: NEXT_WEEK })}/copy-last-week`,
+          { as: OWNER },
+        );
       });
 
       it("ends the copy at next Monday's Bar close plus its Close-down Time", async () => {
-        expect((await rotaOf(bar, NEXT_WEEK)).shifts).toEqual([
+        expect((await rotaOf({ departmentId: bar.id, weekStart: NEXT_WEEK })).shifts).toEqual([
           expect.objectContaining({ untilClose: true, endsAt: '2026-11-24T02:00:00.000Z' }),
         ]);
       });
@@ -204,19 +217,22 @@ describe('Until Close Shifts in a Venue whose Departments close at different tim
 
   describe('when the Owner makes a fixed Bar Shift Until Close', () => {
     beforeEach(async () => {
-      response = await app.request('POST', `${rotaPath(bar)}/shifts`, {
+      response = await app.request('POST', `${rotaPath({ departmentId: bar.id })}/shifts`, {
         as: OWNER,
         body: { staffMemberId: alex.id, startsAt: THIS_MONDAY_18_00, endsAt: '2026-11-16T23:00:00.000Z' },
       });
       alexsShift = (await response.json()) as RotaShift;
-      response = await app.request('PATCH', `${rotaPath(bar)}/shifts/${alexsShift.id}`, {
+      response = await app.request('PATCH', `${rotaPath({ departmentId: bar.id })}/shifts/${alexsShift.id}`, {
         as: OWNER,
         body: { staffMemberId: alex.id, startsAt: THIS_MONDAY_18_00, untilClose: true },
       });
     });
 
     it("ends it at the Bar's close plus the Bar's Close-down Time", async () => {
-      expect([response.status, await endOf(bar, alexsShift)]).toEqual([200, BAR_CLOSE_PLUS_60]);
+      expect([response.status, await endOf({ departmentId: bar.id, shiftId: alexsShift.id })]).toEqual([
+        200,
+        BAR_CLOSE_PLUS_60,
+      ]);
     });
   });
 });

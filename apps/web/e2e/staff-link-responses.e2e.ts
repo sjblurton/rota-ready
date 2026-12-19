@@ -17,6 +17,8 @@ import {
 const venueName = 'The Rose & Crown';
 const rotaWeekUrl = /\/rota\/\d{4}-\d{2}-\d{2}$/;
 
+type StaffMemberDay = { staffMemberName: string; day: string };
+
 test.describe.serial('Staff Link responses', () => {
   let page: Page;
   let owner: Owner;
@@ -51,7 +53,7 @@ test.describe.serial('Staff Link responses', () => {
     return page.getByRole('table', { name: 'Rota' });
   }
 
-  function rotaCell(staffMemberName: string, day: string, weekStart = plannedWeek) {
+  function rotaCell({ staffMemberName, day }: StaffMemberDay, weekStart = plannedWeek) {
     return rotaGrid()
       .getByRole('row', { name: staffMemberName })
       .getByRole('cell')
@@ -69,7 +71,7 @@ test.describe.serial('Staff Link responses', () => {
     await logIn(page, owner, venueName);
     plannedWeek = addDays(await thisWeekShownTo(page, venue.id), 14);
     nextWeek = addDays(plannedWeek, 7);
-    const floor = await addRole(owner, venue.id, 'Floor');
+    const floor = await addRole(owner, { venueId: venue.id, name: 'Floor' });
     const sam = await addStaffMember(owner, venue.id, {
       name: 'Sam Jones',
       roleId: floor.id,
@@ -81,8 +83,8 @@ test.describe.serial('Staff Link responses', () => {
       startTime: '20:00',
       endTime: '02:00',
     });
-    await publishWeek(owner, venue.id, plannedWeek);
-    samsNewLink = await staffLinkOf(owner, venue.id, sam.id);
+    await publishWeek(owner, { venueId: venue.id, weekStart: plannedWeek });
+    samsNewLink = await staffLinkOf(owner, { venueId: venue.id, staffMemberId: sam.id });
     await page.goto(`/venues/${venue.id}`);
   });
 
@@ -104,7 +106,9 @@ test.describe.serial('Staff Link responses', () => {
     await dialog.getByLabel('Start').selectOption('12:00');
     await dialog.getByLabel('End').selectOption('18:00');
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
-    await expect(rotaCell('Sam Jones', addDays(nextWeek, 2), nextWeek)).toHaveText('12:00–18:00');
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(nextWeek, 2) }, nextWeek)).toHaveText(
+      '12:00–18:00',
+    );
     await page.getByRole('button', { name: 'Publish' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
@@ -144,7 +148,7 @@ test.describe.serial('Staff Link responses', () => {
 
   test("shows the Decline and its reason on the Owner's grid within 30 seconds, without a reload", async () => {
     await fastForwardOnceApiIsIdle(page, 30_000);
-    const wednesday = rotaCell('Sam Jones', addDays(nextWeek, 2), nextWeek);
+    const wednesday = rotaCell({ staffMemberName: 'Sam Jones', day: addDays(nextWeek, 2) }, nextWeek);
     await wednesday.getByRole('button', { name: 'Declined: see the Decline Reason' }).click();
     await expect(page.getByRole('dialog')).toHaveText('Dentist appointment');
     await page.keyboard.press('Escape');
@@ -155,10 +159,12 @@ test.describe.serial('Staff Link responses', () => {
     await page.getByRole('link', { name: 'Previous Week' }).click();
     await expect(weekHeading(plannedWeek)).toBeVisible();
     await fastForwardOnceApiIsIdle(page, 30_000);
-    await expect(rotaCell('Sam Jones', addDays(plannedWeek, 6))).toContainText('Confirmed');
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(plannedWeek, 6) })).toContainText('Confirmed');
   });
 
   test('shows the Confirmed badge in the success colour, not the primary colour of the buttons', async () => {
-    await expect(rotaCell('Sam Jones', addDays(plannedWeek, 6)).getByText('Confirmed')).toHaveClass(/bg-success/);
+    await expect(
+      rotaCell({ staffMemberName: 'Sam Jones', day: addDays(plannedWeek, 6) }).getByText('Confirmed'),
+    ).toHaveClass(/bg-success/);
   });
 });

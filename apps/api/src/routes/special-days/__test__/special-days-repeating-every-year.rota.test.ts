@@ -30,35 +30,50 @@ describe('Special Days that repeat every year, on the Rota', () => {
     return `/api/venues/${venue.id}${path}`;
   }
 
-  async function addUntilCloseShift(weekStart: string, startsAt: string) {
-    const added = await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${weekStart}/shifts`, {
-      as: OWNER,
-      body: { staffMemberId: sam.id, startsAt, untilClose: true },
-    });
+  type AddUntilCloseShiftArgs = { weekStart: string; startsAt: string };
+
+  async function addUntilCloseShift({ weekStart, startsAt }: AddUntilCloseShiftArgs) {
+    const added = await app.request(
+      'POST',
+      `${await firstDepartmentPath(app.db, venue.id)}/rotas/${weekStart}/shifts`,
+      {
+        as: OWNER,
+        body: { staffMemberId: sam.id, startsAt, untilClose: true },
+      },
+    );
     return (await added.json()) as { id: string };
   }
 
   async function rotaOf(weekStart: string) {
     return (await (
-      await app.request('GET', `${await firstDepartmentPath(app.db, venue)}/rotas/${weekStart}`, { as: OWNER })
+      await app.request('GET', `${await firstDepartmentPath(app.db, venue.id)}/rotas/${weekStart}`, { as: OWNER })
     ).json()) as Rota;
   }
 
-  async function shiftOnRota(weekStart: string, shift: { id: string }) {
-    return (await rotaOf(weekStart)).shifts.find(({ id }) => id === shift.id);
+  type ShiftOnRotaArgs = { weekStart: string; shiftId: string };
+
+  async function shiftOnRota({ weekStart, shiftId }: ShiftOnRotaArgs) {
+    return (await rotaOf(weekStart)).shifts.find(({ id }) => id === shiftId);
   }
 
   beforeEach(async () => {
     app = await startTestApp();
     app.setClock('2026-12-02T12:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London', closeDownMinutes: 60 });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    await app.request('PUT', `${await firstDepartmentPath(app.db, venue)}/opening-hours`, {
+    venue = await createVenueFor(app.db, OWNER.id, {
+      name: 'The Crown',
+      timeZone: 'Europe/London',
+      closeDownMinutes: 60,
+    });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    await app.request('PUT', `${await firstDepartmentPath(app.db, venue.id)}/opening-hours`, {
       as: OWNER,
       body: { weekdays: EVERY_DAY, periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
     });
-    christmas2028Shift = await addUntilCloseShift(CHRISTMAS_2028_WEEK, '2028-12-25T18:00:00.000Z');
+    christmas2028Shift = await addUntilCloseShift({
+      weekStart: CHRISTMAS_2028_WEEK,
+      startsAt: '2028-12-25T18:00:00.000Z',
+    });
     const added = await app.request('POST', venuePath('/special-days'), {
       as: OWNER,
       body: { date: CHRISTMAS_2026, note: 'Christmas Day', periods: [], repeatsEveryYear: true },
@@ -73,7 +88,7 @@ describe('Special Days that repeat every year, on the Rota', () => {
   });
 
   it('keeps the Until Close Shift on Christmas Day 2028, with no close time', async () => {
-    expect(await shiftOnRota(CHRISTMAS_2028_WEEK, christmas2028Shift)).toMatchObject({
+    expect(await shiftOnRota({ weekStart: CHRISTMAS_2028_WEEK, shiftId: christmas2028Shift.id })).toMatchObject({
       endsAt: '2028-12-26T00:00:00.000Z',
       noCloseTime: true,
     });
@@ -95,11 +110,13 @@ describe('Special Days that repeat every year, on the Rota', () => {
       let shift: { id: string };
 
       beforeEach(async () => {
-        shift = await addUntilCloseShift(CHRISTMAS_2027_WEEK, '2027-12-25T12:00:00.000Z');
+        shift = await addUntilCloseShift({ weekStart: CHRISTMAS_2027_WEEK, startsAt: '2027-12-25T12:00:00.000Z' });
       });
 
       it('ends it an hour after 16:00', async () => {
-        expect((await shiftOnRota(CHRISTMAS_2027_WEEK, shift))?.endsAt).toBe('2027-12-25T17:00:00.000Z');
+        expect((await shiftOnRota({ weekStart: CHRISTMAS_2027_WEEK, shiftId: shift.id }))?.endsAt).toBe(
+          '2027-12-25T17:00:00.000Z',
+        );
       });
     });
   });
@@ -142,7 +159,9 @@ describe('Special Days that repeat every year, on the Rota', () => {
       });
 
       it('ends the Until Close Shift on Christmas Day 2028 an hour after 21:00', async () => {
-        expect((await shiftOnRota(CHRISTMAS_2028_WEEK, christmas2028Shift))?.endsAt).toBe('2028-12-25T22:00:00.000Z');
+        expect((await shiftOnRota({ weekStart: CHRISTMAS_2028_WEEK, shiftId: christmas2028Shift.id }))?.endsAt).toBe(
+          '2028-12-25T22:00:00.000Z',
+        );
       });
 
       it('lists only the edited Special Day', async () => {

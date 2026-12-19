@@ -6,7 +6,9 @@ import { departmentsQuery } from '@/features/departments/queries/department-quer
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
-export function ClashingShiftLink({ venueId, shift }: { venueId: string; shift: ClashingShift }) {
+type ClashingShiftLinkProps = { venueId: string; shift: ClashingShift };
+
+export function ClashingShiftLink({ venueId, shift }: ClashingShiftLinkProps) {
   const { t } = useTranslation();
   const { data: venue } = useSuspenseQuery(venueQuery(venueId));
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));

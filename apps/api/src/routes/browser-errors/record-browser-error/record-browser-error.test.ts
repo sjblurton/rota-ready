@@ -31,8 +31,8 @@ describe('POST /api/browser-errors', () => {
     app.setClock(NOW.toISOString());
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' });
   });
 
   afterEach(() => app.close());

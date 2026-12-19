@@ -26,18 +26,18 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     app = await startTestApp();
     app.setClock('2026-11-14T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    const venue = await createVenueFor(app.db, OWNER, {
+    const venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       plan: plan.free,
     });
-    await moveVenueToPro(app.db, venue);
-    const sam = await createActiveStaffMember(app.db, venue, SAM);
-    const kit = await createActiveStaffMember(app.db, venue, KIT);
-    const rota = await createRotaFor(app.db, { venue, weekStart: WEEK_START });
-    const samsMonday = await createShift(app.db, { rota, staffMember: sam, ...MONDAY_9_TO_5 });
-    const kitsMonday = await createShift(app.db, { rota, staffMember: kit, ...MONDAY_9_TO_5 });
-    const rotaPath = `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}`;
+    await moveVenueToPro(app.db, venue.id);
+    const sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    const kit = await createActiveStaffMember(app.db, venue.id, KIT);
+    const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
+    const samsMonday = await createShift(app.db, { rota, staffMemberId: sam.id, ...MONDAY_9_TO_5 });
+    const kitsMonday = await createShift(app.db, { rota, staffMemberId: kit.id, ...MONDAY_9_TO_5 });
+    const rotaPath = `${await firstDepartmentPath(app.db, venue.id)}/rotas/${WEEK_START}`;
     await app.request('POST', `${rotaPath}/publish`, { as: OWNER });
     app.outbox.sent.length = 0;
     await app.request('PATCH', `${rotaPath}/shifts/${samsMonday.id}`, {

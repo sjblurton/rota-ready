@@ -64,11 +64,9 @@ async function rgbaOf(converter: Page, png: Buffer) {
   return { width: decoded.width, height: decoded.height, rgba: new Uint8Array(Buffer.from(decoded.base64, 'base64')) };
 }
 
-async function recordUntil(
-  page: Page,
-  clip: { x: number; y: number; width: number; height: number },
-  done: () => Promise<boolean>,
-) {
+type RecordUntilArgs = { x: number; y: number; width: number; height: number };
+
+async function recordUntil(page: Page, clip: RecordUntilArgs, done: () => Promise<boolean>) {
   const shots: { png: Buffer; at: number }[] = [];
   do {
     const png = await page.screenshot({ clip });
@@ -100,7 +98,9 @@ async function scrollToVenueName(page: Page) {
   });
 }
 
-async function shoot(browser: Browser, page: Page, { name, element }: { name: string; element?: Locator }) {
+type ShootArgs = { name: string; element?: Locator };
+
+async function shoot(browser: Browser, page: Page, { name, element }: ShootArgs) {
   await page.mouse.move(0, 0);
   await saveAsWebp(browser, await (element ?? page).screenshot(), name);
 }
@@ -166,7 +166,10 @@ test.describe.serial('README and landing page images', () => {
   });
 
   test("a Staff Member's Staff Link on a phone", async () => {
-    const staffLink = await staffLinkOf(owner, venueId, (await staffMemberNamed(owner, venueId, 'Sam Jones')).id);
+    const staffLink = await staffLinkOf(owner, {
+      venueId,
+      staffMemberId: (await staffMemberNamed(owner, { venueId, name: 'Sam Jones' })).id,
+    });
     const phone = await browser.newPage(PHONE);
     await phone.goto(staffLink);
     await expect(phone.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();

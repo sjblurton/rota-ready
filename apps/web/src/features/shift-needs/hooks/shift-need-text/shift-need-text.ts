@@ -1,7 +1,7 @@
 import type { DayShiftNeed } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 
 export function useShiftNeedText({ venueId }: DepartmentRef, { roleId, startTime, endTime, headcount }: DayShiftNeed) {

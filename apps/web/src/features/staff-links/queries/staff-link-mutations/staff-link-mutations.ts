@@ -18,20 +18,20 @@ import {
 import { toast } from 'sonner';
 import { apiPost, apiPut, hasErrorCode, isApiDown } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
+import { type StaffMemberRef } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 
 interface UseRegenerateStaffLinkOptions {
   onSuccess: () => void;
 }
 
 export function useRegenerateStaffLink(
-  venueId: string,
-  staffMemberId: string,
+  { venueId, staffMemberId }: StaffMemberRef,
   { onSuccess }: UseRegenerateStaffLinkOptions,
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => apiPost(`${staffLinkPath(venueId, staffMemberId)}/regenerate`, undefined, staffLinkSchema),
+    mutationFn: () => apiPost(`${staffLinkPath({ venueId, staffMemberId })}/regenerate`, undefined, staffLinkSchema),
     onSuccess: (staffLink) => {
       onSuccess();
       setStaffLink(queryClient, { venueId, staffMemberId, staffLink });
@@ -52,7 +52,7 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
   return useMutation({
     mutationFn: (answer: ShiftAnswer) =>
       apiPut(
-        shiftResponsePath(token, shift.id),
+        shiftResponsePath({ token, shiftId: shift.id }),
         { ...answer, shown: { startsAt: shift.startsAt, endsAt: shift.endsAt, untilClose: shift.untilClose } },
         staffLinkShiftSchema,
       ),

@@ -283,21 +283,25 @@ function isoWeekdays(days: number[]) {
   return days.map((day) => weekdaySchema.parse(day + 1));
 }
 
-function instantAt(date: string, time: string) {
+type InstantAtArgs = { date: string; time: string };
+
+function instantAt({ date, time }: InstantAtArgs) {
   return zonedTimeToUtc({ localDate: date, time, timeZone: TIME_ZONE });
 }
+
+type ShiftRequestForArgs = {
+  staffMember: StaffMember;
+  roleIdOf: (name: string) => string;
+  weekStart: string;
+  planned: PlannedShift;
+};
 
 function shiftRequestFor({
   staffMember,
   roleIdOf,
   weekStart,
   planned: [day, startTime, endTime, role],
-}: {
-  staffMember: StaffMember;
-  roleIdOf: (name: string) => string;
-  weekStart: string;
-  planned: PlannedShift;
-}): ShiftRequest {
+}: ShiftRequestForArgs): ShiftRequest {
   const date = addDays(weekStart, day);
   const times =
     endTime === UNTIL_CLOSE
@@ -308,7 +312,7 @@ function shiftRequestFor({
         };
   return {
     staffMemberId: staffMember.id,
-    startsAt: instantAt(date, startTime).toISOString(),
+    startsAt: instantAt({ date, time: startTime }).toISOString(),
     roleId: role ? roleIdOf(role) : null,
     notes: null,
     ...times,
@@ -326,18 +330,15 @@ type ShiftsOfWeek = (plan: PlannedStaffMember) => PlannedShift[];
 
 const usualShifts: ShiftsOfWeek = (plan) => plan.shifts;
 
+type WeekToSeed = { seeder: Seeder; world: World; weekStart: string; shiftsOf?: ShiftsOfWeek | undefined };
+
 async function addShiftsOfWeek({
   seeder,
   world: { venue, roleIdOf, staff },
   weekStart,
   shiftsOf = usualShifts,
-}: {
-  seeder: Seeder;
-  world: World;
-  weekStart: string;
-  shiftsOf?: ShiftsOfWeek | undefined;
-}) {
-  seeder.setClock(instantAt(addDays(weekStart, -5), '10:00'));
+}: WeekToSeed) {
+  seeder.setClock(instantAt({ date: addDays(weekStart, -5), time: '10:00' }));
   const shiftsByStaffMember = await Promise.all(
     staff.map(async ({ staffMember, plan }) => {
       const shifts: Shift[] = [];
@@ -353,12 +354,12 @@ async function addShiftsOfWeek({
 }
 
 async function publishWeek(seeder: Seeder, { venue, departments }: World, weekStart: string) {
-  seeder.setClock(instantAt(addDays(weekStart, -4), '18:00'));
+  seeder.setClock(instantAt({ date: addDays(weekStart, -4), time: '18:00' }));
   for (const department of departments) await seeder.publish(venue, department, weekStart);
 }
 
 function answerAt(seeder: Seeder, weekStart: string) {
-  seeder.setClock(instantAt(addDays(weekStart, -2), '12:00'));
+  seeder.setClock(instantAt({ date: addDays(weekStart, -2), time: '12:00' }));
 }
 
 const DECLINED = { response: ShiftResponse.declined, declineReason: "Can't make it, sorry" } as const;
@@ -384,7 +385,7 @@ async function seedThisWeek(seeder: Seeder, world: World, weekStart: string) {
   ]);
   const [changed, removed] = unanswered.filter(({ untilClose }) => !untilClose);
   if (!changed || !removed) throw new Error('This Week needs two unanswered Shifts with an end time');
-  seeder.setClock(instantAt(addDays(weekStart, -1), '15:00'));
+  seeder.setClock(instantAt({ date: addDays(weekStart, -1), time: '15:00' }));
   const oneHour = 60 * 60 * 1000;
   await seeder.editShift({
     venue: world.venue,
@@ -402,17 +403,7 @@ async function seedThisWeek(seeder: Seeder, world: World, weekStart: string) {
   await seeder.deleteShift(weekStart, removed);
 }
 
-async function seedPublishedWeek({
-  seeder,
-  world,
-  weekStart,
-  shiftsOf,
-}: {
-  seeder: Seeder;
-  world: World;
-  weekStart: string;
-  shiftsOf?: ShiftsOfWeek | undefined;
-}) {
+async function seedPublishedWeek({ seeder, world, weekStart, shiftsOf }: WeekToSeed) {
   await addShiftsOfWeek({ seeder, world, weekStart, shiftsOf });
   await publishWeek(seeder, world, weekStart);
 }
@@ -433,7 +424,9 @@ function christmasCover(plan: PlannedStaffMember, day: number): PlannedShift[] {
   return [[day, ...cover]];
 }
 
-function withChristmas(shiftsOf: ShiftsOfWeek, weekStart: string, christmasDay: string): ShiftsOfWeek {
+type WithChristmasArgs = { weekStart: string; christmasDay: string };
+
+function withChristmas(shiftsOf: ShiftsOfWeek, { weekStart, christmasDay }: WithChristmasArgs): ShiftsOfWeek {
   const dayOf = (date: string) => weekDays(weekStart).indexOf(date);
   const busyDays = [addDays(christmasDay, -1), addDays(christmasDay, 1)].map(dayOf).filter((day) => day >= 0);
   return (plan) => {
@@ -446,7 +439,7 @@ function withChristmas(shiftsOf: ShiftsOfWeek, weekStart: string, christmasDay: 
 }
 
 function weekOf(date: string) {
-  return weekStartOf(instantAt(date, '12:00'), TIME_ZONE);
+  return weekStartOf(instantAt({ date, time: '12:00' }), TIME_ZONE);
 }
 
 function isChristmasDay(date: string) {
@@ -474,7 +467,9 @@ interface RotaHistory {
   firstWeek: string;
 }
 
-function rotaHistoryBefore(lastWeek: string, lastChristmasDay: string): RotaHistory {
+type RotaHistoryBeforeArgs = { lastWeek: string; lastChristmasDay: string };
+
+function rotaHistoryBefore({ lastWeek, lastChristmasDay }: RotaHistoryBeforeArgs): RotaHistory {
   const varied = ROTA_HISTORY.map((changes, index) => ({
     weekStart: addDays(lastWeek, -7 * (ROTA_HISTORY.length - index)),
     shiftsOf: historyShifts(changes),
@@ -487,14 +482,16 @@ function rotaHistoryBefore(lastWeek: string, lastChristmasDay: string): RotaHist
     const shiftsOf = varied.find((week) => week.weekStart === weekStart)?.shiftsOf ?? historyShifts(NO_CHANGES);
     return {
       weekStart,
-      shiftsOf: christmasWeeks.includes(weekStart) ? withChristmas(shiftsOf, weekStart, lastChristmasDay) : shiftsOf,
+      shiftsOf: christmasWeeks.includes(weekStart)
+        ? withChristmas(shiftsOf, { weekStart, christmasDay: lastChristmasDay })
+        : shiftsOf,
     };
   });
   return { weeks, firstWeek: weekStarts[0] ?? lastWeek };
 }
 
 async function seedDraftWeek(seeder: Seeder, { venue, departments }: World, weekStart: string) {
-  seeder.setClock(instantAt(addDays(weekStart, -5), '10:00'));
+  seeder.setClock(instantAt({ date: addDays(weekStart, -5), time: '10:00' }));
   await seeder.addSpecialDay(venue, {
     date: addDays(weekStart, WEDNESDAY),
     note: 'Quiz night',
@@ -522,7 +519,7 @@ async function seedBoxingDay(seeder: Seeder, { venue, departments }: World, boxi
 }
 
 async function setUpVenue(seeder: Seeder, owner: Parameters<VenueSeed>[1], setUpAt: string): Promise<World> {
-  seeder.setClock(instantAt(setUpAt, '10:00'));
+  seeder.setClock(instantAt({ date: setUpAt, time: '10:00' }));
   const created = await seeder.createVenue(owner, { name: 'The Red Lion', timeZone: TIME_ZONE });
   const venue = await seeder.putOnPlan(created, venuePlan.preview);
   const bar = await seeder.addDepartment(venue, { name: 'Bar', currentDepartmentName: 'Kitchen' });
@@ -610,7 +607,9 @@ async function seedRoleMovedAwayFromBar(seeder: Seeder, { venue, departments }: 
   await seeder.moveRole(role, kitchen);
 }
 
-function firstWeekNotStarted(weekStart: string, firstDay: number, today: string) {
+type FirstWeekNotStartedArgs = { weekStart: string; firstDay: number; today: string };
+
+function firstWeekNotStarted({ weekStart, firstDay, today }: FirstWeekNotStartedArgs) {
   return addDays(weekStart, firstDay) < today ? addDays(weekStart, 7) : weekStart;
 }
 
@@ -627,7 +626,7 @@ export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
   const draftWeek = addDays(thisWeek, 14);
   const christmasDay = firstChristmasDayAfter(draftWeek);
   const lastChristmasDay = lastChristmasDayBefore(lastWeek);
-  const history = rotaHistoryBefore(lastWeek, lastChristmasDay);
+  const history = rotaHistoryBefore({ lastWeek, lastChristmasDay });
   const world = await setUpVenue(seeder, owner, addDays(history.firstWeek, -7));
 
   await seeder.addSpecialDayOnBankHoliday(
@@ -650,7 +649,7 @@ export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
   });
 
   for (const { name, weeksAhead, firstDay, lastDay, note } of UNAVAILABLE_DATES) {
-    const weekStart = firstWeekNotStarted(addDays(thisWeek, 7 * weeksAhead), firstDay, today);
+    const weekStart = firstWeekNotStarted({ weekStart: addDays(thisWeek, 7 * weeksAhead), firstDay, today });
     await seeder.addUnavailableDate(world.venue, staffMemberNamed(world, name), {
       firstDate: addDays(weekStart, firstDay),
       lastDate: addDays(weekStart, lastDay),

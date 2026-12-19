@@ -11,7 +11,7 @@ test.describe.serial('The Staff page and Add your staff help on a Venue whose Pl
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
-    const chef = await addRole(owner, venue.id, 'Chef');
+    const chef = await addRole(owner, { venueId: venue.id, name: 'Chef' });
     await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });
     await putVenueOnPlan(venue.id, 'preview');
     page = await openJourneyPage(browser);

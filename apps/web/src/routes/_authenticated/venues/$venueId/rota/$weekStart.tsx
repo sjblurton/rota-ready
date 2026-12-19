@@ -32,7 +32,7 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
     if (isManager) {
       await Promise.all([
         context.queryClient.query({ ...publishedRotaQuery(rotaRef), retry: false }),
-        context.queryClient.query(rotaStatusesQuery(venueId, weekStart)),
+        context.queryClient.query(rotaStatusesQuery({ venueId, weekStart })),
       ]).catch((error: unknown) => {
         const mayHaveLostIt = departments.length === 0 || departments.some(({ id }) => id === departmentId);
         if (mayHaveLostIt && hasErrorCode(error, apiErrorCode.not_found)) throw redirect({ to: '/ask-the-owner' });
@@ -41,7 +41,7 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
     } else {
       await Promise.all([
         context.queryClient.query(rotaQuery(rotaRef)),
-        context.queryClient.query(rotaStatusesQuery(venueId, weekStart)),
+        context.queryClient.query(rotaStatusesQuery({ venueId, weekStart })),
         context.queryClient.query(staffMembersQuery(venueId)),
         context.queryClient.query(rolesQuery(venueId)),
       ]);

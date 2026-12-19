@@ -11,7 +11,7 @@ interface UnavailableDatesEditorProps {
 
 export function UnavailableDatesEditor({ venueId, staffMember }: UnavailableDatesEditorProps) {
   const { t } = useTranslation();
-  const unavailableDates = useUnavailableDatesOf(venueId, staffMember.id);
+  const unavailableDates = useUnavailableDatesOf({ venueId, staffMemberId: staffMember.id });
 
   return (
     <div className="flex flex-col gap-4">

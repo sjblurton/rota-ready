@@ -64,7 +64,9 @@ async function unreachableDatabaseUrl() {
   return url.href;
 }
 
-async function startApiOn(databaseUrl: string, webUrl: string): Promise<BrokenApi> {
+type StartApiOnArgs = { databaseUrl: string; webUrl: string };
+
+async function startApiOn({ databaseUrl, webUrl }: StartApiOnArgs): Promise<BrokenApi> {
   const port = await freePort();
   const apiProcess = spawn('node', ['--import', 'tsx', 'src/server.ts'], {
     cwd: new URL('../../api/', import.meta.url),
@@ -131,7 +133,9 @@ async function expectAppHeader() {
   await expect(logOutButton()).toBeVisible();
 }
 
-async function expectLogOutAt(box: { x: number; y: number }) {
+type ExpectLogOutAtArgs = { x: number; y: number };
+
+async function expectLogOutAt(box: ExpectLogOutAtArgs) {
   await logOutButton().click({ trial: true });
   expect(await logOutButton().boundingBox()).toMatchObject({ x: box.x, y: box.y });
 }
@@ -247,14 +251,14 @@ test.describe.serial('When the API is down', () => {
     if (!baseURL) throw new Error('baseURL is not set');
     emptyDatabase = await createEmptyDatabase();
     [apiWithDatabaseDown, apiWithNoTables] = await Promise.all([
-      unreachableDatabaseUrl().then((databaseUrl) => startApiOn(databaseUrl, baseURL)),
-      startApiOn(emptyDatabase.url, baseURL),
+      unreachableDatabaseUrl().then((databaseUrl) => startApiOn({ databaseUrl, webUrl: baseURL })),
+      startApiOn({ databaseUrl: emptyDatabase.url, webUrl: baseURL }),
     ]);
     owner = await signUpOwner(baseURL);
     venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
-    chefId = (await addRole(owner, venueId, 'Chef')).id;
+    chefId = (await addRole(owner, { venueId, name: 'Chef' })).id;
     const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: chefId, email: 'sam@example.com' });
-    staffLink = await staffLinkOf(owner, venueId, sam.id);
+    staffLink = await staffLinkOf(owner, { venueId, staffMemberId: sam.id });
     page = await openJourneyPage(browser);
     countHealthChecks();
     await logIn(page, owner, venueName);

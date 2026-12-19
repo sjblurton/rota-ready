@@ -15,6 +15,8 @@ import {
 const venueName = 'The Rose & Crown';
 const timeZone = 'Europe/London';
 
+type OpeningPeriod = { opensAt: string; closesAt: string };
+
 test.describe.serial('Special Days on the Settings tab', () => {
   let page: Page;
   let owner: Owner;
@@ -51,7 +53,7 @@ test.describe.serial('Special Days on the Settings tab', () => {
     await expect(page.getByRole('cell', { name: /12:00–14:00/ })).toBeVisible();
   }
 
-  async function setPeriod(number: number, opensAt: string, closesAt: string) {
+  async function setPeriod(number: number, { opensAt, closesAt }: OpeningPeriod) {
     const period = dialog().getByRole('group', { name: `Opening period ${number}` });
     await period.getByLabel('Opens').selectOption(opensAt);
     await period.getByLabel('Closes').selectOption(closesAt);
@@ -69,7 +71,7 @@ test.describe.serial('Special Days on the Settings tab', () => {
     laterDate = addDays(thisWeek, 40);
     repeatDate = [50, 51].map((days) => addDays(thisWeek, days)).find((date) => !date.endsWith('-02-29')) ?? laterDate;
     nextYearsDate = yearAfter(repeatDate);
-    const bar = await addRole(owner, venue.id, 'Bar');
+    const bar = await addRole(owner, { venueId: venue.id, name: 'Bar' });
     const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: bar.id, email: 'sam@example.com' });
     for (const date of [repeatDate, nextYearsDate]) {
       await addShift(owner, venue, { staffMemberId: sam.id, date, startTime: '12:00', endTime: '14:00' });
@@ -110,7 +112,7 @@ test.describe.serial('Special Days on the Settings tab', () => {
     await page.getByRole('button', { name: 'Add Special Day' }).click();
     await pickDate(dialog().getByLabel('Date'), partyDate);
     await dialog().getByRole('radio', { name: 'Open with its own hours' }).click();
-    await setPeriod(1, '19:00', '02:00');
+    await setPeriod(1, { opensAt: '19:00', closesAt: '02:00' });
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
     await expect(specialDays()).toHaveText([
@@ -143,7 +145,7 @@ test.describe.serial('Special Days on the Settings tab', () => {
     await page.getByRole('button', { name: `Edit the Special Day on ${shown(closedDate)}` }).click();
     await expect(dialog().getByLabel('Date')).toHaveText(shown(closedDate));
     await dialog().getByRole('radio', { name: 'Open with its own hours' }).click();
-    await setPeriod(1, '11:00', '16:00');
+    await setPeriod(1, { opensAt: '11:00', closesAt: '16:00' });
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
     await expect(specialDays().nth(1)).toHaveText(`${shown(closedDate)}Christmas DayOpen 11:00–16:00Edit`);
@@ -186,7 +188,7 @@ test.describe.serial('Special Days on the Settings tab', () => {
   test("changes next year's only, to open 12:00–16:00", async () => {
     await dialog().getByLabel('Year', { exact: true }).selectOption(nextYearsDate);
     await dialog().getByRole('radio', { name: 'Open with its own hours' }).click();
-    await setPeriod(1, '12:00', '16:00');
+    await setPeriod(1, { opensAt: '12:00', closesAt: '16:00' });
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
     await expect(specialDays()).toHaveText([

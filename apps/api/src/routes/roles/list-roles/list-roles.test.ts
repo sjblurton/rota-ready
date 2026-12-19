@@ -15,29 +15,29 @@ describe('/api/venues/:venueId/roles', () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' });
   });
 
   afterEach(() => app.close());
 
-  function rolesPath(venue: { id: string }) {
-    return `/api/venues/${venue.id}/roles`;
+  function rolesPath(venueId: string) {
+    return `/api/venues/${venueId}/roles`;
   }
 
-  async function roleNamesIn(venue: { id: string }) {
-    const roles = await app.db.role.findMany({ where: { venueId: venue.id }, orderBy: { name: 'asc' } });
+  async function roleNamesIn(venueId: string) {
+    const roles = await app.db.role.findMany({ where: { venueId }, orderBy: { name: 'asc' } });
     return roles.map(({ name }) => name);
   }
 
   describe('GET /roles', () => {
     beforeEach(async () => {
-      await createRole(app.db, { venue: otherVenue, name: 'Bar' });
+      await createRole(app.db, { venueId: otherVenue.id, name: 'Bar' });
     });
 
     describe('when no token is sent', () => {
       beforeEach(async () => {
-        response = await app.request('GET', rolesPath(ownVenue));
+        response = await app.request('GET', rolesPath(ownVenue.id));
       });
 
       it('responds with 401', () => {
@@ -47,7 +47,7 @@ describe('/api/venues/:venueId/roles', () => {
 
     describe('when a member of another venue requests it', () => {
       beforeEach(async () => {
-        response = await app.request('GET', rolesPath(otherVenue), { as: OWNER });
+        response = await app.request('GET', rolesPath(otherVenue.id), { as: OWNER });
       });
 
       it('responds with 404 and the not_found code', async () => {
@@ -56,7 +56,7 @@ describe('/api/venues/:venueId/roles', () => {
       });
 
       it("leaves the other venue's Roles unchanged", async () => {
-        expect(await roleNamesIn(otherVenue)).toEqual(['Bar']);
+        expect(await roleNamesIn(otherVenue.id)).toEqual(['Bar']);
       });
     });
   });
@@ -67,12 +67,12 @@ describe('/api/venues/:venueId/roles', () => {
       let drinks: { id: string };
 
       beforeEach(async () => {
-        kitchen = await firstDepartmentOf(app.db, ownVenue);
-        drinks = await createDepartment(app.db, { venue: ownVenue, name: 'Drinks' });
-        await createRole(app.db, { venue: ownVenue, name: 'kitchen porter', department: kitchen });
-        await createRole(app.db, { venue: ownVenue, name: 'Bar', department: drinks });
-        await createRole(app.db, { venue: otherVenue, name: 'Floor' });
-        response = await app.request('GET', rolesPath(ownVenue), { as: OWNER });
+        kitchen = await firstDepartmentOf(app.db, ownVenue.id);
+        drinks = await createDepartment(app.db, { venueId: ownVenue.id, name: 'Drinks' });
+        await createRole(app.db, { venueId: ownVenue.id, name: 'kitchen porter', departmentId: kitchen.id });
+        await createRole(app.db, { venueId: ownVenue.id, name: 'Bar', departmentId: drinks.id });
+        await createRole(app.db, { venueId: otherVenue.id, name: 'Floor' });
+        response = await app.request('GET', rolesPath(ownVenue.id), { as: OWNER });
       });
 
       it("returns only the venue's Roles with their Departments, sorted by name ignoring case", async () => {

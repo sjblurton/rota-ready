@@ -30,43 +30,45 @@ describe("GET a Rota with each Department's closes", () => {
   let bar: { id: string };
   let closes: DepartmentCloses[];
 
-  function departmentPath(department: { id: string }) {
-    return `/api/venues/${venue.id}/departments/${department.id}`;
+  function departmentPath(departmentId: string) {
+    return `/api/venues/${venue.id}/departments/${departmentId}`;
   }
 
-  function setHours(department: { id: string }, weekdays: number[], periods: object[]) {
-    return app.request('PUT', `${departmentPath(department)}/opening-hours`, {
+  function setHours(departmentId: string, weekdays: number[], periods: object[]) {
+    return app.request('PUT', `${departmentPath(departmentId)}/opening-hours`, {
       as: OWNER,
       body: { weekdays, periods },
     });
   }
 
-  function dayOf(department: { id: string }, date: string) {
-    return closes.find(({ departmentId }) => departmentId === department.id)?.days.find((day) => day.date === date);
+  type DayOfArgs = { departmentId: string; date: string };
+
+  function dayOf({ departmentId, date }: DayOfArgs) {
+    return closes.find((close) => close.departmentId === departmentId)?.days.find((day) => day.date === date);
   }
 
   beforeEach(async () => {
     app = await startTestApp();
     app.setClock('2026-11-10T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       firstDepartment: 'Kitchen',
       closeDownMinutes: 30,
     });
-    kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, { venue, name: 'Bar', closeDownMinutes: 60 });
+    kitchen = await firstDepartmentOf(app.db, venue.id);
+    bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar', closeDownMinutes: 60 });
     await setHours(
-      kitchen,
+      kitchen.id,
       [1, 2, 3, 4, 5],
       [
         { opensAt: '12:00', closesAt: '15:00' },
         { opensAt: '18:00', closesAt: '22:00' },
       ],
     );
-    await setHours(kitchen, [6], [{ opensAt: '18:00', closesAt: '02:00' }]);
-    await setHours(bar, [1], [{ opensAt: '12:00', closesAt: '23:00' }]);
+    await setHours(kitchen.id, [6], [{ opensAt: '18:00', closesAt: '02:00' }]);
+    await setHours(bar.id, [1], [{ opensAt: '12:00', closesAt: '23:00' }]);
     await app.request('POST', `/api/venues/${venue.id}/special-days`, {
       as: OWNER,
       body: { date: WEDNESDAY, note: 'Quiz night', periods: [{ opensAt: '18:00', closesAt: '21:00' }] },
@@ -81,7 +83,7 @@ describe("GET a Rota with each Department's closes", () => {
 
   describe("when the Owner opens the Kitchen's Rota", () => {
     beforeEach(async () => {
-      const response = await app.request('GET', `${departmentPath(kitchen)}/rotas/${WEEK}`, { as: OWNER });
+      const response = await app.request('GET', `${departmentPath(kitchen.id)}/rotas/${WEEK}`, { as: OWNER });
       closes = ((await response.json()) as { closes: DepartmentCloses[] }).closes;
     });
 
@@ -97,7 +99,7 @@ describe("GET a Rota with each Department's closes", () => {
     });
 
     it("gives an ordinary Monday both of the Kitchen's closes, lunch then dinner", () => {
-      expect(dayOf(kitchen, MONDAY)).toEqual({
+      expect(dayOf({ departmentId: kitchen.id, date: MONDAY })).toEqual({
         date: MONDAY,
         closedDay: null,
         closesAt: ['2026-11-16T15:00:00.000Z', '2026-11-16T22:00:00.000Z'],
@@ -105,11 +107,11 @@ describe("GET a Rota with each Department's closes", () => {
     });
 
     it('gives the Bar its own Monday close', () => {
-      expect(dayOf(bar, MONDAY)?.closesAt).toEqual(['2026-11-16T23:00:00.000Z']);
+      expect(dayOf({ departmentId: bar.id, date: MONDAY })?.closesAt).toEqual(['2026-11-16T23:00:00.000Z']);
     });
 
     it("gives Wednesday the Special Day's close instead of the usual ones", () => {
-      expect(dayOf(kitchen, WEDNESDAY)).toEqual({
+      expect(dayOf({ departmentId: kitchen.id, date: WEDNESDAY })).toEqual({
         date: WEDNESDAY,
         closedDay: null,
         closesAt: ['2026-11-18T21:00:00.000Z'],
@@ -117,7 +119,7 @@ describe("GET a Rota with each Department's closes", () => {
     });
 
     it('marks Thursday closed by its Special Day, with no close', () => {
-      expect(dayOf(kitchen, THURSDAY)).toEqual({
+      expect(dayOf({ departmentId: kitchen.id, date: THURSDAY })).toEqual({
         date: THURSDAY,
         closedDay: { closedBy: 'specialDay' },
         closesAt: [],
@@ -125,11 +127,11 @@ describe("GET a Rota with each Department's closes", () => {
     });
 
     it("gives Saturday's overnight close on Sunday morning", () => {
-      expect(dayOf(kitchen, SATURDAY)?.closesAt).toEqual([SATURDAY_NIGHT_CLOSE]);
+      expect(dayOf({ departmentId: kitchen.id, date: SATURDAY })?.closesAt).toEqual([SATURDAY_NIGHT_CLOSE]);
     });
 
     it("marks Sunday closed every week, still ending Saturday night's Shifts at its close", () => {
-      expect(dayOf(kitchen, SUNDAY)).toEqual({
+      expect(dayOf({ departmentId: kitchen.id, date: SUNDAY })).toEqual({
         date: SUNDAY,
         closedDay: { closedBy: 'usualWeek', weekday: 7 },
         closesAt: [SATURDAY_NIGHT_CLOSE],

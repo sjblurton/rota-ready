@@ -42,7 +42,7 @@ describe('GET /api/operator', () => {
     beforeEach(async () => {
       app = await startTestApp({ operatorEmails: [OPERATOR.email] });
       await createUser(app.db, OWNER);
-      await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
+      await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
       response = await app.request('GET', '/api/operator', { as: OWNER });
     });
 
@@ -96,7 +96,7 @@ describe('GET /api/operator', () => {
       app = await startTestApp({ operatorEmails: [OPERATOR.email] });
       await createUser(app.db, OPERATOR);
       await createUser(app.db, OWNER);
-      const venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
+      const venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
       venuePath = `/api/venues/${venue.id}`;
       response = await app.request('GET', venuePath, { as: OPERATOR });
     });

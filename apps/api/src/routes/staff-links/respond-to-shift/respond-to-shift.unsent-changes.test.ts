@@ -33,7 +33,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
   let thursday: { id: string };
 
   async function rotaPath() {
-    return `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}`;
+    return `${await firstDepartmentPath(app.db, venue.id)}/rotas/${WEEK_START}`;
   }
 
   function answer(shown: object, body: object = { response: 'confirmed' }) {
@@ -70,12 +70,12 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
     app = await startTestApp();
     app.setClock(WEDNESDAY_NOON);
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
     const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${sam.id}/staff-link`, { as: OWNER });
     ({ token } = (await link.json()) as { token: string });
-    const published = await createPublishedRotaFor(app.db, { venue, weekStart: WEEK_START });
-    thursday = await createShift(app.db, { rota: published, staffMember: sam, ...NINE_TO_FIVE });
+    const published = await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
+    thursday = await createShift(app.db, { rota: published, staffMemberId: sam.id, ...NINE_TO_FIVE });
   });
 
   afterEach(() => app.close());
@@ -288,7 +288,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
     let response: Response;
 
     beforeEach(async () => {
-      const jo = await createActiveStaffMember(app.db, venue, {
+      const jo = await createActiveStaffMember(app.db, venue.id, {
         name: 'Jo Bloggs',
         role: 'Kitchen',
         email: 'jo@example.com',
@@ -335,7 +335,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
     });
 
     it("leaves Jo's Role name, notes and role id out once the Shift is Jo's", async () => {
-      const jo = await createActiveStaffMember(app.db, venue, {
+      const jo = await createActiveStaffMember(app.db, venue.id, {
         name: 'Jo Bloggs',
         role: 'Kitchen',
         email: 'jo@example.com',

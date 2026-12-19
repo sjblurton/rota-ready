@@ -23,9 +23,12 @@ interface ArchiveStaffMemberDialogProps {
 export function ArchiveStaffMemberDialog({ venueId, staffMember }: ArchiveStaffMemberDialogProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const archive = useArchiveStaffMember(venueId, staffMember.id, {
-    onSuccess: () => setOpen(false),
-  });
+  const archive = useArchiveStaffMember(
+    { venueId, staffMemberId: staffMember.id },
+    {
+      onSuccess: () => setOpen(false),
+    },
+  );
 
   function confirm(event: MouseEvent) {
     event.preventDefault();

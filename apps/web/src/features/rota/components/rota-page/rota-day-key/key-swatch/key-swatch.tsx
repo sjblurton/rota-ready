@@ -1,7 +1,9 @@
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/shadcn/lib/utils';
 
-export function KeySwatch({ className, icon: Icon }: { className: string; icon: LucideIcon }) {
+type KeySwatchProps = { className: string; icon: LucideIcon };
+
+export function KeySwatch({ className, icon: Icon }: KeySwatchProps) {
   return (
     <span
       aria-hidden="true"

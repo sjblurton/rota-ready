@@ -22,8 +22,10 @@ interface ShiftBody {
   departmentId: string;
 }
 
-function rotaPath(venue: { id: string }, department: { id: string }) {
-  return `/api/venues/${venue.id}/departments/${department.id}/rotas/${WEEK_START}`;
+type RotaPathArgs = { venueId: string; departmentId: string };
+
+function rotaPath({ venueId, departmentId }: RotaPathArgs) {
+  return `/api/venues/${venueId}/departments/${departmentId}/rotas/${WEEK_START}`;
 }
 
 describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/shifts', () => {
@@ -37,8 +39,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
   let sam: { id: string };
   let alex: { id: string };
 
-  async function shiftIdsOn(department: { id: string }) {
-    const rota = await app.request('GET', rotaPath(venue, department), { as: OWNER });
+  async function shiftIdsOn(departmentId: string) {
+    const rota = await app.request('GET', rotaPath({ venueId: venue.id, departmentId }), { as: OWNER });
     return ((await rota.json()) as { shifts: ShiftBody[] }).shifts.map(({ id }) => id);
   }
 
@@ -46,13 +48,13 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     app = await startTestApp();
     app.setClock('2026-11-10T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Kitchen' });
-    kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, { venue, name: 'Bar' });
-    chef = await createRole(app.db, { venue, name: 'Chef', department: kitchen });
-    bartender = await createRole(app.db, { venue, name: 'Bartender', department: bar });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    alex = await createActiveStaffMember(app.db, venue, ALEX);
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', firstDepartment: 'Kitchen' });
+    kitchen = await firstDepartmentOf(app.db, venue.id);
+    bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+    chef = await createRole(app.db, { venueId: venue.id, name: 'Chef', departmentId: kitchen.id });
+    bartender = await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    alex = await createActiveStaffMember(app.db, venue.id, ALEX);
   });
 
   afterEach(() => app.close());
@@ -61,7 +63,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     let shift: ShiftBody;
 
     beforeEach(async () => {
-      response = await app.request('POST', `${rotaPath(venue, kitchen)}/shifts`, {
+      response = await app.request('POST', `${rotaPath({ venueId: venue.id, departmentId: kitchen.id })}/shifts`, {
         as: OWNER,
         body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, roleId: bartender.id },
       });
@@ -73,28 +75,36 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     });
 
     it("puts it on Bar's Rota, not Kitchen's", async () => {
-      expect([await shiftIdsOn(bar), await shiftIdsOn(kitchen)]).toEqual([[shift.id], []]);
+      expect([await shiftIdsOn(bar.id), await shiftIdsOn(kitchen.id)]).toEqual([[shift.id], []]);
     });
 
     describe('when the Owner changes its Role to a Kitchen one', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', `${rotaPath(venue, bar)}/shifts/${shift.id}`, {
-          as: OWNER,
-          body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, roleId: chef.id },
-        });
+        response = await app.request(
+          'PATCH',
+          `${rotaPath({ venueId: venue.id, departmentId: bar.id })}/shifts/${shift.id}`,
+          {
+            as: OWNER,
+            body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, roleId: chef.id },
+          },
+        );
       });
 
       it("keeps it on Bar's Rota", async () => {
-        expect([response.status, await shiftIdsOn(bar)]).toEqual([200, [shift.id]]);
+        expect([response.status, await shiftIdsOn(bar.id)]).toEqual([200, [shift.id]]);
       });
     });
 
     describe("when the Owner edits it through Kitchen's Rota", () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', `${rotaPath(venue, kitchen)}/shifts/${shift.id}`, {
-          as: OWNER,
-          body: { staffMemberId: sam.id, ...TUESDAY_9_TO_5 },
-        });
+        response = await app.request(
+          'PATCH',
+          `${rotaPath({ venueId: venue.id, departmentId: kitchen.id })}/shifts/${shift.id}`,
+          {
+            as: OWNER,
+            body: { staffMemberId: sam.id, ...TUESDAY_9_TO_5 },
+          },
+        );
       });
 
       it('responds with 404 not_found', async () => {
@@ -104,17 +114,21 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
     describe("when the Owner deletes it through Kitchen's Rota", () => {
       beforeEach(async () => {
-        response = await app.request('DELETE', `${rotaPath(venue, kitchen)}/shifts/${shift.id}`, { as: OWNER });
+        response = await app.request(
+          'DELETE',
+          `${rotaPath({ venueId: venue.id, departmentId: kitchen.id })}/shifts/${shift.id}`,
+          { as: OWNER },
+        );
       });
 
       it('responds with 404 not_found and keeps the Shift', async () => {
-        expect([response.status, await shiftIdsOn(bar)]).toEqual([404, [shift.id]]);
+        expect([response.status, await shiftIdsOn(bar.id)]).toEqual([404, [shift.id]]);
       });
     });
 
     describe('when the Owner adds Sam a Kitchen Shift that overlaps it', () => {
       beforeEach(async () => {
-        response = await app.request('POST', `${rotaPath(venue, kitchen)}/shifts`, {
+        response = await app.request('POST', `${rotaPath({ venueId: venue.id, departmentId: kitchen.id })}/shifts`, {
           as: OWNER,
           body: { staffMemberId: sam.id, ...MONDAY_NOON_TO_8 },
         });
@@ -131,21 +145,25 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
       });
 
       it('adds nothing to Kitchen', async () => {
-        expect(await shiftIdsOn(kitchen)).toEqual([]);
+        expect(await shiftIdsOn(kitchen.id)).toEqual([]);
       });
     });
 
     describe("when the Owner moves Sam's Tuesday Kitchen Shift onto it", () => {
       beforeEach(async () => {
-        const added = await app.request('POST', `${rotaPath(venue, kitchen)}/shifts`, {
+        const added = await app.request('POST', `${rotaPath({ venueId: venue.id, departmentId: kitchen.id })}/shifts`, {
           as: OWNER,
           body: { staffMemberId: sam.id, ...TUESDAY_9_TO_5 },
         });
         const tuesday = (await added.json()) as ShiftBody;
-        response = await app.request('PATCH', `${rotaPath(venue, kitchen)}/shifts/${tuesday.id}`, {
-          as: OWNER,
-          body: { staffMemberId: sam.id, ...MONDAY_NOON_TO_8 },
-        });
+        response = await app.request(
+          'PATCH',
+          `${rotaPath({ venueId: venue.id, departmentId: kitchen.id })}/shifts/${tuesday.id}`,
+          {
+            as: OWNER,
+            body: { staffMemberId: sam.id, ...MONDAY_NOON_TO_8 },
+          },
+        );
       });
 
       it('responds with 409 shift_overlaps_other_department', async () => {
@@ -158,7 +176,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
     describe('when the Owner adds Sam another Bar Shift that overlaps it', () => {
       beforeEach(async () => {
-        response = await app.request('POST', `${rotaPath(venue, bar)}/shifts`, {
+        response = await app.request('POST', `${rotaPath({ venueId: venue.id, departmentId: bar.id })}/shifts`, {
           as: OWNER,
           body: { staffMemberId: sam.id, ...MONDAY_NOON_TO_8, roleId: bartender.id },
         });
@@ -172,7 +190,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
   describe("when the Owner adds Alex a Shift from the Kitchen Rota with Alex's usual Role", () => {
     beforeEach(async () => {
-      response = await app.request('POST', `${rotaPath(venue, kitchen)}/shifts`, {
+      response = await app.request('POST', `${rotaPath({ venueId: venue.id, departmentId: kitchen.id })}/shifts`, {
         as: OWNER,
         body: { staffMemberId: alex.id, ...MONDAY_9_TO_5 },
       });

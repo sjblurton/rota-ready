@@ -3,10 +3,8 @@ import { Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
 import { EditOpeningHoursDialog } from './edit-opening-hours-dialog/edit-opening-hours-dialog';
-import {
-  useOpeningDay,
-  type DepartmentRef,
-} from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
+import { useOpeningDay } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import { DayShiftNeeds } from '@/features/shift-needs/components/day-shift-needs/day-shift-needs';
 
 interface OpeningDayColumnProps {

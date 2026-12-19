@@ -33,13 +33,13 @@ describe('GET a Rota in a Week with Bank Holidays', () => {
     app.setClock(NOW);
     app.govUk.answerWith(GOV_UK);
     await createUser(app.db, OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
   });
 
   afterEach(() => app.close());
 
   async function rotaOf(weekStart: string) {
-    return app.request('GET', `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${weekStart}`, { as: OWNER });
+    return app.request('GET', `${await firstDepartmentPath(app.db, ownVenue.id)}/rotas/${weekStart}`, { as: OWNER });
   }
 
   describe('when the Owner opens Christmas week', () => {

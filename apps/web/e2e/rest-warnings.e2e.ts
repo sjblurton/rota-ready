@@ -18,6 +18,15 @@ import {
 const venueName = 'The Rose & Crown';
 const timeZone = 'Europe/London';
 
+type ShiftTimes = { startTime: string; endTime: string };
+
+type SamsShiftArgs = {
+  offset: number;
+  startTime: string;
+  endTime: string;
+  roleId?: string;
+};
+
 test.describe.serial('Rest warnings on the Rota', () => {
   let page: Page;
   let owner: Owner;
@@ -70,7 +79,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
     return addDays(plannedWeek, offset);
   }
 
-  async function addSamsShift(offset: number, startTime: string, endTime: string) {
+  async function addSamsShift(offset: number, { startTime, endTime }: ShiftTimes) {
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(day(offset))}` }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     await dialog.getByLabel('Start').selectOption(startTime);
@@ -83,7 +92,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
     venueId = venue.id;
-    const chef = await addRole(owner, venueId, 'Chef');
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
     await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
     const bartender = await addRoleToDepartment(owner, { venueId, name: 'Bartender', departmentName: 'Bar' });
     const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });
@@ -95,17 +104,8 @@ test.describe.serial('Rest warnings on the Rota', () => {
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     plannedWeek = addDays(await thisWeekShownTo(page, venueId), 14);
-    const samsShift = ({
-      offset,
-      startTime,
-      endTime,
-      roleId = chef.id,
-    }: {
-      offset: number;
-      startTime: string;
-      endTime: string;
-      roleId?: string;
-    }) => addShift(owner, venue, { staffMemberId: sam.id, date: day(offset), startTime, endTime, roleId });
+    const samsShift = ({ offset, startTime, endTime, roleId = chef.id }: SamsShiftArgs) =>
+      addShift(owner, venue, { staffMemberId: sam.id, date: day(offset), startTime, endTime, roleId });
     await samsShift({ offset: 0, startTime: '15:00', endTime: '23:00' });
     await samsShift({ offset: 2, startTime: '18:00', endTime: '02:00', roleId: bartender.id });
     await samsShift({ offset: 4, startTime: '09:00', endTime: '17:00' });
@@ -135,7 +135,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
   test("marks Sam's Tuesday Shift, added 10 hours after Monday's, with a Rest badge described by the warning", async ({
     browserName,
   }, testInfo) => {
-    await addSamsShift(1, '09:00', '17:00');
+    await addSamsShift(1, { startTime: '09:00', endTime: '17:00' });
     await expect(samsShift(1, '09:00–17:00')).toHaveAccessibleDescription(
       `Only 10h rest since ${formatLocalDate(day(0))}, 15:00–23:00`,
     );
@@ -179,7 +179,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
   });
 
   test("names Bar when Sam's Thursday Shift starts 7 hours after the Bar Shift ends", async () => {
-    await addSamsShift(3, '09:00', '17:00');
+    await addSamsShift(3, { startTime: '09:00', endTime: '17:00' });
     await expect(samsShift(3, '09:00–17:00')).toHaveAccessibleDescription(
       `Only 7h rest since ${formatLocalDate(day(2))}, 18:00–02:00 (+1) in Bar`,
     );
@@ -195,7 +195,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
   test("puts a Rest badge by Sam's name once a Wednesday lunch in Bar leaves no 24-hour break", async ({
     browserName,
   }, testInfo) => {
-    await addSamsShift(2, '13:00', '16:00');
+    await addSamsShift(2, { startTime: '13:00', endTime: '16:00' });
     await expect(weeklyRestBadge()).toHaveAccessibleDescription('No 24-hour break this Week. Longest: 20h');
     await screenshotCloseUp(samsRow(), { name: 'weekly-warning', browserName, testInfo });
   });

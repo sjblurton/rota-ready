@@ -20,7 +20,7 @@ export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemb
   const id = useId();
   const { form, roles, ticked, isTicked, tick, roleIdsRef, usualRole } = useRoleChoice(venueId, staffMember);
   const { errors } = form.formState;
-  const setRoles = useSetStaffMemberRoles(venueId, staffMember.id, { onSuccess: onDone });
+  const setRoles = useSetStaffMemberRoles({ venueId, staffMemberId: staffMember.id }, { onSuccess: onDone });
 
   useFocusOnMount(form.setFocus, 'roleIds');
 

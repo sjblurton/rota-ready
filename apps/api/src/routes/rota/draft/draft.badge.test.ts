@@ -36,11 +36,11 @@ describe('Shifts drafted by AI', () => {
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Kitchen' });
-    await moveVenueToPreview(app.db, venue);
-    path = await firstDepartmentPath(app.db, venue);
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    await createShiftNeed(app.db, venue, SAM.role);
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', firstDepartment: 'Kitchen' });
+    await moveVenueToPreview(app.db, venue.id);
+    path = await firstDepartmentPath(app.db, venue.id);
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    await createShiftNeed(app.db, { venueId: venue.id, roleName: SAM.role });
     app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
     await (await app.request('POST', `${path}/rotas/${NEXT_WEEK}/draft`, { as: OWNER, body: {} })).text();
   });
@@ -91,13 +91,13 @@ describe('Shifts drafted by AI', () => {
   describe('when the Owner copies last Week into the next', () => {
     beforeEach(async () => {
       const lastWeek = await createRotaFor(app.db, {
-        venue,
+        venueId: venue.id,
         weekStart: LAST_WEEK,
-        department: await app.db.department.findFirstOrThrow(),
+        departmentId: (await app.db.department.findFirstOrThrow()).id,
       });
       await createShift(app.db, {
         rota: lastWeek,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-01-06T09:00:00.000Z',
         endsAt: '2026-01-06T17:00:00.000Z',
       });

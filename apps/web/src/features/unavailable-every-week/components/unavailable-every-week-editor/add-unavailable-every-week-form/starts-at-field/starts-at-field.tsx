@@ -5,15 +5,13 @@ import { Field, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { times, timesAfterMidnight } from '../times';
 
-export function StartsAtField({
-  time,
-  registration,
-  error,
-}: {
+type StartsAtFieldProps = {
   time: 'after' | 'between';
   registration: UseFormRegisterReturn<'startsAt'>;
   error: FormFieldError | undefined;
-}) {
+};
+
+export function StartsAtField({ time, registration, error }: StartsAtFieldProps) {
   const { t } = useTranslation();
   const id = useId();
   const label = t(time === 'after' ? 'unavailableEveryWeek.after' : 'unavailableEveryWeek.from');

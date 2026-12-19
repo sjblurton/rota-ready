@@ -32,10 +32,14 @@ describe('Shift Needs on each plan', () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Main', plan: plan.preview });
-    await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Main', plan: plan.preview });
-    main = await firstDepartmentOf(app.db, ownVenue);
-    bar = await createRole(app.db, { venue: ownVenue, name: 'Bar', department: main });
+    ownVenue = await createVenueFor(app.db, OWNER.id, {
+      name: 'The Crown',
+      firstDepartment: 'Main',
+      plan: plan.preview,
+    });
+    await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', firstDepartment: 'Main', plan: plan.preview });
+    main = await firstDepartmentOf(app.db, ownVenue.id);
+    bar = await createRole(app.db, { venueId: ownVenue.id, name: 'Bar', departmentId: main.id });
     const added = await app.request('POST', shiftNeedsPath(), { as: OWNER, body: fridayEvening(2) });
     fridayBar = (await added.json()) as ShiftNeed;
   });
@@ -79,7 +83,7 @@ describe('Shift Needs on each plan', () => {
     ['Pro', moveVenueToPro],
   ])('when the Venue moves to %s', (_plan, moveVenue) => {
     beforeEach(async () => {
-      await moveVenue(app.db, ownVenue);
+      await moveVenue(app.db, ownVenue.id);
     });
 
     describe.each([
@@ -103,7 +107,7 @@ describe('Shift Needs on each plan', () => {
       beforeEach(async () => {
         await app.request('PUT', shiftNeedPath(), { as: OWNER, body: fridayEvening(3) });
         await app.request('DELETE', shiftNeedPath(), { as: OWNER });
-        await moveVenueToPreview(app.db, ownVenue);
+        await moveVenueToPreview(app.db, ownVenue.id);
         response = await app.request('GET', shiftNeedsPath(), { as: OWNER });
       });
 

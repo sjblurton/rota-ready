@@ -7,7 +7,9 @@ import { StaffRow } from './staff-row/staff-row';
 
 const COLUMNS = 5;
 
-export function StaffMembersTable({ venueId, staffMembers }: { venueId: string; staffMembers: StaffMember[] }) {
+type StaffMembersTableProps = { venueId: string; staffMembers: StaffMember[] };
+
+export function StaffMembersTable({ venueId, staffMembers }: StaffMembersTableProps) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState<{ id: string; section: StaffMemberSection } | null>(null);
   const [closedId, setClosedId] = useState<string | null>(null);

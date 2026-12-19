@@ -27,7 +27,9 @@ export function allRotasKey(venueId: string) {
   return ['venues', venueId, 'rotas'] as const;
 }
 
-function refreshOrForget(queryClient: QueryClient, venueId: string, keep?: string) {
+type RefreshOrForgetArgs = { venueId: string; keep?: string };
+
+function refreshOrForget(queryClient: QueryClient, { venueId, keep }: RefreshOrForgetArgs) {
   const cache = queryClient.getQueryCache();
   for (const query of cache.findAll({ queryKey: allRotasKey(venueId) })) {
     if (query.queryHash === keep) continue;
@@ -47,7 +49,7 @@ function refreshOrForget(queryClient: QueryClient, venueId: string, keep?: strin
 }
 
 export function forgetRotas(queryClient: QueryClient, venueId: string) {
-  refreshOrForget(queryClient, venueId);
+  refreshOrForget(queryClient, { venueId });
 }
 
 export function rotaQuery({ venueId, departmentId, weekStart }: RotaRef) {
@@ -94,7 +96,9 @@ function setRota(queryClient: QueryClient, rotaRef: RotaRef, update: (rota: Rota
   queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) => rota && update(rota));
 }
 
-export function rotaStatusesQuery(venueId: string, weekStart: string) {
+export type WeekRef = { venueId: string; weekStart: string };
+
+export function rotaStatusesQuery({ venueId, weekStart }: WeekRef) {
   return queryOptions({
     queryKey: ['venues', venueId, 'rota-statuses', weekStart],
     queryFn: () => apiGet(`/api/venues/${venueId}/rotas/${weekStart}/statuses`, rotaStatusesSchema),
@@ -102,9 +106,9 @@ export function rotaStatusesQuery(venueId: string, weekStart: string) {
   });
 }
 
-export function refreshingRotaStatusesQuery(venueId: string, weekStart: string) {
+export function refreshingRotaStatusesQuery({ venueId, weekStart }: WeekRef) {
   return queryOptions({
-    ...rotaStatusesQuery(venueId, weekStart),
+    ...rotaStatusesQuery({ venueId, weekStart }),
     staleTime: JUST_FETCHED_MS,
     refetchInterval: PUBLISHED_ROTA_REFRESH_MS,
     retry: retryUnlessNotFound,
@@ -247,7 +251,7 @@ export function refetchRota(queryClient: QueryClient, rotaRef: RotaRef) {
 }
 
 export function forgetOtherRotas(queryClient: QueryClient, rotaRef: RotaRef) {
-  refreshOrForget(queryClient, rotaRef.venueId, hashKey(rotaQuery(rotaRef).queryKey));
+  refreshOrForget(queryClient, { venueId: rotaRef.venueId, keep: hashKey(rotaQuery(rotaRef).queryKey) });
 }
 
 export function forgetRota(queryClient: QueryClient, rotaRef: RotaRef) {
@@ -317,9 +321,11 @@ export function useHasUnsentChanges(rotaRef: RotaRef) {
 
 export function markRotaPublished(queryClient: QueryClient, rotaRef: RotaRef) {
   setRota(queryClient, rotaRef, (rota) => ({ ...rota, status: rotaStatus.published }));
-  queryClient.setQueryData(rotaStatusesQuery(rotaRef.venueId, rotaRef.weekStart).queryKey, (statuses) =>
-    statuses?.map((each) =>
-      each.departmentId === rotaRef.departmentId ? { ...each, status: rotaStatus.published } : each,
-    ),
+  queryClient.setQueryData(
+    rotaStatusesQuery({ venueId: rotaRef.venueId, weekStart: rotaRef.weekStart }).queryKey,
+    (statuses) =>
+      statuses?.map((each) =>
+        each.departmentId === rotaRef.departmentId ? { ...each, status: rotaStatus.published } : each,
+      ),
   );
 }

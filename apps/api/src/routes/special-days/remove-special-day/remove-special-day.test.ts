@@ -26,37 +26,41 @@ describe('DELETE /api/venues/:venueId/special-days/:specialDayId', () => {
     app.setClock(NOW);
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-    christmas = await addSpecialDay(ownVenue, { date: CHRISTMAS, note: 'Christmas Day', periods: [] });
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
+    christmas = await addSpecialDay(ownVenue.id, { date: CHRISTMAS, note: 'Christmas Day', periods: [] });
   });
 
   afterEach(() => app.close());
 
-  function specialDaysPath(venue: { id: string }) {
-    return `/api/venues/${venue.id}/special-days`;
+  function specialDaysPath(venueId: string) {
+    return `/api/venues/${venueId}/special-days`;
   }
 
-  function specialDayPath(venue: { id: string }, specialDay: { id: string }) {
-    return `${specialDaysPath(venue)}/${specialDay.id}`;
+  type SpecialDayPathArgs = { venueId: string; specialDayId: string };
+
+  function specialDayPath({ venueId, specialDayId }: SpecialDayPathArgs) {
+    return `${specialDaysPath(venueId)}/${specialDayId}`;
   }
 
-  async function addSpecialDay(venue: { id: string }, body: object, as = OWNER): Promise<SpecialDay> {
-    return (await app.request('POST', specialDaysPath(venue), { as, body })).json() as Promise<SpecialDay>;
+  async function addSpecialDay(venueId: string, body: object, as = OWNER): Promise<SpecialDay> {
+    return (await app.request('POST', specialDaysPath(venueId), { as, body })).json() as Promise<SpecialDay>;
   }
 
-  function removeSpecialDay(venue: { id: string }, specialDay: { id: string }, as = OWNER) {
-    return app.request('DELETE', specialDayPath(venue, specialDay), { as });
+  type RemoveSpecialDayArgs = { venueId: string; specialDayId: string; as?: { id: string; email: string } };
+
+  function removeSpecialDay({ venueId, specialDayId, as = OWNER }: RemoveSpecialDayArgs) {
+    return app.request('DELETE', specialDayPath({ venueId, specialDayId }), { as });
   }
 
-  async function specialDatesOf(venue: { id: string }, as = OWNER) {
-    const list = (await (await app.request('GET', specialDaysPath(venue), { as })).json()) as { date: string }[];
+  async function specialDatesOf(venueId: string, as = OWNER) {
+    const list = (await (await app.request('GET', specialDaysPath(venueId), { as })).json()) as { date: string }[];
     return list.map(({ date }) => date);
   }
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('DELETE', specialDayPath(ownVenue, christmas));
+      response = await app.request('DELETE', specialDayPath({ venueId: ownVenue.id, specialDayId: christmas.id }));
     });
 
     it('responds with 401', () => {
@@ -68,8 +72,8 @@ describe('DELETE /api/venues/:venueId/special-days/:specialDayId', () => {
     let anchorChristmas: SpecialDay;
 
     beforeEach(async () => {
-      anchorChristmas = await addSpecialDay(otherVenue, { date: CHRISTMAS, note: null, periods: [] }, OTHER_OWNER);
-      response = await removeSpecialDay(otherVenue, anchorChristmas);
+      anchorChristmas = await addSpecialDay(otherVenue.id, { date: CHRISTMAS, note: null, periods: [] }, OTHER_OWNER);
+      response = await removeSpecialDay({ venueId: otherVenue.id, specialDayId: anchorChristmas.id });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -77,7 +81,7 @@ describe('DELETE /api/venues/:venueId/special-days/:specialDayId', () => {
     });
 
     it("keeps the other venue's Special Day", async () => {
-      expect(await specialDatesOf(otherVenue, OTHER_OWNER)).toEqual([CHRISTMAS]);
+      expect(await specialDatesOf(otherVenue.id, OTHER_OWNER)).toEqual([CHRISTMAS]);
     });
   });
 
@@ -85,8 +89,8 @@ describe('DELETE /api/venues/:venueId/special-days/:specialDayId', () => {
     let anchorChristmas: SpecialDay;
 
     beforeEach(async () => {
-      anchorChristmas = await addSpecialDay(otherVenue, { date: CHRISTMAS, note: null, periods: [] }, OTHER_OWNER);
-      response = await removeSpecialDay(ownVenue, anchorChristmas);
+      anchorChristmas = await addSpecialDay(otherVenue.id, { date: CHRISTMAS, note: null, periods: [] }, OTHER_OWNER);
+      response = await removeSpecialDay({ venueId: ownVenue.id, specialDayId: anchorChristmas.id });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -94,13 +98,13 @@ describe('DELETE /api/venues/:venueId/special-days/:specialDayId', () => {
     });
 
     it("keeps the other venue's Special Day", async () => {
-      expect(await specialDatesOf(otherVenue, OTHER_OWNER)).toEqual([CHRISTMAS]);
+      expect(await specialDatesOf(otherVenue.id, OTHER_OWNER)).toEqual([CHRISTMAS]);
     });
   });
 
   describe('when the Special Day id is not a uuid', () => {
     beforeEach(async () => {
-      response = await removeSpecialDay(ownVenue, { id: 'christmas' });
+      response = await removeSpecialDay({ venueId: ownVenue.id, specialDayId: 'christmas' });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -110,8 +114,8 @@ describe('DELETE /api/venues/:venueId/special-days/:specialDayId', () => {
 
   describe('when the Owner removes Christmas Day and keeps another Special Day', () => {
     beforeEach(async () => {
-      await addSpecialDay(ownVenue, { date: NEW_YEARS_EVE, note: null, periods: [] });
-      response = await removeSpecialDay(ownVenue, christmas);
+      await addSpecialDay(ownVenue.id, { date: NEW_YEARS_EVE, note: null, periods: [] });
+      response = await removeSpecialDay({ venueId: ownVenue.id, specialDayId: christmas.id });
     });
 
     it('responds with 204', () => {
@@ -119,12 +123,12 @@ describe('DELETE /api/venues/:venueId/special-days/:specialDayId', () => {
     });
 
     it('lists only the other Special Day', async () => {
-      expect(await specialDatesOf(ownVenue)).toEqual([NEW_YEARS_EVE]);
+      expect(await specialDatesOf(ownVenue.id)).toEqual([NEW_YEARS_EVE]);
     });
 
     describe('when the Owner removes it again', () => {
       beforeEach(async () => {
-        response = await removeSpecialDay(ownVenue, christmas);
+        response = await removeSpecialDay({ venueId: ownVenue.id, specialDayId: christmas.id });
       });
 
       it('responds with 404 and the not_found code', async () => {
@@ -138,9 +142,9 @@ describe('DELETE /api/venues/:venueId/special-days/:specialDayId', () => {
 
     beforeEach(async () => {
       app.setClock(LAST_YEAR);
-      lastChristmas = await addSpecialDay(ownVenue, { date: LAST_CHRISTMAS, note: null, periods: [] });
+      lastChristmas = await addSpecialDay(ownVenue.id, { date: LAST_CHRISTMAS, note: null, periods: [] });
       app.setClock(NOW);
-      response = await removeSpecialDay(ownVenue, lastChristmas);
+      response = await removeSpecialDay({ venueId: ownVenue.id, specialDayId: lastChristmas.id });
     });
 
     it('responds with 409 and the special_day_past code', async () => {

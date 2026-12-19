@@ -17,7 +17,7 @@ test.describe.serial('Where the app name lands as Staff Members come and go', ()
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
-    await addRole(owner, venue.id, 'Floor');
+    await addRole(owner, { venueId: venue.id, name: 'Floor' });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
   });

@@ -58,9 +58,9 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
-    const chef = await addRole(owner, venue.id, 'Chef');
+    const chef = await addRole(owner, { venueId: venue.id, name: 'Chef' });
     const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });
-    samsStaffLink = await staffLinkOf(owner, venue.id, sam.id);
+    samsStaffLink = await staffLinkOf(owner, { venueId: venue.id, staffMemberId: sam.id });
     page = await openJourneyPage(browser);
     privateWindow = await browser.newContext(phoneOptions(browser));
     await logIn(page, owner, venueName);

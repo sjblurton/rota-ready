@@ -5,7 +5,9 @@ import { FieldDescription, FieldLegend, FieldSet } from '@/shadcn/components/ui/
 import { DepartmentHoursFields } from './department-hours-fields/department-hours-fields';
 import { useExpandedDepartments } from './use-expanded-departments';
 
-export function DepartmentsHoursFields({ venueId, departments }: { venueId: string; departments: Department[] }) {
+type DepartmentsHoursFieldsProps = { venueId: string; departments: Department[] };
+
+export function DepartmentsHoursFields({ venueId, departments }: DepartmentsHoursFieldsProps) {
   const { t } = useTranslation();
   const { expanded, setExpanded } = useExpandedDepartments(departments);
 

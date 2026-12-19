@@ -28,12 +28,14 @@ const TUESDAY_9_TO_5 = {
   endsAt: '2026-11-17T17:00:00.000Z',
 };
 
-async function rotaPath(db: Db, venue: { id: string }, weekStart: string) {
-  return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}`;
+type VenueWeek = { venueId: string; weekStart: string };
+
+async function rotaPath(db: Db, { venueId, weekStart }: VenueWeek) {
+  return `${await firstDepartmentPath(db, venueId)}/rotas/${weekStart}`;
 }
 
-async function publishPath(db: Db, venue: { id: string }, weekStart: string) {
-  return `${await rotaPath(db, venue, weekStart)}/publish`;
+async function publishPath(db: Db, { venueId, weekStart }: VenueWeek) {
+  return `${await rotaPath(db, { venueId, weekStart })}/publish`;
 }
 
 function recipients(app: TestApp) {
@@ -48,7 +50,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, {
+    ownVenue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       plan: plan.free,
@@ -59,7 +61,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
 
   describe('when the Venue is on Pro', () => {
     beforeEach(async () => {
-      await moveVenueToPro(app.db, ownVenue);
+      await moveVenueToPro(app.db, ownVenue.id);
     });
 
     describe('when Sam and Jo have Shifts that Week, Alex has none, and Pat has one but is archived', () => {
@@ -67,22 +69,26 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
       let jo: { id: string };
 
       beforeEach(async () => {
-        const rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
+        const rota = await createRotaFor(app.db, { venueId: ownVenue.id, weekStart: WEEK_START });
         const inRota = { id: rota.id, venueId: ownVenue.id };
-        sam = await createActiveStaffMember(app.db, ownVenue, SAM);
-        jo = await createActiveStaffMember(app.db, ownVenue, JO);
-        await createActiveStaffMember(app.db, ownVenue, ALEX);
-        const pat = await createArchivedStaffMember(app.db, ownVenue, PAT);
-        await createShift(app.db, { rota: inRota, staffMember: sam, ...MONDAY_9_TO_5 });
-        await createShift(app.db, { rota: inRota, staffMember: sam, ...TUESDAY_9_TO_5 });
-        await createShift(app.db, { rota: inRota, staffMember: jo, ...TUESDAY_9_TO_5 });
-        await createShift(app.db, { rota: inRota, staffMember: pat, ...MONDAY_9_TO_5 });
+        sam = await createActiveStaffMember(app.db, ownVenue.id, SAM);
+        jo = await createActiveStaffMember(app.db, ownVenue.id, JO);
+        await createActiveStaffMember(app.db, ownVenue.id, ALEX);
+        const pat = await createArchivedStaffMember(app.db, ownVenue.id, PAT);
+        await createShift(app.db, { rota: inRota, staffMemberId: sam.id, ...MONDAY_9_TO_5 });
+        await createShift(app.db, { rota: inRota, staffMemberId: sam.id, ...TUESDAY_9_TO_5 });
+        await createShift(app.db, { rota: inRota, staffMemberId: jo.id, ...TUESDAY_9_TO_5 });
+        await createShift(app.db, { rota: inRota, staffMemberId: pat.id, ...MONDAY_9_TO_5 });
       });
 
       describe('when the email to Jo fails', () => {
         beforeEach(async () => {
           app.outbox.failFor(JO.email);
-          response = await app.request('POST', await publishPath(app.db, ownVenue, WEEK_START), { as: OWNER });
+          response = await app.request(
+            'POST',
+            await publishPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START }),
+            { as: OWNER },
+          );
         });
 
         it('responds with 200, Jo as failed and Sam as sent', async () => {

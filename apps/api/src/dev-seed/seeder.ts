@@ -82,7 +82,12 @@ function departmentOf(shift: Shift) {
   return { id: shift.departmentId, venueId: shift.venueId };
 }
 
-export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffer }) {
+type CreateSeederArgs = { db: Db; staffLinkKey: Buffer };
+type RoleToMove = { id: string; name: string };
+type EditShiftArgs = { venue: Venue; weekStart: string; shift: Shift; request: ShiftRequest };
+type AddRowArgs = { venue: Venue; department: SeedDepartment; weekStart: string; row: NewRotaRow };
+
+export function createSeeder({ db, staffLinkKey }: CreateSeederArgs) {
   let now = new Date(0);
   let actingUserId = '';
   const clock = { now: () => now };
@@ -173,7 +178,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
       return succeeded(`add the ${role.name} Role`, await addRoleService(venue.id, role)).role;
     },
 
-    async moveRole(role: { id: string; name: string }, department: SeedDepartment) {
+    async moveRole(role: RoleToMove, department: SeedDepartment) {
       const key = { id: role.id, venueId: department.venueId };
       succeeded(`move ${role.name} to ${department.name}`, await moveRoleService(key, { departmentId: department.id }));
     },
@@ -236,17 +241,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
       ).shift;
     },
 
-    async editShift({
-      venue,
-      weekStart,
-      shift,
-      request,
-    }: {
-      venue: Venue;
-      weekStart: string;
-      shift: Shift;
-      request: ShiftRequest;
-    }) {
+    async editShift({ venue, weekStart, shift, request }: EditShiftArgs) {
       succeeded(
         `edit the Shift ${shift.id}`,
         await editShiftService({
@@ -280,17 +275,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
       );
     },
 
-    async addRow({
-      venue,
-      department,
-      weekStart,
-      row,
-    }: {
-      venue: Venue;
-      department: SeedDepartment;
-      weekStart: string;
-      row: NewRotaRow;
-    }) {
+    async addRow({ venue, department, weekStart, row }: AddRowArgs) {
       succeeded(
         `add a row to ${department.name}'s Week of ${weekStart}`,
         await addRow({ venue, userId: actingUserId, department, weekStart, row }),

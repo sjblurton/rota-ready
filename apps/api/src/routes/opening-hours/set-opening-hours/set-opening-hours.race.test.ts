@@ -14,22 +14,22 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours while
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Main' });
-    main = await firstDepartmentOf(app.db, ownVenue);
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', firstDepartment: 'Main' });
+    main = await firstDepartmentOf(app.db, ownVenue.id);
   });
 
   afterEach(() => app.close());
 
-  async function openingHoursPath(venue: { id: string }) {
-    return `${await firstDepartmentPath(app.db, venue)}/opening-hours`;
+  async function openingHoursPath(venueId: string) {
+    return `${await firstDepartmentPath(app.db, venueId)}/opening-hours`;
   }
 
-  async function setOpeningHours(venue: { id: string }, body: object, as = OWNER) {
-    return app.request('PUT', await openingHoursPath(venue), { as, body });
+  async function setOpeningHours(venueId: string, body: object, as = OWNER) {
+    return app.request('PUT', await openingHoursPath(venueId), { as, body });
   }
 
-  async function periodsOn(venue: { id: string }, weekday: number, as = OWNER) {
-    const openingHours = (await (await app.request('GET', await openingHoursPath(venue), { as })).json()) as {
+  async function periodsOn(venueId: string, weekday: number, as = OWNER) {
+    const openingHours = (await (await app.request('GET', await openingHoursPath(venueId), { as })).json()) as {
       days: { weekday: number; periods: unknown[] }[];
     };
     return openingHours.days.find((day) => day.weekday === weekday)?.periods;
@@ -40,7 +40,7 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours while
 
     beforeEach(async () => {
       lock = await app.holdVenueLock(ownVenue.id);
-      const pending = setOpeningHours(ownVenue, { weekdays: [MONDAY], periods: [LUNCH] });
+      const pending = setOpeningHours(ownVenue.id, { weekdays: [MONDAY], periods: [LUNCH] });
       await lock.waitForBlockedRequest();
       await lock.commitAfter((tx) =>
         tx.openingPeriod.create({
@@ -57,7 +57,7 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours while
     });
 
     it("leaves Monday with only the Owner's periods", async () => {
-      expect(await periodsOn(ownVenue, MONDAY)).toEqual([LUNCH]);
+      expect(await periodsOn(ownVenue.id, MONDAY)).toEqual([LUNCH]);
     });
   });
 });

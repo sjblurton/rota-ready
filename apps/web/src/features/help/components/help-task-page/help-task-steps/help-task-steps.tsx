@@ -4,7 +4,9 @@ import { helpOverviewUrl, helpScreenshotUrl } from './help-screenshot';
 import type { HelpTaskSlug } from '@/features/help/utils/help-tasks/help-tasks';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 
-export function HelpTaskSteps({ task, steps, tips }: { task: HelpTaskSlug; steps: string[]; tips: string[] }) {
+type HelpTaskStepsProps = { task: HelpTaskSlug; steps: string[]; tips: string[] };
+
+export function HelpTaskSteps({ task, steps, tips }: HelpTaskStepsProps) {
   const { t } = useTranslation();
   const overview = helpOverviewUrl(task);
   const plainSteps = steps.map((step) => step.replaceAll(BOLD_MARK, ''));

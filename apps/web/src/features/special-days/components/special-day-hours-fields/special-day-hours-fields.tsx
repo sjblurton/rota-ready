@@ -5,7 +5,9 @@ import { OpeningPeriodsFields } from '@/features/opening-hours/components/openin
 import { DepartmentsHoursFields } from './departments-hours-fields/departments-hours-fields';
 import { SpecialDayHoursField } from './special-day-hours-field/special-day-hours-field';
 
-export function SpecialDayHoursFields({ venueId, departments }: { venueId: string; departments: Department[] }) {
+type SpecialDayHoursFieldsProps = { venueId: string; departments: Department[] };
+
+export function SpecialDayHoursFields({ venueId, departments }: SpecialDayHoursFieldsProps) {
   const { control, formState } = useFormContext<SpecialDayForm>();
   const { errors } = formState;
   const hours = useWatch({ control, name: 'hours' });

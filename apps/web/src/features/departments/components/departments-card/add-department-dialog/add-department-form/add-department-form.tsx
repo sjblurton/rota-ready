@@ -11,15 +11,13 @@ import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-
 import { useAddDepartment } from '@/features/departments/queries/department-mutations/department-mutations';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 
-export function AddDepartmentForm({
-  venueId,
-  departments,
-  onDone,
-}: {
+type AddDepartmentFormProps = {
   venueId: string;
   departments: Department[];
   onDone: () => void;
-}) {
+};
+
+export function AddDepartmentForm({ venueId, departments, onDone }: AddDepartmentFormProps) {
   const { t } = useTranslation();
   const id = useId();
   const [onlyDepartment] = departments.length === 1 ? departments : [];

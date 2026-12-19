@@ -28,7 +28,7 @@ describe('/api/venues', () => {
     let path: string;
 
     beforeEach(async () => {
-      const venue = await createVenueFor(app.db, OWNER, {
+      const venue = await createVenueFor(app.db, OWNER.id, {
         name: 'The Crown',
         timeZone: 'Europe/London',
       });
@@ -132,7 +132,7 @@ describe('/api/venues', () => {
 
     describe('when the User already owns a Venue', () => {
       beforeEach(async () => {
-        await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
+        await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
         response = await app.request('POST', '/api/venues', {
           as: OWNER,
           body: { name: 'The Anchor', timeZone: 'Europe/London' },

@@ -28,15 +28,15 @@ describe('Draft with AI limits, cover', () => {
     app = await startTestApp({ draftLimits: { draftsPerTenMinutes: 100, ...draftLimits } });
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    venue = await createVenueFor(app.db, OWNER, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       firstDepartment: 'Kitchen',
     });
-    await moveVenueToPreview(app.db, venue);
-    path = await firstDepartmentPath(app.db, venue);
-    await createActiveStaffMember(app.db, venue, SAM);
-    if (withCover) await createShiftNeed(app.db, venue, SAM.role);
+    await moveVenueToPreview(app.db, venue.id);
+    path = await firstDepartmentPath(app.db, venue.id);
+    await createActiveStaffMember(app.db, venue.id, SAM);
+    if (withCover) await createShiftNeed(app.db, { venueId: venue.id, roleName: SAM.role });
     app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
   }
 
@@ -65,10 +65,10 @@ describe('Draft with AI limits, cover', () => {
     beforeEach(async () => {
       await startApp({}, { withCover: false });
       const sam = await app.db.staffMember.findFirstOrThrow();
-      const published = await createPublishedRotaFor(app.db, { venue, weekStart: '2026-01-05' });
+      const published = await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: '2026-01-05' });
       await createShift(app.db, {
         rota: published,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2026-01-06T09:00:00.000Z',
         endsAt: '2026-01-06T17:00:00.000Z',
       });
@@ -83,7 +83,7 @@ describe('Draft with AI limits, cover', () => {
   describe('when a Published Week has no Shifts and there are no Shift Needs', () => {
     beforeEach(async () => {
       await startApp({}, { withCover: false });
-      await createPublishedRotaFor(app.db, { venue, weekStart: '2026-01-05' });
+      await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: '2026-01-05' });
       response = await draft();
     });
 

@@ -22,11 +22,15 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/shift-needs/:shi
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Main', plan: plan.preview });
-    await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Main', plan: plan.preview });
-    main = await firstDepartmentOf(app.db, ownVenue);
-    const bar = await createRole(app.db, { venue: ownVenue, name: 'Bar', department: main });
-    const added = await app.request('POST', shiftNeedsPath(main), {
+    ownVenue = await createVenueFor(app.db, OWNER.id, {
+      name: 'The Crown',
+      firstDepartment: 'Main',
+      plan: plan.preview,
+    });
+    await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', firstDepartment: 'Main', plan: plan.preview });
+    main = await firstDepartmentOf(app.db, ownVenue.id);
+    const bar = await createRole(app.db, { venueId: ownVenue.id, name: 'Bar', departmentId: main.id });
+    const added = await app.request('POST', shiftNeedsPath(main.id), {
       as: OWNER,
       body: { weekday: FRIDAY, roleId: bar.id, startTime: '18:00', endTime: null, headcount: 2 },
     });
@@ -35,22 +39,22 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/shift-needs/:shi
 
   afterEach(() => app.close());
 
-  function shiftNeedsPath(department: Department) {
-    return `/api/venues/${ownVenue.id}/departments/${department.id}/shift-needs`;
+  function shiftNeedsPath(departmentId: string) {
+    return `/api/venues/${ownVenue.id}/departments/${departmentId}/shift-needs`;
   }
 
-  function removeShiftNeed(shiftNeed: ShiftNeed, as = OWNER) {
-    return app.request('DELETE', `${shiftNeedsPath(main)}/${shiftNeed.id}`, { as });
+  function removeShiftNeed(shiftNeedId: string, as = OWNER) {
+    return app.request('DELETE', `${shiftNeedsPath(main.id)}/${shiftNeedId}`, { as });
   }
 
   async function shiftNeedIds() {
-    const shiftNeeds = (await (await app.request('GET', shiftNeedsPath(main), { as: OWNER })).json()) as ShiftNeed[];
+    const shiftNeeds = (await (await app.request('GET', shiftNeedsPath(main.id), { as: OWNER })).json()) as ShiftNeed[];
     return shiftNeeds.map(({ id }) => id);
   }
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      response = await removeShiftNeed(fridayBar, OTHER_OWNER);
+      response = await removeShiftNeed(fridayBar.id, OTHER_OWNER);
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -64,7 +68,7 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/shift-needs/:shi
 
   describe('when the Owner removes it', () => {
     beforeEach(async () => {
-      response = await removeShiftNeed(fridayBar);
+      response = await removeShiftNeed(fridayBar.id);
     });
 
     it('responds with 204', () => {
@@ -77,7 +81,7 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/shift-needs/:shi
 
     describe('when the Owner removes it again', () => {
       beforeEach(async () => {
-        response = await removeShiftNeed(fridayBar);
+        response = await removeShiftNeed(fridayBar.id);
       });
 
       it('responds with 404 and the not_found code', async () => {

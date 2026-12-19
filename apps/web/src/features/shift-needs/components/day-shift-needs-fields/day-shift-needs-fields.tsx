@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Accordion, AccordionContent, AccordionItem } from '@/shadcn/components/ui/accordion';
 import { Button } from '@/shadcn/components/ui/button';
 import { FieldDescription, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
-import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { ShiftNeedFields } from '@/features/shift-needs/components/shift-need-fields/shift-need-fields';
 import { useDepartmentRoles } from '@/features/shift-needs/hooks/use-department-roles/use-department-roles';
 import { ShiftNeedSummary } from './shift-need-summary/shift-need-summary';

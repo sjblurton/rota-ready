@@ -5,7 +5,9 @@ import { RestBadge } from '@/features/rota/components/rota-page/rota-grid/rest-b
 import { useShiftWarnings } from '@/features/rota/components/rota-page/rota-grid/use-shift-warnings/use-shift-warnings';
 import { WarningBadge } from '@/features/rota/components/rota-page/warning-badge/warning-badge';
 
-export function ShiftWarningBadges({ rotaRef, shift }: { rotaRef: RotaRef; shift: Shift }) {
+type ShiftWarningBadgesProps = { rotaRef: RotaRef; shift: Shift };
+
+export function ShiftWarningBadges({ rotaRef, shift }: ShiftWarningBadgesProps) {
   const { t } = useTranslation();
   const { hasRest, isUnavailable, isOverMaximumHours } = useShiftWarnings(rotaRef, shift);
   if (!hasRest && !isUnavailable && !isOverMaximumHours) return null;

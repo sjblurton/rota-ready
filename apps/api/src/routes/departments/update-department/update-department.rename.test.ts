@@ -16,24 +16,28 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Main' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Main' });
-    main = await firstDepartmentOf(app.db, ownVenue);
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', firstDepartment: 'Main' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', firstDepartment: 'Main' });
+    main = await firstDepartmentOf(app.db, ownVenue.id);
   });
 
   afterEach(() => app.close());
 
-  function departmentPath(venue: { id: string }, department: { id: string }) {
-    return `/api/venues/${venue.id}/departments/${department.id}`;
+  type DepartmentPathArgs = { venueId: string; departmentId: string };
+
+  function departmentPath({ venueId, departmentId }: DepartmentPathArgs) {
+    return `/api/venues/${venueId}/departments/${departmentId}`;
   }
 
-  async function nameOf(department: { id: string }) {
-    return (await app.db.department.findUniqueOrThrow({ where: { id: department.id } })).name;
+  async function nameOf(departmentId: string) {
+    return (await app.db.department.findUniqueOrThrow({ where: { id: departmentId } })).name;
   }
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('PATCH', departmentPath(ownVenue, main), { body: { name: 'Kitchen' } });
+      response = await app.request('PATCH', departmentPath({ venueId: ownVenue.id, departmentId: main.id }), {
+        body: { name: 'Kitchen' },
+      });
     });
 
     it('responds with 401', () => {
@@ -45,8 +49,8 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
     let otherMain: { id: string };
 
     beforeEach(async () => {
-      otherMain = await firstDepartmentOf(app.db, otherVenue);
-      response = await app.request('PATCH', departmentPath(otherVenue, otherMain), {
+      otherMain = await firstDepartmentOf(app.db, otherVenue.id);
+      response = await app.request('PATCH', departmentPath({ venueId: otherVenue.id, departmentId: otherMain.id }), {
         as: OWNER,
         body: { name: 'Kitchen' },
       });
@@ -57,7 +61,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
     });
 
     it('leaves it unchanged', async () => {
-      expect(await nameOf(otherMain)).toBe('Main');
+      expect(await nameOf(otherMain.id)).toBe('Main');
     });
   });
 
@@ -65,8 +69,8 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
     let otherMain: { id: string };
 
     beforeEach(async () => {
-      otherMain = await firstDepartmentOf(app.db, otherVenue);
-      response = await app.request('PATCH', departmentPath(ownVenue, otherMain), {
+      otherMain = await firstDepartmentOf(app.db, otherVenue.id);
+      response = await app.request('PATCH', departmentPath({ venueId: ownVenue.id, departmentId: otherMain.id }), {
         as: OWNER,
         body: { name: 'Kitchen' },
       });
@@ -77,13 +81,16 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
     });
 
     it('leaves it unchanged', async () => {
-      expect(await nameOf(otherMain)).toBe('Main');
+      expect(await nameOf(otherMain.id)).toBe('Main');
     });
   });
 
   describe('when the Owner renames a Department', () => {
     beforeEach(async () => {
-      response = await app.request('PATCH', departmentPath(ownVenue, main), { as: OWNER, body: { name: ' Kitchen ' } });
+      response = await app.request('PATCH', departmentPath({ venueId: ownVenue.id, departmentId: main.id }), {
+        as: OWNER,
+        body: { name: ' Kitchen ' },
+      });
     });
 
     it('responds with 200 and the Department, trimmed', async () => {
@@ -94,13 +101,16 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
     });
 
     it('keeps the new name', async () => {
-      expect(await nameOf(main)).toBe('Kitchen');
+      expect(await nameOf(main.id)).toBe('Kitchen');
     });
   });
 
   describe('when the Owner changes only its case', () => {
     beforeEach(async () => {
-      response = await app.request('PATCH', departmentPath(ownVenue, main), { as: OWNER, body: { name: 'MAIN' } });
+      response = await app.request('PATCH', departmentPath({ venueId: ownVenue.id, departmentId: main.id }), {
+        as: OWNER,
+        body: { name: 'MAIN' },
+      });
     });
 
     it('responds with 200 and the new spelling', async () => {
@@ -113,8 +123,11 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
 
   describe("when the new name is another Department's, in another case", () => {
     beforeEach(async () => {
-      await createDepartment(app.db, { venue: ownVenue, name: 'Bar' });
-      response = await app.request('PATCH', departmentPath(ownVenue, main), { as: OWNER, body: { name: 'bar' } });
+      await createDepartment(app.db, { venueId: ownVenue.id, name: 'Bar' });
+      response = await app.request('PATCH', departmentPath({ venueId: ownVenue.id, departmentId: main.id }), {
+        as: OWNER,
+        body: { name: 'bar' },
+      });
     });
 
     it('responds with 409 and the department_name_taken code', async () => {
@@ -122,7 +135,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
     });
 
     it('leaves it unchanged', async () => {
-      expect(await nameOf(main)).toBe('Main');
+      expect(await nameOf(main.id)).toBe('Main');
     });
   });
 
@@ -131,11 +144,14 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
 
     beforeEach(async () => {
       terrace = await createDepartment(app.db, {
-        venue: ownVenue,
+        venueId: ownVenue.id,
         name: 'Terrace',
         archivedAt: new Date('2026-01-01T00:00:00.000Z'),
       });
-      response = await app.request('PATCH', departmentPath(ownVenue, terrace), { as: OWNER, body: { name: 'Garden' } });
+      response = await app.request('PATCH', departmentPath({ venueId: ownVenue.id, departmentId: terrace.id }), {
+        as: OWNER,
+        body: { name: 'Garden' },
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -145,7 +161,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
 
   describe('when the Department id is not a UUID', () => {
     beforeEach(async () => {
-      response = await app.request('PATCH', departmentPath(ownVenue, { id: 'kitchen' }), {
+      response = await app.request('PATCH', departmentPath({ venueId: ownVenue.id, departmentId: 'kitchen' }), {
         as: OWNER,
         body: { name: 'Kitchen' },
       });
@@ -161,7 +177,10 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
     { scenario: 'the name is over 50 characters', name: 'x'.repeat(51) },
   ])('when $scenario', ({ name }) => {
     beforeEach(async () => {
-      response = await app.request('PATCH', departmentPath(ownVenue, main), { as: OWNER, body: { name } });
+      response = await app.request('PATCH', departmentPath({ venueId: ownVenue.id, departmentId: main.id }), {
+        as: OWNER,
+        body: { name },
+      });
     });
 
     it('responds with 400 and the invalid_request code', async () => {

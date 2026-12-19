@@ -24,9 +24,9 @@ describe('GET /api/operator/venues', () => {
     await createUser(app.db, OWNER);
     await createUser(app.db, OWNER_2);
     await createUser(app.db, OWNER_3);
-    const crown = await createVenueFor(app.db, OWNER, { name: 'The Crown' });
-    const anchor = await createVenueFor(app.db, OWNER_2, { name: 'The Anchor' });
-    await createVenueFor(app.db, OWNER_3, { name: 'The Rose' });
+    const crown = await createVenueFor(app.db, OWNER.id, { name: 'The Crown' });
+    const anchor = await createVenueFor(app.db, OWNER_2.id, { name: 'The Anchor' });
+    await createVenueFor(app.db, OWNER_3.id, { name: 'The Rose' });
     await app.db.venue.update({ where: { id: anchor.id }, data: { plan: 'pro' } });
     await app.db.usageRecord.createMany({
       data: [

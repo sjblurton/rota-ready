@@ -2,10 +2,11 @@ import { useNotEndedUnavailableDatesOf } from '@/features/unavailable-dates/quer
 import { useUnavailableDateText } from '@/features/unavailable-dates/hooks/unavailable-date-text/unavailable-date-text';
 import { useUnavailableEveryWeekOf } from '@/features/unavailable-every-week/queries/unavailable-every-week-queries/unavailable-every-week-queries';
 import { useUnavailableEveryWeekText } from '@/features/unavailable-every-week/hooks/unavailable-every-week-text/unavailable-every-week-text';
+import { type StaffMemberRef } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 
-export function useUnavailableLines(venueId: string, staffMemberId: string) {
-  const everyWeek = useUnavailableEveryWeekOf(venueId, staffMemberId);
-  const unavailableDates = useNotEndedUnavailableDatesOf(venueId, staffMemberId);
+export function useUnavailableLines({ venueId, staffMemberId }: StaffMemberRef) {
+  const everyWeek = useUnavailableEveryWeekOf({ venueId, staffMemberId });
+  const unavailableDates = useNotEndedUnavailableDatesOf({ venueId, staffMemberId });
   const { summaryOf } = useUnavailableEveryWeekText();
   const { datesOf, withNoteOf } = useUnavailableDateText(venueId);
   return [

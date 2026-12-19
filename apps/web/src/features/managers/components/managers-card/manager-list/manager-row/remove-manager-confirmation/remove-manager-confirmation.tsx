@@ -3,17 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { useRemoveManager } from '@/features/managers/components/managers-card/manager-mutations/manager-mutations';
 
-export function RemoveManagerConfirmation({
-  venueId,
-  manager,
-  onDone,
-}: {
+type RemoveManagerConfirmationProps = {
   venueId: string;
   manager: Manager;
   onDone: () => void;
-}) {
+};
+
+export function RemoveManagerConfirmation({ venueId, manager, onDone }: RemoveManagerConfirmationProps) {
   const { t } = useTranslation();
-  const remove = useRemoveManager(venueId, manager.id, { onSuccess: onDone });
+  const remove = useRemoveManager({ venueId, managerId: manager.id }, { onSuccess: onDone });
 
   return (
     <div className="flex flex-col gap-3 rounded-md bg-muted p-3">

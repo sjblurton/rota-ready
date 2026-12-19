@@ -14,7 +14,7 @@ import {
 } from '@/features/rota/components/rota-page/rota-grid/shift-fields/until-close-ends-at/until-close-ends-at';
 import type { ShiftDepartmentClose } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 
-export interface ShiftFormTimes {
+interface ShiftFormTimes {
   date: string;
   startTime: string;
   endTime: string;
@@ -31,10 +31,10 @@ function shiftTimesOrWholeDay(
 ) {
   const { timeZone } = departmentClose;
   const wholeDay = wholeDaysOf({ firstDate: date, lastDate: date, timeZone });
-  const startsAt = shiftStartsAt(date, startTime, timeZone);
+  const startsAt = shiftStartsAt({ date, startTime }, timeZone);
   if (!startsAt) return wholeDay;
   if (untilClose) {
-    const closesAt = untilCloseEndsAt(date, startTime, departmentClose);
+    const closesAt = untilCloseEndsAt({ date, startTime }, departmentClose);
     return closesAt ? { startsAt, endsAt: closesAt } : wholeDay;
   }
   return isTime(endTime)
@@ -42,17 +42,19 @@ function shiftTimesOrWholeDay(
     : wholeDay;
 }
 
+type UseUnavailableClashesOfShiftArgs = {
+  rotaRef: RotaRef;
+  staffMemberId: string;
+  times: ShiftFormTimes;
+  departmentClose: ShiftDepartmentClose;
+};
+
 export function useUnavailableClashesOfShift({
   rotaRef,
   staffMemberId,
   times,
   departmentClose,
-}: {
-  rotaRef: RotaRef;
-  staffMemberId: string;
-  times: ShiftFormTimes;
-  departmentClose: ShiftDepartmentClose;
-}): UnavailableClash[] {
+}: UseUnavailableClashesOfShiftArgs): UnavailableClash[] {
   const { unavailable } = useRotaWeek(rotaRef);
   if (!isLocalDate(times.date)) return [];
   return unavailableClashesOf(

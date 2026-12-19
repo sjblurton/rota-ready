@@ -14,7 +14,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
   let sam: { id: string; usualRoleId: string };
 
   async function addShift(body: object) {
-    response = await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}/shifts`, {
+    response = await app.request('POST', `${await firstDepartmentPath(app.db, venue.id)}/rotas/${WEEK_START}/shifts`, {
       as: OWNER,
       body,
     });
@@ -24,8 +24,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     app = await startTestApp();
     app.setClock('2026-11-14T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
   });
 
   afterEach(() => app.close());
@@ -63,8 +63,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     let jo: { id: string };
 
     beforeEach(async () => {
-      jo = await createActiveStaffMember(app.db, venue, { ...SAM, name: 'Jo Bloggs', email: 'jo@example.com' });
-      await createRotaFor(app.db, { venue, weekStart: WEEK_START });
+      jo = await createActiveStaffMember(app.db, venue.id, { ...SAM, name: 'Jo Bloggs', email: 'jo@example.com' });
+      await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
       await addShift({ staffMemberId: jo.id, ...MONDAY_9_TO_5 });
     });
 

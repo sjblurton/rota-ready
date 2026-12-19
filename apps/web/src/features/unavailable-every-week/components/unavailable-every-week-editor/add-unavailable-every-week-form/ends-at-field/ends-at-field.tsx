@@ -6,13 +6,12 @@ import { Field, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { times, timesAfterMidnight } from '../times';
 
-export function EndsAtField({
-  time,
-  control,
-}: {
+type EndsAtFieldProps = {
   time: 'before' | 'between';
   control: Control<UnavailableEveryWeekForm, unknown, UnavailableEveryWeekRequest>;
-}) {
+};
+
+export function EndsAtField({ time, control }: EndsAtFieldProps) {
   const { t } = useTranslation();
   const id = useId();
   const startsAt = useWatch({ control, name: 'startsAt' });

@@ -16,19 +16,19 @@ describe('GET /api/venues/:venueId/departments/:departmentId/opening-hours', () 
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' });
   });
 
   afterEach(() => app.close());
 
-  async function openingHoursPath(venue: { id: string }) {
-    return `${await firstDepartmentPath(app.db, venue)}/opening-hours`;
+  async function openingHoursPath(venueId: string) {
+    return `${await firstDepartmentPath(app.db, venueId)}/opening-hours`;
   }
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('GET', await openingHoursPath(ownVenue));
+      response = await app.request('GET', await openingHoursPath(ownVenue.id));
     });
 
     it('responds with 401', () => {
@@ -38,7 +38,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/opening-hours', () 
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      response = await app.request('GET', await openingHoursPath(otherVenue), { as: OWNER });
+      response = await app.request('GET', await openingHoursPath(otherVenue.id), { as: OWNER });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -48,7 +48,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/opening-hours', () 
 
   describe('when the Venue has no Opening Hours yet', () => {
     beforeEach(async () => {
-      response = await app.request('GET', await openingHoursPath(ownVenue), { as: OWNER });
+      response = await app.request('GET', await openingHoursPath(ownVenue.id), { as: OWNER });
     });
 
     it('responds with Monday to Sunday, each closed', async () => {
@@ -60,15 +60,15 @@ describe('GET /api/venues/:venueId/departments/:departmentId/opening-hours', () 
 
   describe('when the Venue opens on Friday until after midnight', () => {
     beforeEach(async () => {
-      await app.request('PUT', await openingHoursPath(ownVenue), {
+      await app.request('PUT', await openingHoursPath(ownVenue.id), {
         as: OWNER,
         body: { weekdays: [FRIDAY], periods: [{ opensAt: '17:00', closesAt: '02:30' }] },
       });
-      await app.request('PUT', await openingHoursPath(otherVenue), {
+      await app.request('PUT', await openingHoursPath(otherVenue.id), {
         as: OTHER_OWNER,
         body: { weekdays: [FRIDAY], periods: [{ opensAt: '09:00', closesAt: '17:00' }] },
       });
-      response = await app.request('GET', await openingHoursPath(ownVenue), { as: OWNER });
+      response = await app.request('GET', await openingHoursPath(ownVenue.id), { as: OWNER });
     });
 
     it("lists Friday's period on Friday, the day it starts", async () => {

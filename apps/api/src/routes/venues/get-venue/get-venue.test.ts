@@ -32,7 +32,7 @@ describe('/api/venues', () => {
       let path: string;
 
       beforeEach(async () => {
-        const venue = await createVenueFor(app.db, OWNER, {
+        const venue = await createVenueFor(app.db, OWNER.id, {
           name: 'The Crown',
           timeZone: 'Europe/London',
         });
@@ -85,13 +85,14 @@ describe('/api/venues', () => {
 
     beforeEach(async () => {
       ownVenueId = (
-        await createVenueFor(app.db, OWNER, {
+        await createVenueFor(app.db, OWNER.id, {
           name: 'The Crown',
           timeZone: 'Europe/London',
           plan: plan.free,
         })
       ).id;
-      otherVenueId = (await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' })).id;
+      otherVenueId = (await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' }))
+        .id;
     });
 
     describe('GET /api/venues/:venueId', () => {
@@ -128,7 +129,7 @@ describe('/api/venues', () => {
 
       describe('when the Owner requests their Venue on Pro', () => {
         beforeEach(async () => {
-          await moveVenueToPro(app.db, { id: ownVenueId });
+          await moveVenueToPro(app.db, ownVenueId);
           response = await app.request('GET', `/api/venues/${ownVenueId}`, { as: OWNER });
         });
 
@@ -143,7 +144,7 @@ describe('/api/venues', () => {
 
       describe('when the Owner requests their Venue on Preview', () => {
         beforeEach(async () => {
-          await moveVenueToPreview(app.db, { id: ownVenueId });
+          await moveVenueToPreview(app.db, ownVenueId);
           response = await app.request('GET', `/api/venues/${ownVenueId}`, { as: OWNER });
         });
 
@@ -207,8 +208,8 @@ describe('GET /api/venues/:venueId with no Anthropic API key', () => {
   beforeEach(async () => {
     app = await startTestApp({ withAnswerModel: false });
     await createUser(app.db, OWNER);
-    const venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    await moveVenueToPreview(app.db, venue);
+    const venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    await moveVenueToPreview(app.db, venue.id);
     response = await app.request('GET', `/api/venues/${venue.id}`, { as: OWNER });
   });
 

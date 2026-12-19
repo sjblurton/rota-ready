@@ -2,7 +2,7 @@ import type { DayShiftNeed, ShiftNeedFieldValues } from '@rota-ready/shared';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { AccordionTrigger } from '@/shadcn/components/ui/accordion';
-import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import type {
   FormWithShiftNeeds,
   ShiftNeedName,
@@ -25,15 +25,13 @@ function dayShiftNeedOf({
   };
 }
 
-export function ShiftNeedSummary({
-  department,
-  name,
-  number,
-}: {
+type ShiftNeedSummaryProps = {
   department: DepartmentRef;
   name: ShiftNeedName;
   number: number;
-}) {
+};
+
+export function ShiftNeedSummary({ department, name, number }: ShiftNeedSummaryProps) {
   const { t } = useTranslation();
   const { control } = useFormContext<FormWithShiftNeeds>();
   const shiftNeed = dayShiftNeedOf(useWatch({ control, name }));

@@ -18,12 +18,14 @@ const OTHER_OWNER = {
 const WEEK_START = '2026-11-16';
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
 
-async function rotaPath(db: Db, venue: { id: string }, weekStart: string) {
-  return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}`;
+type VenueWeek = { venueId: string; weekStart: string };
+
+async function rotaPath(db: Db, { venueId, weekStart }: VenueWeek) {
+  return `${await firstDepartmentPath(db, venueId)}/rotas/${weekStart}`;
 }
 
-async function shiftsPath(db: Db, venue: { id: string }, weekStart: string) {
-  return `${await rotaPath(db, venue, weekStart)}/shifts`;
+async function shiftsPath(db: Db, { venueId, weekStart }: VenueWeek) {
+  return `${await rotaPath(db, { venueId, weekStart })}/shifts`;
 }
 
 describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/shifts', () => {
@@ -37,15 +39,15 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, {
+    ownVenue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
     });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, {
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, {
       name: 'The Anchor',
       timeZone: 'Europe/London',
     });
-    sam = await createActiveStaffMember(app.db, ownVenue, SAM);
+    sam = await createActiveStaffMember(app.db, ownVenue.id, SAM);
   });
 
   afterEach(() => app.close());
@@ -54,8 +56,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     let bar: { id: string };
 
     beforeEach(async () => {
-      bar = await createRole(app.db, { venue: ownVenue, name: 'Bar' });
-      response = await app.request('POST', await shiftsPath(app.db, ownVenue, WEEK_START), {
+      bar = await createRole(app.db, { venueId: ownVenue.id, name: 'Bar' });
+      response = await app.request('POST', await shiftsPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START }), {
         as: OWNER,
         body: {
           staffMemberId: sam.id,
@@ -95,9 +97,9 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     let drinks: { id: string };
 
     beforeEach(async () => {
-      drinks = await createDepartment(app.db, { venue: ownVenue, name: 'Drinks' });
-      const bar = await createRole(app.db, { venue: ownVenue, name: 'Bar', department: drinks });
-      response = await app.request('POST', await shiftsPath(app.db, ownVenue, WEEK_START), {
+      drinks = await createDepartment(app.db, { venueId: ownVenue.id, name: 'Drinks' });
+      const bar = await createRole(app.db, { venueId: ownVenue.id, name: 'Bar', departmentId: drinks.id });
+      response = await app.request('POST', await shiftsPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START }), {
         as: OWNER,
         body: {
           staffMemberId: sam.id,
@@ -115,7 +117,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
   describe('when the Owner adds a Shift with no Role and blank notes', () => {
     beforeEach(async () => {
-      response = await app.request('POST', await shiftsPath(app.db, ownVenue, WEEK_START), {
+      response = await app.request('POST', await shiftsPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START }), {
         as: OWNER,
         body: {
           staffMemberId: sam.id,
@@ -134,8 +136,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
   describe('when the Role belongs to another venue', () => {
     beforeEach(async () => {
-      const otherRole = await createRole(app.db, { venue: otherVenue, name: 'Bar' });
-      response = await app.request('POST', await shiftsPath(app.db, ownVenue, WEEK_START), {
+      const otherRole = await createRole(app.db, { venueId: otherVenue.id, name: 'Bar' });
+      response = await app.request('POST', await shiftsPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START }), {
         as: OWNER,
         body: {
           staffMemberId: sam.id,

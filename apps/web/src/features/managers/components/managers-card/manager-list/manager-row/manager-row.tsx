@@ -5,15 +5,13 @@ import { Button } from '@/shadcn/components/ui/button';
 import { DepartmentAccessField } from './department-access-field/department-access-field';
 import { RemoveManagerConfirmation } from './remove-manager-confirmation/remove-manager-confirmation';
 
-export function ManagerRow({
-  venueId,
-  manager,
-  departments,
-}: {
+type ManagerRowProps = {
   venueId: string;
   manager: Manager;
   departments: Department[];
-}) {
+};
+
+export function ManagerRow({ venueId, manager, departments }: ManagerRowProps) {
   const { t } = useTranslation();
   const [removing, setRemoving] = useState(false);
   const removeButton = useRef<HTMLButtonElement>(null);

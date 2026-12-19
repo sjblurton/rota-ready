@@ -15,17 +15,21 @@ import {
 import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
 import { apiDelete, apiPost } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
+import { type StaffMemberRef } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 
 export function useAddUnavailableEveryWeek(
-  venueId: string,
-  staffMemberId: string,
+  { venueId, staffMemberId }: StaffMemberRef,
   { onSuccess }: { onSuccess: () => void },
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: UnavailableEveryWeekRequest) =>
-      apiPost(staffMemberUnavailableEveryWeekPath(venueId, staffMemberId), request, addedUnavailableEveryWeekSchema),
+      apiPost(
+        staffMemberUnavailableEveryWeekPath({ venueId, staffMemberId }),
+        request,
+        addedUnavailableEveryWeekSchema,
+      ),
     onSuccess: (added) => {
       putInUnavailableEveryWeek(queryClient, venueId, unavailableEveryWeekSchema.parse(added));
       forgetRotas(queryClient, venueId);
@@ -40,9 +44,12 @@ export function useRemoveUnavailableEveryWeek(venueId: string, entry: Unavailabl
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () =>
-      apiDelete(`${staffMemberUnavailableEveryWeekPath(venueId, entry.staffMemberId)}/${entry.id}`, z.undefined()),
+      apiDelete(
+        `${staffMemberUnavailableEveryWeekPath({ venueId, staffMemberId: entry.staffMemberId })}/${entry.id}`,
+        z.undefined(),
+      ),
     onSuccess: () => {
-      removeFromUnavailableEveryWeek(queryClient, venueId, entry.id);
+      removeFromUnavailableEveryWeek(queryClient, { venueId, entryId: entry.id });
       forgetRotas(queryClient, venueId);
     },
     onError: (error) => toastApiError(t, error),

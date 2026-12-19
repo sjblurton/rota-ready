@@ -19,8 +19,10 @@ const MONDAY_9_TO_5 = { startsAt: '2026-11-16T09:00:00.000Z', endsAt: '2026-11-1
 const TUESDAY_9_TO_5 = { startsAt: '2026-11-17T09:00:00.000Z', endsAt: '2026-11-17T17:00:00.000Z' };
 const WEDNESDAY_9_TO_5 = { startsAt: '2026-11-18T09:00:00.000Z', endsAt: '2026-11-18T17:00:00.000Z' };
 
-function rotaPath(venue: { id: string }, department: { id: string }) {
-  return `/api/venues/${venue.id}/departments/${department.id}/rotas/${WEEK_START}`;
+type RotaPathArgs = { venueId: string; departmentId: string };
+
+function rotaPath({ venueId, departmentId }: RotaPathArgs) {
+  return `/api/venues/${venueId}/departments/${departmentId}/rotas/${WEEK_START}`;
 }
 
 function recipients(app: TestApp) {
@@ -36,8 +38,11 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
   let sam: { id: string };
   let samKitchenShift: { id: string };
 
-  async function addShift(department: { id: string }, body: object) {
-    const added = await app.request('POST', `${rotaPath(venue, department)}/shifts`, { as: OWNER, body });
+  async function addShift(departmentId: string, body: object) {
+    const added = await app.request('POST', `${rotaPath({ venueId: venue.id, departmentId })}/shifts`, {
+      as: OWNER,
+      body,
+    });
     return (await added.json()) as { id: string };
   }
 
@@ -46,23 +51,25 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
     app.setClock('2026-11-10T10:00:00.000Z');
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Kitchen' });
-    await moveVenueToPro(app.db, venue);
-    kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, { venue, name: 'Bar' });
-    const bartender = await createRole(app.db, { venue, name: 'Bartender', department: bar });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    const alex = await createActiveStaffMember(app.db, venue, ALEX);
-    samKitchenShift = await addShift(kitchen, { staffMemberId: sam.id, ...MONDAY_9_TO_5 });
-    await addShift(bar, { staffMemberId: alex.id, ...MONDAY_9_TO_5 });
-    await addShift(bar, { staffMemberId: sam.id, ...TUESDAY_9_TO_5, roleId: bartender.id });
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', firstDepartment: 'Kitchen' });
+    await moveVenueToPro(app.db, venue.id);
+    kitchen = await firstDepartmentOf(app.db, venue.id);
+    bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+    const bartender = await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    const alex = await createActiveStaffMember(app.db, venue.id, ALEX);
+    samKitchenShift = await addShift(kitchen.id, { staffMemberId: sam.id, ...MONDAY_9_TO_5 });
+    await addShift(bar.id, { staffMemberId: alex.id, ...MONDAY_9_TO_5 });
+    await addShift(bar.id, { staffMemberId: sam.id, ...TUESDAY_9_TO_5, roleId: bartender.id });
   });
 
   afterEach(() => app.close());
 
   describe('when the Owner publishes the Kitchen Rota', () => {
     beforeEach(async () => {
-      response = await app.request('POST', `${rotaPath(venue, kitchen)}/publish`, { as: OWNER });
+      response = await app.request('POST', `${rotaPath({ venueId: venue.id, departmentId: kitchen.id })}/publish`, {
+        as: OWNER,
+      });
     });
 
     it("emails Sam, who is on Kitchen's Rota", () => {
@@ -84,14 +91,16 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
     });
 
     it("keeps Bar's Rota a Draft", async () => {
-      const barRota = await app.request('GET', rotaPath(venue, bar), { as: OWNER });
+      const barRota = await app.request('GET', rotaPath({ venueId: venue.id, departmentId: bar.id }), { as: OWNER });
       expect(await barRota.json()).toMatchObject({ status: 'draft' });
     });
 
     describe('when the Owner then publishes the Bar Rota', () => {
       beforeEach(async () => {
         app.outbox.sent.length = 0;
-        response = await app.request('POST', `${rotaPath(venue, bar)}/publish`, { as: OWNER });
+        response = await app.request('POST', `${rotaPath({ venueId: venue.id, departmentId: bar.id })}/publish`, {
+          as: OWNER,
+        });
       });
 
       it('emails Alex', () => {
@@ -106,11 +115,17 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
     describe("when the Owner moves Sam's Kitchen Shift and sends Bar's updates", () => {
       beforeEach(async () => {
         app.outbox.sent.length = 0;
-        await app.request('PATCH', `${rotaPath(venue, kitchen)}/shifts/${samKitchenShift.id}`, {
+        await app.request(
+          'PATCH',
+          `${rotaPath({ venueId: venue.id, departmentId: kitchen.id })}/shifts/${samKitchenShift.id}`,
+          {
+            as: OWNER,
+            body: { staffMemberId: sam.id, ...WEDNESDAY_9_TO_5 },
+          },
+        );
+        response = await app.request('POST', `${rotaPath({ venueId: venue.id, departmentId: bar.id })}/send-updates`, {
           as: OWNER,
-          body: { staffMemberId: sam.id, ...WEDNESDAY_9_TO_5 },
         });
-        response = await app.request('POST', `${rotaPath(venue, bar)}/send-updates`, { as: OWNER });
       });
 
       it("refuses, since Bar's Rota isn't Published", async () => {
@@ -123,7 +138,11 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
 
       describe("when the Owner sends Kitchen's updates", () => {
         beforeEach(async () => {
-          response = await app.request('POST', `${rotaPath(venue, kitchen)}/send-updates`, { as: OWNER });
+          response = await app.request(
+            'POST',
+            `${rotaPath({ venueId: venue.id, departmentId: kitchen.id })}/send-updates`,
+            { as: OWNER },
+          );
         });
 
         it('emails Sam the change', () => {
@@ -143,8 +162,8 @@ describe('GET /api/venues/:venueId/rotas/:weekStart/statuses', () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    await createVenueFor(app.db, OWNER, { name: 'The Crown' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
+    await createVenueFor(app.db, OWNER.id, { name: 'The Crown' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' });
   });
 
   afterEach(() => app.close());

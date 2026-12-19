@@ -25,13 +25,13 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, {
+    ownVenue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
     });
     roles = new Map();
     for (const name of ['Bar', 'Floor', 'Kitchen'])
-      roles.set(name, await createRole(app.db, { venue: ownVenue, name }));
+      roles.set(name, await createRole(app.db, { venueId: ownVenue.id, name }));
   });
 
   afterEach(() => app.close());
@@ -42,17 +42,19 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
     return role;
   }
 
-  function asRequest({ role, ...details }: { name: string; role: string; email: string; phone: string | null }) {
+  type AsRequestArgs = { name: string; role: string; email: string; phone: string | null };
+
+  function asRequest({ role, ...details }: AsRequestArgs) {
     return { ...details, roleId: roleNamed(role).id };
   }
 
-  function staffMembersPath(venue: { id: string }) {
-    return `/api/venues/${venue.id}/staff-members`;
+  function staffMembersPath(venueId: string) {
+    return `/api/venues/${venueId}/staff-members`;
   }
 
-  async function createActiveStaffMembers(venue: { id: string }, count: number) {
+  async function createActiveStaffMembers(venueId: string, count: number) {
     for (let number = 1; number <= count; number++) {
-      await createActiveStaffMember(app.db, venue, {
+      await createActiveStaffMember(app.db, venueId, {
         name: `Staff Member ${number}`,
         role: 'Bar',
         email: `staff-${number}@example.com`,
@@ -63,12 +65,12 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
 
   describe('when the Venue has 14 active Staff Members', () => {
     beforeEach(async () => {
-      await createActiveStaffMembers(ownVenue, 14);
+      await createActiveStaffMembers(ownVenue.id, 14);
     });
 
     describe('when the Owner adds a 15th', () => {
       beforeEach(async () => {
-        response = await app.request('POST', staffMembersPath(ownVenue), {
+        response = await app.request('POST', staffMembersPath(ownVenue.id), {
           as: OWNER,
           body: asRequest(ALEX),
         });
@@ -84,7 +86,7 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
 
       beforeEach(async () => {
         lock = await app.holdVenueLock(ownVenue.id);
-        const pending = app.request('POST', staffMembersPath(ownVenue), {
+        const pending = app.request('POST', staffMembersPath(ownVenue.id), {
           as: OWNER,
           body: asRequest(ALEX),
         });
@@ -108,16 +110,16 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
       });
 
       it('leaves the Venue with 15 Staff Members on its list', async () => {
-        const list = await app.request('GET', staffMembersPath(ownVenue), { as: OWNER });
+        const list = await app.request('GET', staffMembersPath(ownVenue.id), { as: OWNER });
         expect(await list.json()).toHaveLength(15);
       });
     });
 
     describe('when the Venue also has archived Staff Members', () => {
       beforeEach(async () => {
-        await createArchivedStaffMember(app.db, ownVenue, JO);
-        await createArchivedStaffMember(app.db, ownVenue, SAM);
-        response = await app.request('POST', staffMembersPath(ownVenue), {
+        await createArchivedStaffMember(app.db, ownVenue.id, JO);
+        await createArchivedStaffMember(app.db, ownVenue.id, SAM);
+        response = await app.request('POST', staffMembersPath(ownVenue.id), {
           as: OWNER,
           body: asRequest(ALEX),
         });
@@ -133,13 +135,13 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
     let jo: { id: string };
 
     beforeEach(async () => {
-      await createActiveStaffMembers(ownVenue, 14);
-      jo = await createActiveStaffMember(app.db, ownVenue, JO);
+      await createActiveStaffMembers(ownVenue.id, 14);
+      jo = await createActiveStaffMember(app.db, ownVenue.id, JO);
     });
 
     describe('when the Owner adds a 16th', () => {
       beforeEach(async () => {
-        response = await app.request('POST', staffMembersPath(ownVenue), {
+        response = await app.request('POST', staffMembersPath(ownVenue.id), {
           as: OWNER,
           body: asRequest(ALEX),
         });
@@ -160,8 +162,8 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
 
     describe('when the Venue is on Pro and the Owner adds a 16th', () => {
       beforeEach(async () => {
-        await moveVenueToPro(app.db, ownVenue);
-        response = await app.request('POST', staffMembersPath(ownVenue), {
+        await moveVenueToPro(app.db, ownVenue.id);
+        response = await app.request('POST', staffMembersPath(ownVenue.id), {
           as: OWNER,
           body: asRequest(ALEX),
         });
@@ -174,8 +176,8 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
 
     describe('when the Venue is on Preview and the Owner adds a 16th', () => {
       beforeEach(async () => {
-        await moveVenueToPreview(app.db, ownVenue);
-        response = await app.request('POST', staffMembersPath(ownVenue), {
+        await moveVenueToPreview(app.db, ownVenue.id);
+        response = await app.request('POST', staffMembersPath(ownVenue.id), {
           as: OWNER,
           body: asRequest(ALEX),
         });
@@ -188,8 +190,8 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
 
     describe('when the Owner adds back someone archived', () => {
       beforeEach(async () => {
-        await createArchivedStaffMember(app.db, ownVenue, ALEX);
-        response = await app.request('POST', staffMembersPath(ownVenue), {
+        await createArchivedStaffMember(app.db, ownVenue.id, ALEX);
+        response = await app.request('POST', staffMembersPath(ownVenue.id), {
           as: OWNER,
           body: asRequest(ALEX),
         });
@@ -202,8 +204,8 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
 
     describe('when the Owner archives Jo and then adds a Staff Member', () => {
       beforeEach(async () => {
-        await app.request('POST', `${staffMembersPath(ownVenue)}/${jo.id}/archive`, { as: OWNER });
-        response = await app.request('POST', staffMembersPath(ownVenue), {
+        await app.request('POST', `${staffMembersPath(ownVenue.id)}/${jo.id}/archive`, { as: OWNER });
+        response = await app.request('POST', staffMembersPath(ownVenue.id), {
           as: OWNER,
           body: asRequest(ALEX),
         });
@@ -217,8 +219,8 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
 
   describe('when the Venue already has 20 active Staff Members', () => {
     beforeEach(async () => {
-      await createActiveStaffMembers(ownVenue, 20);
-      response = await app.request('POST', staffMembersPath(ownVenue), {
+      await createActiveStaffMembers(ownVenue.id, 20);
+      response = await app.request('POST', staffMembersPath(ownVenue.id), {
         as: OWNER,
         body: asRequest(ALEX),
       });

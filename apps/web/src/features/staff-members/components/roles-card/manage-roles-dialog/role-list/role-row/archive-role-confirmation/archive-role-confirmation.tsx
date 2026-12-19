@@ -13,10 +13,13 @@ interface ArchiveRoleConfirmationProps {
 export function ArchiveRoleConfirmation({ venueId, role, onDone }: ArchiveRoleConfirmationProps) {
   const { t } = useTranslation();
   const [refusedAsUsualRole, setRefusedAsUsualRole] = useState(false);
-  const archive = useArchiveRole(venueId, role.id, {
-    onSuccess: onDone,
-    onUsualRole: () => setRefusedAsUsualRole(true),
-  });
+  const archive = useArchiveRole(
+    { venueId, roleId: role.id },
+    {
+      onSuccess: onDone,
+      onUsualRole: () => setRefusedAsUsualRole(true),
+    },
+  );
 
   return (
     <div className="flex flex-col gap-3">
