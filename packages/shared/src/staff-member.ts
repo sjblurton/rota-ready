@@ -57,7 +57,7 @@ export const staffMemberRolesSchema = z
   })
   .refine(({ roleIds, usualRoleId }) => roleIds.includes(usualRoleId), {
     path: ['usualRoleId'],
-    message: validationMessage.usualRoleNotTicked,
+    error: validationMessage.usualRoleNotTicked,
   });
 
 export type StaffMemberRoles = z.output<typeof staffMemberRolesSchema>;
@@ -73,7 +73,7 @@ export const staffMemberHoursSchema = z
   .object({ targetHours: weeklyHours, maximumHours: weeklyHours })
   .refine(
     ({ targetHours, maximumHours }) => targetHours === null || maximumHours === null || targetHours <= maximumHours,
-    { path: ['targetHours'], message: validationMessage.targetHoursOverMaximum },
+    { path: ['targetHours'], error: validationMessage.targetHoursOverMaximum },
   );
 
 export type StaffMemberHours = z.output<typeof staffMemberHoursSchema>;

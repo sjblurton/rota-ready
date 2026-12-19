@@ -39,7 +39,7 @@ export const openingPeriodSchema = z
   .object({ opensAt: wallClockTimeSchema, closesAt: wallClockTimeSchema })
   .refine(({ opensAt, closesAt }) => opensAt !== closesAt, {
     path: ['closesAt'],
-    message: validationMessage.openingPeriodEmpty,
+    error: validationMessage.openingPeriodEmpty,
   });
 
 export type OpeningPeriod = z.output<typeof openingPeriodSchema>;

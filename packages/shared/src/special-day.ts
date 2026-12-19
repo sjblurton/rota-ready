@@ -23,7 +23,7 @@ export const departmentHoursSchema = z.enum(['usual', 'closed', 'open']);
 export const departmentHours = departmentHoursSchema.enum;
 
 const periodsOfOpenDaySchema = openingPeriodsSchema.refine((periods) => periods.length > 0, {
-  message: validationMessage.specialDayNeedsPeriod,
+  error: validationMessage.specialDayNeedsPeriod,
 });
 
 function specialDayDepartmentSchemaWith<Periods extends z.ZodType>(periods: Periods) {

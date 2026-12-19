@@ -25,7 +25,7 @@ export const unavailableDateRequestSchema = z
   .transform(({ firstDate, lastDate, note }) => ({ firstDate, lastDate: lastDate ?? firstDate, note }))
   .refine(({ firstDate, lastDate }) => lastDate >= firstDate, {
     path: ['lastDate'],
-    message: validationMessage.unavailableLastDateBeforeFirst,
+    error: validationMessage.unavailableLastDateBeforeFirst,
   });
 
 export type UnavailableDateForm = z.input<typeof unavailableDateRequestSchema>;
