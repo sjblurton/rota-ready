@@ -10,10 +10,13 @@ export function landingAfterCreatingVenue(venueId: string) {
 }
 
 async function landingForManager(queryClient: QueryClient, venueId: string) {
-  const departments = await queryClient.query(departmentsQuery(venueId)).catch((error: unknown) => {
-    if (hasErrorCode(error, apiErrorCode.not_found)) return [];
-    throw error;
-  });
+  const departments = await queryClient
+    .query({ ...departmentsQuery(venueId), staleTime: 0 })
+    .catch((error: unknown) => {
+      if (hasErrorCode(error, apiErrorCode.not_found)) return [];
+      throw error;
+    });
+  queryClient.setQueryData(departmentsQuery(venueId).queryKey, departments);
   if (departments.length === 0) return { to: '/ask-the-owner' } as const;
   return { to: '/venues/$venueId/rota', params: { venueId } } as const;
 }
@@ -27,13 +30,6 @@ export async function landingForVenue(queryClient: QueryClient, venue: Pick<Venu
 
 export async function landingAfterAccessLost(queryClient: QueryClient, venueId: string) {
   const venues = await queryClient.query({ ...myVenuesQuery, staleTime: 0 });
-  const departments = await queryClient
-    .query({ ...departmentsQuery(venueId), staleTime: 0 })
-    .catch((error: unknown) => {
-      if (hasErrorCode(error, apiErrorCode.not_found)) return [];
-      throw error;
-    });
-  queryClient.setQueryData(departmentsQuery(venueId).queryKey, departments);
   const venue = venues.find(({ id }) => id === venueId);
   return venue ? landingForVenue(queryClient, venue) : ({ to: '/onboarding' } as const);
 }

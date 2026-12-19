@@ -82,6 +82,19 @@ test.describe.serial('A Manager who can view two Departments', () => {
     await expect(page.getByText("We couldn't find what you were looking for.")).toHaveCount(0);
   });
 
+  test('stays on the Rota of a Department the Owner archives, since the Rota still answers', async () => {
+    await giveManagerAccess(manager, bar, 'view');
+    await fastForwardOnceApiIsIdle(page, 31_000);
+    await page.getByRole('tab', { name: /^Bar/ }).click();
+    await expect(page).toHaveURL(new RegExp(`department=${bar.id}`));
+    expect((await owner.api.post(`/api/venues/${venueId}/departments/${bar.id}/archive`)).status()).toBe(204);
+    await fastForwardOnceApiIsIdle(page, 31_000);
+    await expect(page.getByRole('tab', { name: /^Bar/ })).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`department=${bar.id}`));
+    await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
+    await expect(page.getByText("We couldn't find what you were looking for.")).toHaveCount(0);
+  });
+
   test('sees the load error with Try again, never an empty page, when the landing cannot be worked out, then reaches the waiting page', async () => {
     await page.route('**/api/venues', (route) => route.fulfill({ status: 400, json: { code: 'invalid_request' } }));
     await removeManagerAccess(manager);

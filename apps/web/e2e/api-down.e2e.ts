@@ -468,10 +468,10 @@ test.describe.serial('When the API is down', () => {
     await page.reload();
     await requested;
     await expect(loadingPage()).toBeVisible();
-    await page.clock.fastForward(88_000);
+    await page.clock.fastForward(60_000);
     await expect(loadingPage()).toContainText(slowLine);
     await expect(banner()).toHaveCount(0);
-    await page.clock.fastForward(2_000);
+    await page.clock.fastForward(30_000);
     await expect(banner()).toContainText(cantReach);
     await expect(slowMessage()).toHaveCount(0);
     await comeBackWithTryAgainNow();

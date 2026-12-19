@@ -74,6 +74,17 @@ describe('when a Manager logs in', () => {
   });
 });
 
+describe('when a Manager who had no Departments is given one', () => {
+  beforeEach(() => {
+    queryClient.setQueryData(departmentsQuery(venueId).queryKey, []);
+    answerDepartmentsWith(() => Response.json([floor]));
+  });
+
+  it('lands on the Rota, not on the empty list it remembered', async () => {
+    expect(await landingForVenue(queryClient, manager)).toEqual({ to: '/venues/$venueId/rota', params: { venueId } });
+  });
+});
+
 describe('when a Manager who could open a Department loses access while reading it', () => {
   beforeEach(() => {
     queryClient.setQueryData(departmentsQuery(venueId).queryKey, [floor]);

@@ -7,13 +7,9 @@ import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries'
 import { landingAfterAccessLost } from '@/features/venues/utils/venue-landing/venue-landing';
 import { hasErrorCode } from '@/lib/api/api';
 
-function useAccessLost(rotaError: unknown, { venueId, departmentId }: RotaRef) {
-  const { data: departments, error: departmentsError } = useSuspenseQuery(refreshingDepartmentsQuery(venueId));
-  return (
-    hasErrorCode(rotaError, apiErrorCode.not_found) ||
-    hasErrorCode(departmentsError, apiErrorCode.not_found) ||
-    !departments.some(({ id }) => id === departmentId)
-  );
+function useAccessLost(rotaError: unknown, { venueId }: RotaRef) {
+  const { error: departmentsError } = useSuspenseQuery(refreshingDepartmentsQuery(venueId));
+  return hasErrorCode(rotaError, apiErrorCode.not_found) || hasErrorCode(departmentsError, apiErrorCode.not_found);
 }
 
 function useLandingFailure() {
@@ -31,9 +27,15 @@ export function useLeaveWhenAccessLost(rotaError: unknown, rotaRef: RotaRef) {
 
   useEffect(() => {
     if (!accessLost) return;
+    let gone = false;
     landingAfterAccessLost(queryClient, venueId)
-      .then((landing) => router.navigate(landing))
-      .catch((error: unknown) => failWith(error instanceof Error ? error : new Error(String(error))));
+      .then((landing) => (gone ? undefined : router.navigate(landing)))
+      .catch((error: unknown) => {
+        if (!gone) failWith(error instanceof Error ? error : new Error(String(error)));
+      });
+    return () => {
+      gone = true;
+    };
   }, [accessLost, queryClient, router, venueId, failWith]);
 
   return accessLost;

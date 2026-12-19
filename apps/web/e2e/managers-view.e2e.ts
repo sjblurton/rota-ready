@@ -27,6 +27,7 @@ test.describe.serial('A Manager who can view a Department', () => {
   let manager: Owner;
   let venueId: string;
   let barId: string;
+  let kitchenId: string;
   let thisWeek: string;
   let nextWeek: string;
   let shiftId: string;
@@ -46,6 +47,7 @@ test.describe.serial('A Manager who can view a Department', () => {
     );
     const kitchen = departments.find(({ name }) => name === 'Kitchen');
     if (!kitchen) throw new Error('No Kitchen');
+    kitchenId = kitchen.id;
     const cook = await addRole(owner, venueId, 'Cook');
     const sam = await addStaffMember(owner, venueId, {
       name: 'Sam Jones',
@@ -150,5 +152,12 @@ test.describe.serial('A Manager who can view a Department', () => {
     await fastForwardOnceApiIsIdle(page, 31_000);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);
     await expect(page.getByText('Sam Jones')).toHaveCount(0);
+  });
+
+  test('is taken from the waiting page to the Rota within 30 seconds of being given access', async () => {
+    await giveManagerAccess(manager, { id: kitchenId }, 'view');
+    await fastForwardOnceApiIsIdle(page, 31_000);
+    await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
+    await expect(page.getByText('Sam Jones')).toBeVisible();
   });
 });
