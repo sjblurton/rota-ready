@@ -23,6 +23,11 @@ describe('ci-report journey coverage', () => {
     writeFile('apps/web/journey-coverage/coverage-summary.json', JSON.stringify(summary));
   }
 
+  function runReportAgainst(baseRef) {
+    result = spawnSync('node', [script, baseRef, 'ci-report.md'], { cwd: root, encoding: 'utf8' });
+    return readFileSync(path.join(root, 'ci-report.md'), 'utf8');
+  }
+
   function runReport() {
     result = spawnSync('node', [script, 'origin/main', 'ci-report.md'], { cwd: root, encoding: 'utf8' });
     return readFileSync(path.join(root, 'ci-report.md'), 'utf8');
@@ -31,7 +36,8 @@ describe('ci-report journey coverage', () => {
   beforeEach(() => {
     root = mkdtempSync(path.join(tmpdir(), 'ci-report-'));
     writeFile('apps/web/src/main.tsx', '');
-    writeFile('apps/web/src/never-run.tsx', '');
+    writeFile('apps/web/src/never-run.tsx', 'export const neverRun = 1;');
+    writeFile('apps/web/src/only-types.ts', 'export type Shape = { id: string };');
     writeFile('apps/web/src/shadcn/button.tsx', '');
     writeFile('apps/web/src/types.d.ts', '');
     writeFile('apps/web/src/main.test.tsx', '');
@@ -109,8 +115,108 @@ describe('ci-report journey coverage', () => {
       expect(report).toContain('- `apps/web/src/never-run.tsx`');
     });
 
+    it('leaves out a file that only holds types', () => {
+      expect(report).not.toContain('only-types.ts');
+    });
+
     it('leaves out shadcn files, type files and tests', () => {
       expect(report).not.toMatch(/- `apps\/web\/src\/(shadcn|types\.d|main\.test)/);
+    });
+  });
+
+  describe('when source files changed on the branch', () => {
+    let report;
+
+    function git(...args) {
+      spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: root });
+    }
+
+    beforeEach(() => {
+      git('init', '-q', '-b', 'main');
+      git('add', '.');
+      git('commit', '-q', '-m', 'base');
+      git('switch', '-q', '-c', 'work');
+      writeFile('apps/web/src/main.tsx', 'changed');
+      writeFile('apps/web/src/never-run.tsx', 'export const neverRun = 2;');
+      writeFile('apps/api/src/app.ts', 'changed');
+      git('add', '.');
+      git('commit', '-q', '-m', 'work');
+    });
+
+    describe('and no coverage came in at all', () => {
+      beforeEach(() => {
+        rmSync(path.join(root, 'apps/api/coverage'), { recursive: true });
+        rmSync(path.join(root, 'apps/web/coverage'), { recursive: true });
+        report = runReportAgainst('main');
+      });
+
+      it('says coverage is unavailable for a web file', () => {
+        expect(report).toContain('| `apps/web/src/main.tsx` | coverage unavailable on this run |');
+      });
+
+      it('says coverage is unavailable for an API file', () => {
+        expect(report).toContain('| `apps/api/src/app.ts` | coverage unavailable on this run |');
+      });
+
+      it('does not claim that no source file changed', () => {
+        expect(report).not.toContain('No source files with coverage changed.');
+      });
+    });
+
+    describe('and the journey coverage is missing but the API has coverage', () => {
+      beforeEach(() => {
+        writeFile(
+          'apps/api/coverage/coverage-summary.json',
+          JSON.stringify({
+            total: { lines: metric(5, 10), branches: metric(1, 2) },
+            [path.join(root, 'apps/api/src/app.ts')]: fileMetrics(metric(5, 10), metric(1, 2)),
+          }),
+        );
+        report = runReportAgainst('main');
+      });
+
+      it('says coverage is unavailable for the web file', () => {
+        expect(report).toContain('| `apps/web/src/main.tsx` | coverage unavailable on this run |');
+      });
+
+      it('shows the API file from Vitest', () => {
+        expect(report).toContain('| `apps/api/src/app.ts` | 50.0% (5/10) | 50.0% (1/2) |');
+      });
+    });
+
+    describe('and the journey ran', () => {
+      beforeEach(() => {
+        writeJourneySummary({ 'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)) });
+        report = runReportAgainst('main');
+      });
+
+      it('shows the journey figures for a web file it loaded', () => {
+        expect(report).toContain('| `apps/web/src/main.tsx` | 75.0% (3/4) | 50.0% (1/2) |');
+      });
+
+      it('says a changed web file the journey never loaded was never loaded', () => {
+        expect(report).toContain('| `apps/web/src/never-run.tsx` | never loaded by the journey |');
+      });
+    });
+  });
+
+  describe('when TanStack split a route into parts', () => {
+    let report;
+    beforeEach(() => {
+      writeFile('apps/web/src/routes/login.tsx', '');
+      writeJourneySummary({
+        'src/routes/login.tsxtsr-split=component': fileMetrics(metric(2, 3), metric(0, 0)),
+        'src/main.tsx': fileMetrics(metric(1, 1), metric(0, 0)),
+      });
+      report = runReport();
+    });
+
+    it('counts the route file as loaded', () => {
+      expect(report).not.toContain('- `apps/web/src/routes/login.tsx`');
+    });
+
+    it('counts the lines once', () => {
+      expect(report).toContain('| Web (journey) | 75.0% (3/4) |');
     });
   });
 });

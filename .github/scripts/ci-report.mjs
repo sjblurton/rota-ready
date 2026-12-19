@@ -213,7 +213,7 @@ function neverLoadedLines() {
   return [
     `<details><summary>${never.length} web source files the journey never loaded</summary>`,
     '',
-    'A file with no code to run, such as one that only holds types, shows here too.',
+    'The journey records a page from when it opens, so code a new tab ran before then, such as the help pages it opens from links, can show here although it ran.',
     '',
     ...never.map((file) => `- \`${file}\``),
     '',
@@ -237,20 +237,33 @@ lines.push(
 );
 
 const changed = changedFiles();
-const changedWithCoverage = (changed ?? []).filter((file) => fileCoverage.has(file));
-const changedWebFilesNotLoaded = (changed ?? []).filter((file) => never.includes(file));
+const sourceFile = /^(apps\/(api|web)|packages\/[^/]+)\/src\/.+\.tsx?$/;
+const notCounted = /(^|\/)(shadcn\/|routeTree\.gen\.ts$|generated\/|[^/]+\.d\.ts$|[^/]+\.test\.tsx?$)/;
+
+function coverageIsMissingFor(file) {
+  if (file.startsWith('apps/web/')) return !journey;
+  const owner = packages.findIndex(({ dir }) => file.startsWith(`${dir}/`));
+  return owner === -1 || !summaries[owner].summary;
+}
+
+function changedFileRow(file) {
+  const metrics = fileCoverage.get(file);
+  if (metrics) return `| \`${file}\` | ${formatRatio(metrics.lines)} | ${formatRatio(metrics.branches)} |`;
+  if (coverageIsMissingFor(file))
+    return `| \`${file}\` | coverage unavailable on this run | coverage unavailable on this run |`;
+  if (never.includes(file)) return `| \`${file}\` | never loaded by the journey | never loaded by the journey |`;
+  return undefined;
+}
+
 if (!changed) {
   lines.push(`Couldn't diff against \`${baseRef}\`.`);
-} else if (changedWithCoverage.length === 0 && changedWebFilesNotLoaded.length === 0) {
-  lines.push('No source files with coverage changed.');
 } else {
-  lines.push('| File | Lines | Branches |', '|---|---|---|');
-  for (const file of changedWithCoverage) {
-    const metrics = fileCoverage.get(file);
-    lines.push(`| \`${file}\` | ${formatRatio(metrics.lines)} | ${formatRatio(metrics.branches)} |`);
-  }
-  for (const file of changedWebFilesNotLoaded)
-    lines.push(`| \`${file}\` | never loaded by the journey | never loaded by the journey |`);
+  const rows = changed
+    .filter((file) => sourceFile.test(file) && !notCounted.test(file))
+    .map(changedFileRow)
+    .filter(Boolean);
+  if (rows.length === 0) lines.push('No source files with coverage changed.');
+  else lines.push('| File | Lines | Branches |', '|---|---|---|', ...rows);
 }
 
 const footer = [HEAD_SHA && `commit ${HEAD_SHA.slice(0, 7)}`, RUN_URL && `[run](${RUN_URL})`]

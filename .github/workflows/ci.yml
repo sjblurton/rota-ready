@@ -202,14 +202,16 @@ jobs:
       - name: Write this shard's journey coverage
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         continue-on-error: true
-        run: pnpm --filter @rota-ready/web exec node e2e/journey-coverage-report.ts "$E2E_COVERAGE_DIR"
+        run: |
+          pnpm --filter @rota-ready/web exec node e2e/journey-coverage-report.ts "$E2E_COVERAGE_DIR"
+          echo "${{ matrix.shard }} ${{ strategy.job-total }}" > "$E2E_COVERAGE_DIR/raw/shard.txt"
         env:
           E2E_COVERAGE_DIR: ${{ github.workspace }}/journey-coverage
 
       - name: Hand this shard's journey coverage to the job that merges it
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: journey-coverage-raw-${{ matrix.shard }}
           path: journey-coverage/raw/
@@ -280,7 +282,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         continue-on-error: true
         with:
@@ -292,12 +294,14 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'pull_request' && hashFiles('apps/web/journey-coverage-raw/**') != '' }}
         continue-on-error: true
         working-directory: apps/web
-        run: node e2e/journey-coverage-report.ts "$PWD/journey-coverage" journey-coverage-raw/*
+        run: |
+          shards=$(../../.github/scripts/journey-coverage-shards.sh journey-coverage-raw)
+          node e2e/journey-coverage-report.ts "$PWD/journey-coverage" $shards
 
       - name: Hand the journey coverage to the job that writes the CI report
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: journey-coverage
           path: apps/web/journey-coverage/
@@ -436,7 +440,7 @@ jobs:
           name: journey-coverage
           path: apps/web/journey-coverage
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           name: journey-times

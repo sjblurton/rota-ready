@@ -43,14 +43,15 @@ The web app has no Vitest coverage figure. The journey is its main test, so the 
 
 How it is measured, on PRs only:
 
-- `openJourneyPage` (`e2e/journey-page.ts`) starts Chromium's JavaScript coverage on the page when `E2E_COVERAGE_DIR` is set, and records it when the test closes the page. Without the variable, local runs and `main` do nothing extra. Firefox and pages a test opens another way (`context.newPage()`, a popup, the `.screens.ts` and `.shots.ts` runs) aren't recorded.
+- `openJourneyPage` (`e2e/journey-page.ts`) starts Chromium's JavaScript coverage on the page when `E2E_COVERAGE_DIR` is set, and records it when the test closes the page. Without the variable, local runs and `main` do nothing extra. Coverage is snapshotted every half second, at each navigation the page starts and when the page or its context closes, because Chromium drops a document's counts when a full navigation replaces it. Pages from `context.newPage()` and popups are recorded from when they open, so code a new tab ran before that, such as the help pages the journey opens in new tabs, can be missed. Firefox, `accessibility.e2e.ts` (it never calls `openJourneyPage`) and the `.screens.ts` and `.shots.ts` runs aren't recorded.
 - Each shard writes its raw coverage and uploads it as `journey-coverage-raw-<n>`. `e2e-report` merges the shards with `monocart-coverage-reports` (`e2e/journey-coverage-report.ts`), which maps the production bundle back to `apps/web/src` through the source maps the build already writes (`build.sourcemap` in `vite.config.ts`). It uploads the result as the `journey-coverage` artifact, with an HTML report for browsing.
+- If one shard's coverage is missing, the merge step (`.github/scripts/journey-coverage-shards.sh`) refuses to merge, so a single shard is never shown as the whole journey. TanStack's route splitting makes sources like `login.tsxtsr-split=component`; the merge folds them into the real file.
 - Every coverage step is `continue-on-error`, and the report reads the result with `.github/scripts/journey-coverage.mjs`. A missing or broken file makes the **Web (journey)** row say "no journey coverage on this run" and fails nothing, a Dependabot PR included.
 
 How to read it:
 
 - **Lines and branches** count only the web source files the journey loaded. Shadcn components, `routeTree.gen.ts`, `*.d.ts` and tests aren't counted.
-- **Never loaded** lists the web source files the journey never loaded, which is where the holes are. A file with no code to run, such as one that only holds types, shows there too.
+- **Never loaded** lists the web source files the journey never loaded, which is where the holes are. Files that only hold types are left off; a file the bundler turns into nothing, such as one constant read from `import.meta.env`, still shows.
 - **Files this PR changed** shows the journey's coverage for each changed web file, or "never loaded by the journey".
 - The figures are for information only and fail no build. Check them before adding a web unit test (`.claude/skills/scenario-tests/SKILL.md`).
 
