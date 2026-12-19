@@ -1,19 +1,21 @@
-import type { ShownShiftTimes } from '@rota-ready/shared';
-import { RotaStatus } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { hasSeveralActiveDepartments } from '#src/modules/departments/department-data.js';
 import {
-  findRemovedShiftsStartingAfter,
   findSentRemovalsStartingAfter,
+  findShiftsShownToEndingAfter,
 } from '#src/modules/shift-notifications/shift-notification-data.js';
-import { notificationOf } from '#src/modules/shift-notifications/shift-notification.js';
+import { shownToStaff } from '#src/modules/shift-notifications/shift-notification.js';
 import type { LinkedStaffMember } from '#src/modules/staff-links/staff-link-service.js';
-import { findPublishedShiftsEndingAfter } from './get-staff-link-page-data.js';
 
 export function createGetStaffLinkPageService({ db, clock }: { db: Db; clock: Clock }) {
-  function upcomingShiftsOf(staffMember: LinkedStaffMember) {
-    return findPublishedShiftsEndingAfter(db, staffMember.id, clock.now());
+  async function upcomingShiftsOf(staffMember: LinkedStaffMember) {
+    const now = clock.now();
+    const shifts = await findShiftsShownToEndingAfter(db, staffMember.id, now);
+    return shifts.flatMap((shift) => {
+      const shown = shownToStaff(shift);
+      return shown && shown.endsAt > now ? [shown] : [];
+    });
   }
 
   function showsDepartmentsTo(staffMember: LinkedStaffMember) {
@@ -21,21 +23,9 @@ export function createGetStaffLinkPageService({ db, clock }: { db: Db; clock: Cl
   }
 
   async function removedShiftsOf(staffMember: LinkedStaffMember) {
-    const now = clock.now();
-    const [unsent, sent] = await Promise.all([
-      findRemovedShiftsStartingAfter(db, staffMember.id, now),
-      findSentRemovalsStartingAfter(db, staffMember.id, now),
-    ]);
-    const removed = new Map<string, ShownShiftTimes>();
-    for (const { shiftId, startsAt, endsAt, untilClose } of sent) {
-      removed.set(shiftId, { startsAt, endsAt, untilClose });
-    }
-    for (const shift of unsent) {
-      const { removedFrom } = notificationOf(shift, RotaStatus.published);
-      if (removedFrom) removed.set(shift.id, removedFrom);
-    }
-    return [...removed]
-      .map(([id, times]) => ({ id, ...times }))
+    const taken = await findSentRemovalsStartingAfter(db, staffMember.id, clock.now());
+    return taken
+      .map(({ shiftId, startsAt, endsAt, untilClose }) => ({ id: shiftId, startsAt, endsAt, untilClose }))
       .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   }
 

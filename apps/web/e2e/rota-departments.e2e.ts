@@ -341,7 +341,7 @@ test.describe.serial('A Rota for each Department', () => {
 
   test("shows Sam only Kitchen's Shift on their Staff Link", async () => {
     const linkPage = await openSamsStaffLink();
-    const shifts = linkPage.getByRole('list', { name: 'Your upcoming Shifts' }).getByRole('listitem');
+    const shifts = linkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('listitem');
     await expect(shifts).toHaveCount(1);
     await expect(shifts).toContainText(['Kitchen · Chef']);
     await linkPage.close();
@@ -355,7 +355,7 @@ test.describe.serial('A Rota for each Department', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
     await expect(departmentTabs().getByRole('tab')).toHaveText(['KitchenPublished', 'BarPublished']);
     const linkPage = await openSamsStaffLink();
-    const shifts = linkPage.getByRole('list', { name: 'Your upcoming Shifts' }).getByRole('listitem');
+    const shifts = linkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('listitem');
     await expect(shifts).toContainText(['Kitchen · Chef', 'Bar · Bartender']);
     await linkPage.close();
   });

@@ -1,5 +1,5 @@
 import { addDays } from '@rota-ready/shared';
-import type { Prisma } from '#src/generated/prisma/client.js';
+import { Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { localDateColumn } from '#src/lib/local-date-column.js';
 import { unavailableDateColumns, unavailableDateOf } from '#src/modules/unavailable-dates/unavailable-date-data.js';
@@ -19,14 +19,8 @@ export interface RotaDepartment {
   venueId: string;
 }
 
-export async function findOrStartRota(db: DbClient, department: RotaDepartment, weekStart: string) {
-  await db.$executeRaw`
-    WITH created AS (
-      INSERT INTO rotas (id, venue_id, department_id, week_start)
-      VALUES (gen_random_uuid(), ${department.venueId}::uuid, ${department.id}::uuid, ${weekStart}::date)
-      ON CONFLICT (department_id, week_start) DO NOTHING
-      RETURNING id
-    ),
+function startingStaffCtes(department: RotaDepartment, weekStart: string) {
+  return Prisma.sql`
     latest_earlier AS (
       SELECT id FROM rotas
       WHERE department_id = ${department.id}::uuid AND week_start < ${weekStart}::date
@@ -43,12 +37,34 @@ export async function findOrStartRota(db: DbClient, department: RotaDepartment, 
       FROM staff_member_roles
       JOIN roles ON roles.id = staff_member_roles.role_id
       WHERE roles.department_id = ${department.id}::uuid AND NOT EXISTS (SELECT 1 FROM latest_earlier)
-    )
+    ),
+    active_starting_staff AS (
+      SELECT staff_members.id AS staff_member_id
+      FROM (SELECT * FROM carried_over UNION SELECT * FROM working_the_departments_roles) starting
+      JOIN staff_members ON staff_members.id = starting.staff_member_id AND staff_members.archived_at IS NULL
+    )`;
+}
+
+export async function startingStaffOf(db: DbClient, department: RotaDepartment, weekStart: string) {
+  const rows = await db.$queryRaw<{ staff_member_id: string }[]>`
+    WITH ${startingStaffCtes(department, weekStart)}
+    SELECT staff_member_id FROM active_starting_staff ORDER BY staff_member_id`;
+  return rows.map(({ staff_member_id }) => staff_member_id);
+}
+
+export async function findOrStartRota(db: DbClient, department: RotaDepartment, weekStart: string) {
+  await db.$executeRaw`
+    WITH created AS (
+      INSERT INTO rotas (id, venue_id, department_id, week_start)
+      VALUES (gen_random_uuid(), ${department.venueId}::uuid, ${department.id}::uuid, ${weekStart}::date)
+      ON CONFLICT (department_id, week_start) DO NOTHING
+      RETURNING id
+    ),
+    ${startingStaffCtes(department, weekStart)}
     INSERT INTO rota_rows (rota_id, staff_member_id)
-    SELECT created.id, starting.staff_member_id
+    SELECT created.id, active_starting_staff.staff_member_id
     FROM created
-    CROSS JOIN (SELECT * FROM carried_over UNION SELECT * FROM working_the_departments_roles) starting
-    JOIN staff_members ON staff_members.id = starting.staff_member_id AND staff_members.archived_at IS NULL`;
+    CROSS JOIN active_starting_staff`;
   return db.rota.findUniqueOrThrow({
     where: { departmentId_weekStart: { departmentId: department.id, weekStart: weekStartDate(weekStart) } },
   });
@@ -90,6 +106,13 @@ export function findRotaOfWeek(db: DbClient, departmentId: string, weekStart: st
 
 export async function lockRotaUntilCommit(tx: Prisma.TransactionClient, rotaId: string) {
   await tx.$queryRaw`SELECT 1 FROM rotas WHERE id = ${rotaId}::uuid FOR NO KEY UPDATE`;
+}
+
+export async function lockPublishedRotasOfDepartmentUntilCommit(tx: Prisma.TransactionClient, departmentId: string) {
+  await tx.$queryRaw`
+    SELECT id FROM rotas WHERE department_id = ${departmentId}::uuid AND status = 'published'
+    ORDER BY id FOR NO KEY UPDATE
+  `;
 }
 
 export function findRotasOfWeek(db: DbClient, venueId: string, weekStart: string) {

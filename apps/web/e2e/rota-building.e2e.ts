@@ -1,7 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
 import { openJourneyPage, screenshotStep } from './journey-page';
-import { addRole, addStaffMember, createVenue, logIn, setStaffMemberRoles, signUpOwner, type Owner } from './seed';
+import {
+  addRole,
+  addRotaRow,
+  addStaffMember,
+  createVenue,
+  logIn,
+  setStaffMemberRoles,
+  signUpOwner,
+  staffMemberNamed,
+  type Owner,
+} from './seed';
 
 const venueName = 'The Rose & Crown';
 const rotaWeekUrl = /\/rota\/\d{4}-\d{2}-\d{2}$/;
@@ -107,7 +117,12 @@ test.describe.serial('Building the Rota', () => {
     await expect(page.getByLabel('Add a row')).toHaveCount(0);
   });
 
-  test('lists Jo, who joined after this Week started, with Add row', async () => {
+  test('lists Jo, who joined after this Week was saved, with Add row', async () => {
+    await addRotaRow(owner, venueId, {
+      departmentName: 'Main',
+      weekStart: thisWeek,
+      staffMemberId: (await staffMemberNamed(owner, venueId, 'Sam Jones')).id,
+    });
     await addStaffMember(owner, venueId, { name: 'Jo Bloggs', roleId: kitchenRoleId, email: 'jo@example.com' });
     await page.reload();
     await expect(rotaGrid().getByRole('row', { name: 'Jo Bloggs' })).toHaveCount(0);
@@ -456,5 +471,19 @@ test.describe.serial('Building the Rota', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
     await expect(rotaCell('Sam Jones', lastWeek, lastWeek)).toHaveText('09:00–17:00No reply');
+  });
+
+  test("shows a row added to this Week on a later Week that was already open and isn't saved", async () => {
+    await addStaffMember(owner, venueId, { name: 'Kim Lee', roleId: kitchenRoleId, email: 'kim@example.com' });
+    await page.reload();
+    await openRota(thisWeek);
+    await openRota(addDays(thisWeek, 7));
+    await expect(rotaGrid().getByRole('row', { name: 'Kim Lee' })).toHaveCount(0);
+    await openRota(thisWeek);
+    await page.getByLabel('Add a row').selectOption({ label: 'Kim Lee' });
+    await page.getByRole('button', { name: 'Add row' }).click();
+    await expect(rotaGrid().getByRole('row', { name: 'Kim Lee' })).toBeVisible();
+    await openRota(addDays(thisWeek, 7));
+    await expect(rotaGrid().getByRole('row', { name: 'Kim Lee' })).toBeVisible();
   });
 });

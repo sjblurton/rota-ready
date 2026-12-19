@@ -63,7 +63,7 @@ describe('GET /api/staff-links/:token', () => {
       const { token: theirToken } = (await link.json()) as { token: string };
       const page = await app.request('GET', `/api/staff-links/${theirToken}`);
       return (await page.json()) as {
-        shifts: { id: string; response: string; changed: boolean; previous: object | null }[];
+        shifts: { id: string; response: string; previous: object | null }[];
         removedShifts: { id: string }[];
       };
     }
@@ -96,24 +96,32 @@ describe('GET /api/staff-links/:token', () => {
         });
       });
 
-      it('shows it to Sam as a Removed Shift, with the times Sam was notified of', async () => {
-        expect((await staffLinkPageOf(sam)).removedShifts).toEqual([{ id: thursday.id, ...THURSDAY_9_TO_5 }]);
+      it('shows Sam no Removed Shifts before the update is sent', async () => {
+        expect((await staffLinkPageOf(sam)).removedShifts).toEqual([]);
       });
 
-      it("leaves it out of Sam's upcoming Shifts", async () => {
-        expect((await staffLinkPageOf(sam)).shifts.map(({ id }) => id)).toEqual([friday.id]);
+      it("still shows it in Sam's upcoming Shifts before the update is sent", async () => {
+        expect((await staffLinkPageOf(sam)).shifts.map(({ id }) => id)).toEqual([thursday.id, friday.id]);
       });
 
-      it('shows it to Jo as Pending', async () => {
-        expect((await staffLinkPageOf(jo)).shifts).toMatchObject([{ id: thursday.id, response: 'pending' }]);
-      });
-
-      it('shows Jo no Removed Shifts', async () => {
-        expect((await staffLinkPageOf(jo)).removedShifts).toEqual([]);
+      it("doesn't show it to Jo before the update is sent", async () => {
+        expect((await staffLinkPageOf(jo)).shifts).toEqual([]);
       });
 
       describe('when the Owner sends updates', () => {
         beforeEach(sendUpdates);
+
+        it("leaves it out of Sam's upcoming Shifts", async () => {
+          expect((await staffLinkPageOf(sam)).shifts.map(({ id }) => id)).toEqual([friday.id]);
+        });
+
+        it('shows it to Jo as Pending', async () => {
+          expect((await staffLinkPageOf(jo)).shifts).toMatchObject([{ id: thursday.id, response: 'pending' }]);
+        });
+
+        it('shows Jo no Removed Shifts', async () => {
+          expect((await staffLinkPageOf(jo)).removedShifts).toEqual([]);
+        });
 
         it('still shows it to Sam as a Removed Shift, with the times Sam was notified of', async () => {
           expect((await staffLinkPageOf(sam)).removedShifts).toEqual([{ id: thursday.id, ...THURSDAY_9_TO_5 }]);

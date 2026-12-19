@@ -52,6 +52,7 @@ export function useAddStaffMember(
     mutationFn: (details: StaffMemberDetails) => apiPost(staffMembersPath(venueId), details, staffMemberSchema),
     onSuccess: (added) => {
       updateStaffMembers(queryClient, venueId, (current) => [...current, added]);
+      forgetRotas(queryClient, venueId);
       recordUsageEvent(usageEventName.staff_member_added, venueId);
       onSuccess(added);
     },
@@ -110,7 +111,13 @@ function usePutStaffMemberPart<Part>(
 }
 
 export function useSetStaffMemberRoles(venueId: string, staffMemberId: string, options: { onSuccess: () => void }) {
-  return usePutStaffMemberPart<StaffMemberRoles>(venueId, staffMemberId, staffMemberPart.roles, options);
+  const queryClient = useQueryClient();
+  return usePutStaffMemberPart<StaffMemberRoles>(venueId, staffMemberId, staffMemberPart.roles, {
+    onSuccess: () => {
+      forgetRotas(queryClient, venueId);
+      options.onSuccess();
+    },
+  });
 }
 
 export function useSetStaffMemberHours(
@@ -149,6 +156,7 @@ export function useArchiveStaffMember(
       updateStaffMembers(queryClient, venueId, (current) =>
         current.filter((existing) => existing.id !== staffMemberId),
       );
+      forgetRotas(queryClient, venueId);
     },
     onError: (error) => {
       toastApiError(t, error);

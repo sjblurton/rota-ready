@@ -125,6 +125,28 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
     });
   });
 
+  describe('when this Week was saved with only Sam, Jo joined later, and last Week was only ever viewed', () => {
+    let jo: { id: string };
+
+    beforeEach(async () => {
+      const thisWeek = await createRotaFor(app.db, ownVenue, THIS_WEEK);
+      await app.db.rotaRow.create({ data: { rotaId: thisWeek.id, staffMemberId: sam.id } });
+      jo = await createActiveStaffMember(app.db, ownVenue, JO);
+      response = await app.request('POST', await copyPath(app.db, ownVenue), { as: OWNER });
+    });
+
+    it("lists Jo on this Week, as last Week's screen showed", async () => {
+      const rows = await app.db.rotaRow.findMany({
+        where: { rota: { weekStart: new Date(`${THIS_WEEK}T00:00:00Z`) } },
+      });
+      expect(rows.map(({ staffMemberId }) => staffMemberId).sort()).toEqual([sam.id, jo.id].sort());
+    });
+
+    it('saves nothing for last Week', async () => {
+      expect(await app.db.rota.count({ where: { weekStart: new Date(`${LAST_WEEK}T00:00:00Z`) } })).toBe(0);
+    });
+  });
+
   describe('when last Week has a Monday Shift for Sam', () => {
     beforeEach(async () => {
       const lastWeek = await createRotaFor(app.db, ownVenue, LAST_WEEK);

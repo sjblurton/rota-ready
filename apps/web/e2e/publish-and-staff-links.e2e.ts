@@ -107,6 +107,43 @@ test.describe.serial('Publishing and Staff Links', () => {
     await screenshotStep(page, browserName, testInfo);
   });
 
+  test('keeps Publish disabled until the Rota asked for on opening has answered', async () => {
+    await openRota(plannedWeek);
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const rotaGet = `**/rotas/${plannedWeek}`;
+    await page.route(rotaGet, async (route) => {
+      if (route.request().method() === 'GET') await gate;
+      await route.continue();
+    });
+    await page.getByRole('button', { name: 'Publish' }).click();
+    const confirm = page.getByRole('alertdialog').getByRole('button', { name: 'Publish' });
+    await expect(confirm).toBeDisabled();
+    release();
+    await expect(confirm).toBeEnabled();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+    await page.unroute(rotaGet);
+  });
+
+  test('keeps Publish disabled when the Rota asked for on opening fails', async () => {
+    const rotaGet = `**/rotas/${plannedWeek}`;
+    await page.route(rotaGet, (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({ status: 500, json: { code: 'internal_error' } })
+        : route.continue(),
+    );
+    const failed = page.waitForResponse(
+      (response) => response.url().endsWith(plannedWeek) && response.status() === 500,
+    );
+    await page.getByRole('button', { name: 'Publish' }).click();
+    await failed;
+    await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Publish' })).toBeDisabled();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+    await page.unroute(rotaGet);
+  });
+
   test('asks for confirmation before Publishing the Week', async () => {
     await openRota(plannedWeek);
     await page.getByRole('button', { name: 'Publish' }).click();
@@ -212,9 +249,9 @@ test.describe.serial('Publishing and Staff Links', () => {
   });
 
   test("shows only Sam's upcoming Published Shift, not next Week's Draft ones", async () => {
-    await expect(staffLinkPage.getByRole('list', { name: 'Your upcoming Shifts' }).getByRole('listitem')).toContainText(
-      [`${formatLocalDate(addDays(plannedWeek, 6))}20:00–02:00 (+1)`],
-    );
+    await expect(
+      staffLinkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('listitem'),
+    ).toContainText([`${formatLocalDate(addDays(plannedWeek, 6))}20:00–02:00 (+1)`]);
     await privateWindow.close();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();

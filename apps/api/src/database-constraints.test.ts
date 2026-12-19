@@ -27,7 +27,7 @@ describe('Shift snapshot constraints', () => {
     });
     sam = await createActiveStaffMember(app.db, venue, SAM);
     const rota = await createPublishedRotaFor(app.db, venue, '2026-11-16');
-    shift = await createShift(app.db, rota, sam, MONDAY_9_TO_5);
+    shift = await createShift(app.db, rota, sam, { ...MONDAY_9_TO_5, notified: false });
   });
 
   afterEach(() => app.close());

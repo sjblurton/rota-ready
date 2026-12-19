@@ -15,8 +15,8 @@ interface StaffLinkPage {
     endsAt: string;
     untilClose: boolean;
     role: string;
+    startsAt: string;
     response: string;
-    changed: boolean;
     previous: object | null;
   }[];
   removedShifts: object[];
@@ -47,6 +47,13 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
     });
   }
 
+  async function setMondayAndTuesdayHours() {
+    return app.request('PUT', `${await firstDepartmentPath(app.db, venue)}/opening-hours`, {
+      as: OWNER,
+      body: { weekdays: [MONDAY, MONDAY + 1], periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
+    });
+  }
+
   async function addAndPublish(body: object) {
     const added = await app.request('POST', `${await rotaPath()}/shifts`, {
       as: OWNER,
@@ -61,8 +68,9 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
   }
 
   async function confirmAsSam() {
+    const { startsAt, endsAt, untilClose } = (await samsShift()) ?? { startsAt: '', endsAt: '', untilClose: false };
     await app.request('PUT', `/api/staff-links/${token}/shifts/${shift.id}/response`, {
-      body: { response: 'confirmed' },
+      body: { response: 'confirmed', shown: { startsAt, endsAt, untilClose } },
     });
   }
 
@@ -96,7 +104,7 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
     });
 
     it('shows it to Sam as Until Close, ending at close plus the Close-down Time', async () => {
-      expect(await samsShift()).toMatchObject({ endsAt: MIDNIGHT, untilClose: true, changed: false });
+      expect(await samsShift()).toMatchObject({ endsAt: MIDNIGHT, untilClose: true });
     });
 
     describe('when the Owner gives it an end of 22:00 instead', () => {
@@ -104,12 +112,16 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
         await editShift({ untilClose: false, endsAt: '2026-11-16T22:00:00.000Z' });
       });
 
-      it('marks it Changed for Sam', async () => {
-        expect((await samsShift())?.changed).toBe(true);
+      it('still shows it to Sam as Until Close before the update is sent', async () => {
+        expect(await samsShift()).toMatchObject({ endsAt: MIDNIGHT, untilClose: true, previous: null });
       });
 
       describe('when the Owner sends updates', () => {
         beforeEach(sendUpdates);
+
+        it('shows Sam the 22:00 end', async () => {
+          expect(await samsShift()).toMatchObject({ endsAt: '2026-11-16T22:00:00.000Z', untilClose: false });
+        });
 
         it('shows Sam that it was Until Close before', async () => {
           expect((await samsShift())?.previous).toEqual({
@@ -132,8 +144,8 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
         expect((await samsShift())?.endsAt).toBe('2026-11-17T00:30:00.000Z');
       });
 
-      it('does not mark it Changed, since Sam still sees it as Until Close', async () => {
-        expect((await samsShift())?.changed).toBe(false);
+      it('still shows it to Sam as Until Close', async () => {
+        expect((await samsShift())?.untilClose).toBe(true);
       });
 
       it("keeps Sam's Confirmed response", async () => {
@@ -146,16 +158,17 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
         await app.request('DELETE', `${await rotaPath()}/shifts/${shift.id}`, { as: OWNER });
       });
 
-      it('shows it to Sam as a Removed Until Close Shift', async () => {
-        expect((await staffLinkPage()).removedShifts).toEqual([
-          { id: shift.id, startsAt: MONDAY_18_00, endsAt: MIDNIGHT, untilClose: true },
-        ]);
+      it('still shows it to Sam as an Until Close Shift, with no Removed Shift', async () => {
+        expect(await staffLinkPage()).toMatchObject({
+          shifts: [{ id: shift.id, endsAt: MIDNIGHT, untilClose: true }],
+          removedShifts: [],
+        });
       });
 
       describe('when the Owner sends updates', () => {
         beforeEach(sendUpdates);
 
-        it('still shows it to Sam as a Removed Until Close Shift', async () => {
+        it('shows it to Sam as a Removed Until Close Shift', async () => {
           expect((await staffLinkPage()).removedShifts).toEqual([
             { id: shift.id, startsAt: MONDAY_18_00, endsAt: MIDNIGHT, untilClose: true },
           ]);
@@ -174,8 +187,8 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
       await app.request('POST', `/api/venues/${venue.id}/roles/${cellar.id}/archive`, { as: OWNER });
     });
 
-    it('still shows it to Sam as an unchanged Until Close Shift as Cellar', async () => {
-      expect(await samsShift()).toMatchObject({ role: 'Cellar', untilClose: true, changed: false });
+    it('still shows it to Sam as an Until Close Shift as Cellar', async () => {
+      expect(await samsShift()).toMatchObject({ role: 'Cellar', untilClose: true });
     });
 
     describe('when the Owner edits its notes and keeps it Until Close as Cellar', () => {
@@ -190,7 +203,7 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
       });
 
       it('does not mark it Changed, and keeps it Until Close as Cellar', async () => {
-        expect(await samsShift()).toMatchObject({ role: 'Cellar', untilClose: true, changed: false });
+        expect(await samsShift()).toMatchObject({ role: 'Cellar', untilClose: true });
       });
 
       it("keeps Sam's Confirmed response", async () => {
@@ -210,20 +223,16 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
         await editShift({ untilClose: true });
       });
 
-      it('keeps the same end', async () => {
-        expect((await samsShift())?.endsAt).toBe(MIDNIGHT);
-      });
-
-      it('marks it Changed for Sam', async () => {
-        expect((await samsShift())?.changed).toBe(true);
-      });
-
-      it("resets Sam's response to Pending", async () => {
-        expect((await samsShift())?.response).toBe('pending');
+      it('still shows Sam the set end, with the Confirmed response, before the update is sent', async () => {
+        expect(await samsShift()).toMatchObject({ untilClose: false, response: 'confirmed' });
       });
 
       describe('when the Owner sends updates', () => {
         beforeEach(sendUpdates);
+
+        it("resets Sam's response to Pending", async () => {
+          expect((await samsShift())?.response).toBe('pending');
+        });
 
         it('shows Sam the set end it had before', async () => {
           expect((await samsShift())?.previous).toEqual({
@@ -235,4 +244,22 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
       });
     });
   });
+
+  describe.each([
+    ['later in the Week', MONDAY_18_00, '2026-11-17T18:00:00.000Z', MIDNIGHT],
+    ['earlier in the Week', '2026-11-17T18:00:00.000Z', MONDAY_18_00, '2026-11-18T00:00:00.000Z'],
+  ])(
+    'when the Owner moves an Until Close Shift %s and sends no update',
+    (_move, notifiedStart, movedStart, notifiedEnd) => {
+      beforeEach(async () => {
+        await setMondayAndTuesdayHours();
+        await addAndPublish({ untilClose: true, startsAt: notifiedStart });
+        await editShift({ untilClose: true, startsAt: movedStart });
+      });
+
+      it("shows Sam the day and end Sam was notified of, not one day's start with the other's close", async () => {
+        expect(await samsShift()).toMatchObject({ startsAt: notifiedStart, endsAt: notifiedEnd, untilClose: true });
+      });
+    },
+  );
 });

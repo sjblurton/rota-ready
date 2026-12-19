@@ -25,7 +25,10 @@ describe("the respond to Shift contract's errors", () => {
 
   it('must not list a code the handler never returns', () => {
     expectTypeOf<
-      ErrorsMismatch<ContractWithErrors<{ not_found: 404; shift_started: 409; role_limit_reached: 409 }>, Handler>
+      ErrorsMismatch<
+        ContractWithErrors<{ not_found: 404; shift_started: 409; shift_changed: 409; role_limit_reached: 409 }>,
+        Handler
+      >
     >().toEqualTypeOf<['the contract lists codes the handler never returns: role_limit_reached']>();
   });
 });
