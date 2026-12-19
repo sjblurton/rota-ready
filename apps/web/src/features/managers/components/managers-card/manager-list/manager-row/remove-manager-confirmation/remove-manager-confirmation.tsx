@@ -1,7 +1,7 @@
 import { type Manager } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { useRemoveManager } from '@/features/managers/queries/manager-mutations/manager-mutations';
+import { useRemoveManager } from '@/features/managers/components/managers-card/manager-mutations/manager-mutations';
 
 export function RemoveManagerConfirmation({
   venueId,

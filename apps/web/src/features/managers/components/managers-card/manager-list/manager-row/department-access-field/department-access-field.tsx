@@ -8,7 +8,7 @@ import {
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
-import { useSetManagerAccess } from '@/features/managers/queries/manager-mutations/manager-mutations';
+import { useSetManagerAccess } from '@/features/managers/components/managers-card/manager-mutations/manager-mutations';
 
 export function DepartmentAccessField({
   venueId,
@@ -23,7 +23,7 @@ export function DepartmentAccessField({
 }) {
   const { t } = useTranslation();
   const id = useId();
-  const setAccess = useSetManagerAccess(venueId, manager.id);
+  const setAccess = useSetManagerAccess(venueId, manager.id, department.id);
   const label = labelledBy ?? t('managers.access.single');
   const choices = [
     [departmentAccessChoice.none, t('managers.access.none')],
@@ -38,14 +38,8 @@ export function DepartmentAccessField({
       </label>
       <NativeSelect
         id={id}
-        value={accessChoiceOf(manager, department.id)}
-        disabled={setAccess.isPending}
-        onChange={(event) =>
-          setAccess.mutate({
-            departmentId: department.id,
-            level: departmentAccessChoiceSchema.parse(event.target.value),
-          })
-        }
+        value={setAccess.isPending ? setAccess.variables.level : accessChoiceOf(manager, department.id)}
+        onChange={(event) => setAccess.mutate({ level: departmentAccessChoiceSchema.parse(event.target.value) })}
       >
         {choices.map(([value, text]) => (
           <NativeSelectOption key={value} value={value}>

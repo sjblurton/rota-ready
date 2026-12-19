@@ -1,6 +1,8 @@
+import { planAllows } from '@rota-ready/shared';
 import { createFileRoute } from '@tanstack/react-router';
 import { PageLoadError } from '@/components/page-load-error/page-load-error';
 import { bankHolidaysQuery } from '@/features/bank-holidays/queries/bank-holiday-queries/bank-holiday-queries';
+import { managersQuery } from '@/features/managers/queries/manager-queries/manager-queries';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { openingHoursQuery } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import {
@@ -18,6 +20,11 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/')({
       context.queryClient.query(departmentsQuery(venueId)),
       context.queryClient.query(venueQuery(venueId)),
       context.queryClient.query(rolesQuery(venueId)),
+      context.queryClient
+        .query(venueQuery(venueId))
+        .then(({ plan }) =>
+          planAllows[plan].managersAllowed ? context.queryClient.query(managersQuery(venueId)) : [],
+        ),
       context.queryClient.query(specialDaysQuery(venueId)),
       context.queryClient.query(bankHolidaysQuery(venueId)),
     ]);

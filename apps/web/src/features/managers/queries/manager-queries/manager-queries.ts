@@ -14,6 +14,7 @@ export function managersQuery(venueId: string) {
   return queryOptions({
     queryKey: ['venues', venueId, 'managers'],
     queryFn: () => apiGet(managersPath(venueId), managerListSchema),
+    staleTime: 'static',
   });
 }
 

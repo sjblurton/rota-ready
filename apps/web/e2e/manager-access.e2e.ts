@@ -41,7 +41,7 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-    await manager?.api.dispose();
+    await manager.api.dispose();
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
@@ -68,8 +68,7 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
     const access = managerRow().getByLabel('Access');
     await expect(access).toHaveValue('none');
     await access.selectOption('edit');
-    await expect(access).toBeEnabled();
-    expect(await accessInManagersApi()).toEqual([[manager.email, ['edit']]]);
+    await expect.poll(accessInManagersApi).toEqual([[manager.email, ['edit']]]);
     await page.reload();
     await expect(managerRow().getByLabel('Access')).toHaveValue('edit');
   });
@@ -82,8 +81,71 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
     await expect(managerRow().getByLabel('Bar')).toHaveValue('none');
     await managerRow().getByLabel('Bar').selectOption('view');
     await managerRow().getByLabel('Kitchen').selectOption('none');
-    await expect(managerRow().getByLabel('Kitchen')).toBeEnabled();
+    await expect.poll(accessInManagersApi).toEqual([[manager.email, ['view']]]);
+  });
+
+  test('keeps showing the level being saved, and goes back to the old one with an error when the save fails', async () => {
+    await openManagersCard();
+    const kitchen = managerRow().getByLabel('Kitchen');
+    await expect(kitchen).toHaveValue('none');
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/access/*', async (route) => {
+      await held;
+      await route.fulfill({ status: 500, json: { code: 'internal_error' } });
+    });
+    await kitchen.selectOption('edit');
+    await expect(kitchen).toHaveValue('edit');
+    release();
+    await expect(page.locator('[data-sonner-toast]').first()).toBeVisible();
+    await expect(kitchen).toHaveValue('none');
     expect(await accessInManagersApi()).toEqual([[manager.email, ['view']]]);
+    await page.unroute('**/access/*');
+  });
+
+  test('ends with the last level chosen by keyboard, on screen and saved, while the first save is still held', async () => {
+    await openManagersCard();
+    const kitchen = managerRow().getByLabel('Kitchen');
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const sent: string[] = [];
+    await page.route('**/access/*', async (route) => {
+      sent.push(route.request().postData() ?? '');
+      if (sent.length === 1) await held;
+      await route.continue();
+    });
+    await kitchen.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(kitchen).toHaveValue('view');
+    await page.keyboard.press('ArrowDown');
+    await expect(kitchen).toHaveValue('edit');
+    await expect(kitchen).toBeFocused();
+    release();
+    await expect.poll(accessInManagersApi).toEqual([[manager.email, ['edit', 'view']]]);
+    await expect(kitchen).toHaveValue('edit');
+    await expect(kitchen).toBeFocused();
+    expect(sent.map((body) => (JSON.parse(body) as { level: string }).level)).toEqual(['view', 'edit']);
+    await page.unroute('**/access/*');
+  });
+
+  test('keeps a saved change when the Owner leaves Settings and comes back, without asking the API again', async () => {
+    await openManagersCard();
+    await managerRow().getByLabel('Bar').selectOption('edit');
+    await expect.poll(accessInManagersApi).toEqual([[manager.email, ['edit', 'edit']]]);
+    let lists = 0;
+    page.on('request', (request) => {
+      if (request.method() === 'GET' && request.url().endsWith(`/api/venues/${venueId}/managers`)) lists += 1;
+    });
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await expect(managerRow().getByLabel('Bar')).toHaveValue('edit');
+    expect(lists).toBe(0);
+    await managerRow().getByLabel('Bar').selectOption('view');
+    await expect.poll(accessInManagersApi).toEqual([[manager.email, ['edit', 'view']]]);
   });
 
   test('fits a phone screen without scrolling sideways', async ({ browserName }, testInfo) => {
