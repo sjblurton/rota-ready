@@ -98,7 +98,7 @@ export const OWNER_PASSWORD = 'correct-horse-battery-staple';
 
 export async function signUpOwner(
   baseURL: string | undefined,
-  email = `e2e-${randomUUID()}@example.com`,
+  { email = `e2e-${randomUUID()}@example.com` }: { email?: string } = {},
 ): Promise<Owner> {
   if (!baseURL) throw new Error('Set use.baseURL in playwright.config.ts');
   const password = OWNER_PASSWORD;
@@ -354,7 +354,7 @@ export async function putVenueOnPlan(venueId: string, plan: Plan) {
 type SignUpManagerArgs = { baseURL: string | undefined; venueId: string };
 
 export async function signUpManager({ baseURL, venueId }: SignUpManagerArgs) {
-  const manager = await signUpOwner(baseURL, `e2e-manager-${randomUUID()}@example.com`);
+  const manager = await signUpOwner(baseURL, { email: `e2e-manager-${randomUUID()}@example.com` });
   const user = (await ok(await manager.api.get('/api/me'))) as { id: string };
   const db = new pg.Client({ connectionString: requiredEnv('DATABASE_URL') });
   await db.connect();

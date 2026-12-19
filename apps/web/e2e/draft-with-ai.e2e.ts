@@ -24,6 +24,8 @@ import {
 const venueName = 'The Draft Horse';
 const stubTimes = `${STUB_DRAFT_SHIFT.startTime}–${STUB_DRAFT_SHIFT.endTime}`;
 
+type SamsShiftArgs = { day: string; times?: string };
+
 test.describe.serial('Draft with AI', () => {
   let page: Page;
   let owner: Owner;
@@ -40,7 +42,7 @@ test.describe.serial('Draft with AI', () => {
     return panel().locator('[aria-live="polite"]');
   }
 
-  function samsShift(day: string, times = stubTimes) {
+  function samsShift({ day, times = stubTimes }: SamsShiftArgs) {
     return page.getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(day)}, ${times}` });
   }
 
@@ -132,9 +134,9 @@ test.describe.serial('Draft with AI', () => {
     await instructionsBox().fill(`Sam can do the first three days. ${STUB_HOLD_UNTIL_RELEASED} ${release}`);
     await panel().getByRole('button', { name: 'Draft', exact: true }).click();
     await expect(spokenBy()).toHaveText('Reading your Rota…');
-    await expect(samsShift(plannedWeek)).toBeVisible();
+    await expect(samsShift({ day: plannedWeek })).toBeVisible();
     await expect(panel().getByText('1 Shift added')).toBeVisible();
-    await expect(samsShift(addDays(plannedWeek, 2))).toHaveCount(0);
+    await expect(samsShift({ day: addDays(plannedWeek, 2) })).toHaveCount(0);
     await screenshotCloseUp(panel(), { name: 'drafting', browserName, testInfo });
     await releaseHeldStub(release);
     await expect(spokenBy()).toHaveText('Finished: 3 Shifts added');
@@ -146,25 +148,25 @@ test.describe.serial('Draft with AI', () => {
         .first(),
     ).toContainText('24h');
     await expect(panel().getByText('19 of 20 drafts left this month')).toBeVisible();
-    await expect(samsShift(addDays(plannedWeek, 1))).toBeVisible();
-    await expect(samsShift(addDays(plannedWeek, 2))).toBeVisible();
+    await expect(samsShift({ day: addDays(plannedWeek, 1) })).toBeVisible();
+    await expect(samsShift({ day: addDays(plannedWeek, 2) })).toBeVisible();
     await expect(panel().getByRole('button', { name: 'Stop' })).toHaveCount(0);
     await screenshotCloseUp(panel(), { name: 'finished', browserName, testInfo });
   });
 
   test('keeps the drafted Shifts after a reload, each marked as drafted by AI', async () => {
     await page.reload();
-    await expect(samsShift(addDays(plannedWeek, 2))).toBeVisible();
+    await expect(samsShift({ day: addDays(plannedWeek, 2) })).toBeVisible();
     await expect(aiBadges()).toHaveCount(3);
   });
 
   test("makes a Shift the Owner's once they edit it", async () => {
-    await samsShift(plannedWeek).click();
+    await samsShift({ day: plannedWeek }).click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await dialog.getByLabel('End').selectOption('16:00');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(samsShift(plannedWeek, `${STUB_DRAFT_SHIFT.startTime}–16:00`)).toBeVisible();
+    await expect(samsShift({ day: plannedWeek, times: `${STUB_DRAFT_SHIFT.startTime}–16:00` })).toBeVisible();
     await expect(aiBadges()).toHaveCount(2);
   });
 
@@ -174,7 +176,7 @@ test.describe.serial('Draft with AI', () => {
     await openPanel();
     await instructionsBox().fill(STUB_HOLD_AFTER_ONE_SHIFT);
     await panel().getByRole('button', { name: 'Draft', exact: true }).click();
-    await expect(samsShift(weekAfter)).toBeVisible();
+    await expect(samsShift({ day: weekAfter })).toBeVisible();
     await expect(
       page
         .getByRole('table')
@@ -188,8 +190,8 @@ test.describe.serial('Draft with AI', () => {
     await expect(instructionsBox()).toBeFocused();
     await expect(panel().getByRole('button', { name: 'Stop' })).toHaveCount(0);
     await page.reload();
-    await expect(samsShift(weekAfter)).toBeVisible();
-    await expect(samsShift(addDays(weekAfter, 1))).toHaveCount(0);
+    await expect(samsShift({ day: weekAfter })).toBeVisible();
+    await expect(samsShift({ day: addDays(weekAfter, 1) })).toHaveCount(0);
   });
 
   test('shows the error with Retry when a draft fails partway through', async () => {
@@ -206,7 +208,7 @@ test.describe.serial('Draft with AI', () => {
     const weekAfter = addDays(plannedWeek, 7);
     await panel().getByRole('button', { name: 'Retry' }).click();
     await expect(spokenBy()).toHaveText('Finished: 2 Shifts added, 1 skipped');
-    await expect(samsShift(addDays(weekAfter, 2))).toBeVisible();
+    await expect(samsShift({ day: addDays(weekAfter, 2) })).toBeVisible();
     await expect(panel().getByText('17 of 20 drafts left this month')).toBeVisible();
   });
 
@@ -223,7 +225,7 @@ test.describe.serial('Draft with AI', () => {
     await expect(panel().getByRole('listitem').filter({ hasText: 'already has a Shift at that time in' })).toHaveCount(
       1,
     );
-    await expect(samsShift(lastWeek)).toHaveCount(1);
+    await expect(samsShift({ day: lastWeek })).toHaveCount(1);
     await screenshotCloseUp(panel(), { name: 'skipped', browserName, testInfo });
   });
 
@@ -244,7 +246,7 @@ test.describe.serial('Draft with AI', () => {
     await openPanel();
     await instructionsBox().fill(STUB_HOLD_AFTER_ONE_SHIFT);
     await panel().getByRole('button', { name: 'Draft', exact: true }).click();
-    await expect(samsShift(farWeek)).toBeVisible();
+    await expect(samsShift({ day: farWeek })).toBeVisible();
     tooOld = true;
     await page.getByRole('link', { name: 'Next Week' }).click();
     await expect(
@@ -255,7 +257,7 @@ test.describe.serial('Draft with AI', () => {
     await expect(
       page.getByRole('heading', { name: `Week of ${formatLocalDate(farWeek, { withYear: true })}` }),
     ).toBeVisible();
-    await expect(samsShift(farWeek)).toBeVisible();
+    await expect(samsShift({ day: farWeek })).toBeVisible();
     await expect(
       page
         .getByRole('table')
@@ -273,7 +275,7 @@ test.describe.serial('Draft with AI', () => {
     await openPanel();
     await instructionsBox().fill(STUB_HOLD_AFTER_ONE_SHIFT);
     await panel().getByRole('button', { name: 'Draft', exact: true }).click();
-    await expect(samsShift(lateWeek)).toBeVisible();
+    await expect(samsShift({ day: lateWeek })).toBeVisible();
     let release = () => {};
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -286,9 +288,9 @@ test.describe.serial('Draft with AI', () => {
     await page.getByRole('button', { name: 'Draft with AI' }).click();
     await asked;
     await expect(panel()).toHaveCount(0);
-    await expect(samsShift(lateWeek)).toBeVisible();
+    await expect(samsShift({ day: lateWeek })).toBeVisible();
     release();
-    await expect(samsShift(lateWeek)).toBeVisible();
+    await expect(samsShift({ day: lateWeek })).toBeVisible();
     await page.unroute(rotaGet);
   });
 });

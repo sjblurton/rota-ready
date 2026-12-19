@@ -269,7 +269,7 @@ test.describe.serial('The How does this work? links', () => {
 
 test.describe('The header on a computer with a long email', () => {
   test('stays on one row, shortening the email', async ({ browser, baseURL }) => {
-    const owner = await signUpOwner(baseURL, `e2e-${'long-address-'.repeat(4)}${randomUUID()}@example.com`);
+    const owner = await signUpOwner(baseURL, { email: `e2e-${'long-address-'.repeat(4)}${randomUUID()}@example.com` });
     await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     const page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);

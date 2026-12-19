@@ -21,7 +21,7 @@ function operatorEmail() {
 async function theOperator(baseURL: string | undefined, isRetry: boolean) {
   const email = operatorEmail();
   if (isRetry) return signInOwner(baseURL, { email, password: OWNER_PASSWORD });
-  return signUpOwner(baseURL, email);
+  return signUpOwner(baseURL, { email });
 }
 
 async function logInAs(page: Page, owner: Owner) {
