@@ -35,11 +35,30 @@ export interface DraftServiceDependencies {
   draftSettings: DraftSettings;
 }
 
-function draftOutcomeOf(aborted: boolean, finished: boolean, stoppedEarly: boolean) {
+type DraftOutcomeOfArgs = { aborted: boolean; finished: boolean; stoppedEarly: boolean };
+
+function draftOutcomeOf({ aborted, finished, stoppedEarly }: DraftOutcomeOfArgs) {
   if (aborted) return DraftOutcome.stopped;
   if (!finished) return DraftOutcome.failed;
   return stoppedEarly ? DraftOutcome.stopped_early : DraftOutcome.done;
 }
+
+type StartRunWithinLimitsArgs = {
+  venue: Venue;
+  userId: string;
+  department: DraftDepartment;
+  weekStart: string;
+  retry: boolean;
+  model: string;
+};
+
+type DraftArgs = {
+  venue: Venue;
+  userId: string;
+  department: DraftDepartment;
+  weekStart: string;
+  request: { instructions: string | null; retry?: boolean | undefined };
+};
 
 export function createDraftService({
   db,
@@ -52,21 +71,7 @@ export function createDraftService({
   const saveProposal = createSaveProposal({ db, clock });
   const burstLimit = createDraftBurstLimit(clock, draftSettings);
 
-  function startRunWithinLimits({
-    venue,
-    userId,
-    department,
-    weekStart,
-    retry,
-    model,
-  }: {
-    venue: Venue;
-    userId: string;
-    department: DraftDepartment;
-    weekStart: string;
-    retry: boolean;
-    model: string;
-  }) {
+  function startRunWithinLimits({ venue, userId, department, weekStart, retry, model }: StartRunWithinLimitsArgs) {
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, venue.id);
       const now = clock.now();
@@ -94,21 +99,9 @@ export function createDraftService({
     });
   }
 
-  return async function draft({
-    venue,
-    userId,
-    department,
-    weekStart,
-    request: { instructions, retry },
-  }: {
-    venue: Venue;
-    userId: string;
-    department: DraftDepartment;
-    weekStart: string;
-    request: { instructions: string | null; retry?: boolean | undefined };
-  }) {
+  return async function draft({ venue, userId, department, weekStart, request: { instructions, retry } }: DraftArgs) {
     if (!answerModel || !isAvailableFor(venue)) return refuse(apiErrorCode.draft_unavailable);
-    if ((await findRotaOfWeek(db, department.id, weekStart))?.status === RotaStatus.published) {
+    if ((await findRotaOfWeek(db, { departmentId: department.id, weekStart }))?.status === RotaStatus.published) {
       return refuse(apiErrorCode.rota_already_published);
     }
     const now = clock.now();
@@ -162,7 +155,7 @@ export function createDraftService({
         onToolCall: saveEachProposal,
       });
       const stoppedEarly = proposals > draftSettings.proposalsPerDraft;
-      const outcome = draftOutcomeOf(signal.aborted, ending.ok, stoppedEarly);
+      const outcome = draftOutcomeOf({ aborted: signal.aborted, finished: ending.ok, stoppedEarly });
       await finishDraftRun(db, { id: run.id, tokensUsed: ending.usage, data: { ...tally, outcome } });
       if (signal.aborted) return;
       if (ending.ok) {

@@ -8,7 +8,9 @@ import { isEmailTaken } from '#src/modules/staff-members/staff-member-data.js';
 import { newStaffLinkColumns, type StaffMemberResult } from '#src/modules/staff-members/staff-member-service.js';
 import { countActiveStaffMembers, createStaffMember } from './add-staff-member-data.js';
 
-export function createAddStaffMemberService({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffer }) {
+type CreateAddStaffMemberServiceArgs = { db: Db; staffLinkKey: Buffer };
+
+export function createAddStaffMemberService({ db, staffLinkKey }: CreateAddStaffMemberServiceArgs) {
   return async function addStaffMember(
     venue: Pick<Venue, 'id' | 'plan'>,
     details: StaffMemberDetails,
@@ -16,7 +18,7 @@ export function createAddStaffMemberService({ db, staffLinkKey }: { db: Db; staf
     const { roleId, ...contact } = details;
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, venue.id);
-      const role = await findActiveRole(tx, venue.id, roleId);
+      const role = await findActiveRole(tx, { venueId: venue.id, id: roleId });
       if (!role) return refuse(apiErrorCode.not_found);
       if ((await countActiveStaffMembers(tx, venue.id)) >= planAllows[venue.plan].staffMemberLimit) {
         return refuse(apiErrorCode.staff_member_limit_reached);

@@ -6,7 +6,9 @@ import { shiftNeedColumns, shiftNeedOf, ofActiveRoleIn } from '#src/modules/shif
 import { withShiftRole } from '#src/modules/shifts/shift-data.js';
 import type { TokensUsed } from '#src/lib/answer-model.js';
 
-export function findStaffWorkingDepartment(db: DbClient, venueId: string, departmentId: string) {
+type FindStaffWorkingDepartmentArgs = { venueId: string; departmentId: string };
+
+export function findStaffWorkingDepartment(db: DbClient, { venueId, departmentId }: FindStaffWorkingDepartmentArgs) {
   const departmentRole = { departmentId, archivedAt: null };
   return db.staffMember.findMany({
     where: { venueId, archivedAt: null, roles: { some: { role: departmentRole } } },
@@ -31,7 +33,9 @@ export function findActiveRolesOfDepartment(db: DbClient, departmentId: string) 
   });
 }
 
-export function findActiveRoleOfDepartment(db: DbClient, departmentId: string, nameKey: string) {
+type FindActiveRoleOfDepartmentArgs = { departmentId: string; nameKey: string };
+
+export function findActiveRoleOfDepartment(db: DbClient, { departmentId, nameKey }: FindActiveRoleOfDepartmentArgs) {
   return db.role.findFirst({ where: { departmentId, nameKey, archivedAt: null }, select: { id: true } });
 }
 
@@ -57,9 +61,11 @@ const shiftToDraftAroundColumns = {
 
 const inStartOrder = [{ startsAt: 'asc' }, { createdAt: 'asc' }] satisfies Prisma.ShiftOrderByWithRelationInput[];
 
+type FindLiveShiftsAroundArgs = { departmentId: string; staffMemberIds: string[]; from: Date; to: Date };
+
 export function findLiveShiftsAround(
   db: DbClient,
-  { departmentId, staffMemberIds, from, to }: { departmentId: string; staffMemberIds: string[]; from: Date; to: Date },
+  { departmentId, staffMemberIds, from, to }: FindLiveShiftsAroundArgs,
 ) {
   return db.shift.findMany({
     where: {
@@ -73,9 +79,11 @@ export function findLiveShiftsAround(
   });
 }
 
+type FindRecentPublishedWeeksOfDepartmentArgs = { departmentId: string; before: string; take: number };
+
 export async function findRecentPublishedWeeksOfDepartment(
   db: DbClient,
-  { departmentId, before, take }: { departmentId: string; before: string; take: number },
+  { departmentId, before, take }: FindRecentPublishedWeeksOfDepartmentArgs,
 ) {
   const rotas = await db.rota.findMany({
     where: {
@@ -98,17 +106,15 @@ export function startDraftRun(db: DbClient, data: Prisma.DraftRunUncheckedCreate
   return db.draftRun.create({ data, select: { id: true } });
 }
 
+type FinishDraftRunArgs = {
+  id: string;
+  tokensUsed: TokensUsed;
+  data: { shiftsAdded: number; shiftsSkipped: number; outcome: DraftOutcome };
+};
+
 export function finishDraftRun(
   db: DbClient,
-  {
-    id,
-    tokensUsed: { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens },
-    data,
-  }: {
-    id: string;
-    tokensUsed: TokensUsed;
-    data: { shiftsAdded: number; shiftsSkipped: number; outcome: DraftOutcome };
-  },
+  { id, tokensUsed: { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens }, data }: FinishDraftRunArgs,
 ) {
   return db.draftRun.update({
     where: { id },
@@ -120,7 +126,9 @@ export function createDraftedShift(db: DbClient, data: Prisma.ShiftUncheckedCrea
   return db.shift.create({ data, include: withShiftRole });
 }
 
-export async function findStaffMemberForRules(db: DbClient, staffMemberId: string, roleId: string) {
+type FindStaffMemberForRulesArgs = { staffMemberId: string; roleId: string };
+
+export async function findStaffMemberForRules(db: DbClient, { staffMemberId, roleId }: FindStaffMemberForRulesArgs) {
   const staffMember = await db.staffMember.findUniqueOrThrow({
     where: { id: staffMemberId },
     select: { maximumMinutes: true, roles: { where: { roleId }, select: { roleId: true } } },
@@ -128,9 +136,11 @@ export async function findStaffMemberForRules(db: DbClient, staffMemberId: strin
   return { maximumMinutes: staffMember.maximumMinutes, canWorkRole: staffMember.roles.length > 0 };
 }
 
+type FindDraftRunInProgressArgs = { departmentId: string; weekStart: string; startedAfter: Date };
+
 export function findDraftRunInProgress(
   db: DbClient,
-  { departmentId, weekStart, startedAfter }: { departmentId: string; weekStart: string; startedAfter: Date },
+  { departmentId, weekStart, startedAfter }: FindDraftRunInProgressArgs,
 ) {
   return db.draftRun.findFirst({
     where: { departmentId, weekStart: localDateColumn(weekStart), outcome: null, startedAt: { gt: startedAfter } },
@@ -138,9 +148,11 @@ export function findDraftRunInProgress(
   });
 }
 
+type FindInterruptedDraftRunArgs = { departmentId: string; weekStart: string; userId: string };
+
 export async function findInterruptedDraftRun(
   db: DbClient,
-  { departmentId, weekStart, userId }: { departmentId: string; weekStart: string; userId: string },
+  { departmentId, weekStart, userId }: FindInterruptedDraftRunArgs,
 ) {
   const latest = await db.draftRun.findFirst({
     where: { departmentId, userId, weekStart: localDateColumn(weekStart) },

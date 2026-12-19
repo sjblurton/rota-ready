@@ -4,11 +4,13 @@ import { refuse } from '#src/lib/service-result.js';
 import { departmentOfVenue, type ArchivedDepartment } from '#src/modules/departments/require-department.js';
 import type { DepartmentService } from '#src/modules/departments/department-service.js';
 
+type DepartmentIfPlanHasShiftNeedsArgs = { venue: Venue; departmentId: string };
+
 export function departmentIfPlanHasShiftNeeds(
   departments: DepartmentService,
-  { venue, departmentId }: { venue: Venue; departmentId: string },
+  { venue, departmentId }: DepartmentIfPlanHasShiftNeedsArgs,
   { archived }: { archived: ArchivedDepartment },
 ) {
   if (!planIncludes(venue.plan, feature.shift_needs)) return Promise.resolve(refuse(apiErrorCode.not_in_plan));
-  return departmentOfVenue(departments, { venue, departmentId }, { archived });
+  return departmentOfVenue(departments, { venueId: venue.id, departmentId }, { archived });
 }

@@ -23,7 +23,9 @@ export function yearlyDateIn(localDate: string, year: number): string | null {
   return inYear.day === day ? inYear.toString() : null;
 }
 
-export function yearlyDatesFrom(localDate: string, fromDate: string, count: number): string[] {
+type YearlyDatesFromArgs = { localDate: string; fromDate: string; count: number };
+
+export function yearlyDatesFrom({ localDate, fromDate, count }: YearlyDatesFromArgs): string[] {
   const dates: string[] = [];
   for (let year = Temporal.PlainDate.from(fromDate).year; dates.length < count; year += 1) {
     const date = yearlyDateIn(localDate, year);
@@ -40,7 +42,7 @@ function bankHolidayDatesFrom({ date, followsBankHoliday }: SpecialDayRule, from
 }
 
 export function repeatDatesFrom(specialDay: SpecialDayRule, fromDate: string, count: number): string[] {
-  if (!specialDay.followsBankHoliday) return yearlyDatesFrom(specialDay.date, fromDate, count);
+  if (!specialDay.followsBankHoliday) return yearlyDatesFrom({ localDate: specialDay.date, fromDate, count });
   return bankHolidayDatesFrom(specialDay, fromDate).slice(0, count);
 }
 

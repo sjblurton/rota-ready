@@ -6,15 +6,13 @@ import { recordBrowserErrorContract } from '#src/routes/browser-errors/record-br
 import { recordBrowserErrorController } from '#src/routes/browser-errors/record-browser-error/record-browser-error-controller.js';
 import { createRecordBrowserErrorService } from '#src/routes/browser-errors/record-browser-error/record-browser-error-service.js';
 
-export function browserErrorEndpoints({
-  db,
-  clock,
-  mapBrowserStack,
-}: {
+type BrowserErrorEndpointsArgs = {
   db: Db;
   clock: Clock;
   mapBrowserStack: MapBrowserStack;
-}): EndpointGroup {
+};
+
+export function browserErrorEndpoints({ db, clock, mapBrowserStack }: BrowserErrorEndpointsArgs): EndpointGroup {
   return {
     tag: 'Errors',
     endpoints: [

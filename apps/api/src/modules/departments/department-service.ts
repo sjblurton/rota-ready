@@ -17,10 +17,12 @@ export function withVenueLocked<Result>(
   });
 }
 
+type DepartmentOfArgs = { venueId: string; id: string };
+
 export function createDepartmentService({ db }: { db: Db }) {
   return {
-    departmentOf(venueId: string, id: string) {
-      return findDepartmentOfVenue(db, venueId, id);
+    departmentOf({ venueId, id }: DepartmentOfArgs) {
+      return findDepartmentOfVenue(db, { venueId, id });
     },
 
     async firstDepartmentOf(venueId: string) {

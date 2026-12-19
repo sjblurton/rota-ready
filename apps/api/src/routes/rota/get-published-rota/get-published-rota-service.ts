@@ -17,7 +17,7 @@ interface GetPublishedRotaServiceDependencies {
 
 export function createGetPublishedRotaService({ db, clock, bankHolidays }: GetPublishedRotaServiceDependencies) {
   return async function getPublishedRota(venue: Venue, department: RotaDepartment, weekStart: string) {
-    const rota = await findRotaOfWeek(db, department.id, weekStart);
+    const rota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
     if (rota?.status !== RotaStatus.published) {
       return rotaViewSchema.parse({
         weekStart,

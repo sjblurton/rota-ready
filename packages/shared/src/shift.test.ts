@@ -50,7 +50,7 @@ describe('shiftEndsAt', () => {
     },
   ])('when $scenario', ({ date, start, end, hours }) => {
     beforeEach(() => {
-      startsAt = zonedTimeToUtc(date, start, LONDON);
+      startsAt = zonedTimeToUtc({ localDate: date, time: start, timeZone: LONDON });
       endsAt = shiftEndsAt({ localDate: date, startTime: start, endTime: end, timeZone: LONDON });
     });
 
@@ -83,7 +83,7 @@ describe('shiftEndsAt', () => {
     },
   ])('when an Overnight Shift spans $change', ({ date, start, end, hours }) => {
     beforeEach(() => {
-      startsAt = zonedTimeToUtc(date, start, LONDON);
+      startsAt = zonedTimeToUtc({ localDate: date, time: start, timeZone: LONDON });
       endsAt = shiftEndsAt({ localDate: date, startTime: start, endTime: end, timeZone: LONDON });
     });
 
@@ -467,8 +467,8 @@ describe('shiftFormValues', () => {
 
   describe('when an Overnight Shift runs from 20:00 to 02:00 on a summer evening', () => {
     beforeEach(() => {
-      values = shiftFormValues(
-        {
+      values = shiftFormValues({
+        shift: {
           staffMemberId: STAFF_MEMBER_ID,
           startsAt: '2026-07-15T19:00:00.000Z',
           endsAt: '2026-07-16T01:00:00.000Z',
@@ -476,8 +476,8 @@ describe('shiftFormValues', () => {
           roleId: ROLE_ID,
           notes: null,
         },
-        LONDON,
-      );
+        timeZone: LONDON,
+      });
     });
 
     it('gives its start day and wall-clock times in the Venue timezone', () => {
@@ -495,8 +495,8 @@ describe('shiftFormValues', () => {
 
   describe('when the Shift has a Role and notes', () => {
     beforeEach(() => {
-      values = shiftFormValues(
-        {
+      values = shiftFormValues({
+        shift: {
           staffMemberId: STAFF_MEMBER_ID,
           startsAt: '2026-07-15T17:00:00.000Z',
           endsAt: '2026-07-15T22:00:00.000Z',
@@ -504,8 +504,8 @@ describe('shiftFormValues', () => {
           roleId: ROLE_ID,
           notes: 'Cash up at close',
         },
-        LONDON,
-      );
+        timeZone: LONDON,
+      });
     });
 
     it('fills them in', () => {
@@ -515,8 +515,8 @@ describe('shiftFormValues', () => {
 
   describe("when the Shift has the Staff Member's usual Role", () => {
     beforeEach(() => {
-      values = shiftFormValues(
-        {
+      values = shiftFormValues({
+        shift: {
           staffMemberId: STAFF_MEMBER_ID,
           startsAt: '2026-07-15T17:00:00.000Z',
           endsAt: '2026-07-15T22:00:00.000Z',
@@ -524,9 +524,9 @@ describe('shiftFormValues', () => {
           roleId: ROLE_ID,
           notes: null,
         },
-        LONDON,
-        ROLE_ID,
-      );
+        timeZone: LONDON,
+        usualRoleId: ROLE_ID,
+      });
     });
 
     it('leaves the Role on the usual one, so a Shift moved to someone else takes theirs', () => {

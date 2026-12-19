@@ -15,8 +15,8 @@ export function createMergeRoleService({ db }: { db: Db }) {
     if (id === intoRoleId) return refuse(apiErrorCode.invalid_request);
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, venueId);
-      const merged = await findActiveRole(tx, venueId, id);
-      const kept = await findActiveRole(tx, venueId, intoRoleId);
+      const merged = await findActiveRole(tx, { venueId, id });
+      const kept = await findActiveRole(tx, { venueId, id: intoRoleId });
       if (!merged || !kept) return refuse(apiErrorCode.not_found);
       if (merged.departmentId !== kept.departmentId) return refuse(apiErrorCode.invalid_request);
       await moveRoleAssignments(tx, { venueId, fromId: merged.id, intoId: kept.id });

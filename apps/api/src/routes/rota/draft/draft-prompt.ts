@@ -221,7 +221,9 @@ function weekBlock(week: WeekToDraft) {
   ];
 }
 
-function shiftNeedLine({ shiftNeed, startsAt, endsAt }: ShiftNeedOnDate, role: string, timeZone: string) {
+type ShiftNeedLineArgs = { role: string; timeZone: string };
+
+function shiftNeedLine({ shiftNeed, startsAt, endsAt }: ShiftNeedOnDate, { role, timeZone }: ShiftNeedLineArgs) {
   const start = formatTime(startsAt, { timeZone });
   const end = endsAt && shiftNeed.endTime !== null ? formatTime(endsAt, { timeZone }) : UNTIL_CLOSE_END;
   const fromOpening = shiftNeed.startTime === null ? ' (from opening)' : '';
@@ -233,7 +235,7 @@ function shiftNeedsBlock({ weekStart, shiftNeeds, roles, departmentClose }: Week
   const days = weekDays(weekStart).flatMap((date) => {
     const lines = shiftNeedsOn(date, shiftNeeds, departmentClose).flatMap((need) => {
       const role = roleNameOf.get(need.shiftNeed.roleId);
-      return role ? [shiftNeedLine(need, role, departmentClose.timeZone)] : [];
+      return role ? [shiftNeedLine(need, { role, timeZone: departmentClose.timeZone })] : [];
     });
     return [`- ${dayWithDate(date)}:${lines.length > 0 ? '' : ' (none)'}`, ...lines];
   });
@@ -267,7 +269,9 @@ function hoursText(hours: number | null) {
   return hours === null ? 'not set' : String(hours);
 }
 
-function staffLine(key: string, staffMember: StaffMemberToDraft, weekStart: string) {
+type StaffLineArgs = { key: string; staffMember: StaffMemberToDraft; weekStart: string };
+
+function staffLine({ key, staffMember, weekStart }: StaffLineArgs) {
   const { name, roles, usualRole, targetHours, maximumHours, unavailable } = staffMember;
   return [
     `- ${key}: ${name}`,
@@ -332,7 +336,7 @@ export function draftPrompt(week: WeekToDraft): DraftPrompt {
     block(
       'staff',
       linesOr(
-        keyed.map(({ key, staffMember }) => staffLine(key, staffMember, weekStart)),
+        keyed.map(({ key, staffMember }) => staffLine({ key, staffMember, weekStart })),
         "(no Staff Members work this Department's Roles)",
       ),
     ),

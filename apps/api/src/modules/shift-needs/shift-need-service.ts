@@ -11,7 +11,7 @@ export async function roleRefusal(
   department: DepartmentKey,
   roleId: string,
 ): Promise<Refused<'not_found' | 'invalid_request'> | null> {
-  const role = await findActiveRole(db, department.venueId, roleId);
+  const role = await findActiveRole(db, { venueId: department.venueId, id: roleId });
   if (!role) return refuse(apiErrorCode.not_found);
   if (role.departmentId !== department.id) return refuse(apiErrorCode.invalid_request);
   return null;

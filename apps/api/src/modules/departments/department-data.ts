@@ -9,7 +9,9 @@ export interface DepartmentKey {
 
 const firstDepartmentFirst = [{ createdAt: 'asc' }, { id: 'asc' }] as const;
 
-function activeDepartment(venueId: string, id: string) {
+type ActiveDepartmentArgs = { venueId: string; id: string };
+
+function activeDepartment({ venueId, id }: ActiveDepartmentArgs) {
   return { id, venueId, archivedAt: null };
 }
 
@@ -29,7 +31,9 @@ export function findFirstActiveDepartment(db: DbClient, venueId: string) {
   });
 }
 
-export function findDepartmentOfVenue(db: DbClient, venueId: string, id: string) {
+type FindDepartmentOfVenueArgs = { venueId: string; id: string };
+
+export function findDepartmentOfVenue(db: DbClient, { venueId, id }: FindDepartmentOfVenueArgs) {
   return db.department.findFirst({
     where: { id, venueId },
     select: { ...departmentColumns, venueId: true, archivedAt: true },
@@ -48,14 +52,15 @@ export async function hasSeveralActiveDepartments(db: DbClient, venueId: string)
   return (await db.department.count({ where: { venueId, archivedAt: null }, take: 2 })) > 1;
 }
 
-export function findActiveDepartment(db: DbClient, venueId: string, id: string) {
-  return db.department.findFirst({ where: activeDepartment(venueId, id), select: departmentColumns });
+type FindActiveDepartmentArgs = { venueId: string; id: string };
+
+export function findActiveDepartment(db: DbClient, { venueId, id }: FindActiveDepartmentArgs) {
+  return db.department.findFirst({ where: activeDepartment({ venueId, id }), select: departmentColumns });
 }
 
-export async function isDepartmentNameTaken(
-  db: DbClient,
-  { venueId, name, exceptId }: { venueId: string; name: string; exceptId?: string | undefined },
-) {
+type IsDepartmentNameTakenArgs = { venueId: string; name: string; exceptId?: string | undefined };
+
+export async function isDepartmentNameTaken(db: DbClient, { venueId, name, exceptId }: IsDepartmentNameTakenArgs) {
   const department = await db.department.findFirst({
     where: { venueId, nameKey: departmentNameKey(name), NOT: exceptId ? { id: exceptId } : {} },
     select: { id: true },

@@ -6,7 +6,9 @@ import { lockActiveStaffMemberUntilCommit, type StaffMemberKey } from '#src/modu
 import { findClashingShifts } from '#src/modules/unavailable-dates/clashing-shift-data.js';
 import { createUnavailableDate } from './add-unavailable-date-data.js';
 
-export function createAddUnavailableDateService({ db, clock }: { db: Db; clock: Clock }) {
+type CreateAddUnavailableDateServiceArgs = { db: Db; clock: Clock };
+
+export function createAddUnavailableDateService({ db, clock }: CreateAddUnavailableDateServiceArgs) {
   return async function addUnavailableDate(
     staffMemberKey: StaffMemberKey,
     request: UnavailableDateRequest,
@@ -15,7 +17,7 @@ export function createAddUnavailableDateService({ db, clock }: { db: Db; clock: 
     return db.$transaction(async (tx) => {
       if (!(await lockActiveStaffMemberUntilCommit(tx, staffMemberKey))) return refuse(apiErrorCode.not_found);
       const unavailableDate = await createUnavailableDate(tx, staffMemberKey.id, request);
-      const unavailableTime = wholeDaysOf(request.firstDate, request.lastDate, timeZone);
+      const unavailableTime = wholeDaysOf({ firstDate: request.firstDate, lastDate: request.lastDate, timeZone });
       const now = clock.now();
       const clashingShifts = await findClashingShifts(
         tx,

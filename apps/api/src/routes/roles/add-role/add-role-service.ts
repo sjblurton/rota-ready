@@ -6,21 +6,25 @@ import { findActiveDepartment, findFirstActiveDepartment } from '#src/modules/de
 import { findRoleNamed } from '#src/modules/roles/role-data.js';
 import { countActiveRoles, createRole, restoreRole } from './add-role-data.js';
 
+type CreateOrRestoreRoleArgs = { venueId: string; departmentId: string; name: string };
+
 async function createOrRestoreRole(
   db: DbClient,
-  { venueId, departmentId, name }: { venueId: string; departmentId: string; name: string },
+  { venueId, departmentId, name }: CreateOrRestoreRoleArgs,
 ): Promise<{ ok: true; role: Role } | Refused<'role_name_taken'>> {
   const nameKey = roleNameKey(name);
-  const existing = await findRoleNamed(db, venueId, nameKey);
+  const existing = await findRoleNamed(db, { venueId, nameKey });
   if (!existing) return { ok: true, role: await createRole(db, { venueId, departmentId, name, nameKey }) };
   if (!existing.archivedAt) return refuse(apiErrorCode.role_name_taken);
   return { ok: true, role: await restoreRole(db, { id: existing.id, departmentId, name }) };
 }
 
-function findDepartmentForNewRole(db: DbClient, venueId: string, departmentId: string | undefined) {
+type FindDepartmentForNewRoleArgs = { venueId: string; departmentId: string | undefined };
+
+function findDepartmentForNewRole(db: DbClient, { venueId, departmentId }: FindDepartmentForNewRoleArgs) {
   return departmentId === undefined
     ? findFirstActiveDepartment(db, venueId)
-    : findActiveDepartment(db, venueId, departmentId);
+    : findActiveDepartment(db, { venueId, id: departmentId });
 }
 
 export function createAddRoleService({ db }: { db: Db }) {
@@ -30,7 +34,7 @@ export function createAddRoleService({ db }: { db: Db }) {
   ): Promise<{ ok: true; role: Role } | Refused<'not_found' | 'role_name_taken' | 'role_limit_reached'>> {
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, venueId);
-      const department = await findDepartmentForNewRole(tx, venueId, departmentId);
+      const department = await findDepartmentForNewRole(tx, { venueId, departmentId });
       if (!department) return refuse(apiErrorCode.not_found);
       if ((await countActiveRoles(tx, venueId)) >= ROLE_LIMIT) return refuse(apiErrorCode.role_limit_reached);
       return createOrRestoreRole(tx, { venueId, departmentId: department.id, name });

@@ -89,18 +89,24 @@ async function withoutClashes(tx: Prisma.TransactionClient, venueId: string, cop
   return forActiveStaff.filter((copy) => !existing.some((shift) => overlaps(copy, shift)));
 }
 
-export function createCopyLastWeekService({ db, clock }: { db: Db; clock: Clock }) {
+type CreateCopyLastWeekServiceArgs = { db: Db; clock: Clock };
+
+type CopyLastWeekArgs = {
+  venue: Venue;
+  userId: string;
+  department: RotaDepartment;
+  weekStart: string;
+};
+
+export function createCopyLastWeekService({ db, clock }: CreateCopyLastWeekServiceArgs) {
   return async function copyLastWeek({
     venue,
     userId,
     department,
     weekStart,
-  }: {
-    venue: Venue;
-    userId: string;
-    department: RotaDepartment;
-    weekStart: string;
-  }): Promise<{ ok: true; skippedShifts: number } | Refused<'rota_already_published' | 'rota_has_shifts'>> {
+  }: CopyLastWeekArgs): Promise<
+    { ok: true; skippedShifts: number } | Refused<'rota_already_published' | 'rota_has_shifts'>
+  > {
     const rota = await findOrStartRota(db, department, weekStart);
     return db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);
@@ -108,7 +114,10 @@ export function createCopyLastWeekService({ db, clock }: { db: Db; clock: Clock 
       if (refused) return refused;
 
       const lastWeekStart = addDays(weekStart, -7);
-      const lastWeek = await findLiveShiftsOfActiveStaffInWeek(tx, department.id, lastWeekStart);
+      const lastWeek = await findLiveShiftsOfActiveStaffInWeek(tx, {
+        departmentId: department.id,
+        weekStart: lastWeekStart,
+      });
       const lastWeekRows = await findRowsOfWeek(tx, department, lastWeekStart);
       const activeOnLastWeek = await lockActiveStaffMembersUntilCommit(tx, venue.id, lastWeekRows);
       const departmentClose = await closesOf(tx, venue, department.id);

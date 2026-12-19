@@ -19,7 +19,9 @@ import {
 } from '#src/modules/special-days/special-day-service.js';
 import { replaceSpecialDay } from './edit-special-day-data.js';
 
-export function createEditSpecialDayService({ db, clock }: { db: Db; clock: Clock }) {
+type CreateEditSpecialDayServiceArgs = { db: Db; clock: Clock };
+
+export function createEditSpecialDayService({ db, clock }: CreateEditSpecialDayServiceArgs) {
   async function archivePastYears(tx: Prisma.TransactionClient, venue: SpecialDayVenue, specialDay: StoredSpecialDay) {
     const { date, note, periods, departments, followsBankHoliday } = specialDay;
     await createSpecialDay(tx, {

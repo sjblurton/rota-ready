@@ -137,7 +137,7 @@ describe('zonedTimeToUtc', () => {
     { scenario: 'in summer', date: '2026-07-15', time: '18:00', expected: '2026-07-15T17:00:00.000Z' },
   ])('when the local time is $scenario', ({ date, time, expected }) => {
     beforeEach(() => {
-      instant = zonedTimeToUtc(date, time, LONDON);
+      instant = zonedTimeToUtc({ localDate: date, time, timeZone: LONDON });
     });
 
     it(`gives ${expected}`, () => {
@@ -163,7 +163,7 @@ describe('zonedTimeToUtc', () => {
   ])('on the day $change', ({ date, afterChange, inChangedHour, changedHourMeaning }) => {
     describe('when the time is 18:00', () => {
       beforeEach(() => {
-        instant = zonedTimeToUtc(date, '18:00', LONDON);
+        instant = zonedTimeToUtc({ localDate: date, time: '18:00', timeZone: LONDON });
       });
 
       it('uses the offset in force after the change', () => {
@@ -173,7 +173,7 @@ describe('zonedTimeToUtc', () => {
 
     describe('when the time is 01:30, inside the hour that changes', () => {
       beforeEach(() => {
-        instant = zonedTimeToUtc(date, '01:30', LONDON);
+        instant = zonedTimeToUtc({ localDate: date, time: '01:30', timeZone: LONDON });
       });
 
       it(changedHourMeaning, () => {

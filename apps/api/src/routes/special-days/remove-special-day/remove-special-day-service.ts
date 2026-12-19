@@ -11,7 +11,9 @@ import {
 } from '#src/modules/special-days/special-day-service.js';
 import { deleteSpecialDay, stopRepeatingAfter } from './remove-special-day-data.js';
 
-export function createRemoveSpecialDayService({ db, clock }: { db: Db; clock: Clock }) {
+type CreateRemoveSpecialDayServiceArgs = { db: Db; clock: Clock };
+
+export function createRemoveSpecialDayService({ db, clock }: CreateRemoveSpecialDayServiceArgs) {
   return function removeSpecialDay(
     key: SpecialDayKey,
   ): Promise<{ ok: true } | Refused<'not_found' | 'special_day_past'>> {
@@ -22,7 +24,7 @@ export function createRemoveSpecialDayService({ db, clock }: { db: Db; clock: Cl
         const upcoming = await findUpcoming(tx, clock, key);
         if (!upcoming.ok) return upcoming;
         if (hasRepeatedBefore(clock, upcoming.specialDay, key.venue)) {
-          await stopRepeatingAfter(tx, key.id, addDays(todayAt(clock, key.venue), -1));
+          await stopRepeatingAfter(tx, { id: key.id, lastDate: addDays(todayAt(clock, key.venue), -1) });
         } else {
           await deleteSpecialDay(tx, key.id);
         }

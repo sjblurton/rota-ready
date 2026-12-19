@@ -18,13 +18,17 @@ export async function findManagersWithAccess(db: DbClient, venueId: string) {
   }));
 }
 
-export async function isManagerOfVenue(db: DbClient, venueId: string, userId: string) {
+type IsManagerOfVenueArgs = { venueId: string; userId: string };
+
+export async function isManagerOfVenue(db: DbClient, { venueId, userId }: IsManagerOfVenueArgs) {
   return (await db.venueMember.count({ where: { venueId, userId, role: MemberRole.manager } })) > 0;
 }
 
+type SaveDepartmentAccessArgs = { userId: string; departmentId: string };
+
 export async function saveDepartmentAccess(
   db: DbClient,
-  { userId, departmentId }: { userId: string; departmentId: string },
+  { userId, departmentId }: SaveDepartmentAccessArgs,
   level: DepartmentAccessLevel,
 ) {
   await db.departmentAccess.upsert({
@@ -34,14 +38,15 @@ export async function saveDepartmentAccess(
   });
 }
 
-export async function deleteDepartmentAccess(
-  db: DbClient,
-  { userId, departmentId }: { userId: string; departmentId: string },
-) {
+type DeleteDepartmentAccessArgs = { userId: string; departmentId: string };
+
+export async function deleteDepartmentAccess(db: DbClient, { userId, departmentId }: DeleteDepartmentAccessArgs) {
   await db.departmentAccess.deleteMany({ where: { userId, departmentId } });
 }
 
-export async function removeManagerFromVenue(db: DbClient, venueId: string, userId: string) {
+type RemoveManagerFromVenueArgs = { venueId: string; userId: string };
+
+export async function removeManagerFromVenue(db: DbClient, { venueId, userId }: RemoveManagerFromVenueArgs) {
   await db.departmentAccess.deleteMany({ where: { userId, department: { venueId } } });
   await db.venueMember.deleteMany({ where: { venueId, userId, role: MemberRole.manager } });
 }

@@ -26,6 +26,13 @@ interface PublishDependencies {
   logger: Logger;
 }
 
+type PublishArgs = {
+  venue: Venue;
+  userId: string;
+  department: RotaDepartment;
+  weekStart: string;
+};
+
 export function createPublishService({ db, clock, staffLinkKey, emailSender, webUrl, logger }: PublishDependencies) {
   const notifyStaff = createNotifyStaff({ db, staffLinkKey, emailSender, webUrl, logger });
 
@@ -34,12 +41,7 @@ export function createPublishService({ db, clock, staffLinkKey, emailSender, web
     userId,
     department,
     weekStart,
-  }: {
-    venue: Venue;
-    userId: string;
-    department: RotaDepartment;
-    weekStart: string;
-  }): Promise<({ ok: true } & NotifyResult<StaffMemberToNotify>) | Refused<'rota_already_published'>> {
+  }: PublishArgs): Promise<({ ok: true } & NotifyResult<StaffMemberToNotify>) | Refused<'rota_already_published'>> {
     const rota = await findOrStartRota(db, department, weekStart);
     const published = await db.$transaction(async (tx) => {
       const now = clock.now();

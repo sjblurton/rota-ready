@@ -31,7 +31,7 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
       .getByRole('table', { name: 'Rota' })
       .getByRole('row', { name: 'Sam Jones' })
       .getByRole('cell')
-      .nth(1 + daysBetween(week, day));
+      .nth(1 + daysBetween({ from: week, to: day }));
   }
 
   async function setTabVisibility(state: 'hidden' | 'visible') {

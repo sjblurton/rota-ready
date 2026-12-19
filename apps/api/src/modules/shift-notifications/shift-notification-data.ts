@@ -99,24 +99,35 @@ export function deleteRemovedShiftsOfVenues(db: DbClient, venue: Prisma.VenueWhe
   return db.shiftRemoval.deleteMany({ where: { staffMember: { venue } } });
 }
 
-export function clearPreviousTimesShownTo(db: DbClient, staffMemberId: string, shiftId: string) {
+type ClearPreviousTimesShownToArgs = { staffMemberId: string; shiftId: string };
+
+export function clearPreviousTimesShownTo(db: DbClient, { staffMemberId, shiftId }: ClearPreviousTimesShownToArgs) {
   return db.shift.updateMany({
     where: { id: shiftId, previousStaffMemberId: staffMemberId },
     data: previousColumns(null),
   });
 }
 
-function publishedShiftShownTo(staffMemberId: string, shiftId: string) {
+type PublishedShiftShownToArgs = { staffMemberId: string; shiftId: string };
+
+function publishedShiftShownTo({ staffMemberId, shiftId }: PublishedShiftShownToArgs) {
   return { id: shiftId, notifiedStaffMemberId: staffMemberId, rota: { status: RotaStatus.published } };
 }
 
-export function findPublishedShiftShownTo(db: DbClient, staffMemberId: string, shiftId: string) {
-  return db.shift.findFirst({ where: publishedShiftShownTo(staffMemberId, shiftId) });
+type FindPublishedShiftShownToArgs = { staffMemberId: string; shiftId: string };
+
+export function findPublishedShiftShownTo(db: DbClient, { staffMemberId, shiftId }: FindPublishedShiftShownToArgs) {
+  return db.shift.findFirst({ where: publishedShiftShownTo({ staffMemberId, shiftId }) });
 }
 
-export function findPublishedShiftShownToWithDetails(db: DbClient, staffMemberId: string, shiftId: string) {
+type FindPublishedShiftShownToWithDetailsArgs = { staffMemberId: string; shiftId: string };
+
+export function findPublishedShiftShownToWithDetails(
+  db: DbClient,
+  { staffMemberId, shiftId }: FindPublishedShiftShownToWithDetailsArgs,
+) {
   return db.shift.findFirst({
-    where: publishedShiftShownTo(staffMemberId, shiftId),
+    where: publishedShiftShownTo({ staffMemberId, shiftId }),
     include: withRoleDepartmentAndRota,
   });
 }
@@ -136,19 +147,21 @@ export function findShiftsShownToEndingAfter(db: DbClient, staffMemberId: string
   });
 }
 
+type AnswerShiftShownToStartingAfterArgs = {
+  staffMemberId: string;
+  shiftId: string;
+  shown: ShiftTimesResponse;
+  instant: Date;
+};
+
 export async function answerShiftShownToStartingAfter(
   db: DbClient,
-  {
-    staffMemberId,
-    shiftId,
-    shown: { startsAt, endsAt, untilClose },
-    instant,
-  }: { staffMemberId: string; shiftId: string; shown: ShiftTimesResponse; instant: Date },
+  { staffMemberId, shiftId, shown: { startsAt, endsAt, untilClose }, instant }: AnswerShiftShownToStartingAfterArgs,
   data: Pick<Prisma.ShiftUpdateManyMutationInput, 'response' | 'declineReason' | 'respondedAt'>,
 ) {
   const { count } = await db.shift.updateMany({
     where: {
-      ...publishedShiftShownTo(staffMemberId, shiftId),
+      ...publishedShiftShownTo({ staffMemberId, shiftId }),
       notifiedStartsAt: { equals: new Date(startsAt), gt: instant },
       notifiedUntilClose: untilClose,
       ...(!untilClose && { notifiedEndsAt: new Date(endsAt) }),

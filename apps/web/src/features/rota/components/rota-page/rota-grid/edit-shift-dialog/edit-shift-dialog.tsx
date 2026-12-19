@@ -31,7 +31,7 @@ export function EditShiftDialog({ rotaRef, shift, times }: EditShiftDialogProps)
   const warnings = useShiftWarnings(rotaRef, shift);
   const summary: ShiftSummary = {
     name: staffMembers.find((staffMember) => staffMember.id === shift.staffMemberId)?.name,
-    day: formatLocalDate(shiftFormValues(shift, timeZone).date),
+    day: formatLocalDate(shiftFormValues({ shift, timeZone }).date),
     times,
   };
 

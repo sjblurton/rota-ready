@@ -13,11 +13,16 @@ export function findRota(db: DbClient, rotaId: string) {
 }
 
 export async function findRowsOfWeek(db: DbClient, department: RotaDepartment, weekStart: string) {
-  const saved = await findRotaOfWeek(db, department.id, weekStart);
+  const saved = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
   return saved ? findRowsOfRota(db, saved.id) : startingStaffOf(db, department, weekStart);
 }
 
-export function findLiveShiftsOfActiveStaffInWeek(db: DbClient, departmentId: string, weekStart: string) {
+type FindLiveShiftsOfActiveStaffInWeekArgs = { departmentId: string; weekStart: string };
+
+export function findLiveShiftsOfActiveStaffInWeek(
+  db: DbClient,
+  { departmentId, weekStart }: FindLiveShiftsOfActiveStaffInWeekArgs,
+) {
   return db.shift.findMany({
     where: {
       departmentId,

@@ -38,17 +38,14 @@ export function shiftFields(
   };
 }
 
-export function toShift({
-  shift,
-  rotaStatus,
-  now,
-  closeWarnings: { noCloseTime, notFollowingClose },
-}: {
+type ToShiftArgs = {
   shift: ShiftWithRole;
   rotaStatus: RotaStatus;
   now: Date;
   closeWarnings: { noCloseTime: boolean; notFollowingClose: boolean };
-}) {
+};
+
+export function toShift({ shift, rotaStatus, now, closeWarnings: { noCloseTime, notFollowingClose } }: ToShiftArgs) {
   const { changed } = notificationOf(shift, rotaStatus);
   return shiftSchema.parse({
     ...shiftFields(shift, now),

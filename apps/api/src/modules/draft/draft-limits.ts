@@ -10,13 +10,15 @@ const DAYS_TO_NEXT_MONTH = 31;
 export function calendarMonthOf(now: Date, timeZone: string) {
   const firstDay = `${localDateOf(now, timeZone).slice(0, 7)}-01`;
   const nextFirstDay = `${addDays(firstDay, DAYS_TO_NEXT_MONTH).slice(0, 7)}-01`;
-  return { from: zonedTimeToUtc(firstDay, '00:00', timeZone), to: zonedTimeToUtc(nextFirstDay, '00:00', timeZone) };
+  return {
+    from: zonedTimeToUtc({ localDate: firstDay, time: '00:00', timeZone }),
+    to: zonedTimeToUtc({ localDate: nextFirstDay, time: '00:00', timeZone }),
+  };
 }
 
-export function countDraftsOfVenueBetween(
-  db: DbClient,
-  { venueId, from, to }: { venueId: string; from: Date; to: Date },
-) {
+type CountDraftsOfVenueBetweenArgs = { venueId: string; from: Date; to: Date };
+
+export function countDraftsOfVenueBetween(db: DbClient, { venueId, from, to }: CountDraftsOfVenueBetweenArgs) {
   return db.draftRun.count({ where: { venueId, retryOfId: null, startedAt: { gte: from, lt: to } } });
 }
 

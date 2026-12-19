@@ -62,7 +62,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
       .getByRole('table')
       .getByRole('row', { name: 'Sam Jones' })
       .getByRole('cell')
-      .nth(1 + daysBetween(weekOf(date), date));
+      .nth(1 + daysBetween({ from: weekOf(date), to: date }));
   }
 
   function bankHolidays() {

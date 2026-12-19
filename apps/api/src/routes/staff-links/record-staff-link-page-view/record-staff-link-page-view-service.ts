@@ -8,15 +8,17 @@ import { addUsageRecord, deleteUsageRecordsOlderThan } from '#src/modules/usage-
 const OLD_RECORDS_DELETED_PER_SAVE = 50;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
+type CreateRecordStaffLinkPageViewServiceArgs = {
+  db: Db;
+  clock: Clock;
+  reportLimit: StaffLinkReportLimit;
+};
+
 export function createRecordStaffLinkPageViewService({
   db,
   clock,
   reportLimit,
-}: {
-  db: Db;
-  clock: Clock;
-  reportLimit: StaffLinkReportLimit;
-}) {
+}: CreateRecordStaffLinkPageViewServiceArgs) {
   return async function recordStaffLinkPageView(staffMember: LinkedStaffMember): Promise<{ ok: true }> {
     if (!reportLimit.tryToReport(`page-view:${staffMember.id}`)) return { ok: true };
     const now = clock.now();

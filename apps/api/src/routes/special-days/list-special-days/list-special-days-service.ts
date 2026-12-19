@@ -13,7 +13,9 @@ function bySpecialDayDate(a: SpecialDay, b: SpecialDay): number {
   return a.date.localeCompare(b.date);
 }
 
-export function createListSpecialDaysService({ db, clock }: { db: Db; clock: Clock }) {
+type CreateListSpecialDaysServiceArgs = { db: Db; clock: Clock };
+
+export function createListSpecialDaysService({ db, clock }: CreateListSpecialDaysServiceArgs) {
   return async function listSpecialDays(venue: SpecialDayVenue): Promise<SpecialDay[]> {
     const today = todayAt(clock, venue);
     const specialDays = await findSpecialDaysFrom(db, venue, today);

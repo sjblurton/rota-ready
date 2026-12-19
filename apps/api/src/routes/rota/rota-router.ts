@@ -47,7 +47,9 @@ import { sendUpdatesContract } from '#src/routes/rota/send-updates/send-updates-
 import { sendUpdatesController } from '#src/routes/rota/send-updates/send-updates-controller.js';
 import { createSendUpdatesService } from '#src/routes/rota/send-updates/send-updates-service.js';
 
-export function shiftEndpoints({ db, clock }: { db: Db; clock: Clock }): EndpointGroup {
+type ShiftEndpointsArgs = { db: Db; clock: Clock };
+
+export function shiftEndpoints({ db, clock }: ShiftEndpointsArgs): EndpointGroup {
   const add = addShiftController(createAddShiftService({ db, clock }), clock);
   const edit = editShiftController(createEditShiftService({ db, clock }), clock);
   const remove = deleteShiftController(createDeleteShiftService({ db, clock }));

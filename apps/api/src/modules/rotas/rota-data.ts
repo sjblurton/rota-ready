@@ -90,15 +90,21 @@ export function addRotaRows(db: DbClient, rotaId: string, staffMemberIds: Iterab
   });
 }
 
-export async function hasRotaRow(db: DbClient, rotaId: string, staffMemberId: string) {
+type HasRotaRowArgs = { rotaId: string; staffMemberId: string };
+
+export async function hasRotaRow(db: DbClient, { rotaId, staffMemberId }: HasRotaRowArgs) {
   return (await db.rotaRow.count({ where: { rotaId, staffMemberId } })) === 1;
 }
 
-export function deleteRotaRow(db: DbClient, rotaId: string, staffMemberId: string) {
+type DeleteRotaRowArgs = { rotaId: string; staffMemberId: string };
+
+export function deleteRotaRow(db: DbClient, { rotaId, staffMemberId }: DeleteRotaRowArgs) {
   return db.rotaRow.delete({ where: { rotaId_staffMemberId: { rotaId, staffMemberId } } });
 }
 
-export function findRotaOfWeek(db: DbClient, departmentId: string, weekStart: string) {
+type FindRotaOfWeekArgs = { departmentId: string; weekStart: string };
+
+export function findRotaOfWeek(db: DbClient, { departmentId, weekStart }: FindRotaOfWeekArgs) {
   return db.rota.findUnique({
     where: { departmentId_weekStart: { departmentId, weekStart: weekStartDate(weekStart) } },
   });
@@ -115,7 +121,9 @@ export async function lockPublishedRotasOfDepartmentUntilCommit(tx: Prisma.Trans
   `;
 }
 
-export function findRotasOfWeek(db: DbClient, venueId: string, weekStart: string) {
+type FindRotasOfWeekArgs = { venueId: string; weekStart: string };
+
+export function findRotasOfWeek(db: DbClient, { venueId, weekStart }: FindRotasOfWeekArgs) {
   return db.rota.findMany({
     where: { venueId, weekStart: weekStartDate(weekStart) },
     select: { departmentId: true, status: true },
@@ -126,7 +134,12 @@ export function findStaffMembers(db: DbClient, ids: string[]) {
   return db.staffMember.findMany({ where: { id: { in: ids } } });
 }
 
-export async function findUnavailableOfVenueInWeek(db: DbClient, venueId: string, weekStart: string) {
+type FindUnavailableOfVenueInWeekArgs = { venueId: string; weekStart: string };
+
+export async function findUnavailableOfVenueInWeek(
+  db: DbClient,
+  { venueId, weekStart }: FindUnavailableOfVenueInWeekArgs,
+) {
   const ofActiveStaff = { staffMember: { venueId, archivedAt: null } };
   const [dates, everyWeek] = await Promise.all([
     db.unavailableDate.findMany({
