@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
-import { useUnavailableClashText } from '@/features/rota/components/rota-page/rota-grid/unavailable-clash-text/unavailable-clash-text';
+import { useUnavailableClashText } from '@/features/rota/components/rota-page/unavailable-clash-text/unavailable-clash-text';
 import { shiftNoticesOf } from './shift-notices-of';
 import { useUnavailableClashesOfShift } from './use-unavailable-clashes-of-shift';
 

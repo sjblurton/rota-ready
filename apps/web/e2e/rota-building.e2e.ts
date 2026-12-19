@@ -422,7 +422,7 @@ test.describe.serial('Building the Rota', () => {
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
     await expect(rotaCell('Sam Jones', thursday, nextWeek)).toHaveText('18:00–23:00BarCash up at close');
     await expect(rotaGrid().getByRole('row', { name: 'Sam Jones' }).getByRole('cell').first()).toHaveText(
-      'Sam JonesFloorRemove',
+      'Sam JonesFloor5hRemove',
     );
   });
 

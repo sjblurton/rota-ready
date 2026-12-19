@@ -134,7 +134,9 @@ test.describe.serial('A Rota for each Department', () => {
     await page.getByLabel('Add a row').selectOption({ label: 'Show everyone at the Venue' });
     await page.getByLabel('Add a row').selectOption({ label: 'Sam Jones (Chef)' });
     await page.getByRole('button', { name: 'Add row' }).click();
-    await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' })).toBeVisible();
+    const samsRow = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' });
+    await expect(samsRow).toBeVisible();
+    await expect(samsRow.getByRole('cell').first()).toContainText('8h');
   });
 
   test("offers only Bartender, Sam's one Role in Bar, for Sam's Tuesday Shift there", async () => {
@@ -149,6 +151,9 @@ test.describe.serial('A Rota for each Department', () => {
   test("adds Sam's Tuesday Bartender Shift to Bar", async () => {
     await addSamsShift(addDays(nextWeek, 1));
     await expect(page.getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toHaveCount(1);
+    await expect(
+      page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' }).getByRole('cell').first(),
+    ).toContainText('16h');
   });
 
   test('refuses a New Role from the Shift dialog with the name of an existing one, and adds nothing', async () => {

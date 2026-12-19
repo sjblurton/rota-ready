@@ -7,6 +7,7 @@ import { canRemoveFromRota } from './can-remove-from-rota/can-remove-from-rota';
 import { AddShiftDialog } from './add-shift-dialog/add-shift-dialog';
 import { EditShiftDialog } from './edit-shift-dialog/edit-shift-dialog';
 import { RemoveFromRotaButton } from './remove-from-rota-button/remove-from-rota-button';
+import { StaffHours } from './staff-hours/staff-hours';
 import { WeeklyRestBadge } from './weekly-rest-badge/weekly-rest-badge';
 import { weeklyRestWarningsOf } from './weekly-rest-warnings-of/weekly-rest-warnings-of';
 import { rotaRowNameId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
@@ -35,6 +36,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
     closedDates,
     bankHolidays,
     restWarnings,
+    hours,
     staffMembersOnRota,
     staffMembersRemovedFromRota,
     timeZone,
@@ -61,20 +63,21 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
       <TableBody>
         {[...staffMembersOnRota, ...staffMembersRemovedFromRota].map((staffMember) => (
           <TableRow key={staffMember.id} className="h-full">
-            <TableCell className="align-top">
+            <TableCell className="max-w-44 align-top whitespace-normal">
               <div className="flex flex-col items-start gap-1">
                 <span
                   id={rotaRowNameId(staffMember.id)}
                   tabIndex={-1}
                   className={
                     removedFromRota.has(staffMember.id)
-                      ? 'font-medium text-muted-foreground line-through'
-                      : 'font-medium'
+                      ? 'font-medium wrap-anywhere text-muted-foreground line-through'
+                      : 'font-medium wrap-anywhere'
                   }
                 >
                   {staffMember.name}
                 </span>
                 <span className="text-xs text-muted-foreground">{staffMember.usualRole.name}</span>
+                <StaffHours hours={hours.find(({ staffMemberId }) => staffMemberId === staffMember.id)} />
                 {weeklyRestWarningsOf(restWarnings, staffMember.id).map((warning) => (
                   <WeeklyRestBadge key={warning.rule} longestRestMinutes={warning.longestRestMinutes} />
                 ))}
