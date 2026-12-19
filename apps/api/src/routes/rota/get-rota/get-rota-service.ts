@@ -1,10 +1,17 @@
+import { randomUUID } from 'node:crypto';
 import { closedDayOn, weekDays, type DepartmentClose } from '@rota-ready/shared';
-import type { Venue } from '#src/generated/prisma/client.js';
+import { RotaStatus, type Rota, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db, DbClient } from '#src/lib/db.js';
 import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
 import { findActiveDepartments } from '#src/modules/departments/department-data.js';
-import { findOrStartRota, findRowsOfRota, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
+import {
+  findRotaOfWeek,
+  findRowsOfRota,
+  startingStaffOf,
+  weekStartDate,
+  type RotaDepartment,
+} from '#src/modules/rotas/rota-data.js';
 import { findShiftsOfRota } from '#src/modules/shifts/shift-data.js';
 import { findNotifiedShiftsOfRota } from '#src/modules/shift-notifications/shift-notification-data.js';
 import { notificationOf } from '#src/modules/shift-notifications/shift-notification.js';
@@ -28,18 +35,34 @@ async function closesOfOtherDepartments(db: DbClient, venue: Venue, departmentId
   return Promise.all(others.map(async ({ id }) => ({ departmentId: id, close: await closesOf(db, venue, id) })));
 }
 
+async function readRota(db: DbClient, department: RotaDepartment, weekStart: string, now: Date) {
+  const saved = await findRotaOfWeek(db, department.id, weekStart);
+  if (saved) {
+    return { rota: saved, rows: await findRowsOfRota(db, saved.id), isSaved: true as const };
+  }
+  const unsaved: Rota = {
+    id: randomUUID(),
+    venueId: department.venueId,
+    departmentId: department.id,
+    weekStart: weekStartDate(weekStart),
+    status: RotaStatus.draft,
+    publishedAt: null,
+    createdAt: now,
+  };
+  return { rota: unsaved, rows: await startingStaffOf(db, department, weekStart), isSaved: false as const };
+}
+
 export function createGetRotaService({ db, clock, bankHolidays }: GetRotaServiceDependencies) {
   return async function getRota(venue: Venue, department: RotaDepartment, weekStart: string) {
-    const rota = await findOrStartRota(db, department, weekStart);
-    const [rows, shifts, notified, departmentClose, bankHolidaysInWeek, otherCloses] = await Promise.all([
-      findRowsOfRota(db, rota.id),
-      findShiftsOfRota(db, rota.id),
-      findNotifiedShiftsOfRota(db, rota.id),
+    const now = clock.now();
+    const { rota, rows, isSaved } = await readRota(db, department, weekStart, now);
+    const [shifts, notified, departmentClose, bankHolidaysInWeek, otherCloses] = await Promise.all([
+      isSaved ? findShiftsOfRota(db, rota.id) : [],
+      isSaved ? findNotifiedShiftsOfRota(db, rota.id) : [],
       closesOf(db, venue, department.id),
       bankHolidays.inWeek(venue, weekStart),
       closesOfOtherDepartments(db, venue, department.id),
     ]);
-    const now = clock.now();
     return {
       rota,
       rows,

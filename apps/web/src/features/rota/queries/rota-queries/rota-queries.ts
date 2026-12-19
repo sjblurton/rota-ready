@@ -25,11 +25,27 @@ export function allRotasKey(venueId: string) {
   return ['venues', venueId, 'rotas'] as const;
 }
 
-export function forgetRotas(queryClient: QueryClient, venueId: string) {
-  queryClient.removeQueries({ queryKey: allRotasKey(venueId), type: 'inactive' });
-  for (const shownRota of queryClient.getQueryCache().findAll({ queryKey: allRotasKey(venueId), type: 'active' })) {
-    shownRota.fetch(undefined, { cancelRefetch: true }).catch(() => undefined);
+function refreshOrForget(queryClient: QueryClient, venueId: string, keep?: string) {
+  const cache = queryClient.getQueryCache();
+  for (const query of cache.findAll({ queryKey: allRotasKey(venueId) })) {
+    if (query.queryHash === keep) continue;
+    const answeringNow = query.state.fetchStatus === 'fetching';
+    if (answeringNow && (query.state.data === undefined || !query.isActive())) {
+      query
+        .fetch()
+        .catch(() => undefined)
+        .then(() => query.fetch(undefined, { cancelRefetch: true }))
+        .catch(() => undefined);
+    } else if (query.isActive()) {
+      query.fetch(undefined, { cancelRefetch: true }).catch(() => undefined);
+    } else if (!answeringNow) {
+      cache.remove(query);
+    }
   }
+}
+
+export function forgetRotas(queryClient: QueryClient, venueId: string) {
+  refreshOrForget(queryClient, venueId);
 }
 
 export function rotaQuery({ venueId, departmentId, weekStart }: RotaRef) {
@@ -134,7 +150,12 @@ export function addShiftToRota(queryClient: QueryClient, rotaRef: RotaRef, shift
     queryClient.removeQueries({ queryKey: rotaQuery({ ...rotaRef, departmentId: shift.departmentId }).queryKey });
     return;
   }
-  setRota(queryClient, rotaRef, (rota) => ({ ...withRow(rota, shift.staffMemberId), shifts: [...rota.shifts, shift] }));
+  setRota(queryClient, rotaRef, (rota) => ({
+    ...withRow(rota, shift.staffMemberId),
+    shifts: rota.shifts.some((existing) => existing.id === shift.id)
+      ? rota.shifts.map((existing) => (existing.id === shift.id ? shift : existing))
+      : [...rota.shifts, shift],
+  }));
 }
 
 export function shiftPath(rotaRef: RotaRef, shiftId: string) {
@@ -166,11 +187,7 @@ export function refetchRota(queryClient: QueryClient, rotaRef: RotaRef) {
 }
 
 export function forgetOtherRotas(queryClient: QueryClient, rotaRef: RotaRef) {
-  const shownRota = hashKey(rotaQuery(rotaRef).queryKey);
-  queryClient.removeQueries({
-    queryKey: allRotasKey(rotaRef.venueId),
-    predicate: (query) => query.queryHash !== shownRota,
-  });
+  refreshOrForget(queryClient, rotaRef.venueId, hashKey(rotaQuery(rotaRef).queryKey));
 }
 
 export function refetchRotaAfterShiftsChange(queryClient: QueryClient, rotaRef: RotaRef) {

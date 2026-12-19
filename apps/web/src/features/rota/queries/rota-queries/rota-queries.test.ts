@@ -5,6 +5,7 @@ import {
   addRowToRota,
   addShiftToRota,
   markRotaPublished,
+  forgetOtherRotas,
   forgetRotas,
   refetchRota,
   rotaQuery,
@@ -152,6 +153,17 @@ describe('when a refetch is in flight as the Owner adds a Shift', () => {
         expect(queryClient.getQueryState(queryKey)?.fetchStatus).toBe('idle');
       });
     });
+  });
+});
+
+describe('when a drafted Shift arrives after a refetch already brought it', () => {
+  beforeEach(() => {
+    queryClient.setQueryData(queryKey, rotaWith([first, second], rotaStatus.draft));
+    addShiftToRota(queryClient, rotaRef, first);
+  });
+
+  it('lists it once, in its place', () => {
+    expect(cachedShifts(queryClient)).toEqual([first, second]);
   });
 });
 
@@ -441,5 +453,108 @@ describe('when the last observer of a Draft leaves before its refetch answers', 
 
   it('brings the new answer in', () => {
     expect(queryClient.getQueryData(queryKey)?.closedDates).toEqual(['2027-01-06']);
+  });
+});
+
+describe('when a Staff Member is added and the Owner then puts them on a shown Rota', () => {
+  const kimId = '3c8e5f1a-7b2d-4c90-8a64-1d9e0f2b7c33';
+  let stopShowing: () => void;
+
+  afterEach(() => {
+    stopShowing();
+  });
+
+  beforeEach(async () => {
+    queryClient.setQueryData(queryKey, rotaWith([]));
+    stopShowing = new QueryObserver(queryClient, rotaQuery(rotaRef)).subscribe(() => undefined);
+    forgetRotas(queryClient, rotaRef.venueId);
+    await settle();
+    addRowToRota(queryClient, rotaRef, kimId);
+    network.answer(0, rotaWith([]));
+    await settle();
+  });
+
+  it('asks again, since the answer was sent before the row was saved', () => {
+    expect(network.requests()).toBe(2);
+  });
+
+  it('keeps Kim on the Rota while the later answer is awaited', () => {
+    expect(queryClient.getQueryData(queryKey)?.rows).toContainEqual({ staffMemberId: kimId });
+  });
+
+  describe('and the later answer arrives with Kim on it', () => {
+    beforeEach(async () => {
+      network.answer(1, { ...rotaWith([]), rows: [{ staffMemberId: samId }, { staffMemberId: kimId }] });
+      await settle();
+    });
+
+    it('lists Kim', () => {
+      expect(queryClient.getQueryData(queryKey)?.rows).toContainEqual({ staffMemberId: kimId });
+    });
+  });
+});
+
+describe('when the Owner changes Week while a write is saving', () => {
+  const otherRef: RotaRef = { ...rotaRef, weekStart: '2027-01-11' };
+  const inactiveRef: RotaRef = { ...rotaRef, weekStart: '2027-01-18' };
+  let stopShowing: () => void;
+
+  afterEach(() => {
+    stopShowing();
+  });
+
+  beforeEach(async () => {
+    queryClient.setQueryData(queryKey, rotaWith([]));
+    queryClient.setQueryData(rotaQuery(otherRef).queryKey, rotaWith([]));
+    queryClient.setQueryData(rotaQuery(inactiveRef).queryKey, rotaWith([]));
+    stopShowing = new QueryObserver(queryClient, rotaQuery(otherRef)).subscribe(() => undefined);
+    forgetOtherRotas(queryClient, rotaRef);
+    await settle();
+  });
+
+  it('keeps the Rota now on screen and asks for it again', () => {
+    expect([queryClient.getQueryData(rotaQuery(otherRef).queryKey) !== undefined, network.requests()]).toEqual([
+      true,
+      1,
+    ]);
+  });
+
+  it('forgets a Week nobody is looking at', () => {
+    expect(queryClient.getQueryData(rotaQuery(inactiveRef).queryKey)).toBeUndefined();
+  });
+
+  it("keeps the write's own Rota", () => {
+    expect(queryClient.getQueryData(queryKey)).toBeDefined();
+  });
+});
+
+describe.each([
+  ['forgetRotas', () => forgetRotas(queryClient, rotaRef.venueId)],
+  ['forgetOtherRotas', () => forgetOtherRotas(queryClient, { ...rotaRef, weekStart: '2027-01-25' })],
+])('when %s runs while the route loader is still fetching a Week', (_name, forget) => {
+  let loaded: Promise<Rota>;
+  let outcome: PromiseSettledResult<Rota>;
+
+  beforeEach(async () => {
+    loaded = queryClient.query(rotaQuery(rotaRef));
+    await settle();
+    forget();
+    network.answer(0, rotaWith([]));
+    [outcome] = await Promise.allSettled([loaded]);
+    await settle();
+  });
+
+  it('lets the loader resolve', () => {
+    expect(outcome.status).toBe('fulfilled');
+  });
+
+  it('asks again once the first answer is in', () => {
+    expect(network.requests()).toBe(2);
+  });
+
+  it('ends with the answer read after the write', async () => {
+    network.answer(1, rotaWith([first]));
+    await settle();
+    expect(cachedShifts(queryClient)).toEqual([first]);
   });
 });

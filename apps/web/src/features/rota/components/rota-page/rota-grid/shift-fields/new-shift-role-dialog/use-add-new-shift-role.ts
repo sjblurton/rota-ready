@@ -1,7 +1,12 @@
 import { roleSchema, rotaRowSchema, type RenameRole, type Role } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { addRowToRota, rowsPath, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import {
+  addRowToRota,
+  forgetOtherRotas,
+  rowsPath,
+  type RotaRef,
+} from '@/features/rota/queries/rota-queries/rota-queries';
 import { useShowRoleError, type RoleNameForm } from '@/features/staff-members/queries/role-mutations/role-mutations';
 import { addToRoles, rolesPath } from '@/features/staff-members/queries/role-queries/role-queries';
 import { addRoleToStaffMember } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
@@ -32,6 +37,7 @@ export function useAddNewShiftRole(
     },
     onSuccess: (role) => {
       addRowToRota(queryClient, rotaRef, staffMemberId);
+      forgetOtherRotas(queryClient, rotaRef);
       addRoleToStaffMember(queryClient, venueId, staffMemberId, { id: role.id, name: role.name });
       onSuccess(role);
     },

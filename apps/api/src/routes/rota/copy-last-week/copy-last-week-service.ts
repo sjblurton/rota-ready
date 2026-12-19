@@ -95,7 +95,7 @@ export function createCopyLastWeekService({ db }: { db: Db }) {
 
       const lastWeekStart = addDays(weekStart, -7);
       const lastWeek = await findLiveShiftsOfActiveStaffInWeek(tx, department.id, lastWeekStart);
-      const lastWeekRows = await findRowsOfWeek(tx, department.id, lastWeekStart);
+      const lastWeekRows = await findRowsOfWeek(tx, department, lastWeekStart);
       const activeOnLastWeek = await lockActiveStaffMembersUntilCommit(tx, venue.id, lastWeekRows);
       const departmentClose = await closesOf(tx, venue, department.id);
       const copies = lastWeek.map((shift) => copyOneWeekLater(shift, rota, departmentClose)).filter(fitsInOneShift);
