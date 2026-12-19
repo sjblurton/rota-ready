@@ -31,11 +31,28 @@ The tests check tokens against a key pair generated in the test, through the sam
 
 **Production builds.** Each shard runs the journey against the production builds, not the dev servers. It runs `pnpm build` with the shard's local Supabase settings, then sets `E2E_BUILDS=true`. Playwright then starts the API from `apps/api/dist/server.mjs` (`pnpm --filter @rota-ready/api start`) and serves `apps/web/dist` with `vite preview`, which proxies `/api` as the dev server does. The CI build sets `VITE_PSEUDO_LOCALE=true` so that the pseudo-locale steps still run. Production builds leave it unset, so the pseudo-locale stays out of the production bundle.
 
-**CI report.** CI posts a "CI report" comment on each PR. It links the `journey-screenshots` download, so a reviewer can see each screen without running the app. It also shows test coverage for every source file and for the files the PR changed, and lists the test files and journey files that run slowest against their run's median. A slow journey file only warns. A test file far over its median fails CI.
+**CI report.** CI posts a "CI report" comment on each PR. It links the `journey-screenshots` download, so a reviewer can see each screen without running the app. It also shows test coverage (see **Journey coverage** below) and lists the test files and journey files that run slowest against their run's median. A slow journey file only warns. A test file far over its median fails CI.
 
 **Docs-only changes.** A change is docs only when each changed file passes one of two tests. Either the file is a `*.md`, or the file is under `docs/` or `.claude/` and ESLint doesn't lint it. A docs-only change still runs the `Formatting` job, because `.claude/settings.json` and other non-Markdown files there are formatted. It skips lint, typecheck, build, the tests, the journey and the deploy. The required `Lint, typecheck, test, build, e2e` check still runs and passes in seconds, because `.github/scripts/ci-gate.sh` counts a skipped job as passing only when `.github/scripts/docs-only.sh` found the change was docs only. On `main`, the docs-only check compares with the commit that production last deployed, so a docs-only push after a failed or skipped deploy still deploys the code changes that production doesn't have yet.
 
 **Deploy gate.** On `main`, the `Production deploy ran` job fails the run when code changed but the deploy didn't succeed (`.github/scripts/deploy-gate.sh`). So a run never passes when code changed and the deploy was skipped. The deploy job checks `needs.checks.result` itself, because GitHub's default `success()` is false whenever any job further up its chain was skipped, such as the PR-only `Key screens` job.
+
+## Journey coverage
+
+The web app has no Vitest coverage figure. The journey is its main test, so the CI report's **Coverage** table has a **Web (journey)** row in place of one, and API and the packages keep their Vitest rows. `pnpm test:coverage` skips coverage for the web app on purpose.
+
+How it is measured, on PRs only:
+
+- `openJourneyPage` (`e2e/journey-page.ts`) starts Chromium's JavaScript coverage on the page when `E2E_COVERAGE_DIR` is set, and records it when the test closes the page. Without the variable, local runs and `main` do nothing extra. Firefox and pages a test opens another way (`context.newPage()`, a popup, the `.screens.ts` and `.shots.ts` runs) aren't recorded.
+- Each shard writes its raw coverage and uploads it as `journey-coverage-raw-<n>`. `e2e-report` merges the shards with `monocart-coverage-reports` (`e2e/journey-coverage-report.ts`), which maps the production bundle back to `apps/web/src` through the source maps the build already writes (`build.sourcemap` in `vite.config.ts`). It uploads the result as the `journey-coverage` artifact, with an HTML report for browsing.
+- Every coverage step is `continue-on-error`, and the report reads the result with `.github/scripts/journey-coverage.mjs`. A missing or broken file makes the **Web (journey)** row say "no journey coverage on this run" and fails nothing, a Dependabot PR included.
+
+How to read it:
+
+- **Lines and branches** count only the web source files the journey loaded. Shadcn components, `routeTree.gen.ts`, `*.d.ts` and tests aren't counted.
+- **Never loaded** lists the web source files the journey never loaded, which is where the holes are. A file with no code to run, such as one that only holds types, shows there too.
+- **Files this PR changed** shows the journey's coverage for each changed web file, or "never loaded by the journey".
+- The figures are for information only and fail no build. Check them before adding a web unit test (`.claude/skills/scenario-tests/SKILL.md`).
 
 ## Key screens
 

@@ -14,6 +14,7 @@ import {
   testReportFiles,
   verdict,
 } from './test-file-times.mjs';
+import { filesTheJourneyNeverLoaded, readJourneyCoverage } from './journey-coverage.mjs';
 
 const [baseRef, outputFile] = process.argv.slice(2);
 const { SCREENSHOTS_URL, CHANGED_SCREENS_URL, HEAD_SHA, RUN_URL, REPO_URL } = process.env;
@@ -21,7 +22,6 @@ const repoRoot = process.cwd();
 
 const packages = [
   { name: 'API', dir: 'apps/api' },
-  { name: 'Web', dir: 'apps/web' },
   { name: 'Shared', dir: 'packages/shared' },
   { name: 'ESLint config', dir: 'packages/eslint-config' },
 ];
@@ -193,38 +193,64 @@ lines.push(
   '',
 );
 
-if (summaries.every(({ summary }) => !summary)) {
-  lines.push("Coverage didn't run on this run (the tests may have failed earlier), so there are no figures.");
-} else {
-  lines.push('| Package | Lines | Branches |', '|---|---|---|');
-  for (const { name, summary } of summaries) {
-    lines.push(
-      summary
-        ? `| ${name} | ${formatRatio(summary.total.lines)} | ${formatRatio(summary.total.branches)} |`
-        : `| ${name} | didn't run | didn't run |`,
-    );
-  }
-  lines.push(
-    '',
-    'Counts every source file, including ones no test loads. Web components and pages are covered by the Playwright journey, not by Vitest.',
-    '',
-    '### Files this PR changed',
-    '',
-  );
+const journey = readJourneyCoverage(repoRoot);
+const never = journey ? filesTheJourneyNeverLoaded(repoRoot, new Set(journey.files.keys())) : [];
+for (const [file, metrics] of journey?.files ?? []) fileCoverage.set(file, metrics);
 
-  const changed = changedFiles();
-  const changedWithCoverage = (changed ?? []).filter((file) => fileCoverage.has(file));
-  if (!changed) {
-    lines.push(`Couldn't diff against \`${baseRef}\`.`);
-  } else if (changedWithCoverage.length === 0) {
-    lines.push('No source files with coverage changed.');
-  } else {
-    lines.push('| File | Lines | Branches |', '|---|---|---|');
-    for (const file of changedWithCoverage) {
-      const metrics = fileCoverage.get(file);
-      lines.push(`| \`${file}\` | ${formatRatio(metrics.lines)} | ${formatRatio(metrics.branches)} |`);
-    }
+function journeyRow() {
+  if (!journey) return '| Web (journey) | no journey coverage on this run | no journey coverage on this run |';
+  return `| Web (journey) | ${formatRatio(journey.lines)} | ${formatRatio(journey.branches)} |`;
+}
+
+function vitestRow({ name, summary }) {
+  if (!summary) return `| ${name} | didn't run | didn't run |`;
+  return `| ${name} | ${formatRatio(summary.total.lines)} | ${formatRatio(summary.total.branches)} |`;
+}
+
+function neverLoadedLines() {
+  if (!journey) return [];
+  if (never.length === 0) return ['The journey loaded every web source file.'];
+  return [
+    `<details><summary>${never.length} web source files the journey never loaded</summary>`,
+    '',
+    'A file with no code to run, such as one that only holds types, shows here too.',
+    '',
+    ...never.map((file) => `- \`${file}\``),
+    '',
+    '</details>',
+  ];
+}
+
+lines.push(
+  '| Package | Lines | Branches |',
+  '|---|---|---|',
+  vitestRow(summaries[0]),
+  journeyRow(),
+  ...summaries.slice(1).map(vitestRow),
+  '',
+  "The API and the packages are measured by their Vitest runs, and the web app by the Playwright journey (Chromium's V8 coverage, mapped back to `apps/web/src` through source maps). Both count only the files the run loaded, and the web app's list below names the ones the journey never loaded. Web components and pages aren't measured by Vitest.",
+  '',
+  ...neverLoadedLines(),
+  '',
+  '### Files this PR changed',
+  '',
+);
+
+const changed = changedFiles();
+const changedWithCoverage = (changed ?? []).filter((file) => fileCoverage.has(file));
+const changedWebFilesNotLoaded = (changed ?? []).filter((file) => never.includes(file));
+if (!changed) {
+  lines.push(`Couldn't diff against \`${baseRef}\`.`);
+} else if (changedWithCoverage.length === 0 && changedWebFilesNotLoaded.length === 0) {
+  lines.push('No source files with coverage changed.');
+} else {
+  lines.push('| File | Lines | Branches |', '|---|---|---|');
+  for (const file of changedWithCoverage) {
+    const metrics = fileCoverage.get(file);
+    lines.push(`| \`${file}\` | ${formatRatio(metrics.lines)} | ${formatRatio(metrics.branches)} |`);
   }
+  for (const file of changedWebFilesNotLoaded)
+    lines.push(`| \`${file}\` | never loaded by the journey | never loaded by the journey |`);
 }
 
 const footer = [HEAD_SHA && `commit ${HEAD_SHA.slice(0, 7)}`, RUN_URL && `[run](${RUN_URL})`]

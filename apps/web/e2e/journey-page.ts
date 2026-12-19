@@ -9,6 +9,7 @@ import {
   type Request,
   type TestInfo,
 } from '@playwright/test';
+import { startJourneyCoverage } from './journey-coverage';
 
 const API_QUIET_FOR_MS = 500;
 const SCREENSHOT_TIMEOUT_MS = 5_000;
@@ -48,6 +49,7 @@ export async function fastForwardOnceApiIsIdle(page: Page, ms: number) {
 export async function openJourneyPage(browser: Browser, options?: BrowserContextOptions) {
   const page = await browser.newPage(options);
   trackApiRequests(page);
+  await startJourneyCoverage(page);
   if (browser.browserType().name() === 'chromium') {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   }

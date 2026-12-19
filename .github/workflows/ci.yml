@@ -197,6 +197,24 @@ jobs:
         env:
           E2E_BUILDS: 'true'
           E2E_SCREENSHOTS: ${{ github.workspace }}/journey-screenshots
+          E2E_COVERAGE_DIR: ${{ github.event_name == 'pull_request' && format('{0}/journey-coverage', github.workspace) || '' }}
+
+      - name: Write this shard's journey coverage
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        run: pnpm --filter @rota-ready/web exec node e2e/journey-coverage-report.ts "$E2E_COVERAGE_DIR"
+        env:
+          E2E_COVERAGE_DIR: ${{ github.workspace }}/journey-coverage
+
+      - name: Hand this shard's journey coverage to the job that merges it
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: journey-coverage-raw-${{ matrix.shard }}
+          path: journey-coverage/raw/
+          if-no-files-found: ignore
+          retention-days: 1
 
       - name: Hand this shard's screenshots to the job that merges them
         if: always() && github.event_name == 'pull_request'
@@ -261,6 +279,30 @@ jobs:
           path: apps/web/journey-report.json
           if-no-files-found: ignore
           retention-days: 1
+
+      - uses: actions/download-artifact@v4
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        with:
+          pattern: journey-coverage-raw-*
+          path: apps/web/journey-coverage-raw
+
+      - name: Merge the shards' journey coverage into one report
+        id: journey-coverage
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && hashFiles('apps/web/journey-coverage-raw/**') != '' }}
+        continue-on-error: true
+        working-directory: apps/web
+        run: node e2e/journey-coverage-report.ts "$PWD/journey-coverage" journey-coverage-raw/*
+
+      - name: Hand the journey coverage to the job that writes the CI report
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: journey-coverage
+          path: apps/web/journey-coverage/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Upload the Playwright report
         if: ${{ !cancelled() && needs.e2e.result == 'failure' }}
@@ -389,6 +431,12 @@ jobs:
           name: coverage
 
       - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: journey-coverage
+          path: apps/web/journey-coverage
+
+      - uses: actions/download-artifact@v4
         continue-on-error: true
         with:
           name: journey-times
