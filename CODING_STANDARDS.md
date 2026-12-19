@@ -23,6 +23,12 @@ Before writing glue, use the library's documented integration:
 
 Flag custom wrappers, scripts or helpers that redo what a dependency already does, and tests of a library's own behaviour.
 
+## Every effect earns its place
+
+Effects are a common source of bugs and hard to debug. Before accepting a `useEffect`, check whether the same result comes from rendering, an event handler, a route loader, a redirect or TanStack Query. React's [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect) goes through the cases.
+
+An effect is right for keeping in step with something outside React, such as a timer, a browser event or a subscription. The PR says why each new one is needed. Flag one that doesn't.
+
 ## Build what the ticket uses
 
 Every helper, option, script and config line in the diff is used by the ticket's behaviour or its tests. Flag anything a reviewer would ask "do we need this?" about: speculative parameters, unused exports, a dependency nothing imports, or a check script for something CI or Playwright already covers.
