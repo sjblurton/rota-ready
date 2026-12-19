@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CoverageReport } from 'monocart-coverage-reports';
 import {
@@ -60,5 +60,6 @@ await (
       : writeShardReport(outputDir)
     : Promise.reject(new Error('no output directory given'))
 ).catch((error: unknown) => {
+  if (outputDir) rmSync(join(outputDir, 'coverage-summary.json'), { force: true });
   console.warn(`Journey coverage report skipped: ${error instanceof Error ? error.message : String(error)}`);
 });
