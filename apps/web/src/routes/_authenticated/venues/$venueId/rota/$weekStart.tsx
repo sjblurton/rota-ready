@@ -79,7 +79,7 @@ function RotaRoute() {
   const { department } = Route.useSearch();
   const { thisWeekStart, today, rotaRef, isManager } = Route.useLoaderData();
   if (isManager) {
-    return <ViewerRotaPage rotaRef={rotaRef} department={department} thisWeekStart={thisWeekStart} today={today} />;
+    return <ViewerRotaPage rotaRef={rotaRef} thisWeekStart={thisWeekStart} today={today} />;
   }
   return <RotaPage rotaRef={rotaRef} department={department} thisWeekStart={thisWeekStart} today={today} />;
 }

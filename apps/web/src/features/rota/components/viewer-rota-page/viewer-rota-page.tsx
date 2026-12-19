@@ -13,14 +13,13 @@ import { ViewerRotaDay } from './viewer-rota-day/viewer-rota-day';
 
 interface ViewerRotaPageProps {
   rotaRef: RotaRef;
-  department: string | undefined;
   thisWeekStart: string;
   today: string;
 }
 
-export function ViewerRotaPage({ rotaRef, department, thisWeekStart, today }: ViewerRotaPageProps) {
+export function ViewerRotaPage({ rotaRef, thisWeekStart, today }: ViewerRotaPageProps) {
   const { t } = useTranslation();
-  const { venueId, weekStart } = rotaRef;
+  const { venueId, departmentId, weekStart } = rotaRef;
   const { data: rota, error } = useSuspenseQuery(refreshingPublishedRotaQuery(rotaRef));
   const accessLost = useLeaveWhenAccessLost(error, rotaRef);
   const { data: venue } = useSuspenseQuery(venueQuery(venueId));
@@ -36,15 +35,15 @@ export function ViewerRotaPage({ rotaRef, department, thisWeekStart, today }: Vi
           {t('rota.weekOf', { date: formatLocalDate(rota.weekStart, { withYear: true }) })}
         </h2>
         <div className="flex flex-wrap gap-2">
-          <WeekLink venueId={venueId} weekStart={addDays(weekStart, -7)} department={department}>
+          <WeekLink venueId={venueId} weekStart={addDays(weekStart, -7)} department={departmentId}>
             {t('rota.previousWeek')}
           </WeekLink>
           {weekStart !== thisWeekStart && (
-            <WeekLink venueId={venueId} weekStart={thisWeekStart} department={department}>
+            <WeekLink venueId={venueId} weekStart={thisWeekStart} department={departmentId}>
               {t('rota.today')}
             </WeekLink>
           )}
-          <WeekLink venueId={venueId} weekStart={addDays(weekStart, 7)} department={department}>
+          <WeekLink venueId={venueId} weekStart={addDays(weekStart, 7)} department={departmentId}>
             {t('rota.nextWeek')}
           </WeekLink>
         </div>

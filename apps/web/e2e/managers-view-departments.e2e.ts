@@ -82,6 +82,27 @@ test.describe.serial('A Manager who can view two Departments', () => {
     await expect(page.getByText("We couldn't find what you were looking for.")).toHaveCount(0);
   });
 
+  test('stays on the Department being shown when moving to another Week, even when another one is given', async ({
+    browser,
+    baseURL,
+  }) => {
+    const kitchenOnly = await signUpManager(baseURL, venueId);
+    const barOnlyPage = await openJourneyPage(browser);
+    await giveManagerAccess(kitchenOnly, bar, 'view');
+    await barOnlyPage.goto('/login');
+    await barOnlyPage.getByLabel('Email').fill(kitchenOnly.email);
+    await barOnlyPage.getByLabel('Password').fill(kitchenOnly.password);
+    await barOnlyPage.getByRole('button', { name: 'Log in' }).click();
+    await expect(barOnlyPage.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible({ timeout: 15_000 });
+    await giveManagerAccess(kitchenOnly, kitchen, 'view');
+    await fastForwardOnceApiIsIdle(barOnlyPage, 31_000);
+    await expect(barOnlyPage.getByRole('tab', { name: /^Kitchen/ })).toBeVisible();
+    await barOnlyPage.getByRole('link', { name: 'Next Week' }).click();
+    await expect(barOnlyPage).toHaveURL(new RegExp(`department=${bar.id}`));
+    await barOnlyPage.close();
+    await kitchenOnly.api.dispose();
+  });
+
   test('stays on the Rota of a Department the Owner archives, since the Rota still answers', async () => {
     await giveManagerAccess(manager, bar, 'view');
     await fastForwardOnceApiIsIdle(page, 31_000);
