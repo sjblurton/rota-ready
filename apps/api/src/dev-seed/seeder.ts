@@ -9,7 +9,7 @@ import type {
   Plan,
   ShiftRequest,
   ShiftNeedRequest,
-  ShiftResponseRequest,
+  ShiftAnswer,
   SpecialDayRequest,
   StaffMemberDetails,
   StaffMemberHours,
@@ -269,11 +269,21 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
       }
     },
 
-    async respond(shift: Shift, request: ShiftResponseRequest) {
+    async respond(shift: Shift, answer: ShiftAnswer) {
       const key = { id: shift.staffMemberId, venueId: shift.venueId };
       const { token } = succeeded('find the Staff Link', await getStaffLinkService(key));
       const { staffMember } = succeeded('open the Staff Link', await staffLinks.staffMemberFor(token));
-      succeeded(`answer the Shift ${shift.id}`, await respondToShiftService(staffMember, shift.id, request));
+      succeeded(
+        `answer the Shift ${shift.id}`,
+        await respondToShiftService(staffMember, shift.id, {
+          ...answer,
+          shown: {
+            startsAt: shift.startsAt.toISOString(),
+            endsAt: shift.endsAt.toISOString(),
+            untilClose: shift.untilClose,
+          },
+        }),
+      );
     },
   };
 }

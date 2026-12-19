@@ -92,6 +92,13 @@ export async function lockRotaUntilCommit(tx: Prisma.TransactionClient, rotaId: 
   await tx.$queryRaw`SELECT 1 FROM rotas WHERE id = ${rotaId}::uuid FOR NO KEY UPDATE`;
 }
 
+export async function lockPublishedRotasOfDepartmentUntilCommit(tx: Prisma.TransactionClient, departmentId: string) {
+  await tx.$queryRaw`
+    SELECT id FROM rotas WHERE department_id = ${departmentId}::uuid AND status = 'published'
+    ORDER BY id FOR NO KEY UPDATE
+  `;
+}
+
 export function findRotasOfWeek(db: DbClient, venueId: string, weekStart: string) {
   return db.rota.findMany({
     where: { venueId, weekStart: weekStartDate(weekStart) },

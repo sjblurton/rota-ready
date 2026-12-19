@@ -175,15 +175,24 @@ async function shiftRole(db: Db, venueId: string, staffMemberId: string, role?: 
 
 export async function createShift(
   db: Db,
-  rota: { id: string; venueId: string },
+  rota: { id: string; venueId: string; status?: string },
   staffMember: { id: string },
   {
     startsAt,
     endsAt,
     role,
     untilClose = false,
-  }: { startsAt: string; endsAt: string; role?: string; untilClose?: boolean },
+    notified: told = rota.status === 'published',
+  }: { startsAt: string; endsAt: string; role?: string; untilClose?: boolean; notified?: boolean },
 ) {
+  const notified = told
+    ? {
+        notifiedStaffMemberId: staffMember.id,
+        notifiedStartsAt: new Date(startsAt),
+        notifiedEndsAt: new Date(endsAt),
+        notifiedUntilClose: untilClose,
+      }
+    : {};
   const { id: roleId, departmentId } = await shiftRole(db, rota.venueId, staffMember.id, role);
   await db.rotaRow.createMany({ data: [{ rotaId: rota.id, staffMemberId: staffMember.id }], skipDuplicates: true });
   return db.shift.create({
@@ -196,6 +205,7 @@ export async function createShift(
       endsAt: new Date(endsAt),
       untilClose,
       roleId,
+      ...notified,
     },
   });
 }
