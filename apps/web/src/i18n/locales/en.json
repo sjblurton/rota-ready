@@ -1033,6 +1033,31 @@
       "submit": "Archive"
     }
   },
+  "managers": {
+    "card": {
+      "title": "Managers",
+      "description": "Choose what each Manager can do in each Department. A change applies the next time they open a page.",
+      "notOnPro": "Managers are part of Pro. Upgrade to Pro to give people their own login, with access only to the Departments you choose."
+    },
+    "list": {
+      "empty": "You haven't got any Managers yet. When you do, you choose here what each can do in each Department."
+    },
+    "access": {
+      "single": "Access",
+      "none": "No access",
+      "view": "Can view",
+      "edit": "Can edit",
+      "changedElsewhere": "That Manager or Department was changed somewhere else, so your change wasn't saved. The list now shows what is there."
+    },
+    "remove": {
+      "button": "Remove",
+      "label": "Remove {{email}}",
+      "title": "Remove {{email}}?",
+      "hint": "They can no longer open this Venue. Their login, the Rotas they made and your Staff Members are kept.",
+      "cancel": "Cancel",
+      "submit": "Remove"
+    }
+  },
   "operator": {
     "link": "Operator",
     "title": "Operator",

@@ -8,9 +8,34 @@ export const STUB_FAIL_ONCE_AFTER_ONE_SHIFT = 'Stub: fail once after one Shift';
 
 export const STUB_HOLD_AFTER_ONE_SHIFT = 'Stub: hold after one Shift';
 
+export const STUB_HOLD_UNTIL_RELEASED = 'Stub: hold until released';
+
+export async function releaseHeldStub(token: string) {
+  const port = process.env.E2E_ANTHROPIC_STUB_PORT ?? 3001;
+  await fetch(`http://localhost:${port}/release/${token}`, { method: 'POST' });
+}
+
 const CHUNK_DELAY_MS = 700;
 const port = Number(process.env.ANTHROPIC_STUB_PORT ?? 3001);
 const promptsAlreadyFailed = new Set<string>();
+const releases = new Map<string, { promise: Promise<void>; release: () => void }>();
+
+function releaseFor(token: string) {
+  const known = releases.get(token);
+  if (known) return known;
+  let release = () => {};
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const created = { promise, release };
+  releases.set(token, created);
+  return created;
+}
+
+function tokenToHoldFor(prompt: string) {
+  const [, token] = new RegExp(`${STUB_HOLD_UNTIL_RELEASED} (\\S+)`).exec(prompt) ?? [];
+  return token;
+}
 
 interface StubRequest {
   model?: string;
@@ -101,6 +126,7 @@ async function streamShiftProposals(res: ServerResponse, model: string, toolName
   const proposals = shiftsToPropose(prompt);
   const failAfterOne = failsAfterOneShift(prompt);
   const holdAfterOne = holdsAfterOneShift(prompt);
+  const holdToken = tokenToHoldFor(prompt);
   startMessage(res, model);
   for (const [index, input] of proposals.entries()) {
     if (failAfterOne && index === 1) {
@@ -110,6 +136,9 @@ async function streamShiftProposals(res: ServerResponse, model: string, toolName
     if (holdAfterOne && index === 1) {
       await new Promise((resolve) => res.once('close', resolve));
       return;
+    }
+    if (holdToken && index === 1) {
+      await Promise.race([releaseFor(holdToken).promise, new Promise((resolve) => res.once('close', resolve))]);
     }
     await pause();
     if (res.destroyed) return;
@@ -146,6 +175,11 @@ function respond(res: ServerResponse, body: StubRequest) {
 if (import.meta.main) {
   createServer((req, res) => {
     if (req.method === 'GET' && req.url === '/health') return res.end('ok');
+    const [, releaseToken] = /^\/release\/(\S+)$/.exec(req.url ?? '') ?? [];
+    if (req.method === 'POST' && releaseToken) {
+      releaseFor(releaseToken).release();
+      return res.end('released');
+    }
     if (req.method !== 'POST' || !req.url?.startsWith('/v1/messages')) {
       res.writeHead(404).end();
       return;
