@@ -15,6 +15,7 @@ model User {
   draftRuns        DraftRun[]
   errorOccurrences ErrorOccurrence[]
   usageRecords     UsageRecord[]
+  rotaHistory      RotaHistoryEntry[]
   departmentAccess DepartmentAccess[]
 
   @@map("users")
@@ -39,6 +40,7 @@ model Venue {
   draftRuns        DraftRun[]
   errorOccurrences ErrorOccurrence[]
   usageRecords     UsageRecord[]
+  rotaHistory      RotaHistoryEntry[]
 
   @@map("venues")
 }
@@ -156,6 +158,7 @@ model Rota {
   department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   shifts       Shift[]
   rows         RotaRow[]
+  history      RotaHistoryEntry[]
 
   @@unique([departmentId, weekStart])
   @@index([venueId, weekStart])
@@ -522,4 +525,40 @@ model UsageRecord {
   @@index([venueId, occurredAt])
   @@index([userId])
   @@map("usage_records")
+}
+
+enum RotaHistoryKind {
+  shift_added
+  shift_edited
+  shift_deleted
+  shift_drafted
+  row_added
+  row_removed
+  copied_last_week
+  published
+  updates_sent
+
+  @@map("rota_history_kind")
+}
+
+model RotaHistoryEntry {
+  id            String          @id @default(uuid()) @db.Uuid
+  venueId       String          @map("venue_id") @db.Uuid
+  rotaId        String          @map("rota_id") @db.Uuid
+  userId        String?         @map("user_id") @db.Uuid
+  kind          RotaHistoryKind
+  shiftId       String?         @map("shift_id") @db.Uuid
+  staffMemberId String?         @map("staff_member_id") @db.Uuid
+  before        Json?
+  after         Json?
+  occurredAt    DateTime        @map("occurred_at") @db.Timestamptz
+  venue         Venue           @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  rota          Rota            @relation(fields: [rotaId], references: [id], onDelete: Cascade)
+  user          User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([occurredAt])
+  @@index([rotaId, occurredAt])
+  @@index([venueId])
+  @@index([userId])
+  @@map("rota_history")
 }

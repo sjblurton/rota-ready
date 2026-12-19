@@ -1279,6 +1279,11 @@
       "staff": "Your Staff Members: their names, and any email address, phone number, hours, note and unavailable dates you add.",
       "rota": "Your Rotas: each Shift, and whether a Staff Member confirmed or declined it from their Staff Link."
     },
+    "history": {
+      "title": "Changes to your Rotas",
+      "body": "When anyone in your Venue changes a Rota, we save a record of the change. The record holds the Rota, the account that made the change (its ID, not its email address), the time, and what kind of change it was: a Shift added, edited or deleted, a Staff Member added to or removed from a Week, Copy Last Week, Draft with AI, Publish or Send Updates.",
+      "holds": "For a Shift, it also holds the Staff Member, Role, start, end and notes the Shift had before and after the change. The notes are kept exactly as they were typed, including any names in them, for 12 months. The record points at Staff Members and Roles by ID and holds no name of its own. Nothing in Rota Ready shows these records yet. Only the person who runs Rota Ready can read them."
+    },
     "usage": {
       "title": "How Rota Ready is used",
       "body": "We also keep a record of how Rota Ready is used and of the errors people hit, so we can see what to fix."
@@ -1321,11 +1326,13 @@
     "why": {
       "title": "Why we use it",
       "service": "We use what you put in to provide Rota Ready, which you asked for by signing up.",
-      "records": "We keep usage and error records because we have a legitimate interest in keeping Rota Ready working and seeing which parts are used. You can object to this."
+      "records": "We keep usage and error records because we have a legitimate interest in keeping Rota Ready working and seeing which parts are used. You can object to this.",
+      "history": "We keep records of changes to your Rotas so that, once you have Managers, you can see who changed what. You can object to this."
     },
     "kept": {
       "title": "How long we keep it",
       "records": "Records older than {{days}} days are deleted as new ones are saved.",
+      "history": "Records of changes to your Rotas older than {{months}} months are deleted as new ones are saved. They are also deleted with your Venue.",
       "account": "Your account, Venues, Staff Members and Rotas are kept until you ask us to delete them."
     },
     "rights": {

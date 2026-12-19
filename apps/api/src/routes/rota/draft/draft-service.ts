@@ -123,7 +123,7 @@ export function createDraftService({
           return { accepted: false, reply: PROPOSAL_LIMIT_REPLY, stop: true };
         }
         const saved = await saveProposal(
-          { venue, department, weekStart, staffIdOf, staffNameOf, draftRunId: run.id },
+          { venue, userId, department, weekStart, staffIdOf, staffNameOf, draftRunId: run.id },
           input,
         );
         if (!saved.ok) {
