@@ -269,7 +269,7 @@ test.describe.serial('When the API is down', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('makes no health checks, not even after 15 quiet minutes, while the API is fine', async () => {
@@ -291,7 +291,7 @@ test.describe.serial('When the API is down', () => {
       if (!before) throw new Error('Log out is not on the page');
       await failToSave();
       await expectLogOutAt(before);
-      await screenshotCloseUp(page.locator('body'), `banner-${viewport.width}px`, browserName, testInfo);
+      await screenshotCloseUp(page.locator('body'), { name: `banner-${viewport.width}px`, browserName, testInfo });
       await comeBackWithTryAgainNow();
       await expectLogOutAt(before);
     }
@@ -308,7 +308,7 @@ test.describe.serial('When the API is down', () => {
     await expect(openRow().getByRole('button', { name: 'Save details' })).toBeEnabled();
     await expectNoToastForASecond();
     await expect(openRow().getByLabel('Phone (optional)')).toHaveValue('07700 900123');
-    await screenshotCloseUp(banner(), 'cant-reach', browserName, testInfo);
+    await screenshotCloseUp(banner(), { name: 'cant-reach', browserName, testInfo });
   });
 
   test('checks the API after 5, 10 and 20 seconds, then every 30 seconds', async () => {
@@ -362,7 +362,7 @@ test.describe.serial('When the API is down', () => {
     await expect(banner()).toContainText(cantReach);
     await expectAppHeader();
     await expect(page.getByRole('button', { name: 'Try again', exact: true })).toHaveCount(0);
-    await screenshotCloseUp(page.locator('body'), 'page-loaded-while-down', browserName, testInfo);
+    await screenshotCloseUp(page.locator('body'), { name: 'page-loaded-while-down', browserName, testInfo });
     await comeBackWithTryAgainNow();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
     await expect(staffTable()).toContainText('Sam Jones');
@@ -383,7 +383,7 @@ test.describe.serial('When the API is down', () => {
     await expect(banner()).toContainText(havingTrouble);
     await expect(openRow().getByRole('button', { name: 'Save details' })).toBeEnabled();
     await expectNoToastForASecond();
-    await screenshotCloseUp(banner(), 'having-trouble', browserName, testInfo);
+    await screenshotCloseUp(banner(), { name: 'having-trouble', browserName, testInfo });
     await comeBackWithTryAgainNow();
   });
 
@@ -411,7 +411,7 @@ test.describe.serial('When the API is down', () => {
     await page.clock.fastForward(5_000);
     await expect(loadingPage()).toContainText(slowLine);
     await expect(slowMessage()).toHaveCount(0);
-    await screenshotCloseUp(loadingPage(), 'slow-loading-page', browserName, testInfo);
+    await screenshotCloseUp(loadingPage(), { name: 'slow-loading-page', browserName, testInfo });
     answer();
     await expect(staffTable()).toContainText('Sam Jones');
     await expect(loadingPage()).toHaveCount(0);
@@ -527,7 +527,7 @@ test.describe.serial('When the API is down', () => {
     await page.context().setOffline(true);
     await expect(offlineBanner()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Try again now' })).toHaveCount(0);
-    await screenshotCloseUp(offlineBanner(), 'offline', browserName, testInfo);
+    await screenshotCloseUp(offlineBanner(), { name: 'offline', browserName, testInfo });
     await page.context().setOffline(false);
     await expect(offlineBanner()).toHaveCount(0);
     await expect(toast().filter({ hasText: 'Back online' })).toBeVisible();

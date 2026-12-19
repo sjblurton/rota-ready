@@ -81,7 +81,7 @@ test.describe.serial('A Manager who can view a Department', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('lands on the Rota of the Department they can view after logging in', async () => {
@@ -98,7 +98,7 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(page.getByText('Sam Jones')).toBeVisible();
     await expect(page.getByText('09:00')).toBeVisible();
     await expect(page.getByText('Pending')).toBeVisible();
-    await respondAsStaffMember(owner, samStaffLink, shiftId, { response: 'confirmed' });
+    await respondAsStaffMember(owner, { staffLink: samStaffLink, shiftId, response: { response: 'confirmed' } });
     await page.reload();
     await expect(page.getByText('Confirmed')).toBeVisible();
     for (const name of ['Publish', 'Send Updates', 'Copy Last Week', 'Draft with AI']) {

@@ -100,7 +100,7 @@ test.describe.serial('The Getting started page', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("opens from the landing page's header and shows the task cards and the Plans card", async () => {
@@ -121,7 +121,7 @@ test.describe.serial('The Getting started page', () => {
   test('shows a card for each task, in order', async ({ browserName }, testInfo) => {
     const cards = page.getByRole('region', { name: 'Pick a task' });
     await expect(cards.getByRole('link')).toHaveText(taskCards);
-    await screenshotCloseUp(cards, 'task-cards', browserName, testInfo);
+    await screenshotCloseUp(cards, { name: 'task-cards', browserName, testInfo });
   });
 
   test('opens Set up your Venue from its card with a step and a picture for each', async ({
@@ -142,7 +142,7 @@ test.describe.serial('The Getting started page', () => {
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
-    await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
+    await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
   test('ends Set up your Venue with its last step and no Tips', async () => {
@@ -170,7 +170,7 @@ test.describe.serial('The Getting started page', () => {
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
-    await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
+    await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
   test('ends Add your staff with Tips on Unavailable days and archiving', async ({ browserName }, testInfo) => {
@@ -179,7 +179,11 @@ test.describe.serial('The Getting started page', () => {
       /Every week.*Monday to Friday before 12:00/,
       /Free allows up to 15 Staff Members.*archive them/,
     ]);
-    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), {
+      name: 'tips',
+      browserName,
+      testInfo,
+    });
   });
 
   test('goes back to all the help from Add your staff', async () => {
@@ -203,7 +207,7 @@ test.describe.serial('The Getting started page', () => {
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
-    await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
+    await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
   test('ends Copy last week with Tips on the empty Week, overlapping Shifts and Departments', async ({
@@ -215,7 +219,11 @@ test.describe.serial('The Getting started page', () => {
       /would overlap one the Staff Member already has is left out.*the \+ on the day/,
       /each Department's tab copies its own last Week/,
     ]);
-    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), {
+      name: 'tips',
+      browserName,
+      testInfo,
+    });
   });
 
   test('goes back to all the help from Copy last week', async () => {
@@ -244,7 +252,7 @@ test.describe.serial('The Getting started page', () => {
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
-    await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
+    await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
   test('ends Publish and send Staff Links with Tips on checking first, Departments, privacy and Pro', async ({
@@ -258,7 +266,11 @@ test.describe.serial('The Getting started page', () => {
       /stays the same until you click Regenerate/,
       /On Pro, coming soon, Rota Ready emails each Staff Member/,
     ]);
-    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), {
+      name: 'tips',
+      browserName,
+      testInfo,
+    });
   });
 
   test('goes back to all the help from Publish and send Staff Links', async () => {
@@ -284,7 +296,7 @@ test.describe.serial('The Getting started page', () => {
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
-    await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
+    await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
   test("ends See who's confirmed with Tips on Pending, changed Shifts and Departments", async ({
@@ -296,7 +308,11 @@ test.describe.serial('The Getting started page', () => {
       /shows Pending until you click Send Updates/,
       /check every tab/,
     ]);
-    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), {
+      name: 'tips',
+      browserName,
+      testInfo,
+    });
   });
 
   test("goes back to all the help from See who's confirmed", async () => {
@@ -325,7 +341,7 @@ test.describe.serial('The Getting started page', () => {
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
-    await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
+    await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
   test('ends Change a published Week with Tips on Removed Shifts, notes, Staff Links and Departments', async ({
@@ -338,7 +354,11 @@ test.describe.serial('The Getting started page', () => {
       /Staff keep seeing the old Shift on their Staff Link until you click Send Updates/,
       /click Send Updates on each Department's tab/,
     ]);
-    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), {
+      name: 'tips',
+      browserName,
+      testInfo,
+    });
   });
 
   test('goes back to all the help from Change a published Week', async () => {
@@ -365,7 +385,7 @@ test.describe.serial('The Getting started page', () => {
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
-    await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
+    await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
   test('ends Draft a week with AI with Tips on Shift Needs, Staff details, Instructions, Stop and checking Shifts', async ({
@@ -379,7 +399,11 @@ test.describe.serial('The Getting started page', () => {
       /Click Stop to keep the Shifts already added/,
       /Staff never see Drafted by AI/,
     ]);
-    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), {
+      name: 'tips',
+      browserName,
+      testInfo,
+    });
   });
 
   test('goes back to all the help from Draft a week with AI', async () => {
@@ -398,7 +422,7 @@ test.describe.serial('The Getting started page', () => {
     for (const step of buildAWeekSteps) {
       await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
     }
-    await screenshotCloseUp(steps.first(), 'first-step', browserName, testInfo);
+    await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
   test('shows every picture of Build a week loaded', async () => {
@@ -421,7 +445,11 @@ test.describe.serial('The Getting started page', () => {
       /Rest badge.*less than 11 hours.*24-hour break/,
       /Unavailable or Max hours badge/,
     ]);
-    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), 'tips', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), {
+      name: 'tips',
+      browserName,
+      testInfo,
+    });
   });
 
   test('goes back to all the help from Build a week', async () => {

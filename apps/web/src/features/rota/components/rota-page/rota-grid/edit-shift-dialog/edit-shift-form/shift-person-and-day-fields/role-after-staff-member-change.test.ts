@@ -22,7 +22,7 @@ describe('roleAfterStaffMemberChange', () => {
   });
 
   function compute() {
-    roleId = roleAfterStaffMemberChange(chosen, venueRoles, 'front', currentRoleId);
+    roleId = roleAfterStaffMemberChange({ chosen, venueRoles, departmentId: 'front', currentRoleId });
   }
 
   describe('when the new Staff Member works the chosen role', () => {

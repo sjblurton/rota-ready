@@ -17,7 +17,12 @@ interface AddShiftFormProps {
 
 export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftFormProps) {
   const { t } = useTranslation();
-  const { form, closeOfShiftDepartment, isPending, onSubmit } = useAddShiftForm(rotaRef, staffMember, day, onDone);
+  const { form, closeOfShiftDepartment, isPending, onSubmit } = useAddShiftForm({
+    rotaRef,
+    staffMember,
+    day,
+    onDone,
+  });
 
   return (
     <FormProvider {...form}>

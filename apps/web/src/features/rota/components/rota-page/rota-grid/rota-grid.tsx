@@ -42,7 +42,7 @@ export function RotaGrid({ rotaRef, today }: RotaGridProps) {
     timeZone,
   } = useRotaWeek(rotaRef);
   const showResponses = status === rotaStatus.published;
-  const days = rotaDaysOf(rotaRef.weekStart, today, closedDates, bankHolidays);
+  const days = rotaDaysOf({ weekStart: rotaRef.weekStart, today, closedDates, bankHolidays });
   const weekEnded = days.every(({ isPast }) => isPast);
   const { options: shiftTimesFormat } = useShiftTimesFormat(timeZone);
   const unavailableOn = useUnavailableOnRota(rotaRef);

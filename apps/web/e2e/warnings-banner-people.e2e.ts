@@ -41,16 +41,29 @@ test.describe.serial('The warnings only name people who are on the grid', () => 
       email: 'alex@example.com',
     });
     await addStaffMember(owner, venueId, { name: 'Bo Ng', roleId: bar.id, email: 'bo@example.com' });
-    await setStaffMemberHours(owner, venueId, sam.id, { targetHours: null, maximumHours: 4 });
-    await setStaffMemberHours(owner, venueId, alex.id, { targetHours: null, maximumHours: 8 });
+    await setStaffMemberHours(owner, { venueId, staffMemberId: sam.id, hours: { targetHours: null, maximumHours: 4 } });
+    await setStaffMemberHours(owner, {
+      venueId,
+      staffMemberId: alex.id,
+      hours: { targetHours: null, maximumHours: 8 },
+    });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     lastWeek = addDays(await thisWeekShownTo(page, venueId), -7);
-    const shift = (staffMemberId: string, offset: number, startTime: string, endTime: string) =>
-      addShift(owner, venue, { staffMemberId, date: addDays(lastWeek, offset), startTime, endTime });
-    await shift(sam.id, 0, '14:00', '22:00');
-    await shift(sam.id, 1, '06:00', '14:00');
-    await shift(alex.id, 2, '09:00', '17:30');
+    const shift = ({
+      staffMemberId,
+      offset,
+      startTime,
+      endTime,
+    }: {
+      staffMemberId: string;
+      offset: number;
+      startTime: string;
+      endTime: string;
+    }) => addShift(owner, venue, { staffMemberId, date: addDays(lastWeek, offset), startTime, endTime });
+    await shift({ staffMemberId: sam.id, offset: 0, startTime: '14:00', endTime: '22:00' });
+    await shift({ staffMemberId: sam.id, offset: 1, startTime: '06:00', endTime: '14:00' });
+    await shift({ staffMemberId: alex.id, offset: 2, startTime: '09:00', endTime: '17:30' });
     await owner.api.post(`/api/venues/${venueId}/staff-members/${sam.id}/archive`);
   });
 
@@ -60,7 +73,7 @@ test.describe.serial('The warnings only name people who are on the grid', () => 
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("counts and lists only Alex's warning, not the archived Sam's", async () => {

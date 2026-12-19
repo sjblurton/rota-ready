@@ -82,7 +82,11 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
       roleId: kitchen.id,
       email: 'sam@example.com',
     });
-    await setStaffMemberRoles(owner, venue.id, sam.id, { roleIds: [kitchen.id, door.id], usualRoleId: kitchen.id });
+    await setStaffMemberRoles(owner, {
+      venueId: venue.id,
+      staffMemberId: sam.id,
+      roles: { roleIds: [kitchen.id, door.id], usualRoleId: kitchen.id },
+    });
     await addStaffMember(owner, venue.id, { name: 'Jo Bloggs', roleId: bar.id, email: 'jo@example.com' });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
@@ -116,7 +120,7 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("shows Sam's one-off Bar Shift last Week and Barista Shift in two Weeks", async () => {

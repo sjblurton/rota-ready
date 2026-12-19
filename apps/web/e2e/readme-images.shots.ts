@@ -100,7 +100,7 @@ async function scrollToVenueName(page: Page) {
   });
 }
 
-async function shoot(browser: Browser, page: Page, name: string, element?: Locator) {
+async function shoot(browser: Browser, page: Page, { name, element }: { name: string; element?: Locator }) {
   await page.mouse.move(0, 0);
   await saveAsWebp(browser, await (element ?? page).screenshot(), name);
 }
@@ -136,7 +136,7 @@ test.describe.serial('README and landing page images', () => {
     await page.goto(`/venues/${venueId}/rota`);
     await expect(page.getByRole('table').first()).toBeVisible();
     await scrollToVenueName(page);
-    await shoot(browser, page, 'rota-grid');
+    await shoot(browser, page, { name: 'rota-grid' });
   });
 
   test('Send Updates listing who to tell, with what changed', async () => {
@@ -144,7 +144,7 @@ test.describe.serial('README and landing page images', () => {
     const dialog = page.getByRole('alertdialog');
     await dialog.getByRole('button', { name: 'Send Updates' }).click();
     await expect(dialog.getByRole('list', { name: 'Staff Members to notify' })).toBeVisible();
-    await shoot(browser, page, 'send-updates', dialog);
+    await shoot(browser, page, { name: 'send-updates', element: dialog });
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
   });
@@ -153,7 +153,7 @@ test.describe.serial('README and landing page images', () => {
     await page.goto(`/venues/${venueId}/staff`);
     await expect(page.getByText('Priya Shah')).toBeVisible();
     await scrollToVenueName(page);
-    await shoot(browser, page, 'staff-tab');
+    await shoot(browser, page, { name: 'staff-tab' });
   });
 
   test('Settings with Department hours', async () => {
@@ -162,7 +162,7 @@ test.describe.serial('README and landing page images', () => {
       .locator('[data-slot="card"]')
       .filter({ has: page.getByRole('heading', { name: 'A usual week' }) });
     await expect(usualWeek).toBeVisible();
-    await shoot(browser, page, 'settings-department-hours', usualWeek);
+    await shoot(browser, page, { name: 'settings-department-hours', element: usualWeek });
   });
 
   test("a Staff Member's Staff Link on a phone", async () => {
@@ -170,7 +170,7 @@ test.describe.serial('README and landing page images', () => {
     const phone = await browser.newPage(PHONE);
     await phone.goto(staffLink);
     await expect(phone.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
-    await shoot(browser, phone, 'staff-link-phone');
+    await shoot(browser, phone, { name: 'staff-link-phone' });
     await phone.close();
   });
 
@@ -181,21 +181,21 @@ test.describe.serial('README and landing page images', () => {
     const errors = operatorPage.getByRole('heading', { level: 2, name: 'Errors' }).locator(CARD);
     await expect(errors).toBeVisible();
     await expect(errors.getByRole('row', { name: /Cannot read properties of undefined/ })).toBeVisible();
-    await shoot(browser, operatorPage, 'operator-errors', errors);
+    await shoot(browser, operatorPage, { name: 'operator-errors', element: errors });
     await errors
       .getByRole('row', { name: /Cannot read properties of undefined/ })
       .getByRole('button', { name: 'View' })
       .click();
     const dialog = operatorPage.getByRole('dialog');
     await expect(dialog.getByText('shift-cell.tsx')).toBeVisible();
-    await shoot(browser, operatorPage, 'operator-error-stack', dialog);
+    await shoot(browser, operatorPage, { name: 'operator-error-stack', element: dialog });
     await operatorPage.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     const usage = operatorPage.getByRole('heading', { level: 2, name: 'Usage' }).locator(CARD);
     const venues = operatorPage.getByRole('heading', { level: 2, name: 'Venues' }).locator(CARD);
     await expect(venues.getByRole('cell', { name: 'The Red Lion', exact: true })).toBeVisible();
-    await shoot(browser, operatorPage, 'operator-usage', usage);
-    await shoot(browser, operatorPage, 'operator-venues', venues);
+    await shoot(browser, operatorPage, { name: 'operator-usage', element: usage });
+    await shoot(browser, operatorPage, { name: 'operator-venues', element: venues });
     await operatorPage.close();
   });
 

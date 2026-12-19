@@ -122,7 +122,17 @@ function failMidStream(res: ServerResponse) {
   res.end();
 }
 
-async function streamShiftProposals(res: ServerResponse, model: string, toolName: string, prompt: string) {
+async function streamShiftProposals({
+  res,
+  model,
+  toolName,
+  prompt,
+}: {
+  res: ServerResponse;
+  model: string;
+  toolName: string;
+  prompt: string;
+}) {
   const proposals = shiftsToPropose(prompt);
   const failAfterOne = failsAfterOneShift(prompt);
   const holdAfterOne = holdsAfterOneShift(prompt);
@@ -169,7 +179,7 @@ function respond(res: ServerResponse, body: StubRequest) {
   }
   if (isReplyToToolCalls(body)) return streamText(res, model, ['Drafted the Week.']);
   const prompt = body.messages[0]?.content;
-  return streamShiftProposals(res, model, tool.name, typeof prompt === 'string' ? prompt : '');
+  return streamShiftProposals({ res, model, toolName: tool.name, prompt: typeof prompt === 'string' ? prompt : '' });
 }
 
 if (import.meta.main) {

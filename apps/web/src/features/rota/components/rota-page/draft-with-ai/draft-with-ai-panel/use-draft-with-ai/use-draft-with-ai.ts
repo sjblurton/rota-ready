@@ -78,12 +78,17 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
   }
 }
 
-async function streamDraft(
-  rotaRef: RotaRef,
-  request: DraftBody,
-  signal: AbortSignal,
-  onAction: (action: DraftAction) => void,
-) {
+async function streamDraft({
+  rotaRef,
+  request,
+  signal,
+  onAction,
+}: {
+  rotaRef: RotaRef;
+  request: DraftBody;
+  signal: AbortSignal;
+  onAction: (action: DraftAction) => void;
+}) {
   const stream = await apiPostStream(draftPath(rotaRef), request, signal);
   const parser = createEventStreamParser();
   for await (const chunk of stream) {
@@ -136,7 +141,7 @@ export function useDraftWithAi(rotaRef: RotaRef) {
     lastRequest.current = request;
     recordUsageEvent(usageEventName.draft_started, rotaRef.venueId);
     dispatch({ event: draftActionName.started });
-    streamDraft(rotaRef, request, controller.signal, onAction).catch((error: unknown) => {
+    streamDraft({ rotaRef, request, signal: controller.signal, onAction }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       onAction(failedWith(error instanceof ApiError ? error.code : undefined));
     });

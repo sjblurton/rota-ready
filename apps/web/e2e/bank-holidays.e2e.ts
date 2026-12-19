@@ -118,7 +118,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("lists England and Wales' Bank Holidays in the next 30 days, and at least 3", async ({
@@ -128,7 +128,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     await expect(page.getByRole('heading', { name: 'Special Days and Bank Holidays' })).toBeVisible();
     await expect(bankHolidaysSection().getByLabel('Part of the UK')).toHaveValue('england_and_wales');
     await expect(bankHolidays()).toHaveText([shown(spring()), shown(earlyMay()), shown(summer())]);
-    await screenshotCloseUp(bankHolidaysSection(), 'bank-holidays', browserName, testInfo);
+    await screenshotCloseUp(bankHolidaysSection(), { name: 'bank-holidays', browserName, testInfo });
   });
 
   test("shows Scotland's once the Owner chooses Scotland", async () => {
@@ -154,7 +154,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     const day = page.getByRole('columnheader', { name: /Bank Holiday: St Andrew’s Day/ });
     await expect(day.getByRole('img', { name: 'Bank Holiday: St Andrew’s Day' })).toBeVisible();
     await expect(day).toHaveText(formatLocalDate(stAndrews().date));
-    await screenshotCloseUp(page.getByRole('main'), 'rota-week', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'rota-week', browserName, testInfo });
   });
 
   test('names a lone Bank Holiday in the singular', async () => {
@@ -184,7 +184,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     await expect(
       dialog().getByRole('checkbox', { name: 'Repeat every year on Easter Monday, wherever it falls' }),
     ).toBeChecked();
-    await screenshotCloseUp(dialog(), 'make-it-a-special-day', browserName, testInfo);
+    await screenshotCloseUp(dialog(), { name: 'make-it-a-special-day', browserName, testInfo });
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
     await expect(page.getByRole('list', { name: 'Special Days' }).getByRole('listitem')).toHaveText([
@@ -198,7 +198,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     await page.goto(`/venues/${venueId}/rota/${weekOf(nextEaster().date)}`);
     await expect(rotaCell(nextEaster().date)).toHaveText('12:00–14:00Venue closed');
     await expect(rotaCell(sameDateNextYearOrDayAfterNextEaster())).toHaveText('12:00–14:00');
-    await screenshotCloseUp(page.getByRole('table'), 'next-easter', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('table'), { name: 'next-easter', browserName, testInfo });
   });
 
   test('names a Bank Holiday already gone by, without offering to make it a Special Day', async () => {
@@ -212,7 +212,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     const date = formatLocalDate(stAndrews().date, { withYear: true });
     await page.goto(`/venues/${venueId}/rota/${addDays(thisWeek, 7)}`);
     await expect(rotaCell(stAndrews().date)).toHaveText('12:00–14:00');
-    await screenshotCloseUp(bankHolidaysThisWeek(), 'rota-bank-holidays-to-make', browserName, testInfo);
+    await screenshotCloseUp(bankHolidaysThisWeek(), { name: 'rota-bank-holidays-to-make', browserName, testInfo });
     await makeItASpecialDay(stAndrews()).click();
     await expect(dialog().getByRole('heading', { name: 'Make St Andrew’s Day a Special Day' })).toBeVisible();
     await expect(dialog().getByLabel('Date', { exact: true })).toHaveText(date);
@@ -229,7 +229,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     browserName,
   }, testInfo) => {
     await expect(bankHolidaysThisWeekListed()).toHaveText([inAlertWithoutOffer(stAndrews()), inAlert(spring())]);
-    await screenshotCloseUp(bankHolidaysThisWeek(), 'rota-bank-holidays-one-made', browserName, testInfo);
+    await screenshotCloseUp(bankHolidaysThisWeek(), { name: 'rota-bank-holidays-one-made', browserName, testInfo });
   });
 
   test("stops offering it for St Andrew's Day in Settings", async () => {

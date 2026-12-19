@@ -53,7 +53,7 @@ test.describe.serial('The Operator page', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows an Owner the not-found screen at /operator', async ({ baseURL }) => {
@@ -153,7 +153,7 @@ test.describe.serial('The Operator page', () => {
     await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
     await logInAs(page, operator);
-    await screenshotCloseUp(page.getByRole('banner'), 'header', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('banner'), { name: 'header', browserName, testInfo });
     await page.getByRole('banner').getByRole('link', { name: 'Operator' }).click();
     await expect(page).toHaveURL(/\/operator$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Operator' })).toBeVisible();
@@ -161,7 +161,7 @@ test.describe.serial('The Operator page', () => {
       await expect(page.getByRole('heading', { level: 2, name: section })).toBeVisible();
     }
     await expect(page.getByText('Data is kept for 90 days.')).toBeVisible();
-    await screenshotCloseUp(page.getByRole('main'), 'page', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'page', browserName, testInfo });
   });
 
   test('lists the recorded error as a group and opens its stack', async ({ browserName }, testInfo) => {
@@ -174,14 +174,14 @@ test.describe.serial('The Operator page', () => {
     ).toBeVisible();
     await expect(page.getByRole('row', { name: /GET \/api\/venues\/:id\/departments failed with 500/ })).toBeVisible();
     await expect(page.getByRole('cell', { name: /failed with 404/ })).toHaveCount(0);
-    await screenshotCloseUp(section('Errors').getByRole('table'), 'errors', browserName, testInfo);
+    await screenshotCloseUp(section('Errors').getByRole('table'), { name: 'errors', browserName, testInfo });
     await row.getByRole('button', { name: 'View' }).click();
     const dialog = page.getByRole('dialog', { name: 'Error details' });
     await expect(dialog.getByRole('heading', { name: 'Stack' })).toBeVisible();
     await expect(dialog.getByText(errorMessage).first()).toBeVisible();
     await expect(dialog.getByRole('heading', { name: 'Latest occurrences' })).toBeVisible();
     await expect(dialog.getByText('Unhandled rejection')).toBeVisible();
-    await screenshotCloseUp(dialog, 'details', browserName, testInfo);
+    await screenshotCloseUp(dialog, { name: 'details', browserName, testInfo });
   });
 
   test('lists the Staff Link error under its Venue without the link in it', async () => {
@@ -203,7 +203,7 @@ test.describe.serial('The Operator page', () => {
     const venues = section('Venues');
     const row = venues.getByRole('row', { name: venueName });
     await expect(row).toContainText('Free');
-    await screenshotCloseUp(venues, 'venues', browserName, testInfo);
+    await screenshotCloseUp(venues, { name: 'venues', browserName, testInfo });
   });
 
   test('filters Errors and Usage to the chosen Venue', async ({ browserName }, testInfo) => {
@@ -213,7 +213,7 @@ test.describe.serial('The Operator page', () => {
     await expect(usage.getByText('1 Venue', { exact: true })).toBeVisible();
     await expect(usage.getByRole('row', { name: /^Rota published/ })).toContainText('1');
     await expect(page.getByRole('row', { name: new RegExp(errorMessage) })).toBeVisible();
-    await screenshotCloseUp(usage, 'usage', browserName, testInfo);
+    await screenshotCloseUp(usage, { name: 'usage', browserName, testInfo });
     await page.getByRole('button', { name: `Show all ${venueName}` }).click();
     await expect(page.getByRole('button', { name: `Filter ${venueName}` })).toBeVisible();
   });

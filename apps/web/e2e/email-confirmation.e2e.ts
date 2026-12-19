@@ -31,7 +31,7 @@ test.describe.serial('Confirming an email address', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(shown, browserName, testInfo);
+    await screenshotStep(shown, { browserName, testInfo });
     shown = page;
   });
 

@@ -79,7 +79,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('lands on Settings after logging in while the Venue has no Staff Members', async () => {
@@ -141,7 +141,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await page.goto(`/venues/${otherVenue.id}/rota`);
     await expect(page.getByRole('alert')).toHaveText("We couldn't find what you were looking for.");
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
-    await screenshotCloseUp(page.locator('main'), 'venue-not-found', browserName, testInfo);
+    await screenshotCloseUp(page.locator('main'), { name: 'venue-not-found', browserName, testInfo });
     await page.getByRole('link', { name: 'Go to home' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
   });
@@ -149,7 +149,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   test('shows an unknown address as not found, with a way home', async ({ browserName }, testInfo) => {
     await page.goto('/no-such-page');
     await expect(page.getByRole('alert')).toHaveText("We couldn't find what you were looking for.");
-    await screenshotCloseUp(page.locator('body'), 'unknown-address', browserName, testInfo);
+    await screenshotCloseUp(page.locator('body'), { name: 'unknown-address', browserName, testInfo });
     await page.getByRole('link', { name: 'Go to home' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
   });

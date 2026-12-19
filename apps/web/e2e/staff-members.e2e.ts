@@ -141,7 +141,7 @@ test.describe.serial('Staff Members', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('opens the Staff page with no Staff Members yet', async () => {
@@ -276,7 +276,7 @@ test.describe.serial('Staff Members', () => {
     await expect(staffRow('Sam Jones').getByRole('cell').nth(1).getByRole('button')).toHaveAccessibleName(
       "Kitchen, Floor, edit Sam Jones's Roles",
     );
-    await screenshotCloseUp(staffTable(), 'staff-table', browserName, testInfo);
+    await screenshotCloseUp(staffTable(), { name: 'staff-table', browserName, testInfo });
   });
 
   test("keeps Sam's Roles after a reload", async () => {

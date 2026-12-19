@@ -53,7 +53,7 @@ test.describe.serial('Departments on the Staff tab', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows no Department filter or Department names while the Venue has one Department', async () => {
@@ -65,11 +65,15 @@ test.describe.serial('Departments on the Staff tab', () => {
 
   test("groups each Staff Member's Roles by Department once the Venue has Kitchen and Bar", async () => {
     await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
-    const pastry = await addRoleToDepartment(owner, venueId, 'Pastry', 'Kitchen');
-    const bartender = await addRoleToDepartment(owner, venueId, 'Bartender', 'Bar');
-    await setStaffMemberRoles(owner, venueId, samId, {
-      roleIds: [chefId, pastry.id, bartender.id],
-      usualRoleId: chefId,
+    const pastry = await addRoleToDepartment(owner, { venueId, name: 'Pastry', departmentName: 'Kitchen' });
+    const bartender = await addRoleToDepartment(owner, { venueId, name: 'Bartender', departmentName: 'Bar' });
+    await setStaffMemberRoles(owner, {
+      venueId,
+      staffMemberId: samId,
+      roles: {
+        roleIds: [chefId, pastry.id, bartender.id],
+        usualRoleId: chefId,
+      },
     });
     await addStaffMember(owner, venueId, { name: 'Jo Bloggs', roleId: bartender.id, email: 'jo@example.com' });
     await page.reload();
