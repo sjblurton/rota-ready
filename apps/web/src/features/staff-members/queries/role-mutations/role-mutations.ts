@@ -12,6 +12,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormSetError } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
 import {
   addToRoles,
   removeRoleEverywhere,
@@ -82,6 +83,7 @@ export function useMergeRole(venueId: string, roleId: string, { onSuccess }: { o
     onSuccess: (kept) => {
       replaceRoleEverywhere(queryClient, venueId, roleId, kept);
       moveRoleShiftNeeds(queryClient, venueId, roleId, kept);
+      forgetRotas(queryClient, venueId);
       onSuccess();
     },
     onError: showError,
@@ -96,6 +98,7 @@ export function useMoveRole(venueId: string, roleId: string, { onSuccess }: { on
     onSuccess: (moved) => {
       replaceRoleEverywhere(queryClient, venueId, roleId, moved);
       moveRoleShiftNeeds(queryClient, venueId, roleId, moved);
+      forgetRotas(queryClient, venueId);
       onSuccess();
     },
     onError: showError,
@@ -115,6 +118,7 @@ export function useArchiveRole(
       onSuccess();
       removeRoleEverywhere(queryClient, venueId, roleId);
       removeRoleFromShiftNeeds(queryClient, venueId, roleId);
+      forgetRotas(queryClient, venueId);
     },
     onError: (error) => {
       if (hasErrorCode(error, apiErrorCode.role_is_usual_role)) onUsualRole();

@@ -149,6 +149,12 @@ test.describe.serial('Staff Members', () => {
     await expect(page.getByText('No Staff Members yet. Add the first one below.')).toBeVisible();
   });
 
+  test('opens the Rota before there are any Staff Members, then returns to the Staff page', async () => {
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await page.waitForURL(rotaWeekUrl);
+    await page.getByRole('tab', { name: 'Staff' }).click();
+  });
+
   test('rejects a wrongly typed email address', async () => {
     const addForm = staffForm('Add staff member');
     await addForm.getByLabel('Name').fill('Alex Smith');
@@ -174,6 +180,15 @@ test.describe.serial('Staff Members', () => {
     }
     await expect(staffRows()).toHaveCount(3);
     await expect(staffRows().first()).toContainText('Alex Smith');
+  });
+
+  test('lists all three on the Rota without a reload', async () => {
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await page.waitForURL(rotaWeekUrl);
+    for (const { name } of staffMembers) {
+      await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name })).toBeVisible();
+    }
+    await page.getByRole('tab', { name: 'Staff' }).click();
   });
 
   test("offers to add a Role the Venue doesn't have, but not one it has in another case", async () => {
@@ -271,8 +286,7 @@ test.describe.serial('Staff Members', () => {
 
   test("lists Sam's Roles for a new Shift, usual Role at the top, then the Department's other Role to give them", async () => {
     await openRota(nextWeek);
-    await page.getByLabel('Add a row').selectOption({ label: 'Sam Jones' });
-    await page.getByRole('button', { name: 'Add row' }).click();
+    await expect(page.getByLabel('Add a row')).toHaveCount(0);
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(nextWeek)}` }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     const role = dialog.getByLabel('Role', { exact: true });

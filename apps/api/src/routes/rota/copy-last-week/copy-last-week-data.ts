@@ -1,13 +1,20 @@
 import type { Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
-import { staffMemberIdsOfRows, weekStartDate } from '#src/modules/rotas/rota-data.js';
+import {
+  findRotaOfWeek,
+  findRowsOfRota,
+  startingStaffOf,
+  weekStartDate,
+  type RotaDepartment,
+} from '#src/modules/rotas/rota-data.js';
 
 export function findRota(db: DbClient, rotaId: string) {
   return db.rota.findUniqueOrThrow({ where: { id: rotaId } });
 }
 
-export function findRowsOfWeek(db: DbClient, departmentId: string, weekStart: string) {
-  return staffMemberIdsOfRows(db, { rota: { departmentId, weekStart: weekStartDate(weekStart) } });
+export async function findRowsOfWeek(db: DbClient, department: RotaDepartment, weekStart: string) {
+  const saved = await findRotaOfWeek(db, department.id, weekStart);
+  return saved ? findRowsOfRota(db, saved.id) : startingStaffOf(db, department, weekStart);
 }
 
 export function findLiveShiftsOfActiveStaffInWeek(db: DbClient, departmentId: string, weekStart: string) {
