@@ -76,7 +76,7 @@ test.describe.serial('A Staff Member without an email address', () => {
     const linkPage = await linkWindow.newPage();
     await linkPage.goto(staffLink);
     await expect(linkPage.getByRole('heading', { level: 1 })).toHaveText('Hi Kit');
-    await expect(linkPage.getByRole('list', { name: 'Your upcoming Shifts' }).getByRole('listitem')).toContainText([
+    await expect(linkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('listitem')).toContainText([
       '09:00–17:00',
     ]);
     await linkWindow.close();
