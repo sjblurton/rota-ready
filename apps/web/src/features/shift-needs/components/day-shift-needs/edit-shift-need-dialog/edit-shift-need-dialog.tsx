@@ -2,14 +2,7 @@ import type { ShiftNeed } from '@rota-ready/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/shadcn/components/ui/dialog';
+import { FormDialog } from '@/components/form-dialog/form-dialog';
 import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { useShiftNeedText } from '@/features/shift-needs/hooks/shift-need-text/shift-need-text';
 import { EditShiftNeedForm } from './edit-shift-need-form/edit-shift-need-form';
@@ -26,8 +19,10 @@ export function EditShiftNeedDialog({ department, shiftNeed }: EditShiftNeedDial
   const weekdayName = t(`openingHours.weekday.${shiftNeed.weekday}`);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
+    <FormDialog
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
         <Button
           variant="outline"
           aria-label={t('shiftNeeds.edit.label', { role: roleName, times: shownTimes, count: shiftNeed.headcount })}
@@ -39,14 +34,12 @@ export function EditShiftNeedDialog({ department, shiftNeed }: EditShiftNeedDial
             <span>{headcount}</span>
           </span>
         </Button>
-      </DialogTrigger>
-      <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{t('shiftNeeds.edit.title', { weekday: weekdayName })}</DialogTitle>
-          <DialogDescription>{t('shiftNeeds.form.description')}</DialogDescription>
-        </DialogHeader>
-        <EditShiftNeedForm department={department} shiftNeed={shiftNeed} onDone={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
+      }
+      title={t('shiftNeeds.edit.title', { weekday: weekdayName })}
+      description={t('shiftNeeds.form.description')}
+      closeButtonOnComputer={false}
+    >
+      <EditShiftNeedForm department={department} shiftNeed={shiftNeed} onDone={() => setOpen(false)} />
+    </FormDialog>
   );
 }
