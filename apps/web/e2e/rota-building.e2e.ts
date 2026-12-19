@@ -171,6 +171,7 @@ test.describe.serial('Building the Rota', () => {
 
   test('fits the Week links on a phone, from a Week ahead', async () => {
     await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
     await page.getByRole('link', { name: 'Next Week' }).click();
     await expect(weekHeading(addDays(thisWeek, 14))).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
@@ -211,12 +212,26 @@ test.describe.serial('Building the Rota', () => {
     await expect(weekHeading(thisWeek)).toBeVisible();
   });
 
-  test("keeps each Venue's Week apart", async () => {
+  test('opens this Week after logging in, not the Week last viewed', async () => {
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
     await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
     await logIn(page, owner, venueName);
+    await expect(weekHeading(thisWeek)).toBeVisible();
+  });
+
+  test('keeps the later Week you were on when you leave through Help and Back to your Venue, and from the Rota tab', async () => {
+    const laterWeek = addDays(thisWeek, 14);
+    await page.goto(`/venues/${venueId}/rota/${laterWeek}`);
+    await expect(weekHeading(laterWeek)).toBeVisible();
+    await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
+    await page.getByRole('link', { name: 'Back to your Venue' }).click();
+    await expect(weekHeading(laterWeek)).toBeVisible();
+    await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('tab', { name: 'Rota' }).click();
-    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
+    await expect(weekHeading(laterWeek)).toBeVisible();
   });
 
   test("opens a dialog fixed to Sam and Sunday from the + in Sam's Sunday, with Sam's usual Role", async () => {

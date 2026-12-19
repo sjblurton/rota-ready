@@ -2,6 +2,7 @@ import type { Credentials } from '@rota-ready/shared';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { forgetViewedWeeks } from '@/features/rota/utils/last-viewed-week/last-viewed-week';
 import { AuthForm } from '@/features/users/components/auth-form/auth-form';
 import { CheckYourEmail } from '@/features/users/components/check-your-email/check-your-email';
 import { formMessageOrToast } from '@/features/users/utils/auth-error-message/auth-error-message';
@@ -19,6 +20,7 @@ export function LoginPage({ sessionEnded }: { sessionEnded: boolean }) {
       return null;
     }
     if (error) return formMessageOrToast(t, error.code);
+    forgetViewedWeeks();
     await navigate({ to: '/' });
     return null;
   }
