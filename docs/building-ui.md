@@ -95,6 +95,15 @@ type ArchiveStaffMemberDialogProps = {
 };
 ```
 
+## Dialogs on a phone
+
+A dialog is one of two kinds. Pick by what is inside it:
+
+- **A form, a list, or anything that can scroll: `FormDialog`** (`components/form-dialog/form-dialog.tsx`). Below the `sm` breakpoint (640 px) it fills the screen. The title and Close stay at the top, the content scrolls, and the footer with the main buttons stays at the bottom. From `sm` up it is the usual centred dialog. It takes `open`, `onOpenChange`, `trigger`, `title`, `description`, a `size` (`normal`, `wide`, `widest`, for computers only) and `closeButtonOnComputer`. Put the buttons in a shadcn `DialogFooter` inside the form: `FormDialog` pins it. The phone's Back button closes the topmost open dialog, whatever kind, and stays on the page (`use-close-on-back.ts`: TanStack Router's `useBlocker` answers Back by sending Escape), so a dialog needs no history code of its own. On a phone the dialog also shows the API-down message (`ApiStatusMessage`) under its buttons, since it covers the page's own banner.
+- **A question that needs a yes or a no, or a short message with one or two buttons: shadcn's `AlertDialog` or `Dialog`, unchanged.** These stay small on every screen.
+
+Never write `DialogContent` for a form. The phone and computer layouts come from CSS (`max-sm:`), not from JavaScript.
+
 ## Splitting a component
 
 A `.tsx` file holds one component and no hooks (ADR-0018). Each item has its own folder, in a folder for its kind, and the folder holds the item's main file, its tests and its private parts:

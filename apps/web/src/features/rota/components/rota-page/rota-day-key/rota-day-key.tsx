@@ -2,10 +2,12 @@ import { CalendarX, Clock, Flag } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
 import { markerIcon, todayClassName } from '@/features/rota/components/rota-page/rota-day-markers/rota-day-markers';
+import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
 import { KeySwatch } from './key-swatch/key-swatch';
 
 export function RotaDayKey() {
   const { t } = useTranslation();
+  const phone = usePhoneLayout();
   return (
     <ul aria-label={t('rota.dayKey.label')} className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
       <li className="flex items-center gap-2">
@@ -30,7 +32,7 @@ export function RotaDayKey() {
       </li>
       <li className="flex items-center gap-2">
         <KeySwatch className="day-unavailable-part border-unavailable-part-border" icon={Clock} />
-        {t('rota.dayKey.unavailablePartDay')}
+        {t(phone ? 'rota.dayKey.unavailablePartDayPhone' : 'rota.dayKey.unavailablePartDay')}
       </li>
     </ul>
   );

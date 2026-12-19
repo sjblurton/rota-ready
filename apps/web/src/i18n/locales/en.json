@@ -6,6 +6,9 @@
   "loading": {
     "title": "Loading…"
   },
+  "dialog": {
+    "close": "Close"
+  },
   "apiStatus": {
     "slow": "This is taking longer than usual.",
     "unreachable": "Can't reach Rota Ready. Trying again…",
@@ -465,7 +468,7 @@
       "hoursOfMaximum": "{{worked}}, max {{limit}}",
       "hoursOfTargetAndMaximum": "{{worked}} of {{target}}, max {{maximum}}",
       "role": "{{role}}",
-      "unavailableNotice": "Unavailable",
+      "unavailableNotice": "Unavailable: {{name}}",
       "hasWarning": "has a warning",
       "hasNote": "has a note",
       "shiftName": "{{label}}. {{marks}}",
@@ -539,7 +542,8 @@
       "closed": "Closed: no Opening Hours that weekday, or a closed Special Day",
       "bankHoliday": "Bank Holiday: hours stay the same unless you add a Special Day",
       "unavailableAllDay": "Unavailable all day: dates off, or all day every week",
-      "unavailablePartDay": "Unavailable part of the day: tap the day to see the times"
+      "unavailablePartDay": "Unavailable part of the day: the times show in the cell",
+      "unavailablePartDayPhone": "Unavailable part of the day: tap the day to see the times"
     },
     "shiftNotice": {
       "closedUsualWeek": "Closed on {{weekdays}} in the usual week. You can still save this Shift.",
@@ -1096,7 +1100,11 @@
         "source": "Source",
         "actions": "Actions"
       },
-      "sources": { "browser": "Browser", "api": "API", "staff_link": "Staff Link" },
+      "sources": {
+        "browser": "Browser",
+        "api": "API",
+        "staff_link": "Staff Link"
+      },
       "kinds": {
         "crash": "Crash",
         "uncaught": "Uncaught exception",
@@ -1148,7 +1156,11 @@
         "events": "Events in 30 days",
         "actions": "Actions"
       },
-      "plans": { "free": "Free", "pro": "Pro", "preview": "Preview" }
+      "plans": {
+        "free": "Free",
+        "pro": "Pro",
+        "preview": "Preview"
+      }
     },
     "retention": "Data is kept for {{days}} days."
   },
@@ -1239,7 +1251,7 @@
       "steps": {
         "open": "Open a **Published** Week on the Rota.",
         "answer": "Read the badge under each Shift: **Pending** or **Confirmed**.",
-        "declined": "Read the reason under a **Declined** badge on a computer, or in Edit Shift on a phone, if they gave one.",
+        "declined": "Click a **Declined** badge to read the reason, if they gave one. On a phone, open the Shift to read it.",
         "noReply": "**No reply** means the Shift has started and they never answered."
       },
       "tips": {

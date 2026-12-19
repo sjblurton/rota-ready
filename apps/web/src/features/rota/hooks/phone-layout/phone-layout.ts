@@ -8,13 +8,19 @@ const listeners = new Set<() => void>();
 let phone: boolean | undefined;
 let settling: ReturnType<typeof setTimeout> | undefined;
 
+function commitWhenNoDialogIsOpen(next: boolean) {
+  if (document.querySelector('[role="dialog"]')) {
+    settling = setTimeout(() => commitWhenNoDialogIsOpen(next), SETTLE_MS);
+    return;
+  }
+  phone = next;
+  listeners.forEach((listener) => listener());
+}
+
 function settleOn(next: boolean) {
   clearTimeout(settling);
   if (next === phone) return;
-  settling = setTimeout(() => {
-    phone = next;
-    listeners.forEach((listener) => listener());
-  }, SETTLE_MS);
+  settling = setTimeout(() => commitWhenNoDialogIsOpen(next), SETTLE_MS);
 }
 
 function startWatching() {

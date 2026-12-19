@@ -21,6 +21,7 @@ import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/r
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
 import { apiPatch } from '@/lib/api/api';
+import { FormUnavailableNotice } from './form-unavailable-notice/form-unavailable-notice';
 import { ShiftPersonAndDayFields } from './shift-person-and-day-fields/shift-person-and-day-fields';
 
 interface EditShiftFormProps {
@@ -29,9 +30,10 @@ interface EditShiftFormProps {
   summary: ShiftSummary;
   onDone: () => void;
   onAddAnother: ((saved: Shift) => void) | undefined;
+  showUnavailable: boolean;
 }
 
-export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother }: EditShiftFormProps) {
+export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, showUnavailable }: EditShiftFormProps) {
   const { t } = useTranslation();
   const { shifts, timeZone } = useRotaWeek(rotaRef);
   const closeOfShiftDepartment = useCloseOfRotaDepartment(rotaRef);
@@ -64,13 +66,14 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother }:
       onAddAnother(shift);
       return;
     }
-    void form.handleSubmit((request) => edit.mutateAsync(request).then(onAddAnother, () => undefined))();
+    void form.handleSubmit((request) => edit.mutate(request, { onSuccess: onAddAnother }))();
   }
 
   return (
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
         <FieldGroup>
+          {showUnavailable && <FormUnavailableNotice rotaRef={rotaRef} />}
           <ShiftPersonAndDayFields rotaRef={rotaRef} />
           <ShiftFields
             rotaRef={rotaRef}

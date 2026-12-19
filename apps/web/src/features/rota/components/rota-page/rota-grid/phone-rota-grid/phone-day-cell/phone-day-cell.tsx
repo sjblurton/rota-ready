@@ -42,7 +42,6 @@ export function PhoneDayCell({
             shift={shift}
             times={times}
             layout="phone"
-            unavailable={unavailable}
             onAddAnother={onAddAnother}
           />
         ))}

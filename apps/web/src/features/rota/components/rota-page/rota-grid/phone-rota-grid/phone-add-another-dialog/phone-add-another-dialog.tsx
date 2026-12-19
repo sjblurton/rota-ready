@@ -1,7 +1,6 @@
-import { Dialog } from '@/shadcn/components/ui/dialog';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useUnavailableOnRota } from '../../unavailable-on-rota/unavailable-on-rota';
-import { AddShiftDialogContent } from '../../add-shift-dialog-content/add-shift-dialog-content';
+import { AddShiftFormDialog } from '../../add-shift-form-dialog/add-shift-form-dialog';
 
 export type AnotherShiftTarget = { staffMemberId: string; day: string };
 
@@ -15,17 +14,15 @@ export function PhoneAddAnotherDialog({ rotaRef, target, onClose }: PhoneAddAnot
   const { staffMembers } = useRotaWeek(rotaRef);
   const unavailableOn = useUnavailableOnRota(rotaRef);
   const staffMember = staffMembers.find(({ id }) => id === target?.staffMemberId);
+  if (!target || !staffMember) return null;
   return (
-    <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
-      {target && staffMember && (
-        <AddShiftDialogContent
-          rotaRef={rotaRef}
-          staffMember={staffMember}
-          day={target.day}
-          unavailable={unavailableOn({ staffMemberId: staffMember.id, localDate: target.day })}
-          onDone={onClose}
-        />
-      )}
-    </Dialog>
+    <AddShiftFormDialog
+      rotaRef={rotaRef}
+      staffMember={staffMember}
+      day={target.day}
+      unavailable={unavailableOn({ staffMemberId: staffMember.id, localDate: target.day })}
+      open
+      onOpenChange={(open) => !open && onClose()}
+    />
   );
 }

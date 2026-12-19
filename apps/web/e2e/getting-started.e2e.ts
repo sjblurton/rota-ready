@@ -65,7 +65,7 @@ const draftSteps = [
 const confirmedSteps = [
   'Open a Published Week on the Rota.',
   'Read the badge under each Shift: Pending or Confirmed.',
-  'Click a Declined badge to read the reason, if they gave one.',
+  'Click a Declined badge to read the reason, if they gave one. On a phone, open the Shift to read it.',
   'No reply means the Shift has started and they never answered.',
 ];
 function overviewOf(steps: string[]) {

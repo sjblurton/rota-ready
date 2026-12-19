@@ -3,9 +3,8 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { Dialog, DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { AddShiftDialogContent } from '@/features/rota/components/rota-page/rota-grid/add-shift-dialog-content/add-shift-dialog-content';
+import { AddShiftFormDialog } from '@/features/rota/components/rota-page/rota-grid/add-shift-form-dialog/add-shift-form-dialog';
 import type { UnavailableDay } from '@/features/rota/components/rota-page/rota-grid/unavailable-on-rota/unavailable-on-rota';
 import { PhoneAddShiftTrigger } from './phone-add-shift-trigger/phone-add-shift-trigger';
 
@@ -22,9 +21,15 @@ export function AddShiftDialog({ rotaRef, staffMember, day, phone }: AddShiftDia
   const where = { name: staffMember.name, day: formatLocalDate(day) };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {phone ? (
+    <AddShiftFormDialog
+      rotaRef={rotaRef}
+      staffMember={staffMember}
+      day={day}
+      unavailable={phone?.unavailable ?? null}
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        phone ? (
           <PhoneAddShiftTrigger label={t('rota.addShift.label', where)} unavailable={phone.unavailable} />
         ) : (
           <Button
@@ -35,15 +40,8 @@ export function AddShiftDialog({ rotaRef, staffMember, day, phone }: AddShiftDia
           >
             <Plus aria-hidden="true" />
           </Button>
-        )}
-      </DialogTrigger>
-      <AddShiftDialogContent
-        rotaRef={rotaRef}
-        staffMember={staffMember}
-        day={day}
-        unavailable={phone?.unavailable ?? null}
-        onDone={() => setOpen(false)}
-      />
-    </Dialog>
+        )
+      }
+    />
   );
 }
