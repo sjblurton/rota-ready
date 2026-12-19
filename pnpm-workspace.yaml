@@ -6,7 +6,3 @@ allowBuilds:
   esbuild: true
   '@prisma/engines': true
   prisma: true
-
-minimumReleaseAgeExclude:
-  - globster@1.0.2
-  - knip@6.57.0
