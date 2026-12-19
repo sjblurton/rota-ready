@@ -6,10 +6,10 @@ import { useConfirmWeekShifts } from './use-confirm-week-shifts';
 interface ConfirmWeekShiftsProps {
   token: string;
   weekShifts: StaffLinkShift[];
-  weekLabel: string;
+  weekHeadingId: string;
 }
 
-export function ConfirmWeekShifts({ token, weekShifts, weekLabel }: ConfirmWeekShiftsProps) {
+export function ConfirmWeekShifts({ token, weekShifts, weekHeadingId }: ConfirmWeekShiftsProps) {
   const { t } = useTranslation();
   const { count, canConfirmAll, isPending, outcome, confirmAll } = useConfirmWeekShifts(token, weekShifts);
 
@@ -20,7 +20,7 @@ export function ConfirmWeekShifts({ token, weekShifts, weekLabel }: ConfirmWeekS
           size="lg"
           className="w-full sm:w-auto sm:self-start"
           disabled={isPending}
-          aria-label={t('staffLink.page.confirmAllLabel', { count, date: weekLabel })}
+          aria-describedby={weekHeadingId}
           onClick={confirmAll}
         >
           {t('staffLink.page.confirmAll', { count })}

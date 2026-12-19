@@ -908,7 +908,6 @@
       "previousTimes": "was {{times}}",
       "departmentRole": "{{department}} · {{role}}",
       "confirmAll_other": "Confirm all {{count}} Shifts",
-      "confirmAllLabel_other": "Confirm all {{count}} Shifts in the week of {{date}}",
       "confirmedCount_one": "{{count}} Shift confirmed.",
       "confirmedCount_other": "{{count}} Shifts confirmed.",
       "stillPending_one": "{{count}} Shift still needs an answer. Its times changed, so the page shows the new ones.",

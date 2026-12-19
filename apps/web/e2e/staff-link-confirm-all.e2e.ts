@@ -32,7 +32,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
   }
 
   function confirmAll(count: number) {
-    return staffLinkPage.getByRole('button', { name: new RegExp(`^Confirm all ${count} Shifts in the week of`) });
+    return staffLinkPage.getByRole('button', { name: `Confirm all ${count} Shifts` });
   }
 
   async function departmentPath() {
