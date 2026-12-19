@@ -1,4 +1,4 @@
-import { DATA_RETENTION_DAYS } from '@rota-ready/shared';
+import { DATA_RETENTION_DAYS, ROTA_HISTORY_RETENTION_MONTHS } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { RecordedEvents } from './recorded-events/recorded-events';
 import { PublicHeader } from '@/features/users/components/public-header/public-header';
@@ -32,6 +32,15 @@ export function PrivacyPage({ loggedIn }: { loggedIn: boolean }) {
               <li>{t('privacy.stored.staff')}</li>
               <li>{t('privacy.stored.rota')}</li>
             </ul>
+          </div>
+        </section>
+        <section aria-labelledby="privacy-history" className="flex flex-col gap-3">
+          <h2 id="privacy-history" className="text-xl font-semibold">
+            {t('privacy.history.title')}
+          </h2>
+          <div className="flex flex-col gap-3 text-muted-foreground">
+            <p>{t('privacy.history.body')}</p>
+            <p>{t('privacy.history.holds')}</p>
           </div>
         </section>
         <section aria-labelledby="privacy-usage" className="flex flex-col gap-3">
@@ -101,6 +110,7 @@ export function PrivacyPage({ loggedIn }: { loggedIn: boolean }) {
           <div className="flex flex-col gap-3 text-muted-foreground">
             <p>{t('privacy.why.service')}</p>
             <p>{t('privacy.why.records')}</p>
+            <p>{t('privacy.why.history')}</p>
           </div>
         </section>
         <section aria-labelledby="privacy-kept" className="flex flex-col gap-3">
@@ -109,6 +119,7 @@ export function PrivacyPage({ loggedIn }: { loggedIn: boolean }) {
           </h2>
           <div className="flex flex-col gap-3 text-muted-foreground">
             <p>{t('privacy.kept.records', { days: DATA_RETENTION_DAYS })}</p>
+            <p>{t('privacy.kept.history', { months: ROTA_HISTORY_RETENTION_MONTHS })}</p>
             <p>{t('privacy.kept.account')}</p>
           </div>
         </section>

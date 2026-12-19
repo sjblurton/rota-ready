@@ -1,15 +1,18 @@
 import { apiErrorCode, type ShiftRequest } from '@rota-ready/shared';
-import type { Venue } from '#src/generated/prisma/client.js';
+import { RotaHistoryKind, type Venue } from '#src/generated/prisma/client.js';
+import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse } from '#src/lib/service-result.js';
+import { recordRotaHistory, shiftSnapshotOf } from '#src/modules/rota-history/rota-history.js';
 import { addRotaRows, findRotaOfWeek, lockRotaUntilCommit, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { checkShift, type SavedShiftResult } from '#src/modules/shifts/shift-check.js';
 import { findShiftInWeek } from '#src/modules/shifts/shift-data.js';
 import { updateLiveShift } from './edit-shift-data.js';
 
-export function createEditShiftService({ db }: { db: Db }) {
+export function createEditShiftService({ db, clock }: { db: Db; clock: Clock }) {
   return async function editShift(
     venue: Venue,
+    userId: string,
     department: RotaDepartment,
     weekStart: string,
     shiftId: string,
@@ -24,18 +27,39 @@ export function createEditShiftService({ db }: { db: Db }) {
       const checked = await checkShift(tx, venue, weekStart, request, existing);
       if (!checked.ok) return checked;
       const { role, times } = checked;
-      await addRotaRows(tx, existing.rotaId, [times.staffMemberId]);
-      return {
-        ok: true,
-        rotaStatus: existing.rota.status,
-        shift: await updateLiveShift(tx, existing.id, {
-          ...times,
-          untilClose: request.untilClose,
-          roleId: role.id,
-          notes: request.notes,
-          draftRunId: null,
-        }),
-      };
+      const addedRow = await addRotaRows(tx, existing.rotaId, [times.staffMemberId]);
+      const shift = await updateLiveShift(tx, existing.id, {
+        ...times,
+        untilClose: request.untilClose,
+        roleId: role.id,
+        notes: request.notes,
+        draftRunId: null,
+      });
+      await recordRotaHistory(
+        tx,
+        clock.now(),
+        ...(addedRow.count === 1
+          ? [
+              {
+                venueId: venue.id,
+                rotaId: existing.rotaId,
+                userId,
+                kind: RotaHistoryKind.row_added,
+                staffMemberId: times.staffMemberId,
+              },
+            ]
+          : []),
+        {
+          venueId: venue.id,
+          rotaId: existing.rotaId,
+          userId,
+          kind: RotaHistoryKind.shift_edited,
+          shiftId: shift.id,
+          before: shiftSnapshotOf(existing),
+          after: shiftSnapshotOf(shift),
+        },
+      );
+      return { ok: true, rotaStatus: existing.rota.status, shift };
     });
   };
 }

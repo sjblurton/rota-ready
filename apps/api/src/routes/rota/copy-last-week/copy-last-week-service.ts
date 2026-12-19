@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   addDays,
   apiErrorCode,
@@ -5,12 +6,15 @@ import {
   shiftTimesOneWeekLater,
   type DepartmentClose,
 } from '@rota-ready/shared';
-import { RotaStatus, type Prisma, type Rota, type Venue } from '#src/generated/prisma/client.js';
+import { RotaHistoryKind, RotaStatus, type Prisma, type Rota, type Venue } from '#src/generated/prisma/client.js';
+import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
+import { recordRotaHistory } from '#src/modules/rota-history/rota-history.js';
 import {
   addRotaRows,
   findOrStartRota,
+  findRowsOfRota,
   lockRotaUntilCommit,
   type RotaDepartment,
 } from '#src/modules/rotas/rota-data.js';
@@ -81,9 +85,10 @@ async function withoutClashes(tx: Prisma.TransactionClient, venueId: string, cop
   return forActiveStaff.filter((copy) => !existing.some((shift) => overlaps(copy, shift)));
 }
 
-export function createCopyLastWeekService({ db }: { db: Db }) {
+export function createCopyLastWeekService({ db, clock }: { db: Db; clock: Clock }) {
   return async function copyLastWeek(
     venue: Venue,
+    userId: string,
     department: RotaDepartment,
     weekStart: string,
   ): Promise<{ ok: true; skippedShifts: number } | Refused<'rota_already_published' | 'rota_has_shifts'>> {
@@ -99,9 +104,32 @@ export function createCopyLastWeekService({ db }: { db: Db }) {
       const activeOnLastWeek = await lockActiveStaffMembersUntilCommit(tx, venue.id, lastWeekRows);
       const departmentClose = await closesOf(tx, venue, department.id);
       const copies = lastWeek.map((shift) => copyOneWeekLater(shift, rota, departmentClose)).filter(fitsInOneShift);
-      const toCreate = await withoutClashes(tx, venue.id, copies);
-      await addRotaRows(tx, rota.id, [...activeOnLastWeek, ...toCreate.map(({ staffMemberId }) => staffMemberId)]);
+      const withoutIds = await withoutClashes(tx, venue.id, copies);
+      const toCreate = withoutIds.map((copy) => ({ ...copy, id: randomUUID() }));
+      const rowsBefore = new Set(await findRowsOfRota(tx, rota.id));
+      const rowStaffMemberIds = [
+        ...new Set([...activeOnLastWeek, ...toCreate.map(({ staffMemberId }) => staffMemberId)]),
+      ];
+      await addRotaRows(tx, rota.id, rowStaffMemberIds);
       await createShifts(tx, toCreate);
+      await recordRotaHistory(tx, clock.now(), {
+        venueId: venue.id,
+        rotaId: rota.id,
+        userId,
+        kind: RotaHistoryKind.copied_last_week,
+        after: {
+          rowStaffMemberIds: rowStaffMemberIds.filter((id) => !rowsBefore.has(id)),
+          shifts: toCreate.map(({ id, staffMemberId, roleId, startsAt, endsAt, untilClose, notes }) => ({
+            shiftId: id,
+            staffMemberId,
+            roleId,
+            startsAt: startsAt.toISOString(),
+            endsAt: endsAt.toISOString(),
+            untilClose,
+            notes,
+          })),
+        },
+      });
 
       return { ok: true as const, skippedShifts: lastWeek.length - toCreate.length };
     });

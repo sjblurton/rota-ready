@@ -1,0 +1,1 @@
+export const ROTA_HISTORY_RETENTION_MONTHS = 12;
