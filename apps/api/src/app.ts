@@ -19,6 +19,7 @@ import { roleEndpoints } from '#src/routes/roles/role-router.js';
 import { rotaEndpoints, shiftEndpoints } from '#src/routes/rota/rota-router.js';
 import { draftAvailability } from '#src/modules/draft/draft-availability.js';
 import { departmentEndpoints } from '#src/routes/departments/department-router.js';
+import { managerEndpoints } from '#src/routes/managers/manager-router.js';
 import { specialDayEndpoints } from '#src/routes/special-days/special-day-router.js';
 import { staffMemberEndpoints } from '#src/routes/staff-members/staff-member-router.js';
 import { shiftNeedEndpoints } from '#src/routes/shift-needs/shift-need-router.js';
@@ -110,6 +111,7 @@ export function createApp(dependencies: AppDependencies): Express {
     unavailableDateEndpoints({ db, clock }),
     unavailableEveryWeekEndpoints({ db, clock }),
     departmentEndpoints({ db, clock }),
+    managerEndpoints({ db }),
     specialDayEndpoints({ db, clock }),
     staffMemberEndpoints({ db, clock, staffLinkKey }),
     staffLinkEndpoints({ db, clock, mapBrowserStack }),

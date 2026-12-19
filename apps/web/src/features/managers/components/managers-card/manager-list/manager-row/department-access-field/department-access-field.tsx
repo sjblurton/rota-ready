@@ -1,0 +1,58 @@
+import {
+  accessChoiceOf,
+  departmentAccessChoice,
+  departmentAccessChoiceSchema,
+  type Department,
+  type Manager,
+} from '@rota-ready/shared';
+import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
+import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { useSetManagerAccess } from '@/features/managers/queries/manager-mutations/manager-mutations';
+
+export function DepartmentAccessField({
+  venueId,
+  manager,
+  department,
+  labelledBy,
+}: {
+  venueId: string;
+  manager: Manager;
+  department: Department;
+  labelledBy: string | null;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  const setAccess = useSetManagerAccess(venueId, manager.id);
+  const label = labelledBy ?? t('managers.access.single');
+  const choices = [
+    [departmentAccessChoice.none, t('managers.access.none')],
+    [departmentAccessChoice.view, t('managers.access.view')],
+    [departmentAccessChoice.edit, t('managers.access.edit')],
+  ] as const;
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <label htmlFor={id} className="text-sm break-words">
+        {label}
+      </label>
+      <NativeSelect
+        id={id}
+        value={accessChoiceOf(manager, department.id)}
+        disabled={setAccess.isPending}
+        onChange={(event) =>
+          setAccess.mutate({
+            departmentId: department.id,
+            level: departmentAccessChoiceSchema.parse(event.target.value),
+          })
+        }
+      >
+        {choices.map(([value, text]) => (
+          <NativeSelectOption key={value} value={value}>
+            {text}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </div>
+  );
+}

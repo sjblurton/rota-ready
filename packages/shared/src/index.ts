@@ -28,3 +28,4 @@ export * from './rest.js';
 export * from './maximum-hours.js';
 export * from './shift-rules.js';
 export * from './usage.js';
+export * from './manager.js';
