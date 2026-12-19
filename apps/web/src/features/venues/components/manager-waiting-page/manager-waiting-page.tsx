@@ -18,7 +18,11 @@ export function ManagerWaitingPage({ venue }: { venue: Venue }) {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <p>{t('managerWaiting.askTheOwner')}</p>
+          <p>
+            {onPlanWithManagers
+              ? t('managerWaiting.askForAccess')
+              : t('managerWaiting.askForPro', { venue: venue.name })}
+          </p>
         </CardContent>
       </Card>
     </main>

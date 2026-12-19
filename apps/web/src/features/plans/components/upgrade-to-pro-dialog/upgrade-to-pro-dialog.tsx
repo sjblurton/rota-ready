@@ -11,10 +11,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/shadcn/components/ui/dialog';
+import { useIsManager } from '@/features/venues/hooks/use-is-manager/use-is-manager';
 import { ProPlanCard } from '@/features/plans/components/pro-plan-card/pro-plan-card';
 
-export function UpgradeToProDialog() {
+export function UpgradeToProDialog({ loggedIn }: { loggedIn: boolean }) {
   const { t } = useTranslation();
+  const isManager = useIsManager(loggedIn);
+
+  if (isManager) return null;
 
   return (
     <Dialog>

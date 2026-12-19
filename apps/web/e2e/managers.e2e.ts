@@ -40,6 +40,8 @@ test.describe.serial('A Manager who has not been given any access', () => {
     await logInAsManager();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`, { timeout: 15_000 });
     await expect(page.getByText("The Owner hasn't given you access to any Department yet.")).toBeVisible();
+    await expect(page.getByText('Ask the Owner to give you access to a Department, then log in again.')).toBeVisible();
+    await expect(page.getByText(/move .* to Pro/)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Create venue' })).toHaveCount(0);
   });
 
@@ -55,5 +57,35 @@ test.describe.serial('A Manager who has not been given any access', () => {
     await putVenueOnPlan(venueId, 'free');
     await page.goto('/ask-the-owner');
     await expect(page.getByText(`${venueName} isn't on Pro, and Managers are part of Pro.`)).toBeVisible();
+    await expect(
+      page.getByText(
+        `Ask the Owner to move ${venueName} to Pro, then log in again. Any access they have given you will be there.`,
+      ),
+    ).toBeVisible();
+    await expect(page.getByText('give you access to a Department')).toHaveCount(0);
+  });
+
+  test('is not offered Upgrade to Pro in the header or on the Help page', async () => {
+    await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Upgrade to Pro' })).toHaveCount(0);
+    await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Free and Pro' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Upgrade to Pro' })).toHaveCount(0);
+  });
+
+  test('still offers the Owner Upgrade to Pro in the header and on the Help page', async ({ browser }) => {
+    const ownerPage = await openJourneyPage(browser);
+    await ownerPage.goto('/login');
+    await ownerPage.getByLabel('Email').fill(owner.email);
+    await ownerPage.getByLabel('Password').fill(owner.password);
+    await ownerPage.getByRole('button', { name: 'Log in' }).click();
+    await expect(ownerPage.getByRole('heading', { level: 1 })).toHaveText(venueName, { timeout: 15_000 });
+    await expect(ownerPage.getByRole('button', { name: 'Upgrade to Pro' })).toBeVisible();
+    await ownerPage.getByRole('banner').getByRole('link', { name: 'Help' }).click();
+    await expect(
+      ownerPage.getByRole('region', { name: 'Free and Pro' }).getByRole('button', { name: 'Upgrade to Pro' }),
+    ).toBeVisible();
+    await ownerPage.close();
   });
 });
