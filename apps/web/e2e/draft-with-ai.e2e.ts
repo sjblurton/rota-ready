@@ -3,7 +3,9 @@ import { addDays, formatLocalDate } from '@rota-ready/shared';
 import {
   STUB_DRAFT_SHIFT,
   STUB_FAIL_ONCE_AFTER_ONE_SHIFT,
+  releaseHeldStub,
   STUB_HOLD_AFTER_ONE_SHIFT,
+  STUB_HOLD_UNTIL_RELEASED,
   STUB_PROPOSE_FIRST_SHIFT_TWICE,
 } from './anthropic-stub';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
@@ -126,13 +128,15 @@ test.describe.serial('Draft with AI', () => {
     browserName,
   }, testInfo) => {
     await openPanel();
-    await instructionsBox().fill('Sam can do the first three days.');
+    const release = crypto.randomUUID();
+    await instructionsBox().fill(`Sam can do the first three days. ${STUB_HOLD_UNTIL_RELEASED} ${release}`);
     await panel().getByRole('button', { name: 'Draft', exact: true }).click();
     await expect(spokenBy()).toHaveText('Reading your Rota…');
     await expect(samsShift(plannedWeek)).toBeVisible();
     await expect(panel().getByText('1 Shift added')).toBeVisible();
     await expect(samsShift(addDays(plannedWeek, 2))).toHaveCount(0);
     await screenshotCloseUp(panel(), 'drafting', browserName, testInfo);
+    await releaseHeldStub(release);
     await expect(spokenBy()).toHaveText('Finished: 3 Shifts added');
     await expect(
       page
