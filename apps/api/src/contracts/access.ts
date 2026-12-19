@@ -45,11 +45,11 @@ export function accessGuards({
       return ownership.ok ? found({ context: ownership.owner }) : ownership;
     },
     venueViewer: async (req: Request) => {
-      const viewed = await venueViewerOf(req, authConfig, db, venues, departmentAccess);
+      const viewed = await venueViewerOf({ req, config: authConfig, db, venues, access: departmentAccess });
       return viewed.ok ? found({ context: viewed.viewer }) : viewed;
     },
     departmentViewer: async (req: Request) => {
-      const viewed = await departmentViewerOf(req, authConfig, db, venues, departmentAccess);
+      const viewed = await departmentViewerOf({ req, config: authConfig, db, venues, access: departmentAccess });
       return viewed.ok ? found({ context: viewed.viewer }) : viewed;
     },
     staffLink: async (req: Request) => {

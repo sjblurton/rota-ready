@@ -7,7 +7,19 @@ const JO = 'a1b2c3d4-0000-4000-8000-000000000002';
 const LONDON = 'Europe/London';
 const format = { timeZone: LONDON, formatUntilClose: (start: string) => `${start}–close` };
 
-function shift(id: string, staffMemberId: string, startsAt: string, endsAt: string, untilClose = false): Shift {
+function shift({
+  id,
+  staffMemberId,
+  startsAt,
+  endsAt,
+  untilClose = false,
+}: {
+  id: string;
+  staffMemberId: string;
+  startsAt: string;
+  endsAt: string;
+  untilClose?: boolean;
+}): Shift {
   return {
     id,
     staffMemberId,
@@ -31,7 +43,17 @@ describe('layOutShifts', () => {
 
   describe('when a Shift starts and ends on the same day', () => {
     beforeEach(() => {
-      shiftsIn = layOutShifts([shift('day', SAM, '2026-11-16T09:00:00.000Z', '2026-11-16T17:00:00.000Z')], format);
+      shiftsIn = layOutShifts(
+        [
+          shift({
+            id: 'day',
+            staffMemberId: SAM,
+            startsAt: '2026-11-16T09:00:00.000Z',
+            endsAt: '2026-11-16T17:00:00.000Z',
+          }),
+        ],
+        format,
+      );
     });
 
     it("shows it in the Staff Member's row on that day", () => {
@@ -48,7 +70,14 @@ describe('layOutShifts', () => {
   describe('when an Overnight Shift starts on Tuesday and ends on Wednesday', () => {
     beforeEach(() => {
       shiftsIn = layOutShifts(
-        [shift('overnight', SAM, '2026-11-17T20:00:00.000Z', '2026-11-18T02:00:00.000Z')],
+        [
+          shift({
+            id: 'overnight',
+            staffMemberId: SAM,
+            startsAt: '2026-11-17T20:00:00.000Z',
+            endsAt: '2026-11-18T02:00:00.000Z',
+          }),
+        ],
         format,
       );
     });
@@ -66,7 +95,17 @@ describe('layOutShifts', () => {
 
   describe('when a Shift starts just after midnight in British Summer Time', () => {
     beforeEach(() => {
-      shiftsIn = layOutShifts([shift('early', SAM, '2026-07-12T23:30:00.000Z', '2026-07-13T07:30:00.000Z')], format);
+      shiftsIn = layOutShifts(
+        [
+          shift({
+            id: 'early',
+            staffMemberId: SAM,
+            startsAt: '2026-07-12T23:30:00.000Z',
+            endsAt: '2026-07-13T07:30:00.000Z',
+          }),
+        ],
+        format,
+      );
     });
 
     it('shows it on the local day it starts', () => {
@@ -97,7 +136,10 @@ describe('layOutShifts', () => {
     },
   ])('when an Overnight Shift spans the night $scenario', ({ startsAt, endsAt, day, times }) => {
     beforeEach(() => {
-      shiftsIn = layOutShifts([shift('across', SAM, startsAt, endsAt)], format);
+      shiftsIn = layOutShifts(
+        [shift({ id: 'across', staffMemberId: SAM, startsAt: startsAt, endsAt: endsAt })],
+        format,
+      );
     });
 
     it('shows local wall-clock times on the Saturday it starts', () => {
@@ -109,8 +151,18 @@ describe('layOutShifts', () => {
     beforeEach(() => {
       shiftsIn = layOutShifts(
         [
-          shift('evening', SAM, '2026-11-16T18:00:00.000Z', '2026-11-16T23:00:00.000Z'),
-          shift('morning', SAM, '2026-11-16T07:00:00.000Z', '2026-11-16T11:00:00.000Z'),
+          shift({
+            id: 'evening',
+            staffMemberId: SAM,
+            startsAt: '2026-11-16T18:00:00.000Z',
+            endsAt: '2026-11-16T23:00:00.000Z',
+          }),
+          shift({
+            id: 'morning',
+            staffMemberId: SAM,
+            startsAt: '2026-11-16T07:00:00.000Z',
+            endsAt: '2026-11-16T11:00:00.000Z',
+          }),
         ],
         format,
       );
@@ -124,7 +176,15 @@ describe('layOutShifts', () => {
   describe('when an Until Close Shift starts at 18:00 and ends after midnight', () => {
     beforeEach(() => {
       shiftsIn = layOutShifts(
-        [shift('closer', SAM, '2026-11-16T18:00:00.000Z', '2026-11-17T00:30:00.000Z', true)],
+        [
+          shift({
+            id: 'closer',
+            staffMemberId: SAM,
+            startsAt: '2026-11-16T18:00:00.000Z',
+            endsAt: '2026-11-17T00:30:00.000Z',
+            untilClose: true,
+          }),
+        ],
         format,
       );
     });

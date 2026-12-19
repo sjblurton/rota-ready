@@ -9,13 +9,19 @@ import { addRotaRows, findOrStartRota, type RotaDepartment } from '#src/modules/
 import { addStaffMemberRole, lockActiveStaffMemberUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
 
 export function createAddRowService({ db, clock }: { db: Db; clock: Clock }) {
-  return async function addRow(
-    venue: Venue,
-    userId: string,
-    department: RotaDepartment,
-    weekStart: string,
-    { staffMemberId, roleId }: NewRotaRow,
-  ): Promise<{ ok: true } | Refused<'not_found'>> {
+  return async function addRow({
+    venue,
+    userId,
+    department,
+    weekStart,
+    row: { staffMemberId, roleId },
+  }: {
+    venue: Venue;
+    userId: string;
+    department: RotaDepartment;
+    weekStart: string;
+    row: NewRotaRow;
+  }): Promise<{ ok: true } | Refused<'not_found'>> {
     return db.$transaction(async (tx) => {
       if (!(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
         return refuse(apiErrorCode.not_found);

@@ -52,10 +52,12 @@ function dailyRestWarningOn(
 
 async function findRestWarnings(
   db: DbClient,
-  rota: Rota,
-  weekStart: string,
-  staffMemberIds: string[],
-  timeZone: string,
+  {
+    rota,
+    weekStart,
+    staffMemberIds,
+    timeZone,
+  }: { rota: Rota; weekStart: string; staffMemberIds: string[]; timeZone: string },
 ): Promise<RestWarning[]> {
   const shifts = await findLiveShiftsOfStaffBetween(
     db,
@@ -145,7 +147,7 @@ export async function findShiftWarnings(
   { venue, rota, weekStart, staffMemberIdsOnRota, shifts }: RotaWeek,
 ) {
   const [restWarnings, { hours, maximumHoursWarnings }, unavailable] = await Promise.all([
-    findRestWarnings(db, rota, weekStart, staffMemberIdsOnRota, venue.timeZone),
+    findRestWarnings(db, { rota, weekStart, staffMemberIds: staffMemberIdsOnRota, timeZone: venue.timeZone }),
     findHoursAndMaximumHoursWarnings(db, rota, weekStart, staffMemberIdsOnRota),
     findUnavailableOfVenueInWeek(db, venue.id, weekStart),
   ]);

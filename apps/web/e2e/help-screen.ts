@@ -50,10 +50,12 @@ type Box = { x: number; y: number; width: number; height: number };
 
 async function drawRing(
   page: Page,
-  box: Box,
-  stepNumber: number,
-  position: 'fixed' | 'absolute' = 'fixed',
-  badgeOnTop = false,
+  {
+    box,
+    stepNumber,
+    position = 'fixed',
+    badgeOnTop = false,
+  }: { box: Box; stepNumber: number; position?: 'fixed' | 'absolute'; badgeOnTop?: boolean },
 ) {
   await page.evaluate(
     ({
@@ -148,7 +150,7 @@ export async function expectHelpOverview(
   await page.evaluate(() => document.fonts.ready);
   for (const { stepNumber, target } of steps) {
     const box = await boxAround([target]);
-    await drawRing(page, box, stepNumber, 'absolute', true);
+    await drawRing(page, { box, stepNumber, position: 'absolute', badgeOnTop: true });
   }
   await expect(page).toHaveScreenshot(['help', task, `${task}-overview.png`], { fullPage: true, scale: 'device' });
   await removeRings(page);
@@ -161,7 +163,7 @@ export async function expectHelpScreenshot(
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
   const box = await boxAround(targets);
-  await drawRing(page, box, stepNumber);
+  await drawRing(page, { box, stepNumber });
   await expect(page).toHaveScreenshot(['help', task, `${task}-step-${stepNumber}.png`], {
     clip: clipAround(page, box, padding),
     scale: 'device',

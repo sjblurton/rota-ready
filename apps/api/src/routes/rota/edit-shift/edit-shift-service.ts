@@ -10,21 +10,28 @@ import { findShiftInWeek } from '#src/modules/shifts/shift-data.js';
 import { updateLiveShift } from './edit-shift-data.js';
 
 export function createEditShiftService({ db, clock }: { db: Db; clock: Clock }) {
-  return async function editShift(
-    venue: Venue,
-    userId: string,
-    department: RotaDepartment,
-    weekStart: string,
-    shiftId: string,
-    request: ShiftRequest,
-  ): Promise<SavedShiftResult> {
+  return async function editShift({
+    venue,
+    userId,
+    department,
+    weekStart,
+    shiftId,
+    request,
+  }: {
+    venue: Venue;
+    userId: string;
+    department: RotaDepartment;
+    weekStart: string;
+    shiftId: string;
+    request: ShiftRequest;
+  }): Promise<SavedShiftResult> {
     const rota = await findRotaOfWeek(db, department.id, weekStart);
     if (!rota) return refuse(apiErrorCode.not_found);
     return db.$transaction(async (tx): Promise<SavedShiftResult> => {
       await lockRotaUntilCommit(tx, rota.id);
       const existing = await findShiftInWeek(tx, { id: shiftId, departmentId: department.id, weekStart });
       if (!existing) return refuse(apiErrorCode.not_found);
-      const checked = await checkShift(tx, venue, weekStart, request, existing);
+      const checked = await checkShift(tx, { venue, weekStart, request, existing });
       if (!checked.ok) return checked;
       const { role, times } = checked;
       const addedRow = await addRotaRows(tx, existing.rotaId, [times.staffMemberId]);

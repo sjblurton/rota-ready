@@ -37,10 +37,12 @@ async function staffToDraft(db: Db, venue: Venue, department: DraftDepartment, w
 
 export async function promptForWeek(
   db: Db,
-  venue: Venue,
-  department: DraftDepartment,
-  weekStart: string,
-  instructions: string | null,
+  {
+    venue,
+    department,
+    weekStart,
+    instructions,
+  }: { venue: Venue; department: DraftDepartment; weekStart: string; instructions: string | null },
 ) {
   const [staff, roles, shiftNeeds, departmentClose, specialDays, pastWeeks] = await Promise.all([
     staffToDraft(db, venue, department, weekStart),
@@ -50,13 +52,12 @@ export async function promptForWeek(
     findSpecialDaysFrom(db, venue, weekStart),
     findRecentPublishedWeeksOfDepartment(db, department.id, weekStart, DRAFT_PAST_WEEKS),
   ]);
-  const shifts = await findLiveShiftsAround(
-    db,
-    department.id,
-    staff.map(({ id }) => id),
-    startOfDay(addDays(weekStart, -1), venue.timeZone),
-    startOfDay(addDays(weekStart, 8), venue.timeZone),
-  );
+  const shifts = await findLiveShiftsAround(db, {
+    departmentId: department.id,
+    staffMemberIds: staff.map(({ id }) => id),
+    from: startOfDay(addDays(weekStart, -1), venue.timeZone),
+    to: startOfDay(addDays(weekStart, 8), venue.timeZone),
+  });
   return draftPrompt({
     venue,
     department,

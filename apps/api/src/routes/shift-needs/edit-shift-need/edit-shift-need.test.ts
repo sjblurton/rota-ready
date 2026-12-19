@@ -48,7 +48,19 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
     return `/api/venues/${venue.id}/departments/${department.id}/shift-needs`;
   }
 
-  function editShiftNeed(venue: Venue, department: Department, shiftNeed: ShiftNeed, body: object, as = OWNER) {
+  function editShiftNeed({
+    venue,
+    department,
+    shiftNeed,
+    body,
+    as = OWNER,
+  }: {
+    venue: Venue;
+    department: Department;
+    shiftNeed: ShiftNeed;
+    body: object;
+    as?: typeof OWNER;
+  }) {
     return app.request('PUT', `${shiftNeedsPath(venue, department)}/${shiftNeed.id}`, { as, body });
   }
 
@@ -66,7 +78,13 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      response = await editShiftNeed(ownVenue, main, fridayBar, saturdayFloorUntilClose(), OTHER_OWNER);
+      response = await editShiftNeed({
+        venue: ownVenue,
+        department: main,
+        shiftNeed: fridayBar,
+        body: saturdayFloorUntilClose(),
+        as: OTHER_OWNER,
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -83,7 +101,12 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
   describe("when the Owner edits it through another venue's Department", () => {
     beforeEach(async () => {
       const otherMain = await firstDepartmentOf(app.db, otherVenue);
-      response = await editShiftNeed(ownVenue, otherMain, fridayBar, saturdayFloorUntilClose());
+      response = await editShiftNeed({
+        venue: ownVenue,
+        department: otherMain,
+        shiftNeed: fridayBar,
+        body: saturdayFloorUntilClose(),
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -95,7 +118,12 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
     beforeEach(async () => {
       const kitchen = await createDepartment(app.db, ownVenue, 'Kitchen');
       const chef = await createRole(app.db, ownVenue, 'Chef', { department: kitchen });
-      response = await editShiftNeed(ownVenue, kitchen, fridayBar, { ...saturdayFloorUntilClose(), roleId: chef.id });
+      response = await editShiftNeed({
+        venue: ownVenue,
+        department: kitchen,
+        shiftNeed: fridayBar,
+        body: { ...saturdayFloorUntilClose(), roleId: chef.id },
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -105,7 +133,12 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
 
   describe('when the Shift Need id is not a UUID', () => {
     beforeEach(async () => {
-      response = await editShiftNeed(ownVenue, main, { id: 'friday' }, saturdayFloorUntilClose());
+      response = await editShiftNeed({
+        venue: ownVenue,
+        department: main,
+        shiftNeed: { id: 'friday' },
+        body: saturdayFloorUntilClose(),
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -117,7 +150,12 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
     beforeEach(async () => {
       const kitchen = await createDepartment(app.db, ownVenue, 'Kitchen');
       const chef = await createRole(app.db, ownVenue, 'Chef', { department: kitchen });
-      response = await editShiftNeed(ownVenue, main, fridayBar, { ...saturdayFloorUntilClose(), roleId: chef.id });
+      response = await editShiftNeed({
+        venue: ownVenue,
+        department: main,
+        shiftNeed: fridayBar,
+        body: { ...saturdayFloorUntilClose(), roleId: chef.id },
+      });
     });
 
     it('responds with 400 and the invalid_request code', async () => {
@@ -127,7 +165,12 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
 
   describe('when the Owner makes it a Saturday Until Close Floor Shift Need for 3', () => {
     beforeEach(async () => {
-      response = await editShiftNeed(ownVenue, main, fridayBar, saturdayFloorUntilClose());
+      response = await editShiftNeed({
+        venue: ownVenue,
+        department: main,
+        shiftNeed: fridayBar,
+        body: saturdayFloorUntilClose(),
+      });
     });
 
     it('responds with 200 and the changed Shift Need', async () => {
@@ -144,7 +187,12 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
 
   describe('when the body is invalid', () => {
     beforeEach(async () => {
-      response = await editShiftNeed(ownVenue, main, fridayBar, { ...saturdayFloorUntilClose(), headcount: 0 });
+      response = await editShiftNeed({
+        venue: ownVenue,
+        department: main,
+        shiftNeed: fridayBar,
+        body: { ...saturdayFloorUntilClose(), headcount: 0 },
+      });
     });
 
     it('responds with 400 and the invalid_request code', async () => {
