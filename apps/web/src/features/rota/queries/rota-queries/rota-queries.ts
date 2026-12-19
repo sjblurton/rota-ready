@@ -1,5 +1,6 @@
 import {
   draftAllowanceSchema,
+  minutesWorked,
   planAllows,
   rotaSchema,
   rotaStatusesSchema,
@@ -151,12 +152,24 @@ export function addShiftToRota(queryClient: QueryClient, rotaRef: RotaRef, shift
     queryClient.removeQueries({ queryKey: rotaQuery({ ...rotaRef, departmentId: shift.departmentId }).queryKey });
     return;
   }
-  setRota(queryClient, rotaRef, (rota) => ({
-    ...withRow(rota, shift.staffMemberId),
-    shifts: rota.shifts.some((existing) => existing.id === shift.id)
-      ? rota.shifts.map((existing) => (existing.id === shift.id ? shift : existing))
-      : [...rota.shifts, shift],
-  }));
+  setRota(queryClient, rotaRef, (rota) => {
+    const replaced = rota.shifts.find((existing) => existing.id === shift.id);
+    return {
+      ...withRow(rota, shift.staffMemberId),
+      hours: rota.hours.map((each) =>
+        each.staffMemberId === shift.staffMemberId
+          ? { ...each, workedMinutes: each.workedMinutes - (replaced ? minutesOf(replaced) : 0) + minutesOf(shift) }
+          : each,
+      ),
+      shifts: replaced
+        ? rota.shifts.map((existing) => (existing.id === shift.id ? shift : existing))
+        : [...rota.shifts, shift],
+    };
+  });
+}
+
+function minutesOf({ startsAt, endsAt }: Pick<Shift, 'startsAt' | 'endsAt'>) {
+  return minutesWorked([{ startsAt: new Date(startsAt), endsAt: new Date(endsAt) }]);
 }
 
 export function shiftPath(rotaRef: RotaRef, shiftId: string) {
@@ -189,6 +202,20 @@ export function refetchRota(queryClient: QueryClient, rotaRef: RotaRef) {
 
 export function forgetOtherRotas(queryClient: QueryClient, rotaRef: RotaRef) {
   refreshOrForget(queryClient, rotaRef.venueId, hashKey(rotaQuery(rotaRef).queryKey));
+}
+
+export function forgetRota(queryClient: QueryClient, rotaRef: RotaRef) {
+  const query = queryClient.getQueryCache().find({ queryKey: rotaQuery(rotaRef).queryKey, exact: true });
+  if (!query) return;
+  if (query.state.fetchStatus !== 'fetching') {
+    query.reset();
+    return;
+  }
+  query
+    .fetch()
+    .catch(() => undefined)
+    .then(() => query.fetch(undefined, { cancelRefetch: true }))
+    .catch(() => undefined);
 }
 
 export function refetchRotaAfterShiftsChange(queryClient: QueryClient, rotaRef: RotaRef) {

@@ -14,6 +14,7 @@ import {
   refetchDraftAllowance,
   refetchRotaAfterShiftsChange,
   forgetOtherRotas,
+  forgetRota,
   addShiftToRota,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -105,7 +106,9 @@ export function useDraftWithAi(rotaRef: RotaRef) {
     () => () => {
       if (!inFlight.current) return;
       inFlight.current.abort();
-      refetchRotaAfterShiftsChange(queryClient, { venueId, departmentId, weekStart });
+      const leftRota = { venueId, departmentId, weekStart };
+      forgetOtherRotas(queryClient, leftRota);
+      forgetRota(queryClient, leftRota);
     },
     [queryClient, venueId, departmentId, weekStart],
   );

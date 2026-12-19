@@ -171,6 +171,13 @@ test.describe.serial('Draft with AI', () => {
     await instructionsBox().fill(STUB_HOLD_AFTER_ONE_SHIFT);
     await panel().getByRole('button', { name: 'Draft', exact: true }).click();
     await expect(samsShift(weekAfter)).toBeVisible();
+    await expect(
+      page
+        .getByRole('table')
+        .getByRole('row', { name: /Sam Jones/ })
+        .getByRole('cell')
+        .first(),
+    ).toContainText('8h');
     await panel().getByRole('button', { name: 'Stop' }).click();
     await expect(spokenBy()).toHaveText('Stopped: 1 Shift added');
     await expect(panel().getByText('18 of 20 drafts left this month')).toBeVisible();

@@ -6,6 +6,7 @@ import {
   addShiftToRota,
   markRotaPublished,
   forgetOtherRotas,
+  forgetRota,
   forgetRotas,
   refetchRota,
   rotaQuery,
@@ -556,5 +557,65 @@ describe.each([
     network.answer(1, rotaWith([first]));
     await settle();
     expect(cachedShifts(queryClient)).toEqual([first]);
+  });
+});
+
+describe('when a drafted Shift is added to a Rota that shows hours', () => {
+  const shownHours = (queryClient: QueryClient) => queryClient.getQueryData(queryKey)?.hours[0]?.workedMinutes;
+  const longer: Shift = { ...first, endsAt: '2027-01-05T18:00:00.000Z' };
+
+  beforeEach(() => {
+    queryClient.setQueryData(queryKey, {
+      ...rotaWith([]),
+      hours: [{ staffMemberId: samId, workedMinutes: 120, targetMinutes: null, maximumMinutes: null }],
+    });
+  });
+
+  it('adds the Shift to the 2 hours Sam already works in another Department', () => {
+    addShiftToRota(queryClient, rotaRef, first);
+    expect(shownHours(queryClient)).toBe(120 + 480);
+  });
+
+  it('counts a Shift once when it arrives again with other times', () => {
+    addShiftToRota(queryClient, rotaRef, first);
+    addShiftToRota(queryClient, rotaRef, longer);
+    expect(shownHours(queryClient)).toBe(120 + 540);
+  });
+});
+
+describe('when the Owner leaves a Week where a draft was running', () => {
+  beforeEach(() => {
+    queryClient.setQueryData(queryKey, rotaWith([first]));
+  });
+
+  it('loads the Rota again on return, rather than showing the one from before the save', async () => {
+    forgetRota(queryClient, rotaRef);
+    const returned = queryClient.query(rotaQuery(rotaRef));
+    await settle();
+    network.answer(0, rotaWith([first, second]));
+    expect((await returned).shifts).toEqual([first, second]);
+  });
+
+  describe('and the Owner comes back while the Rota is still being fetched', () => {
+    let loaded: Promise<Rota>;
+    let outcome: PromiseSettledResult<Rota>;
+
+    beforeEach(async () => {
+      queryClient.removeQueries({ queryKey });
+      loaded = queryClient.query(rotaQuery(rotaRef));
+      await settle();
+      forgetRota(queryClient, rotaRef);
+      network.answer(0, rotaWith([first]));
+      [outcome] = await Promise.allSettled([loaded]);
+      await settle();
+    });
+
+    it('lets the loader resolve', () => {
+      expect(outcome.status).toBe('fulfilled');
+    });
+
+    it('asks again once that answer is in', () => {
+      expect(network.requests()).toBe(2);
+    });
   });
 });
