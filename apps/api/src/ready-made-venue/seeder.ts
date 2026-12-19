@@ -22,11 +22,8 @@ import { pino } from 'pino';
 import type { Shift, StaffMember, Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import type { Refused } from '#src/lib/service-result.js';
-import {
-  bankHolidayCopySchema,
-  findBankHolidayCopy,
-  saveBankHolidayCopy,
-} from '#src/modules/bank-holidays/bank-holiday-data.js';
+import { createSpecialDay } from '#src/modules/special-days/special-day-data.js';
+import { changeHoursOf, freeDateOrRefuse, shown } from '#src/modules/special-days/special-day-service.js';
 import { createAddDepartmentService } from '#src/routes/departments/add-department/add-department-service.js';
 import { createDepartmentService } from '#src/modules/departments/department-service.js';
 import { createUpdateDepartmentService } from '#src/routes/departments/update-department/update-department-service.js';
@@ -78,10 +75,6 @@ function succeeded<Result extends { ok: true } | Refused<ApiErrorCode>>(
   if (!result.ok) throw new SeedRefusedError(step, result.code);
   return result as Extract<Result, { ok: true }>;
 }
-
-const BANK_HOLIDAY_COPY_LOCK = 20261219;
-const SEEDED_COPY_LASTS_MS = 24 * 60 * 60 * 1000;
-const BANK_HOLIDAY_STEP_TIMEOUT_MS = 30_000;
 
 function departmentOf(shift: Shift) {
   return { id: shift.departmentId, venueId: shift.venueId };
@@ -221,25 +214,18 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArgs) {
     },
 
     async addSpecialDayOnBankHoliday(venue: Venue, request: SpecialDayRequest, bankHoliday: BankHoliday) {
-      const added = await db.$transaction(
-        async (lock) => {
-          await lock.$executeRaw`SELECT pg_advisory_xact_lock(${BANK_HOLIDAY_COPY_LOCK})`;
-          const kept = await findBankHolidayCopy(db);
-          const events = [bankHoliday];
-          await saveBankHolidayCopy(
-            db,
-            { england_and_wales: events, scotland: events, northern_ireland: events },
-            new Date(now.getTime() + SEEDED_COPY_LASTS_MS),
-          );
-          try {
-            return await addSpecialDayService(venue, request);
-          } finally {
-            if (kept) await saveBankHolidayCopy(db, bankHolidayCopySchema.parse(kept.bankHolidays), kept.refreshAfter);
-            else await db.bankHolidayCopy.deleteMany();
-          }
+      const { date, note, periods, departments, repeatsEveryYear } = request;
+      const toSave = { date, note, periods, departments, repeatsEveryYear, followsBankHoliday: bankHoliday.title };
+      const added = await changeHoursOf(db, {
+        clock,
+        venue,
+        change: async (tx) => {
+          const taken = await freeDateOrRefuse(tx, { venue, toSave });
+          if (taken) return taken;
+          const specialDay = await createSpecialDay(tx, { venue, toSave });
+          return { ok: true as const, specialDay: await shown(tx, { clock, venue, specialDay }) };
         },
-        { timeout: BANK_HOLIDAY_STEP_TIMEOUT_MS },
-      );
+      });
       succeeded(`add the Special Day on ${request.date}, the ${bankHoliday.title} Bank Holiday`, added);
     },
 

@@ -102,4 +102,24 @@ describe('building the ready-made Venue when the database refuses a Shift partwa
       expect(await venuesOf(OTHER_OWNER)).toMatchObject([{ id: anchor.id, name: 'The Anchor' }]);
     });
   });
+
+  describe('when removing the half-built Venue fails too', () => {
+    beforeEach(async () => {
+      await app.db.$executeRawUnsafe(`
+        CREATE FUNCTION refuse_to_delete_a_venue() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'the database refuses to delete this Venue'; END $$`);
+      await app.db.$executeRawUnsafe(
+        'CREATE TRIGGER refuse_to_delete_a_venue BEFORE DELETE ON venues FOR EACH ROW EXECUTE FUNCTION refuse_to_delete_a_venue()',
+      );
+      failure = await buildFor(OWNER);
+      await app.db.$executeRawUnsafe('DROP TRIGGER refuse_to_delete_a_venue ON venues');
+      await app.db.$executeRawUnsafe('DROP FUNCTION refuse_to_delete_a_venue()');
+    });
+
+    it('throws both errors', () => {
+      expect((failure as AggregateError).errors.map(String).join('|')).toMatch(
+        /the database refuses this Shift.*the database refuses to delete this Venue/s,
+      );
+    });
+  });
 });

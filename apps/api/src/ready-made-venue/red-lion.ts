@@ -13,6 +13,7 @@ import {
   type UnavailableEveryWeekRequest,
 } from '@rota-ready/shared';
 import { ShiftResponse, type Shift, type StaffMember, type Venue } from '#src/generated/prisma/client.js';
+import { inParallel } from './in-parallel.js';
 import type { SeedDepartment, SeedOwner, Seeder } from './seeder.js';
 
 const TIME_ZONE = 'Europe/London';
@@ -339,8 +340,8 @@ async function addShiftsOfWeek({
   shiftsOf = usualShifts,
 }: WeekToSeed) {
   seeder.setClock(instantAt({ date: addDays(weekStart, -5), time: '10:00' }));
-  const shiftsByStaffMember = await Promise.all(
-    staff.map(async ({ staffMember, plan }) => {
+  const shiftsByStaffMember = await inParallel(
+    staff.map(({ staffMember, plan }) => async () => {
       const shifts: Shift[] = [];
       for (const planned of shiftsOf(plan).filter(([day]) => !isChristmasDay(addDays(weekStart, day)))) {
         shifts.push(
@@ -369,7 +370,7 @@ async function seedLastWeek(seeder: Seeder, world: World, weekStart: string) {
   const shifts = await addShiftsOfWeek({ seeder, world, weekStart });
   await publishWeek(seeder, world, weekStart);
   answerAt(seeder, weekStart);
-  await Promise.all(shifts.map((shift, index) => seeder.respond(shift, index % 8 === 3 ? DECLINED : CONFIRMED)));
+  await inParallel(shifts.map((shift, index) => () => seeder.respond(shift, index % 8 === 3 ? DECLINED : CONFIRMED)));
 }
 
 async function seedThisWeek(seeder: Seeder, world: World, weekStart: string) {
@@ -379,9 +380,9 @@ async function seedThisWeek(seeder: Seeder, world: World, weekStart: string) {
   const confirmed = shifts.filter((_, index) => index % 3 === 0);
   const declined = shifts.filter((_, index) => index % 3 !== 0 && index % 5 === 1);
   const unanswered = shifts.filter((shift) => !confirmed.includes(shift) && !declined.includes(shift));
-  await Promise.all([
-    ...confirmed.map((shift) => seeder.respond(shift, CONFIRMED)),
-    ...declined.map((shift) => seeder.respond(shift, DECLINED)),
+  await inParallel([
+    ...confirmed.map((shift) => () => seeder.respond(shift, CONFIRMED)),
+    ...declined.map((shift) => () => seeder.respond(shift, DECLINED)),
   ]);
   const [changed, removed] = unanswered.filter(({ untilClose }) => !untilClose);
   if (!changed || !removed) throw new Error('This Week needs two unanswered Shifts with an end time');
