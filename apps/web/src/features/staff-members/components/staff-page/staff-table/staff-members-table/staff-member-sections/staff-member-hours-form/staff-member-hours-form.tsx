@@ -11,10 +11,11 @@ import { WeeklyHoursField } from './weekly-hours-field/weekly-hours-field';
 interface StaffMemberHoursFormProps {
   venueId: string;
   staffMember: StaffMember;
+  draftsWithAi: boolean;
   onDone: () => void;
 }
 
-export function StaffMemberHoursForm({ venueId, staffMember, onDone }: StaffMemberHoursFormProps) {
+export function StaffMemberHoursForm({ venueId, staffMember, draftsWithAi, onDone }: StaffMemberHoursFormProps) {
   const { t } = useTranslation();
   const form = useForm<StaffMemberHours>({
     resolver: zodResolver(staffMemberHoursSchema),
@@ -37,12 +38,14 @@ export function StaffMemberHoursForm({ venueId, staffMember, onDone }: StaffMemb
             <WeeklyHoursField
               name="targetHours"
               label={t('staff.hours.target')}
-              description={t('staff.hours.targetDescription')}
+              description={t(draftsWithAi ? 'staff.hours.targetDescription' : 'staff.hours.targetDescriptionWithoutAi')}
             />
             <WeeklyHoursField
               name="maximumHours"
               label={t('staff.hours.maximum')}
-              description={t('staff.hours.maximumDescription')}
+              description={t(
+                draftsWithAi ? 'staff.hours.maximumDescription' : 'staff.hours.maximumDescriptionWithoutAi',
+              )}
             />
           </div>
         </FieldGroup>

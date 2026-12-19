@@ -25,7 +25,7 @@ const addYourStaffSteps = [
   'On the Staff tab, fill in the Name and Role, add an Email if they have one, then click Add staff member.',
   "Click a Staff Member's Roles, tick every Role they can work and choose their usual Role.",
   'Click their Hours to set their Target Hours and Maximum Hours.',
-  'Open their Note to tell the AI anything it should know.',
+  'Open their Note to write down anything you want to remember about them.',
   "Open their Unavailable section to add dates they can't work.",
 ];
 const copyLastWeekSteps = [
