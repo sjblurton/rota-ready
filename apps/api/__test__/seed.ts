@@ -1,7 +1,8 @@
 import { departmentNameKey, roleNameKey } from '@rota-ready/shared';
 import { randomUUID } from 'node:crypto';
-import { Plan } from '#src/generated/prisma/client.js';
+import { type DepartmentAccessLevel, Plan } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
+import { addVenueManager } from '#src/modules/venues/venue-data.js';
 
 export function createUser(
   db: Db,
@@ -36,6 +37,19 @@ export function createVenueFor(
       },
     },
   });
+}
+
+export function createManagerFor(db: Db, user: { id: string }, venue: { id: string }) {
+  return addVenueManager(db, user.id, venue.id);
+}
+
+export function giveDepartmentAccess(
+  db: Db,
+  user: { id: string },
+  department: { id: string },
+  level: DepartmentAccessLevel,
+) {
+  return db.departmentAccess.create({ data: { userId: user.id, departmentId: department.id, level } });
 }
 
 export function firstDepartmentOf(db: Db, venue: { id: string }) {

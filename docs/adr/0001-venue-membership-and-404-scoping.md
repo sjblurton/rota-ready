@@ -18,4 +18,4 @@ Prisma connects as the role that owns the tables, which skips RLS.
 
 ## Consequences
 
-Anyone reaching for `supabase.from(...)` will find it fails. That's deliberate: add an Express route behind the membership middleware instead. The MVP UI hides all of this: onboarding creates one Venue, and there is no venue switcher and no invites. Adding managers later means a new Member Role, not a new data model.
+Anyone reaching for `supabase.from(...)` will find it fails. That's deliberate: add an Express route behind the membership middleware instead. The MVP UI hides all of this: onboarding creates one Venue, and there is no venue switcher and no invites. Adding managers later means a new Member Role, not a new data model: the `manager` Member Role arrived in #639, with a Department Access table. Every Venue route is closed to Managers unless its contract's access says otherwise, and a refused Manager gets the same 404 as an outsider.

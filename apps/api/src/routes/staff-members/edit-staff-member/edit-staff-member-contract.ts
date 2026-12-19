@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const editStaffMemberContract = contract({
   method: 'patch',
   path: '/api/venues/{venueId}/staff-members/{staffMemberId}',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: "Change an active Staff Member's name, email and phone",
   description:
     "The email is optional and can be removed. When given, it must stay unique among the Venue's active Staff Members.",

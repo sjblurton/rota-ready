@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const renameVenueContract = contract({
   method: 'patch',
   path: '/api/venues/{venueId}',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: 'Rename a Venue',
   params: venuePathSchema,
   body: renameVenueRequestSchema,

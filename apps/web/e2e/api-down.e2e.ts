@@ -482,13 +482,20 @@ test.describe.serial('When the API is down', () => {
     await cutOffApi();
     await page.reload();
     await expect(banner()).toContainText(cantReach);
-    await restoreApi();
     const { answer, hold } = holdApiUntilAnswered((url) => url.pathname === '/api/health');
+    let healthChecksStarted = 0;
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/api/health') healthChecksStarted += 1;
+    });
+    const healthAnswered = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/health');
     await hold();
     await page.clock.fastForward(5_000);
     await page.clock.fastForward(60_000);
     await expect(banner()).toContainText(cantReach);
     answer();
+    await healthAnswered;
+    expect(healthChecksStarted).toBe(1);
+    await page.unroute(isApi);
     await expect(banner()).toHaveCount(0);
     await expect(toast().filter({ hasText: 'Back online' })).toBeVisible();
     await restoreApi();

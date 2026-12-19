@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const getOpeningHoursContract = contract({
   method: 'get',
   path: '/api/venues/{venueId}/departments/{departmentId}/opening-hours',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: "Get a Department's Opening Hours for each weekday",
   description: 'An archived Department can still be read.',
   params: departmentPathSchema,
