@@ -1,4 +1,4 @@
-import { rotaStatus as sharedRotaStatus, shiftSchema, type ShownShiftTimes } from '@rota-ready/shared';
+import { rotaStatus as sharedRotaStatus, shiftResponse, shiftSchema, type ShownShiftTimes } from '@rota-ready/shared';
 import type { RotaStatus } from '#src/generated/prisma/client.js';
 import type { RefusedWithDetails } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
@@ -44,9 +44,11 @@ export function toShift(
   now: Date,
   { noCloseTime, notFollowingClose }: { noCloseTime: boolean; notFollowingClose: boolean },
 ) {
+  const { changed } = notificationOf(shift, rotaStatus);
   return shiftSchema.parse({
     ...shiftFields(shift, now),
-    changed: notificationOf(shift, rotaStatus).changed,
+    ...(changed && { response: shiftResponse.pending, declineReason: null }),
+    changed,
     noCloseTime,
     ...(notFollowingClose && { notFollowingClose }),
     ...(shift.draftRunId !== null && rotaStatus === sharedRotaStatus.draft && { drafted: true }),

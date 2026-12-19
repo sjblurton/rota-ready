@@ -53,7 +53,7 @@ describe('GET /api/staff-links/:token', () => {
       const { token: theirToken } = (await link.json()) as { token: string };
       const page = await app.request('GET', `/api/staff-links/${theirToken}`);
       return (await page.json()) as {
-        shifts: { id: string; response: string; changed: boolean; previous: object | null }[];
+        shifts: { id: string; response: string; previous: object | null }[];
         removedShifts: { id: string }[];
       };
     }
@@ -77,19 +77,23 @@ describe('GET /api/staff-links/:token', () => {
         await app.request('DELETE', await shiftPath(friday), { as: OWNER });
       });
 
-      it('shows it to Sam as a Removed Shift', async () => {
-        expect((await staffLinkPageOf(sam)).removedShifts).toEqual([{ id: friday.id, ...FRIDAY_6_TO_11 }]);
+      it('shows Sam no Removed Shifts before the update is sent', async () => {
+        expect((await staffLinkPageOf(sam)).removedShifts).toEqual([]);
       });
 
-      it("leaves it out of Sam's upcoming Shifts", async () => {
-        expect((await staffLinkPageOf(sam)).shifts.map(({ id }) => id)).toEqual([thursday.id]);
+      it("still shows it in Sam's upcoming Shifts before the update is sent", async () => {
+        expect((await staffLinkPageOf(sam)).shifts.map(({ id }) => id)).toEqual([thursday.id, friday.id]);
       });
 
       describe('when the Owner sends updates', () => {
         beforeEach(sendUpdates);
 
-        it('still shows it to Sam as a Removed Shift', async () => {
+        it('shows it to Sam as a Removed Shift', async () => {
           expect((await staffLinkPageOf(sam)).removedShifts).toEqual([{ id: friday.id, ...FRIDAY_6_TO_11 }]);
+        });
+
+        it("leaves it out of Sam's upcoming Shifts", async () => {
+          expect((await staffLinkPageOf(sam)).shifts.map(({ id }) => id)).toEqual([thursday.id]);
         });
 
         describe('when the clock reaches the time the Friday Shift would have started', () => {
@@ -100,16 +104,6 @@ describe('GET /api/staff-links/:token', () => {
           it('no longer shows Sam the Removed Shift', async () => {
             expect((await staffLinkPageOf(sam)).removedShifts).toEqual([]);
           });
-        });
-      });
-
-      describe('when the clock reaches the time the Friday Shift would have started', () => {
-        beforeEach(() => {
-          app.setClock(FRIDAY_6_TO_11.startsAt);
-        });
-
-        it('no longer shows Sam the Removed Shift', async () => {
-          expect((await staffLinkPageOf(sam)).removedShifts).toEqual([]);
         });
       });
     });

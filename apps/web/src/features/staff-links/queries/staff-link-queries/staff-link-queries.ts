@@ -5,7 +5,7 @@ import {
   type StaffLink,
   type StaffLinkShift,
 } from '@rota-ready/shared';
-import { queryOptions, type QueryClient } from '@tanstack/react-query';
+import { queryOptions, type QueryClient, type QueryFunction } from '@tanstack/react-query';
 import { staffMemberPath } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { apiGet, hasErrorCode, isApiDown } from '@/lib/api/api';
 
@@ -58,4 +58,14 @@ export function replaceStaffLinkShift(queryClient: QueryClient, token: string, s
         shifts: page.shifts.map((existing) => (existing.id === shift.id ? shift : existing)),
       },
   );
+}
+
+export function refetchStaffLinkPage(queryClient: QueryClient, token: string) {
+  const { queryKey, queryFn } = staffLinkPageQuery(token);
+  const options = { queryKey: [...queryKey], queryFn: queryFn as QueryFunction, retry: false };
+  return queryClient.getQueryCache().build(queryClient, options).fetch(options, { cancelRefetch: true });
+}
+
+export function resetStaffLinkPage(queryClient: QueryClient, token: string) {
+  return queryClient.resetQueries({ queryKey: staffLinkPageQuery(token).queryKey });
 }
