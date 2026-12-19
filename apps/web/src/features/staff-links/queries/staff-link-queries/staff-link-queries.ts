@@ -56,6 +56,10 @@ export function shiftResponsePath({ token, shiftId }: ShiftResponseRef) {
   return `${staffLinkPagePath(token)}/shifts/${shiftId}/response`;
 }
 
+export function confirmShiftsPath(token: string) {
+  return `${staffLinkPagePath(token)}/confirm-shifts`;
+}
+
 export function replaceStaffLinkShift(queryClient: QueryClient, token: string, shift: StaffLinkShift) {
   queryClient.setQueryData(
     staffLinkPageQuery(token).queryKey,

@@ -1,5 +1,6 @@
 import {
   apiErrorCode,
+  confirmedShiftsSchema,
   staffLinkSchema,
   staffLinkShiftSchema,
   type ShiftAnswer,
@@ -8,6 +9,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
+  confirmShiftsPath,
   replaceStaffLinkShift,
   setStaffLink,
   refetchStaffLinkPage,
@@ -77,6 +79,35 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
         replaceStaffLinkShift(queryClient, token, { ...shift, started: true });
         onSuccess?.();
       }
+    },
+  });
+}
+
+export function useConfirmShownShifts(token: string) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (shifts: StaffLinkShift[]) =>
+      apiPost(
+        confirmShiftsPath(token),
+        {
+          shifts: shifts.map(({ id, startsAt, endsAt, untilClose }) => ({
+            shiftId: id,
+            shown: { startsAt, endsAt, untilClose },
+          })),
+        },
+        confirmedShiftsSchema,
+      ),
+    onSuccess: async () => {
+      try {
+        await refetchStaffLinkPage(queryClient, token);
+      } catch (refetchError) {
+        void resetStaffLinkPage(queryClient, token);
+        if (!isApiDown(refetchError)) toast.error(t('errors.shiftChangedReload'));
+      }
+    },
+    onError: (error) => {
+      toastApiError(t, error);
     },
   });
 }

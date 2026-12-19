@@ -3,6 +3,9 @@ import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import type { MapBrowserStack } from '#src/modules/error-records/map-browser-stack/map-browser-stack.js';
 import { createStaffLinkReportLimit } from '#src/modules/staff-link-reports/staff-link-report-limit.js';
+import { confirmShownShiftsContract } from '#src/routes/staff-links/confirm-shown-shifts/confirm-shown-shifts-contract.js';
+import { confirmShownShiftsController } from '#src/routes/staff-links/confirm-shown-shifts/confirm-shown-shifts-controller.js';
+import { createConfirmShownShiftsService } from '#src/routes/staff-links/confirm-shown-shifts/confirm-shown-shifts-service.js';
 import { getStaffLinkPageContract } from '#src/routes/staff-links/get-staff-link-page/get-staff-link-page-contract.js';
 import { getStaffLinkPageController } from '#src/routes/staff-links/get-staff-link-page/get-staff-link-page-controller.js';
 import { createGetStaffLinkPageService } from '#src/routes/staff-links/get-staff-link-page/get-staff-link-page-service.js';
@@ -32,6 +35,10 @@ export function staffLinkEndpoints({ db, clock, mapBrowserStack }: StaffLinkEndp
         getStaffLinkPageController(createGetStaffLinkPageService({ db, clock }), clock),
       ),
       endpoint(respondToShiftContract, respondToShiftController(createRespondToShiftService({ db, clock }), clock)),
+      endpoint(
+        confirmShownShiftsContract,
+        confirmShownShiftsController(createConfirmShownShiftsService({ db, clock })),
+      ),
       endpoint(
         recordStaffLinkErrorContract,
         recordStaffLinkErrorController(createRecordStaffLinkErrorService({ db, clock, mapBrowserStack, reportLimit })),
