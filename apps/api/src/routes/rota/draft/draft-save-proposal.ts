@@ -14,9 +14,10 @@ import {
   type ShiftSkip,
   type SkippedShift,
 } from '@rota-ready/shared';
-import { RotaStatus, type Prisma, type Venue } from '#src/generated/prisma/client.js';
+import { RotaHistoryKind, RotaStatus, type Prisma, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
+import { recordRotaHistory, shiftSnapshotOf } from '#src/modules/rota-history/rota-history.js';
 import {
   addRotaRows,
   findOrStartRota,
@@ -45,6 +46,7 @@ function endOf(proposal: ShiftProposal, startsAt: Date, venue: Venue, closes: Pa
 
 interface ProposalContext {
   venue: Venue;
+  userId: string;
   department: RotaDepartment & { name: string };
   weekStart: string;
   staffIdOf: Map<string, string>;
@@ -106,7 +108,7 @@ export function createSaveProposal({ db, clock }: { db: Db; clock: Clock }) {
     staffMemberId: string,
     startsAt: Date,
   ) {
-    const { venue, department, weekStart, draftRunId } = context;
+    const { venue, userId, department, weekStart, draftRunId } = context;
     const refuse = (...reasons: ShiftSkip[]) => skippedProposal(context, proposal, reasons);
     const existingRota = await findRotaOfWeek(tx, department.id, weekStart);
     if (existingRota) await lockRotaUntilCommit(tx, existingRota.id);
@@ -135,6 +137,14 @@ export function createSaveProposal({ db, clock }: { db: Db; clock: Clock }) {
       rotaId: rota.id,
       departmentId: department.id,
       draftRunId,
+    });
+    await recordRotaHistory(tx, clock.now(), {
+      venueId: venue.id,
+      rotaId: rota.id,
+      userId,
+      kind: RotaHistoryKind.shift_drafted,
+      shiftId: shift.id,
+      after: shiftSnapshotOf(shift),
     });
     return { ok: true as const, shift, rotaStatus: rota.status };
   }

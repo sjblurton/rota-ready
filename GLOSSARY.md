@@ -133,7 +133,7 @@ A Shift the AI added to a Draft that the Owner hasn't yet edited or Published. I
 _Avoid_: AI Shift, draft Shift, proposed Shift
 
 **Rota History**:
-The saved record of who changed a Rota, when, and what it said before and after. It covers Shifts, Rota Rows, Copy Last Week, Publish and Send Updates, and is kept for 12 months. Nobody sees it in the app yet.
+The saved record of who changed a Rota, when, and what it said before and after. It covers Shifts (including each one Draft with AI saves), Rota Rows, Copy Last Week, Publish and Send Updates, and is kept for 12 months. It points at Staff Members, Roles and Shifts by ID (ADR-0023). Nobody sees it in the app yet.
 _Avoid_: Audit log, activity, usage (what Rota Ready records about how the app is used)
 
 **Copy Last Week**:

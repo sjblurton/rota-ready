@@ -4,8 +4,8 @@ import type { DeleteShiftService } from './delete-shift-service.js';
 
 export function deleteShiftController(deleteShift: DeleteShiftService) {
   return {
-    inDepartment: handlerFor(deleteShiftContract, ({ department, params }) =>
-      deleteShift(department, params.weekStart, params.shiftId),
+    inDepartment: handlerFor(deleteShiftContract, ({ venue, userId, department, params }) =>
+      deleteShift(venue.id, userId, department, params.weekStart, params.shiftId),
     ),
   };
 }
