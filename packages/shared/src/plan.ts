@@ -25,15 +25,17 @@ interface PlanAllowance {
   managersAllowed: boolean;
 }
 
+const proAllows: PlanAllowance = {
+  staffNotifiedBy: notifiedBy.rota_ready,
+  staffMemberLimit: 15,
+  features: [],
+  managersAllowed: true,
+};
+
 export const planAllows: Record<Plan, PlanAllowance> = {
   free: { staffNotifiedBy: notifiedBy.owner, staffMemberLimit: 15, features: [], managersAllowed: false },
-  pro: { staffNotifiedBy: notifiedBy.rota_ready, staffMemberLimit: 15, features: [], managersAllowed: true },
-  preview: {
-    staffNotifiedBy: notifiedBy.owner,
-    staffMemberLimit: 15,
-    features: [feature.draft_rota, feature.shift_needs],
-    managersAllowed: false,
-  },
+  pro: proAllows,
+  preview: { ...proAllows, features: [feature.draft_rota, feature.shift_needs] },
 };
 
 export function planIncludes(plan: Plan, wanted: Feature): boolean {

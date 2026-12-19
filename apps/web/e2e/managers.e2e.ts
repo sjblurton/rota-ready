@@ -65,6 +65,13 @@ test.describe.serial('A Manager who has not been given any access', () => {
     await expect(page.getByText('give you access to a Department')).toHaveCount(0);
   });
 
+  test('is told to ask the Owner for access, not that the Venue is not on Pro, while it is on Preview', async () => {
+    await putVenueOnPlan(venueId, 'preview');
+    await page.goto('/ask-the-owner');
+    await expect(page.getByText("The Owner hasn't given you access to any Department yet.")).toBeVisible();
+    await expect(page.getByText(/isn't on Pro/)).toHaveCount(0);
+  });
+
   test('is not offered Upgrade to Pro in the header or on the Help page', async () => {
     await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Upgrade to Pro' })).toHaveCount(0);

@@ -7,6 +7,7 @@ import {
   createShift,
   createUser,
   createVenueFor,
+  moveVenueToPreview,
   moveVenueToPro,
   firstDepartmentPath,
 } from '#test/seed.js';
@@ -69,6 +70,32 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
   });
 
   afterEach(() => app.close());
+
+  describe('when the Venue is on Preview and the Owner publishes a Draft Rota with a Shift for Sam, as on Pro', () => {
+    let sam: { id: string };
+
+    beforeEach(async () => {
+      await moveVenueToPreview(app.db, ownVenue);
+      const rota = await createRotaFor(app.db, ownVenue, WEEK_START);
+      sam = await createActiveStaffMember(app.db, ownVenue, SAM);
+      await createShift(app.db, { id: rota.id, venueId: ownVenue.id }, sam, MONDAY_9_TO_5);
+      response = await app.request('POST', await publishPath(app.db, ownVenue, WEEK_START), { as: OWNER });
+    });
+
+    it('responds with 200 and Sam as emailed by Rota Ready, with no Staff Link token', async () => {
+      expect([response.status, await response.json()]).toEqual([
+        200,
+        {
+          notifiedBy: 'rota_ready',
+          emails: [{ staffMemberId: sam.id, name: SAM.name, status: 'sent', staffLinkToken: null }],
+        },
+      ]);
+    });
+
+    it('emails Sam', () => {
+      expect(recipients(app)).toEqual([SAM.email]);
+    });
+  });
 
   describe('when the Venue is on Pro', () => {
     beforeEach(async () => {

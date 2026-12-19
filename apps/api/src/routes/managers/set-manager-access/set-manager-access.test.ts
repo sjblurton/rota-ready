@@ -8,6 +8,7 @@ import {
   firstDepartmentOf,
   giveDepartmentAccess,
   moveVenueToFree,
+  moveVenueToPreview,
   moveVenueToPro,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
@@ -175,6 +176,17 @@ describe('PUT /api/venues/:venueId/managers/:managerId/access/:departmentId', ()
         { code: 'not_in_plan' },
         [[kitchen.id, 'view']],
       ]);
+    });
+  });
+
+  describe('when the Venue is on Preview, which includes everything Pro does', () => {
+    beforeEach(async () => {
+      await moveVenueToPreview(app.db, venue);
+      response = await setAccess('edit');
+    });
+
+    it('responds with 204 and saves the access', async () => {
+      expect([response.status, await levelsOf(MANAGER)]).toEqual([204, [[kitchen.id, 'edit']]]);
     });
   });
 

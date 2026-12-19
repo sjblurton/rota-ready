@@ -361,7 +361,7 @@ If a migration that you already applied has changed, run `pnpm db:reset`. It wip
 Nobody can choose a plan in the app yet. Set `venues.plan` with `psql` against the local database, or in the Supabase SQL editor in production. The Venue's id is in the app's URL, after `/venues/`.
 
 - To see the app's emails locally, set `plan` to `'pro'`.
-- To try Draft with AI, set `plan` to `'preview'`:
+- To try Draft with AI, set `plan` to `'preview'`. Preview includes everything Pro does (emails to Staff Members, Managers), so on Preview a Venue's Staff Members are emailed too:
 
   ```sql
   UPDATE venues SET plan = 'preview' WHERE id = '<venue-id>';
