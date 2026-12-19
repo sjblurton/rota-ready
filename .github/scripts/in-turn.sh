@@ -2,7 +2,7 @@
 # Usage: in-turn.sh <command> [<argument>...]
 # Runs a heavy test command once no other checkout on this machine is running one, and exits with its exit code.
 # It leaves two processor threads free, so the computer stays usable meanwhile.
-# Stopping it stops the command and everything it started, then lets the next run go.
+# The command holds the lock, so the next run starts when the command ends or is killed.
 # Inside another in-turn, or without flock and taskset (macOS ships neither), it runs the command straight away.
 set -euo pipefail
 
@@ -24,15 +24,6 @@ if ! flock --nonblock "$lock"; then
   flock "$lock"
 fi
 
-# Job control gives the command a process group of its own, so one signal reaches everything it started.
-set -m
-ROTA_READY_IN_TURN=1 taskset --cpu-list "0-$last_used" "$@" </dev/null {lock}>&- &
-command=$!
-trap 'kill -TERM -- "-$command" 2>/dev/null || true' TERM INT HUP
-
-status=0
-while kill -0 "$command" 2>/dev/null; do
-  status=0
-  wait "$command" || status=$?
-done
-exit "$status"
+# Replacing this script with the command, lock included, sends Ctrl-C and every other signal straight to the command.
+export ROTA_READY_IN_TURN=1
+exec taskset --cpu-list "0-$last_used" "$@"
