@@ -84,7 +84,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
         startsAt: '2026-03-16T09:00:00Z',
         endsAt: '2026-03-16T17:00:00Z',
       });
-      response = await addEveryWeek({ venue: { days: 'monday', time: 'all_day' } });
+      response = await addEveryWeek({ days: 'monday', time: 'all_day' });
     });
 
     it('saves it', () => {
@@ -133,7 +133,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
           startsAt: clear,
           endsAt: `${clear.slice(0, 10)}T13:00:00Z`,
         });
-        response = await addEveryWeek({ venue: { days: 'sunday', time: 'before', endsAt: '09:00' } });
+        response = await addEveryWeek({ days: 'sunday', time: 'before', endsAt: '09:00' });
       });
 
       it('lists only the Shift that starts before 09:00 on the clock in London', async () => {

@@ -86,7 +86,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
         startsAt: '2026-08-05T08:00:00Z',
         endsAt: '2026-08-05T16:00:00Z',
       });
-      response = await addUnavailableDate({ venue: HOLIDAY });
+      response = await addUnavailableDate(HOLIDAY);
     });
 
     it('saves it', () => {
@@ -140,7 +140,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
         startsAt: '2026-03-03T09:00:00Z',
         endsAt: '2026-03-03T17:00:00Z',
       });
-      response = await addUnavailableDate({ venue: { firstDate: '2026-03-01', lastDate: '2026-03-03' } });
+      response = await addUnavailableDate({ firstDate: '2026-03-01', lastDate: '2026-03-03' });
     });
 
     it("lists only the Shifts that haven't ended yet", async () => {
