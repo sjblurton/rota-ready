@@ -5,19 +5,26 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shadcn/components/ui/tabs';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
-import { rotaStatusesQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import {
+  refreshingRotaStatusesQuery,
+  rotaStatusesQuery,
+  type RotaRef,
+} from '@/features/rota/queries/rota-queries/rota-queries';
 import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
 
 interface DepartmentTabsProps {
   rotaRef: RotaRef;
+  refreshStatuses?: boolean;
   children: ReactNode;
 }
 
-export function DepartmentTabs({ rotaRef, children }: DepartmentTabsProps) {
+export function DepartmentTabs({ rotaRef, refreshStatuses = false, children }: DepartmentTabsProps) {
   const { t } = useTranslation();
   const { venueId, departmentId, weekStart } = rotaRef;
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
-  const { data: statuses } = useSuspenseQuery(rotaStatusesQuery(venueId, weekStart));
+  const { data: statuses } = useSuspenseQuery(
+    refreshStatuses ? refreshingRotaStatusesQuery(venueId, weekStart) : rotaStatusesQuery(venueId, weekStart),
+  );
 
   if (departments.length < 2) return children;
 

@@ -1,4 +1,5 @@
 import {
+  apiErrorCode,
   draftAllowanceSchema,
   planAllows,
   rotaSchema,
@@ -11,7 +12,7 @@ import {
 import { hashKey, queryOptions, useSuspenseQuery, type QueryClient, type QueryFunction } from '@tanstack/react-query';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
-import { apiGet } from '@/lib/api/api';
+import { apiGet, hasErrorCode } from '@/lib/api/api';
 
 const PUBLISHED_ROTA_REFRESH_MS = 30_000;
 const JUST_FETCHED_MS = 2_000;
@@ -69,8 +70,9 @@ export function publishedRotaQuery({ venueId, departmentId, weekStart }: RotaRef
     queryKey: [...allRotasKey(venueId), 'published', departmentId, weekStart],
     queryFn: () =>
       apiGet(`/api/venues/${venueId}/departments/${departmentId}/published-rotas/${weekStart}`, rotaViewSchema),
-    staleTime: (query) => (query.state.data?.status === rotaStatus.published ? JUST_FETCHED_MS : 'static'),
-    refetchInterval: (query) => (query.state.data?.status === rotaStatus.published ? PUBLISHED_ROTA_REFRESH_MS : false),
+    staleTime: JUST_FETCHED_MS,
+    refetchInterval: PUBLISHED_ROTA_REFRESH_MS,
+    retry: (failures, error) => failures < 3 && !hasErrorCode(error, apiErrorCode.not_found),
   });
 }
 
@@ -91,6 +93,14 @@ export function rotaStatusesQuery(venueId: string, weekStart: string) {
     queryKey: ['venues', venueId, 'rota-statuses', weekStart],
     queryFn: () => apiGet(`/api/venues/${venueId}/rotas/${weekStart}/statuses`, rotaStatusesSchema),
     staleTime: 'static',
+  });
+}
+
+export function refreshingRotaStatusesQuery(venueId: string, weekStart: string) {
+  return queryOptions({
+    ...rotaStatusesQuery(venueId, weekStart),
+    staleTime: JUST_FETCHED_MS,
+    refetchInterval: PUBLISHED_ROTA_REFRESH_MS,
   });
 }
 

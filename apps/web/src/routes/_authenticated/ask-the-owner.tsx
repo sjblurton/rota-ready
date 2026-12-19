@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
+import { FullPageLoadError } from '@/components/full-page-load-error/full-page-load-error';
 import { ManagerWaitingPage } from '@/features/venues/components/manager-waiting-page/manager-waiting-page';
 import { landingForVenue } from '@/features/venues/utils/venue-landing/venue-landing';
 import { myVenuesQuery } from '@/features/venues/queries/venue-queries/venue-queries';
@@ -11,6 +12,7 @@ export const Route = createFileRoute('/_authenticated/ask-the-owner')({
     if (landing.to !== '/ask-the-owner') throw redirect(landing);
     return { venue };
   },
+  errorComponent: FullPageLoadError,
   component: AskTheOwnerRoute,
 });
 

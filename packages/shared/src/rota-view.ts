@@ -10,10 +10,9 @@ export const viewedShiftSchema = shiftSchema
     startsAt: true,
     endsAt: true,
     untilClose: true,
-    role: true,
     started: true,
   })
-  .extend({ response: shiftResponseSchema });
+  .extend({ role: z.string().nullable(), response: shiftResponseSchema });
 
 export type ViewedShift = z.infer<typeof viewedShiftSchema>;
 

@@ -1,5 +1,6 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { redirectManagerToRota } from '@/features/venues/utils/redirect-manager-to-rota/redirect-manager-to-rota';
+import { loadForOwnerOnly } from '@/features/venues/utils/redirect-manager-to-rota/redirect-manager-to-rota';
 import { PageLoadError } from '@/components/page-load-error/page-load-error';
 import { bankHolidaysQuery } from '@/features/bank-holidays/queries/bank-holiday-queries/bank-holiday-queries';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
@@ -14,27 +15,31 @@ import { VenueSettingsPage } from '@/features/venues/components/venue-settings-p
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
 export const Route = createFileRoute('/_authenticated/venues/$venueId/')({
-  beforeLoad: ({ context, params }) => redirectManagerToRota(context.queryClient, params.venueId),
-  loader: async ({ context, params: { venueId } }) => {
+  loader: ({ context, params: { venueId } }) =>
+    loadForOwnerOnly(context.queryClient, venueId, () => loadSettings(context.queryClient, venueId)),
+  errorComponent: PageLoadError,
+  component: VenueSettingsRoute,
+});
+
+async function loadSettings(queryClient: QueryClient, venueId: string) {
+  {
     const [departments, venue] = await Promise.all([
-      context.queryClient.query(departmentsQuery(venueId)),
-      context.queryClient.query(venueQuery(venueId)),
-      context.queryClient.query(rolesQuery(venueId)),
-      context.queryClient.query(specialDaysQuery(venueId)),
-      context.queryClient.query(bankHolidaysQuery(venueId)),
+      queryClient.query(departmentsQuery(venueId)),
+      queryClient.query(venueQuery(venueId)),
+      queryClient.query(rolesQuery(venueId)),
+      queryClient.query(specialDaysQuery(venueId)),
+      queryClient.query(bankHolidaysQuery(venueId)),
     ]);
     const withShiftNeeds = planHasShiftNeeds(venue.plan);
     await Promise.all(
       departments.flatMap(({ id }) => {
         const department = { venueId, departmentId: id };
-        const openingHours = context.queryClient.query(openingHoursQuery(department));
-        return withShiftNeeds ? [openingHours, context.queryClient.query(shiftNeedsQuery(department))] : [openingHours];
+        const openingHours = queryClient.query(openingHoursQuery(department));
+        return withShiftNeeds ? [openingHours, queryClient.query(shiftNeedsQuery(department))] : [openingHours];
       }),
     );
-  },
-  errorComponent: PageLoadError,
-  component: VenueSettingsRoute,
-});
+  }
+}
 
 function VenueSettingsRoute() {
   const { venueId } = Route.useParams();

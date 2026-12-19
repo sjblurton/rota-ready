@@ -80,16 +80,14 @@ export function shownToStaff<S extends Shift>(shift: S): ShownToStaff<S> | null 
   };
 }
 
-export function lastSentVersionOf<S extends Shift>(shift: S): S | null {
-  const notified = notifiedOf(shift);
-  if (!notified) return null;
-  return {
-    ...shift,
-    staffMemberId: notified.staffMemberId,
-    startsAt: notified.startsAt,
-    endsAt: shownEndOf(shift, notified),
-    untilClose: notified.untilClose,
-  };
+export function lastSentVersionOf<S extends Shift>(shift: S): ShownToStaff<S> | null {
+  const shown = shownToStaff(shift);
+  if (!shown) return null;
+  return { ...shown, staffMemberId: shift.notifiedStaffMemberId ?? shown.staffMemberId };
+}
+
+export function roleShownWith<S extends Shift & { role: { name: string } }>(shown: ShownToStaff<S>) {
+  return shown.sameStaffMember ? shown.role.name : null;
 }
 
 export function liveMatchesNotified(shift: Shift): ShownShiftTimes | null {

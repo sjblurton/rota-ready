@@ -1,6 +1,6 @@
 import { addDays, departmentListSchema } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep } from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -10,6 +10,7 @@ import {
   giveManagerAccess,
   publishWeek,
   putVenueOnPlan,
+  removeManagerAccess,
   respondAsStaffMember,
   signUpManager,
   signUpOwner,
@@ -29,11 +30,13 @@ test.describe.serial('A Manager who can view a Department', () => {
   let thisWeek: string;
   let nextWeek: string;
   let shiftId: string;
+  let samId: string;
+  let venue: { id: string; timeZone: string };
   let samStaffLink: string;
 
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
-    const venue = await createVenue(owner, { name: venueName, timeZone });
+    venue = await createVenue(owner, { name: venueName, timeZone });
     venueId = venue.id;
     await putVenueOnPlan(venueId, 'pro');
     const bar = await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
@@ -50,6 +53,7 @@ test.describe.serial('A Manager who can view a Department', () => {
       email: 'sam@example.com',
       phone: '07700 900123',
     });
+    samId = sam.id;
     thisWeek = '2027-03-01';
     nextWeek = addDays(thisWeek, 7);
     const shift = await addShift(owner, venue, {
@@ -108,6 +112,19 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(page.getByText('Sam Jones')).toHaveCount(0);
   });
 
+  test('sees the Week become Published within 30 seconds of the Owner publishing it, without reloading', async () => {
+    await addShift(owner, venue, {
+      staffMemberId: samId,
+      date: addDays(nextWeek, 2),
+      startTime: '10:00',
+      endTime: '18:00',
+    });
+    await publishWeek(owner, venueId, nextWeek);
+    await fastForwardOnceApiIsIdle(page, 31_000);
+    await expect(page.getByText('Sam Jones')).toBeVisible();
+    await expect(page.getByText('Not published yet', { exact: true })).toHaveCount(0);
+  });
+
   test('gets the not-found message for a Department with No access, and is sent from Staff and Settings to the Rota', async () => {
     await page.goto(`/venues/${venueId}/rota/${nextWeek}?department=${barId}`);
     await expect(page.getByText(/couldn't find|not found/i).first()).toBeVisible();
@@ -123,5 +140,14 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(page.getByText('Sam Jones')).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('is sent to the waiting page within 30 seconds of losing access, and no longer shown the Rota', async () => {
+    await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
+    await expect(page.getByText('Sam Jones')).toBeVisible();
+    await removeManagerAccess(manager);
+    await fastForwardOnceApiIsIdle(page, 31_000);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);
+    await expect(page.getByText('Sam Jones')).toHaveCount(0);
   });
 });

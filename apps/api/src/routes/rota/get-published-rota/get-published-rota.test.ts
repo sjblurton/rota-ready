@@ -110,6 +110,28 @@ describe('GET /api/venues/:venueId/departments/:departmentId/published-rotas/:we
     });
   });
 
+  describe('when a Shift was moved to another Staff Member after staff were told', () => {
+    beforeEach(async () => {
+      const rota = await createPublishedRotaFor(app.db, venue, WEEK_START);
+      const told = await createShift(app.db, rota, sam, {
+        startsAt: '2026-11-17T09:00:00Z',
+        endsAt: '2026-11-17T17:00:00Z',
+      });
+      const cook = await createRole(app.db, venue, 'Cook', { department: floor });
+      await app.db.shift.update({ where: { id: told.id }, data: { staffMemberId: pat.id, roleId: cook.id } });
+    });
+
+    it('names the Staff Member who was told, with no Role', async () => {
+      const { body } = await read();
+      expect(
+        (body.shifts as { staffMemberId: string; role: string | null }[]).map(({ staffMemberId, role }) => [
+          staffMemberId,
+          role,
+        ]),
+      ).toEqual([[sam.id, null]]);
+    });
+  });
+
   describe('when the Manager has no access to the Department', () => {
     let other: { id: string };
 

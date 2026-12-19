@@ -5,7 +5,7 @@ import type { Db } from '#src/lib/db.js';
 import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
 import { findRotaOfWeek, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { findLiveAndNotifiedShiftsOfRota } from '#src/modules/shift-notifications/shift-notification-data.js';
-import { lastSentVersionOf } from '#src/modules/shift-notifications/shift-notification.js';
+import { lastSentVersionOf, roleShownWith } from '#src/modules/shift-notifications/shift-notification.js';
 import { findStaffMemberNames } from '#src/modules/staff-members/staff-member-data.js';
 import { closedDatesIn, closesOf } from '#src/modules/until-close/until-close.js';
 
@@ -42,16 +42,19 @@ export function createGetPublishedRotaService({ db, clock, bankHolidays }: GetPu
       weekStart,
       status: rotaStatus.published,
       staff,
-      shifts: lastSent.map(({ id, staffMemberId, startsAt, endsAt, untilClose, role, response }) => ({
-        id,
-        staffMemberId,
-        startsAt: startsAt.toISOString(),
-        endsAt: endsAt.toISOString(),
-        untilClose,
-        role: role.name,
-        response,
-        started: startsAt <= now,
-      })),
+      shifts: lastSent.map((shown) => {
+        const { id, staffMemberId, startsAt, endsAt, untilClose, response } = shown;
+        return {
+          id,
+          staffMemberId,
+          startsAt: startsAt.toISOString(),
+          endsAt: endsAt.toISOString(),
+          untilClose,
+          role: roleShownWith(shown),
+          response,
+          started: startsAt <= now,
+        };
+      }),
       closedDates: closedDatesIn(weekStart, departmentClose),
       bankHolidays: bankHolidaysInWeek,
     });
