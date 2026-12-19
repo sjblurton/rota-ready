@@ -46,8 +46,12 @@ test.describe.serial('Rest warnings on the Rota', () => {
     return samsRow().getByRole('cell').first().getByText('Rest', { exact: true });
   }
 
-  function restWarningsStatus() {
-    return page.getByRole('status').filter({ hasText: 'rest warning' });
+  function warningsStatus() {
+    return page.getByRole('status').filter({ hasText: /\d+ warnings?\./ });
+  }
+
+  function restSummary() {
+    return page.getByText(/^\d+ rest warnings?\. Staff need/);
   }
 
   function restWarningsList() {
@@ -109,7 +113,10 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await page.goto(`/venues/${venueId}/rota/${plannedWeek}`);
     await expect(samsRow()).toContainText('15:00–23:00');
     await expect(restBadges()).toHaveCount(0);
-    await expect(restWarningsStatus()).toHaveCount(0);
+    await expect(warningsStatus()).toHaveCount(0);
+    await page.locator('[role="status"]').evaluateAll((statuses) => {
+      for (const status of statuses) status.setAttribute('data-mounted-before-warning', 'true');
+    });
   });
 
   test("marks Sam's Tuesday Shift, added 10 hours after Monday's, with a Rest badge described by the warning", async ({
@@ -120,7 +127,9 @@ test.describe.serial('Rest warnings on the Rota', () => {
       `Only 10h rest since ${formatLocalDate(day(0))}, 15:00–23:00`,
     );
     await expect(restBadges()).toHaveCount(1);
-    await expect(restWarningsStatus()).toHaveText(/^1 rest warning\. Staff need 11 hours off between working days/);
+    await expect(restSummary()).toHaveText(/^1 rest warning\. Staff need 11 hours off between working days/);
+    await expect(warningsStatus()).toHaveText('1 warning. You can still save and Publish.');
+    await expect(warningsStatus()).toHaveAttribute('data-mounted-before-warning', 'true');
     await screenshotCloseUp(samsRow(), 'tuesday-warning', browserName, testInfo);
   });
 
@@ -137,7 +146,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
         `Sam Jones: only 10h between ${formatLocalDate(day(0))}, 15:00–23:00 and ${formatLocalDate(day(1))}, 09:00–17:00`,
       ),
     ).toBeVisible();
-    await expect(restWarningsStatus()).not.toContainText('Sam Jones');
+    await expect(restSummary()).not.toContainText('Sam Jones');
   });
 
   test("moves focus to Sam's Tuesday Shift from its line in the summary", async () => {
@@ -196,7 +205,8 @@ test.describe.serial('Rest warnings on the Rota', () => {
   test("shows the Week's badge on Kitchen's tab too, with all three warnings counted", async () => {
     await departmentTab('Kitchen').click();
     await expect(weeklyRestBadge()).toHaveAccessibleDescription('No 24-hour break this Week. Longest: 20h');
-    await expect(restWarningsStatus()).toHaveText(/^3 rest warnings\./);
+    await expect(restSummary()).toHaveText(/^3 rest warnings\./);
+    await expect(warningsStatus()).toHaveText(/^3 warnings\./);
   });
 
   test('shows the rest warnings as pseudo-text with ?lng=pseudo', async ({ browserName }, testInfo) => {

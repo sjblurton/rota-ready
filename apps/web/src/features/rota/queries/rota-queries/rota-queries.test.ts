@@ -5,8 +5,13 @@ import {
   addRowToRota,
   addShiftToRota,
   markRotaPublished,
+  removeRowFromRota,
+  removeShiftFromRota,
+  replaceShiftInRota,
   forgetOtherRotas,
+  forgetRota,
   forgetRotas,
+  refetchOrForgetRota,
   refetchRota,
   rotaQuery,
   type RotaRef,
@@ -556,5 +561,135 @@ describe.each([
     network.answer(1, rotaWith([first]));
     await settle();
     expect(cachedShifts(queryClient)).toEqual([first]);
+  });
+});
+
+describe('when a drafted Shift is added to a Rota that shows hours', () => {
+  const shownHours = (queryClient: QueryClient) => queryClient.getQueryData(queryKey)?.hours[0]?.workedMinutes;
+  const longer: Shift = { ...first, endsAt: '2027-01-05T18:00:00.000Z' };
+
+  beforeEach(() => {
+    queryClient.setQueryData(queryKey, {
+      ...rotaWith([]),
+      hours: [{ staffMemberId: samId, workedMinutes: 120, targetMinutes: null, maximumMinutes: null }],
+    });
+  });
+
+  it('adds the Shift to the 2 hours Sam already works in another Department', () => {
+    addShiftToRota(queryClient, rotaRef, first);
+    expect(shownHours(queryClient)).toBe(120 + 480);
+  });
+
+  it('counts a Shift once when it arrives again with other times', () => {
+    addShiftToRota(queryClient, rotaRef, first);
+    addShiftToRota(queryClient, rotaRef, longer);
+    expect(shownHours(queryClient)).toBe(120 + 540);
+  });
+});
+
+describe('when the Owner leaves a Week where a draft was running', () => {
+  beforeEach(() => {
+    queryClient.setQueryData(queryKey, rotaWith([first]));
+  });
+
+  it('loads the Rota again on return, rather than showing the one from before the save', async () => {
+    forgetRota(queryClient, rotaRef);
+    const returned = queryClient.query(rotaQuery(rotaRef));
+    await settle();
+    network.answer(0, rotaWith([first, second]));
+    expect((await returned).shifts).toEqual([first, second]);
+  });
+
+  describe('and the Owner comes back while the Rota is still being fetched', () => {
+    let loaded: Promise<Rota>;
+    let outcome: PromiseSettledResult<Rota>;
+
+    beforeEach(async () => {
+      queryClient.removeQueries({ queryKey });
+      loaded = queryClient.query(rotaQuery(rotaRef));
+      await settle();
+      forgetRota(queryClient, rotaRef);
+      network.answer(0, rotaWith([first]));
+      [outcome] = await Promise.allSettled([loaded]);
+      await settle();
+    });
+
+    it('lets the loader resolve', () => {
+      expect(outcome.status).toBe('fulfilled');
+    });
+
+    it('asks again once that answer is in', () => {
+      expect(network.requests()).toBe(2);
+    });
+  });
+});
+
+describe('when the panel of a running draft unmounts', () => {
+  beforeEach(() => {
+    queryClient.setQueryData(queryKey, rotaWith([first]));
+  });
+
+  describe('and the Rota is still shown', () => {
+    let stopShowing: () => void;
+
+    beforeEach(async () => {
+      stopShowing = new QueryObserver(queryClient, rotaQuery(rotaRef)).subscribe(() => undefined);
+      refetchOrForgetRota(queryClient, rotaRef);
+      await settle();
+    });
+
+    afterEach(() => {
+      stopShowing();
+    });
+
+    it('keeps the Rota on screen while it asks again', () => {
+      expect([cachedShifts(queryClient), network.requests()]).toEqual([[first], 1]);
+    });
+  });
+
+  describe('and the Week was left', () => {
+    beforeEach(() => {
+      refetchOrForgetRota(queryClient, rotaRef);
+    });
+
+    it('forgets the Rota, so it loads again on return', () => {
+      expect(queryClient.getQueryData(queryKey)).toBeUndefined();
+    });
+  });
+});
+
+describe('when a Shift is edited, deleted or its row removed on a Rota that shows hours', () => {
+  const kimId = '3a7c1e52-8b0d-4f6a-9d2e-5c4b1a9e7f30';
+  const hoursOf = (staffMemberId: string) =>
+    queryClient.getQueryData(queryKey)?.hours.find((each) => each.staffMemberId === staffMemberId)?.workedMinutes;
+
+  beforeEach(() => {
+    queryClient.setQueryData(queryKey, {
+      ...rotaWith([first, second]),
+      hours: [
+        { staffMemberId: samId, workedMinutes: 120 + 960, targetMinutes: null, maximumMinutes: null },
+        { staffMemberId: kimId, workedMinutes: 0, targetMinutes: null, maximumMinutes: null },
+      ],
+    });
+  });
+
+  it('drops the hours of a Shift that is shortened', () => {
+    replaceShiftInRota(queryClient, rotaRef, { ...first, endsAt: '2027-01-05T13:00:00.000Z' });
+    expect(hoursOf(samId)).toBe(120 + 960 - 240);
+  });
+
+  it('moves the hours to the other Staff Member when the Shift is given to them', () => {
+    replaceShiftInRota(queryClient, rotaRef, { ...first, staffMemberId: kimId });
+    expect([hoursOf(samId), hoursOf(kimId)]).toEqual([120 + 480, 480]);
+  });
+
+  it('takes the hours off when the Shift is deleted', () => {
+    removeShiftFromRota(queryClient, rotaRef, first.id);
+    expect(hoursOf(samId)).toBe(120 + 480);
+  });
+
+  it('takes every hour of their Shifts off when their row is removed, keeping other Departments', () => {
+    removeRowFromRota(queryClient, rotaRef, samId);
+    expect(hoursOf(samId)).toBe(120);
   });
 });

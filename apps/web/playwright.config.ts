@@ -77,7 +77,7 @@ export function stackServers(apiCommand: string) {
         ANTHROPIC_API_KEY: 'stub-key',
         DRAFT_ENABLED: 'true',
         DRAFT_PER_MONTH: '20',
-        DRAFT_PER_10_MINUTES: '5',
+        DRAFT_PER_10_MINUTES: '10',
         OPERATOR_EMAILS: process.env.E2E_OPERATOR_EMAIL ?? '',
         ANTHROPIC_BASE_URL: `http://localhost:${anthropicStubPort}`,
         BANK_HOLIDAYS_URL: `http://localhost:${govUkStubPort}/bank-holidays.json`,

@@ -1,7 +1,7 @@
 import type { Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { useUnavailableClashText } from '@/features/rota/components/rota-page/rota-grid/unavailable-clash-text/unavailable-clash-text';
+import { useUnavailableClashText } from '@/features/rota/components/rota-page/unavailable-clash-text/unavailable-clash-text';
 
 export function useUnavailableSentence(rotaRef: RotaRef, shift: Shift): string | null {
   const { t } = useTranslation();

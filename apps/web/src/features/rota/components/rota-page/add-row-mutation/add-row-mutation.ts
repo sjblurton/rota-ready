@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   addRowToRota,
-  forgetOtherRotas,
+  refetchRotaAfterShiftsChange,
   rowsPath,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -24,7 +24,7 @@ export function useAddRow(rotaRef: RotaRef, { onSuccess }: { onSuccess?: () => v
       apiPost(rowsPath(rotaRef), { staffMemberId, ...(newRole && { roleId: newRole.id }) }, rotaRowSchema),
     onSuccess: ({ staffMemberId }, { newRole }) => {
       addRowToRota(queryClient, rotaRef, staffMemberId);
-      forgetOtherRotas(queryClient, rotaRef);
+      refetchRotaAfterShiftsChange(queryClient, rotaRef);
       if (newRole) addRoleToStaffMember(queryClient, rotaRef.venueId, staffMemberId, newRole);
       onSuccess?.();
     },
