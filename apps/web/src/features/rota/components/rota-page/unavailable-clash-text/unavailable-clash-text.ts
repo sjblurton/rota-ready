@@ -1,6 +1,6 @@
 import { formatLocalDate, type UnavailableClash } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { usePartDayTimes } from '@/features/rota/components/rota-page/rota-grid/use-part-day-times/use-part-day-times';
+import { usePartDayTimes } from '@/features/rota/components/rota-page/use-part-day-times/use-part-day-times';
 
 export function useUnavailableClashText() {
   const { t, i18n } = useTranslation();

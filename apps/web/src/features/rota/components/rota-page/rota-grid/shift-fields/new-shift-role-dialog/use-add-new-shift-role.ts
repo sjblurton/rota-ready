@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
   addRowToRota,
-  forgetOtherRotas,
+  refetchRotaAfterShiftsChange,
   rowsPath,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -37,7 +37,7 @@ export function useAddNewShiftRole(
     },
     onSuccess: (role) => {
       addRowToRota(queryClient, rotaRef, staffMemberId);
-      forgetOtherRotas(queryClient, rotaRef);
+      refetchRotaAfterShiftsChange(queryClient, rotaRef);
       addRoleToStaffMember(queryClient, venueId, staffMemberId, { id: role.id, name: role.name });
       onSuccess(role);
     },

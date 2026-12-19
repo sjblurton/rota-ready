@@ -16,6 +16,7 @@ import { Button } from '@/shadcn/components/ui/button';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useNotifyDialog } from '@/features/rota/components/rota-page/use-notify-dialog/use-notify-dialog';
 import { usePublishRota } from '@/features/rota/components/rota-page/notify-staff-mutations/notify-staff-mutations';
+import { PublishWarnings } from '@/features/rota/components/rota-page/publish-warnings/publish-warnings';
 import { useRotaRefreshOnOpen } from '@/features/rota/components/rota-page/use-rota-refresh-on-open/use-rota-refresh-on-open';
 import { NotifyResultList } from '@/features/rota/components/rota-page/notify-result-list/notify-result-list';
 
@@ -68,6 +69,7 @@ export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
               <AlertDialogTitle>{t('rota.publish.title', { date })}</AlertDialogTitle>
               <AlertDialogDescription>{t('rota.publish.description')}</AlertDialogDescription>
             </AlertDialogHeader>
+            <PublishWarnings rotaRef={rotaRef} />
             <HelpLink task="publish-and-send-staff-links" />
             <AlertDialogFooter>
               <AlertDialogCancel>{t('rota.publish.cancel')}</AlertDialogCancel>
