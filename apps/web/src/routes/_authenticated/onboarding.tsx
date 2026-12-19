@@ -6,6 +6,7 @@ import { myVenuesQuery } from '@/features/venues/queries/venue-queries/venue-que
 export const Route = createFileRoute('/_authenticated/onboarding')({
   beforeLoad: async ({ context }) => {
     const [venue] = await context.queryClient.query(myVenuesQuery);
+    if (venue?.memberRole === 'manager') throw redirect({ to: '/ask-the-owner' });
     if (venue) throw redirect(await landingForVenue(context.queryClient, venue.id));
   },
   component: OnboardingPage,

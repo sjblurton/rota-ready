@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const setStaffMemberRolesContract = contract({
   method: 'put',
   path: '/api/venues/{venueId}/staff-members/{staffMemberId}/roles',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: "Replace an active Staff Member's Roles and usual Role",
   description: "Every Role must be one of the Venue's active Roles, and usualRoleId must be one of roleIds.",
   params: staffMemberPathSchema,

@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const addShiftNeedContract = contract({
   method: 'post',
   path: '/api/venues/{venueId}/departments/{departmentId}/shift-needs',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: 'Add a Shift Need to an active Department',
   description:
     "Needs the Shift Needs plan feature. The Role must be one of the Department's active Roles: another Department's Role is an invalid_request.",

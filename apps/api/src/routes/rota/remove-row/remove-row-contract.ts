@@ -6,7 +6,7 @@ const removeRowErrors = { not_found: 404, rota_week_ended: 409, rota_row_shift_s
 export const removeRowContract = contract({
   method: 'delete',
   path: '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/rows/{staffMemberId}',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: "Remove a Staff Member's row from a Department's Rota",
   description:
     "Deletes the Staff Member's Shifts of the Week with the row. A Week that has ended, or a Shift that has started, refuses it.",

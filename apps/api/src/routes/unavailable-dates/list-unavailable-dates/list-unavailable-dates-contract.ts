@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const listUnavailableDatesContract = contract({
   method: 'get',
   path: '/api/venues/{venueId}/unavailable-dates',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: "List the Unavailable Dates of the Venue's Staff Members",
   description: 'Only active Staff Members are included.',
   params: venuePathSchema,

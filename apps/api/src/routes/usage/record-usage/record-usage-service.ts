@@ -1,4 +1,4 @@
-import { apiErrorCode, DATA_RETENTION_DAYS, usageKind, type RecordUsage } from '@rota-ready/shared';
+import { apiErrorCode, DATA_RETENTION_DAYS, memberRole, usageKind, type RecordUsage } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
@@ -12,7 +12,7 @@ export function createRecordUsageService({ db, clock }: { db: Db; clock: Clock }
   return function recordUsage(userId: string, usage: RecordUsage): Promise<{ ok: true } | Refused<'not_found'>> {
     return db.$transaction(async (tx) => {
       const membership = usage.venueId === null ? null : await findVenueMembership(tx, userId, usage.venueId);
-      if (usage.venueId !== null && !membership) return refuse(apiErrorCode.not_found);
+      if (usage.venueId !== null && membership?.role !== memberRole.owner) return refuse(apiErrorCode.not_found);
       const now = clock.now();
       const cutoff = new Date(now.getTime() - DATA_RETENTION_DAYS * MILLISECONDS_PER_DAY);
       await addUsageRecord(tx, {

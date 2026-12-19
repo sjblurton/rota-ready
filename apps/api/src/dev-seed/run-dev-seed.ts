@@ -8,10 +8,12 @@ import { createDb } from '#src/lib/db.js';
 import { seedBusyVenue } from './busy-venue.js';
 import { isLocalUrl } from './local-only.js';
 import { reseedVenueOf } from './reseed.js';
+import { seedManagerOfVenueOwnedBy } from './seed-manager.js';
 import type { SeedOwner, VenueSeed } from './seeder.js';
 
 const PASSWORD = 'seeded';
 const DEV_EMAIL = 'dev@seeded.com';
+const MANAGER_EMAIL = 'manager@seeded.com';
 const TIME_ZONE = 'Europe/London';
 
 function requiredEnv(name: string) {
@@ -83,6 +85,11 @@ try {
     const owner = await signInOrSignUp(supabaseUrl, publishableKey, email);
     await reseedVenueOf({ db, staffLinkKey }, owner, seedVenue, today);
     console.log(`Seeded ${email} (password: ${PASSWORD})`);
+    if (email === DEV_EMAIL) {
+      const manager = await signInOrSignUp(supabaseUrl, publishableKey, MANAGER_EMAIL);
+      await seedManagerOfVenueOwnedBy({ db, staffLinkKey }, owner, manager);
+      console.log(`Seeded ${MANAGER_EMAIL}, a Manager of ${DEV_EMAIL}'s Venue (password: ${PASSWORD})`);
+    }
   }
 } catch (error) {
   failure = error;

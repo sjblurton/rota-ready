@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const addRoleContract = contract({
   method: 'post',
   path: '/api/venues/{venueId}/roles',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: 'Add a Role to the Venue',
   description:
     'Without a departmentId the Role goes in the first Department. Adding the name of an archived Role restores that Role.',

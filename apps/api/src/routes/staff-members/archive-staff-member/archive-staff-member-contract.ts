@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const archiveStaffMemberContract = contract({
   method: 'post',
   path: '/api/venues/{venueId}/staff-members/{staffMemberId}/archive',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: 'Archive a Staff Member with no Shifts still to end',
   description: 'Their Staff Link stops working.',
   params: staffMemberPathSchema,

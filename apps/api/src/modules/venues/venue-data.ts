@@ -1,4 +1,4 @@
-import type { Prisma } from '#src/generated/prisma/client.js';
+import { MemberRole, type Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 
 export function findVenueMembership(db: DbClient, userId: string, venueId: string) {
@@ -22,4 +22,8 @@ export async function shareVenueUntilCommit(tx: Prisma.TransactionClient, venueI
 
 export async function venueExists(db: DbClient, venueId: string) {
   return (await db.venue.count({ where: { id: venueId } })) > 0;
+}
+
+export function addVenueManager(db: DbClient, userId: string, venueId: string) {
+  return db.venueMember.create({ data: { userId, venueId, role: MemberRole.manager } });
 }

@@ -30,12 +30,19 @@ export const venueNameSchema = z
   .min(1, validationMessage.required)
   .max(VENUE_NAME_MAX_LENGTH, validationMessage.venueNameTooLong);
 
+export const memberRoleSchema = z.enum(['owner', 'manager']);
+
+export const memberRole = memberRoleSchema.enum;
+
+export type MemberRole = z.infer<typeof memberRoleSchema>;
+
 export const venueSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   timeZone: z.string(),
   plan: planSchema,
   canDraftRota: z.boolean(),
+  memberRole: memberRoleSchema,
 });
 
 export type Venue = z.infer<typeof venueSchema>;

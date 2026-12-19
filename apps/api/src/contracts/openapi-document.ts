@@ -15,8 +15,9 @@ const accessDocs: Record<Access, { description: string; bearerToken: boolean }> 
       'The Operator: a signed-in User whose email is in `OPERATOR_EMAILS`. Anyone else, an Owner or someone signed out, gets a 404.',
     bearerToken: true,
   },
-  venueMember: {
-    description: "A signed-in User who is a member of the path's Venue. Another Venue's ids get a 404.",
+  venueOwner: {
+    description:
+      "A signed-in User who is the Owner of the path's Venue. A Manager of the Venue, a member of another Venue and an outsider all get a 404.",
     bearerToken: true,
   },
   staffLink: {
