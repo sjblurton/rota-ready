@@ -1,5 +1,5 @@
 import { departmentListSchema } from '@rota-ready/shared';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep } from './journey-page';
 import {
   addDepartment,
@@ -124,5 +124,66 @@ test.describe.serial('A Manager who can view two Departments', () => {
     await page.unroute('**/api/venues');
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);
+  });
+
+  test.describe('and clicks to another Week before the 30-second refresh', () => {
+    let browser: Browser;
+    let baseURL: string | undefined;
+    let other: Owner;
+    let otherPage: Page;
+
+    test.beforeEach(async ({ browser: launched, baseURL: base }) => {
+      browser = launched;
+      baseURL = base;
+      other = await signUpManager(baseURL, venueId);
+      otherPage = await openJourneyPage(browser);
+    });
+
+    test.afterEach(async () => {
+      await otherPage.close();
+      await other.api.dispose();
+    });
+
+    async function logInAndOpen(tab: RegExp | null) {
+      await otherPage.goto('/login');
+      await otherPage.getByLabel('Email').fill(other.email);
+      await otherPage.getByLabel('Password').fill(other.password);
+      await otherPage.getByRole('button', { name: 'Log in' }).click();
+      await expect(otherPage.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible({ timeout: 15_000 });
+      if (tab) await otherPage.getByRole('tab', { name: tab }).click();
+    }
+
+    test('reaches the waiting page when access to their only Department is gone', async () => {
+      const grill = await addDepartment(owner, venueId, { name: 'Grill' });
+      await giveManagerAccess(other, grill, 'view');
+      await logInAndOpen(null);
+      await removeManagerAccess(other);
+      await otherPage.getByRole('link', { name: 'Next Week' }).click();
+      await expect(otherPage.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);
+    });
+
+    test('reaches the Rota of the Department they still have when another is gone', async () => {
+      const cafe = await addDepartment(owner, venueId, { name: 'Cafe' });
+      await giveManagerAccess(other, kitchen, 'view');
+      await giveManagerAccess(other, cafe, 'view');
+      await logInAndOpen(/^Cafe/);
+      await expect(otherPage).toHaveURL(new RegExp(`department=${cafe.id}`));
+      await removeManagerAccessTo(other, cafe);
+      await otherPage.getByRole('link', { name: 'Next Week' }).click();
+      await expect(otherPage.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
+      await expect(otherPage).not.toHaveURL(new RegExp(cafe.id));
+      await expect(otherPage.getByText("We couldn't find what you were looking for.")).toHaveCount(0);
+    });
+
+    test('still sees the Rota of their only Department after the Owner archives it and the list refreshes', async () => {
+      const pass = await addDepartment(owner, venueId, { name: 'Pass' });
+      await giveManagerAccess(other, pass, 'view');
+      await logInAndOpen(null);
+      expect((await owner.api.post(`/api/venues/${venueId}/departments/${pass.id}/archive`)).status()).toBe(204);
+      await fastForwardOnceApiIsIdle(otherPage, 31_000);
+      await otherPage.getByRole('link', { name: 'Next Week' }).click();
+      await expect(otherPage).toHaveURL(new RegExp(`department=${pass.id}`));
+      await expect(otherPage.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
+    });
   });
 });

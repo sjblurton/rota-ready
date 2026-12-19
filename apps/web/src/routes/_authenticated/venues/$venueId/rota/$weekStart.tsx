@@ -1,4 +1,4 @@
-import { localDateOf, memberRole, weekStartOf } from '@rota-ready/shared';
+import { apiErrorCode, localDateOf, memberRole, weekStartOf } from '@rota-ready/shared';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { z } from 'zod';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
@@ -9,6 +9,7 @@ import { ViewerRotaPage } from '@/features/rota/components/viewer-rota-page/view
 import { publishedRotaQuery, rotaQuery, rotaStatusesQuery } from '@/features/rota/queries/rota-queries/rota-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
+import { hasErrorCode } from '@/lib/api/api';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
 const rotaSearchSchema = z.object({
@@ -27,12 +28,16 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
     const departmentId = deps.department ?? departments[0]?.id ?? '';
     const rotaRef = { venueId, departmentId, weekStart };
     const isManager = venue.memberRole === memberRole.manager;
-    if (isManager && departments.length === 0) throw redirect({ to: '/ask-the-owner' });
+    if (isManager && !deps.department && departments.length === 0) throw redirect({ to: '/ask-the-owner' });
     if (isManager) {
       await Promise.all([
         context.queryClient.query({ ...publishedRotaQuery(rotaRef), retry: false }),
         context.queryClient.query(rotaStatusesQuery(venueId, weekStart)),
-      ]);
+      ]).catch((error: unknown) => {
+        const mayHaveLostIt = departments.length === 0 || departments.some(({ id }) => id === departmentId);
+        if (mayHaveLostIt && hasErrorCode(error, apiErrorCode.not_found)) throw redirect({ to: '/ask-the-owner' });
+        throw error;
+      });
     } else {
       await Promise.all([
         context.queryClient.query(rotaQuery(rotaRef)),
