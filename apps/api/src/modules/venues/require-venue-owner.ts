@@ -1,4 +1,4 @@
-import { apiErrorCode } from '@rota-ready/shared';
+import { apiErrorCode, memberRole } from '@rota-ready/shared';
 import type { Request } from 'express';
 import { z } from 'zod';
 import type { AuthConfig } from '#src/lib/auth.js';
@@ -8,19 +8,19 @@ import { signedInUserOf } from '#src/modules/users/require-user.js';
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { VenueService } from './venue-service.js';
 
-export interface VenueMemberLocals {
+export interface VenueOwnerLocals {
   venue: Venue;
   userId: string;
 }
 
 const venueIdSchema = z.uuid();
 
-export async function venueMemberOf(req: Request, config: AuthConfig, db: Db, venues: VenueService) {
+export async function venueOwnerOf(req: Request, config: AuthConfig, db: Db, venues: VenueService) {
   const signedIn = await signedInUserOf(req, config, db);
   if (!signedIn.ok) return signedIn;
   const venueId = venueIdSchema.safeParse(req.params.venueId);
   const membership = venueId.success ? await venues.membershipOf(signedIn.user.id, venueId.data) : null;
-  if (!membership) return refuse(apiErrorCode.not_found);
-  const member: VenueMemberLocals = { venue: membership.venue, userId: signedIn.user.id };
-  return found({ member });
+  if (membership?.role !== memberRole.owner) return refuse(apiErrorCode.not_found);
+  const owner: VenueOwnerLocals = { venue: membership.venue, userId: signedIn.user.id };
+  return found({ owner });
 }

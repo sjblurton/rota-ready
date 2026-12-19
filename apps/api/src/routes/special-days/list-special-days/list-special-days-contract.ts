@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const listSpecialDaysContract = contract({
   method: 'get',
   path: '/api/venues/{venueId}/special-days',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: "List the Venue's Special Days from today on, sorted by date",
   description: 'A Special Day that repeats every year shows the date it next falls on.',
   params: venuePathSchema,

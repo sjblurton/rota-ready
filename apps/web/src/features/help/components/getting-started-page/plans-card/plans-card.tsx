@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui
 
 const freePlanValues = { staffMemberLimit: planAllows.free.staffMemberLimit };
 
-export function PlansCard() {
+export function PlansCard({ loggedIn }: { loggedIn: boolean }) {
   const { t } = useTranslation();
 
   return (
@@ -21,7 +21,7 @@ export function PlansCard() {
         <p>{t('help.plans.free', freePlanValues)}</p>
         <p>{t('help.plans.pro')}</p>
         <div>
-          <UpgradeToProDialog />
+          <UpgradeToProDialog loggedIn={loggedIn} />
         </div>
       </CardContent>
     </Card>

@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const renameRoleContract = contract({
   method: 'patch',
   path: '/api/venues/{venueId}/roles/{roleId}',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: 'Rename an active Role',
   description: "Staff Members and Shifts keep the Role, so they show the new name, past Weeks' Shifts included.",
   params: rolePathSchema,

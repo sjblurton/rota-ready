@@ -22,15 +22,17 @@ interface PlanAllowance {
   staffNotifiedBy: NotifiedBy;
   staffMemberLimit: number;
   features: readonly Feature[];
+  managersAllowed: boolean;
 }
 
 export const planAllows: Record<Plan, PlanAllowance> = {
-  free: { staffNotifiedBy: notifiedBy.owner, staffMemberLimit: 15, features: [] },
-  pro: { staffNotifiedBy: notifiedBy.rota_ready, staffMemberLimit: 15, features: [] },
+  free: { staffNotifiedBy: notifiedBy.owner, staffMemberLimit: 15, features: [], managersAllowed: false },
+  pro: { staffNotifiedBy: notifiedBy.rota_ready, staffMemberLimit: 15, features: [], managersAllowed: true },
   preview: {
     staffNotifiedBy: notifiedBy.owner,
     staffMemberLimit: 15,
     features: [feature.draft_rota, feature.shift_needs],
+    managersAllowed: false,
   },
 };
 

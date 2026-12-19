@@ -1,31 +1,12 @@
-import type { Express } from 'express';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { servedRoutes } from '#test/served-routes.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
-
-interface Layer {
-  route?: { path: string; methods: Record<string, boolean> };
-  handle?: { stack?: Layer[] };
-}
 
 interface OpenApiPaths {
   paths: Record<string, Record<string, unknown>>;
 }
 
 const ROUTES_WITHOUT_A_CONTRACT = ['get /api/openapi.json', 'get /api/docs'];
-
-function routesOf(layers: Layer[]): string[] {
-  return layers.flatMap(({ route, handle }) => {
-    if (route) {
-      return Object.keys(route.methods).map((method) => `${method} ${route.path}`);
-    }
-    return routesOf(handle?.stack ?? []);
-  });
-}
-
-function servedRoutes(app: Express) {
-  const { stack } = (app as unknown as { router: { stack: Layer[] } }).router;
-  return routesOf(stack);
-}
 
 function documentedRoutes({ paths }: OpenApiPaths) {
   return Object.entries(paths).flatMap(([path, operations]) =>

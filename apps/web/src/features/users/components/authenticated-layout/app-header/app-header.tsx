@@ -23,7 +23,7 @@ export function AppHeader({ email, onLogOut }: AppHeaderProps) {
           <Button asChild variant="ghost" size="sm">
             <Link to="/help">{t('help.link')}</Link>
           </Button>
-          <UpgradeToProDialog />
+          <UpgradeToProDialog loggedIn />
           <Button variant="outline" size="sm" onClick={onLogOut}>
             {t('auth.logOut')}
           </Button>

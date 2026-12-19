@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const addSpecialDayContract = contract({
   method: 'post',
   path: '/api/venues/{venueId}/special-days',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: 'Add a Special Day with its own opening hours',
   description:
     "Each Department in departments must be one of the Venue's active Departments. With repeatsEveryYear, followsBankHoliday needs a date that is a Bank Holiday of the Venue's area; without it, followsBankHoliday is ignored.",

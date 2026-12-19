@@ -121,6 +121,7 @@ describe('/api/venues', () => {
             timeZone: 'Europe/London',
             plan: 'free',
             canDraftRota: false,
+            memberRole: 'owner',
           });
         });
       });

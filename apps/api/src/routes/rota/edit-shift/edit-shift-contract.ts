@@ -12,7 +12,7 @@ const editShiftErrors = {
 export const editShiftContract = contract({
   method: 'patch',
   path: '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/shifts/{shiftId}',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: "Edit a Shift on a Department's Rota",
   description:
     "The Shift keeps its Department, whatever the new Role's Department is. Moving it to another Staff Member or another start or end resets the Staff Member's response to pending.",
