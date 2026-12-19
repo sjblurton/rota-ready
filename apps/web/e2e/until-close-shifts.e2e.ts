@@ -57,7 +57,7 @@ test.describe.serial('Until Close Shifts', () => {
 
   function samsShiftOnStaffLink() {
     return staffLinkPage
-      .getByRole('list', { name: 'Your upcoming Shifts' })
+      .getByRole('region', { name: 'Your upcoming Shifts' })
       .getByRole('listitem')
       .filter({ hasText: formatLocalDate(plannedWeek) });
   }

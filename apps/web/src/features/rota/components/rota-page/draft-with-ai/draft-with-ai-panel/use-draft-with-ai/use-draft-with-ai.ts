@@ -13,6 +13,7 @@ import {
   draftPath,
   refetchDraftAllowance,
   refetchRotaAfterShiftsChange,
+  forgetOtherRotas,
   addShiftToRota,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -110,7 +111,10 @@ export function useDraftWithAi(rotaRef: RotaRef) {
   );
 
   function onAction(action: DraftAction) {
-    if (action.event === draftEventName.shift) addShiftToRota(queryClient, rotaRef, action.data);
+    if (action.event === draftEventName.shift) {
+      addShiftToRota(queryClient, rotaRef, action.data);
+      forgetOtherRotas(queryClient, rotaRef);
+    }
     if (
       action.event === draftEventName.error ||
       action.event === draftEventName.done ||

@@ -30,6 +30,7 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
   let owner: Owner;
   let venueId: string;
   let plannedWeek: string;
+  let susanId: string;
 
   function day(offset: number) {
     return addDays(plannedWeek, offset);
@@ -71,6 +72,7 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
       roleId: bar.id,
       email: 'susan@example.com',
     });
+    susanId = susan.id;
     await setStaffMemberRoles(owner, venueId, susan.id, { roleIds: [bar.id, porter.id], usualRoleId: bar.id });
     await setStaffMemberHours(owner, venueId, susan.id, { targetHours: null, maximumHours: 20 });
     page = await openJourneyPage(browser);
@@ -167,6 +169,24 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     );
     await expect(dialog.getByRole('button', { name: 'Publish', exact: true })).toBeEnabled();
     await screenshotCloseUp(dialog, 'publish-warnings', browserName, testInfo);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test('lists the warnings of the Rota fetched when Publish opens, not the older ones, and Publish waits for it', async () => {
+    const maximumWarning = 'Susan Clarke: 24h this Week, over the Maximum of 20h';
+    const publish = page.getByRole('button', { name: 'Publish', exact: true });
+    const dialog = page.getByRole('alertdialog');
+    const confirm = dialog.getByRole('button', { name: 'Publish', exact: true });
+    await setStaffMemberHours(owner, venueId, susanId, { targetHours: null, maximumHours: 30 });
+    await publish.click();
+    await expect(confirm).toBeEnabled();
+    await expect(dialog.getByRole('list', { name: 'Open warnings' })).not.toContainText(maximumWarning);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await setStaffMemberHours(owner, venueId, susanId, { targetHours: null, maximumHours: 20 });
+    await publish.click();
+    await expect(confirm).toBeEnabled();
+    await expect(dialog.getByRole('list', { name: 'Open warnings' })).toContainText(maximumWarning);
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toHaveCount(0);
   });

@@ -53,18 +53,37 @@ function differsFromNotified(notified: NotifiedShiftTimes, live: NotifiedShiftTi
   );
 }
 
-function previousShownWith(shift: Shift): ShownShiftTimes | null {
-  const {
-    staffMemberId,
-    notifiedStaffMemberId,
-    previousStaffMemberId,
-    previousStartsAt,
-    previousEndsAt,
-    previousUntilClose,
-  } = shift;
-  const sentToTheSameStaffMember = notifiedStaffMemberId === staffMemberId && previousStaffMemberId === staffMemberId;
+export function previousShownToStaff(shift: Shift): ShownShiftTimes | null {
+  const { notifiedStaffMemberId, previousStaffMemberId, previousStartsAt, previousEndsAt, previousUntilClose } = shift;
+  const sentToTheSameStaffMember = notifiedStaffMemberId !== null && previousStaffMemberId === notifiedStaffMemberId;
   if (!sentToTheSameStaffMember || !previousStartsAt || !previousEndsAt) return null;
   return { startsAt: previousStartsAt, endsAt: previousEndsAt, untilClose: previousUntilClose };
+}
+
+export type ShownToStaff<S extends Shift> = S & { sameStaffMember: boolean };
+
+function shownEndOf(shift: Shift, notified: NotifiedShiftTimes) {
+  const followsClose =
+    notified.untilClose && shift.untilClose && shift.startsAt.getTime() === notified.startsAt.getTime();
+  return followsClose ? shift.endsAt : notified.endsAt;
+}
+
+export function shownToStaff<S extends Shift>(shift: S): ShownToStaff<S> | null {
+  const notified = notifiedOf(shift);
+  if (!notified) return null;
+  return {
+    ...shift,
+    startsAt: notified.startsAt,
+    endsAt: shownEndOf(shift, notified),
+    untilClose: notified.untilClose,
+    sameStaffMember: notified.staffMemberId === shift.staffMemberId,
+  };
+}
+
+export function liveMatchesNotified(shift: Shift): ShownShiftTimes | null {
+  const notified = notifiedOf(shift);
+  if (!notified || shift.deletedAt !== null || differsFromNotified(notified, liveTimesOf(shift))) return null;
+  return { startsAt: notified.startsAt, endsAt: notified.endsAt, untilClose: notified.untilClose };
 }
 
 export function notificationOf(shift: Shift, rotaStatus: RotaStatus): ShiftNotification {
@@ -75,7 +94,7 @@ export function notificationOf(shift: Shift, rotaStatus: RotaStatus): ShiftNotif
     rotaStatus === RotaStatus.published &&
     (notified === null || differsFromNotified(notified, liveTimesOf(shift)));
   const removedFrom = notified !== null && (!live || notified.staffMemberId !== shift.staffMemberId) ? notified : null;
-  return { notified, changed, removedFrom, previous: changed ? null : previousShownWith(shift) };
+  return { notified, changed, removedFrom, previous: changed ? null : previousShownToStaff(shift) };
 }
 
 export function sentUpdateOf(shift: Shift, rotaStatus: RotaStatus): SentUpdate | null {

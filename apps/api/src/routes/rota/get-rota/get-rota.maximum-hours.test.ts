@@ -191,6 +191,51 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
     });
   });
 
+  describe('when the Owner opens a Week that is not saved, with Sam on a Maximum of 4 hours', () => {
+    const UNSAVED_WEEK_START = '2026-11-23';
+
+    async function unsavedKitchenWeek() {
+      const response = await app.request('GET', rotaPath(venue, kitchen, UNSAVED_WEEK_START), { as: OWNER });
+      return (await response.json()) as RotaBody;
+    }
+
+    beforeEach(async () => {
+      await setSamsMaximum(4);
+    });
+
+    it('lists Sam with 0 hours and no Maximum Hours warning', async () => {
+      const body = await unsavedKitchenWeek();
+      expect(body.hours).toEqual([
+        { staffMemberId: sam.id, workedMinutes: 0, targetMinutes: null, maximumMinutes: 240 },
+      ]);
+      expect(body.maximumHoursWarnings).toEqual([]);
+    });
+
+    describe('and Sam works 6 hours in the Bar that Week', () => {
+      beforeEach(async () => {
+        const barRota = await createRotaFor(app.db, venue, UNSAVED_WEEK_START, { department: bar });
+        await createShift(app.db, barRota, sam, {
+          startsAt: '2026-11-24T12:00:00.000Z',
+          endsAt: '2026-11-24T18:00:00.000Z',
+          role: 'Bartender',
+        });
+      });
+
+      it("counts the Bar's 6 hours and warns, as the saved Rota would", async () => {
+        const body = await unsavedKitchenWeek();
+        expect(body.hours[0]?.workedMinutes).toBe(360);
+        expect(body.maximumHoursWarnings).toEqual([
+          {
+            staffMemberId: sam.id,
+            workedMinutes: 360,
+            maximumMinutes: 240,
+            otherDepartments: [{ department: 'Bar', minutes: 360 }],
+          },
+        ]);
+      });
+    });
+  });
+
   describe('when a member of another venue requests it', () => {
     let status: number;
 

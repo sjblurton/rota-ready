@@ -14,11 +14,13 @@ export function StaffLinkPage({ token }: { token: string }) {
         <h1 className="text-xl font-semibold">{t('staffLink.page.greeting', { firstName: page.firstName })}</h1>
         <p className="text-muted-foreground">{t('staffLink.page.description', { venueName: page.venueName })}</p>
       </div>
-      <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">{t('staffLink.page.shifts')}</h2>
+      <RemovedShifts token={token} />
+      <section aria-labelledby="upcoming-shifts" className="flex flex-col gap-3">
+        <h2 id="upcoming-shifts" className="font-semibold">
+          {t('staffLink.page.shifts')}
+        </h2>
         <UpcomingShifts token={token} />
       </section>
-      <RemovedShifts token={token} />
     </main>
   );
 }

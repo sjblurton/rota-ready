@@ -2,6 +2,7 @@ import { apiErrorCode, publishResultSchema, sendUpdatesResultSchema, usageEventN
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
+  forgetOtherRotas,
   markRotaPublished,
   publishPath,
   refetchRota,
@@ -23,11 +24,13 @@ export function usePublishRota(rotaRef: RotaRef, { onAlreadyPublished }: UsePubl
     mutationFn: () => apiPost(publishPath(rotaRef), undefined, publishResultSchema),
     onSuccess: () => {
       markRotaPublished(queryClient, rotaRef);
+      forgetOtherRotas(queryClient, rotaRef);
       recordUsageEvent(usageEventName.rota_published, rotaRef.venueId);
     },
     onError: (error) => {
       if (hasErrorCode(error, apiErrorCode.rota_already_published)) {
         markRotaPublished(queryClient, rotaRef);
+        forgetOtherRotas(queryClient, rotaRef);
         onAlreadyPublished();
       } else {
         toastApiError(t, error);
