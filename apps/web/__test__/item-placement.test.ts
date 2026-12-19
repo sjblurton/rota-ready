@@ -18,7 +18,9 @@ function codeFilesIn(folder: string): string[] {
   });
 }
 
-function resolveFrom(importer: string, specifier: string) {
+type ImportReference = { importer: string; specifier: string };
+
+function resolveFrom({ importer, specifier }: ImportReference) {
   if (!specifier.startsWith('@/') && !specifier.startsWith('.')) return null;
   const base = specifier.startsWith('@/') ? specifier.slice(2) : path.join(path.dirname(importer), specifier);
   return (
@@ -34,7 +36,7 @@ function importGraphOfTheWebApp(): ImportGraph {
     files.map((file) => {
       const source = fs.readFileSync(path.join(webSrc, file), 'utf8');
       const imported = [...source.matchAll(importSpecifier)].flatMap(
-        ([, specifier]) => resolveFrom(file, specifier ?? '') ?? [],
+        ([, specifier]) => resolveFrom({ importer: file, specifier: specifier ?? '' }) ?? [],
       );
       return [file, imported];
     }),

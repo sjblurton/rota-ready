@@ -122,17 +122,14 @@ function failMidStream(res: ServerResponse) {
   res.end();
 }
 
-async function streamShiftProposals({
-  res,
-  model,
-  toolName,
-  prompt,
-}: {
+type StreamShiftProposalsArgs = {
   res: ServerResponse;
   model: string;
   toolName: string;
   prompt: string;
-}) {
+};
+
+async function streamShiftProposals({ res, model, toolName, prompt }: StreamShiftProposalsArgs) {
   const proposals = shiftsToPropose(prompt);
   const failAfterOne = failsAfterOneShift(prompt);
   const holdAfterOne = holdsAfterOneShift(prompt);

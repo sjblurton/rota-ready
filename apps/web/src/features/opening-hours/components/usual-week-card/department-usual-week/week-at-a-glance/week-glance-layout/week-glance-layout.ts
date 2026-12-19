@@ -67,6 +67,8 @@ function scaleOf(spans: Span[]): Span {
   return { starts, ends: Math.max(ends, starts + SHORTEST_SCALE) };
 }
 
+type SegmentSpan = { starts: number; ends: number };
+
 export function weekGlance(openingHours: OpeningHours, closeDownMinutes: number): WeekGlance {
   const days = WEEKDAYS.map((weekday) => {
     const periods = openingHours.days.find((day) => day.weekday === weekday)?.periods ?? [];
@@ -82,7 +84,7 @@ export function weekGlance(openingHours: OpeningHours, closeDownMinutes: number)
   );
   const length = scale.ends - scale.starts;
   const percentOf = (minutes: number) => ((minutes - scale.starts) / length) * 100;
-  const segment = (kind: GlanceSegment['kind'], starts: number, ends: number): GlanceSegment[] =>
+  const segment = (kind: GlanceSegment['kind'], { starts, ends }: SegmentSpan): GlanceSegment[] =>
     ends > starts ? [{ kind, leftPercent: percentOf(starts), widthPercent: percentOf(ends) - percentOf(starts) }] : [];
   const step = tickStep(length);
   const ticks: GlanceTick[] = [];
@@ -101,8 +103,8 @@ export function weekGlance(openingHours: OpeningHours, closeDownMinutes: number)
         lengthMinutes: closes - opens,
       })),
       segments: spans.flatMap(({ opens, closes, closeDownEnds }) => [
-        ...segment('open', opens, closes),
-        ...segment('closeDown', closes, closeDownEnds),
+        ...segment('open', { starts: opens, ends: closes }),
+        ...segment('closeDown', { starts: closes, ends: closeDownEnds }),
       ]),
     })),
   };

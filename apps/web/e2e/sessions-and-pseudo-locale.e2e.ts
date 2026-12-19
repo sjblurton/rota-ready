@@ -94,7 +94,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   });
 
   test("lands on this Week's Rota, with the new Staff Member listed, once the Venue has one", async () => {
-    const floor = await addRole(owner, venueId, 'Floor');
+    const floor = await addRole(owner, { venueId, name: 'Floor' });
     await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: floor.id });
     await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();

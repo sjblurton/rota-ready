@@ -47,9 +47,9 @@ test.describe.serial("A Staff Member's hours and note", () => {
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
-    const chef = await addRole(owner, venue.id, 'Chef');
+    const chef = await addRole(owner, { venueId: venue.id, name: 'Chef' });
     const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });
-    samsStaffLink = await staffLinkOf(owner, venue.id, sam.id);
+    samsStaffLink = await staffLinkOf(owner, { venueId: venue.id, staffMemberId: sam.id });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     await openSettings(page);

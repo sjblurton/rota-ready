@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { addDays, formatLocalDate, weekStartOf } from '@rota-ready/shared';
-import { OWNER_PASSWORD, signUpOwner } from './seed';
+import { OWNER_PASSWORD, signUpOwner, type Credentials } from './seed';
 
 const SEEDED_OWNER = { email: 'dev@seeded.com', password: 'seeded' };
 const SEEDED_VENUE = 'The Red Lion';
@@ -26,7 +26,7 @@ async function openFixedClockPage(browser: Browser, options: Parameters<Browser[
   return page;
 }
 
-async function logInAs(page: Page, { email, password }: { email: string; password: string }) {
+async function logInAs(page: Page, { email, password }: Credentials) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);

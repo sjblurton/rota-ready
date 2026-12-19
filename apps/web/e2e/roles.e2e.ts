@@ -73,10 +73,10 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
-    const kitchen = await addRole(owner, venue.id, 'Kitchen');
-    const bar = await addRole(owner, venue.id, 'Bar');
-    const barista = await addRole(owner, venue.id, 'Barista');
-    const door = await addRole(owner, venue.id, 'Door');
+    const kitchen = await addRole(owner, { venueId: venue.id, name: 'Kitchen' });
+    const bar = await addRole(owner, { venueId: venue.id, name: 'Bar' });
+    const barista = await addRole(owner, { venueId: venue.id, name: 'Barista' });
+    const door = await addRole(owner, { venueId: venue.id, name: 'Door' });
     const sam = await addStaffMember(owner, venue.id, {
       name: 'Sam Jones',
       roleId: kitchen.id,

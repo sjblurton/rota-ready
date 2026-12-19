@@ -21,7 +21,7 @@ export function StaffMemberHoursForm({ venueId, staffMember, draftsWithAi, onDon
     resolver: zodResolver(staffMemberHoursSchema),
     defaultValues: { targetHours: staffMember.targetHours, maximumHours: staffMember.maximumHours },
   });
-  const save = useSetStaffMemberHours(venueId, staffMember.id, { onSuccess: onDone });
+  const save = useSetStaffMemberHours({ venueId, staffMemberId: staffMember.id }, { onSuccess: onDone });
 
   useFocusOnMount(form.setFocus, 'targetHours');
 

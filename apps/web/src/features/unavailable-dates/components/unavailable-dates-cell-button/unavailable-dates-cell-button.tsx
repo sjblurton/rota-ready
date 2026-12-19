@@ -14,7 +14,7 @@ interface UnavailableDatesCellButtonProps {
 
 export function UnavailableDatesCellButton({ venueId, staffMember, onEdit }: UnavailableDatesCellButtonProps) {
   const { t } = useTranslation();
-  const lines = useUnavailableLines(venueId, staffMember.id);
+  const lines = useUnavailableLines({ venueId, staffMemberId: staffMember.id });
   const summary = useUnavailableDatesSummaryText(venueId, staffMember);
 
   const button = (

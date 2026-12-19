@@ -24,9 +24,12 @@ export function RegenerateStaffLinkDialog({ venueId, staffMember }: RegenerateSt
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const firstName = firstNameOf(staffMember.name);
-  const regenerate = useRegenerateStaffLink(venueId, staffMember.id, {
-    onSuccess: () => setOpen(false),
-  });
+  const regenerate = useRegenerateStaffLink(
+    { venueId, staffMemberId: staffMember.id },
+    {
+      onSuccess: () => setOpen(false),
+    },
+  );
 
   function confirm(event: MouseEvent) {
     event.preventDefault();

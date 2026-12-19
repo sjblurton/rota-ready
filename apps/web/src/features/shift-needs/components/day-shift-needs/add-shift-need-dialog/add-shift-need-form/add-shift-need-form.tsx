@@ -3,7 +3,7 @@ import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogFooter } from '@/shadcn/components/ui/dialog';
-import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { ShiftNeedFields } from '@/features/shift-needs/components/shift-need-fields/shift-need-fields';
 import { useDepartmentRoles } from '@/features/shift-needs/hooks/use-department-roles/use-department-roles';
 import { CancelButton } from '../../cancel-button/cancel-button';
@@ -11,15 +11,13 @@ import { useAddShiftNeed } from '../../shift-need-mutations/shift-need-mutations
 import { useShiftNeedForm } from '../../use-shift-need-form';
 import { NoRolesInDepartment } from './no-roles-in-department/no-roles-in-department';
 
-export function AddShiftNeedForm({
-  department,
-  weekday,
-  onDone,
-}: {
+type AddShiftNeedFormProps = {
   department: DepartmentRef;
   weekday: Weekday;
   onDone: () => void;
-}) {
+};
+
+export function AddShiftNeedForm({ department, weekday, onDone }: AddShiftNeedFormProps) {
   const { t } = useTranslation();
   const [firstRole] = useDepartmentRoles(department);
   const form = useShiftNeedForm(weekday, {

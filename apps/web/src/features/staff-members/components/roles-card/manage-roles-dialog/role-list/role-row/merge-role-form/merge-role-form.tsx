@@ -20,7 +20,7 @@ export function MergeRoleForm({ venueId, role, others, onDone }: MergeRoleFormPr
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(mergeRoleSchema), defaultValues: { intoRoleId: '' } });
-  const merge = useMergeRole(venueId, role.id, { onSuccess: onDone });
+  const merge = useMergeRole({ venueId, roleId: role.id }, { onSuccess: onDone });
   const error = form.formState.errors.intoRoleId;
 
   useFocusOnMount(form.setFocus, 'intoRoleId');

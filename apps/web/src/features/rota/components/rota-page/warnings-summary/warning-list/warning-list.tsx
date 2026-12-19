@@ -7,7 +7,9 @@ function moveFocusTo(elementId: string) {
   target?.focus({ preventScroll: true });
 }
 
-export function WarningList({ label, lines }: { label: string; lines: WarningLine[] }) {
+type WarningListProps = { label: string; lines: WarningLine[] };
+
+export function WarningList({ label, lines }: WarningListProps) {
   if (lines.length === 0) return null;
   return (
     <ul aria-label={label} className="flex flex-col items-start gap-1 pl-6">

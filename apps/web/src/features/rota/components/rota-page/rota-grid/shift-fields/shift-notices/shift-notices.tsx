@@ -3,13 +3,12 @@ import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries'
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useShiftNotices } from './use-shift-notices';
 
-export function ShiftNotices({
-  rotaRef,
-  closeOfShiftDepartment,
-}: {
+type ShiftNoticesProps = {
   rotaRef: RotaRef;
   closeOfShiftDepartment: CloseOfShiftDepartment;
-}) {
+};
+
+export function ShiftNotices({ rotaRef, closeOfShiftDepartment }: ShiftNoticesProps) {
   const notices = useShiftNotices(rotaRef, closeOfShiftDepartment);
   if (notices.length === 0) return null;
 

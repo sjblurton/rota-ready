@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 
 export function useDepartmentRoles({ venueId, departmentId }: DepartmentRef) {

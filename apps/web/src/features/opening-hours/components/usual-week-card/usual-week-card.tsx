@@ -7,7 +7,9 @@ import { departmentsQuery } from '@/features/departments/queries/department-quer
 import { DepartmentUsualWeek } from './department-usual-week/department-usual-week';
 import { useVenueHasShiftNeeds } from '@/features/shift-needs/queries/shift-need-queries/shift-need-queries';
 
-function usualWeekDescriptionKey(withDepartments: boolean, withShiftNeeds: boolean) {
+type UsualWeekContents = { withDepartments: boolean; withShiftNeeds: boolean };
+
+function usualWeekDescriptionKey({ withDepartments, withShiftNeeds }: UsualWeekContents) {
   if (withDepartments) {
     return withShiftNeeds
       ? 'openingHours.usualWeek.departmentsDescription_shiftNeeds'
@@ -30,7 +32,9 @@ export function UsualWeekCard({ venueId }: { venueId: string }) {
         <CardTitle>
           <h2>{t('openingHours.usualWeek.title')}</h2>
         </CardTitle>
-        <CardDescription>{t(usualWeekDescriptionKey(departments.length > 1, hasShiftNeeds))}</CardDescription>
+        <CardDescription>
+          {t(usualWeekDescriptionKey({ withDepartments: departments.length > 1, withShiftNeeds: hasShiftNeeds }))}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {departments.length > 1 && shown ? (

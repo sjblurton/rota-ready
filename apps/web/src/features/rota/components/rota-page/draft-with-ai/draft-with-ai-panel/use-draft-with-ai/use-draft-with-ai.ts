@@ -78,17 +78,14 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
   }
 }
 
-async function streamDraft({
-  rotaRef,
-  request,
-  signal,
-  onAction,
-}: {
+type StreamDraftArgs = {
   rotaRef: RotaRef;
   request: DraftBody;
   signal: AbortSignal;
   onAction: (action: DraftAction) => void;
-}) {
+};
+
+async function streamDraft({ rotaRef, request, signal, onAction }: StreamDraftArgs) {
   const stream = await apiPostStream(draftPath(rotaRef), request, signal);
   const parser = createEventStreamParser();
   for await (const chunk of stream) {

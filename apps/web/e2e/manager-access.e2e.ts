@@ -62,7 +62,7 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
   });
 
   test('sees a Manager with a single choice, without Department names, and sets it', async ({ baseURL }) => {
-    manager = await signUpManager(baseURL, venueId);
+    manager = await signUpManager({ baseURL, venueId });
     await openManagersCard();
     await expect(managerRow().getByText('Access', { exact: true })).toBeVisible();
     const access = managerRow().getByLabel('Access');
@@ -225,8 +225,8 @@ test.describe.serial('A Manager or Department that changed somewhere else while 
     venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
     await putVenueOnPlan(venueId, 'pro');
     await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
-    first = await signUpManager(baseURL, venueId);
-    second = await signUpManager(baseURL, venueId);
+    first = await signUpManager({ baseURL, venueId });
+    second = await signUpManager({ baseURL, venueId });
     secondId = ((await (await second.api.get('/api/me')).json()) as { id: string }).id;
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
@@ -290,7 +290,7 @@ test.describe.serial('Cancelling a removal that is being sent', () => {
     owner = await signUpOwner(baseURL);
     venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
     await putVenueOnPlan(venueId, 'pro');
-    manager = await signUpManager(baseURL, venueId);
+    manager = await signUpManager({ baseURL, venueId });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
   });
@@ -325,7 +325,7 @@ test.describe.serial('Cancelling a removal that is being sent', () => {
   });
 
   test('puts focus back on Remove when the box is cancelled', async ({ baseURL }) => {
-    const another = await signUpManager(baseURL, venueId);
+    const another = await signUpManager({ baseURL, venueId });
     await page.reload();
     const remove = page.getByRole('button', { name: `Remove ${another.email}` });
     await remove.click();
@@ -362,7 +362,7 @@ test.describe.serial('The list follows what is saved, not what was sent', () => 
     venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
     await putVenueOnPlan(venueId, 'pro');
     await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
-    manager = await signUpManager(baseURL, venueId);
+    manager = await signUpManager({ baseURL, venueId });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
   });
@@ -390,7 +390,7 @@ test.describe.serial('The list follows what is saved, not what was sent', () => 
   });
 
   test('shows the saved level when the connection drops after the server saved it', async ({ baseURL }) => {
-    manager = await signUpManager(baseURL, venueId);
+    manager = await signUpManager({ baseURL, venueId });
     await openManagersCard();
     await page.route('**/access/*', async (route) => {
       await route.fetch();
@@ -429,6 +429,8 @@ test.describe.serial('The list follows what is saved, not what was sent', () => 
   });
 });
 
+type StartingWithArgs = { Kitchen: string; Bar: string };
+
 test.describe.serial('A saved change stays on screen when the list cannot be refetched', () => {
   let page: Page;
   let owner: Owner;
@@ -449,7 +451,7 @@ test.describe.serial('A saved change stays on screen when the list cannot be ref
       .map(({ access }) => access.map(({ level }) => level));
   }
 
-  async function startingWith(levels: { Kitchen: string; Bar: string }) {
+  async function startingWith(levels: StartingWithArgs) {
     const departments = (await (await owner.api.get(`/api/venues/${venueId}/departments`)).json()) as {
       id: string;
       name: string;
@@ -472,7 +474,7 @@ test.describe.serial('A saved change stays on screen when the list cannot be ref
     venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
     await putVenueOnPlan(venueId, 'pro');
     await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
-    manager = await signUpManager(baseURL, venueId);
+    manager = await signUpManager({ baseURL, venueId });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
   });
@@ -581,7 +583,7 @@ test.describe.serial('A saved change stays on screen when the list cannot be ref
   });
 
   test('drops a removed Manager from the list, when the list cannot be refetched', async ({ baseURL }) => {
-    const other = await signUpManager(baseURL, venueId);
+    const other = await signUpManager({ baseURL, venueId });
     await startingWith({ Kitchen: 'none', Bar: 'none' });
     await expect(row(other)).toBeVisible();
     await page.route(managersUrl(), (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }));

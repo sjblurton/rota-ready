@@ -8,7 +8,9 @@ export function rolesPath(venueId: string) {
   return `/api/venues/${venueId}/roles`;
 }
 
-export function rolePath(venueId: string, roleId: string) {
+export type RoleRef = { venueId: string; roleId: string };
+
+export function rolePath({ venueId, roleId }: RoleRef) {
   return `${rolesPath(venueId)}/${roleId}`;
 }
 
@@ -24,7 +26,7 @@ export function addToRoles(queryClient: QueryClient, venueId: string, role: Role
   queryClient.setQueryData(rolesQuery(venueId).queryKey, (current = []) => [...current, role].sort(byRoleName));
 }
 
-export function removeRoleEverywhere(queryClient: QueryClient, venueId: string, roleId: string) {
+export function removeRoleEverywhere(queryClient: QueryClient, { venueId, roleId }: RoleRef) {
   queryClient.setQueryData(rolesQuery(venueId).queryKey, (current) => current?.filter((role) => role.id !== roleId));
   queryClient.setQueryData(staffMembersQuery(venueId).queryKey, (current) =>
     current?.map((staffMember) => ({
@@ -34,9 +36,11 @@ export function removeRoleEverywhere(queryClient: QueryClient, venueId: string, 
   );
 }
 
+type ReplaceRoleEverywhereArgs = { venueId: string; replacedId: string; replacement: Role };
+
 export function replaceRoleEverywhere(
   queryClient: QueryClient,
-  { venueId, replacedId, replacement }: { venueId: string; replacedId: string; replacement: Role },
+  { venueId, replacedId, replacement }: ReplaceRoleEverywhereArgs,
 ) {
   queryClient.setQueryData(rolesQuery(venueId).queryKey, (current) =>
     current

@@ -48,15 +48,9 @@ async function boxAround(targets: Locator[]) {
 
 type Box = { x: number; y: number; width: number; height: number };
 
-async function drawRing(
-  page: Page,
-  {
-    box,
-    stepNumber,
-    position = 'fixed',
-    badgeOnTop = false,
-  }: { box: Box; stepNumber: number; position?: 'fixed' | 'absolute'; badgeOnTop?: boolean },
-) {
+type DrawRingArgs = { box: Box; stepNumber: number; position?: 'fixed' | 'absolute'; badgeOnTop?: boolean };
+
+async function drawRing(page: Page, { box, stepNumber, position = 'fixed', badgeOnTop = false }: DrawRingArgs) {
   await page.evaluate(
     ({
       box: ringBox,
@@ -142,10 +136,9 @@ async function removeRings(page: Page) {
   });
 }
 
-export async function expectHelpOverview(
-  page: Page,
-  { task, steps }: { task: string; steps: { stepNumber: number; target: Locator }[] },
-) {
+type ExpectHelpOverviewArgs = { task: string; steps: { stepNumber: number; target: Locator }[] };
+
+export async function expectHelpOverview(page: Page, { task, steps }: ExpectHelpOverviewArgs) {
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
   for (const { stepNumber, target } of steps) {
@@ -156,9 +149,11 @@ export async function expectHelpOverview(
   await removeRings(page);
 }
 
+type ExpectHelpScreenshotArgs = { task: string; stepNumber: number; targets: Locator[]; padding: Padding };
+
 export async function expectHelpScreenshot(
   page: Page,
-  { task, stepNumber, targets, padding }: { task: string; stepNumber: number; targets: Locator[]; padding: Padding },
+  { task, stepNumber, targets, padding }: ExpectHelpScreenshotArgs,
 ) {
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);

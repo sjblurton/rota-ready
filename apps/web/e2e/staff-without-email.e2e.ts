@@ -23,7 +23,7 @@ test.describe.serial('A Staff Member without an email address', () => {
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     shiftWeek = addDays(await thisWeekShownTo(page, venue.id), 14);
-    await addRole(owner, venue.id, 'Floor');
+    await addRole(owner, { venueId: venue.id, name: 'Floor' });
     await page.goto(`/venues/${venue.id}`);
   });
 

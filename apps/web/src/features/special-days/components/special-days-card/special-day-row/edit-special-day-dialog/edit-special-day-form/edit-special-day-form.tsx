@@ -13,15 +13,13 @@ import { ChangeScopeField } from './change-scope-field/change-scope-field';
 import { useEditSpecialDayForm } from './use-edit-special-day-form';
 import { YearField } from './year-field/year-field';
 
-export function EditSpecialDayForm({
-  venueId,
-  specialDay,
-  onDone,
-}: {
+type EditSpecialDayFormProps = {
   venueId: string;
   specialDay: SpecialDay;
   onDone: () => void;
-}) {
+};
+
+export function EditSpecialDayForm({ venueId, specialDay, onDone }: EditSpecialDayFormProps) {
   const { t } = useTranslation();
   const { form, departments, bankHoliday, scope, oneYearOnly, saving, chooseScope, save, remove } =
     useEditSpecialDayForm(venueId, specialDay, onDone);

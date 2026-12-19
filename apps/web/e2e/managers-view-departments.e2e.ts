@@ -35,9 +35,9 @@ test.describe.serial('A Manager who can view two Departments', () => {
     const found = departments.find(({ name }) => name === 'Kitchen');
     if (!found) throw new Error('No Kitchen');
     kitchen = found;
-    manager = await signUpManager(baseURL, venueId);
-    await giveManagerAccess(manager, kitchen, 'view');
-    await giveManagerAccess(manager, bar, 'view');
+    manager = await signUpManager({ baseURL, venueId });
+    await giveManagerAccess(manager, kitchen.id, 'view');
+    await giveManagerAccess(manager, bar.id, 'view');
     page = await openJourneyPage(browser);
   });
 
@@ -61,10 +61,10 @@ test.describe.serial('A Manager who can view two Departments', () => {
   });
 
   test('loses the tab of a Department it loses access to, and gains one it is given, within 30 seconds', async () => {
-    await removeManagerAccessTo(manager, bar);
+    await removeManagerAccessTo(manager, bar.id);
     await fastForwardOnceApiIsIdle(page, 31_000);
     await expect(page.getByRole('tab', { name: /^Bar/ })).toHaveCount(0);
-    await giveManagerAccess(manager, bar, 'view');
+    await giveManagerAccess(manager, bar.id, 'view');
     await fastForwardOnceApiIsIdle(page, 31_000);
     await expect(page.getByRole('tab', { name: /^Bar/ })).toBeVisible();
   });
@@ -74,7 +74,7 @@ test.describe.serial('A Manager who can view two Departments', () => {
     await expect(page).toHaveURL(new RegExp(`department=${bar.id}`));
     await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible();
-    await removeManagerAccessTo(manager, bar);
+    await removeManagerAccessTo(manager, bar.id);
     await fastForwardOnceApiIsIdle(page, 3_000);
     await page.goBack();
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
@@ -86,15 +86,15 @@ test.describe.serial('A Manager who can view two Departments', () => {
     browser,
     baseURL,
   }) => {
-    const kitchenOnly = await signUpManager(baseURL, venueId);
+    const kitchenOnly = await signUpManager({ baseURL, venueId });
     const barOnlyPage = await openJourneyPage(browser);
-    await giveManagerAccess(kitchenOnly, bar, 'view');
+    await giveManagerAccess(kitchenOnly, bar.id, 'view');
     await barOnlyPage.goto('/login');
     await barOnlyPage.getByLabel('Email').fill(kitchenOnly.email);
     await barOnlyPage.getByLabel('Password').fill(kitchenOnly.password);
     await barOnlyPage.getByRole('button', { name: 'Log in' }).click();
     await expect(barOnlyPage.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible({ timeout: 15_000 });
-    await giveManagerAccess(kitchenOnly, kitchen, 'view');
+    await giveManagerAccess(kitchenOnly, kitchen.id, 'view');
     await fastForwardOnceApiIsIdle(barOnlyPage, 31_000);
     await expect(barOnlyPage.getByRole('tab', { name: /^Kitchen/ })).toBeVisible();
     await barOnlyPage.getByRole('link', { name: 'Next Week' }).click();
@@ -104,7 +104,7 @@ test.describe.serial('A Manager who can view two Departments', () => {
   });
 
   test('stays on the Rota of a Department the Owner archives, since the Rota still answers', async () => {
-    await giveManagerAccess(manager, bar, 'view');
+    await giveManagerAccess(manager, bar.id, 'view');
     await fastForwardOnceApiIsIdle(page, 31_000);
     await page.getByRole('tab', { name: /^Bar/ }).click();
     await expect(page).toHaveURL(new RegExp(`department=${bar.id}`));
@@ -135,7 +135,7 @@ test.describe.serial('A Manager who can view two Departments', () => {
     test.beforeEach(async ({ browser: launched, baseURL: base }) => {
       browser = launched;
       baseURL = base;
-      other = await signUpManager(baseURL, venueId);
+      other = await signUpManager({ baseURL, venueId });
       otherPage = await openJourneyPage(browser);
     });
 
@@ -155,7 +155,7 @@ test.describe.serial('A Manager who can view two Departments', () => {
 
     test('reaches the waiting page when access to their only Department is gone', async () => {
       const grill = await addDepartment(owner, venueId, { name: 'Grill' });
-      await giveManagerAccess(other, grill, 'view');
+      await giveManagerAccess(other, grill.id, 'view');
       await logInAndOpen(null);
       await removeManagerAccess(other);
       await otherPage.getByRole('link', { name: 'Next Week' }).click();
@@ -164,11 +164,11 @@ test.describe.serial('A Manager who can view two Departments', () => {
 
     test('reaches the Rota of the Department they still have when another is gone', async () => {
       const cafe = await addDepartment(owner, venueId, { name: 'Cafe' });
-      await giveManagerAccess(other, kitchen, 'view');
-      await giveManagerAccess(other, cafe, 'view');
+      await giveManagerAccess(other, kitchen.id, 'view');
+      await giveManagerAccess(other, cafe.id, 'view');
       await logInAndOpen(/^Cafe/);
       await expect(otherPage).toHaveURL(new RegExp(`department=${cafe.id}`));
-      await removeManagerAccessTo(other, cafe);
+      await removeManagerAccessTo(other, cafe.id);
       await otherPage.getByRole('link', { name: 'Next Week' }).click();
       await expect(otherPage.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
       await expect(otherPage).not.toHaveURL(new RegExp(cafe.id));
@@ -177,7 +177,7 @@ test.describe.serial('A Manager who can view two Departments', () => {
 
     test('still sees the Rota of their only Department after the Owner archives it and the list refreshes', async () => {
       const pass = await addDepartment(owner, venueId, { name: 'Pass' });
-      await giveManagerAccess(other, pass, 'view');
+      await giveManagerAccess(other, pass.id, 'view');
       await logInAndOpen(null);
       expect((await owner.api.post(`/api/venues/${venueId}/departments/${pass.id}/archive`)).status()).toBe(204);
       await fastForwardOnceApiIsIdle(otherPage, 31_000);

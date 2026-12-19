@@ -5,18 +5,19 @@ import { Button } from '@/shadcn/components/ui/button';
 import { useArchiveDepartment } from '@/features/departments/queries/department-mutations/department-mutations';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 
-export function ArchiveDepartmentConfirmation({
-  venueId,
-  department,
-  onDone,
-}: {
+type ArchiveDepartmentConfirmationProps = {
   venueId: string;
   department: Department;
   onDone: () => void;
-}) {
+};
+
+export function ArchiveDepartmentConfirmation({ venueId, department, onDone }: ArchiveDepartmentConfirmationProps) {
   const { t } = useTranslation();
   const [refusal, setRefusal] = useState<Error | null>(null);
-  const archive = useArchiveDepartment(venueId, department.id, { onSuccess: onDone, onRefused: setRefusal });
+  const archive = useArchiveDepartment(
+    { venueId, departmentId: department.id },
+    { onSuccess: onDone, onRefused: setRefusal },
+  );
 
   return (
     <div className="flex flex-col gap-3">

@@ -43,7 +43,7 @@ test.describe.serial("A Staff Member's Unavailable every week", () => {
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
-    const bar = await addRole(owner, venue.id, 'Bar');
+    const bar = await addRole(owner, { venueId: venue.id, name: 'Bar' });
     const susan = await addStaffMember(owner, venue.id, {
       name: 'Susan Clarke',
       roleId: bar.id,

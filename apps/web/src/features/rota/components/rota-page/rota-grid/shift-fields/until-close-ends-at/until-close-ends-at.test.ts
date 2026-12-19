@@ -12,19 +12,21 @@ const departmentClose: ShiftDepartmentClose = {
 describe('shiftStartsAt', () => {
   describe('when the date and start time are complete', () => {
     it('is the start in UTC', () => {
-      expect(shiftStartsAt('2026-07-20', '09:00', 'Europe/London')).toEqual(new Date('2026-07-20T08:00:00.000Z'));
+      expect(shiftStartsAt({ date: '2026-07-20', startTime: '09:00' }, 'Europe/London')).toEqual(
+        new Date('2026-07-20T08:00:00.000Z'),
+      );
     });
   });
 
   describe('when the start time is not filled in', () => {
     it('is null', () => {
-      expect(shiftStartsAt('2026-07-20', '', 'Europe/London')).toBeNull();
+      expect(shiftStartsAt({ date: '2026-07-20', startTime: '' }, 'Europe/London')).toBeNull();
     });
   });
 
   describe('when the date is not a date', () => {
     it('is null', () => {
-      expect(shiftStartsAt('', '09:00', 'Europe/London')).toBeNull();
+      expect(shiftStartsAt({ date: '', startTime: '09:00' }, 'Europe/London')).toBeNull();
     });
   });
 });
@@ -40,7 +42,7 @@ describe('untilCloseEndsAt', () => {
   });
 
   function compute() {
-    endsAt = untilCloseEndsAt(date, startTime, departmentClose);
+    endsAt = untilCloseEndsAt({ date, startTime }, departmentClose);
   }
 
   describe('when the Shift starts before the venue closes', () => {

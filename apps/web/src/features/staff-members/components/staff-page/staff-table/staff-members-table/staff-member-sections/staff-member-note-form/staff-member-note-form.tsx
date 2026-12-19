@@ -32,7 +32,7 @@ export function StaffMemberNoteForm({ venueId, staffMember, draftsWithAi, onDone
   });
   const note = useWatch({ control: form.control, name: 'note' }) ?? '';
   const { errors } = form.formState;
-  const save = useSetStaffMemberNote(venueId, staffMember.id, { onSuccess: onDone });
+  const save = useSetStaffMemberNote({ venueId, staffMemberId: staffMember.id }, { onSuccess: onDone });
 
   useFocusOnMount(form.setFocus, 'note');
 

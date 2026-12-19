@@ -19,7 +19,7 @@ export function RenameRoleForm({ venueId, role, onDone }: RenameRoleFormProps) {
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(renameRoleSchema), defaultValues: { name: role.name } });
-  const rename = useRenameRole(venueId, role.id, { form, onSuccess: onDone });
+  const rename = useRenameRole({ venueId, roleId: role.id }, { form, onSuccess: onDone });
   const error = form.formState.errors.name;
 
   useFocusOnMount(form.setFocus, 'name', { shouldSelect: true });

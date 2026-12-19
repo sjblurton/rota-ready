@@ -28,7 +28,7 @@ export function StaffLinkDialog({ venueId, staffMember }: StaffLinkDialogProps) 
   const { t } = useTranslation();
   const id = useId();
   const [open, setOpen] = useState(false);
-  const staffLink = useQuery({ ...staffLinkQuery(venueId, staffMember.id), enabled: open });
+  const staffLink = useQuery({ ...staffLinkQuery({ venueId, staffMemberId: staffMember.id }), enabled: open });
   const firstName = firstNameOf(staffMember.name);
   const copyStaffLink = useCopyStaffLink();
 

@@ -9,19 +9,17 @@ import { Input } from '@/shadcn/components/ui/input';
 import { useRenameDepartment } from '@/features/departments/queries/department-mutations/department-mutations';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 
-export function RenameDepartmentForm({
-  venueId,
-  department,
-  onDone,
-}: {
+type RenameDepartmentFormProps = {
   venueId: string;
   department: Department;
   onDone: () => void;
-}) {
+};
+
+export function RenameDepartmentForm({ venueId, department, onDone }: RenameDepartmentFormProps) {
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(renameDepartmentSchema), defaultValues: { name: department.name } });
-  const rename = useRenameDepartment(venueId, department.id, { form, onSuccess: onDone });
+  const rename = useRenameDepartment({ venueId, departmentId: department.id }, { form, onSuccess: onDone });
   const error = form.formState.errors.name;
 
   useFocusOnMount(form.setFocus, 'name', { shouldSelect: true });

@@ -6,7 +6,9 @@ import { useUnavailableEveryWeekText } from '@/features/unavailable-every-week/h
 import { usePartDayTimes } from '@/features/rota/components/rota-page/use-part-day-times/use-part-day-times';
 import type { UnavailableDay } from '@/features/rota/components/rota-page/rota-grid/unavailable-on-rota/unavailable-on-rota';
 
-export function UnavailableDayCue({ venueId, unavailable }: { venueId: string; unavailable: UnavailableDay }) {
+type UnavailableDayCueProps = { venueId: string; unavailable: UnavailableDay };
+
+export function UnavailableDayCue({ venueId, unavailable }: UnavailableDayCueProps) {
   const { t } = useTranslation();
   const { withNoteOf } = useUnavailableDateText(venueId);
   const { summaryOf } = useUnavailableEveryWeekText();

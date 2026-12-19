@@ -18,6 +18,7 @@ import {
   staffMemberPath,
   staffMembersPath,
   updateStaffMembers,
+  type StaffMemberRef,
 } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
 import { apiPatch, apiPost, apiPut, hasErrorCode } from '@/lib/api/api';
@@ -42,10 +43,9 @@ function useShowStaffMemberError(form: FormWithEmail) {
   };
 }
 
-export function useAddStaffMember(
-  venueId: string,
-  { form, onSuccess }: { form: FormWithEmail; onSuccess: (added: StaffMember) => void },
-) {
+type UseAddStaffMemberArgs = { form: FormWithEmail; onSuccess: (added: StaffMember) => void };
+
+export function useAddStaffMember(venueId: string, { form, onSuccess }: UseAddStaffMemberArgs) {
   const queryClient = useQueryClient();
   const showError = useShowStaffMemberError(form);
   return useMutation({
@@ -69,15 +69,14 @@ function useReplaceStaffMember(venueId: string) {
 }
 
 export function useEditStaffMemberContact(
-  venueId: string,
-  staffMemberId: string,
+  { venueId, staffMemberId }: StaffMemberRef,
   { form, onSuccess }: UseStaffMemberFormMutationOptions,
 ) {
   const replaceStaffMember = useReplaceStaffMember(venueId);
   const showError = useShowStaffMemberError(form);
   return useMutation({
     mutationFn: (contact: StaffMemberContact) =>
-      apiPatch(staffMemberPath(venueId, staffMemberId), contact, staffMemberSchema),
+      apiPatch(staffMemberPath({ venueId, staffMemberId }), contact, staffMemberSchema),
     onSuccess: (edited) => {
       replaceStaffMember(edited);
       onSuccess();
@@ -90,21 +89,19 @@ const staffMemberPart = { roles: 'roles', hours: 'hours', note: 'note' } as cons
 
 type StaffMemberPart = (typeof staffMemberPart)[keyof typeof staffMemberPart];
 
-function usePutStaffMemberPart<Part>({
-  venueId,
-  staffMemberId,
-  part,
-  onSuccess,
-}: {
+type UsePutStaffMemberPartArgs = {
   venueId: string;
   staffMemberId: string;
   part: StaffMemberPart;
   onSuccess: () => void;
-}) {
+};
+
+function usePutStaffMemberPart<Part>({ venueId, staffMemberId, part, onSuccess }: UsePutStaffMemberPartArgs) {
   const { t } = useTranslation();
   const replaceStaffMember = useReplaceStaffMember(venueId);
   return useMutation({
-    mutationFn: (body: Part) => apiPut(`${staffMemberPath(venueId, staffMemberId)}/${part}`, body, staffMemberSchema),
+    mutationFn: (body: Part) =>
+      apiPut(`${staffMemberPath({ venueId, staffMemberId })}/${part}`, body, staffMemberSchema),
     onSuccess: (edited) => {
       replaceStaffMember(edited);
       onSuccess();
@@ -115,7 +112,7 @@ function usePutStaffMemberPart<Part>({
   });
 }
 
-export function useSetStaffMemberRoles(venueId: string, staffMemberId: string, options: { onSuccess: () => void }) {
+export function useSetStaffMemberRoles({ venueId, staffMemberId }: StaffMemberRef, options: { onSuccess: () => void }) {
   const queryClient = useQueryClient();
   return usePutStaffMemberPart<StaffMemberRoles>({
     venueId,
@@ -129,8 +126,7 @@ export function useSetStaffMemberRoles(venueId: string, staffMemberId: string, o
 }
 
 export function useSetStaffMemberHours(
-  venueId: string,
-  staffMemberId: string,
+  { venueId, staffMemberId }: StaffMemberRef,
   { onSuccess }: { onSuccess: () => void },
 ) {
   const queryClient = useQueryClient();
@@ -145,7 +141,7 @@ export function useSetStaffMemberHours(
   });
 }
 
-export function useSetStaffMemberNote(venueId: string, staffMemberId: string, options: { onSuccess: () => void }) {
+export function useSetStaffMemberNote({ venueId, staffMemberId }: StaffMemberRef, options: { onSuccess: () => void }) {
   return usePutStaffMemberPart<StaffMemberNote>({
     venueId,
     staffMemberId,
@@ -159,14 +155,13 @@ interface UseArchiveStaffMemberOptions {
 }
 
 export function useArchiveStaffMember(
-  venueId: string,
-  staffMemberId: string,
+  { venueId, staffMemberId }: StaffMemberRef,
   { onSuccess }: UseArchiveStaffMemberOptions,
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => apiPost(`${staffMemberPath(venueId, staffMemberId)}/archive`, undefined, z.undefined()),
+    mutationFn: () => apiPost(`${staffMemberPath({ venueId, staffMemberId })}/archive`, undefined, z.undefined()),
     onSuccess: () => {
       onSuccess();
       updateStaffMembers(queryClient, venueId, (current) =>

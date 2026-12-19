@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shadcn/components/ui/badge';
 import { useShowsPaidExtra } from './use-shows-paid-extra/use-shows-paid-extra';
 
-export function PaidExtraBadge({ loggedIn, feature }: { loggedIn: boolean; feature: Feature }) {
+type PaidExtraBadgeProps = { loggedIn: boolean; feature: Feature };
+
+export function PaidExtraBadge({ loggedIn, feature }: PaidExtraBadgeProps) {
   const { t } = useTranslation();
   const shown = useShowsPaidExtra(loggedIn, feature);
   if (!shown) return null;

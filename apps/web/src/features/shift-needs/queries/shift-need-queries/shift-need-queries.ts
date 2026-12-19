@@ -8,13 +8,16 @@ import {
   type Weekday,
 } from '@rota-ready/shared';
 import { queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
-import { departmentPath } from '@/features/departments/queries/department-queries/department-queries';
-import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import {
+  departmentPath,
+  type DepartmentRef,
+} from '@/features/departments/queries/department-queries/department-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { apiGet } from '@/lib/api/api';
+import { type RoleRef } from '@/features/staff-members/queries/role-queries/role-queries';
 
 export function shiftNeedsPath({ venueId, departmentId }: DepartmentRef) {
-  return `${departmentPath(venueId, departmentId)}/shift-needs`;
+  return `${departmentPath({ venueId, departmentId })}/shift-needs`;
 }
 
 export function shiftNeedPath(department: DepartmentRef, shiftNeedId: string) {
@@ -76,7 +79,7 @@ function cachedShiftNeedsOfEveryDepartment(queryClient: QueryClient, venueId: st
     });
 }
 
-export function removeRoleFromShiftNeeds(queryClient: QueryClient, venueId: string, roleId: string) {
+export function removeRoleFromShiftNeeds(queryClient: QueryClient, { venueId, roleId }: RoleRef) {
   for (const { departmentId } of cachedShiftNeedsOfEveryDepartment(queryClient, venueId)) {
     queryClient.setQueryData(shiftNeedsQuery({ venueId, departmentId }).queryKey, (current) =>
       current?.filter((shiftNeed) => shiftNeed.roleId !== roleId),
@@ -84,14 +87,13 @@ export function removeRoleFromShiftNeeds(queryClient: QueryClient, venueId: stri
   }
 }
 
-export function moveRoleShiftNeeds(
-  queryClient: QueryClient,
-  { venueId, fromRoleId, into }: { venueId: string; fromRoleId: string; into: Role },
-) {
+type MoveRoleShiftNeedsArgs = { venueId: string; fromRoleId: string; into: Role };
+
+export function moveRoleShiftNeeds(queryClient: QueryClient, { venueId, fromRoleId, into }: MoveRoleShiftNeedsArgs) {
   const moved = cachedShiftNeedsOfEveryDepartment(queryClient, venueId)
     .flatMap(({ shiftNeeds }) => shiftNeeds)
     .filter((shiftNeed) => shiftNeed.roleId === fromRoleId)
     .map((shiftNeed) => ({ ...shiftNeed, roleId: into.id }));
-  removeRoleFromShiftNeeds(queryClient, venueId, fromRoleId);
+  removeRoleFromShiftNeeds(queryClient, { venueId, roleId: fromRoleId });
   for (const shiftNeed of moved) putInShiftNeeds(queryClient, { venueId, departmentId: into.departmentId }, shiftNeed);
 }

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
-import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { useDepartmentRoles } from '@/features/shift-needs/hooks/use-department-roles/use-department-roles';
 import { EndFields } from './end-fields/end-fields';
 import { StartFields } from './start-fields/start-fields';
@@ -15,7 +15,9 @@ export type FormWithShiftNeeds = Pick<UsualDayForm, 'shiftNeeds'>;
 
 export type ShiftNeedName = `shiftNeeds.${number}`;
 
-export function ShiftNeedFields({ department, name }: { department: DepartmentRef; name: ShiftNeedName }) {
+type ShiftNeedFieldsProps = { department: DepartmentRef; name: ShiftNeedName };
+
+export function ShiftNeedFields({ department, name }: ShiftNeedFieldsProps) {
   const { t } = useTranslation();
   const id = useId();
   const roles = useDepartmentRoles(department);

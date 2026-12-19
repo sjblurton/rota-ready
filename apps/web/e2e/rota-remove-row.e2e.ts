@@ -16,6 +16,8 @@ import {
 const venueName = 'The Rose & Crown';
 const timeZone = 'Europe/London';
 
+type ShiftOnArgs = { staffMemberId: string; date: string };
+
 test.describe.serial('Remove from Rota', () => {
   let page: Page;
   let owner: Owner;
@@ -39,7 +41,7 @@ test.describe.serial('Remove from Rota', () => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
     venueId = venue.id;
-    const chef = await addRole(owner, venueId, 'Chef');
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
     const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });
     const jo = await addStaffMember(owner, venueId, { name: 'Jo Bloggs', roleId: chef.id, email: 'jo@example.com' });
     const kim = await addStaffMember(owner, venueId, { name: 'Kim Lee', roleId: chef.id, email: 'kim@example.com' });
@@ -48,12 +50,12 @@ test.describe.serial('Remove from Rota', () => {
     const thisWeek = await thisWeekShownTo(page, venueId);
     lastWeek = addDays(thisWeek, -7);
     plannedWeek = addDays(thisWeek, 14);
-    const shiftOn = (staffMemberId: string, date: string) =>
+    const shiftOn = ({ staffMemberId, date }: ShiftOnArgs) =>
       addShift(owner, venue, { staffMemberId, date, startTime: '09:00', endTime: '17:00' });
-    await shiftOn(sam.id, lastWeek);
-    await shiftOn(jo.id, plannedWeek);
-    await shiftOn(jo.id, addDays(plannedWeek, 2));
-    await shiftOn(kim.id, addDays(plannedWeek, 1));
+    await shiftOn({ staffMemberId: sam.id, date: lastWeek });
+    await shiftOn({ staffMemberId: jo.id, date: plannedWeek });
+    await shiftOn({ staffMemberId: jo.id, date: addDays(plannedWeek, 2) });
+    await shiftOn({ staffMemberId: kim.id, date: addDays(plannedWeek, 1) });
   });
 
   test.afterAll(async () => {
@@ -87,7 +89,7 @@ test.describe.serial('Remove from Rota', () => {
   });
 
   test('keeps Kim on a Published Rota, struck through with a Removed Shift, until Send Updates', async () => {
-    await publishWeek(owner, venueId, plannedWeek);
+    await publishWeek(owner, { venueId, weekStart: plannedWeek });
     await page.reload();
     await removeButton('Kim Lee').click();
     await expect(confirmDialog()).toContainText(

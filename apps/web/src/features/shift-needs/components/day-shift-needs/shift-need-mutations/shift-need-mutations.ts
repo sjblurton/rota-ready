@@ -2,7 +2,7 @@ import { shiftNeedSchema, type ShiftNeedRequest } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import type { DepartmentRef } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import {
   putInShiftNeeds,
   removeFromShiftNeeds,

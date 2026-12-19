@@ -15,6 +15,13 @@ import {
 
 const venueName = 'The Lamb';
 
+type ShiftArgs = {
+  staffMemberId: string;
+  offset: number;
+  startTime: string;
+  endTime: string;
+};
+
 test.describe.serial('The warnings only name people who are on the grid', () => {
   let page: Page;
   let owner: Owner;
@@ -33,7 +40,7 @@ test.describe.serial('The warnings only name people who are on the grid', () => 
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     venueId = venue.id;
-    const bar = await addRole(owner, venueId, 'Bar');
+    const bar = await addRole(owner, { venueId, name: 'Bar' });
     const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: bar.id, email: 'sam@example.com' });
     const alex = await addStaffMember(owner, venueId, {
       name: 'Alex Smith',
@@ -50,17 +57,8 @@ test.describe.serial('The warnings only name people who are on the grid', () => 
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     lastWeek = addDays(await thisWeekShownTo(page, venueId), -7);
-    const shift = ({
-      staffMemberId,
-      offset,
-      startTime,
-      endTime,
-    }: {
-      staffMemberId: string;
-      offset: number;
-      startTime: string;
-      endTime: string;
-    }) => addShift(owner, venue, { staffMemberId, date: addDays(lastWeek, offset), startTime, endTime });
+    const shift = ({ staffMemberId, offset, startTime, endTime }: ShiftArgs) =>
+      addShift(owner, venue, { staffMemberId, date: addDays(lastWeek, offset), startTime, endTime });
     await shift({ staffMemberId: sam.id, offset: 0, startTime: '14:00', endTime: '22:00' });
     await shift({ staffMemberId: sam.id, offset: 1, startTime: '06:00', endTime: '14:00' });
     await shift({ staffMemberId: alex.id, offset: 2, startTime: '09:00', endTime: '17:30' });

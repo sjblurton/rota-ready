@@ -7,15 +7,7 @@ import { MergeRoleForm } from './merge-role-form/merge-role-form';
 import { MoveRoleForm } from './move-role-form/move-role-form';
 import { RenameRoleForm } from './rename-role-form/rename-role-form';
 
-export function RoleRow({
-  venueId,
-  role,
-  roles,
-  departments,
-  action,
-  onEdit,
-  onDone,
-}: {
+type RoleRowProps = {
   venueId: string;
   role: Role;
   roles: Role[];
@@ -23,7 +15,9 @@ export function RoleRow({
   action: RoleEdit['action'] | null;
   onEdit: (action: RoleEdit['action']) => void;
   onDone: () => void;
-}) {
+};
+
+export function RoleRow({ venueId, role, roles, departments, action, onEdit, onDone }: RoleRowProps) {
   const { t } = useTranslation();
 
   if (action === 'rename') return <RenameRoleForm venueId={venueId} role={role} onDone={onDone} />;

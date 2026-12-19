@@ -20,7 +20,9 @@ export function staffMembersPath(venueId: string) {
   return `/api/venues/${venueId}/staff-members`;
 }
 
-export function staffMemberPath(venueId: string, staffMemberId: string) {
+export type StaffMemberRef = { venueId: string; staffMemberId: string };
+
+export function staffMemberPath({ venueId, staffMemberId }: StaffMemberRef) {
   return `${staffMembersPath(venueId)}/${staffMemberId}`;
 }
 
@@ -34,9 +36,11 @@ export function updateStaffMembers(
   );
 }
 
+type AddRoleToStaffMemberArgs = { venueId: string; staffMemberId: string; role: StaffMemberRole };
+
 export function addRoleToStaffMember(
   queryClient: QueryClient,
-  { venueId, staffMemberId, role }: { venueId: string; staffMemberId: string; role: StaffMemberRole },
+  { venueId, staffMemberId, role }: AddRoleToStaffMemberArgs,
 ) {
   updateStaffMembers(queryClient, venueId, (current) =>
     current.map((staffMember) =>

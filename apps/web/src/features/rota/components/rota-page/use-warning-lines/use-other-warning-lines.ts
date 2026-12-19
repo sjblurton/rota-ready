@@ -9,6 +9,8 @@ import { useUnavailableClashText } from '@/features/rota/components/rota-page/un
 import { rotaRowNameId, shiftButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
 import type { WarningLine } from './warning-line';
 
+type ShiftLineText = { kind: string; text: string };
+
 export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
   const { t } = useTranslation();
   const {
@@ -66,7 +68,7 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
     day: formatDate(new Date(shift.startsAt), { timeZone }),
     times: shiftTimes.times(shift),
   });
-  const shiftLine = (shift: (typeof shifts)[number], kind: string, text: string) => ({
+  const shiftLine = (shift: (typeof shifts)[number], { kind, text }: ShiftLineText) => ({
     key: `${kind}-${shift.id}`,
     targetId: shiftButtonId(shift.id),
     order: [rowOrder(shift.staffMemberId), new Date(shift.startsAt).getTime()],
@@ -75,18 +77,21 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
   const closed = shiftsOnGrid
     .filter((shift) => closedDates.includes(localDateOf(new Date(shift.startsAt), timeZone)))
     .map((shift) =>
-      shiftLine(
-        shift,
-        'department-closed',
-        t('rota.departmentClosedWarning.line', { ...shiftOn(shift), department: closedName }),
-      ),
+      shiftLine(shift, {
+        kind: 'department-closed',
+        text: t('rota.departmentClosedWarning.line', { ...shiftOn(shift), department: closedName }),
+      }),
     );
   const noCloseTime = shiftsOnGrid
     .filter((shift) => shift.noCloseTime)
-    .map((shift) => shiftLine(shift, 'no-close-time', t('rota.noCloseTimeWarning.line', shiftOn(shift))));
+    .map((shift) =>
+      shiftLine(shift, { kind: 'no-close-time', text: t('rota.noCloseTimeWarning.line', shiftOn(shift)) }),
+    );
   const notFollowingClose = shiftsOnGrid
     .filter((shift) => shift.notFollowingClose)
-    .map((shift) => shiftLine(shift, 'not-following-close', t('rota.notFollowingCloseWarning.line', shiftOn(shift))));
+    .map((shift) =>
+      shiftLine(shift, { kind: 'not-following-close', text: t('rota.notFollowingCloseWarning.line', shiftOn(shift)) }),
+    );
   return [...maximumHours, ...unavailable, ...closed, ...noCloseTime, ...notFollowingClose]
     .toSorted((a, b) => (a.order[0] ?? 0) - (b.order[0] ?? 0) || (a.order[1] ?? 0) - (b.order[1] ?? 0))
     .map(({ key, targetId, text }) => ({ key, targetId, text }));

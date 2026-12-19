@@ -105,7 +105,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
       scotland: [victoriaDay(), stAndrews(), spring(), easter(), summer(), christmas(), nextEaster()],
       northernIreland: [spring(), summer(), christmas()],
     });
-    const bar = await addRole(owner, venue.id, 'Bar');
+    const bar = await addRole(owner, { venueId: venue.id, name: 'Bar' });
     const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: bar.id, email: 'sam@example.com' });
     for (const date of [stAndrews().date, nextEaster().date, sameDateNextYearOrDayAfterNextEaster()]) {
       await addShift(owner, venue, { staffMemberId: sam.id, date, startTime: '12:00', endTime: '14:00' });
@@ -242,7 +242,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
   });
 
   test('stops offering it for a Bank Holiday once any Special Day is on its date, on Settings and the Rota', async () => {
-    await addClosedSpecialDay(owner, venueId, spring().date);
+    await addClosedSpecialDay(owner, { venueId, date: spring().date });
     await page.reload();
     await expect(bankHolidays()).toHaveText([
       shownWithoutOffer(stAndrews()),

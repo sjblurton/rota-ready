@@ -28,7 +28,7 @@ export function DepartmentTabs({ rotaRef, refreshing = false, children }: Depart
     refreshing ? refreshingDepartmentsQuery(venueId) : departmentsQuery(venueId),
   );
   const { data: statuses } = useSuspenseQuery(
-    refreshing ? refreshingRotaStatusesQuery(venueId, weekStart) : rotaStatusesQuery(venueId, weekStart),
+    refreshing ? refreshingRotaStatusesQuery({ venueId, weekStart }) : rotaStatusesQuery({ venueId, weekStart }),
   );
 
   if (departments.length < 2) return children;

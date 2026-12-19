@@ -65,7 +65,7 @@ test.describe.serial('Draft with AI', () => {
     await logIn(page, owner, venueName);
     thisWeek = await thisWeekShownTo(page, venue.id);
     plannedWeek = addDays(thisWeek, 14);
-    const floor = await addRole(owner, venue.id, 'Floor');
+    const floor = await addRole(owner, { venueId: venue.id, name: 'Floor' });
     floorRoleId = floor.id;
     await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
     await page.goto(`/venues/${venue.id}/rota/${plannedWeek}`);

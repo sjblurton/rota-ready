@@ -22,7 +22,7 @@ test.describe.serial('A Manager who has not been given any access', () => {
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     venueId = venue.id;
     await putVenueOnPlan(venueId, 'pro');
-    manager = await signUpManager(baseURL, venueId);
+    manager = await signUpManager({ baseURL, venueId });
     page = await openJourneyPage(browser);
   });
 

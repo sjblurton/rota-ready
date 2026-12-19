@@ -11,7 +11,7 @@ interface UnavailableEveryWeekEditorProps {
 
 export function UnavailableEveryWeekEditor({ venueId, staffMember }: UnavailableEveryWeekEditorProps) {
   const { t } = useTranslation();
-  const entries = useUnavailableEveryWeekOf(venueId, staffMember.id);
+  const entries = useUnavailableEveryWeekOf({ venueId, staffMemberId: staffMember.id });
 
   return (
     <div className="flex flex-col gap-4">

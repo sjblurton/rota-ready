@@ -33,6 +33,8 @@ async function textLeftInPlainEnglish(root: Locator): Promise<string[]> {
   });
 }
 
+type StaffMemberDay = { staffMemberName: string; day: string };
+
 test.describe.serial('Staff Members', () => {
   let page: Page;
   let owner: Owner;
@@ -77,14 +79,14 @@ test.describe.serial('Staff Members', () => {
     return page.getByRole('table', { name: 'Rota' });
   }
 
-  function rotaCell(staffMemberName: string, day: string, weekStart: string) {
+  function rotaCell({ staffMemberName, day }: StaffMemberDay, weekStart: string) {
     return rotaGrid()
       .getByRole('row', { name: staffMemberName })
       .getByRole('cell')
       .nth(1 + daysBetween({ from: weekStart, to: day }));
   }
 
-  function editShiftButton(staffMemberName: string, day: string, times = '09:00–17:00') {
+  function editShiftButton({ staffMemberName, day }: StaffMemberDay, times = '09:00–17:00') {
     return page.getByRole('button', {
       name: `Edit ${staffMemberName}'s Shift on ${formatLocalDate(day)}, ${times}`,
     });
@@ -109,7 +111,7 @@ test.describe.serial('Staff Members', () => {
   }
 
   async function roleId(name: string) {
-    return (await roleNamed(owner, venue.id, name)).id;
+    return (await roleNamed(owner, { venueId: venue.id, name })).id;
   }
 
   function staffForm(submitLabel: string) {
@@ -372,7 +374,7 @@ test.describe.serial('Staff Members', () => {
 
   test.describe('when Alex has an upcoming Shift', () => {
     test.beforeAll(async () => {
-      const alex = await staffMemberNamed(owner, venue.id, 'Alex Smith');
+      const alex = await staffMemberNamed(owner, { venueId: venue.id, name: 'Alex Smith' });
       await addShift(owner, venue, { staffMemberId: alex.id, date: nextWeek, startTime: '09:00', endTime: '17:00' });
     });
 
@@ -391,10 +393,10 @@ test.describe.serial('Staff Members', () => {
 
     test('archives the Staff Member once their upcoming Shift is deleted from the Rota', async () => {
       await openRota(nextWeek);
-      await editShiftButton('Alex Smith', nextWeek).click();
+      await editShiftButton({ staffMemberName: 'Alex Smith', day: nextWeek }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Delete Shift' }).click();
       await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
-      await expect(rotaCell('Alex Smith', nextWeek, nextWeek)).toHaveText('');
+      await expect(rotaCell({ staffMemberName: 'Alex Smith', day: nextWeek }, nextWeek)).toHaveText('');
       await page.getByRole('tab', { name: 'Staff' }).click();
       await page.getByRole('button', { name: 'Archive Alex Smith' }).click();
       await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
@@ -404,7 +406,7 @@ test.describe.serial('Staff Members', () => {
   });
 
   test('explains the Staff Member limit in place of the add form once the Venue has 15 Staff Members', async () => {
-    const bar = await roleNamed(owner, venue.id, 'Bar');
+    const bar = await roleNamed(owner, { venueId: venue.id, name: 'Bar' });
     for (let number = 2; number <= 14; number++) {
       const name = `Staff Member ${String(number).padStart(2, '0')}`;
       await addStaffMember(owner, venue.id, { name, roleId: bar.id, email: `staff-${number}@example.com` });

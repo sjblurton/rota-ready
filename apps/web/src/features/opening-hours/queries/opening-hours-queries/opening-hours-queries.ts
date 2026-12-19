@@ -1,15 +1,13 @@
 import { openingHoursSchema, type OpeningHours, type Weekday } from '@rota-ready/shared';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
-import { departmentPath } from '@/features/departments/queries/department-queries/department-queries';
+import {
+  departmentPath,
+  type DepartmentRef,
+} from '@/features/departments/queries/department-queries/department-queries';
 import { apiGet } from '@/lib/api/api';
 
-export interface DepartmentRef {
-  venueId: string;
-  departmentId: string;
-}
-
 export function openingHoursPath({ venueId, departmentId }: DepartmentRef) {
-  return `${departmentPath(venueId, departmentId)}/opening-hours`;
+  return `${departmentPath({ venueId, departmentId })}/opening-hours`;
 }
 
 export function openingHoursQuery(department: DepartmentRef) {

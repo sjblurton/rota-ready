@@ -67,13 +67,13 @@ describe('withoutToken', () => {
   describe('when a Staff Link token is in the text', () => {
     it('replaces the raw and the encoded token, so no part of it is left to truncate', () => {
       const text = `at /s/abc/def and /s/abc%2Fdef`;
-      expect(withoutToken(text, 'abc/def')).toBe('at /s/:token and /s/:token');
+      expect(withoutToken({ text, token: 'abc/def' })).toBe('at /s/:token and /s/:token');
     });
   });
 
   describe('when the page is not a Staff Link page', () => {
     it('leaves the text alone', () => {
-      expect(withoutToken('at /s/abc', null)).toBe('at /s/abc');
+      expect(withoutToken({ text: 'at /s/abc', token: null })).toBe('at /s/abc');
     });
   });
 });

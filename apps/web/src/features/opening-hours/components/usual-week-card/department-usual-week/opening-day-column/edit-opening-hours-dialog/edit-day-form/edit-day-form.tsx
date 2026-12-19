@@ -11,26 +11,21 @@ import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
+import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { OpeningPeriodsFields } from '@/features/opening-hours/components/opening-periods-fields/opening-periods-fields';
 import { CopyToOtherDays } from './copy-to-other-days/copy-to-other-days';
 import { useSetOpeningHours } from './opening-hours-mutations/opening-hours-mutations';
-import {
-  useOpeningDay,
-  type DepartmentRef,
-} from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
+import { useOpeningDay } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import { DayShiftNeedsFields } from '@/features/shift-needs/components/day-shift-needs-fields/day-shift-needs-fields';
 
-export function EditDayForm({
-  department,
-  weekday,
-  shiftNeeds,
-  onDone,
-}: {
+type EditDayFormProps = {
   department: DepartmentRef;
   weekday: Weekday;
   shiftNeeds: DayShiftNeed[] | null;
   onDone: () => void;
-}) {
+};
+
+export function EditDayForm({ department, weekday, shiftNeeds, onDone }: EditDayFormProps) {
   const { t } = useTranslation();
   const { periods } = useOpeningDay(department, weekday);
   const withShiftNeeds = shiftNeeds !== null;

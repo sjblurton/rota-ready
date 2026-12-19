@@ -90,16 +90,20 @@ async function send(report: ReportBrowserErrorRequest, staffLinkToken: string | 
   }).catch(() => undefined);
 }
 
-export function withoutToken(text: string, token: string | null) {
+type TextWithToken = { text: string; token: string | null };
+
+export function withoutToken({ text, token }: TextWithToken) {
   if (!token) return text;
   return text.replaceAll(encodeURIComponent(token), ':token').replaceAll(token, ':token');
 }
 
-function record(kind: ErrorKind, rawText: { message: string; stack: string }) {
+type RecordArgs = { message: string; stack: string };
+
+function record(kind: ErrorKind, rawText: RecordArgs) {
   const { screen, venueId, staffLinkToken } = siteOfError();
   const text = {
-    message: withoutToken(rawText.message, staffLinkToken),
-    stack: withoutToken(rawText.stack, staffLinkToken),
+    message: withoutToken({ text: rawText.message, token: staffLinkToken }),
+    stack: withoutToken({ text: rawText.stack, token: staffLinkToken }),
   };
   const message = text.message.slice(0, ERROR_MESSAGE_MAX_LENGTH);
   const key = `${kind}|${message}|${screen}`;
@@ -123,25 +127,26 @@ export function reportCrash(error: unknown) {
   recordError('crash', error);
 }
 
-export function reportApiServerError(method: string, path: string, status: number) {
+export type ApiCall = { method: string; path: string };
+
+export function reportApiServerError({ method, path }: ApiCall, status: number) {
   record('server_error', { message: `${method} ${apiPathPattern(path)} failed with ${status}`, stack: '' });
 }
 
-export function reportApiNetworkFailure(method: string, path: string) {
+export function reportApiNetworkFailure({ method, path }: ApiCall) {
   record('network', { message: `${method} ${apiPathPattern(path)} could not reach the API`, stack: '' });
 }
 
-export function reportApiResponseMismatch(method: string, path: string) {
+export function reportApiResponseMismatch({ method, path }: ApiCall) {
   record('crash', { message: `${method} ${apiPathPattern(path)} answered with an unexpected shape`, stack: '' });
 }
 
-export function startErrorReporting({
-  site,
-  isAlreadyHandled: handled,
-}: {
+type StartErrorReportingArgs = {
   site: () => ErrorSite;
   isAlreadyHandled: (error: unknown) => boolean;
-}) {
+};
+
+export function startErrorReporting({ site, isAlreadyHandled: handled }: StartErrorReportingArgs) {
   siteOfError = site;
   isAlreadyHandled = handled;
   window.addEventListener('error', (event) => recordError('uncaught', event.error));

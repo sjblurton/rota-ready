@@ -64,7 +64,7 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
     venueId = venue.id;
-    const bar = await addRole(owner, venueId, 'Bar');
+    const bar = await addRole(owner, { venueId, name: 'Bar' });
     await addDepartment(owner, venueId, { name: 'Kitchen', currentDepartmentName: 'Front of House' });
     const porter = await addRoleToDepartment(owner, { venueId, name: 'Kitchen Porter', departmentName: 'Kitchen' });
     const susan = await addStaffMember(owner, venueId, {
