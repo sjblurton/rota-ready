@@ -17,6 +17,9 @@ export const staffLinkShiftPathSchema = staffLinkPathSchema.extend({ shiftId: z.
 export const staffLinkShiftSchema = shiftSchema
   .omit({ staffMemberId: true, noCloseTime: true, notFollowingClose: true, drafted: true })
   .extend({
+    role: z.string().nullable(),
+    changed: z.boolean().optional(),
+    roleId: z.uuid().optional(),
     department: z.string(),
     previous: shiftTimesResponseSchema.nullable(),
   });
@@ -47,9 +50,20 @@ const declineReasonSchema = optionalText(DECLINE_REASON_MAX_LENGTH, validationMe
 
 export const declineFormSchema = z.object({ declineReason: declineReasonSchema });
 
-export const shiftResponseRequestSchema = z.discriminatedUnion('response', [
+export const shiftAnswerSchema = z.discriminatedUnion('response', [
   z.object({ response: z.literal('confirmed') }),
   z.object({ response: z.literal('declined'), declineReason: declineReasonSchema }),
+]);
+
+export type ShiftAnswer = z.output<typeof shiftAnswerSchema>;
+
+export const shiftResponseRequestSchema = z.discriminatedUnion('response', [
+  z.object({ response: z.literal('confirmed'), shown: shiftTimesResponseSchema.optional() }),
+  z.object({
+    response: z.literal('declined'),
+    declineReason: declineReasonSchema,
+    shown: shiftTimesResponseSchema.optional(),
+  }),
 ]);
 
 export type ShiftResponseRequest = z.output<typeof shiftResponseRequestSchema>;
