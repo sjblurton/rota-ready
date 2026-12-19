@@ -93,7 +93,7 @@ test.describe.serial('Until Close Shifts', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(pageInView, browserName, testInfo);
+    await screenshotStep(pageInView, { browserName, testInfo });
   });
 
   test('shows when an Until Close Shift will end before it is added', async () => {
@@ -238,7 +238,7 @@ test.describe.serial('Until Close Shifts follow changes to Opening Hours', () =>
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('adds a 17:00–close Shift on a published Week, ending at 23:30', async () => {
@@ -345,7 +345,7 @@ test.describe.serial('The Rota follows Special Days', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('adds a 17:00–close Shift on Monday, ending at 23:30', async () => {
@@ -390,7 +390,7 @@ test.describe.serial('The Rota follows Special Days', () => {
     await form.getByLabel('Start').selectOption('17:00');
     await form.getByRole('checkbox', { name: 'Until close' }).click();
     await expect(form).toContainText("Ends at 21:30: close plus 30 minutes' Close-down Time.");
-    await screenshotCloseUp(form, 'until-close-on-a-special-day', browserName, testInfo);
+    await screenshotCloseUp(form, { name: 'until-close-on-a-special-day', browserName, testInfo });
     page.off('request', recordCloseQueries);
     expect(closeQueries).toEqual([]);
   });
@@ -470,7 +470,7 @@ test.describe.serial('An Until Close Shift that would overlap another Shift keep
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("adds a 17:00–close Shift before Sam's 23:45 Shift", async () => {
@@ -498,6 +498,6 @@ test.describe.serial('An Until Close Shift that would overlap another Shift keep
     await expect(page.getByRole('list', { name: 'Other warnings' })).toContainText(
       `Sam Jones: the Until Close Shift on ${formatLocalDate(plannedWeek)}, 17:00–close no longer follows close`,
     );
-    await screenshotCloseUp(mondayCell(), 'not-following-close', browserName, testInfo);
+    await screenshotCloseUp(mondayCell(), { name: 'not-following-close', browserName, testInfo });
   });
 });

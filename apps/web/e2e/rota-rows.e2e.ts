@@ -54,8 +54,8 @@ test.describe.serial('Add row brings in anyone at the Venue', () => {
     venueId = venue.id;
     await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
     const chef = await addRole(owner, venueId, 'Chef');
-    const bartender = await addRoleToDepartment(owner, venueId, 'Bartender', 'Bar');
-    await addRoleToDepartment(owner, venueId, 'Barback', 'Bar');
+    const bartender = await addRoleToDepartment(owner, { venueId, name: 'Bartender', departmentName: 'Bar' });
+    await addRoleToDepartment(owner, { venueId, name: 'Barback', departmentName: 'Bar' });
     await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });
     await addStaffMember(owner, venueId, { name: 'Alex Smith', roleId: bartender.id, email: 'alex@example.com' });
     page = await openJourneyPage(browser);
@@ -69,7 +69,7 @@ test.describe.serial('Add row brings in anyone at the Venue', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("lists only Kitchen's Staff Members in Add row, with Show everyone at the Venue", async () => {
@@ -137,7 +137,7 @@ test.describe.serial('Add row brings in anyone at the Venue', () => {
   });
 
   test("can't add a new Staff Member from Add row once the Venue has 15", async () => {
-    const cellar = (await addRoleToDepartment(owner, venueId, 'Cellar', 'Bar')).id;
+    const cellar = (await addRoleToDepartment(owner, { venueId, name: 'Cellar', departmentName: 'Bar' })).id;
     for (let number = 4; number <= 15; number++) {
       const name = `Staff Member ${String(number).padStart(2, '0')}`;
       await addStaffMember(owner, venueId, { name, roleId: cellar, email: `staff-${number}@example.com` });

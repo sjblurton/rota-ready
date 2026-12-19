@@ -83,21 +83,21 @@ test.describe.serial('The How does this work? links', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('opens Set up your Venue in a new tab from the Settings tab', async ({ browserName }, testInfo) => {
     await page.goto(`/venues/${venueId}`);
     await page.getByRole('tab', { name: 'Settings' }).click();
     await expect(helpLink(page, 'Set up your Venue')).toBeVisible();
-    await screenshotCloseUp(page.getByRole('main'), 'settings', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'settings', browserName, testInfo });
     await opensInNewTab(helpLink(page, 'Set up your Venue'), '/help/set-up-your-venue');
   });
 
   test('opens Add your staff in a new tab from the Staff tab', async ({ browserName }, testInfo) => {
     await page.getByRole('tab', { name: 'Staff' }).click();
     await expect(helpLink(page, 'Add your staff')).toBeVisible();
-    await screenshotCloseUp(page.getByRole('main'), 'staff', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'staff', browserName, testInfo });
     await opensInNewTab(helpLink(page, 'Add your staff'), '/help/add-your-staff');
   });
 
@@ -117,7 +117,11 @@ test.describe.serial('The How does this work? links', () => {
       ] as const) {
         await page.getByRole('tab', { name: tab, exact: true }).click();
         await expect(helpLink(page, task)).toBeVisible();
-        await screenshotCloseUp(page.getByRole('main'), `${screen}-${tab.toLowerCase()}`, browserName, testInfo);
+        await screenshotCloseUp(page.getByRole('main'), {
+          name: `${screen}-${tab.toLowerCase()}`,
+          browserName,
+          testInfo,
+        });
         places.push(await placeBesideTabs(helpLink(page, task)));
       }
       expect(places).toEqual([places[0], places[0], places[0]]);
@@ -130,7 +134,7 @@ test.describe.serial('The How does this work? links', () => {
   test('offers Build a week, and only that, on a Draft Week', async ({ browserName }, testInfo) => {
     await page.goto(`/venues/${venueId}/rota/${draftWeek}`);
     await expect(helpLink(page, 'Build a week')).toBeVisible();
-    await screenshotCloseUp(page.getByRole('main'), 'draft-week', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'draft-week', browserName, testInfo });
     await expect(helpLink(page, "See who's confirmed")).toHaveCount(0);
     await opensInNewTab(helpLink(page, 'Build a week'), '/help/build-a-week');
   });
@@ -141,7 +145,7 @@ test.describe.serial('The How does this work? links', () => {
     await page.getByRole('button', { name: 'Draft with AI' }).click();
     const panel = page.getByRole('region', { name: 'Draft with AI' });
     await panel.getByLabel('Instructions for this Week (optional)').fill('Friday will be busier.');
-    await screenshotCloseUp(panel, 'draft-panel', browserName, testInfo);
+    await screenshotCloseUp(panel, { name: 'draft-panel', browserName, testInfo });
     await opensInNewTab(helpLink(panel, 'Draft a week with AI'), '/help/draft-a-week-with-ai');
     await expect(panel.getByLabel('Instructions for this Week (optional)')).toHaveValue('Friday will be busier.');
   });
@@ -152,7 +156,7 @@ test.describe.serial('The How does this work? links', () => {
     await page.getByRole('button', { name: 'Publish' }).click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toBeVisible();
-    await screenshotCloseUp(dialog, 'publish-dialog', browserName, testInfo);
+    await screenshotCloseUp(dialog, { name: 'publish-dialog', browserName, testInfo });
     await opensInNewTab(helpLink(dialog, 'Publish and send Staff Links'), '/help/publish-and-send-staff-links');
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
@@ -161,14 +165,14 @@ test.describe.serial('The How does this work? links', () => {
   test('opens Copy last week from the Rota toolbar of an empty Draft Week', async ({ browserName }, testInfo) => {
     await page.goto(`/venues/${venueId}/rota/${addDays(draftWeek, 7)}`);
     await expect(page.getByRole('button', { name: 'Copy Last Week' })).toBeVisible();
-    await screenshotCloseUp(page.getByRole('main'), 'copy-week', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'copy-week', browserName, testInfo });
     await opensInNewTab(helpLink(page, 'Copy last week'), '/help/copy-last-week');
   });
 
   test("opens See who's confirmed from a Published Week", async ({ browserName }, testInfo) => {
     await page.goto(`/venues/${venueId}/rota/${publishedWeek}`);
     await expect(helpLink(page, "See who's confirmed")).toBeVisible();
-    await screenshotCloseUp(page.getByRole('main'), 'published-week', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'published-week', browserName, testInfo });
     await opensInNewTab(helpLink(page, "See who's confirmed"), '/help/see-whos-confirmed');
   });
 
@@ -187,7 +191,7 @@ test.describe.serial('The How does this work? links', () => {
     await page.getByRole('button', { name: 'Send Updates' }).click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toBeVisible();
-    await screenshotCloseUp(dialog, 'send-updates-dialog', browserName, testInfo);
+    await screenshotCloseUp(dialog, { name: 'send-updates-dialog', browserName, testInfo });
     await opensInNewTab(helpLink(dialog, 'Change a published Week'), '/help/change-a-published-week');
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
@@ -217,31 +221,35 @@ test.describe.serial('The How does this work? links', () => {
       await page.getByRole('tab', { name: 'Settings' }).click();
       await expect(helpLink(page, 'Set up your Venue')).toBeVisible();
       await expectBelowTabs(helpLink(page, 'Set up your Venue'));
-      await screenshotCloseUp(page.getByRole('main'), 'phone-settings', browserName, testInfo);
+      await screenshotCloseUp(page.getByRole('main'), { name: 'phone-settings', browserName, testInfo });
       await expectNoSidewaysScroll();
       await page.getByRole('tab', { name: 'Staff' }).click();
       await expect(helpLink(page, 'Add your staff')).toBeVisible();
       await expectBelowTabs(helpLink(page, 'Add your staff'));
-      await screenshotCloseUp(page.getByRole('main'), 'phone-staff', browserName, testInfo);
+      await screenshotCloseUp(page.getByRole('main'), { name: 'phone-staff', browserName, testInfo });
       await expectNoSidewaysScroll();
       await page.goto(`/venues/${venueId}/rota/${addDays(draftWeek, 7)}`);
       await expect(helpLink(page, 'Copy last week')).toBeVisible();
       await expectBelowTabs(helpLink(page, 'Copy last week'));
       await page.getByRole('button', { name: 'Draft with AI' }).click();
-      await screenshotCloseUp(page.getByRole('main'), 'phone-empty-week', browserName, testInfo);
+      await screenshotCloseUp(page.getByRole('main'), { name: 'phone-empty-week', browserName, testInfo });
       await expectNoSidewaysScroll();
       await page.getByRole('button', { name: 'Publish' }).click();
       await expectInsideScreen(page.getByRole('alertdialog'));
-      await screenshotCloseUp(page.getByRole('alertdialog'), 'phone-publish-dialog', browserName, testInfo);
+      await screenshotCloseUp(page.getByRole('alertdialog'), { name: 'phone-publish-dialog', browserName, testInfo });
       await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
       await page.goto(`/venues/${venueId}/rota/${publishedWeek}`);
       await expect(helpLink(page, "See who's confirmed")).toBeVisible();
       await expectBelowTabs(helpLink(page, "See who's confirmed"));
-      await screenshotCloseUp(page.getByRole('main'), 'phone-published-week', browserName, testInfo);
+      await screenshotCloseUp(page.getByRole('main'), { name: 'phone-published-week', browserName, testInfo });
       await expectNoSidewaysScroll();
       await page.getByRole('button', { name: 'Send Updates' }).click();
       await expectInsideScreen(page.getByRole('alertdialog'));
-      await screenshotCloseUp(page.getByRole('alertdialog'), 'phone-send-updates-dialog', browserName, testInfo);
+      await screenshotCloseUp(page.getByRole('alertdialog'), {
+        name: 'phone-send-updates-dialog',
+        browserName,
+        testInfo,
+      });
       await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
       await page.goto('/help');
       await expect(page.getByRole('main').getByRole('link', { name: /Build a week/ })).toBeVisible();

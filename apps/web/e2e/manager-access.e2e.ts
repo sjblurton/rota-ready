@@ -45,7 +45,7 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('is told Managers are part of Pro while the Venue is on Free', async () => {
@@ -160,7 +160,7 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(scrollsSideways).toBe(false);
-    await screenshotCloseUp(managersCard(), 'managers-card-phone', browserName, testInfo);
+    await screenshotCloseUp(managersCard(), { name: 'managers-card-phone', browserName, testInfo });
     await page.setViewportSize({ width: 1280, height: 720 });
   });
 
@@ -177,7 +177,7 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
       .getByRole('button', { name: `Remove ${manager.email}` })
       .click();
     await expect(page.getByText(`Remove ${manager.email}?`)).toBeVisible();
-    await screenshotCloseUp(managersCard(), 'remove-manager', browserName, testInfo);
+    await screenshotCloseUp(managersCard(), { name: 'remove-manager', browserName, testInfo });
     await managersCard().getByRole('button', { name: 'Remove', exact: true }).click();
     await expect(page.getByText("You haven't got any Managers yet.")).toBeVisible();
     expect(await accessInManagersApi()).toEqual([]);

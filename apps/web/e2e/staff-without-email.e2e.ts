@@ -33,7 +33,7 @@ test.describe.serial('A Staff Member without an email address', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('adds a Staff Member with only a name and a Role', async () => {

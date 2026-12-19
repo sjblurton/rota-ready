@@ -62,7 +62,7 @@ test.describe.serial('Remove from Rota', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('removes Sam, who has no Shifts this Week, straight away', async () => {

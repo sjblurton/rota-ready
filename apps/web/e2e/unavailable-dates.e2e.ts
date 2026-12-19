@@ -71,7 +71,7 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows no Unavailable dates for Sam yet', async () => {

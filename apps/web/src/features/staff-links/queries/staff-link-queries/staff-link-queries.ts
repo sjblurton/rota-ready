@@ -23,7 +23,10 @@ export function staffLinkQuery(venueId: string, staffMemberId: string) {
   });
 }
 
-export function setStaffLink(queryClient: QueryClient, venueId: string, staffMemberId: string, staffLink: StaffLink) {
+export function setStaffLink(
+  queryClient: QueryClient,
+  { venueId, staffMemberId, staffLink }: { venueId: string; staffMemberId: string; staffLink: StaffLink },
+) {
   queryClient.setQueryData(staffLinkQuery(venueId, staffMemberId).queryKey, staffLink);
 }
 

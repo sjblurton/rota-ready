@@ -38,7 +38,7 @@ export function useAddNewShiftRole(
     onSuccess: (role) => {
       addRowToRota(queryClient, rotaRef, staffMemberId);
       refetchRotaAfterShiftsChange(queryClient, rotaRef);
-      addRoleToStaffMember(queryClient, venueId, staffMemberId, { id: role.id, name: role.name });
+      addRoleToStaffMember(queryClient, { venueId, staffMemberId, role: { id: role.id, name: role.name } });
       onSuccess(role);
     },
     onError: showError,

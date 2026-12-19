@@ -80,7 +80,7 @@ test.describe.serial('A Rota for each Department', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows no Department tabs while the Venue has one Department', async () => {
@@ -97,7 +97,7 @@ test.describe.serial('A Rota for each Department', () => {
     await dialog.getByLabel('Name of the new Department').fill('Bar');
     await dialog.getByRole('button', { name: 'Add Department' }).click();
     await expect(dialog).toHaveCount(0);
-    await addRoleToDepartment(owner, venueId, 'Bartender', 'Bar');
+    await addRoleToDepartment(owner, { venueId, name: 'Bartender', departmentName: 'Bar' });
   });
 
   test('shows a tab for each Department above the Rota, both Drafts', async () => {
@@ -209,14 +209,14 @@ test.describe.serial('A Rota for each Department', () => {
   test("explains that Nia has no Role in Bar once her Barback Role moves to Kitchen, and offers Bar's Roles to give her", async ({
     browserName,
   }, testInfo) => {
-    const barback = await addRoleToDepartment(owner, venueId, 'Barback', 'Bar');
+    const barback = await addRoleToDepartment(owner, { venueId, name: 'Barback', departmentName: 'Bar' });
     const nia = await addStaffMember(owner, venueId, {
       name: 'Nia Evans',
       roleId: barback.id,
       email: 'nia@example.com',
     });
     await addRotaRow(owner, venueId, { departmentName: 'Bar', weekStart: nextWeek, staffMemberId: nia.id });
-    await moveRole(owner, venueId, barback.id, 'Kitchen');
+    await moveRole(owner, { venueId, roleId: barback.id, departmentName: 'Kitchen' });
     await page.reload();
     await page.getByRole('button', { name: `Add Shift for Nia Evans, ${formatLocalDate(nextWeek)}` }).click();
     const role = addShiftDialog().getByLabel('Role', { exact: true });
@@ -225,7 +225,7 @@ test.describe.serial('A Rota for each Department', () => {
     );
     await expect(role.getByRole('option')).toHaveText(['Choose a Role', 'Bartender', 'Runner', 'New Role…']);
     await expect(role.locator('optgroup')).toHaveAttribute('label', 'Give Nia Evans a Role');
-    await screenshotCloseUp(addShiftDialog(), 'no-role-here', browserName, testInfo);
+    await screenshotCloseUp(addShiftDialog(), { name: 'no-role-here', browserName, testInfo });
   });
 
   test('gives Nia Bartender from the Shift dialog, still offers Runner to give her, and adds her Monday Shift as a Bartender', async () => {
@@ -247,7 +247,7 @@ test.describe.serial('A Rota for each Department', () => {
   test("offers Bartender as Nia's Role in Bar after a reload, with Bar's other Roles to give her", async ({
     browserName,
   }, testInfo) => {
-    await addRoleToDepartment(owner, venueId, 'Glass Collector', 'Bar');
+    await addRoleToDepartment(owner, { venueId, name: 'Glass Collector', departmentName: 'Bar' });
     await page.reload();
     await page
       .getByRole('button', { name: `Add Shift for Nia Evans, ${formatLocalDate(addDays(nextWeek, 1))}` })
@@ -260,7 +260,7 @@ test.describe.serial('A Rota for each Department', () => {
     ]);
     await expect(role.locator('option:checked')).toHaveText('Bartender');
     await expect(role).not.toHaveAccessibleDescription(/no Role in Bar/);
-    await screenshotCloseUp(addShiftDialog(), 'other-roles-to-give', browserName, testInfo);
+    await screenshotCloseUp(addShiftDialog(), { name: 'other-roles-to-give', browserName, testInfo });
   });
 
   test('gives Nia Glass Collector from the Shift dialog and adds her Tuesday Shift as a Glass Collector', async () => {
@@ -292,15 +292,23 @@ test.describe.serial('A Rota for each Department', () => {
 
   test("previews an Until close Shift ending at its own Department's close", async () => {
     const wednesday = { weekdays: [3] };
-    await setDepartmentHours(owner, venueId, 'Kitchen', {
-      ...wednesday,
-      periods: [{ opensAt: '12:00', closesAt: '22:00' }],
-      closeDownMinutes: 60,
+    await setDepartmentHours(owner, {
+      venueId,
+      departmentName: 'Kitchen',
+      hours: {
+        ...wednesday,
+        periods: [{ opensAt: '12:00', closesAt: '22:00' }],
+        closeDownMinutes: 60,
+      },
     });
-    await setDepartmentHours(owner, venueId, 'Bar', {
-      ...wednesday,
-      periods: [{ opensAt: '17:00', closesAt: '01:00' }],
-      closeDownMinutes: 30,
+    await setDepartmentHours(owner, {
+      venueId,
+      departmentName: 'Bar',
+      hours: {
+        ...wednesday,
+        periods: [{ opensAt: '17:00', closesAt: '01:00' }],
+        closeDownMinutes: 30,
+      },
     });
     await page.reload();
     await openSamsDay(addDays(nextWeek, 2));

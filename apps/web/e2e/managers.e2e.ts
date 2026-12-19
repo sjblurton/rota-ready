@@ -33,7 +33,7 @@ test.describe.serial('A Manager who has not been given any access', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('is told to ask the Owner after logging in, not asked to name a Venue', async () => {

@@ -83,9 +83,13 @@ test.describe.serial('Building the Rota', () => {
       roleId: floor.id,
       email: 'sam@example.com',
     });
-    await setStaffMemberRoles(owner, venue.id, sam.id, {
-      roleIds: [floor.id, bar.id, kitchenRoleId],
-      usualRoleId: floor.id,
+    await setStaffMemberRoles(owner, {
+      venueId: venue.id,
+      staffMemberId: sam.id,
+      roles: {
+        roleIds: [floor.id, bar.id, kitchenRoleId],
+        usualRoleId: floor.id,
+      },
     });
     await addStaffMember(owner, venue.id, { name: 'Alex Smith', roleId: bar.id, email: 'alex@example.com' });
     page = await openJourneyPage(browser);
@@ -98,7 +102,7 @@ test.describe.serial('Building the Rota', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("opens this Week's Draft Rota listing everyone who works one of its Roles", async () => {

@@ -188,13 +188,14 @@ describe('the parameter limit rotaReady sets', () => {
   describe.each([
     { kind: 'an API service', file: 'apps/api/src/routes/roles/add-role/add-role-service.ts', max: 3 },
     { kind: 'an API test', file: 'apps/api/src/routes/roles/add-role/add-role.test.ts', max: 3 },
-    { kind: 'a web component', file: noteDialog, max: 4 },
+    { kind: 'a web component', file: noteDialog, max: 3 },
     { kind: 'a shared package file', file: 'packages/shared/src/index.ts', max: 3 },
     {
       kind: 'a web test',
       file: 'apps/web/src/features/special-days/components/note-dialog/note-dialog.test.tsx',
-      max: 4,
+      max: 3,
     },
+    { kind: 'a web end-to-end test', file: 'apps/web/e2e/seed.ts', max: 3 },
     { kind: 'the Express error handlers', file: 'apps/api/src/lib/http-errors.ts', max: 4 },
   ])('when it lints $kind', ({ file, max }) => {
     let maxParams: unknown[];

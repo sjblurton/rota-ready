@@ -68,21 +68,29 @@ test.describe.serial('Special Days with their own hours per Department', () => {
     const chef = await addRole(owner, venueId, 'Chef');
     const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });
     await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
-    const bartender = await addRoleToDepartment(owner, venueId, 'Bartender', 'Bar');
+    const bartender = await addRoleToDepartment(owner, { venueId, name: 'Bartender', departmentName: 'Bar' });
     const alex = await addStaffMember(owner, venueId, {
       name: 'Alex Smith',
       roleId: bartender.id,
       email: 'alex@example.com',
     });
-    await setDepartmentHours(owner, venueId, 'Kitchen', {
-      weekdays: EVERY_DAY,
-      periods: [{ opensAt: '12:00', closesAt: '22:00' }],
-      closeDownMinutes: 30,
+    await setDepartmentHours(owner, {
+      venueId,
+      departmentName: 'Kitchen',
+      hours: {
+        weekdays: EVERY_DAY,
+        periods: [{ opensAt: '12:00', closesAt: '22:00' }],
+        closeDownMinutes: 30,
+      },
     });
-    await setDepartmentHours(owner, venueId, 'Bar', {
-      weekdays: EVERY_DAY,
-      periods: [{ opensAt: '12:00', closesAt: '23:00' }],
-      closeDownMinutes: 60,
+    await setDepartmentHours(owner, {
+      venueId,
+      departmentName: 'Bar',
+      hours: {
+        weekdays: EVERY_DAY,
+        periods: [{ opensAt: '12:00', closesAt: '23:00' }],
+        closeDownMinutes: 60,
+      },
     });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
@@ -98,7 +106,7 @@ test.describe.serial('Special Days with their own hours per Department', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows each Department as one line following the hours for every Department when adding a Special Day', async () => {
@@ -129,10 +137,10 @@ test.describe.serial('Special Days with their own hours per Department', () => {
     ]);
     await kitchenHours.selectOption('Closed all day');
     await expect(departmentLine('Kitchen')).toHaveAccessibleName('Kitchen: Closed');
-    await screenshotCloseUp(dialog(), 'department-hours-open', browserName, testInfo);
+    await screenshotCloseUp(dialog(), { name: 'department-hours-open', browserName, testInfo });
     await departmentLine('Kitchen').click();
     await expect(departmentLine('Kitchen')).toHaveAttribute('aria-expanded', 'false');
-    await screenshotCloseUp(dialog(), 'department-hours', browserName, testInfo);
+    await screenshotCloseUp(dialog(), { name: 'department-hours', browserName, testInfo });
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
     await expect(specialDays()).toHaveText([`${shown(partyDate)}Private partyKitchen closedOpen 12:00–01:00Edit`]);
@@ -142,7 +150,7 @@ test.describe.serial('Special Days with their own hours per Department', () => {
     await openPartyWeek();
     await expect(departmentTabs().getByRole('tab', { name: /^Kitchen/ })).toHaveAttribute('aria-selected', 'true');
     await expect(partyDayHeader()).toHaveText(`${formatLocalDate(partyDate)}Closed`);
-    await screenshotCloseUp(page.getByRole('table', { name: 'Rota' }), 'kitchen-rota', browserName, testInfo);
+    await screenshotCloseUp(page.getByRole('table', { name: 'Rota' }), { name: 'kitchen-rota', browserName, testInfo });
   });
 
   test("leaves the day open on the Bar's Rota, with Until close ending at the late close", async () => {
@@ -175,10 +183,10 @@ test.describe.serial('Special Days with their own hours per Department', () => {
     const kitchenPeriods = dialog().getByRole('group', { name: "Kitchen's hours" });
     await setPeriod(kitchenPeriods, '12:00', '20:00');
     await expect(departmentLine('Kitchen')).toHaveAccessibleName('Kitchen: 12:00–20:00');
-    await screenshotCloseUp(dialog(), 'department-own-hours', browserName, testInfo);
+    await screenshotCloseUp(dialog(), { name: 'department-own-hours', browserName, testInfo });
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
     await expect(specialDays()).toHaveText([`${shown(partyDate)}Private partyKitchen 12:00–20:00Open 12:00–01:00Edit`]);
-    await screenshotCloseUp(specialDays().first(), 'department-summary', browserName, testInfo);
+    await screenshotCloseUp(specialDays().first(), { name: 'department-summary', browserName, testInfo });
   });
 });

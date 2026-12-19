@@ -36,9 +36,7 @@ export function removeRoleEverywhere(queryClient: QueryClient, venueId: string, 
 
 export function replaceRoleEverywhere(
   queryClient: QueryClient,
-  venueId: string,
-  replacedId: string,
-  replacement: Role,
+  { venueId, replacedId, replacement }: { venueId: string; replacedId: string; replacement: Role },
 ) {
   queryClient.setQueryData(rolesQuery(venueId).queryKey, (current) =>
     current

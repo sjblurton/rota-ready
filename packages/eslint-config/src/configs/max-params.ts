@@ -8,7 +8,7 @@ export const maxParams = defineConfig([
     },
   },
   {
-    files: ['apps/api/src/lib/http-errors.ts', 'apps/web/**/*.{ts,tsx,mts,cts}'],
+    files: ['apps/api/src/lib/http-errors.ts'],
     rules: {
       'max-params': ['error', { max: 4 }],
     },
