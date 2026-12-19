@@ -45,11 +45,11 @@ test.describe.serial('A Manager who has not been given any access', () => {
     await expect(page.getByRole('button', { name: 'Create venue' })).toHaveCount(0);
   });
 
-  test("can't open the Venue by its address: it shows the same not-found message an outsider gets, and Go to home returns to the message", async () => {
+  test('is sent back to the message from the Venue address, with no Settings or Staff to open', async () => {
     await page.goto(`/venues/${venueId}`);
-    await expect(page.getByText("We couldn't find what you were looking for.")).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);
     await expect(page.getByRole('tab', { name: 'Rota' })).toHaveCount(0);
-    await page.getByRole('link', { name: 'Go to home' }).click();
+    await page.goto(`/venues/${venueId}/staff`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);
   });
 

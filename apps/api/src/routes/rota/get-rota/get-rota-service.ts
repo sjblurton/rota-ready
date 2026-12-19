@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { closedDayOn, weekDays, type DepartmentClose } from '@rota-ready/shared';
 import { RotaStatus, type Rota, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db, DbClient } from '#src/lib/db.js';
@@ -15,17 +14,19 @@ import {
 import { findShiftsOfRota } from '#src/modules/shifts/shift-data.js';
 import { findNotifiedShiftsOfRota } from '#src/modules/shift-notifications/shift-notification-data.js';
 import { notificationOf } from '#src/modules/shift-notifications/shift-notification.js';
-import { closesOf, untilCloseIssue, untilCloseIssueKind, weekClosesOf } from '#src/modules/until-close/until-close.js';
+import {
+  closedDatesIn,
+  closesOf,
+  untilCloseIssue,
+  untilCloseIssueKind,
+  weekClosesOf,
+} from '#src/modules/until-close/until-close.js';
 import { findShiftWarnings } from './get-rota-shift-warnings.js';
 
 interface GetRotaServiceDependencies {
   db: Db;
   clock: Clock;
   bankHolidays: BankHolidayService;
-}
-
-function closedDatesIn(weekStart: string, departmentClose: DepartmentClose): string[] {
-  return weekDays(weekStart).filter((day) => closedDayOn(day, departmentClose) !== null);
 }
 
 export type RotaCloses = { departmentId: string } & ReturnType<typeof weekClosesOf>;

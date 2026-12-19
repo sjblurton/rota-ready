@@ -20,6 +20,16 @@ const accessDocs: Record<Access, { description: string; bearerToken: boolean }> 
       "A signed-in User who is the Owner of the path's Venue. A Manager of the Venue, a member of another Venue and an outsider all get a 404.",
     bearerToken: true,
   },
+  venueViewer: {
+    description:
+      "A signed-in User who is the Owner of the path's Venue, or a Manager of it on Pro. The Owner sees every Department. A Manager sees only the Departments they have Can view or Can edit on, and a Department with No access is left out as if it did not exist. A member of another Venue and an outsider get a 404.",
+    bearerToken: true,
+  },
+  departmentViewer: {
+    description:
+      "A signed-in User who is the Owner of the path's Venue, or a Manager of it on Pro with Can view or Can edit on the path's Department. A Manager with No access to the Department gets the same 404 as for a Department that does not exist. A member of another Venue and an outsider get a 404.",
+    bearerToken: true,
+  },
   staffLink: {
     description:
       "The Staff Member whose Staff Link token is in the path. An unknown or archived Staff Member's token gets a 404.",

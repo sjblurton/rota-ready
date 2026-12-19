@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { openJourneyPage, openSection, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, openSection, screenshotCloseUp, screenshotStep, phoneOptions } from './journey-page';
 import { addRole, addStaffMember, createVenue, logIn, signUpOwner, staffLinkOf, type Owner } from './seed';
 import { openSettings } from './open-settings';
 
@@ -165,7 +165,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
   });
 
   test("never shows the note on Sam's Staff Link", async ({ browser }) => {
-    privateWindow = await browser.newContext();
+    privateWindow = await browser.newContext(phoneOptions(browser));
     const staffLinkPage = await privateWindow.newPage();
     await staffLinkPage.goto(samsStaffLink);
     await expect(staffLinkPage.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();

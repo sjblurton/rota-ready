@@ -1,6 +1,6 @@
 import { departmentListSchema, type Department, type NewDepartment } from '@rota-ready/shared';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
-import { apiGet } from '@/lib/api/api';
+import { apiGet, retryUnlessNotFound } from '@/lib/api/api';
 
 export function departmentsPath(venueId: string) {
   return `/api/venues/${venueId}/departments`;
@@ -15,6 +15,15 @@ export function departmentsQuery(venueId: string) {
     queryKey: ['venues', venueId, 'departments'],
     queryFn: () => apiGet(departmentsPath(venueId), departmentListSchema),
     staleTime: 'static',
+  });
+}
+
+export function refreshingDepartmentsQuery(venueId: string) {
+  return queryOptions({
+    ...departmentsQuery(venueId),
+    staleTime: 2_000,
+    refetchInterval: 30_000,
+    retry: retryUnlessNotFound,
   });
 }
 

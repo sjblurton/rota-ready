@@ -1,3 +1,4 @@
+import { memberRole } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link, useMatchRoute } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
@@ -17,12 +18,25 @@ export function VenueLayout({ venueId, children }: { venueId: string; children: 
   const onStaffPage = matchRoute({ to: '/venues/$venueId/staff', params: { venueId } });
   const tab = onRotaPage ? 'rota' : onStaffPage ? 'staff' : 'settings';
 
+  const heading = (
+    <div className="flex flex-col gap-1">
+      <h1 className="text-2xl font-semibold">{venue.name}</h1>
+      <p className="text-sm text-muted-foreground">{t('venue.timeZoneValue', { timeZone: venue.timeZone })}</p>
+    </div>
+  );
+
+  if (venue.memberRole === memberRole.manager) {
+    return (
+      <main className="mx-auto flex max-w-app flex-col gap-6 p-4 sm:p-10">
+        {heading}
+        {children}
+      </main>
+    );
+  }
+
   return (
     <main className="mx-auto flex max-w-app flex-col gap-6 p-6 sm:p-10">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{venue.name}</h1>
-        <p className="text-sm text-muted-foreground">{t('venue.timeZoneValue', { timeZone: venue.timeZone })}</p>
-      </div>
+      {heading}
       <Tabs value={tab} activationMode="manual" className="relative">
         <TabsList aria-label={t('venue.nav.label')}>
           <TabsTrigger value="rota" asChild>

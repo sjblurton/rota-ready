@@ -26,17 +26,28 @@ describe('seeding a Manager of the busy Venue', () => {
       ...{ id: string; name: string; memberRole: string }[],
     ];
     let rotaStatus: number;
+    let departments: { id: string; name: string }[];
+    let allDepartments: string[];
 
     beforeEach(async () => {
       venues = (await (await app.request('GET', '/api/venues', { as: MANAGER })).json()) as typeof venues;
       rotaStatus = (await app.request('GET', `/api/venues/${venues[0].id}/roles`, { as: MANAGER })).status;
+      await app.db.venue.update({ where: { id: venues[0].id }, data: { plan: 'pro' } });
+      departments = (await (
+        await app.request('GET', `/api/venues/${venues[0].id}/departments`, { as: MANAGER })
+      ).json()) as typeof departments;
+      allDepartments = (await app.db.department.findMany({ where: { venueId: venues[0].id } })).map(({ name }) => name);
     });
 
-    it('is a Manager of The Red Lion with no access to any of it', () => {
+    it('is a Manager of The Red Lion who can change nothing in it', () => {
       expect([venues.map(({ name, memberRole }) => [name, memberRole]), rotaStatus]).toEqual([
         [['The Red Lion', 'manager']],
         404,
       ]);
+    });
+
+    it('can view the first Department only, once the Venue is on Pro', () => {
+      expect([departments.length, allDepartments.length > 1]).toEqual([1, true]);
     });
   });
 });

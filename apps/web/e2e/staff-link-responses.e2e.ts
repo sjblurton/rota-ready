@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
-import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep, phoneOptions } from './journey-page';
 import {
   addRole,
   addShift,
@@ -111,17 +111,18 @@ test.describe.serial('Staff Link responses', () => {
     await expect(page.getByRole('tabpanel').getByText('Published', { exact: true })).toBeVisible();
   });
 
-  test("Confirms Sunday's Shift from Sam's Staff Link page", async ({ browser }) => {
+  test("Confirms Sunday's Shift from Sam's Staff Link page", async ({ browser, browserName }, testInfo) => {
     const sunday = addDays(plannedWeek, 6);
-    privateWindow = await browser.newContext();
+    privateWindow = await browser.newContext(phoneOptions(browser));
     staffLinkPage = await privateWindow.newPage();
     await staffLinkPage.goto(samsNewLink);
     await staffLinkPage.getByRole('button', { name: `Confirm your Shift on ${formatLocalDate(sunday)}` }).click();
     await expect(staffLinkShift(sunday)).toContainText('Confirmed');
     await expect(staffLinkShift(sunday).getByRole('button', { name: /^Confirm/ })).toHaveCount(0);
+    await screenshotStep(staffLinkPage, browserName, testInfo, 'staff-link');
   });
 
-  test("Declines next Wednesday's Shift with a Decline Reason", async () => {
+  test("Declines next Wednesday's Shift with a Decline Reason", async ({ browserName }, testInfo) => {
     const wednesday = addDays(plannedWeek, 9);
     await staffLinkPage.getByRole('button', { name: `Decline your Shift on ${formatLocalDate(wednesday)}` }).click();
     const dialog = staffLinkPage.getByRole('dialog');
@@ -131,6 +132,7 @@ test.describe.serial('Staff Link responses', () => {
     await expect(dialog).toBeHidden();
     await expect(staffLinkShift(wednesday)).toContainText('Declined');
     await expect(staffLinkShift(wednesday)).toContainText('Dentist appointment');
+    await screenshotStep(staffLinkPage, browserName, testInfo, 'staff-link');
   });
 
   test("keeps Sam's answers after a reload", async () => {

@@ -338,6 +338,43 @@ export async function signUpManager(baseURL: string | undefined, venueId: string
   return manager;
 }
 
+export async function giveManagerAccess(manager: Owner, department: { id: string }, level: 'view' | 'edit') {
+  const user = (await ok(await manager.api.get('/api/me'))) as { id: string };
+  const db = new pg.Client({ connectionString: requiredEnv('DATABASE_URL') });
+  await db.connect();
+  await db.query('INSERT INTO department_access (user_id, department_id, level) VALUES ($1, $2, $3)', [
+    user.id,
+    department.id,
+    level,
+  ]);
+  await db.end();
+}
+
+export async function removeManagerAccessTo(manager: Owner, department: { id: string }) {
+  const user = (await ok(await manager.api.get('/api/me'))) as { id: string };
+  const db = new pg.Client({ connectionString: requiredEnv('DATABASE_URL') });
+  await db.connect();
+  await db.query('DELETE FROM department_access WHERE user_id = $1 AND department_id = $2', [user.id, department.id]);
+  await db.end();
+}
+
+export async function removeManagerAccess(manager: Owner) {
+  const user = (await ok(await manager.api.get('/api/me'))) as { id: string };
+  const db = new pg.Client({ connectionString: requiredEnv('DATABASE_URL') });
+  await db.connect();
+  await db.query('DELETE FROM department_access WHERE user_id = $1', [user.id]);
+  await db.end();
+}
+
+export async function removeManagerFromVenue(manager: Owner, venueId: string) {
+  const user = (await ok(await manager.api.get('/api/me'))) as { id: string };
+  const db = new pg.Client({ connectionString: requiredEnv('DATABASE_URL') });
+  await db.connect();
+  await db.query('DELETE FROM department_access WHERE user_id = $1', [user.id]);
+  await db.query('DELETE FROM venue_members WHERE user_id = $1 AND venue_id = $2', [user.id, venueId]);
+  await db.end();
+}
+
 export async function logIn(page: Page, owner: Owner, venueName: string) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(owner.email);
