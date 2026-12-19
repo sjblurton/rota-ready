@@ -30,7 +30,9 @@ export function repoLayout(root: string) {
 
 export type RepoLayout = ReturnType<typeof repoLayout>;
 
-export function foldersBetween(root: string, file: string) {
+type FoldersBetweenArgs = { root: string; file: string };
+
+export function foldersBetween({ root, file }: FoldersBetweenArgs) {
   const folders = path.relative(root, file).split(path.sep).slice(0, -1);
   return folders.map((_folder, index) => path.join(root, ...folders.slice(0, index + 1)));
 }
@@ -40,12 +42,14 @@ export const moduleName = (file: string) => path.basename(file).replace(/\.tsx?$
 export function webPlacement(layout: RepoLayout, file: string): WebPlacement | null {
   const scope = layout.webItemScopes.find(({ root }) => file.startsWith(root + path.sep));
   if (!scope) return null;
-  const folders = foldersBetween(scope.root, file);
+  const folders = foldersBetween({ root: scope.root, file });
   const [feature, kindFolder, ...itemFolders] = folders;
   if (!scope.hasKindFolders) return { itemFolders: folders };
   return { feature, kindFolder, itemFolders };
 }
 
-export function isMainFileOf(file: string, folder: string) {
+type IsMainFileOfArgs = { file: string; folder: string };
+
+export function isMainFileOf({ file, folder }: IsMainFileOfArgs) {
   return path.dirname(file) === folder && moduleName(file) === path.basename(folder);
 }

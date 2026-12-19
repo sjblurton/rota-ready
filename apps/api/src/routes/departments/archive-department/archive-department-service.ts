@@ -20,14 +20,16 @@ async function archiveRefusal(
   { id, venueId }: DepartmentKey,
   now: Date,
 ): Promise<Refused<ArchiveRefusal> | null> {
-  if (!(await findActiveDepartment(tx, venueId, id))) return refuse(apiErrorCode.not_found);
+  if (!(await findActiveDepartment(tx, { venueId, id }))) return refuse(apiErrorCode.not_found);
   if (!(await hasSeveralActiveDepartments(tx, venueId))) return refuse(apiErrorCode.department_is_last);
   if (await hasActiveRoles(tx, id)) return refuse(apiErrorCode.department_has_roles);
   if (await hasShiftEndingAfter(tx, id, now)) return refuse(apiErrorCode.department_has_upcoming_shifts);
   return null;
 }
 
-export function createArchiveDepartmentService({ db, clock }: { db: Db; clock: Clock }) {
+type CreateArchiveDepartmentServiceArgs = { db: Db; clock: Clock };
+
+export function createArchiveDepartmentService({ db, clock }: CreateArchiveDepartmentServiceArgs) {
   return function archiveDepartmentInVenue(key: DepartmentKey): Promise<{ ok: true } | Refused<ArchiveRefusal>> {
     const now = clock.now();
     return db.$transaction(async (tx) => {

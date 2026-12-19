@@ -39,13 +39,15 @@ async function viewerOf({ req, config, db, venues, access }: ViewerSources) {
   const signedIn = await signedInUserOf(req, config, db);
   if (!signedIn.ok) return signedIn;
   const venueId = venueIdSchema.safeParse(req.params.venueId);
-  const membership = venueId.success ? await venues.membershipOf(signedIn.user.id, venueId.data) : null;
+  const membership = venueId.success
+    ? await venues.membershipOf({ userId: signedIn.user.id, venueId: venueId.data })
+    : null;
   if (!membership) return refuse(apiErrorCode.not_found);
   const { venue, role } = membership;
   const base = { venue, userId: signedIn.user.id, role };
   if (role === memberRole.owner) return found({ viewer: { ...base, openDepartmentIds: 'all' as const } });
   if (!planAllows[venue.plan].managersAllowed) return refuse(apiErrorCode.not_found);
-  const openDepartmentIds = await access.departmentIdsOf(signedIn.user.id, venue.id);
+  const openDepartmentIds = await access.departmentIdsOf({ userId: signedIn.user.id, venueId: venue.id });
   return found({ viewer: { ...base, openDepartmentIds } });
 }
 

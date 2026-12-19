@@ -3,7 +3,7 @@ import type { ShiftDepartmentClose } from '@/features/rota/components/rota-page/
 
 export function shiftStartsAt(date: string, startTime: string, timeZone: string): Date | null {
   return isLocalDate(date) && wallClockTimeSchema.safeParse(startTime).success
-    ? zonedTimeToUtc(date, startTime, timeZone)
+    ? zonedTimeToUtc({ localDate: date, time: startTime, timeZone })
     : null;
 }
 

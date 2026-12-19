@@ -40,7 +40,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
       await page.waitForURL(rotaWeekUrl);
     }
     const shownWeek = page.url().slice(-10);
-    const weeksAway = daysBetween(shownWeek, weekStart) / 7;
+    const weeksAway = daysBetween({ from: shownWeek, to: weekStart }) / 7;
     const link = weeksAway > 0 ? 'Next Week' : 'Previous Week';
     for (let step = 1; step <= Math.abs(weeksAway); step++) {
       await page.getByRole('link', { name: link }).click();
@@ -66,7 +66,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     return rotaGrid()
       .getByRole('row', { name: staffMemberName })
       .getByRole('cell')
-      .nth(1 + daysBetween(weekStart, day));
+      .nth(1 + daysBetween({ from: weekStart, to: day }));
   }
 
   function editShiftButton(staffMemberName: string, day: string, times = '09:00–17:00') {

@@ -135,15 +135,15 @@ describe('weeklyRestBreach', () => {
 
   describe('when the Staff Member works 09:00–17:00 every day of the Week', () => {
     beforeEach(() => {
-      breach = weeklyRestBreach(
-        WEEK_START,
-        dayShifts(
+      breach = weeklyRestBreach({
+        weekStart: WEEK_START,
+        shiftsOfOneStaffMember: dayShifts(
           ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22'],
           '09',
           '17',
         ),
-        LONDON,
-      );
+        timeZone: LONDON,
+      });
     });
 
     it('reports their longest rest, 16 hours', () => {
@@ -159,7 +159,7 @@ describe('weeklyRestBreach', () => {
     );
 
     beforeEach(() => {
-      breach = weeklyRestBreach(WEEK_START, tuesdayToSunday, LONDON);
+      breach = weeklyRestBreach({ weekStart: WEEK_START, shiftsOfOneStaffMember: tuesdayToSunday, timeZone: LONDON });
     });
 
     it('reports nothing for the 30 hours from Monday 00:00', () => {
@@ -168,11 +168,14 @@ describe('weeklyRestBreach', () => {
 
     describe('when the previous Week’s Sunday Overnight Shift runs to 08:00 on Monday', () => {
       beforeEach(() => {
-        breach = weeklyRestBreach(
-          WEEK_START,
-          [shift('sunday', '2026-11-15T18:00:00.000Z', '2026-11-16T08:00:00.000Z'), ...tuesdayToSunday],
-          LONDON,
-        );
+        breach = weeklyRestBreach({
+          weekStart: WEEK_START,
+          shiftsOfOneStaffMember: [
+            shift('sunday', '2026-11-15T18:00:00.000Z', '2026-11-16T08:00:00.000Z'),
+            ...tuesdayToSunday,
+          ],
+          timeZone: LONDON,
+        });
       });
 
       it('counts rest from when it ends, 22 hours', () => {
@@ -207,7 +210,7 @@ describe('weeklyRestBreach', () => {
     },
   ])('when the $change during the longest rest, $wallClock', ({ weekStart, shifts, expected }) => {
     beforeEach(() => {
-      breach = weeklyRestBreach(weekStart, shifts, LONDON);
+      breach = weeklyRestBreach({ weekStart, shiftsOfOneStaffMember: shifts, timeZone: LONDON });
     });
 
     it('counts the hours that really pass', () => {

@@ -18,8 +18,10 @@ export function createSetManagerAccessService({ db }: { db: Db }) {
     { level }: SetManagerAccessRequest,
   ): Promise<{ ok: true } | Refused<'not_found' | 'not_in_plan'>> {
     return withVenueLocked(db, venue.id, async (tx) => {
-      if (!(await isManagerOfVenue(tx, venue.id, managerId))) return refuse(apiErrorCode.not_found);
-      if (!(await findActiveDepartment(tx, venue.id, departmentId))) return refuse(apiErrorCode.not_found);
+      if (!(await isManagerOfVenue(tx, { venueId: venue.id, userId: managerId })))
+        return refuse(apiErrorCode.not_found);
+      if (!(await findActiveDepartment(tx, { venueId: venue.id, id: departmentId })))
+        return refuse(apiErrorCode.not_found);
       if (!planAllows[venue.plan].managersAllowed) return refuse(apiErrorCode.not_in_plan);
       const access = { userId: managerId, departmentId };
       if (level === departmentAccessChoice.none) await deleteDepartmentAccess(tx, access);

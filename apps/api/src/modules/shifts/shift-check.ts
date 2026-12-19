@@ -31,27 +31,18 @@ function refuseOverlap(overlapping: OverlappingShift, departmentId: string) {
   };
 }
 
-async function resolveEnd(
-  tx: Prisma.TransactionClient,
-  {
-    venue,
-    departmentId,
-    startsAt,
-    request,
-  }: { venue: Venue; departmentId: string; startsAt: Date; request: ShiftRequest },
-) {
+type ResolveEndArgs = { venue: Venue; departmentId: string; startsAt: Date; request: ShiftRequest };
+
+async function resolveEnd(tx: Prisma.TransactionClient, { venue, departmentId, startsAt, request }: ResolveEndArgs) {
   if (!request.untilClose) return new Date(request.endsAt);
   return untilCloseEnd(startsAt, await closesOf(tx, venue, departmentId));
 }
 
+type ResolveTimesArgs = { venue: Venue; departmentId: string; startsAt: Date; request: ShiftRequest };
+
 async function resolveTimes(
   tx: Prisma.TransactionClient,
-  {
-    venue,
-    departmentId,
-    startsAt,
-    request,
-  }: { venue: Venue; departmentId: string; startsAt: Date; request: ShiftRequest },
+  { venue, departmentId, startsAt, request }: ResolveTimesArgs,
 ): Promise<{ ok: true; times: ShiftTimes } | Refused<'invalid_request' | 'shift_no_close'>> {
   const endsAt = await resolveEnd(tx, { venue, departmentId, startsAt, request });
   if (!endsAt) return refuse(apiErrorCode.shift_no_close);
@@ -64,27 +55,27 @@ function startInWeek(venue: Venue, weekStart: string, request: ShiftRequest): Da
   return weekStartOf(startsAt, venue.timeZone) === weekStart ? startsAt : null;
 }
 
+type FindRoleForShiftArgs = {
+  venueId: string;
+  staffMemberId: string;
+  roleId: string | null;
+  roleTheShiftHas?: string | undefined;
+};
+
 async function findRoleForShift(
   tx: Prisma.TransactionClient,
-  {
-    venueId,
-    staffMemberId,
-    roleId,
-    roleTheShiftHas,
-  }: { venueId: string; staffMemberId: string; roleId: string | null; roleTheShiftHas?: string | undefined },
+  { venueId, staffMemberId, roleId, roleTheShiftHas }: FindRoleForShiftArgs,
 ) {
   if (!roleId) return findUsualRole(tx, staffMemberId);
-  if (roleId === roleTheShiftHas) return findRole(tx, venueId, roleId);
-  return findActiveRole(tx, venueId, roleId);
+  if (roleId === roleTheShiftHas) return findRole(tx, { venueId, id: roleId });
+  return findActiveRole(tx, { venueId, id: roleId });
 }
+
+type LockStaffMemberAndFindRoleArgs = { venueId: string; request: ShiftRequest; roleTheShiftHas?: string | undefined };
 
 async function lockStaffMemberAndFindRole(
   tx: Prisma.TransactionClient,
-  {
-    venueId,
-    request,
-    roleTheShiftHas,
-  }: { venueId: string; request: ShiftRequest; roleTheShiftHas?: string | undefined },
+  { venueId, request, roleTheShiftHas }: LockStaffMemberAndFindRoleArgs,
 ) {
   if (!(await lockActiveStaffMemberUntilCommit(tx, { id: request.staffMemberId, venueId }))) return null;
   return findRoleForShift(tx, {
@@ -95,19 +86,16 @@ async function lockStaffMemberAndFindRole(
   });
 }
 
+type CheckShiftArgs = {
+  venue: Venue;
+  weekStart: string;
+  request: ShiftRequest;
+  existing?: { id: string; roleId: string; departmentId: string };
+};
+
 export async function checkShift(
   tx: Prisma.TransactionClient,
-  {
-    venue,
-    weekStart,
-    request,
-    existing,
-  }: {
-    venue: Venue;
-    weekStart: string;
-    request: ShiftRequest;
-    existing?: { id: string; roleId: string; departmentId: string };
-  },
+  { venue, weekStart, request, existing }: CheckShiftArgs,
 ) {
   const startsAt = startInWeek(venue, weekStart, request);
   if (!startsAt) return refuse(apiErrorCode.invalid_request);

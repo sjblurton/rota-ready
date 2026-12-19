@@ -93,7 +93,7 @@ describe('yearlyDatesFrom', () => {
 
   describe('when a date repeats from 25 December 2026, looking from 1 June 2027', () => {
     beforeEach(() => {
-      dates = yearlyDatesFrom('2026-12-25', '2027-06-01', 3);
+      dates = yearlyDatesFrom({ localDate: '2026-12-25', fromDate: '2027-06-01', count: 3 });
     });
 
     it('lists the next three Christmas Days', () => {
@@ -103,7 +103,7 @@ describe('yearlyDatesFrom', () => {
 
   describe('when a date repeats from 29 February 2028', () => {
     beforeEach(() => {
-      dates = yearlyDatesFrom('2028-02-29', '2028-02-29', 3);
+      dates = yearlyDatesFrom({ localDate: '2028-02-29', fromDate: '2028-02-29', count: 3 });
     });
 
     it('lists only leap years', () => {

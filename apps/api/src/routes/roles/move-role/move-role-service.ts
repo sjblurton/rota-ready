@@ -14,10 +14,10 @@ export function createMoveRoleService({ db }: { db: Db }) {
   ): Promise<{ ok: true; role: Role } | Refused<'not_found'>> {
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, venueId);
-      const role = await findActiveRole(tx, venueId, id);
-      const department = await findActiveDepartment(tx, venueId, departmentId);
+      const role = await findActiveRole(tx, { venueId, id });
+      const department = await findActiveDepartment(tx, { venueId, id: departmentId });
       if (!role || !department) return refuse(apiErrorCode.not_found);
-      return { ok: true, role: await moveRoleToDepartment(tx, role.id, department.id) };
+      return { ok: true, role: await moveRoleToDepartment(tx, { id: role.id, departmentId: department.id }) };
     });
   };
 }

@@ -57,7 +57,11 @@ export function recordFinders({ db }: { db: Db }) {
 
   function departmentIn(archived: ArchivedDepartment) {
     return async ({ venue, params }: DepartmentInput) => {
-      const located = await departmentOfVenue(departments, { venue, departmentId: params.departmentId }, { archived });
+      const located = await departmentOfVenue(
+        departments,
+        { venueId: venue.id, departmentId: params.departmentId },
+        { archived },
+      );
       return located.ok ? found({ context: { department: located.department } }) : located;
     };
   }
@@ -87,7 +91,7 @@ export function recordFinders({ db }: { db: Db }) {
       return foundIf(shift !== null);
     },
     activeRoleInPath: async ({ venue, params }: RoleInput) =>
-      foundIf((await findActiveRole(db, venue.id, params.roleId)) !== null),
+      foundIf((await findActiveRole(db, { venueId: venue.id, id: params.roleId })) !== null),
     activeStaffMemberInPath: async ({ venue, params }: StaffMemberInput) =>
       foundIf(await activeStaffMemberExists(db, { id: params.staffMemberId, venueId: venue.id })),
     specialDayInPath: async ({ venue, params }: SpecialDayInput) =>
@@ -100,7 +104,9 @@ export function recordFinders({ db }: { db: Db }) {
         }),
       ),
     publishedShiftOfStaffLinkInPath: async ({ staffMember, params }: StaffLinkShiftInput) =>
-      foundIf((await findPublishedShiftShownTo(db, staffMember.id, params.shiftId)) !== null),
+      foundIf(
+        (await findPublishedShiftShownTo(db, { staffMemberId: staffMember.id, shiftId: params.shiftId })) !== null,
+      ),
   };
 }
 

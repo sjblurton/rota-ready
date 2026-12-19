@@ -10,7 +10,9 @@ export interface BankHolidaySource {
   fetchBankHolidays(): Promise<BankHolidayFetch>;
 }
 
-export function govUkBankHolidaySource({ url, logger }: { url: string; logger: Logger }): BankHolidaySource {
+type GovUkBankHolidaySourceArgs = { url: string; logger: Logger };
+
+export function govUkBankHolidaySource({ url, logger }: GovUkBankHolidaySourceArgs): BankHolidaySource {
   return {
     async fetchBankHolidays() {
       try {

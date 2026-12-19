@@ -19,9 +19,13 @@ import {
 
 const NEVER_SHOWN = { startsAt: '1970-01-01T00:00:00.000Z', endsAt: '1970-01-01T00:00:00.000Z', untilClose: false };
 
-export function createRespondToShiftService({ db, clock }: { db: Db; clock: Clock }) {
-  async function shownBeforeDeploy(staffMemberId: string, shiftId: string) {
-    const stored = await findPublishedShiftShownTo(db, staffMemberId, shiftId);
+type CreateRespondToShiftServiceArgs = { db: Db; clock: Clock };
+
+type ShownBeforeDeployArgs = { staffMemberId: string; shiftId: string };
+
+export function createRespondToShiftService({ db, clock }: CreateRespondToShiftServiceArgs) {
+  async function shownBeforeDeploy({ staffMemberId, shiftId }: ShownBeforeDeployArgs) {
+    const stored = await findPublishedShiftShownTo(db, { staffMemberId, shiftId });
     const times = stored && liveMatchesNotified(stored);
     if (!times) return null;
     return { startsAt: times.startsAt.toISOString(), endsAt: times.endsAt.toISOString(), untilClose: times.untilClose };
@@ -35,7 +39,7 @@ export function createRespondToShiftService({ db, clock }: { db: Db; clock: Cloc
     { ok: true; shift: ShownToStaff<StaffLinkShift> } | Refused<'not_found' | 'shift_started' | 'shift_changed'>
   > {
     const now = clock.now();
-    const shown = request.shown ?? (await shownBeforeDeploy(staffMember.id, shiftId));
+    const shown = request.shown ?? (await shownBeforeDeploy({ staffMemberId: staffMember.id, shiftId }));
     const answered = await db.$transaction(async (tx) => {
       const updated = await answerShiftShownToStartingAfter(
         tx,
@@ -47,11 +51,11 @@ export function createRespondToShiftService({ db, clock }: { db: Db; clock: Cloc
         },
       );
       if (!updated) return null;
-      await clearPreviousTimesShownTo(tx, staffMember.id, shiftId);
-      return findPublishedShiftShownToWithDetails(tx, staffMember.id, shiftId);
+      await clearPreviousTimesShownTo(tx, { staffMemberId: staffMember.id, shiftId });
+      return findPublishedShiftShownToWithDetails(tx, { staffMemberId: staffMember.id, shiftId });
     });
     if (!answered) {
-      const stored = await findPublishedShiftShownTo(db, staffMember.id, shiftId);
+      const stored = await findPublishedShiftShownTo(db, { staffMemberId: staffMember.id, shiftId });
       const shownNow = stored && shownToStaff(stored);
       if (!shownNow) return refuse(apiErrorCode.not_found);
       return refuse(shownNow.startsAt <= now ? apiErrorCode.shift_started : apiErrorCode.shift_changed);

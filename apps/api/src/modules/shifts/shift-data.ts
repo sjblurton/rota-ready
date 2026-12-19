@@ -28,9 +28,11 @@ export function findShiftsOfRota(db: DbClient, rotaId: string) {
   });
 }
 
+type FindLiveShiftsOfStaffBetweenArgs = { staffMemberIds: string[]; from: Date; to: Date };
+
 export function findLiveShiftsOfStaffBetween(
   db: DbClient,
-  { staffMemberIds, from, to }: { staffMemberIds: string[]; from: Date; to: Date },
+  { staffMemberIds, from, to }: FindLiveShiftsOfStaffBetweenArgs,
 ) {
   return db.shift.findMany({
     where: { staffMemberId: { in: staffMemberIds }, deletedAt: null, startsAt: { lt: to }, endsAt: { gt: from } },
@@ -60,7 +62,12 @@ export function moveShiftEnd(db: DbClient, id: string, endsAt: Date) {
   return db.shift.update({ where: { id }, data: { endsAt } });
 }
 
-export function findLiveShiftsOfStaffMemberOnRota(db: DbClient, rotaId: string, staffMemberId: string) {
+type FindLiveShiftsOfStaffMemberOnRotaArgs = { rotaId: string; staffMemberId: string };
+
+export function findLiveShiftsOfStaffMemberOnRota(
+  db: DbClient,
+  { rotaId, staffMemberId }: FindLiveShiftsOfStaffMemberOnRotaArgs,
+) {
   return db.shift.findMany({ where: { rotaId, staffMemberId, deletedAt: null } });
 }
 

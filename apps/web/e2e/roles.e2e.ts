@@ -33,7 +33,7 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
       await page.waitForURL(rotaWeekUrl);
     }
     const shownWeek = page.url().slice(-10);
-    const weeksAway = daysBetween(shownWeek, weekStart) / 7;
+    const weeksAway = daysBetween({ from: shownWeek, to: weekStart }) / 7;
     const link = weeksAway > 0 ? 'Next Week' : 'Previous Week';
     for (let step = 1; step <= Math.abs(weeksAway); step++) {
       await page.getByRole('link', { name: link }).click();

@@ -36,7 +36,7 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
     return rotaGrid()
       .getByRole('row', { name: 'Sam Jones' })
       .getByRole('cell')
-      .nth(1 + daysBetween(weekStart, day));
+      .nth(1 + daysBetween({ from: weekStart, to: day }));
   }
 
   function addShiftDialog() {

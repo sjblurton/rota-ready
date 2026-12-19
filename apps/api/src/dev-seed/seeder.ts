@@ -141,7 +141,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
 
     async addManager(venue: Venue, manager: SeedOwner) {
       await recordSignInService({ userId: manager.id, email: manager.email });
-      await addVenueManager(db, manager.id, venue.id);
+      await addVenueManager(db, { userId: manager.id, venueId: venue.id });
     },
 
     async giveDepartmentAccess(manager: SeedOwner, department: SeedDepartment, level: DepartmentAccessLevel) {

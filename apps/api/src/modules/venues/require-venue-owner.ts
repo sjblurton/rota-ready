@@ -15,21 +15,20 @@ interface VenueOwnerLocals {
 
 const venueIdSchema = z.uuid();
 
-export async function venueOwnerOf({
-  req,
-  config,
-  db,
-  venues,
-}: {
+type VenueOwnerOfArgs = {
   req: Request;
   config: AuthConfig;
   db: Db;
   venues: VenueService;
-}) {
+};
+
+export async function venueOwnerOf({ req, config, db, venues }: VenueOwnerOfArgs) {
   const signedIn = await signedInUserOf(req, config, db);
   if (!signedIn.ok) return signedIn;
   const venueId = venueIdSchema.safeParse(req.params.venueId);
-  const membership = venueId.success ? await venues.membershipOf(signedIn.user.id, venueId.data) : null;
+  const membership = venueId.success
+    ? await venues.membershipOf({ userId: signedIn.user.id, venueId: venueId.data })
+    : null;
   if (membership?.role !== memberRole.owner) return refuse(apiErrorCode.not_found);
   const owner: VenueOwnerLocals = { venue: membership.venue, userId: signedIn.user.id };
   return found({ owner });

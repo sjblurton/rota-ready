@@ -5,7 +5,9 @@ import { countRecordsByVenueSince, findLastActiveByVenue, findVenuesWithPlan } f
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
-export function createListVenuesService({ db, clock }: { db: Db; clock: Clock }) {
+type CreateListVenuesServiceArgs = { db: Db; clock: Clock };
+
+export function createListVenuesService({ db, clock }: CreateListVenuesServiceArgs) {
   return async function listVenues(): Promise<OperatorVenue[]> {
     const since = new Date(clock.now().getTime() - USAGE_LONG_WINDOW_DAYS * MILLISECONDS_PER_DAY);
     const [venues, lastActive, counts] = await Promise.all([

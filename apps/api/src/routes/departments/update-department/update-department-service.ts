@@ -17,14 +17,16 @@ async function updateRefusal(
   { id, venueId }: DepartmentKey,
   { name }: UpdateDepartment,
 ): Promise<Refused<'not_found' | 'department_name_taken'> | null> {
-  if (!(await findActiveDepartment(tx, venueId, id))) return refuse(apiErrorCode.not_found);
+  if (!(await findActiveDepartment(tx, { venueId, id }))) return refuse(apiErrorCode.not_found);
   if (name !== undefined && (await isDepartmentNameTaken(tx, { venueId, name, exceptId: id }))) {
     return refuse(apiErrorCode.department_name_taken);
   }
   return null;
 }
 
-export function createUpdateDepartmentService({ db, clock }: { db: Db; clock: Clock }) {
+type CreateUpdateDepartmentServiceArgs = { db: Db; clock: Clock };
+
+export function createUpdateDepartmentService({ db, clock }: CreateUpdateDepartmentServiceArgs) {
   return function updateDepartmentInVenue(
     key: DepartmentKey,
     changes: UpdateDepartment,

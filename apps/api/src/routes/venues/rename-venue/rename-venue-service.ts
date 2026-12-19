@@ -4,7 +4,7 @@ import { renameVenue } from './rename-venue-data.js';
 
 export function createRenameVenueService({ db }: { db: Db }) {
   return function renameVenueTo(venueId: string, { name }: RenameVenueRequest) {
-    return renameVenue(db, venueId, name);
+    return renameVenue(db, { venueId, name });
   };
 }
 

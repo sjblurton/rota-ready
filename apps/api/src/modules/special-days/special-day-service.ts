@@ -76,10 +76,9 @@ export function hasPassed(clock: Clock, date: string, venue: SpecialDayVenue): b
   return date < todayAt(clock, venue);
 }
 
-export async function shown(
-  tx: DbClient,
-  { clock, venue, specialDay }: { clock: Clock; venue: SpecialDayVenue; specialDay: StoredSpecialDay },
-): Promise<SpecialDay> {
+type ShownArgs = { clock: Clock; venue: SpecialDayVenue; specialDay: StoredSpecialDay };
+
+export async function shown(tx: DbClient, { clock, venue, specialDay }: ShownArgs): Promise<SpecialDay> {
   const today = todayAt(clock, venue);
   return shownOn(today, oneOffDatesOf(await findSpecialDaysFrom(tx, venue, today)), specialDay);
 }
@@ -102,13 +101,15 @@ export async function toSaveOrRefuse(
   return { ok: true, toSave: { ...request, followsBankHoliday: bankHoliday.title } };
 }
 
+type ChangeHoursOfArgs<Changed> = {
+  clock: Clock;
+  venue: SpecialDayVenue;
+  change: (tx: Prisma.TransactionClient) => Promise<Changed>;
+};
+
 export function changeHoursOf<Changed extends { ok: boolean }>(
   db: Db,
-  {
-    clock,
-    venue,
-    change,
-  }: { clock: Clock; venue: SpecialDayVenue; change: (tx: Prisma.TransactionClient) => Promise<Changed> },
+  { clock, venue, change }: ChangeHoursOfArgs<Changed>,
 ): Promise<Changed> {
   const now = clock.now();
   return db.$transaction(async (tx) => {
@@ -139,9 +140,11 @@ async function laterFreeDate(
   return null;
 }
 
+type FreeDateOrRefuseArgs = { venue: SpecialDayVenue; toSave: SpecialDayToSave; exceptId?: string | undefined };
+
 export async function freeDateOrRefuse(
   tx: Prisma.TransactionClient,
-  { venue, toSave, exceptId }: { venue: SpecialDayVenue; toSave: SpecialDayToSave; exceptId?: string | undefined },
+  { venue, toSave, exceptId }: FreeDateOrRefuseArgs,
 ): Promise<Refused<'special_day_taken'> | null> {
   const onDate = await findSpecialDayOnDate(tx, { venue, date: toSave.date, exceptId });
   const oneOffWinsThatYear = !!onDate?.repeatsEveryYear && !toSave.repeatsEveryYear;
@@ -154,7 +157,7 @@ export async function freeDateOrRefuse(
   if (!onDate) return null;
   const laterDate = await laterFreeDate(tx, venue, onDate);
   if (!laterDate) return refuse(apiErrorCode.special_day_taken);
-  await moveSpecialDayTo(tx, onDate.id, laterDate);
+  await moveSpecialDayTo(tx, { id: onDate.id, date: laterDate });
   return null;
 }
 

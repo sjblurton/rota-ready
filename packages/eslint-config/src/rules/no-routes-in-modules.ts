@@ -9,9 +9,11 @@ interface ImportSource {
   value?: unknown;
 }
 
+type ResolveLocalImportArgs = { importer: string; source: string };
+
 export function noRoutesInModules(root: string): Rule.RuleModule {
   const { apiRoutes, apiSrc } = repoLayout(root);
-  const resolveLocalImport = (importer: string, source: string) => {
+  const resolveLocalImport = ({ importer, source }: ResolveLocalImportArgs) => {
     if (source.startsWith(SRC_ALIAS)) return path.join(apiSrc, source.slice(SRC_ALIAS.length));
     if (source.startsWith('./') || source.startsWith('../')) return path.resolve(path.dirname(importer), source);
     return null;
@@ -29,7 +31,7 @@ export function noRoutesInModules(root: string): Rule.RuleModule {
       function check(sourceNode: ImportSource | null | undefined) {
         if (sourceNode?.type !== 'Literal' || typeof sourceNode.value !== 'string') return;
         const source = sourceNode.value;
-        const resolved = resolveLocalImport(context.filename, source);
+        const resolved = resolveLocalImport({ importer: context.filename, source });
         if (resolved?.startsWith(apiRoutes + path.sep)) {
           context.report({ node: sourceNode, messageId: 'moduleImportsRoute', data: { source } });
         }

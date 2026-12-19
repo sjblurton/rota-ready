@@ -184,9 +184,11 @@ export async function findSpecialDay(
   return row && storedSpecialDayOfRow(db, venue, row);
 }
 
+type FindSpecialDayOnDateArgs = { venue: SpecialDayVenueKey; date: string; exceptId?: string | undefined };
+
 export async function findSpecialDayOnDate(
   db: DbClient,
-  { venue, date, exceptId }: { venue: SpecialDayVenueKey; date: string; exceptId?: string | undefined },
+  { venue, date, exceptId }: FindSpecialDayOnDateArgs,
 ): Promise<StoredSpecialDay | null> {
   const row = await db.specialDay.findFirst({
     where: { venueId: venue.id, date: localDateColumn(date), NOT: exceptId ? { id: exceptId } : {} },
@@ -195,13 +197,15 @@ export async function findSpecialDayOnDate(
   return row && storedSpecialDayOfRow(db, venue, row);
 }
 
+type CreateSpecialDayArgs = { venue: SpecialDayVenueKey; toSave: SpecialDayToSave; repeatsUntil?: string | null };
+
 export async function createSpecialDay(
   db: DbClient,
   {
     venue,
     toSave: { date, note, periods, departments, repeatsEveryYear, followsBankHoliday },
     repeatsUntil = null,
-  }: { venue: SpecialDayVenueKey; toSave: SpecialDayToSave; repeatsUntil?: string | null },
+  }: CreateSpecialDayArgs,
 ): Promise<StoredSpecialDay> {
   const row = await db.specialDay.create({
     data: {
@@ -219,10 +223,14 @@ export async function createSpecialDay(
   return storedSpecialDayOfRow(db, venue, row);
 }
 
-export async function moveSpecialDayTo(db: DbClient, id: string, date: string) {
+type MoveSpecialDayToArgs = { id: string; date: string };
+
+export async function moveSpecialDayTo(db: DbClient, { id, date }: MoveSpecialDayToArgs) {
   await db.specialDay.update({ where: { id }, data: { date: localDateColumn(date) } });
 }
 
-export async function specialDayExists(db: DbClient, { venueId, id }: { venueId: string; id: string }) {
+type SpecialDayExistsArgs = { venueId: string; id: string };
+
+export async function specialDayExists(db: DbClient, { venueId, id }: SpecialDayExistsArgs) {
   return (await db.specialDay.count({ where: { id, venueId } })) > 0;
 }

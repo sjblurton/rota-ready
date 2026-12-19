@@ -64,3 +64,7 @@ Prettier formats the code (`.prettierrc.json`). Run `pnpm format` before you com
 ## Code comments
 
 Code carries its own meaning, and TS/JS has no comments (ADR-0011, enforced by `code-style/no-comments`). When something needs explaining, rename it, split it, restructure so the constraint can't be broken, or add a test that goes red when it is. Put any reason the code can't hold in the PR description or `docs/`. New migrations add no comments beyond Prisma's generated headers.
+
+## Coding standards
+
+Read `CODING_STANDARDS.md` before you write or review code: the judgement calls reviewers check in every diff, such as how functions take arguments.

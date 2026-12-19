@@ -17,17 +17,16 @@ import { findLiveShiftsOfStaffMemberOnRota } from '#src/modules/shifts/shift-dat
 import { deleteShift } from '#src/modules/shifts/shift-deletion.js';
 import { lockActiveStaffMemberUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
 
-async function rotaToRemoveFrom(
-  db: Db,
-  {
-    venue,
-    department,
-    weekStart,
-    staffMemberId,
-    now,
-  }: { venue: Venue; department: RotaDepartment; weekStart: string; staffMemberId: string; now: Date },
-) {
-  const saved = await findRotaOfWeek(db, department.id, weekStart);
+type RotaToRemoveFromArgs = {
+  venue: Venue;
+  department: RotaDepartment;
+  weekStart: string;
+  staffMemberId: string;
+  now: Date;
+};
+
+async function rotaToRemoveFrom(db: Db, { venue, department, weekStart, staffMemberId, now }: RotaToRemoveFromArgs) {
+  const saved = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
   if (saved) return saved;
   if (!(await startingStaffOf(db, department, weekStart)).includes(staffMemberId)) {
     return refuse(apiErrorCode.not_found);
@@ -36,20 +35,24 @@ async function rotaToRemoveFrom(
   return findOrStartRota(db, department, weekStart);
 }
 
-export function createRemoveRowService({ db, clock }: { db: Db; clock: Clock }) {
+type CreateRemoveRowServiceArgs = { db: Db; clock: Clock };
+
+type RemoveRowArgs = {
+  venue: Venue;
+  userId: string;
+  department: RotaDepartment;
+  weekStart: string;
+  staffMemberId: string;
+};
+
+export function createRemoveRowService({ db, clock }: CreateRemoveRowServiceArgs) {
   return async function removeRow({
     venue,
     userId,
     department,
     weekStart,
     staffMemberId,
-  }: {
-    venue: Venue;
-    userId: string;
-    department: RotaDepartment;
-    weekStart: string;
-    staffMemberId: string;
-  }): Promise<{ ok: true } | Refused<'not_found' | 'rota_week_ended' | 'rota_row_shift_started'>> {
+  }: RemoveRowArgs): Promise<{ ok: true } | Refused<'not_found' | 'rota_week_ended' | 'rota_row_shift_started'>> {
     const rota = await rotaToRemoveFrom(db, { venue, department, weekStart, staffMemberId, now: clock.now() });
     if ('code' in rota) return rota;
     return db.$transaction(async (tx) => {
@@ -57,13 +60,13 @@ export function createRemoveRowService({ db, clock }: { db: Db; clock: Clock }) 
       if (!(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
         return refuse(apiErrorCode.not_found);
       }
-      if (!(await hasRotaRow(tx, rota.id, staffMemberId))) return refuse(apiErrorCode.not_found);
+      if (!(await hasRotaRow(tx, { rotaId: rota.id, staffMemberId }))) return refuse(apiErrorCode.not_found);
       const now = clock.now();
       if (weekStart < weekStartOf(now, venue.timeZone)) return refuse(apiErrorCode.rota_week_ended);
-      const shifts = await findLiveShiftsOfStaffMemberOnRota(tx, rota.id, staffMemberId);
+      const shifts = await findLiveShiftsOfStaffMemberOnRota(tx, { rotaId: rota.id, staffMemberId });
       if (shifts.some(({ startsAt }) => startsAt <= now)) return refuse(apiErrorCode.rota_row_shift_started);
       for (const shift of shifts) await deleteShift(tx, shift, now);
-      await deleteRotaRow(tx, rota.id, staffMemberId);
+      await deleteRotaRow(tx, { rotaId: rota.id, staffMemberId });
       await recordRotaHistory(tx, now, {
         venueId: venue.id,
         rotaId: rota.id,

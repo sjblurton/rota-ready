@@ -7,28 +7,30 @@ import type { StaffLinkReportLimit } from '#src/modules/staff-link-reports/staff
 import { withoutStaffLinkToken } from '#src/modules/staff-link-reports/without-staff-link-token.js';
 import type { LinkedStaffMember } from '#src/modules/staff-links/staff-link-service.js';
 
+type CreateRecordStaffLinkErrorServiceArgs = {
+  db: Db;
+  clock: Clock;
+  mapBrowserStack: MapBrowserStack;
+  reportLimit: StaffLinkReportLimit;
+};
+
 export function createRecordStaffLinkErrorService({
   db,
   clock,
   mapBrowserStack,
   reportLimit,
-}: {
-  db: Db;
-  clock: Clock;
-  mapBrowserStack: MapBrowserStack;
-  reportLimit: StaffLinkReportLimit;
-}) {
+}: CreateRecordStaffLinkErrorServiceArgs) {
   return async function recordStaffLinkError(
     staffMember: LinkedStaffMember,
     token: string,
     report: ReportStaffLinkError,
   ): Promise<{ ok: true }> {
     if (!reportLimit.tryToReport(`error:${staffMember.id}`)) return { ok: true };
-    const { stack, mapped } = await mapBrowserStack(withoutStaffLinkToken(report.stack, token));
+    const { stack, mapped } = await mapBrowserStack(withoutStaffLinkToken({ text: report.stack, token }));
     await db.$transaction((tx) =>
       saveErrorOccurrence(tx, {
         kind: report.kind,
-        message: withoutStaffLinkToken(report.message, token),
+        message: withoutStaffLinkToken({ text: report.message, token }),
         stack,
         stackMapped: mapped,
         appVersion: report.appVersion,

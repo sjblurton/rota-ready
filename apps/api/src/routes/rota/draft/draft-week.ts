@@ -18,13 +18,12 @@ export interface DraftDepartment extends RotaDepartment {
   name: string;
 }
 
-async function staffToDraft(
-  db: Db,
-  { venue, department, weekStart }: { venue: Venue; department: DraftDepartment; weekStart: string },
-) {
+type StaffToDraftArgs = { venue: Venue; department: DraftDepartment; weekStart: string };
+
+async function staffToDraft(db: Db, { venue, department, weekStart }: StaffToDraftArgs) {
   const [staff, unavailable] = await Promise.all([
-    findStaffWorkingDepartment(db, venue.id, department.id),
-    findUnavailableOfVenueInWeek(db, venue.id, weekStart),
+    findStaffWorkingDepartment(db, { venueId: venue.id, departmentId: department.id }),
+    findUnavailableOfVenueInWeek(db, { venueId: venue.id, weekStart }),
   ]);
   return staff.map(({ id, name, roles, usualRole, targetMinutes, maximumMinutes, note }): StaffMemberToDraft => ({
     id,
@@ -38,15 +37,9 @@ async function staffToDraft(
   }));
 }
 
-export async function promptForWeek(
-  db: Db,
-  {
-    venue,
-    department,
-    weekStart,
-    instructions,
-  }: { venue: Venue; department: DraftDepartment; weekStart: string; instructions: string | null },
-) {
+type PromptForWeekArgs = { venue: Venue; department: DraftDepartment; weekStart: string; instructions: string | null };
+
+export async function promptForWeek(db: Db, { venue, department, weekStart, instructions }: PromptForWeekArgs) {
   const [staff, roles, shiftNeeds, departmentClose, specialDays, pastWeeks] = await Promise.all([
     staffToDraft(db, { venue, department, weekStart }),
     findActiveRolesOfDepartment(db, department.id),
@@ -62,8 +55,8 @@ export async function promptForWeek(
   const shifts = await findLiveShiftsAround(db, {
     departmentId: department.id,
     staffMemberIds: staff.map(({ id }) => id),
-    from: startOfDay(addDays(weekStart, -1), venue.timeZone),
-    to: startOfDay(addDays(weekStart, 8), venue.timeZone),
+    from: startOfDay({ localDate: addDays(weekStart, -1), timeZone: venue.timeZone }),
+    to: startOfDay({ localDate: addDays(weekStart, 8), timeZone: venue.timeZone }),
   });
   return draftPrompt({
     venue,
@@ -80,6 +73,8 @@ export async function promptForWeek(
   });
 }
 
-function startOfDay(localDate: string, timeZone: string) {
-  return zonedTimeToUtc(localDate, '00:00', timeZone);
+type StartOfDayArgs = { localDate: string; timeZone: string };
+
+function startOfDay({ localDate, timeZone }: StartOfDayArgs) {
+  return zonedTimeToUtc({ localDate, time: '00:00', timeZone });
 }

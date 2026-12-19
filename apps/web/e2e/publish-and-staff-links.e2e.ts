@@ -38,7 +38,7 @@ test.describe.serial('Publishing and Staff Links', () => {
       await page.waitForURL(rotaWeekUrl);
     }
     const shownWeek = page.url().slice(-10);
-    const weeksAway = daysBetween(shownWeek, weekStart) / 7;
+    const weeksAway = daysBetween({ from: shownWeek, to: weekStart }) / 7;
     const link = weeksAway > 0 ? 'Next Week' : 'Previous Week';
     for (let step = 1; step <= Math.abs(weeksAway); step++) {
       await page.getByRole('link', { name: link }).click();
@@ -64,7 +64,7 @@ test.describe.serial('Publishing and Staff Links', () => {
     return rotaGrid()
       .getByRole('row', { name: staffMemberName })
       .getByRole('cell')
-      .nth(1 + daysBetween(weekStart, day));
+      .nth(1 + daysBetween({ from: weekStart, to: day }));
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {

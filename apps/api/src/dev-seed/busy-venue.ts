@@ -284,7 +284,7 @@ function isoWeekdays(days: number[]) {
 }
 
 function instantAt(date: string, time: string) {
-  return zonedTimeToUtc(date, time, TIME_ZONE);
+  return zonedTimeToUtc({ localDate: date, time, timeZone: TIME_ZONE });
 }
 
 function shiftRequestFor({
@@ -673,5 +673,9 @@ export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
   });
   await seedDraftWeek(seeder, world, draftWeek);
   await seedRoleMovedAwayFromBar(seeder, world, draftWeek);
-  await seeder.addOperatorRecords(world.venue, owner, zonedTimeToUtc(today, '12:00', TIME_ZONE));
+  await seeder.addOperatorRecords(
+    world.venue,
+    owner,
+    zonedTimeToUtc({ localDate: today, time: '12:00', timeZone: TIME_ZONE }),
+  );
 };

@@ -7,7 +7,7 @@ export function createGetRotaStatusesService({ db }: { db: Db }) {
   return async function getRotaStatuses(venue: Venue, weekStart: string) {
     const [departments, rotas] = await Promise.all([
       findActiveDepartments(db, venue.id),
-      findRotasOfWeek(db, venue.id, weekStart),
+      findRotasOfWeek(db, { venueId: venue.id, weekStart }),
     ]);
     return departments.map(({ id }) => ({
       departmentId: id,

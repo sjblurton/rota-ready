@@ -30,7 +30,7 @@ function shiftTimesOrWholeDay(
   departmentClose: ShiftDepartmentClose,
 ) {
   const { timeZone } = departmentClose;
-  const wholeDay = wholeDaysOf(date, date, timeZone);
+  const wholeDay = wholeDaysOf({ firstDate: date, lastDate: date, timeZone });
   const startsAt = shiftStartsAt(date, startTime, timeZone);
   if (!startsAt) return wholeDay;
   if (untilClose) {

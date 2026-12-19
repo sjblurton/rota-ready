@@ -37,6 +37,14 @@ Every helper, option, script and config line in the diff is used by the ticket's
 
 When a diff adds a control to several screens, or to a screen whose siblings already have it, put the screens' screenshots side by side, at computer and phone width. It has the same position, wording and look on each. Flag a difference that the ticket doesn't ask for.
 
+## Function arguments
+
+- **Two parameters of the same primitive type become one object.** Two strings, two numbers or two booleans compile in the wrong order, wherever they sit in the list. A database client or transaction stays the first positional value and the rest go in the object: `findRole(db, { venueId, id })`. A function whose parameters a library or the language sets, such as a sort's compare function, keeps them.
+- **Different types are a judgement call.** A string and a number, or a string and an object, can stay separate. Use an object when it makes the call easier to read.
+- **Pass an id as a string named for what it identifies.** `venueId: string`, not `venue: { id: string }`. A function that uses more of the record takes the record.
+- **Two or more fields get a type named `<FunctionName>Args`** (`CreateRoleArgs`), written above the function and exported only when another file needs it. Use an existing type when one fits, such as a Prisma or `packages/shared` type. React components keep their `Props` names.
+- **One field can stay inline:** `{ children }: { children: ReactNode }`.
+
 ## Where code lives
 
 - **Private until shared.** A helper that one file uses stays in that file, unexported, and moves to its own file when a second file needs it. In `apps/web`, an item's private components, hooks and helpers go in its item folder, which only the files in that folder can import (ADR-0018). In `apps/api`, each endpoint's controller, service, data and tests go in its endpoint folder, which only its feature's router and the dev seed can import from outside (ADR-0019).

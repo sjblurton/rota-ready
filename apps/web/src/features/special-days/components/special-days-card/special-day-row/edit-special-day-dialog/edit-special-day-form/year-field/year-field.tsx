@@ -15,7 +15,7 @@ export function YearField({ specialDay }: { specialDay: SpecialDay }) {
   const date = useController({ control, name: 'date' });
   const yearlyDates =
     specialDay.followsBankHoliday?.dates.slice(0, YEARS_TO_CHOOSE_FROM) ??
-    yearlyDatesFrom(specialDay.date, specialDay.date, YEARS_TO_CHOOSE_FROM);
+    yearlyDatesFrom({ localDate: specialDay.date, fromDate: specialDay.date, count: YEARS_TO_CHOOSE_FROM });
 
   return (
     <Field data-invalid={!!errors.date}>

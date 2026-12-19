@@ -39,15 +39,19 @@ export function unavailableDaysInclude(days: UnavailableDays, localDate: string)
   return WEEKDAYS.indexOf(days) + 1 === isoWeekday;
 }
 
-export function wholeDaysOf(firstDate: string, lastDate: string, timeZone: string): Interval {
+type WholeDaysOfArgs = { firstDate: string; lastDate: string; timeZone: string };
+
+export function wholeDaysOf({ firstDate, lastDate, timeZone }: WholeDaysOfArgs): Interval {
   return {
-    startsAt: zonedTimeToUtc(firstDate, MIDNIGHT, timeZone),
-    endsAt: zonedTimeToUtc(addDays(lastDate, 1), MIDNIGHT, timeZone),
+    startsAt: zonedTimeToUtc({ localDate: firstDate, time: MIDNIGHT, timeZone }),
+    endsAt: zonedTimeToUtc({ localDate: addDays(lastDate, 1), time: MIDNIGHT, timeZone }),
   };
 }
 
-function wholeDay(localDate: string, timeZone: string): Interval {
-  return wholeDaysOf(localDate, localDate, timeZone);
+type WholeDayArgs = { localDate: string; timeZone: string };
+
+function wholeDay({ localDate, timeZone }: WholeDayArgs): Interval {
+  return wholeDaysOf({ firstDate: localDate, lastDate: localDate, timeZone });
 }
 
 export interface UnavailableOnDay<Dated, Weekly> {
@@ -56,10 +60,12 @@ export interface UnavailableOnDay<Dated, Weekly> {
   everyWeek: Weekly[];
 }
 
+type UnavailableOnArgs<Dated, Weekly> = { dates: Dated[]; everyWeek: Weekly[] };
+
 export function unavailableOn<
   Dated extends StaffMemberUnavailable['dates'][number],
   Weekly extends StaffMemberUnavailable['everyWeek'][number],
->(localDate: string, unavailable: { dates: Dated[]; everyWeek: Weekly[] }): UnavailableOnDay<Dated, Weekly> | null {
+>(localDate: string, unavailable: UnavailableOnArgs<Dated, Weekly>): UnavailableOnDay<Dated, Weekly> | null {
   const dates = unavailable.dates.filter(({ firstDate, lastDate }) => firstDate <= localDate && localDate <= lastDate);
   const everyWeek = unavailable.everyWeek.filter(({ days }) => unavailableDaysInclude(days, localDate));
   if (dates.length === 0 && everyWeek.length === 0) return null;
@@ -102,24 +108,21 @@ export const weekUnavailableSchema = z.object({
 
 export type WeekUnavailable = z.infer<typeof weekUnavailableSchema>;
 
-function clashOn({
-  date,
-  shift,
-  unavailable,
-  timeZone,
-}: {
+type ClashOnArgs = {
   date: string;
   shift: Interval;
   unavailable: StaffMemberUnavailable;
   timeZone: string;
-}): UnavailableClash | null {
-  const day = wholeDay(date, timeZone);
+};
+
+function clashOn({ date, shift, unavailable, timeZone }: ClashOnArgs): UnavailableClash | null {
+  const day = wholeDay({ localDate: date, timeZone });
   const { dates, everyWeek } = unavailableOn(date, unavailable) ?? { dates: [], everyWeek: [] };
   const clashingEveryWeek = everyWeek.filter(({ startsAt, endsAt }) =>
     overlap(
       {
-        startsAt: startsAt ? zonedTimeToUtc(date, startsAt, timeZone) : day.startsAt,
-        endsAt: endsAt ? zonedTimeToUtc(date, endsAt, timeZone) : day.endsAt,
+        startsAt: startsAt ? zonedTimeToUtc({ localDate: date, time: startsAt, timeZone }) : day.startsAt,
+        endsAt: endsAt ? zonedTimeToUtc({ localDate: date, time: endsAt, timeZone }) : day.endsAt,
       },
       shift,
     ),

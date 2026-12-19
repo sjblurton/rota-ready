@@ -8,25 +8,29 @@ import { recordRotaHistory } from '#src/modules/rota-history/rota-history.js';
 import { addRotaRows, findOrStartRota, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { addStaffMemberRole, lockActiveStaffMemberUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
 
-export function createAddRowService({ db, clock }: { db: Db; clock: Clock }) {
+type CreateAddRowServiceArgs = { db: Db; clock: Clock };
+
+type AddRowArgs = {
+  venue: Venue;
+  userId: string;
+  department: RotaDepartment;
+  weekStart: string;
+  row: NewRotaRow;
+};
+
+export function createAddRowService({ db, clock }: CreateAddRowServiceArgs) {
   return async function addRow({
     venue,
     userId,
     department,
     weekStart,
     row: { staffMemberId, roleId },
-  }: {
-    venue: Venue;
-    userId: string;
-    department: RotaDepartment;
-    weekStart: string;
-    row: NewRotaRow;
-  }): Promise<{ ok: true } | Refused<'not_found'>> {
+  }: AddRowArgs): Promise<{ ok: true } | Refused<'not_found'>> {
     return db.$transaction(async (tx) => {
       if (!(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
         return refuse(apiErrorCode.not_found);
       }
-      if (roleId && (await findActiveRole(tx, venue.id, roleId))?.departmentId !== department.id) {
+      if (roleId && (await findActiveRole(tx, { venueId: venue.id, id: roleId }))?.departmentId !== department.id) {
         return refuse(apiErrorCode.not_found);
       }
       const rota = await findOrStartRota(tx, department, weekStart);
@@ -40,7 +44,7 @@ export function createAddRowService({ db, clock }: { db: Db; clock: Clock }) {
           staffMemberId,
         });
       }
-      if (roleId) await addStaffMemberRole(tx, staffMemberId, roleId);
+      if (roleId) await addStaffMemberRole(tx, { staffMemberId, roleId });
       return { ok: true as const };
     });
   };

@@ -12,9 +12,11 @@ interface Problem {
   data?: Record<string, string>;
 }
 
-function hasMainFile(folder: string, file: string) {
+type HasMainFileArgs = { folder: string; file: string };
+
+function hasMainFile({ folder, file }: HasMainFileArgs) {
   const main = path.join(folder, path.basename(folder));
-  return isMainFileOf(file, folder) || fs.existsSync(`${main}.ts`) || fs.existsSync(`${main}.tsx`);
+  return isMainFileOf({ file, folder }) || fs.existsSync(`${main}.ts`) || fs.existsSync(`${main}.tsx`);
 }
 
 function itemFolderProblem(layout: RepoLayout, file: string): Problem | null {
@@ -27,7 +29,7 @@ function itemFolderProblem(layout: RepoLayout, file: string): Problem | null {
     const suggested = path.join(path.basename(path.dirname(file)), item, path.basename(file));
     return { messageId: 'notInItemFolder', data: { suggested } };
   }
-  const folderWithoutMain = itemFolders.find((folder) => !hasMainFile(folder, file));
+  const folderWithoutMain = itemFolders.find((folder) => !hasMainFile({ folder, file }));
   return folderWithoutMain ? { messageId: 'noMainFile', data: { folder: path.basename(folderWithoutMain) } } : null;
 }
 

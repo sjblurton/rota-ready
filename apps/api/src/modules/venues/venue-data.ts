@@ -1,7 +1,9 @@
 import { MemberRole, type Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 
-export function findVenueMembership(db: DbClient, userId: string, venueId: string) {
+type FindVenueMembershipArgs = { userId: string; venueId: string };
+
+export function findVenueMembership(db: DbClient, { userId, venueId }: FindVenueMembershipArgs) {
   return db.venueMember.findUnique({
     where: { userId_venueId: { userId, venueId } },
     include: { venue: true },
@@ -24,6 +26,8 @@ export async function venueExists(db: DbClient, venueId: string) {
   return (await db.venue.count({ where: { id: venueId } })) > 0;
 }
 
-export function addVenueManager(db: DbClient, userId: string, venueId: string) {
+type AddVenueManagerArgs = { userId: string; venueId: string };
+
+export function addVenueManager(db: DbClient, { userId, venueId }: AddVenueManagerArgs) {
   return db.venueMember.create({ data: { userId, venueId, role: MemberRole.manager } });
 }

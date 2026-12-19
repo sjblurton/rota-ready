@@ -38,7 +38,7 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone }: EditShiftForm
   const otherShifts = shifts.filter((other) => other.id !== shift.id);
   const form = useForm({
     resolver: zodResolver(shiftFormSchema(closeOfShiftDepartment, otherShifts)),
-    defaultValues: shiftFormValues(shift, timeZone),
+    defaultValues: shiftFormValues({ shift, timeZone }),
   });
   const edit = useShiftMutation({
     form,
