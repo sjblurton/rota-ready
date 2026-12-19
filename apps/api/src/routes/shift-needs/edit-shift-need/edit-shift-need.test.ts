@@ -33,8 +33,8 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
       plan: plan.preview,
     });
     main = await firstDepartmentOf(app.db, ownVenue);
-    bar = await createRole(app.db, ownVenue, 'Bar', { department: main });
-    floor = await createRole(app.db, ownVenue, 'Floor', { department: main });
+    bar = await createRole(app.db, { venue: ownVenue, name: 'Bar', department: main });
+    floor = await createRole(app.db, { venue: ownVenue, name: 'Floor', department: main });
     const added = await app.request('POST', shiftNeedsPath(ownVenue, main), {
       as: OWNER,
       body: { weekday: FRIDAY, roleId: bar.id, startTime: '18:00', endTime: '23:00', headcount: 2 },
@@ -116,8 +116,8 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
 
   describe('when the Owner edits it through another of their Departments', () => {
     beforeEach(async () => {
-      const kitchen = await createDepartment(app.db, ownVenue, 'Kitchen');
-      const chef = await createRole(app.db, ownVenue, 'Chef', { department: kitchen });
+      const kitchen = await createDepartment(app.db, { venue: ownVenue, name: 'Kitchen' });
+      const chef = await createRole(app.db, { venue: ownVenue, name: 'Chef', department: kitchen });
       response = await editShiftNeed({
         venue: ownVenue,
         department: kitchen,
@@ -148,8 +148,8 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
 
   describe("when the Owner moves it to another Department's Role", () => {
     beforeEach(async () => {
-      const kitchen = await createDepartment(app.db, ownVenue, 'Kitchen');
-      const chef = await createRole(app.db, ownVenue, 'Chef', { department: kitchen });
+      const kitchen = await createDepartment(app.db, { venue: ownVenue, name: 'Kitchen' });
+      const chef = await createRole(app.db, { venue: ownVenue, name: 'Chef', department: kitchen });
       response = await editShiftNeed({
         venue: ownVenue,
         department: main,

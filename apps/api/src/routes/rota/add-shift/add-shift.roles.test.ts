@@ -54,7 +54,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     let bar: { id: string };
 
     beforeEach(async () => {
-      bar = await createRole(app.db, ownVenue, 'Bar');
+      bar = await createRole(app.db, { venue: ownVenue, name: 'Bar' });
       response = await app.request('POST', await shiftsPath(app.db, ownVenue, WEEK_START), {
         as: OWNER,
         body: {
@@ -95,8 +95,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     let drinks: { id: string };
 
     beforeEach(async () => {
-      drinks = await createDepartment(app.db, ownVenue, 'Drinks');
-      const bar = await createRole(app.db, ownVenue, 'Bar', { department: drinks });
+      drinks = await createDepartment(app.db, { venue: ownVenue, name: 'Drinks' });
+      const bar = await createRole(app.db, { venue: ownVenue, name: 'Bar', department: drinks });
       response = await app.request('POST', await shiftsPath(app.db, ownVenue, WEEK_START), {
         as: OWNER,
         body: {
@@ -134,7 +134,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
   describe('when the Role belongs to another venue', () => {
     beforeEach(async () => {
-      const otherRole = await createRole(app.db, otherVenue, 'Bar');
+      const otherRole = await createRole(app.db, { venue: otherVenue, name: 'Bar' });
       response = await app.request('POST', await shiftsPath(app.db, ownVenue, WEEK_START), {
         as: OWNER,
         body: {

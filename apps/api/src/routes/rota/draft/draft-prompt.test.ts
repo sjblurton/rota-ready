@@ -46,12 +46,23 @@ const TOM: StaffMemberToDraft = {
 };
 const CHRISTMAS_WEEK = '2026-12-21';
 
-function shiftOf(
-  staffMember: { id: string; name: string },
-  startsAt: string,
-  endsAt: string,
-  { department = KITCHEN, role = 'Chef', archivedAt = null as Date | null, untilClose = false } = {},
-): ShiftToDraftAround {
+function shiftOf({
+  staffMember,
+  startsAt,
+  endsAt,
+  department = KITCHEN,
+  role = 'Chef',
+  archivedAt = null,
+  untilClose = false,
+}: {
+  staffMember: { id: string; name: string };
+  startsAt: string;
+  endsAt: string;
+  department?: { id: string; name: string };
+  role?: string;
+  archivedAt?: Date | null;
+  untilClose?: boolean;
+}): ShiftToDraftAround {
   return {
     staffMemberId: staffMember.id,
     staffMember: { name: staffMember.name, archivedAt },
@@ -224,9 +235,20 @@ describe('draftPrompt', () => {
       drafted = draftPrompt(
         weekOf(CHRISTMAS_WEEK, {
           shifts: [
-            shiftOf(PRIYA, '2026-12-20T17:00:00Z', '2026-12-21T00:30:00Z', { department: BAR, role: 'Bartender' }),
-            shiftOf(gone, '2026-12-22T12:00:00Z', '2026-12-22T20:00:00Z', { archivedAt: new Date('2026-01-01') }),
-            shiftOf(TOM, '2026-12-28T12:00:00Z', '2026-12-28T20:00:00Z'),
+            shiftOf({
+              staffMember: PRIYA,
+              startsAt: '2026-12-20T17:00:00Z',
+              endsAt: '2026-12-21T00:30:00Z',
+              department: BAR,
+              role: 'Bartender',
+            }),
+            shiftOf({
+              staffMember: gone,
+              startsAt: '2026-12-22T12:00:00Z',
+              endsAt: '2026-12-22T20:00:00Z',
+              archivedAt: new Date('2026-01-01'),
+            }),
+            shiftOf({ staffMember: TOM, startsAt: '2026-12-28T12:00:00Z', endsAt: '2026-12-28T20:00:00Z' }),
           ],
         }),
       );
@@ -248,7 +270,7 @@ describe('draftPrompt', () => {
     beforeEach(() => {
       drafted = draftPrompt(
         weekOf(CHRISTMAS_WEEK, {
-          shifts: [shiftOf(TOM, '2026-12-19T18:00:00Z', '2026-12-20T02:00:00Z')],
+          shifts: [shiftOf({ staffMember: TOM, startsAt: '2026-12-19T18:00:00Z', endsAt: '2026-12-20T02:00:00Z' })],
         }),
       );
     });
@@ -280,7 +302,7 @@ describe('draftPrompt', () => {
     beforeEach(() => {
       drafted = draftPrompt(
         weekOf('2026-10-26', {
-          shifts: [shiftOf(TOM, '2026-10-25T23:30:00Z', '2026-10-26T07:30:00Z')],
+          shifts: [shiftOf({ staffMember: TOM, startsAt: '2026-10-25T23:30:00Z', endsAt: '2026-10-26T07:30:00Z' })],
         }),
       );
     });
@@ -294,7 +316,9 @@ describe('draftPrompt', () => {
     beforeEach(() => {
       const weeks = Array.from({ length: 10 }, (_, index) => {
         const weekStart = `2026-${String(index + 1).padStart(2, '0')}-12`;
-        return pastWeek(weekStart, [shiftOf(TOM, `${weekStart}T12:00:00Z`, `${weekStart}T20:00:00Z`)]);
+        return pastWeek(weekStart, [
+          shiftOf({ staffMember: TOM, startsAt: `${weekStart}T12:00:00Z`, endsAt: `${weekStart}T20:00:00Z` }),
+        ]);
       });
       weeks[9] = pastWeek('2026-10-12', []);
       drafted = draftPrompt(weekOf(CHRISTMAS_WEEK, { pastWeeks: weeks }));

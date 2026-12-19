@@ -18,7 +18,10 @@ const MONDAY_9_TO_5 = {
   endsAt: '2026-11-16T17:00:00.000Z',
 };
 
-async function shiftPath(db: Db, venue: { id: string }, weekStart: string, shift: { id: string }) {
+async function shiftPath(
+  db: Db,
+  { venue, weekStart, shift }: { venue: { id: string }; weekStart: string; shift: { id: string } },
+) {
   return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}/shifts/${shift.id}`;
 }
 
@@ -45,8 +48,8 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
       timeZone: 'Europe/London',
     });
     sam = await createActiveStaffMember(app.db, ownVenue, SAM);
-    rota = await createRotaFor(app.db, ownVenue, WEEK_START);
-    shift = await createShift(app.db, rota, sam, MONDAY_9_TO_5);
+    rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
+    shift = await createShift(app.db, { rota, staffMember: sam, ...MONDAY_9_TO_5 });
   });
 
   afterEach(() => app.close());
@@ -70,10 +73,14 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     },
   ])('when $scenario', ({ times }) => {
     beforeEach(async () => {
-      response = await app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
-        as: OWNER,
-        body: { staffMemberId: sam.id, ...times },
-      });
+      response = await app.request(
+        'PATCH',
+        await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+        {
+          as: OWNER,
+          body: { staffMemberId: sam.id, ...times },
+        },
+      );
     });
 
     it('responds with 400 and the invalid_request code', async () => {

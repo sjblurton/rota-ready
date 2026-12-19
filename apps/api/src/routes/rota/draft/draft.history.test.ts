@@ -33,7 +33,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     await moveVenueToPreview(app.db, venue);
     sam = await createActiveStaffMember(app.db, venue, SAM);
     await createShiftNeed(app.db, venue, SAM.role);
-    await createRotaFor(app.db, venue, NEXT_WEEK);
+    await createRotaFor(app.db, { venue, weekStart: NEXT_WEEK });
     app.answerModel.callToolWith([[TUESDAY_9_TO_5, WEDNESDAY_10_TO_2, UNKNOWN_STAFF_MEMBER]]);
     const response = await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${NEXT_WEEK}/draft`, {
       as: OWNER,

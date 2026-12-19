@@ -18,7 +18,7 @@ const NEXT_WEEK = '2026-01-12';
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
 
-function proposal(date: string, start: string, end: string, role = 'Chef') {
+function proposal({ date, start, end, role = 'Chef' }: { date: string; start: string; end: string; role?: string }) {
   return { staff_member: 's1', date, start, end, role };
 }
 
@@ -58,8 +58,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     const rota =
       (await app.db.rota.findFirst({
         where: { departmentId: bar.id, weekStart: new Date(`${NEXT_WEEK}T00:00:00Z`) },
-      })) ?? (await createRotaFor(app.db, venue, NEXT_WEEK, { department: bar }));
-    return createShift(app.db, rota, sam, { startsAt, endsAt, role: 'Bartender' });
+      })) ?? (await createRotaFor(app.db, { venue, weekStart: NEXT_WEEK, department: bar }));
+    return createShift(app.db, { rota, staffMember: sam, startsAt, endsAt, role: 'Bartender' });
   }
 
   function setOpeningHours(weekdays: number[], closesAt: string) {
@@ -80,9 +80,9 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     });
     await moveVenueToPreview(app.db, venue);
     path = await firstDepartmentPath(app.db, venue);
-    bar = await createDepartment(app.db, venue, 'Bar');
-    await createRole(app.db, venue, 'Bartender', { department: bar });
-    await createRole(app.db, venue, 'Sous Chef');
+    bar = await createDepartment(app.db, { venue, name: 'Bar' });
+    await createRole(app.db, { venue, name: 'Bartender', department: bar });
+    await createRole(app.db, { venue, name: 'Sous Chef' });
     sam = await createActiveStaffMember(app.db, venue, SAM);
     await createShiftNeed(app.db, venue, SAM.role);
     await setOpeningHours(EVERY_DAY, '23:00');
@@ -93,7 +93,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
   describe("when the model proposes a Shift that overlaps Sam's Bar Shift", () => {
     beforeEach(async () => {
       await addBarShift('2026-01-14T12:00:00.000Z', '2026-01-14T18:00:00.000Z');
-      app.answerModel.callToolWith([[proposal('2026-01-14', '10:00', '14:00')]]);
+      app.answerModel.callToolWith([[proposal({ date: '2026-01-14', start: '10:00', end: '14:00' })]]);
       await draft();
     });
 
@@ -123,7 +123,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
         as: OWNER,
         body: { firstDate: '2026-01-13' },
       });
-      app.answerModel.callToolWith([[proposal('2026-01-13', '12:00', '18:00')]]);
+      app.answerModel.callToolWith([[proposal({ date: '2026-01-13', start: '12:00', end: '18:00' })]]);
       await draft();
     });
 
@@ -139,7 +139,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
         body: { days: 'tuesday', time: 'after', startsAt: '18:00' },
       });
       app.answerModel.callToolWith([
-        [proposal('2026-01-13', '12:00', '17:00'), proposal('2026-01-13', '17:00', '20:00')],
+        [
+          proposal({ date: '2026-01-13', start: '12:00', end: '17:00' }),
+          proposal({ date: '2026-01-13', start: '17:00', end: '20:00' }),
+        ],
       ]);
       await draft();
     });
@@ -160,7 +163,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
       });
       await addBarShift('2026-01-14T12:00:00.000Z', '2026-01-14T18:00:00.000Z');
       app.answerModel.callToolWith([
-        [proposal('2026-01-13', '12:00', '18:00'), proposal('2026-01-15', '12:00', '18:00')],
+        [
+          proposal({ date: '2026-01-13', start: '12:00', end: '18:00' }),
+          proposal({ date: '2026-01-15', start: '12:00', end: '18:00' }),
+        ],
       ]);
       await draft();
     });
@@ -182,7 +188,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
   describe('when Sam closed the Bar at 01:45 and the model proposes a Shift at 12:00 the same Sunday', () => {
     beforeEach(async () => {
       await addBarShift('2026-01-17T18:00:00.000Z', '2026-01-18T01:45:00.000Z');
-      app.answerModel.callToolWith([[proposal('2026-01-18', '12:00', '20:00')]]);
+      app.answerModel.callToolWith([[proposal({ date: '2026-01-18', start: '12:00', end: '20:00' })]]);
       await draft();
     });
 
@@ -200,7 +206,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
   describe('when the model proposes lunch and dinner on the same day', () => {
     beforeEach(async () => {
       app.answerModel.callToolWith([
-        [proposal('2026-01-13', '12:00', '15:00'), proposal('2026-01-13', '18:00', '23:00')],
+        [
+          proposal({ date: '2026-01-13', start: '12:00', end: '15:00' }),
+          proposal({ date: '2026-01-13', start: '18:00', end: '23:00' }),
+        ],
       ]);
       await draft();
     });
@@ -216,7 +225,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
         as: OWNER,
         body: { date: '2026-01-15', note: 'Staff party', periods: [] },
       });
-      app.answerModel.callToolWith([[proposal('2026-01-15', '12:00', '18:00')]]);
+      app.answerModel.callToolWith([[proposal({ date: '2026-01-15', start: '12:00', end: '18:00' })]]);
       await draft();
     });
 
@@ -229,9 +238,9 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     beforeEach(async () => {
       app.answerModel.callToolWith([
         [
-          proposal('2026-01-13', '10:00', '16:00'),
-          proposal('2026-01-14', '18:00', '23:45'),
-          proposal('2026-01-16', '18:00', '23:30'),
+          proposal({ date: '2026-01-13', start: '10:00', end: '16:00' }),
+          proposal({ date: '2026-01-14', start: '18:00', end: '23:45' }),
+          proposal({ date: '2026-01-16', start: '18:00', end: '23:30' }),
         ],
       ]);
       await draft();
@@ -250,7 +259,9 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
 
   describe("when the model proposes a Role Sam can't work", () => {
     beforeEach(async () => {
-      app.answerModel.callToolWith([[proposal('2026-01-13', '12:00', '18:00', 'Sous Chef')]]);
+      app.answerModel.callToolWith([
+        [proposal({ date: '2026-01-13', start: '12:00', end: '18:00', role: 'Sous Chef' })],
+      ]);
       await draft();
     });
 
@@ -266,7 +277,9 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
         body: { targetHours: null, maximumHours: 3 },
       });
       await addBarShift('2026-01-14T12:00:00.000Z', '2026-01-14T18:00:00.000Z');
-      app.answerModel.callToolWith([[proposal('2026-01-14', '10:00', '14:00', 'Sous Chef')]]);
+      app.answerModel.callToolWith([
+        [proposal({ date: '2026-01-14', start: '10:00', end: '14:00', role: 'Sous Chef' })],
+      ]);
       await draft();
     });
 
@@ -287,8 +300,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     beforeEach(async () => {
       await addBarShift('2026-01-14T12:00:00.000Z', '2026-01-14T18:00:00.000Z');
       app.answerModel.callToolWith([
-        [proposal('2026-01-14', '12:00', '16:00')],
-        [proposal('2026-01-15', '12:00', '16:00')],
+        [proposal({ date: '2026-01-14', start: '12:00', end: '16:00' })],
+        [proposal({ date: '2026-01-15', start: '12:00', end: '16:00' })],
       ]);
       await draft();
     });
@@ -312,7 +325,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
               body: { staffMemberId: sam.id, startsAt: '2026-01-15T12:00:00.000Z', endsAt: '2026-01-15T18:00:00.000Z' },
             });
           },
-          proposal('2026-01-15', '14:00', '20:00'),
+          proposal({ date: '2026-01-15', start: '14:00', end: '20:00' }),
         ],
       ]);
       await draft();

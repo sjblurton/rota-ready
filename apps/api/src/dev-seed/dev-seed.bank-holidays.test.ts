@@ -38,7 +38,10 @@ describe('reseeding a Venue for the dev User: its Bank Holidays', () => {
       app.govUk.answerWith(govUkWith({ title: 'Earlier copy', date: '2026-01-12' }));
       await app.request('GET', `/api/venues/${otherVenue.id}/bank-holidays`, { as: OTHER_OWNER });
       app.govUk.answerWith(govUkWith({ title: 'Fresh from gov.uk', date: '2026-01-14' }));
-      await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedSmallVenue, TODAY);
+      await reseedVenueOf(
+        { db: app.db, staffLinkKey: randomBytes(32) },
+        { owner: DEV_USER, seedVenue: seedSmallVenue, today: TODAY },
+      );
       const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as [{ id: string }];
       devBankHolidays = await (
         await app.request('GET', `/api/venues/${venue.id}/bank-holidays`, { as: DEV_USER })

@@ -23,7 +23,10 @@ const MONDAY_9_TO_5 = {
   endsAt: '2026-11-16T17:00:00.000Z',
 };
 
-async function shiftPath(db: Db, venue: { id: string }, weekStart: string, shift: { id: string }) {
+async function shiftPath(
+  db: Db,
+  { venue, weekStart, shift }: { venue: { id: string }; weekStart: string; shift: { id: string } },
+) {
   return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}/shifts/${shift.id}`;
 }
 
@@ -49,23 +52,27 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
       timeZone: 'Europe/London',
     });
     sam = await createActiveStaffMember(app.db, ownVenue, SAM);
-    rota = await createRotaFor(app.db, ownVenue, WEEK_START);
-    shift = await createShift(app.db, rota, sam, MONDAY_9_TO_5);
+    rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
+    shift = await createShift(app.db, { rota, staffMember: sam, ...MONDAY_9_TO_5 });
   });
 
   afterEach(() => app.close());
 
   describe('when the Owner gives the Shift a Role and notes', () => {
     beforeEach(async () => {
-      response = await app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
-        as: OWNER,
-        body: {
-          staffMemberId: sam.id,
-          ...MONDAY_9_TO_5,
-          roleId: (await createRole(app.db, ownVenue, 'Bar')).id,
-          notes: 'Prep the specials',
+      response = await app.request(
+        'PATCH',
+        await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+        {
+          as: OWNER,
+          body: {
+            staffMemberId: sam.id,
+            ...MONDAY_9_TO_5,
+            roleId: (await createRole(app.db, { venue: ownVenue, name: 'Bar' })).id,
+            notes: 'Prep the specials',
+          },
         },
-      });
+      );
     });
 
     it('responds with 200 and the Shift with its Role and notes', async () => {
@@ -77,10 +84,14 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
 
     describe('when the Owner then clears them', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
-          as: OWNER,
-          body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, roleId: '', notes: null },
-        });
+        response = await app.request(
+          'PATCH',
+          await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+          {
+            as: OWNER,
+            body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, roleId: '', notes: null },
+          },
+        );
       });
 
       it("responds with the Shift back on Sam's usual Role, with no notes", async () => {
@@ -91,11 +102,15 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
 
   describe('when the Role belongs to another venue', () => {
     beforeEach(async () => {
-      const otherRole = await createRole(app.db, otherVenue, 'Bar');
-      response = await app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
-        as: OWNER,
-        body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, roleId: otherRole.id },
-      });
+      const otherRole = await createRole(app.db, { venue: otherVenue, name: 'Bar' });
+      response = await app.request(
+        'PATCH',
+        await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+        {
+          as: OWNER,
+          body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, roleId: otherRole.id },
+        },
+      );
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -117,10 +132,14 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     { scenario: 'the notes are longer than allowed', field: 'notes', value: 'N'.repeat(501) },
   ])('when $scenario', ({ field, value }) => {
     beforeEach(async () => {
-      response = await app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
-        as: OWNER,
-        body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, [field]: value },
-      });
+      response = await app.request(
+        'PATCH',
+        await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+        {
+          as: OWNER,
+          body: { staffMemberId: sam.id, ...MONDAY_9_TO_5, [field]: value },
+        },
+      );
     });
 
     it('responds with 400 and the invalid_request code', async () => {

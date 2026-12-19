@@ -42,18 +42,18 @@ describe('Send Updates for a Published Week left with unsent changes by the code
     const venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
     sam = await createActiveStaffMember(app.db, venue, SAM);
     jo = await createActiveStaffMember(app.db, venue, JO);
-    const rota = await createPublishedRotaFor(app.db, venue, WEEK_START);
-    added = await createShift(app.db, rota, sam, { ...MONDAY, notified: false });
+    const rota = await createPublishedRotaFor(app.db, { venue, weekStart: WEEK_START });
+    added = await createShift(app.db, { rota, staffMember: sam, ...MONDAY, notified: false });
     await app.db.shift.update({
       where: { id: added.id },
       data: { response: 'confirmed', respondedAt: new Date('2026-11-13T10:00:00.000Z') },
     });
-    reassigned = await createShift(app.db, rota, jo, TUESDAY);
+    reassigned = await createShift(app.db, { rota, staffMember: jo, ...TUESDAY });
     await app.db.shift.update({
       where: { id: reassigned.id },
       data: { staffMemberId: sam.id },
     });
-    retimed = await createShift(app.db, rota, sam, WEDNESDAY);
+    retimed = await createShift(app.db, { rota, staffMember: sam, ...WEDNESDAY });
     await app.db.shift.update({
       where: { id: retimed.id },
       data: { startsAt: new Date('2026-11-18T10:00:00.000Z'), endsAt: new Date('2026-11-18T18:00:00.000Z') },

@@ -41,7 +41,10 @@ describe('seeding the busy Venue for the dev User: its Rota history in mid-Decem
 
   async function seedOn(today: string) {
     app.setClock(`${today}T12:00:00.000Z`);
-    await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, today);
+    await reseedVenueOf(
+      { db: app.db, staffLinkKey: randomBytes(32) },
+      { owner: DEV_USER, seedVenue: seedBusyVenue, today },
+    );
     const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as [{ id: string }];
     venuePath = `/api/venues/${venue.id}`;
   }

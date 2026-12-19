@@ -65,8 +65,10 @@ describe('Draft with AI limits, cover', () => {
     beforeEach(async () => {
       await startApp({}, { withCover: false });
       const sam = await app.db.staffMember.findFirstOrThrow();
-      const published = await createPublishedRotaFor(app.db, venue, '2026-01-05');
-      await createShift(app.db, published, sam, {
+      const published = await createPublishedRotaFor(app.db, { venue, weekStart: '2026-01-05' });
+      await createShift(app.db, {
+        rota: published,
+        staffMember: sam,
         startsAt: '2026-01-06T09:00:00.000Z',
         endsAt: '2026-01-06T17:00:00.000Z',
       });
@@ -81,7 +83,7 @@ describe('Draft with AI limits, cover', () => {
   describe('when a Published Week has no Shifts and there are no Shift Needs', () => {
     beforeEach(async () => {
       await startApp({}, { withCover: false });
-      await createPublishedRotaFor(app.db, venue, '2026-01-05');
+      await createPublishedRotaFor(app.db, { venue, weekStart: '2026-01-05' });
       response = await draft();
     });
 

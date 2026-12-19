@@ -45,12 +45,12 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
   }
 
   async function barShift(times: { startsAt: string; endsAt: string }, weekStart = THIS_WEEK) {
-    const rota = await createRotaFor(app.db, venue, weekStart, { department: bar });
-    return createShift(app.db, rota, sam, { ...times, role: 'Bartender' });
+    const rota = await createRotaFor(app.db, { venue, weekStart, department: bar });
+    return createShift(app.db, { rota, staffMember: sam, ...times, role: 'Bartender' });
   }
 
   async function archivedBartenderInBar() {
-    const bartender = await createRole(app.db, venue, 'Bartender', { department: bar });
+    const bartender = await createRole(app.db, { venue, name: 'Bartender', department: bar });
     await app.db.role.update({ where: { id: bartender.id }, data: { archivedAt: new Date(NOW) } });
   }
 
@@ -62,7 +62,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
     venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Kitchen' });
     otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Kitchen' });
     kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, venue, 'Bar');
+    bar = await createDepartment(app.db, { venue, name: 'Bar' });
     sam = await createActiveStaffMember(app.db, venue, SAM);
   });
 
@@ -94,7 +94,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
 
   describe("when the Owner archives another venue's Department through their own Venue", () => {
     beforeEach(async () => {
-      const otherBar = await createDepartment(app.db, otherVenue, 'Bar');
+      const otherBar = await createDepartment(app.db, { venue: otherVenue, name: 'Bar' });
       response = await archive(otherBar);
     });
 
@@ -122,12 +122,12 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
 
     beforeEach(async () => {
       await archivedBartenderInBar();
-      pastShift = await createShift(
-        app.db,
-        await createPublishedRotaFor(app.db, venue, LAST_WEEK, { department: bar }),
-        sam,
-        { ...LAST_MONDAY_9_TO_5, role: 'Bartender' },
-      );
+      pastShift = await createShift(app.db, {
+        rota: await createPublishedRotaFor(app.db, { venue, weekStart: LAST_WEEK, department: bar }),
+        staffMember: sam,
+        ...LAST_MONDAY_9_TO_5,
+        role: 'Bartender',
+      });
       response = await archive(bar);
     });
 
@@ -214,7 +214,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
 
   describe('when Bar still has a Role that is not archived', () => {
     beforeEach(async () => {
-      await createRole(app.db, venue, 'Bartender', { department: bar });
+      await createRole(app.db, { venue, name: 'Bartender', department: bar });
       response = await archive(bar);
     });
 

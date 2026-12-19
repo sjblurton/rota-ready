@@ -70,15 +70,25 @@ describe('a request that names a record in its path and sends an invalid body', 
     });
     ownDepartment = await firstDepartmentOf(app.db, ownVenue);
     theirDepartment = await firstDepartmentOf(app.db, otherVenue);
-    archivedDepartment = await createDepartment(app.db, ownVenue, 'Terrace', { archivedAt: new Date('2026-01-01') });
+    archivedDepartment = await createDepartment(app.db, {
+      venue: ownVenue,
+      name: 'Terrace',
+      archivedAt: new Date('2026-01-01'),
+    });
     const sam = await createActiveStaffMember(app.db, ownVenue, {
       name: 'Sam Jones',
       role: 'Chef',
       email: 'sam@example.com',
       phone: null,
     });
-    shiftId = (await createShift(app.db, await createRotaFor(app.db, ownVenue, WEEK_START), sam, MONDAY_9_TO_5)).id;
-    const chef = await createRole(app.db, ownVenue, 'Cook', { department: ownDepartment });
+    shiftId = (
+      await createShift(app.db, {
+        rota: await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START }),
+        staffMember: sam,
+        ...MONDAY_9_TO_5,
+      })
+    ).id;
+    const chef = await createRole(app.db, { venue: ownVenue, name: 'Cook', department: ownDepartment });
     const added = await app.request('POST', `/api/venues/${ownVenue.id}/departments/${ownDepartment.id}/shift-needs`, {
       as: OWNER,
       body: { weekday: 5, roleId: chef.id, startTime: '18:00', endTime: null, headcount: 2 },

@@ -38,8 +38,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
 
   describe('when last Monday had an Until Close Shift ending at 23:00, and Monday now closes at 23:00 with an hour to close down', () => {
     beforeEach(async () => {
-      const lastWeek = await createRotaFor(app.db, ownVenue, LAST_WEEK);
-      await createShift(app.db, lastWeek, sam, {
+      const lastWeek = await createRotaFor(app.db, { venue: ownVenue, weekStart: LAST_WEEK });
+      await createShift(app.db, {
+        rota: lastWeek,
+        staffMember: sam,
         startsAt: '2026-11-16T17:00:00.000Z',
         endsAt: '2026-11-16T23:00:00.000Z',
         untilClose: true,
@@ -71,8 +73,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
 
   describe("when last Monday had an Until Close Shift, and this Monday's Special Day closes at 21:00", () => {
     beforeEach(async () => {
-      const lastWeek = await createRotaFor(app.db, ownVenue, LAST_WEEK);
-      await createShift(app.db, lastWeek, sam, {
+      const lastWeek = await createRotaFor(app.db, { venue: ownVenue, weekStart: LAST_WEEK });
+      await createShift(app.db, {
+        rota: lastWeek,
+        staffMember: sam,
         startsAt: '2026-11-16T17:00:00.000Z',
         endsAt: '2026-11-16T23:00:00.000Z',
         untilClose: true,
@@ -108,8 +112,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
 
   describe('when last Monday had an Until Close Shift and Monday now has no Opening Hours', () => {
     beforeEach(async () => {
-      const lastWeek = await createRotaFor(app.db, ownVenue, LAST_WEEK);
-      await createShift(app.db, lastWeek, sam, {
+      const lastWeek = await createRotaFor(app.db, { venue: ownVenue, weekStart: LAST_WEEK });
+      await createShift(app.db, {
+        rota: lastWeek,
+        staffMember: sam,
         startsAt: '2026-11-16T17:00:00.000Z',
         endsAt: '2026-11-16T23:00:00.000Z',
         untilClose: true,

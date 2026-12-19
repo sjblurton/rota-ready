@@ -23,7 +23,10 @@ export function findStaffMember(db: DbClient, id: string) {
   return db.staffMember.findUniqueOrThrow({ where: { id } });
 }
 
-export async function isEmailTaken(db: DbClient, venueId: string, email: string, exceptId?: string) {
+export async function isEmailTaken(
+  db: DbClient,
+  { venueId, email, exceptId }: { venueId: string; email: string; exceptId?: string | undefined },
+) {
   const holder = await db.staffMember.findFirst({
     where: { venueId, email, NOT: exceptId ? { id: exceptId } : {} },
     select: { id: true },

@@ -34,9 +34,9 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     await moveVenueToPro(app.db, venue);
     const sam = await createActiveStaffMember(app.db, venue, SAM);
     const kit = await createActiveStaffMember(app.db, venue, KIT);
-    const rota = await createRotaFor(app.db, venue, WEEK_START);
-    const samsMonday = await createShift(app.db, rota, sam, MONDAY_9_TO_5);
-    const kitsMonday = await createShift(app.db, rota, kit, MONDAY_9_TO_5);
+    const rota = await createRotaFor(app.db, { venue, weekStart: WEEK_START });
+    const samsMonday = await createShift(app.db, { rota, staffMember: sam, ...MONDAY_9_TO_5 });
+    const kitsMonday = await createShift(app.db, { rota, staffMember: kit, ...MONDAY_9_TO_5 });
     const rotaPath = `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}`;
     await app.request('POST', `${rotaPath}/publish`, { as: OWNER });
     app.outbox.sent.length = 0;

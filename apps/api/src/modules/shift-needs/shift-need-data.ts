@@ -59,9 +59,7 @@ export function ofActiveRoleIn({ id, venueId }: DepartmentKey) {
 
 export async function replaceShiftNeedsOn(
   db: DbClient,
-  department: DepartmentKey,
-  weekdays: Weekday[],
-  shiftNeeds: DayShiftNeed[],
+  { department, weekdays, shiftNeeds }: { department: DepartmentKey; weekdays: Weekday[]; shiftNeeds: DayShiftNeed[] },
 ) {
   await db.shiftNeed.deleteMany({ where: { weekday: { in: weekdays }, ...ofActiveRoleIn(department) } });
   await db.shiftNeed.createMany({
@@ -71,7 +69,10 @@ export async function replaceShiftNeedsOn(
   });
 }
 
-export async function moveShiftNeeds(db: DbClient, venueId: string, fromRoleId: string, intoRoleId: string) {
+export async function moveShiftNeeds(
+  db: DbClient,
+  { venueId, fromRoleId, intoRoleId }: { venueId: string; fromRoleId: string; intoRoleId: string },
+) {
   await db.shiftNeed.updateMany({ where: { venueId, roleId: fromRoleId }, data: { roleId: intoRoleId } });
 }
 

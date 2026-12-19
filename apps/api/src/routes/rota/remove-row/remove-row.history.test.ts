@@ -38,8 +38,8 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
     venue = await createVenueFor(app.db, OWNER, { name: 'The Crown' });
     kitchen = await firstDepartmentOf(app.db, venue);
     sam = await createActiveStaffMember(app.db, venue, SAM);
-    rota = await createRotaFor(app.db, venue, WEEK_START);
-    shift = await createShift(app.db, rota, sam, MONDAY_9_TO_5);
+    rota = await createRotaFor(app.db, { venue, weekStart: WEEK_START });
+    shift = await createShift(app.db, { rota, staffMember: sam, ...MONDAY_9_TO_5 });
   });
 
   afterEach(() => app.close());

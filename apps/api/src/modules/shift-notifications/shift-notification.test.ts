@@ -59,130 +59,135 @@ const NOTHING_TO_TELL: ShiftNotification = { notified: null, changed: false, rem
 describe('notificationOf', () => {
   let notification: ShiftNotification;
 
-  describe.each<[string, Partial<Shift>, RotaStatus, ShiftNotification]>([
-    ['a Shift on a Draft Rota that nobody was told about', {}, RotaStatus.draft, NOTHING_TO_TELL],
-    [
-      'a Shift added to a Published Rota after it was published',
-      {},
-      RotaStatus.published,
-      { ...NOTHING_TO_TELL, changed: true },
-    ],
-    [
-      'a Published Shift whose staff were told exactly what it is',
-      NOTIFIED_NINE_TO_FIVE_FOR_ALEX,
-      RotaStatus.published,
-      { ...NOTHING_TO_TELL, notified: NINE_TO_FIVE_FOR_ALEX },
-    ],
-    [
-      'a Published Shift that now starts later than its staff were told',
-      { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, startsAt: TEN },
-      RotaStatus.published,
-      { ...NOTHING_TO_TELL, notified: NINE_TO_FIVE_FOR_ALEX, changed: true },
-    ],
-    [
-      'a Published Shift that now ends later than its staff were told',
-      { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, endsAt: SIX },
-      RotaStatus.published,
-      { ...NOTHING_TO_TELL, notified: NINE_TO_FIVE_FOR_ALEX, changed: true },
-    ],
-    [
-      'a Published Shift that switched to Until Close with the same end',
-      { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, untilClose: true },
-      RotaStatus.published,
-      { ...NOTHING_TO_TELL, notified: NINE_TO_FIVE_FOR_ALEX, changed: true },
-    ],
-    [
-      'a Published Until Close Shift whose end moved with the close',
-      { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, notifiedUntilClose: true, untilClose: true, endsAt: SIX },
-      RotaStatus.published,
-      { ...NOTHING_TO_TELL, notified: { ...NINE_TO_FIVE_FOR_ALEX, untilClose: true } },
-    ],
-    [
-      'a Published Shift reassigned to someone else',
-      { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, staffMemberId: SAM },
-      RotaStatus.published,
-      {
+  describe.each<{ situation: string; record: Partial<Shift>; rotaStatus: RotaStatus; expected: ShiftNotification }>([
+    {
+      situation: 'a Shift on a Draft Rota that nobody was told about',
+      record: {},
+      rotaStatus: RotaStatus.draft,
+      expected: NOTHING_TO_TELL,
+    },
+    {
+      situation: 'a Shift added to a Published Rota after it was published',
+      record: {},
+      rotaStatus: RotaStatus.published,
+      expected: { ...NOTHING_TO_TELL, changed: true },
+    },
+    {
+      situation: 'a Published Shift whose staff were told exactly what it is',
+      record: NOTIFIED_NINE_TO_FIVE_FOR_ALEX,
+      rotaStatus: RotaStatus.published,
+      expected: { ...NOTHING_TO_TELL, notified: NINE_TO_FIVE_FOR_ALEX },
+    },
+    {
+      situation: 'a Published Shift that now starts later than its staff were told',
+      record: { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, startsAt: TEN },
+      rotaStatus: RotaStatus.published,
+      expected: { ...NOTHING_TO_TELL, notified: NINE_TO_FIVE_FOR_ALEX, changed: true },
+    },
+    {
+      situation: 'a Published Shift that now ends later than its staff were told',
+      record: { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, endsAt: SIX },
+      rotaStatus: RotaStatus.published,
+      expected: { ...NOTHING_TO_TELL, notified: NINE_TO_FIVE_FOR_ALEX, changed: true },
+    },
+    {
+      situation: 'a Published Shift that switched to Until Close with the same end',
+      record: { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, untilClose: true },
+      rotaStatus: RotaStatus.published,
+      expected: { ...NOTHING_TO_TELL, notified: NINE_TO_FIVE_FOR_ALEX, changed: true },
+    },
+    {
+      situation: 'a Published Until Close Shift whose end moved with the close',
+      record: { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, notifiedUntilClose: true, untilClose: true, endsAt: SIX },
+      rotaStatus: RotaStatus.published,
+      expected: { ...NOTHING_TO_TELL, notified: { ...NINE_TO_FIVE_FOR_ALEX, untilClose: true } },
+    },
+    {
+      situation: 'a Published Shift reassigned to someone else',
+      record: { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, staffMemberId: SAM },
+      rotaStatus: RotaStatus.published,
+      expected: {
         ...NOTHING_TO_TELL,
         notified: NINE_TO_FIVE_FOR_ALEX,
         changed: true,
         removedFrom: NINE_TO_FIVE_FOR_ALEX,
       },
-    ],
-    [
-      'a Published Shift deleted after its staff were told',
-      { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, deletedAt: DELETED_AT },
-      RotaStatus.published,
-      { ...NOTHING_TO_TELL, notified: NINE_TO_FIVE_FOR_ALEX, removedFrom: NINE_TO_FIVE_FOR_ALEX },
-    ],
-    [
-      'a deleted Shift whose removal was already sent',
-      { deletedAt: DELETED_AT },
-      RotaStatus.published,
-      NOTHING_TO_TELL,
-    ],
-    [
-      'a Draft Shift whose times differ from a notified copy',
-      { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, startsAt: TEN },
-      RotaStatus.draft,
-      { ...NOTHING_TO_TELL, notified: NINE_TO_FIVE_FOR_ALEX },
-    ],
-    [
-      'a Shift whose change was sent to the same Staff Member',
-      {
+    },
+    {
+      situation: 'a Published Shift deleted after its staff were told',
+      record: { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, deletedAt: DELETED_AT },
+      rotaStatus: RotaStatus.published,
+      expected: { ...NOTHING_TO_TELL, notified: NINE_TO_FIVE_FOR_ALEX, removedFrom: NINE_TO_FIVE_FOR_ALEX },
+    },
+    {
+      situation: 'a deleted Shift whose removal was already sent',
+      record: { deletedAt: DELETED_AT },
+      rotaStatus: RotaStatus.published,
+      expected: NOTHING_TO_TELL,
+    },
+    {
+      situation: 'a Draft Shift whose times differ from a notified copy',
+      record: { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, startsAt: TEN },
+      rotaStatus: RotaStatus.draft,
+      expected: { ...NOTHING_TO_TELL, notified: NINE_TO_FIVE_FOR_ALEX },
+    },
+    {
+      situation: 'a Shift whose change was sent to the same Staff Member',
+      record: {
         ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX,
         previousStaffMemberId: ALEX,
         previousStartsAt: TEN,
         previousEndsAt: SIX,
         previousUntilClose: true,
       },
-      RotaStatus.published,
-      {
+      rotaStatus: RotaStatus.published,
+      expected: {
         ...NOTHING_TO_TELL,
         notified: NINE_TO_FIVE_FOR_ALEX,
         previous: { startsAt: TEN, endsAt: SIX, untilClose: true },
       },
-    ],
-    [
-      'a Shift whose sent change was changed again since',
-      {
+    },
+    {
+      situation: 'a Shift whose sent change was changed again since',
+      record: {
         ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX,
         endsAt: SIX,
         previousStaffMemberId: ALEX,
         previousStartsAt: TEN,
         previousEndsAt: SIX,
       },
-      RotaStatus.published,
-      { ...NOTHING_TO_TELL, notified: NINE_TO_FIVE_FOR_ALEX, changed: true },
-    ],
-    [
-      'a Shift reassigned to its Staff Member when the change was sent',
-      {
+      rotaStatus: RotaStatus.published,
+      expected: { ...NOTHING_TO_TELL, notified: NINE_TO_FIVE_FOR_ALEX, changed: true },
+    },
+    {
+      situation: 'a Shift reassigned to its Staff Member when the change was sent',
+      record: {
         ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX,
         previousStaffMemberId: SAM,
         previousStartsAt: NINE,
         previousEndsAt: FIVE,
       },
-      RotaStatus.published,
-      { ...NOTHING_TO_TELL, notified: NINE_TO_FIVE_FOR_ALEX },
-    ],
-    [
-      'a Shift reassigned again after its change was sent',
-      {
+      rotaStatus: RotaStatus.published,
+      expected: { ...NOTHING_TO_TELL, notified: NINE_TO_FIVE_FOR_ALEX },
+    },
+    {
+      situation: 'a Shift reassigned again after its change was sent',
+      record: {
         ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX,
         staffMemberId: SAM,
         previousStaffMemberId: ALEX,
         previousStartsAt: TEN,
         previousEndsAt: SIX,
       },
-      RotaStatus.published,
-      {
+      rotaStatus: RotaStatus.published,
+      expected: {
         ...NOTHING_TO_TELL,
         notified: NINE_TO_FIVE_FOR_ALEX,
         changed: true,
         removedFrom: NINE_TO_FIVE_FOR_ALEX,
       },
-    ],
-  ])('when it reads %s', (_situation, record, rotaStatus, expected) => {
+    },
+  ])('when it reads $situation', ({ record, rotaStatus, expected }) => {
     beforeEach(() => {
       notification = notificationOf(shiftOf(record), rotaStatus);
     });
@@ -196,54 +201,64 @@ describe('notificationOf', () => {
 describe('sentUpdateOf', () => {
   let update: SentUpdate | null;
 
-  describe.each<[string, Partial<Shift>, RotaStatus, SentUpdate | null]>([
-    ['a Shift on a Draft Rota', {}, RotaStatus.draft, null],
-    ['a Published Shift its staff were told about', NOTIFIED_NINE_TO_FIVE_FOR_ALEX, RotaStatus.published, null],
-    [
-      'a Shift added after publishing',
-      {},
-      RotaStatus.published,
-      { nowNotified: NINE_TO_FIVE_FOR_ALEX, notifiedBefore: null, removal: null },
-    ],
-    [
-      'a Shift moved to a later start',
-      { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, startsAt: TEN },
-      RotaStatus.published,
-      {
+  describe.each<{ situation: string; record: Partial<Shift>; rotaStatus: RotaStatus; expected: SentUpdate | null }>([
+    { situation: 'a Shift on a Draft Rota', record: {}, rotaStatus: RotaStatus.draft, expected: null },
+    {
+      situation: 'a Published Shift its staff were told about',
+      record: NOTIFIED_NINE_TO_FIVE_FOR_ALEX,
+      rotaStatus: RotaStatus.published,
+      expected: null,
+    },
+    {
+      situation: 'a Shift added after publishing',
+      record: {},
+      rotaStatus: RotaStatus.published,
+      expected: { nowNotified: NINE_TO_FIVE_FOR_ALEX, notifiedBefore: null, removal: null },
+    },
+    {
+      situation: 'a Shift moved to a later start',
+      record: { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, startsAt: TEN },
+      rotaStatus: RotaStatus.published,
+      expected: {
         nowNotified: { ...NINE_TO_FIVE_FOR_ALEX, startsAt: TEN },
         notifiedBefore: NINE_TO_FIVE_FOR_ALEX,
         removal: null,
       },
-    ],
-    [
-      'a Shift reassigned to someone else',
-      { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, staffMemberId: SAM },
-      RotaStatus.published,
-      {
+    },
+    {
+      situation: 'a Shift reassigned to someone else',
+      record: { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, staffMemberId: SAM },
+      rotaStatus: RotaStatus.published,
+      expected: {
         nowNotified: { ...NINE_TO_FIVE_FOR_ALEX, staffMemberId: SAM },
         notifiedBefore: NINE_TO_FIVE_FOR_ALEX,
         removal: NINE_TO_FIVE_FOR_ALEX,
       },
-    ],
-    [
-      'a Shift deleted after its staff were told',
-      { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, deletedAt: DELETED_AT },
-      RotaStatus.published,
-      { nowNotified: null, notifiedBefore: NINE_TO_FIVE_FOR_ALEX, removal: NINE_TO_FIVE_FOR_ALEX },
-    ],
-    ['a deleted Shift whose removal was already sent', { deletedAt: DELETED_AT }, RotaStatus.published, null],
-    [
-      'a Shift whose sent change is still what it is',
-      {
+    },
+    {
+      situation: 'a Shift deleted after its staff were told',
+      record: { ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX, deletedAt: DELETED_AT },
+      rotaStatus: RotaStatus.published,
+      expected: { nowNotified: null, notifiedBefore: NINE_TO_FIVE_FOR_ALEX, removal: NINE_TO_FIVE_FOR_ALEX },
+    },
+    {
+      situation: 'a deleted Shift whose removal was already sent',
+      record: { deletedAt: DELETED_AT },
+      rotaStatus: RotaStatus.published,
+      expected: null,
+    },
+    {
+      situation: 'a Shift whose sent change is still what it is',
+      record: {
         ...NOTIFIED_NINE_TO_FIVE_FOR_ALEX,
         previousStaffMemberId: ALEX,
         previousStartsAt: TEN,
         previousEndsAt: SIX,
       },
-      RotaStatus.published,
-      null,
-    ],
-  ])('when updates are sent for %s', (_situation, record, rotaStatus, expected) => {
+      rotaStatus: RotaStatus.published,
+      expected: null,
+    },
+  ])('when updates are sent for $situation', ({ record, rotaStatus, expected }) => {
     beforeEach(() => {
       update = sentUpdateOf(shiftOf(record), rotaStatus);
     });

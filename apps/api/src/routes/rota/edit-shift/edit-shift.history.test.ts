@@ -39,7 +39,11 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
     sam = await createActiveStaffMember(app.db, venue, SAM);
     jo = await createActiveStaffMember(app.db, venue, JO);
-    shift = await createShift(app.db, await createRotaFor(app.db, venue, WEEK_START), sam, MONDAY_9_TO_5);
+    shift = await createShift(app.db, {
+      rota: await createRotaFor(app.db, { venue, weekStart: WEEK_START }),
+      staffMember: sam,
+      ...MONDAY_9_TO_5,
+    });
   });
 
   afterEach(() => app.close());

@@ -45,9 +45,7 @@ export function createManagerFor(db: Db, user: { id: string }, venue: { id: stri
 
 export function giveDepartmentAccess(
   db: Db,
-  user: { id: string },
-  department: { id: string },
-  level: DepartmentAccessLevel,
+  { user, department, level }: { user: { id: string }; department: { id: string }; level: DepartmentAccessLevel },
 ) {
   return db.departmentAccess.create({ data: { userId: user.id, departmentId: department.id, level } });
 }
@@ -65,9 +63,12 @@ export async function firstDepartmentPath(db: Db, venue: { id: string }) {
 
 export function createDepartment(
   db: Db,
-  venue: { id: string },
-  name: string,
-  { archivedAt, closeDownMinutes }: { archivedAt?: Date; closeDownMinutes?: number } = {},
+  {
+    venue,
+    name,
+    archivedAt,
+    closeDownMinutes,
+  }: { venue: { id: string }; name: string; archivedAt?: Date; closeDownMinutes?: number },
 ) {
   return db.department.create({
     data: {
@@ -101,9 +102,7 @@ export interface SeedStaffMember {
 
 export async function createRole(
   db: Db,
-  venue: { id: string },
-  name: string,
-  { department }: { department?: { id: string } } = {},
+  { venue, name, department }: { venue: { id: string }; name: string; department?: { id: string } },
 ) {
   const departmentId = (department ?? (await firstDepartmentOf(db, venue))).id;
   return db.role.create({ data: { venueId: venue.id, departmentId, name, nameKey: roleNameKey(name) } });
@@ -147,24 +146,30 @@ export function createArchivedStaffMember(db: Db, venue: { id: string }, details
 }
 
 interface InDepartment {
-  department?: { id: string };
+  department?: { id: string } | undefined;
 }
 
 async function departmentIdOf(db: Db, venue: { id: string }, { department }: InDepartment) {
   return department?.id ?? (await firstDepartmentOf(db, venue)).id;
 }
 
-export async function createRotaFor(db: Db, venue: { id: string }, weekStart: string, options: InDepartment = {}) {
+export async function createRotaFor(
+  db: Db,
+  { venue, weekStart, department }: { venue: { id: string }; weekStart: string } & InDepartment,
+) {
   return db.rota.create({
     data: {
       venueId: venue.id,
-      departmentId: await departmentIdOf(db, venue, options),
+      departmentId: await departmentIdOf(db, venue, { department }),
       weekStart: new Date(`${weekStart}T00:00:00Z`),
     },
   });
 }
 
-async function shiftRole(db: Db, venueId: string, staffMemberId: string, role?: string) {
+async function shiftRole(
+  db: Db,
+  { venueId, staffMemberId, role }: { venueId: string; staffMemberId: string; role?: string | undefined },
+) {
   if (role) return roleFor(db, { id: venueId }, role);
   const { usualRole } = await db.staffMember.findUniqueOrThrow({
     where: { id: staffMemberId },
@@ -175,15 +180,23 @@ async function shiftRole(db: Db, venueId: string, staffMemberId: string, role?: 
 
 export async function createShift(
   db: Db,
-  rota: { id: string; venueId: string; status?: string },
-  staffMember: { id: string },
   {
+    rota,
+    staffMember,
     startsAt,
     endsAt,
     role,
     untilClose = false,
     notified: told = rota.status === 'published',
-  }: { startsAt: string; endsAt: string; role?: string; untilClose?: boolean; notified?: boolean },
+  }: {
+    rota: { id: string; venueId: string; status?: string };
+    staffMember: { id: string };
+    startsAt: string;
+    endsAt: string;
+    role?: string;
+    untilClose?: boolean;
+    notified?: boolean;
+  },
 ) {
   const notified = told
     ? {
@@ -193,7 +206,11 @@ export async function createShift(
         notifiedUntilClose: untilClose,
       }
     : {};
-  const { id: roleId, departmentId } = await shiftRole(db, rota.venueId, staffMember.id, role);
+  const { id: roleId, departmentId } = await shiftRole(db, {
+    venueId: rota.venueId,
+    staffMemberId: staffMember.id,
+    role,
+  });
   await db.rotaRow.createMany({ data: [{ rotaId: rota.id, staffMemberId: staffMember.id }], skipDuplicates: true });
   return db.shift.create({
     data: {
@@ -212,14 +229,12 @@ export async function createShift(
 
 export async function createPublishedRotaFor(
   db: Db,
-  venue: { id: string },
-  weekStart: string,
-  options: InDepartment = {},
+  { venue, weekStart, department }: { venue: { id: string }; weekStart: string } & InDepartment,
 ) {
   return db.rota.create({
     data: {
       venueId: venue.id,
-      departmentId: await departmentIdOf(db, venue, options),
+      departmentId: await departmentIdOf(db, venue, { department }),
       weekStart: new Date(`${weekStart}T00:00:00Z`),
       status: 'published',
       publishedAt: new Date(`${weekStart}T00:00:00Z`),

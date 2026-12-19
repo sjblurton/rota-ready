@@ -17,7 +17,7 @@ describe('Rota History when what it mentions is deleted', () => {
     await createUser(app.db, OWNER);
     venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
     const sam = await createActiveStaffMember(app.db, venue, SAM);
-    const rota = await createRotaFor(app.db, venue, WEEK_START);
+    const rota = await createRotaFor(app.db, { venue, weekStart: WEEK_START });
     await app.db.rotaRow.create({ data: { rotaId: rota.id, staffMemberId: sam.id } });
     await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}/shifts`, {
       as: OWNER,

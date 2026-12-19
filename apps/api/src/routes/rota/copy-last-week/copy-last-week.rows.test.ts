@@ -48,8 +48,8 @@ describe('Rota Rows of POST /api/venues/:venueId/departments/:departmentId/rotas
     beforeEach(async () => {
       await app.request('GET', await rotaPath(THIS_WEEK), { as: OWNER });
       const pat = await createArchivedStaffMember(app.db, venue, PAT);
-      const lastWeek = await createRotaFor(app.db, venue, LAST_WEEK);
-      await createShift(app.db, lastWeek, jo, LAST_MONDAY_9_TO_5);
+      const lastWeek = await createRotaFor(app.db, { venue, weekStart: LAST_WEEK });
+      await createShift(app.db, { rota: lastWeek, staffMember: jo, ...LAST_MONDAY_9_TO_5 });
       await app.db.rotaRow.createMany({
         data: [sam, pat].map(({ id }) => ({ rotaId: lastWeek.id, staffMemberId: id })),
       });

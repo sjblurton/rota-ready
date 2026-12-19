@@ -39,9 +39,24 @@ export type SavedProposal =
 const REST_LOOKAROUND_DAYS = 2;
 const DAYS_IN_WEEK = 7;
 
-function endOf(proposal: ShiftProposal, startsAt: Date, venue: Venue, closes: Parameters<typeof untilCloseEnd>[1]) {
+function endOf({
+  proposal,
+  startsAt,
+  venue,
+  closes,
+}: {
+  proposal: ShiftProposal;
+  startsAt: Date;
+  venue: Venue;
+  closes: Parameters<typeof untilCloseEnd>[1];
+}) {
   if (proposal.end === UNTIL_CLOSE_END) return untilCloseEnd(startsAt, closes);
-  return shiftEndsAt(proposal.date, proposal.start, proposal.end, venue.timeZone);
+  return shiftEndsAt({
+    localDate: proposal.date,
+    startTime: proposal.start,
+    endTime: proposal.end,
+    timeZone: venue.timeZone,
+  });
 }
 
 interface ProposalContext {
@@ -70,19 +85,24 @@ function skippedProposal(context: ProposalContext, proposal: ShiftProposal | nul
 export function createSaveProposal({ db, clock }: { db: Db; clock: Clock }) {
   async function brokenRulesOf(
     tx: Prisma.TransactionClient,
-    { venue, department, weekStart }: ProposalContext,
-    times: { staffMemberId: string; startsAt: Date; endsAt: Date },
-    roleId: string,
+    {
+      context: { venue, department, weekStart },
+      times,
+      roleId,
+    }: {
+      context: ProposalContext;
+      times: { staffMemberId: string; startsAt: Date; endsAt: Date };
+      roleId: string;
+    },
   ) {
     const { staffMemberId, startsAt, endsAt } = times;
     const staffMember = await findStaffMemberForRules(tx, staffMemberId, roleId);
     const unavailable = await findUnavailableOfVenueInWeek(tx, venue.id, weekStart);
-    const around = await findLiveShiftsOfStaffBetween(
-      tx,
-      [staffMemberId],
-      zonedTimeToUtc(addDays(weekStart, -REST_LOOKAROUND_DAYS), '00:00', venue.timeZone),
-      zonedTimeToUtc(addDays(weekStart, DAYS_IN_WEEK + REST_LOOKAROUND_DAYS), '00:00', venue.timeZone),
-    );
+    const around = await findLiveShiftsOfStaffBetween(tx, {
+      staffMemberIds: [staffMemberId],
+      from: zonedTimeToUtc(addDays(weekStart, -REST_LOOKAROUND_DAYS), '00:00', venue.timeZone),
+      to: zonedTimeToUtc(addDays(weekStart, DAYS_IN_WEEK + REST_LOOKAROUND_DAYS), '00:00', venue.timeZone),
+    });
     const departmentClose = await closesOf(tx, venue, department.id);
     return brokenShiftRules({
       shift: { startsAt, endsAt },
@@ -121,11 +141,11 @@ export function createSaveProposal({ db, clock }: { db: Db; clock: Clock }) {
     const role = await findActiveRoleOfDepartment(tx, department.id, roleNameKey(proposal.role));
     if (!role) return refuse({ code: shiftSkipCode.role_not_in_department });
     await shareVenueUntilCommit(tx, venue.id);
-    const endsAt = endOf(proposal, startsAt, venue, await closesOf(tx, venue, department.id));
+    const endsAt = endOf({ proposal, startsAt, venue, closes: await closesOf(tx, venue, department.id) });
     if (!endsAt) return refuse({ code: shiftSkipCode.no_close });
     if (shiftTimesIssue(startsAt, endsAt)) return refuse({ code: shiftSkipCode.bad_times });
     const times = { staffMemberId, startsAt, endsAt };
-    const broken = await brokenRulesOf(tx, context, times, role.id);
+    const broken = await brokenRulesOf(tx, { context, times, roleId: role.id });
     if (broken.length > 0) return refuse(...broken);
     const rota = await findOrStartRota(tx, department, weekStart);
     await lockRotaUntilCommit(tx, rota.id);

@@ -35,7 +35,10 @@ describe('seeding the busy Venue for the dev User: Unavailable days on the Rota 
     let warnings: { name: string | undefined; department: string; warning: MaximumHoursWarning }[];
 
     beforeEach(async () => {
-      await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedBusyVenue, TODAY);
+      await reseedVenueOf(
+        { db: app.db, staffLinkKey: randomBytes(32) },
+        { owner: DEV_USER, seedVenue: seedBusyVenue, today: TODAY },
+      );
       const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as [{ id: string }];
       const venuePath = `/api/venues/${venue.id}`;
       const getJson = async (path: string) =>

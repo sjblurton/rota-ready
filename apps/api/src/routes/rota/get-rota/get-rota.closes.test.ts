@@ -56,7 +56,7 @@ describe("GET a Rota with each Department's closes", () => {
       closeDownMinutes: 30,
     });
     kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, venue, 'Bar', { closeDownMinutes: 60 });
+    bar = await createDepartment(app.db, { venue, name: 'Bar', closeDownMinutes: 60 });
     await setHours(
       kitchen,
       [1, 2, 3, 4, 5],

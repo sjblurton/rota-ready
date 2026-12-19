@@ -28,7 +28,10 @@ const TUESDAY_9_TO_5 = {
   endsAt: '2026-11-17T17:00:00.000Z',
 };
 
-async function shiftPath(db: Db, venue: { id: string }, weekStart: string, shift: { id: string }) {
+async function shiftPath(
+  db: Db,
+  { venue, weekStart, shift }: { venue: { id: string }; weekStart: string; shift: { id: string } },
+) {
   return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}/shifts/${shift.id}`;
 }
 
@@ -58,16 +61,19 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
       timeZone: 'Europe/London',
     });
     sam = await createActiveStaffMember(app.db, ownVenue, SAM);
-    const rota = await createRotaFor(app.db, ownVenue, WEEK_START);
-    shift = await createShift(app.db, rota, sam, MONDAY_9_TO_5);
-    tuesdayShift = await createShift(app.db, rota, sam, TUESDAY_9_TO_5);
+    const rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
+    shift = await createShift(app.db, { rota, staffMember: sam, ...MONDAY_9_TO_5 });
+    tuesdayShift = await createShift(app.db, { rota, staffMember: sam, ...TUESDAY_9_TO_5 });
   });
 
   afterEach(() => app.close());
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('DELETE', await shiftPath(app.db, ownVenue, WEEK_START, shift));
+      response = await app.request(
+        'DELETE',
+        await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+      );
     });
 
     it('responds with 401', () => {
@@ -81,9 +87,13 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
 
   describe('when the Owner deletes a Shift in a Draft Rota', () => {
     beforeEach(async () => {
-      response = await app.request('DELETE', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
-        as: OWNER,
-      });
+      response = await app.request(
+        'DELETE',
+        await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+        {
+          as: OWNER,
+        },
+      );
     });
 
     it('responds with 204', () => {
@@ -110,9 +120,13 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
 
     describe('when the Owner deletes it again', () => {
       beforeEach(async () => {
-        response = await app.request('DELETE', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
-          as: OWNER,
-        });
+        response = await app.request(
+          'DELETE',
+          await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+          {
+            as: OWNER,
+          },
+        );
       });
 
       it('responds with 404 and the not_found code', async () => {
@@ -125,8 +139,10 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
     let notified: { id: string };
 
     beforeEach(async () => {
-      const draft = await createRotaFor(app.db, ownVenue, '2026-11-23');
-      notified = await createShift(app.db, draft, sam, {
+      const draft = await createRotaFor(app.db, { venue: ownVenue, weekStart: '2026-11-23' });
+      notified = await createShift(app.db, {
+        rota: draft,
+        staffMember: sam,
         startsAt: '2026-11-23T09:00:00.000Z',
         endsAt: '2026-11-23T17:00:00.000Z',
       });
@@ -138,9 +154,13 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
         data: { response: 'confirmed', respondedAt: new Date('2026-11-20T10:00:00.000Z') },
       });
       app.setClock('2026-11-21T08:00:00.000Z');
-      response = await app.request('DELETE', await shiftPath(app.db, ownVenue, '2026-11-23', notified), {
-        as: OWNER,
-      });
+      response = await app.request(
+        'DELETE',
+        await shiftPath(app.db, { venue: ownVenue, weekStart: '2026-11-23', shift: notified }),
+        {
+          as: OWNER,
+        },
+      );
     });
 
     it('responds with 204', () => {
@@ -180,9 +200,13 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
 
     describe('when the Owner deletes it again', () => {
       beforeEach(async () => {
-        response = await app.request('DELETE', await shiftPath(app.db, ownVenue, '2026-11-23', notified), {
-          as: OWNER,
-        });
+        response = await app.request(
+          'DELETE',
+          await shiftPath(app.db, { venue: ownVenue, weekStart: '2026-11-23', shift: notified }),
+          {
+            as: OWNER,
+          },
+        );
       });
 
       it('responds with 404 and the not_found code', async () => {
@@ -192,14 +216,18 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
 
     describe('when the Owner tries to edit it', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, '2026-11-23', notified), {
-          as: OWNER,
-          body: {
-            staffMemberId: sam.id,
-            startsAt: '2026-11-23T10:00:00.000Z',
-            endsAt: '2026-11-23T17:00:00.000Z',
+        response = await app.request(
+          'PATCH',
+          await shiftPath(app.db, { venue: ownVenue, weekStart: '2026-11-23', shift: notified }),
+          {
+            as: OWNER,
+            body: {
+              staffMemberId: sam.id,
+              startsAt: '2026-11-23T10:00:00.000Z',
+              endsAt: '2026-11-23T17:00:00.000Z',
+            },
           },
-        });
+        );
       });
 
       it('responds with 404 and the not_found code', async () => {
@@ -212,8 +240,10 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
     let published: { id: string };
 
     beforeEach(async () => {
-      const publishedRota = await createPublishedRotaFor(app.db, ownVenue, '2026-11-23');
-      published = await createShift(app.db, publishedRota, sam, {
+      const publishedRota = await createPublishedRotaFor(app.db, { venue: ownVenue, weekStart: '2026-11-23' });
+      published = await createShift(app.db, {
+        rota: publishedRota,
+        staffMember: sam,
         startsAt: '2026-11-23T09:00:00.000Z',
         endsAt: '2026-11-23T17:00:00.000Z',
         notified: false,
@@ -222,9 +252,13 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
         where: { id: published.id },
         data: { response: 'confirmed', respondedAt: new Date('2026-11-20T10:00:00.000Z') },
       });
-      response = await app.request('DELETE', await shiftPath(app.db, ownVenue, '2026-11-23', published), {
-        as: OWNER,
-      });
+      response = await app.request(
+        'DELETE',
+        await shiftPath(app.db, { venue: ownVenue, weekStart: '2026-11-23', shift: published }),
+        {
+          as: OWNER,
+        },
+      );
     });
 
     it('responds with 204', () => {
@@ -238,9 +272,13 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
 
   describe("when the Shift is sent through another Week's URL", () => {
     beforeEach(async () => {
-      response = await app.request('DELETE', await shiftPath(app.db, ownVenue, '2026-11-23', shift), {
-        as: OWNER,
-      });
+      response = await app.request(
+        'DELETE',
+        await shiftPath(app.db, { venue: ownVenue, weekStart: '2026-11-23', shift }),
+        {
+          as: OWNER,
+        },
+      );
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -254,9 +292,13 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
 
   describe('when the Shift ID is not a UUID', () => {
     beforeEach(async () => {
-      response = await app.request('DELETE', await shiftPath(app.db, ownVenue, WEEK_START, { id: 'nope' }), {
-        as: OWNER,
-      });
+      response = await app.request(
+        'DELETE',
+        await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift: { id: 'nope' } }),
+        {
+          as: OWNER,
+        },
+      );
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -269,15 +311,19 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
 
     beforeEach(async () => {
       const pat = await createActiveStaffMember(app.db, otherVenue, PAT);
-      const theirRota = await createRotaFor(app.db, otherVenue, WEEK_START);
-      theirShift = await createShift(app.db, theirRota, pat, MONDAY_9_TO_5);
+      const theirRota = await createRotaFor(app.db, { venue: otherVenue, weekStart: WEEK_START });
+      theirShift = await createShift(app.db, { rota: theirRota, staffMember: pat, ...MONDAY_9_TO_5 });
     });
 
     describe('when a member of another venue requests it', () => {
       beforeEach(async () => {
-        response = await app.request('DELETE', await shiftPath(app.db, otherVenue, WEEK_START, theirShift), {
-          as: OWNER,
-        });
+        response = await app.request(
+          'DELETE',
+          await shiftPath(app.db, { venue: otherVenue, weekStart: WEEK_START, shift: theirShift }),
+          {
+            as: OWNER,
+          },
+        );
       });
 
       it('responds with 404 and the not_found code', async () => {
@@ -291,9 +337,13 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
 
     describe("when the other venue's Shift is sent through the Owner's venue", () => {
       beforeEach(async () => {
-        response = await app.request('DELETE', await shiftPath(app.db, ownVenue, WEEK_START, theirShift), {
-          as: OWNER,
-        });
+        response = await app.request(
+          'DELETE',
+          await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift: theirShift }),
+          {
+            as: OWNER,
+          },
+        );
       });
 
       it('responds with 404 and the not_found code', async () => {

@@ -232,11 +232,21 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     async addShift(venue: Venue, weekStart: string, request: ShiftRequest) {
       return succeeded(
         `add a Shift starting ${request.startsAt}`,
-        await addShiftService(venue, actingUserId, weekStart, request),
+        await addShiftService({ venue, userId: actingUserId, weekStart, request }),
       ).shift;
     },
 
-    async editShift(venue: Venue, weekStart: string, shift: Shift, request: ShiftRequest) {
+    async editShift({
+      venue,
+      weekStart,
+      shift,
+      request,
+    }: {
+      venue: Venue;
+      weekStart: string;
+      shift: Shift;
+      request: ShiftRequest;
+    }) {
       succeeded(
         `edit the Shift ${shift.id}`,
         await editShiftService({
@@ -266,11 +276,21 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     async publish(venue: Venue, department: SeedDepartment, weekStart: string) {
       succeeded(
         `publish ${department.name}'s Week of ${weekStart}`,
-        await publishService(venue, actingUserId, department, weekStart),
+        await publishService({ venue, userId: actingUserId, department, weekStart }),
       );
     },
 
-    async addRow(venue: Venue, department: SeedDepartment, weekStart: string, row: NewRotaRow) {
+    async addRow({
+      venue,
+      department,
+      weekStart,
+      row,
+    }: {
+      venue: Venue;
+      department: SeedDepartment;
+      weekStart: string;
+      row: NewRotaRow;
+    }) {
       succeeded(
         `add a row to ${department.name}'s Week of ${weekStart}`,
         await addRow({ venue, userId: actingUserId, department, weekStart, row }),
@@ -280,7 +300,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     async copyLastWeek(venue: Venue, department: SeedDepartment, weekStart: string) {
       succeeded(
         `copy last Week into ${weekStart}`,
-        await copyLastWeekService(venue, actingUserId, department, weekStart),
+        await copyLastWeekService({ venue, userId: actingUserId, department, weekStart }),
       );
     },
 

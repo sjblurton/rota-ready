@@ -30,7 +30,7 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-d
     ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
     otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
     sam = await createActiveStaffMember(app.db, ownVenue, SAM);
-    holiday = await addUnavailableDate(ownVenue, sam, { firstDate: HOLIDAY_START });
+    holiday = await addUnavailableDate({ venue: ownVenue, staffMember: sam, body: { firstDate: HOLIDAY_START } });
   });
 
   afterEach(() => app.close());
@@ -39,12 +39,17 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-d
     return `/api/venues/${venue.id}/staff-members/${staffMember.id}/unavailable-dates/${unavailableDate.id}`;
   }
 
-  async function addUnavailableDate(
-    venue: Venue,
-    staffMember: StaffMember,
-    body: object,
+  async function addUnavailableDate({
+    venue,
+    staffMember,
+    body,
     as = OWNER,
-  ): Promise<UnavailableDate> {
+  }: {
+    venue: Venue;
+    staffMember: StaffMember;
+    body: object;
+    as?: typeof OWNER;
+  }): Promise<UnavailableDate> {
     const added = await app.request(
       'POST',
       `/api/venues/${venue.id}/staff-members/${staffMember.id}/unavailable-dates`,
@@ -56,7 +61,17 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-d
     return added.json() as Promise<UnavailableDate>;
   }
 
-  function removeUnavailableDate(venue: Venue, staffMember: StaffMember, unavailableDate: { id: string }, as = OWNER) {
+  function removeUnavailableDate({
+    venue,
+    staffMember,
+    unavailableDate,
+    as = OWNER,
+  }: {
+    venue: Venue;
+    staffMember: StaffMember;
+    unavailableDate: { id: string };
+    as?: typeof OWNER;
+  }) {
     return app.request('DELETE', unavailableDatePath(venue, staffMember, unavailableDate), { as });
   }
 
@@ -79,7 +94,12 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-d
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      response = await removeUnavailableDate(ownVenue, sam, holiday, OTHER_OWNER);
+      response = await removeUnavailableDate({
+        venue: ownVenue,
+        staffMember: sam,
+        unavailableDate: holiday,
+        as: OTHER_OWNER,
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -97,8 +117,17 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-d
 
     beforeEach(async () => {
       anchorJo = await createActiveStaffMember(app.db, otherVenue, JO);
-      anchorHoliday = await addUnavailableDate(otherVenue, anchorJo, { firstDate: HOLIDAY_START }, OTHER_OWNER);
-      response = await removeUnavailableDate(ownVenue, anchorJo, anchorHoliday);
+      anchorHoliday = await addUnavailableDate({
+        venue: otherVenue,
+        staffMember: anchorJo,
+        body: { firstDate: HOLIDAY_START },
+        as: OTHER_OWNER,
+      });
+      response = await removeUnavailableDate({
+        venue: ownVenue,
+        staffMember: anchorJo,
+        unavailableDate: anchorHoliday,
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -113,7 +142,7 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-d
   describe("when the Owner removes Sam's date through another of their Staff Members", () => {
     beforeEach(async () => {
       const jo = await createActiveStaffMember(app.db, ownVenue, JO);
-      response = await removeUnavailableDate(ownVenue, jo, holiday);
+      response = await removeUnavailableDate({ venue: ownVenue, staffMember: jo, unavailableDate: holiday });
     });
 
     it('responds with 404 and keeps the date', async () => {
@@ -136,8 +165,8 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-d
 
   describe('when the Owner removes the holiday and keeps another date', () => {
     beforeEach(async () => {
-      await addUnavailableDate(ownVenue, sam, { firstDate: DENTIST });
-      response = await removeUnavailableDate(ownVenue, sam, holiday);
+      await addUnavailableDate({ venue: ownVenue, staffMember: sam, body: { firstDate: DENTIST } });
+      response = await removeUnavailableDate({ venue: ownVenue, staffMember: sam, unavailableDate: holiday });
     });
 
     it('responds with 204', () => {
@@ -150,7 +179,7 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-d
 
     describe('when the Owner removes the holiday again', () => {
       beforeEach(async () => {
-        response = await removeUnavailableDate(ownVenue, sam, holiday);
+        response = await removeUnavailableDate({ venue: ownVenue, staffMember: sam, unavailableDate: holiday });
       });
 
       it('responds with 404 and the not_found code', async () => {

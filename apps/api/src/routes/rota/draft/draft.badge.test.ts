@@ -90,10 +90,14 @@ describe('Shifts drafted by AI', () => {
 
   describe('when the Owner copies last Week into the next', () => {
     beforeEach(async () => {
-      const lastWeek = await createRotaFor(app.db, venue, LAST_WEEK, {
+      const lastWeek = await createRotaFor(app.db, {
+        venue,
+        weekStart: LAST_WEEK,
         department: await app.db.department.findFirstOrThrow(),
       });
-      await createShift(app.db, lastWeek, sam, {
+      await createShift(app.db, {
+        rota: lastWeek,
+        staffMember: sam,
         startsAt: '2026-01-06T09:00:00.000Z',
         endsAt: '2026-01-06T17:00:00.000Z',
       });

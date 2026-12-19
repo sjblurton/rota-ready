@@ -64,7 +64,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
     beforeEach(async () => {
       jo = await createActiveStaffMember(app.db, venue, { ...SAM, name: 'Jo Bloggs', email: 'jo@example.com' });
-      await createRotaFor(app.db, venue, WEEK_START);
+      await createRotaFor(app.db, { venue, weekStart: WEEK_START });
       await addShift({ staffMemberId: jo.id, ...MONDAY_9_TO_5 });
     });
 

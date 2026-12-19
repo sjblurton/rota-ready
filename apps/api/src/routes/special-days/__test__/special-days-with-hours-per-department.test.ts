@@ -91,9 +91,9 @@ describe('Special Days with their own hours per Department', () => {
       closeDownMinutes: 30,
     });
     kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, venue, 'Bar', { closeDownMinutes: 60 });
-    await createRole(app.db, venue, 'Chef', { department: kitchen });
-    await createRole(app.db, venue, 'Bartender', { department: bar });
+    bar = await createDepartment(app.db, { venue, name: 'Bar', closeDownMinutes: 60 });
+    await createRole(app.db, { venue, name: 'Chef', department: kitchen });
+    await createRole(app.db, { venue, name: 'Bartender', department: bar });
     const sam = await createActiveStaffMember(app.db, venue, SAM);
     const alex = await createActiveStaffMember(app.db, venue, ALEX);
     await setHours(kitchen, '22:00');

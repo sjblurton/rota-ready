@@ -34,8 +34,8 @@ describe('POST /api/venues/:venueId/roles/:roleId/merge', () => {
     await createUser(app.db, OTHER_OWNER);
     ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
     otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-    bar = await createRole(app.db, ownVenue, 'Bar');
-    barStaff = await createRole(app.db, ownVenue, 'Bar staff');
+    bar = await createRole(app.db, { venue: ownVenue, name: 'Bar' });
+    barStaff = await createRole(app.db, { venue: ownVenue, name: 'Bar staff' });
   });
 
   afterEach(() => app.close());
@@ -80,8 +80,8 @@ describe('POST /api/venues/:venueId/roles/:roleId/merge', () => {
     let waiting: { id: string };
 
     beforeEach(async () => {
-      floor = await createRole(app.db, otherVenue, 'Floor');
-      waiting = await createRole(app.db, otherVenue, 'Waiting');
+      floor = await createRole(app.db, { venue: otherVenue, name: 'Floor' });
+      waiting = await createRole(app.db, { venue: otherVenue, name: 'Waiting' });
       response = await app.request('POST', mergePath(otherVenue, waiting), {
         as: OWNER,
         body: { intoRoleId: floor.id },
@@ -101,7 +101,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/merge', () => {
     let floor: { id: string };
 
     beforeEach(async () => {
-      floor = await createRole(app.db, otherVenue, 'Floor');
+      floor = await createRole(app.db, { venue: otherVenue, name: 'Floor' });
       response = await app.request('POST', mergePath(ownVenue, barStaff), {
         as: OWNER,
         body: { intoRoleId: floor.id },
@@ -121,7 +121,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/merge', () => {
     let floor: { id: string };
 
     beforeEach(async () => {
-      floor = await createRole(app.db, otherVenue, 'Floor');
+      floor = await createRole(app.db, { venue: otherVenue, name: 'Floor' });
       response = await app.request('POST', mergePath(ownVenue, floor), { as: OWNER, body: { intoRoleId: bar.id } });
     });
 
@@ -150,8 +150,8 @@ describe('POST /api/venues/:venueId/roles/:roleId/merge', () => {
 
   describe('when the Role to merge into is in another Department', () => {
     beforeEach(async () => {
-      const drinks = await createDepartment(app.db, ownVenue, 'Drinks');
-      const barista = await createRole(app.db, ownVenue, 'Barista', { department: drinks });
+      const drinks = await createDepartment(app.db, { venue: ownVenue, name: 'Drinks' });
+      const barista = await createRole(app.db, { venue: ownVenue, name: 'Barista', department: drinks });
       response = await app.request('POST', mergePath(ownVenue, bar), { as: OWNER, body: { intoRoleId: barista.id } });
     });
 
@@ -182,14 +182,18 @@ describe('POST /api/venues/:venueId/roles/:roleId/merge', () => {
       sam = await createActiveStaffMember(app.db, ownVenue, SAM);
       alex = await createActiveStaffMember(app.db, ownVenue, ALEX);
       await app.db.staffMemberRole.create({ data: { staffMemberId: alex.id, roleId: barStaff.id } });
-      const pastRota = await createRotaFor(app.db, ownVenue, PAST_WEEK);
-      const futureRota = await createRotaFor(app.db, ownVenue, FUTURE_WEEK);
-      await createShift(app.db, pastRota, sam, {
+      const pastRota = await createRotaFor(app.db, { venue: ownVenue, weekStart: PAST_WEEK });
+      const futureRota = await createRotaFor(app.db, { venue: ownVenue, weekStart: FUTURE_WEEK });
+      await createShift(app.db, {
+        rota: pastRota,
+        staffMember: sam,
         startsAt: '2025-12-30T17:00:00.000Z',
         endsAt: '2025-12-30T23:00:00.000Z',
         role: 'Bar staff',
       });
-      await createShift(app.db, futureRota, alex, {
+      await createShift(app.db, {
+        rota: futureRota,
+        staffMember: alex,
         startsAt: '2026-01-13T17:00:00.000Z',
         endsAt: '2026-01-13T23:00:00.000Z',
         role: 'Bar staff',

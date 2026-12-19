@@ -35,9 +35,13 @@ describe('DELETE /api/venues/:venueId/managers/:managerId', () => {
     await createManagerFor(app.db, MANAGER, venue);
     await createManagerFor(app.db, KEPT_MANAGER, venue);
     await createManagerFor(app.db, OTHER_MANAGER, otherVenue);
-    await giveDepartmentAccess(app.db, MANAGER, kitchen, 'edit');
-    await giveDepartmentAccess(app.db, KEPT_MANAGER, kitchen, 'view');
-    await giveDepartmentAccess(app.db, OTHER_MANAGER, await firstDepartmentOf(app.db, otherVenue), 'edit');
+    await giveDepartmentAccess(app.db, { user: MANAGER, department: kitchen, level: 'edit' });
+    await giveDepartmentAccess(app.db, { user: KEPT_MANAGER, department: kitchen, level: 'view' });
+    await giveDepartmentAccess(app.db, {
+      user: OTHER_MANAGER,
+      department: await firstDepartmentOf(app.db, otherVenue),
+      level: 'edit',
+    });
   });
 
   afterEach(() => app.close());
@@ -49,7 +53,7 @@ describe('DELETE /api/venues/:venueId/managers/:managerId', () => {
   describe('when the Owner removes a Manager who made a draft, and the Venue has Staff Members and a Rota', () => {
     beforeEach(async () => {
       await createActiveStaffMember(app.db, venue, { name: 'Ana', role: 'Server', email: null, phone: null });
-      const rota = await createRotaFor(app.db, venue, '2026-01-05');
+      const rota = await createRotaFor(app.db, { venue, weekStart: '2026-01-05' });
       await app.db.rotaHistoryEntry.create({
         data: {
           venueId: venue.id,

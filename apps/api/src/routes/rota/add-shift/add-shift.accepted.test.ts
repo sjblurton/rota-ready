@@ -189,7 +189,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
   describe('when the Owner adds a Shift to a Published Rota', () => {
     beforeEach(async () => {
-      await createPublishedRotaFor(app.db, ownVenue, WEEK_START);
+      await createPublishedRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
       response = await app.request('POST', await shiftsPath(app.db, ownVenue, WEEK_START), {
         as: OWNER,
         body: {
@@ -207,8 +207,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
   describe("when Sam's published Shift from 09:00 to 17:00 on Monday has been deleted", () => {
     beforeEach(async () => {
-      const rota = await createRotaFor(app.db, ownVenue, WEEK_START);
-      const notified = await createShift(app.db, rota, sam, {
+      const rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
+      const notified = await createShift(app.db, {
+        rota,
+        staffMember: sam,
         startsAt: '2026-11-16T09:00:00.000Z',
         endsAt: '2026-11-16T17:00:00.000Z',
       });
@@ -235,7 +237,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     let rota: { id: string };
 
     beforeEach(async () => {
-      rota = await createRotaFor(app.db, ownVenue, WEEK_START);
+      rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
       response = await app.request('POST', await shiftsPath(app.db, ownVenue, WEEK_START), {
         as: OWNER,
         body: {

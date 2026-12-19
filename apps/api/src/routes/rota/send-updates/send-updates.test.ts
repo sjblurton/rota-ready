@@ -77,8 +77,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
   describe('when the Rota is still a Draft', () => {
     beforeEach(async () => {
       const sam = await createActiveStaffMember(app.db, ownVenue, SAM);
-      const draft = await createRotaFor(app.db, ownVenue, WEEK_START);
-      await createShift(app.db, draft, sam, MONDAY_9_TO_5);
+      const draft = await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
+      await createShift(app.db, { rota: draft, staffMember: sam, ...MONDAY_9_TO_5 });
       response = await app.request('POST', await sendUpdatesPath(app.db, ownVenue), { as: OWNER });
     });
 
@@ -95,8 +95,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     beforeEach(async () => {
       await moveVenueToPro(app.db, otherVenue);
       const pat = await createActiveStaffMember(app.db, otherVenue, SAM);
-      const rota = await createRotaFor(app.db, otherVenue, WEEK_START);
-      const shift = await createShift(app.db, rota, pat, MONDAY_9_TO_5);
+      const rota = await createRotaFor(app.db, { venue: otherVenue, weekStart: WEEK_START });
+      const shift = await createShift(app.db, { rota, staffMember: pat, ...MONDAY_9_TO_5 });
       await app.request('POST', `${await rotaPath(app.db, otherVenue)}/publish`, { as: OTHER_OWNER });
       await app.db.shift.update({
         where: { id: shift.id },

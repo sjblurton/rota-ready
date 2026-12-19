@@ -186,19 +186,25 @@ describe('the effect rules rotaReady turns on', () => {
 
 describe('the parameter limit rotaReady sets', () => {
   describe.each([
-    ['an API service', 'apps/api/src/routes/roles/add-role/add-role-service.ts'],
-    ['a web component', noteDialog],
-    ['a shared package file', 'packages/shared/src/index.ts'],
-    ['a test', 'apps/web/src/features/special-days/components/note-dialog/note-dialog.test.tsx'],
-  ])('when it lints %s', (_kind, file) => {
+    { kind: 'an API service', file: 'apps/api/src/routes/roles/add-role/add-role-service.ts', max: 3 },
+    { kind: 'an API test', file: 'apps/api/src/routes/roles/add-role/add-role.test.ts', max: 3 },
+    { kind: 'a web component', file: noteDialog, max: 4 },
+    { kind: 'a shared package file', file: 'packages/shared/src/index.ts', max: 3 },
+    {
+      kind: 'a web test',
+      file: 'apps/web/src/features/special-days/components/note-dialog/note-dialog.test.tsx',
+      max: 4,
+    },
+    { kind: 'the Express error handlers', file: 'apps/api/src/lib/http-errors.ts', max: 4 },
+  ])('when it lints $kind', ({ file, max }) => {
     let maxParams: unknown[];
 
     beforeEach(async () => {
       maxParams = (await rulesFor(file))['max-params'] ?? [];
     });
 
-    it('fails a function with more than four parameters', () => {
-      expect(maxParams).toEqual([2, { max: 4 }]);
+    it(`fails a function with more than ${max} parameters`, () => {
+      expect(maxParams).toEqual([2, { max }]);
     });
   });
 });

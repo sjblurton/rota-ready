@@ -65,9 +65,9 @@ describe('GET /api/staff-links/:token', () => {
     }
 
     beforeEach(async () => {
-      const draft = await createRotaFor(app.db, venue, '2026-11-16');
-      thursday = await createShift(app.db, draft, sam, THURSDAY_9_TO_5);
-      friday = await createShift(app.db, draft, sam, FRIDAY_6_TO_11);
+      const draft = await createRotaFor(app.db, { venue, weekStart: '2026-11-16' });
+      thursday = await createShift(app.db, { rota: draft, staffMember: sam, ...THURSDAY_9_TO_5 });
+      friday = await createShift(app.db, { rota: draft, staffMember: sam, ...FRIDAY_6_TO_11 });
       await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/2026-11-16/publish`, { as: OWNER });
       app.setClock('2026-11-18T12:00:00.000Z');
     });
