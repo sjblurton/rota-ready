@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import { addDepartment, createVenue, logIn, putVenueOnPlan, signUpManager, signUpOwner, type Owner } from './seed';
 
 const venueName = 'The Rose & Crown';
@@ -513,10 +513,18 @@ test.describe.serial('A saved change stays on screen when the list cannot be ref
 
   test('shows No access after it is saved, when the list cannot be refetched', async () => {
     await startingWith({ Kitchen: 'edit', Bar: 'view' });
-    await page.route(managersUrl(), (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }));
+    await page.route(managersUrl(), (route) => route.fulfill({ status: 403, json: { code: 'forbidden' } }));
+    const refused = page.waitForResponse(
+      (response) => response.request().method() === 'GET' && response.url().endsWith(`/api/venues/${venueId}/managers`),
+    );
     await row(manager).getByLabel('Bar').selectOption('none');
     await expect.poll(saved).toEqual([['edit']]);
-    await expect(page.locator('[data-sonner-toast]').first()).toBeVisible();
+    await refused;
+    await fastForwardOnceApiIsIdle(page, 100);
+    for (let sample = 0; sample < 20; sample += 1) {
+      expect(await page.locator('[data-sonner-toast]').count()).toBe(0);
+      await page.waitForTimeout(100);
+    }
     await expect(row(manager).getByLabel('Bar')).toHaveValue('none');
     await expect(row(manager).getByLabel('Kitchen')).toHaveValue('edit');
   });
@@ -542,9 +550,33 @@ test.describe.serial('A saved change stays on screen when the list cannot be ref
     await expect.poll(() => lists).toBe(1);
     await row(manager).getByLabel('Bar').selectOption('view');
     await expect.poll(() => lists).toBe(2);
-    await expect(page.locator('[data-sonner-toast]').first()).toBeVisible();
     await expect(row(manager).getByLabel('Bar')).toHaveValue('view');
     await expect(row(manager).getByLabel('Kitchen')).toHaveValue('edit');
+    release();
+  });
+
+  test('sends a correction of the same select while the refetch after the first save is still held', async () => {
+    await startingWith({ Kitchen: 'none', Bar: 'none' });
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let lists = 0;
+    await page.route(managersUrl(), async (route) => {
+      lists += 1;
+      const response = await route.fetch();
+      await gate;
+      await route.fulfill({ response }).catch(() => undefined);
+    });
+    let puts = 0;
+    page.on('request', (request) => {
+      if (request.method() === 'PUT' && request.url().includes('/access/')) puts += 1;
+    });
+    await row(manager).getByLabel('Kitchen').selectOption('edit');
+    await expect.poll(() => lists).toBe(1);
+    await row(manager).getByLabel('Kitchen').selectOption('none');
+    await expect.poll(() => puts).toBe(2);
+    await expect.poll(saved).toEqual([[]]);
     release();
   });
 

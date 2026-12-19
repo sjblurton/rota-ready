@@ -1,5 +1,5 @@
 import { apiErrorCode, type DepartmentAccessChoice, type Manager } from '@rota-ready/shared';
-import { CancelledError, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { CancelledError, noop, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -13,28 +13,31 @@ import {
 import { apiDelete, apiPut, hasErrorCode } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
-async function refetchWhatIsSaved(
+type SavedChange = ((managers: Manager[]) => Manager[]) | null;
+
+async function refetchLists(
   queryClient: QueryClient,
   venueId: string,
-  { alsoDepartments, saved }: { alsoDepartments: boolean; saved: ((managers: Manager[]) => Manager[]) | null },
+  { alsoDepartments }: { alsoDepartments: boolean },
 ) {
-  await queryClient.cancelQueries(managersQuery(venueId));
-  if (saved) queryClient.setQueryData(managersQuery(venueId).queryKey, (current) => current && saved(current));
   await Promise.all([
     queryClient.query({ ...managersQuery(venueId), staleTime: 0 }),
     ...(alsoDepartments ? [queryClient.query({ ...departmentsQuery(venueId), staleTime: 0 })] : []),
   ]);
 }
 
-function useRefetchWhenSettled(venueId: string) {
+function useSettle(venueId: string) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  return async (error: Error | null, saved: ((managers: Manager[]) => Manager[]) | null) => {
+  return async (error: Error | null, saved: SavedChange) => {
+    await queryClient.cancelQueries(managersQuery(venueId));
+    if (!error) {
+      if (saved) queryClient.setQueryData(managersQuery(venueId).queryKey, (current) => current && saved(current));
+      refetchLists(queryClient, venueId, { alsoDepartments: false }).catch(noop);
+      return;
+    }
     try {
-      await refetchWhatIsSaved(queryClient, venueId, {
-        alsoDepartments: hasErrorCode(error, apiErrorCode.not_found),
-        saved: error ? null : saved,
-      });
+      await refetchLists(queryClient, venueId, { alsoDepartments: hasErrorCode(error, apiErrorCode.not_found) });
     } catch (refetchError) {
       if (!(refetchError instanceof CancelledError)) toastApiError(t, refetchError);
     }
@@ -43,7 +46,7 @@ function useRefetchWhenSettled(venueId: string) {
 
 export function useSetManagerAccess(venueId: string, managerId: string, departmentId: string) {
   const { t } = useTranslation();
-  const refetchWhenSettled = useRefetchWhenSettled(venueId);
+  const settle = useSettle(venueId);
   return useMutation({
     mutationFn: ({ level }: { level: DepartmentAccessChoice }) =>
       apiPut(`${managerPath(venueId, managerId)}/access/${departmentId}`, { level }, z.undefined()),
@@ -53,13 +56,13 @@ export function useSetManagerAccess(venueId: string, managerId: string, departme
       else toastApiError(t, error);
     },
     onSettled: (_saved, error, change) =>
-      refetchWhenSettled(error, (managers) => withAccess(managers, managerId, { departmentId, level: change.level })),
+      settle(error, (managers) => withAccess(managers, managerId, { departmentId, level: change.level })),
   });
 }
 
 export function useRemoveManager(venueId: string, managerId: string, { onSuccess }: { onSuccess: () => void }) {
   const { t } = useTranslation();
-  const refetchWhenSettled = useRefetchWhenSettled(venueId);
+  const settle = useSettle(venueId);
   return useMutation({
     mutationFn: () => apiDelete(managerPath(venueId, managerId), z.undefined()),
     onSuccess,
@@ -68,7 +71,7 @@ export function useRemoveManager(venueId: string, managerId: string, { onSuccess
       else toastApiError(t, error);
     },
     onSettled: (_removed, error) =>
-      refetchWhenSettled(hasErrorCode(error, apiErrorCode.not_found) ? null : error, (managers) =>
+      settle(hasErrorCode(error, apiErrorCode.not_found) ? null : error, (managers) =>
         withoutManager(managers, managerId),
       ),
   });
