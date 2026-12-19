@@ -15,7 +15,7 @@ import { RotaStatusBadge } from './rota-status-badge/rota-status-badge';
 import { PublishRotaDialog } from './publish-rota-dialog/publish-rota-dialog';
 import { SendUpdatesDialog } from './send-updates-dialog/send-updates-dialog';
 import { WeekLink } from './week-link/week-link';
-import { hasGridRows, rotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { hasGridRows, refreshingRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 
 interface RotaPageProps {
@@ -28,7 +28,7 @@ interface RotaPageProps {
 export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPageProps) {
   const { t } = useTranslation();
   const { venueId, weekStart } = rotaRef;
-  const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
+  const { data: rota } = useSuspenseQuery(refreshingRotaQuery(rotaRef));
   const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(venueId));
   const rotaKey = `${rotaRef.departmentId}-${weekStart}`;
 
