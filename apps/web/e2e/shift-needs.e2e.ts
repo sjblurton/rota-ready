@@ -11,6 +11,7 @@ import {
   signUpOwner,
   type Owner,
 } from './seed';
+import { openSettings } from './open-settings';
 
 const venueName = 'The Rose & Crown';
 
@@ -42,6 +43,7 @@ test.describe.serial('Shift Needs on the usual week', () => {
     await addRoleToDepartment(owner, venue.id, 'Chef', 'Kitchen');
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
+    await openSettings(page);
   });
 
   test.afterAll(async () => {

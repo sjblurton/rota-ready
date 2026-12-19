@@ -1,8 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { addDays } from '@rota-ready/shared';
 import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
-import { createVenue, logIn, signUpOwner, type Owner } from './seed';
+import { addRole, addStaffMember, createVenue, logIn, signUpOwner, type Owner } from './seed';
 
 const venueName = 'The Rose & Crown';
+const settingsUrl = /\/venues\/[^/]+$/;
+const rotaWeekUrl = /\/venues\/[^/]+\/rota\/\d{4}-\d{2}-\d{2}$/;
 
 async function textLeftInPlainEnglish(root: Locator): Promise<string[]> {
   return root.evaluate((element) => {
@@ -19,6 +22,9 @@ async function textLeftInPlainEnglish(root: Locator): Promise<string[]> {
 test.describe.serial('Sessions and the pseudo-locale', () => {
   let page: Page;
   let owner: Owner;
+  let settingsPath: string;
+  let venueId: string;
+  let thisWeek: string;
 
   function toast() {
     return page.locator('[data-sonner-toast]');
@@ -60,7 +66,9 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
 
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
-    await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    venueId = venue.id;
+    settingsPath = `/venues/${venue.id}`;
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
   });
@@ -74,9 +82,53 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await screenshotStep(page, browserName, testInfo);
   });
 
-  test('keeps a User with a Venue out of onboarding', async () => {
+  test('lands on Settings after logging in while the Venue has no Staff Members', async () => {
+    await expect(page).toHaveURL(settingsUrl);
+    await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('keeps a User with a Venue and no Staff Members on Settings when they open onboarding', async () => {
     await page.goto('/onboarding');
+    await expect(page).toHaveURL(settingsUrl);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+  });
+
+  test("lands on this Week's Rota, with the new Staff Member listed, once the Venue has one", async () => {
+    const floor = await addRole(owner, venueId, 'Floor');
+    await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: floor.id });
+    await page.getByRole('button', { name: 'Log out' }).click();
+    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
+    await logIn(page, owner, venueName);
+    await expect(page).toHaveURL(rotaWeekUrl);
+    await expect(page.getByRole('tab', { name: 'Rota' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('heading', { name: /^Week of / })).toBeVisible();
+    thisWeek = page.url().slice(-10);
+    await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: /Sam Jones/ })).toBeVisible();
+  });
+
+  test("lands on this Week's Rota when a signed-in Owner opens the home address", async () => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await page.goto('/');
+    await expect(page).toHaveURL(new RegExp(`/rota/${thisWeek}$`));
+    await expect(page.getByRole('heading', { name: /^Week of / })).toBeVisible();
+  });
+
+  test('lands on the Rota from the app name without asking the API for the staff list again', async () => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(page.getByRole('tab', { name: 'Staff' })).toHaveAttribute('aria-selected', 'true');
+    await page.route('**/api/venues/*/staff-members', (route) => route.abort());
+    await page.getByRole('link', { name: 'Rota Ready home' }).click();
+    await expect(page).toHaveURL(new RegExp(`/rota/${thisWeek}$`));
+    await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: /Sam Jones/ })).toBeVisible();
+    await page.unroute('**/api/venues/*/staff-members');
+  });
+
+  test('lands on Settings when the staff list cannot be fetched on a fresh load', async () => {
+    await page.route('**/api/venues/*/staff-members', (route) => route.abort());
+    await page.goto('/');
+    await expect(page).toHaveURL(settingsUrl);
+    await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
+    await page.unroute('**/api/venues/*/staff-members');
   });
 
   test("shows another Owner's Rota as not found, with no Try again and a way home", async ({
@@ -106,7 +158,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
     await expect(page.getByRole('tab', { name: 'Staff' })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('link', { name: 'Rota Ready home' }).click();
-    await expect(page).toHaveURL(/\/venues\/[^/]+$/);
+    await expect(page).toHaveURL(rotaWeekUrl);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
   });
 
@@ -138,6 +190,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Log in' }).click();
     await expect(page.getByRole('banner')).toContainText(owner.email);
+    await expect(page).toHaveURL(rotaWeekUrl);
   });
 
   test('lands on the Venue after logging back in', async () => {
@@ -145,6 +198,8 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   });
 
   test('sends a User whose session the API rejects on a page load to log in again', async () => {
+    await page.goto(`/venues/${venueId}/rota/${addDays(thisWeek, 14)}`);
+    await expect(page.getByRole('heading', { name: /^Week of / })).toBeVisible();
     await invalidateSessionToken();
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
@@ -153,6 +208,9 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
 
   test('sends a User whose session the API rejects on a form submit to log in again', async () => {
     await logBackIn();
+    await expect(page).toHaveURL(new RegExp(`/rota/${thisWeek}$`));
+    await page.goto(settingsPath);
+    await expect(page.getByRole('button', { name: 'Save name' })).toBeVisible();
     await invalidateSessionToken();
     await page.getByRole('button', { name: 'Save name' }).click();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
@@ -171,21 +229,22 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     });
     await page.goto('/');
     await expect(page.getByText('Loading…')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName, { timeout: 15_000 });
+    await expect(page).toHaveURL(rotaWeekUrl);
     await page.unroute('**/api/me');
   });
 
   test('shows every string as pseudo-text with ?lng=pseudo, apart from the email address, Venue name and Bank Holidays from gov.uk', async () => {
-    await page.goto('/?lng=pseudo');
+    await page.goto(`${settingsPath}?lng=pseudo`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
     await expect(page.getByRole('tab').first()).toHaveText(/^\[.*\]$/);
-    expect(await textLeftInPlainEnglishApartFromGovUk()).toEqual([owner.email, venueName]);
+    expect(await textLeftInPlainEnglishApartFromGovUk()).toEqual([owner.email, venueName, 'Floor']);
   });
 
   test('shows the Pro dialog as pseudo-text with ?lng=pseudo', async () => {
     await page.getByRole('banner').getByRole('button').first().click();
     await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveText(/^\[.*\]$/);
-    expect(await textLeftInPlainEnglishApartFromGovUk()).toEqual([owner.email, venueName]);
+    expect(await textLeftInPlainEnglishApartFromGovUk()).toEqual([owner.email, venueName, 'Floor']);
   });
 
   test('closes the pseudo-text Pro dialog with Escape', async () => {

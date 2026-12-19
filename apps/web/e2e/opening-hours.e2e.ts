@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import { createVenue, logIn, signUpOwner, type Owner } from './seed';
+import { openSettings } from './open-settings';
 
 const venueName = 'The Rose & Crown';
 
@@ -40,6 +41,7 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
+    await openSettings(page);
   });
 
   test.afterAll(async () => {
@@ -183,7 +185,7 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
   });
 
   test("shows a day's Opening Hours dialog as pseudo-text with ?lng=pseudo, apart from the times", async () => {
-    await page.goto('/?lng=pseudo');
+    await page.goto(`${page.url()}?lng=pseudo`);
     await page
       .getByRole('listitem')
       .filter({ has: page.getByRole('heading', { level: 3 }) })

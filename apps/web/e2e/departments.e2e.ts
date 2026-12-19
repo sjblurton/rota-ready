@@ -10,6 +10,7 @@ import {
   signUpOwner,
   type Owner,
 } from './seed';
+import { openSettings } from './open-settings';
 
 const venueName = 'The Lamb & Flag';
 const timeZone = 'Europe/London';
@@ -52,6 +53,7 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
     await setCloseDownTime(owner, venue.id, 30);
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
+    await openSettings(page);
   });
 
   test.afterAll(async () => {
@@ -214,8 +216,19 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
     );
   });
 
-  test('archives Bar & Terrace once Barista is archived, and hides Departments again', async () => {
+  test("looks at Bar & Terrace's Rota, then comes back to Settings", async () => {
     await page.getByRole('list', { name: 'Departments' }).getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await page.waitForURL(/\/rota\/\d{4}-\d{2}-\d{2}$/);
+    await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
+    const barTab = page.getByRole('tablist', { name: 'Departments' }).getByRole('tab', { name: /^Bar & Terrace/ });
+    await barTab.click();
+    await expect(page).toHaveURL(/\/rota\/\d{4}-\d{2}-\d{2}\?department=/);
+    await expect(barTab).toHaveAttribute('aria-selected', 'true');
+    await openSettings(page);
+  });
+
+  test('archives Bar & Terrace once Barista is archived, and hides Departments again', async () => {
     await page.getByRole('button', { name: 'Manage Roles' }).click();
     await dialog().getByRole('button', { name: 'Archive Barista' }).click();
     await dialog().getByRole('button', { name: 'Archive', exact: true }).click();

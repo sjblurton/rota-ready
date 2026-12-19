@@ -3,6 +3,7 @@ import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-q
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { myVenuesQuery, venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
+import { landingAfterCreatingVenue } from '@/features/venues/utils/venue-landing/venue-landing';
 import { apiPatch, apiPost } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
@@ -15,7 +16,7 @@ export function useCreateVenue() {
     onSuccess: async (venue) => {
       queryClient.setQueryData(venueQuery(venue.id).queryKey, venue);
       queryClient.setQueryData(myVenuesQuery.queryKey, (venues = []) => [...venues, venue]);
-      await navigate({ to: '/venues/$venueId', params: { venueId: venue.id } });
+      await navigate(landingAfterCreatingVenue(venue.id));
     },
     onError: (error) => {
       toastApiError(t, error);
