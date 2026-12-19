@@ -3,7 +3,9 @@ import type { Db } from '#src/lib/db.js';
 import type { BankHolidayService, BankHolidayVenue } from '#src/modules/bank-holidays/bank-holiday-service.js';
 import { setBankHolidayArea } from './set-bank-holiday-area-data.js';
 
-export function createSetBankHolidayAreaService({ db, bankHolidays }: { db: Db; bankHolidays: BankHolidayService }) {
+type CreateSetBankHolidayAreaServiceArgs = { db: Db; bankHolidays: BankHolidayService };
+
+export function createSetBankHolidayAreaService({ db, bankHolidays }: CreateSetBankHolidayAreaServiceArgs) {
   return async function setArea(venue: BankHolidayVenue, area: BankHolidayArea): Promise<BankHolidays> {
     return bankHolidays.shownTo(await setBankHolidayArea(db, venue.id, area));
   };

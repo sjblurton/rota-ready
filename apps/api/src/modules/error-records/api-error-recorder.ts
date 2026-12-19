@@ -27,17 +27,19 @@ function routePathOf(req: Request) {
     : UNMATCHED_ROUTE;
 }
 
+type CreateApiErrorRecorderArgs = {
+  db: Db;
+  clock: Clock;
+  logger: Logger;
+  appVersion: string;
+};
+
 export function createApiErrorRecorder({
   db,
   clock,
   logger,
   appVersion,
-}: {
-  db: Db;
-  clock: Clock;
-  logger: Logger;
-  appVersion: string;
-}): RecordApiFailure {
+}: CreateApiErrorRecorderArgs): RecordApiFailure {
   return (req, { message, stack }) => {
     const screen = `${req.method} ${routePathOf(req)}`;
     db.$transaction((tx) =>

@@ -13,7 +13,9 @@ import {
   type SpecialDayVenue,
 } from '#src/modules/special-days/special-day-service.js';
 
-export function createAddSpecialDayService({ db, clock }: { db: Db; clock: Clock }) {
+type CreateAddSpecialDayServiceArgs = { db: Db; clock: Clock };
+
+export function createAddSpecialDayService({ db, clock }: CreateAddSpecialDayServiceArgs) {
   return function addSpecialDay(
     venue: SpecialDayVenue,
     request: SpecialDayRequest,

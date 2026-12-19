@@ -14,7 +14,9 @@ import { renameVenueController } from '#src/routes/venues/rename-venue/rename-ve
 import { createRenameVenueService } from '#src/routes/venues/rename-venue/rename-venue-service.js';
 import type { VenueFeatures } from '#src/modules/venues/venue-response.js';
 
-export function venueEndpoints({ db, features }: { db: Db; features: VenueFeatures }): EndpointGroup {
+type VenueEndpointsArgs = { db: Db; features: VenueFeatures };
+
+export function venueEndpoints({ db, features }: VenueEndpointsArgs): EndpointGroup {
   return {
     tag: 'Venues',
     endpoints: [

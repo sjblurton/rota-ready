@@ -4,11 +4,16 @@ import { refuse, type Refused } from '#src/lib/service-result.js';
 import { withVenueLocked } from '#src/modules/departments/department-service.js';
 import { isManagerOfVenue, removeManagerFromVenue } from '#src/modules/managers/manager-data.js';
 
+type RemoveManagerArgs = { venueId: string; managerId: string };
+
 export function createRemoveManagerService({ db }: { db: Db }) {
-  return function removeManager(venueId: string, managerId: string): Promise<{ ok: true } | Refused<'not_found'>> {
+  return function removeManager({
+    venueId,
+    managerId,
+  }: RemoveManagerArgs): Promise<{ ok: true } | Refused<'not_found'>> {
     return withVenueLocked(db, venueId, async (tx) => {
-      if (!(await isManagerOfVenue(tx, venueId, managerId))) return refuse(apiErrorCode.not_found);
-      await removeManagerFromVenue(tx, venueId, managerId);
+      if (!(await isManagerOfVenue(tx, { venueId, userId: managerId }))) return refuse(apiErrorCode.not_found);
+      await removeManagerFromVenue(tx, { venueId, userId: managerId });
       return { ok: true };
     });
   };

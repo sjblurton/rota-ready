@@ -13,7 +13,9 @@ interface EndpointFolder {
   endpoint: string;
 }
 
-function resolveImport(layout: RepoLayout, importer: string, source: string) {
+type ResolveImportArgs = { layout: RepoLayout; importer: string; source: string };
+
+function resolveImport({ layout, importer, source }: ResolveImportArgs) {
   if (source.startsWith('./') || source.startsWith('../')) return path.resolve(path.dirname(importer), source);
   if (source.startsWith('@/')) return path.join(layout.webSrc, source.slice(2));
   if (source.startsWith('#src/')) return path.join(layout.apiSrc, source.slice(5));
@@ -22,18 +24,20 @@ function resolveImport(layout: RepoLayout, importer: string, source: string) {
 
 function endpointFolderHolding(layout: RepoLayout, file: string): EndpointFolder | null {
   if (!file.startsWith(layout.apiRoutes + path.sep)) return null;
-  const [feature, endpoint] = foldersBetween(layout.apiRoutes, file);
+  const [feature, endpoint] = foldersBetween({ root: layout.apiRoutes, file });
   return feature && endpoint ? { feature, endpoint } : null;
 }
 
-function isRouterOf(file: string, feature: string) {
+type IsRouterOfArgs = { file: string; feature: string };
+
+function isRouterOf({ file, feature }: IsRouterOfArgs) {
   return path.dirname(file) === feature && file.endsWith('-router.ts');
 }
 
 function mayImportEndpoint(layout: RepoLayout, importer: string, { feature, endpoint }: EndpointFolder) {
   return (
     importer.startsWith(endpoint + path.sep) ||
-    isRouterOf(importer, feature) ||
+    isRouterOf({ file: importer, feature }) ||
     importer.startsWith(layout.apiDevSeed + path.sep)
   );
 }
@@ -42,7 +46,7 @@ function closedItemFolder(layout: RepoLayout, target: string) {
   const folders = webPlacement(layout, target)?.itemFolders ?? [];
   const innermost = folders.at(-1);
   if (!innermost) return null;
-  return isMainFileOf(target, innermost) ? (folders.at(-2) ?? null) : innermost;
+  return isMainFileOf({ file: target, folder: innermost }) ? (folders.at(-2) ?? null) : innermost;
 }
 
 export function privateChildren(root: string): Rule.RuleModule {
@@ -61,7 +65,7 @@ export function privateChildren(root: string): Rule.RuleModule {
       function check(sourceNode: ImportSource | null | undefined) {
         if (sourceNode?.type !== 'Literal' || typeof sourceNode.value !== 'string') return;
         const source = sourceNode.value;
-        const target = resolveImport(layout, context.filename, source);
+        const target = resolveImport({ layout, importer: context.filename, source });
         if (!target) return;
         if (target.startsWith(layout.webSrc + path.sep)) {
           const closedItem = closedItemFolder(layout, target);

@@ -6,7 +6,9 @@ import { refuse, type Refused } from '#src/lib/service-result.js';
 import { lockActiveStaffMemberUntilCommit, type StaffMemberKey } from '#src/modules/staff-members/staff-member-data.js';
 import { createUnavailableEveryWeek } from './add-unavailable-every-week-data.js';
 
-export function createAddUnavailableEveryWeekService({ db, clock }: { db: Db; clock: Clock }) {
+type CreateAddUnavailableEveryWeekServiceArgs = { db: Db; clock: Clock };
+
+export function createAddUnavailableEveryWeekService({ db, clock }: CreateAddUnavailableEveryWeekServiceArgs) {
   return async function addUnavailableEveryWeek(
     staffMemberKey: StaffMemberKey,
     request: UnavailableEveryWeekRequest,

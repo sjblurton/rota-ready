@@ -14,7 +14,9 @@ import { updateDepartmentContract } from '#src/routes/departments/update-departm
 import { updateDepartmentController } from '#src/routes/departments/update-department/update-department-controller.js';
 import { createUpdateDepartmentService } from '#src/routes/departments/update-department/update-department-service.js';
 
-export function departmentEndpoints({ db, clock }: { db: Db; clock: Clock }): EndpointGroup {
+type DepartmentEndpointsArgs = { db: Db; clock: Clock };
+
+export function departmentEndpoints({ db, clock }: DepartmentEndpointsArgs): EndpointGroup {
   return {
     tag: 'Departments',
     endpoints: [

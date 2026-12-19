@@ -20,7 +20,9 @@ import { renameRoleContract } from '#src/routes/roles/rename-role/rename-role-co
 import { renameRoleController } from '#src/routes/roles/rename-role/rename-role-controller.js';
 import { createRenameRoleService } from '#src/routes/roles/rename-role/rename-role-service.js';
 
-export function roleEndpoints({ db, clock }: { db: Db; clock: Clock }): EndpointGroup {
+type RoleEndpointsArgs = { db: Db; clock: Clock };
+
+export function roleEndpoints({ db, clock }: RoleEndpointsArgs): EndpointGroup {
   return {
     tag: 'Roles',
     endpoints: [

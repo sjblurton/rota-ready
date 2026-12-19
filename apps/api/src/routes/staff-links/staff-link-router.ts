@@ -16,15 +16,13 @@ import { respondToShiftContract } from '#src/routes/staff-links/respond-to-shift
 import { respondToShiftController } from '#src/routes/staff-links/respond-to-shift/respond-to-shift-controller.js';
 import { createRespondToShiftService } from '#src/routes/staff-links/respond-to-shift/respond-to-shift-service.js';
 
-export function staffLinkEndpoints({
-  db,
-  clock,
-  mapBrowserStack,
-}: {
+type StaffLinkEndpointsArgs = {
   db: Db;
   clock: Clock;
   mapBrowserStack: MapBrowserStack;
-}): EndpointGroup {
+};
+
+export function staffLinkEndpoints({ db, clock, mapBrowserStack }: StaffLinkEndpointsArgs): EndpointGroup {
   const reportLimit = createStaffLinkReportLimit(clock);
   return {
     tag: 'Staff Links',

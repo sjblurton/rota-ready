@@ -27,7 +27,10 @@ export function formatDate(instant: Date, { timeZone, locale = DEFAULT_LOCALE }:
 }
 
 export function formatShiftTimes(startsAt: Date, endsAt: Date, options: DateTimeFormatOptions): string {
-  const extraDays = daysBetween(localDateOf(startsAt, options.timeZone), localDateOf(endsAt, options.timeZone));
+  const extraDays = daysBetween({
+    from: localDateOf(startsAt, options.timeZone),
+    to: localDateOf(endsAt, options.timeZone),
+  });
   const range = `${formatTime(startsAt, options)}–${formatTime(endsAt, options)}`;
   return extraDays > 0 ? `${range} (+${extraDays})` : range;
 }
@@ -76,7 +79,9 @@ export function formatLocalDate(localDate: string, { withYear = false } = {}): s
 
 const MONTHS_AHEAD_BEFORE_YEAR_SHOWN = 10;
 
-function needsYear(localDate: string, today: string): boolean {
+type NeedsYearArgs = { localDate: string; today: string };
+
+function needsYear({ localDate, today }: NeedsYearArgs): boolean {
   const date = Temporal.PlainDate.from(localDate);
   const from = Temporal.PlainDate.from(today);
   const yearShownAfter = from.add({ months: MONTHS_AHEAD_BEFORE_YEAR_SHOWN });
@@ -92,7 +97,7 @@ export function formatLocalDateRange(
   { firstDate, lastDate }: LocalDateRange,
   { today }: { today: string },
 ): { first: string; last: string } {
-  const withYear = needsYear(firstDate, today) || needsYear(lastDate, today);
+  const withYear = needsYear({ localDate: firstDate, today }) || needsYear({ localDate: lastDate, today });
   return { first: formatLocalDate(firstDate, { withYear }), last: formatLocalDate(lastDate, { withYear }) };
 }
 

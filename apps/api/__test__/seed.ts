@@ -40,7 +40,7 @@ export function createVenueFor(
 }
 
 export function createManagerFor(db: Db, user: { id: string }, venue: { id: string }) {
-  return addVenueManager(db, user.id, venue.id);
+  return addVenueManager(db, { userId: user.id, venueId: venue.id });
 }
 
 export function giveDepartmentAccess(

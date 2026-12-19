@@ -8,7 +8,9 @@ import { setOpeningHoursContract } from '#src/routes/opening-hours/set-opening-h
 import { setOpeningHoursController } from '#src/routes/opening-hours/set-opening-hours/set-opening-hours-controller.js';
 import { createSetOpeningHoursService } from '#src/routes/opening-hours/set-opening-hours/set-opening-hours-service.js';
 
-export function openingHoursEndpoints({ db, clock }: { db: Db; clock: Clock }): EndpointGroup {
+type OpeningHoursEndpointsArgs = { db: Db; clock: Clock };
+
+export function openingHoursEndpoints({ db, clock }: OpeningHoursEndpointsArgs): EndpointGroup {
   return {
     tag: 'Opening Hours',
     endpoints: [

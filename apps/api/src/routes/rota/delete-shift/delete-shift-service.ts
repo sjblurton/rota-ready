@@ -8,21 +8,25 @@ import { findRotaOfWeek, lockRotaUntilCommit, type RotaDepartment } from '#src/m
 import { findShiftInWeek } from '#src/modules/shifts/shift-data.js';
 import { deleteShift } from '#src/modules/shifts/shift-deletion.js';
 
-export function createDeleteShiftService({ db, clock }: { db: Db; clock: Clock }) {
+type CreateDeleteShiftServiceArgs = { db: Db; clock: Clock };
+
+type DeleteOneShiftArgs = {
+  venueId: string;
+  userId: string;
+  department: RotaDepartment;
+  weekStart: string;
+  shiftId: string;
+};
+
+export function createDeleteShiftService({ db, clock }: CreateDeleteShiftServiceArgs) {
   return async function deleteOneShift({
     venueId,
     userId,
     department,
     weekStart,
     shiftId,
-  }: {
-    venueId: string;
-    userId: string;
-    department: RotaDepartment;
-    weekStart: string;
-    shiftId: string;
-  }): Promise<{ ok: true } | Refused<'not_found'>> {
-    const rota = await findRotaOfWeek(db, department.id, weekStart);
+  }: DeleteOneShiftArgs): Promise<{ ok: true } | Refused<'not_found'>> {
+    const rota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
     if (!rota) return refuse(apiErrorCode.not_found);
     return db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);

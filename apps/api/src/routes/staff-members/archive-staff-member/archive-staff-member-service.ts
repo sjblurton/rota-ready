@@ -9,7 +9,9 @@ import {
 } from '#src/modules/staff-members/staff-member-data.js';
 import { hasShiftEndingAfter } from './archive-staff-member-data.js';
 
-export function createArchiveStaffMemberService({ db, clock }: { db: Db; clock: Clock }) {
+type CreateArchiveStaffMemberServiceArgs = { db: Db; clock: Clock };
+
+export function createArchiveStaffMemberService({ db, clock }: CreateArchiveStaffMemberServiceArgs) {
   return async function archiveStaffMember(
     key: StaffMemberKey,
   ): Promise<{ ok: true } | Refused<'not_found' | 'staff_member_has_upcoming_shifts'>> {

@@ -11,7 +11,9 @@ import { removeUnavailableEveryWeekContract } from '#src/routes/unavailable-ever
 import { removeUnavailableEveryWeekController } from '#src/routes/unavailable-every-week/remove-unavailable-every-week/remove-unavailable-every-week-controller.js';
 import { createRemoveUnavailableEveryWeekService } from '#src/routes/unavailable-every-week/remove-unavailable-every-week/remove-unavailable-every-week-service.js';
 
-export function unavailableEveryWeekEndpoints({ db, clock }: { db: Db; clock: Clock }): EndpointGroup {
+type UnavailableEveryWeekEndpointsArgs = { db: Db; clock: Clock };
+
+export function unavailableEveryWeekEndpoints({ db, clock }: UnavailableEveryWeekEndpointsArgs): EndpointGroup {
   return {
     tag: 'Unavailable Every Week',
     endpoints: [

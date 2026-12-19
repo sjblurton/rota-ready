@@ -130,17 +130,21 @@ function isDraft(call: LoggedCall): boolean {
   return bodyOf(call).tools?.some(({ name }) => name === PROPOSE_SHIFT) ?? false;
 }
 
-function blockOf(prompt: string, tag: string): string {
+type BlockOfArgs = { prompt: string; tag: string };
+
+function blockOf({ prompt, tag }: BlockOfArgs): string {
   return new RegExp(`<${tag}>\\n([\\s\\S]*?)\\n</${tag}>`).exec(prompt)?.[1] ?? '';
 }
 
-function lineValue(text: string, label: string): string {
+type LineValueArgs = { text: string; label: string };
+
+function lineValue({ text, label }: LineValueArgs): string {
   return new RegExp(`^${label}: (.*)$`, 'm').exec(text)?.[1] ?? '(unknown)';
 }
 
 function staffNamesIn(prompt: string): Map<string, string> {
   return new Map(
-    [...blockOf(prompt, 'staff').matchAll(/^- (s\d+): ([^;]+);/gm)].flatMap(([, key, name]) =>
+    [...blockOf({ prompt, tag: 'staff' }).matchAll(/^- (s\d+): ([^;]+);/gm)].flatMap(([, key, name]) =>
       key && name ? [[key, name] as const] : [],
     ),
   );
@@ -224,7 +228,7 @@ function formatDraft(calls: Group): string {
   const [first] = calls;
   const final = calls.at(-1) ?? first;
   const prompt = promptOf(first) ?? '';
-  const week = blockOf(prompt, 'week');
+  const week = blockOf({ prompt, tag: 'week' });
   const names = staffNamesIn(prompt);
   const answers = calls.map(answerOf);
   const finalAnswer = answers.at(-1) ?? { blocks: [], usage: NO_USAGE };
@@ -233,10 +237,10 @@ function formatDraft(calls: Group): string {
   const usage = answers.reduce((total, { usage: callUsage }) => addUsage(total, callUsage), NO_USAGE);
   return [
     `Draft with AI, ${first.at}, ${bodyOf(first).model ?? 'unknown model'}`,
-    `Venue: ${lineValue(week, 'Venue')}`,
-    `Department: ${lineValue(week, 'Department')}`,
-    `Week: ${lineValue(week, 'Week')}`,
-    `Instruction: ${blockOf(prompt, 'instructions').trim() || '(none)'}`,
+    `Venue: ${lineValue({ text: week, label: 'Venue' })}`,
+    `Department: ${lineValue({ text: week, label: 'Department' })}`,
+    `Week: ${lineValue({ text: week, label: 'Week' })}`,
+    `Instruction: ${blockOf({ prompt, tag: 'instructions' }).trim() || '(none)'}`,
     'Shifts proposed:',
     ...(proposals.length > 0 ? proposals : ['  (none)']),
     `Claude's reply: ${reply || '(no text)'}`,

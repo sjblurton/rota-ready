@@ -12,15 +12,13 @@ import { venueOwnerOf } from '#src/modules/venues/require-venue-owner.js';
 import { departmentViewerOf, venueViewerOf } from '#src/modules/venues/require-venue-viewer.js';
 import { createVenueService } from '#src/modules/venues/venue-service.js';
 
-export function accessGuards({
-  db,
-  authConfig,
-  operatorEmails,
-}: {
+type AccessGuardsArgs = {
   db: Db;
   authConfig: AuthConfig;
   operatorEmails: readonly string[];
-}) {
+};
+
+export function accessGuards({ db, authConfig, operatorEmails }: AccessGuardsArgs) {
   const venues = createVenueService({ db });
   const departmentAccess = createDepartmentAccessService({ db });
   const staffLinks = createStaffLinkService({ db });

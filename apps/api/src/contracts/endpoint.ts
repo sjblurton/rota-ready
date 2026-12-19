@@ -146,17 +146,14 @@ const EVENT_STREAM_HEADERS = {
   'x-accel-buffering': 'no',
 };
 
-async function sendEvents({
-  res,
-  schema,
-  run,
-  pingIntervalMs,
-}: {
+type SendEventsArgs = {
   res: Response;
   schema: z.ZodType;
   run: EventRun<unknown>;
   pingIntervalMs: number;
-}) {
+};
+
+async function sendEvents({ res, schema, run, pingIntervalMs }: SendEventsArgs) {
   const disconnected = new AbortController();
   res.on('close', () => {
     if (!res.writableFinished) disconnected.abort();
@@ -174,17 +171,19 @@ async function sendEvents({
   res.end();
 }
 
+type HandleArgs = {
+  endpoint: Endpoint;
+  dependencies: Dependencies;
+  req: Request;
+  res: Response;
+};
+
 async function handle({
   endpoint: { contract: declared, handler },
   dependencies: { guards, finders, pingIntervalMs, recordApiFailure },
   req,
   res,
-}: {
-  endpoint: Endpoint;
-  dependencies: Dependencies;
-  req: Request;
-  res: Response;
-}) {
+}: HandleArgs) {
   const listed = new Set(listedErrorCodes(declared));
   const refuseWith = (code: ApiErrorCode, details?: Omit<ApiErrorResponse, 'code'>) => {
     sendError(res, code, details);

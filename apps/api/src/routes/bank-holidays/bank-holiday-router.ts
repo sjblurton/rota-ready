@@ -8,13 +8,12 @@ import { setBankHolidayAreaController } from '#src/routes/bank-holidays/set-bank
 import { createSetBankHolidayAreaService } from '#src/routes/bank-holidays/set-bank-holiday-area/set-bank-holiday-area-service.js';
 import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
 
-export function bankHolidayEndpoints({
-  db,
-  bankHolidays,
-}: {
+type BankHolidayEndpointsArgs = {
   db: Db;
   bankHolidays: BankHolidayService;
-}): EndpointGroup {
+};
+
+export function bankHolidayEndpoints({ db, bankHolidays }: BankHolidayEndpointsArgs): EndpointGroup {
   return {
     tag: 'Bank Holidays',
     endpoints: [

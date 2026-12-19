@@ -8,10 +8,13 @@ import { addUsageRecord, deleteUsageRecordsOlderThan } from '#src/modules/usage-
 const OLD_RECORDS_DELETED_PER_SAVE = 50;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
-export function createRecordUsageService({ db, clock }: { db: Db; clock: Clock }) {
+type CreateRecordUsageServiceArgs = { db: Db; clock: Clock };
+
+export function createRecordUsageService({ db, clock }: CreateRecordUsageServiceArgs) {
   return function recordUsage(userId: string, usage: RecordUsage): Promise<{ ok: true } | Refused<'not_found'>> {
     return db.$transaction(async (tx) => {
-      const membership = usage.venueId === null ? null : await findVenueMembership(tx, userId, usage.venueId);
+      const membership =
+        usage.venueId === null ? null : await findVenueMembership(tx, { userId, venueId: usage.venueId });
       if (usage.venueId !== null && membership?.role !== memberRole.owner) return refuse(apiErrorCode.not_found);
       const now = clock.now();
       const cutoff = new Date(now.getTime() - DATA_RETENTION_DAYS * MILLISECONDS_PER_DAY);

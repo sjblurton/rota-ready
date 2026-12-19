@@ -17,7 +17,8 @@ export function controllerInEndpointFolder(root: string): Rule.RuleModule {
     create(context) {
       return {
         Program(node) {
-          const inEndpointFolder = foldersBetween(apiRoutes, context.filename).length === FEATURE_AND_ENDPOINT_FOLDERS;
+          const inEndpointFolder =
+            foldersBetween({ root: apiRoutes, file: context.filename }).length === FEATURE_AND_ENDPOINT_FOLDERS;
           if (!inEndpointFolder) context.report({ node, messageId: 'outsideEndpointFolder' });
         },
       };

@@ -14,7 +14,9 @@ import { removeSpecialDayContract } from '#src/routes/special-days/remove-specia
 import { removeSpecialDayController } from '#src/routes/special-days/remove-special-day/remove-special-day-controller.js';
 import { createRemoveSpecialDayService } from '#src/routes/special-days/remove-special-day/remove-special-day-service.js';
 
-export function specialDayEndpoints({ db, clock }: { db: Db; clock: Clock }): EndpointGroup {
+type SpecialDayEndpointsArgs = { db: Db; clock: Clock };
+
+export function specialDayEndpoints({ db, clock }: SpecialDayEndpointsArgs): EndpointGroup {
   return {
     tag: 'Special Days',
     endpoints: [
