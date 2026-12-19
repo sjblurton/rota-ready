@@ -3,7 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { BankHolidaysThisWeekAlert } from '@/features/bank-holidays/components/bank-holidays-this-week-alert/bank-holidays-this-week-alert';
 import { RotaDayKey } from './rota-day-key/rota-day-key';
-import { RestWarningsSummary } from './rest-warnings-summary/rest-warnings-summary';
+import { WarningsSummary } from './warnings-summary/warnings-summary';
 import { RotaGrid } from './rota-grid/rota-grid';
 import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
 import { Card, CardContent } from '@/shadcn/components/ui/card';
@@ -71,7 +71,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
               <p className="text-sm text-muted-foreground">{t('rota.noRows')}</p>
             )}
             {hasGridRows(rota) && <RotaDayKey />}
-            {hasGridRows(rota) && <RestWarningsSummary rotaRef={rotaRef} />}
+            {hasGridRows(rota) && <WarningsSummary rotaRef={rotaRef} />}
             {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} />}
             <AddRowForm key={rotaKey} rotaRef={rotaRef} />
           </CardContent>

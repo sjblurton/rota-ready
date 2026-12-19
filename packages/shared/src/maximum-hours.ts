@@ -33,3 +33,12 @@ export const maximumHoursWarningSchema = z.object({
 });
 
 export type MaximumHoursWarning = z.infer<typeof maximumHoursWarningSchema>;
+
+export const staffMemberWeekHoursSchema = z.object({
+  staffMemberId: z.uuid(),
+  workedMinutes: minutesSchema,
+  targetMinutes: minutesSchema.nullable(),
+  maximumMinutes: minutesSchema.nullable(),
+});
+
+export type StaffMemberWeekHours = z.infer<typeof staffMemberWeekHoursSchema>;

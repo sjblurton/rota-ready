@@ -198,11 +198,15 @@ test.describe.serial('Special Days on the Settings tab', () => {
 
   test('marks the Venue closed on the Rota this year', async () => {
     await openWeekOf(repeatDate);
-    await expect(page.getByText('Venue closed')).toBeVisible();
+    await expect(page.getByRole('table').getByText('Venue closed', { exact: true })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Other warnings' })).toHaveText(
+      `Sam Jones has a Shift on ${formatLocalDate(repeatDate)}, 12:00–14:00, but the Venue is closed`,
+    );
   });
 
   test('leaves the Venue open on the Rota next year', async () => {
     await openWeekOf(nextYearsDate);
-    await expect(page.getByText('Venue closed')).toHaveCount(0);
+    await expect(page.getByRole('table').getByText('Venue closed', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('list', { name: 'Other warnings' })).toHaveCount(0);
   });
 });

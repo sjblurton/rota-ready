@@ -136,6 +136,7 @@ describe('/api/venues/:venueId/departments/:departmentId/rotas/:weekStart', () =
           closedDates: [],
           bankHolidays: [],
           restWarnings: [],
+          hours: [{ staffMemberId: sam.id, workedMinutes: 0, targetMinutes: null, maximumMinutes: null }],
           maximumHoursWarnings: [],
           unavailableWarnings: [],
           unavailable: { dates: [], everyWeek: [] },
