@@ -27,7 +27,7 @@ interface ViewerSources {
 const venueIdSchema = z.uuid();
 const departmentIdSchema = z.uuid();
 
-export function canOpenDepartment({ openDepartmentIds }: VenueViewerLocals, departmentId: string) {
+function canOpenDepartment({ openDepartmentIds }: VenueViewerLocals, departmentId: string) {
   return openDepartmentIds === 'all' || openDepartmentIds.includes(departmentId);
 }
 

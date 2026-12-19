@@ -18,7 +18,7 @@ function dateText(localDate: string | undefined) {
   return localDate ? `${formatLocalDate(localDate)} (${localDate})` : 'that day';
 }
 
-export function skipReply({ code, minutes = 0, date, department }: ShiftSkip, { staffMember, role }: SkipSubject) {
+function skipReply({ code, minutes = 0, date, department }: ShiftSkip, { staffMember, role }: SkipSubject) {
   switch (code) {
     case shiftSkipCode.bad_proposal:
       return 'The Shift was not in the shape the tool asks for.';

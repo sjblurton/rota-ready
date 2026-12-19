@@ -1,6 +1,5 @@
 import { apiErrorCode, type ApiErrorCode, type ApiErrorResponse } from '@rota-ready/shared';
 import type { ErrorRequestHandler, Response } from 'express';
-import type { z } from 'zod';
 import type { RecordApiFailure } from '#src/modules/error-records/api-error-recorder.js';
 
 export const apiErrorStatus = {
@@ -46,19 +45,6 @@ export type ErrorStatuses<Code extends ApiErrorCode> = { readonly [C in Code]: (
 
 export function sendError(res: Response, code: ApiErrorCode, details: Omit<ApiErrorResponse, 'code'> = {}): void {
   res.status(apiErrorStatus[code]).json({ code, ...details } satisfies ApiErrorResponse);
-}
-
-export function parseBody<Schema extends z.ZodType>(
-  schema: Schema,
-  body: unknown,
-  res: Response,
-): z.output<Schema> | undefined {
-  const parsed = schema.safeParse(body);
-  if (!parsed.success) {
-    sendError(res, apiErrorCode.invalid_request);
-    return undefined;
-  }
-  return parsed.data;
 }
 
 export const handleMalformedJson: ErrorRequestHandler = (error, _req, res, next) => {

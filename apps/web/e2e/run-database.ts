@@ -56,7 +56,7 @@ async function dropAbandonedRuns(admin: pg.Client) {
   for (const { datname } of abandoned) await dropDatabase(admin, datname);
 }
 
-export async function createRunDatabase() {
+async function createRunDatabase() {
   const { adminUrl, runUrl, runDatabase } = runDatabaseUrls();
   await withClient(adminUrl, async (admin) => {
     await dropAbandonedRuns(admin);

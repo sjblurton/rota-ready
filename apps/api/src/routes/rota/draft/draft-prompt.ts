@@ -47,7 +47,7 @@ export interface ShiftToDraftAround {
   untilClose: boolean;
 }
 
-export interface SpecialDayToDraft extends SpecialDayRule {
+interface SpecialDayToDraft extends SpecialDayRule {
   note: string | null;
 }
 
@@ -109,9 +109,9 @@ const DATA_BLOCKS = [
 
 const BEFORE_THE_WEEK_HEADING = 'The Sunday before the Week, with any Saturday Shift that runs into it:';
 
-export const TARGET_HOURS_LINE = 'Keep each Staff Member near their Target Hours.';
+const TARGET_HOURS_LINE = 'Keep each Staff Member near their Target Hours.';
 
-export const SHIFT_NEEDS_FLOOR_LINE =
+const SHIFT_NEEDS_FLOOR_LINE =
   'Shift Needs are the minimum cover. Instructions may add cover or shape it, but never go below the Shift Needs.';
 
 export const HARD_RULES = [

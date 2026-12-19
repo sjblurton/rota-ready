@@ -181,5 +181,3 @@ export function createSaveProposal({ db, clock }: { db: Db; clock: Clock }) {
     return db.$transaction((tx) => saveChecked(tx, { context, proposal, staffMemberId, startsAt }));
   };
 }
-
-export type SaveProposal = ReturnType<typeof createSaveProposal>;

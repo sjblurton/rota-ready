@@ -7,7 +7,7 @@ export interface DepartmentKey {
   venueId: string;
 }
 
-export const firstDepartmentFirst = [{ createdAt: 'asc' }, { id: 'asc' }] as const;
+const firstDepartmentFirst = [{ createdAt: 'asc' }, { id: 'asc' }] as const;
 
 function activeDepartment(venueId: string, id: string) {
   return { id, venueId, archivedAt: null };

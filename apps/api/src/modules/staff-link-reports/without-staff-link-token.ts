@@ -1,4 +1,4 @@
-export const TOKEN_PLACEHOLDER = ':token';
+const TOKEN_PLACEHOLDER = ':token';
 
 const TOKEN_IN_A_PATH = /(\/(?:s|staff-links)\/)[^/\s?#:)'"]+/g;
 

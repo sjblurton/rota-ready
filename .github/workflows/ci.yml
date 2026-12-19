@@ -69,6 +69,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: pnpm knip
       - run: pnpm test:hooks
 
       - name: Keep new migrations atomic and safe for the running API

@@ -8,7 +8,7 @@ import { signedInUserOf } from '#src/modules/users/require-user.js';
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { VenueService } from './venue-service.js';
 
-export interface VenueOwnerLocals {
+interface VenueOwnerLocals {
   venue: Venue;
   userId: string;
 }

@@ -2,7 +2,7 @@ import { managerListSchema, type DepartmentAccessChoice, type Manager } from '@r
 import { queryOptions } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api/api';
 
-export function managersPath(venueId: string) {
+function managersPath(venueId: string) {
   return `/api/venues/${venueId}/managers`;
 }
 

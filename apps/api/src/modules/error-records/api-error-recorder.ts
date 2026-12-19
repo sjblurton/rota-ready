@@ -5,7 +5,7 @@ import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { saveErrorOccurrence } from './save-error-occurrence.js';
 
-export interface ApiFailure {
+interface ApiFailure {
   message: string;
   stack: string;
 }

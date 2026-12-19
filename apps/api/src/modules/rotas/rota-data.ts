@@ -70,7 +70,7 @@ export async function findOrStartRota(db: DbClient, department: RotaDepartment, 
   });
 }
 
-export async function staffMemberIdsOfRows(db: DbClient, where: Prisma.RotaRowWhereInput) {
+async function staffMemberIdsOfRows(db: DbClient, where: Prisma.RotaRowWhereInput) {
   const rows = await db.rotaRow.findMany({
     where,
     orderBy: [{ createdAt: 'asc' }, { staffMemberId: 'asc' }],

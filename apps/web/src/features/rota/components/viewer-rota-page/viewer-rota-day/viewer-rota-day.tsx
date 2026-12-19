@@ -5,7 +5,7 @@ import { Badge } from '@/shadcn/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 import type { RotaDay } from '@/features/rota/components/rota-days/rota-days';
 
-export interface ViewedShiftOfDay {
+interface ViewedShiftOfDay {
   shift: ViewedShift;
   staffMember: ViewedStaffMember | undefined;
   times: string;

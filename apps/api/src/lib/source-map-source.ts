@@ -3,7 +3,7 @@ import type { Logger } from 'pino';
 const FETCH_TIMEOUT_MS = 5_000;
 const SOURCE_MAP_MAX_BYTES = 30 * 1024 * 1024;
 
-export type SourceMapFetch = { ok: true; body: string } | { ok: false };
+type SourceMapFetch = { ok: true; body: string } | { ok: false };
 
 export interface SourceMapSource {
   fetchSourceMap(url: URL): Promise<SourceMapFetch>;
