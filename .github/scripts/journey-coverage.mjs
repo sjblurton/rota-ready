@@ -1,9 +1,7 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 export const journeyCoverageDir = 'apps/web/journey-coverage';
-const webSourceDir = 'apps/web/src';
-const notCounted = /(^|\/)(shadcn\/|routeTree\.gen\.ts$|[^/]+\.d\.ts$|[^/]+\.test\.tsx?$)/;
 
 function toRepoPath(path) {
   const withoutRouteSplit = path.replace(/tsr-split=.*$/, '');
@@ -40,26 +38,9 @@ export function readJourneyCoverage(repoRoot) {
   }
 }
 
-function listSourceFiles(dir) {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    return entry.isDirectory() ? listSourceFiles(path) : [path];
-  });
-}
-
-const runtimeExport =
-  /^export\s+(?:async\s+)?(?:const|let|var|function|class|enum|default)\b|^export\s+\*|^export\s+\{(?!\s*type\b)/m;
-
-function holdsOnlyTypes(file) {
-  return !runtimeExport.test(readFileSync(file, 'utf8'));
-}
-
-export function filesTheJourneyNeverLoaded(repoRoot, loaded) {
-  const sourceDir = resolve(repoRoot, webSourceDir);
-  if (!existsSync(sourceDir)) return [];
-  return listSourceFiles(sourceDir)
-    .map((path) => relative(repoRoot, path))
-    .filter((path) => /\.tsx?$/.test(path) && !notCounted.test(path) && !loaded.has(path))
-    .filter((path) => !holdsOnlyTypes(resolve(repoRoot, path)))
+export function filesWithNoLineRun(files) {
+  return [...files]
+    .filter(([, metrics]) => metrics.lines.total > 0 && metrics.lines.covered === 0)
+    .map(([path]) => path)
     .sort();
 }

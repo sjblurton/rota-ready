@@ -103,24 +103,22 @@ describe('ci-report journey coverage', () => {
       writeJourneySummary({
         total: fileMetrics(metric(99, 99), metric(99, 99)),
         'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)),
+        'src/never-run.tsx': fileMetrics(metric(0, 5), metric(0, 2)),
+        'src/only-types.ts': fileMetrics(metric(0, 0), metric(0, 0)),
       });
       report = runReport();
     });
 
-    it('shows the web row from the journey, summed over the source files', () => {
-      expect(report).toContain('| Web (journey) | 75.0% (3/4) | 50.0% (1/2) |');
+    it('shows the web row from the journey, with a file it never loaded counted at 0%', () => {
+      expect(report).toContain('| Web (journey) | 33.3% (3/9) | 25.0% (1/4) |');
     });
 
-    it('lists the file the journey never loaded', () => {
+    it("lists the file the journey's coverage didn't see", () => {
       expect(report).toContain('- `apps/web/src/never-run.tsx`');
     });
 
-    it('leaves out a file that only holds types', () => {
+    it('leaves out a file with no lines', () => {
       expect(report).not.toContain('only-types.ts');
-    });
-
-    it('leaves out shadcn files, type files and tests', () => {
-      expect(report).not.toMatch(/- `apps\/web\/src\/(shadcn|types\.d|main\.test)/);
     });
   });
 
@@ -186,7 +184,10 @@ describe('ci-report journey coverage', () => {
 
     describe('and the journey ran', () => {
       beforeEach(() => {
-        writeJourneySummary({ 'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)) });
+        writeJourneySummary({
+          'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)),
+          'src/never-run.tsx': fileMetrics(metric(0, 5), metric(0, 2)),
+        });
         report = runReportAgainst('main');
       });
 
@@ -194,8 +195,8 @@ describe('ci-report journey coverage', () => {
         expect(report).toContain('| `apps/web/src/main.tsx` | 75.0% (3/4) | 50.0% (1/2) |');
       });
 
-      it('says a changed web file the journey never loaded was never loaded', () => {
-        expect(report).toContain('| `apps/web/src/never-run.tsx` | never loaded by the journey |');
+      it("shows a changed web file the journey's coverage didn't see at 0%", () => {
+        expect(report).toContain('| `apps/web/src/never-run.tsx` | 0.0% (0/5) | 0.0% (0/2) |');
       });
     });
   });

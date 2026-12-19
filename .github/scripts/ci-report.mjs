@@ -14,7 +14,7 @@ import {
   testReportFiles,
   verdict,
 } from './test-file-times.mjs';
-import { filesTheJourneyNeverLoaded, readJourneyCoverage } from './journey-coverage.mjs';
+import { filesWithNoLineRun, readJourneyCoverage } from './journey-coverage.mjs';
 
 const [baseRef, outputFile] = process.argv.slice(2);
 const { SCREENSHOTS_URL, CHANGED_SCREENS_URL, HEAD_SHA, RUN_URL, REPO_URL } = process.env;
@@ -194,7 +194,7 @@ lines.push(
 );
 
 const journey = readJourneyCoverage(repoRoot);
-const never = journey ? filesTheJourneyNeverLoaded(repoRoot, new Set(journey.files.keys())) : [];
+const never = journey ? filesWithNoLineRun(journey.files) : [];
 for (const [file, metrics] of journey?.files ?? []) fileCoverage.set(file, metrics);
 
 function journeyRow() {
@@ -209,11 +209,11 @@ function vitestRow({ name, summary }) {
 
 function neverLoadedLines() {
   if (!journey) return [];
-  if (never.length === 0) return ['The journey loaded every web source file.'];
+  if (never.length === 0) return ["The journey's coverage saw a line run in every web source file."];
   return [
-    `<details><summary>${never.length} web source files the journey never loaded</summary>`,
+    `<details><summary>${never.length} web source files with no line run in the journey's coverage</summary>`,
     '',
-    'The journey records a page from when it opens, so code a new tab ran before then, such as the help pages it opens from links, can show here although it ran.',
+    "The journey's coverage doesn't see extra tabs, contexts a test opens itself, or navigations the app starts itself, so a file can be listed here although a step ran it. Each is counted in the Web (journey) row at 0%. Check the journey's own tests before writing a unit test for one.",
     '',
     ...never.map((file) => `- \`${file}\``),
     '',
@@ -228,7 +228,7 @@ lines.push(
   journeyRow(),
   ...summaries.slice(1).map(vitestRow),
   '',
-  "The API and the packages are measured by their Vitest runs, and the web app by the Playwright journey (Chromium's V8 coverage, mapped back to `apps/web/src` through source maps). Both count only the files the run loaded, and the web app's list below names the ones the journey never loaded. Web components and pages aren't measured by Vitest.",
+  "The API and the packages are measured by their Vitest runs, which count every source file, including ones no test loads. The web app is measured by the Playwright journey (Chromium's V8 coverage, mapped back to `apps/web/src` through source maps), and counts every web source file too: one the journey never loaded counts at 0%. A file the journey never loaded is measured on a plain compile of its source, so it adds about 1.4 times the lines and about a quarter of the branches it would add if the journey had loaded it. Web components and pages aren't measured by Vitest.",
   '',
   ...neverLoadedLines(),
   '',
@@ -251,7 +251,6 @@ function changedFileRow(file) {
   if (metrics) return `| \`${file}\` | ${formatRatio(metrics.lines)} | ${formatRatio(metrics.branches)} |`;
   if (coverageIsMissingFor(file))
     return `| \`${file}\` | coverage unavailable on this run | coverage unavailable on this run |`;
-  if (never.includes(file)) return `| \`${file}\` | never loaded by the journey | never loaded by the journey |`;
   return undefined;
 }
 

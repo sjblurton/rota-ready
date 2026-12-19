@@ -193,6 +193,7 @@ jobs:
           VITE_PSEUDO_LOCALE: 'true'
 
       - name: Run this shard of the Playwright journey against the builds and the real stack
+        id: journey
         run: pnpm --filter @rota-ready/web e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           E2E_BUILDS: 'true'
@@ -202,11 +203,14 @@ jobs:
       - name: Write this shard's journey coverage
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         continue-on-error: true
-        run: |
-          pnpm --filter @rota-ready/web exec node e2e/journey-coverage-report.ts "$E2E_COVERAGE_DIR"
-          echo "${{ matrix.shard }} ${{ strategy.job-total }}" > "$E2E_COVERAGE_DIR/raw/shard.txt"
+        run: pnpm --filter @rota-ready/web exec node e2e/journey-coverage-report.ts "$E2E_COVERAGE_DIR"
         env:
           E2E_COVERAGE_DIR: ${{ github.workspace }}/journey-coverage
+
+      - name: Mark this shard's coverage as whole, because its journey finished
+        if: ${{ steps.journey.outcome == 'success' && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        run: echo "${{ matrix.shard }} ${{ strategy.job-total }}" > journey-coverage/raw/shard.txt
 
       - name: Hand this shard's journey coverage to the job that merges it
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
