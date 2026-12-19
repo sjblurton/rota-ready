@@ -212,9 +212,9 @@ test.describe.serial('Publishing and Staff Links', () => {
   });
 
   test("shows only Sam's upcoming Published Shift, not next Week's Draft ones", async () => {
-    await expect(staffLinkPage.getByRole('list', { name: 'Your upcoming Shifts' }).getByRole('listitem')).toContainText(
-      [`${formatLocalDate(addDays(plannedWeek, 6))}20:00–02:00 (+1)`],
-    );
+    await expect(
+      staffLinkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('listitem'),
+    ).toContainText([`${formatLocalDate(addDays(plannedWeek, 6))}20:00–02:00 (+1)`]);
     await privateWindow.close();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();

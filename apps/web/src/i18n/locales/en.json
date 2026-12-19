@@ -840,6 +840,7 @@
       "description": "This is your Staff Link for {{venueName}}. Keep it to yourself: anyone with it can see your Shifts.",
       "shifts": "Your upcoming Shifts",
       "noShifts": "You have no upcoming Shifts.",
+      "weekOf": "Week of {{date}}",
       "confirm": "Confirm",
       "confirmLabel": "Confirm your Shift on {{day}}",
       "decline": "Decline",
