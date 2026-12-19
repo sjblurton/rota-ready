@@ -11,7 +11,7 @@ import { WeeklyRestBadge } from './weekly-rest-badge/weekly-rest-badge';
 import { weeklyRestWarningsOf } from './weekly-rest-warnings-of/weekly-rest-warnings-of';
 import { rotaRowNameId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
 import { RotaDayHead } from './rota-day-head/rota-day-head';
-import { rotaDayCellClassName, rotaDaysOf } from './rota-days/rota-days';
+import { rotaDayCellClassName, rotaDaysOf } from '@/features/rota/components/rota-days/rota-days';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { layOutShifts } from './shift-layout/shift-layout';
 import { WarningBadge } from '@/features/rota/components/rota-page/warning-badge/warning-badge';

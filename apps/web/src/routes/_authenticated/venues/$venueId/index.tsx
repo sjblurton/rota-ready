@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { redirectManagerToRota } from '@/features/venues/utils/redirect-manager-to-rota/redirect-manager-to-rota';
 import { PageLoadError } from '@/components/page-load-error/page-load-error';
 import { bankHolidaysQuery } from '@/features/bank-holidays/queries/bank-holiday-queries/bank-holiday-queries';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
@@ -13,6 +14,7 @@ import { VenueSettingsPage } from '@/features/venues/components/venue-settings-p
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
 export const Route = createFileRoute('/_authenticated/venues/$venueId/')({
+  beforeLoad: ({ context, params }) => redirectManagerToRota(context.queryClient, params.venueId),
   loader: async ({ context, params: { venueId } }) => {
     const [departments, venue] = await Promise.all([
       context.queryClient.query(departmentsQuery(venueId)),

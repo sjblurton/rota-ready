@@ -19,7 +19,7 @@ import type {
   UpdateDepartment,
 } from '@rota-ready/shared';
 import { pino } from 'pino';
-import type { Shift, StaffMember, Venue } from '#src/generated/prisma/client.js';
+import type { DepartmentAccessLevel, Shift, StaffMember, Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import type { Refused } from '#src/lib/service-result.js';
 import { createBankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
@@ -140,6 +140,10 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     async addManager(venue: Venue, manager: SeedOwner) {
       await recordSignInService({ userId: manager.id, email: manager.email });
       await addVenueManager(db, manager.id, venue.id);
+    },
+
+    async giveDepartmentAccess(manager: SeedOwner, department: SeedDepartment, level: DepartmentAccessLevel) {
+      await db.departmentAccess.create({ data: { userId: manager.id, departmentId: department.id, level } });
     },
 
     putOnPlan(venue: Venue, plan: Plan): Promise<Venue> {

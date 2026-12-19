@@ -2,6 +2,7 @@ import {
   draftAllowanceSchema,
   planAllows,
   rotaSchema,
+  rotaViewSchema,
   rotaStatusesSchema,
   rotaStatus,
   type Rota,
@@ -60,6 +61,16 @@ export function rotaQuery({ venueId, departmentId, weekStart }: RotaRef) {
       }
     },
     staleTime: 'static',
+  });
+}
+
+export function publishedRotaQuery({ venueId, departmentId, weekStart }: RotaRef) {
+  return queryOptions({
+    queryKey: [...allRotasKey(venueId), 'published', departmentId, weekStart],
+    queryFn: () =>
+      apiGet(`/api/venues/${venueId}/departments/${departmentId}/published-rotas/${weekStart}`, rotaViewSchema),
+    staleTime: (query) => (query.state.data?.status === rotaStatus.published ? JUST_FETCHED_MS : 'static'),
+    refetchInterval: (query) => (query.state.data?.status === rotaStatus.published ? PUBLISHED_ROTA_REFRESH_MS : false),
   });
 }
 

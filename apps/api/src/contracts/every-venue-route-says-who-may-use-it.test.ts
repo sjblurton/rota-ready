@@ -12,10 +12,12 @@ import {
 import { startTestApp, type TestApp } from '#test/test-app.js';
 import { accessErrors, type Access } from './access.js';
 
-type VenueAccess = Extract<Access, `venue${string}`>;
+type VenueAccess = Exclude<Access, 'public' | 'identity' | 'user' | 'operator' | 'staffLink'>;
 
 const WHAT_A_MANAGER_GETS = {
   venueOwner: 'a 404',
+  venueViewer: 'only the Departments they can open',
+  departmentViewer: 'a 404 unless they can open the Department in the path',
 } as const satisfies Record<VenueAccess, string>;
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };

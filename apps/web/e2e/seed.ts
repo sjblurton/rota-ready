@@ -338,6 +338,18 @@ export async function signUpManager(baseURL: string | undefined, venueId: string
   return manager;
 }
 
+export async function giveManagerAccess(manager: Owner, department: { id: string }, level: 'view' | 'edit') {
+  const user = (await ok(await manager.api.get('/api/me'))) as { id: string };
+  const db = new pg.Client({ connectionString: requiredEnv('DATABASE_URL') });
+  await db.connect();
+  await db.query('INSERT INTO department_access (user_id, department_id, level) VALUES ($1, $2, $3)', [
+    user.id,
+    department.id,
+    level,
+  ]);
+  await db.end();
+}
+
 export async function logIn(page: Page, owner: Owner, venueName: string) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(owner.email);

@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { redirectManagerToRota } from '@/features/venues/utils/redirect-manager-to-rota/redirect-manager-to-rota';
 import { PageLoadError } from '@/components/page-load-error/page-load-error';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
@@ -8,6 +9,7 @@ import { unavailableDatesQuery } from '@/features/unavailable-dates/queries/unav
 import { unavailableEveryWeekQuery } from '@/features/unavailable-every-week/queries/unavailable-every-week-queries/unavailable-every-week-queries';
 
 export const Route = createFileRoute('/_authenticated/venues/$venueId/staff')({
+  beforeLoad: ({ context, params }) => redirectManagerToRota(context.queryClient, params.venueId),
   loader: ({ context, params }) =>
     Promise.all([
       context.queryClient.query(staffMembersQuery(params.venueId)),
