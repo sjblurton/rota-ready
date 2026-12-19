@@ -229,6 +229,17 @@ describe('ci-report journey coverage', () => {
       });
     });
 
+    describe('and a changed web file is in no built chunk', () => {
+      beforeEach(() => {
+        writeJourneySummary({ 'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)) });
+        report = runReportAgainst('main');
+      });
+
+      it('marks it as not in the production build', () => {
+        expect(report).toContain('| `apps/web/src/never-run.tsx` | not in the production build |');
+      });
+    });
+
     describe('and the journey ran', () => {
       beforeEach(() => {
         writeJourneySummary({

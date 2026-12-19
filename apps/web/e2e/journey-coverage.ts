@@ -6,7 +6,7 @@ import type { CDPSession, Page } from '@playwright/test';
 import { CoverageReport, type CoverageReportOptions } from 'monocart-coverage-reports';
 
 const journeyCoverageReportName = 'Journey coverage';
-const COVERAGE_CALL_MS = 10_000;
+const COVERAGE_CALL_MS = 2_000;
 
 export const builtAssetsDirectory = fileURLToPath(new URL('../dist/assets/', import.meta.url));
 
@@ -53,7 +53,7 @@ export function journeyCoverageOptions(outputDir: string): CoverageReportOptions
   };
 }
 
-async function withinTime<T>(outputDir: string, what: string, work: () => Promise<T>) {
+export async function withinTime<T>(outputDir: string, what: string, work: () => Promise<T>) {
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error(`took over ${COVERAGE_CALL_MS / 1000} s`)), COVERAGE_CALL_MS);
@@ -70,7 +70,7 @@ async function withinTime<T>(outputDir: string, what: string, work: () => Promis
 
 const builtChunkName = (url: string) => /\/assets\/([^/]+\.js)$/.exec(url)?.[1];
 
-type Recording = { page: Page; report: CoverageReport; outputDir: string; cdp: CDPSession };
+type Recording = { page: Page; report: CoverageReport; outputDir: string; cdp: CDPSession; stopped: boolean };
 
 const sourceCache = new Map<string, string>();
 
@@ -82,14 +82,19 @@ function builtChunkSource(name: string) {
   return source;
 }
 
-async function take({ page, report, outputDir, cdp }: Recording) {
-  if (page.isClosed() || page.url() === 'about:blank') return;
-  const taken = await withinTime(outputDir, 'take coverage', () => cdp.send('Profiler.takePreciseCoverage'));
-  const entries = (taken?.result ?? []).flatMap(({ url, functions }) => {
-    const name = builtChunkName(url);
-    return name ? [{ url, source: builtChunkSource(name), functions }] : [];
+async function take(recording: Recording) {
+  const { page, report, outputDir, cdp } = recording;
+  if (recording.stopped || page.isClosed() || page.url() === 'about:blank') return;
+  const taken = await withinTime(outputDir, 'take coverage', async () => {
+    const { result } = await cdp.send('Profiler.takePreciseCoverage');
+    const entries = result.flatMap(({ url, functions }) => {
+      const name = builtChunkName(url);
+      return name ? [{ url, source: builtChunkSource(name), functions }] : [];
+    });
+    if (entries.length > 0) await report.add(entries);
+    return true;
   });
-  if (entries.length > 0) await withinTime(outputDir, 'add coverage', () => report.add(entries));
+  recording.stopped = !taken;
 }
 
 export async function startJourneyCoverage(page: Page) {
@@ -103,7 +108,13 @@ export async function startJourneyCoverage(page: Page) {
     return session;
   });
   if (!cdp) return;
-  const recording = { page, outputDir, cdp, report: new CoverageReport(journeyCoverageOptions(outputDir)) };
+  const recording = {
+    page,
+    outputDir,
+    cdp,
+    stopped: false,
+    report: new CoverageReport(journeyCoverageOptions(outputDir)),
+  };
   const { goto, reload, close } = {
     goto: page.goto.bind(page),
     reload: page.reload.bind(page),

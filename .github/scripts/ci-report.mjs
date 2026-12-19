@@ -225,7 +225,7 @@ function neverLoadedLines() {
   return [
     `<details><summary>${never.length} web source files with no line run in the journey's coverage</summary>`,
     '',
-    "The journey's coverage doesn't see extra tabs, contexts a test opens itself, or navigations the app starts itself, so a file can be listed here although a step ran it. Each is counted in the Web (journey) row at 0%. Check the journey's own tests before writing a unit test for one.",
+    "The journey's coverage doesn't see tabs a page opens itself, Firefox, or navigations the app starts itself, so a file can be listed here although a step ran it. Each is counted in the Web (journey) row at 0%. Check the journey's own tests before writing a unit test for one.",
     '',
     ...never.map((file) => `- \`${file}\``),
     '',
@@ -240,7 +240,7 @@ lines.push(
   journeyRow(),
   ...summaries.slice(1).map(vitestRow),
   '',
-  "The API and the packages are measured by their Vitest runs, which count every source file, including ones no test loads. The web app is measured by the Playwright journey (Chromium's V8 coverage, mapped back to `apps/web/src` through source maps), and counts every web source file too: one the journey never loaded counts at 0%. A file the journey never loaded is measured on the same production build, with nothing run, so its total doesn't depend on whether the journey loaded it. Web components and pages aren't measured by Vitest.",
+  "The API and the packages are measured by their Vitest runs, which count every source file, including ones no test loads. The web app is measured by the Playwright journey (Chromium's V8 coverage, mapped back to `apps/web/src` through source maps), and counts every web source file in the production build: one the journey never loaded counts at 0%. A web file that no built chunk includes isn't counted, and a changed one is marked `not in the production build`. A file the journey never loaded is measured on the same production build, with nothing run, so its total doesn't depend on whether the journey loaded it. Web components and pages aren't measured by Vitest.",
   '',
   ...neverLoadedLines(),
   '',
@@ -258,11 +258,20 @@ function coverageIsMissingFor(file) {
   return owner === -1 || !summaries[owner].summary;
 }
 
+const runtimeExport =
+  /^export\s+(?:async\s+)?(?:const|let|var|function|class|enum|default)\b|^export\s+\*|^export\s+\{(?!\s*type\b)/m;
+
+function holdsRuntimeCode(file) {
+  return existsSync(resolve(repoRoot, file)) && runtimeExport.test(readFileSync(resolve(repoRoot, file), 'utf8'));
+}
+
 function changedFileRow(file) {
   const metrics = fileCoverage.get(file);
   if (metrics) return `| \`${file}\` | ${formatRatio(metrics.lines)} | ${formatRatio(metrics.branches)} |`;
   if (coverageIsMissingFor(file))
     return `| \`${file}\` | coverage unavailable on this run | coverage unavailable on this run |`;
+  if (file.startsWith('apps/web/') && holdsRuntimeCode(file))
+    return `| \`${file}\` | not in the production build | not in the production build |`;
   return undefined;
 }
 
