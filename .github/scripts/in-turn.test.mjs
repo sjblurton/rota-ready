@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -12,9 +12,14 @@ describe('in-turn', () => {
   let root;
   let env;
 
+  function runToTheEnd(...command) {
+    return spawnSync(script, command, { encoding: 'utf8', env, timeout: 5_000 });
+  }
+
   beforeEach(() => {
     root = mkdtempSync(path.join(tmpdir(), 'in-turn-'));
-    env = { ...process.env, XDG_RUNTIME_DIR: root };
+    const { ROTA_READY_IN_TURN: _alreadyInTurn, ...ownEnv } = process.env;
+    env = { ...ownEnv, XDG_RUNTIME_DIR: root, LOG: path.join(root, 'log'), GO: path.join(root, 'go') };
   });
 
   afterEach(() => {
@@ -22,32 +27,36 @@ describe('in-turn', () => {
   });
 
   it("exits with the command's exit code", () => {
-    const { status } = spawnSync(script, ['sh', '-c', 'exit 7'], { env });
-    expect(status).toBe(7);
+    expect(runToTheEnd('sh', '-c', 'exit 7').status).toBe(7);
   });
 
   it.runIf(availableParallelism() > 2)('leaves two processor threads free', () => {
-    const { stdout } = spawnSync(script, ['nproc'], { encoding: 'utf8', env });
-    expect(Number(stdout)).toBe(availableParallelism() - 2);
+    expect(Number(runToTheEnd('nproc').stdout)).toBe(availableParallelism() - 2);
+  });
+
+  it('runs a command that uses in-turn itself', () => {
+    const { status, stdout } = runToTheEnd(script, 'echo', 'inner ran');
+    expect([status, stdout]).toEqual([0, 'inner ran\n']);
   });
 
   it('refuses to run without a command', () => {
-    const { status, stderr } = spawnSync(script, [], { encoding: 'utf8', env });
+    const { status, stderr } = runToTheEnd();
     expect([status, stderr]).toEqual([2, 'Usage: pnpm in-turn <command> [<argument>...]\n']);
   });
 
-  describe('when another run has the lock', () => {
+  describe('when another run is going', () => {
     let first;
     let second;
-    let finished;
+    let message;
 
     beforeEach(async () => {
-      finished = [];
-      first = spawn(script, ['sh', '-c', 'echo started; read line'], { env });
-      first.on('close', () => finished.push('first'));
+      const untilToldToEnd =
+        'trap "sleep 0.5; echo first stopped >> $LOG; exit 1" TERM; echo started; ' +
+        'until [ -e "$GO" ]; do sleep 0.05; done; echo first ended >> $LOG';
+      first = spawn(script, ['sh', '-c', untilToldToEnd], { env });
       await once(first.stdout, 'data');
-      second = spawn(script, ['echo', 'second ran'], { env });
-      second.stdout.on('data', () => finished.push('second'));
+      second = spawn(script, ['sh', '-c', 'echo second ran >> $LOG'], { env });
+      [message] = await once(second.stderr, 'data');
     });
 
     afterEach(() => {
@@ -55,14 +64,19 @@ describe('in-turn', () => {
       second.kill();
     });
 
-    it('says it is waiting, and runs only after the first ends', async () => {
-      const [message] = await once(second.stderr, 'data');
-      first.stdin.end('\n');
+    it('says it is waiting, and runs once the first ends', async () => {
+      writeFileSync(env.GO, '');
       await once(second, 'close');
-      expect([String(message), finished]).toEqual([
+      expect([String(message), readFileSync(env.LOG, 'utf8')]).toEqual([
         "Waiting for another checkout's heavy tests to finish.\n",
-        ['first', 'second'],
+        'first ended\nsecond ran\n',
       ]);
+    });
+
+    it('runs only after a stopped first run has stopped its command', async () => {
+      first.kill('SIGTERM');
+      await once(second, 'close');
+      expect(readFileSync(env.LOG, 'utf8')).toBe('first stopped\nsecond ran\n');
     });
   });
 });

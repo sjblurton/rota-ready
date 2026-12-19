@@ -24,7 +24,7 @@ Run up to two sub-agents at once, each on its own ticket. Their **heavy tests** 
 
 The brief is one line plus what ship-ticket can't know, since ship-ticket's **Running unattended** already holds the rules every sub-agent follows: "Read `.claude/skills/ship-ticket/SKILL.md` from `origin/main` (`git fetch -q && git show origin/main:.claude/skills/ship-ticket/SKILL.md`) and follow it for #<n>, running unattended." Add the scratchpad path, answers the user already gave, the open PRs it may overlap, and a stacked base when it builds on an unmerged PR (at most one PR stacked at a time; it opens as a draft).
 
-When two run at once, add to both briefs: "Another sub-agent is building #<m>. Run heavy tests through `pnpm in-turn`, pass `--workers=2` to `e2e:isolated`, run only the test and journey files your change affects, and leave the full suite to CI." If the first sub-agent started alone, send it this when the second starts.
+When two run at once, add to both briefs: "Another sub-agent is building #<m>. Run heavy tests through `pnpm in-turn`, and pass `--workers=2` to `e2e:isolated`." If the first sub-agent started alone, send it this when the second starts.
 
 Done when two sub-agents are running, or no other ticket can start beside the one that is.
 
