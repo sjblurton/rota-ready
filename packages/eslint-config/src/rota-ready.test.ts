@@ -7,9 +7,10 @@ import { rotaReady } from './rota-ready.ts';
 const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
 const noteDialog = 'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx';
 
-async function rulesFor(file: string) {
+async function rulesFor(file: string): Promise<Record<string, unknown[]>> {
   const eslint = new ESLint({ cwd: repoRoot, overrideConfigFile: true, baseConfig: rotaReady({ root: repoRoot }) });
-  const config: { rules: Record<string, unknown[]> } = await eslint.calculateConfigForFile(path.join(repoRoot, file));
+  const config = await eslint.calculateConfigForFile(path.join(repoRoot, file));
+  if (!config?.rules) throw new Error(`ESLint has no config for ${file}`);
   return config.rules;
 }
 
