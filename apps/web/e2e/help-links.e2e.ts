@@ -243,11 +243,18 @@ test.describe.serial('The How does this work? links', () => {
       await expectInsideScreen(page.getByRole('alertdialog'));
       await screenshotCloseUp(page.getByRole('alertdialog'), 'phone-send-updates-dialog', browserName, testInfo);
       await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
-      for (const path of ['/help', '/help/build-a-week']) {
-        await page.goto(path);
-        await expect(page.getByRole('main')).toBeVisible();
-        await expectNoSidewaysScroll();
+      await page.goto('/help');
+      await expect(page.getByRole('main').getByRole('link', { name: /Build a week/ })).toBeVisible();
+      await expectNoSidewaysScroll();
+      await page.goto('/help/build-a-week');
+      await expect(page.getByRole('main').getByRole('listitem').first()).toBeVisible();
+      const pictures = page.getByRole('main').getByRole('img');
+      expect(await pictures.count()).toBeGreaterThan(1);
+      for (const picture of await pictures.all()) {
+        await picture.scrollIntoViewIfNeeded();
+        await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
       }
+      await expectNoSidewaysScroll();
     });
   }
 });
