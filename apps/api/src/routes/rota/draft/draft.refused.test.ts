@@ -177,7 +177,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
   describe('when the Week is Published', () => {
     beforeEach(async () => {
       await startApp();
-      await createPublishedRotaFor(app.db, venue, NEXT_WEEK, { department });
+      await createPublishedRotaFor(app.db, { venue, weekStart: NEXT_WEEK, department });
       response = await draft();
     });
 
@@ -209,7 +209,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     beforeEach(async () => {
       await startApp();
       await moveVenueToFree(app.db, venue);
-      await createPublishedRotaFor(app.db, venue, NEXT_WEEK, { department });
+      await createPublishedRotaFor(app.db, { venue, weekStart: NEXT_WEEK, department });
       response = await draft();
     });
 

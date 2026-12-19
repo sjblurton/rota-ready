@@ -25,7 +25,7 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/shift-needs/:shi
     ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Main', plan: plan.preview });
     await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Main', plan: plan.preview });
     main = await firstDepartmentOf(app.db, ownVenue);
-    const bar = await createRole(app.db, ownVenue, 'Bar', { department: main });
+    const bar = await createRole(app.db, { venue: ownVenue, name: 'Bar', department: main });
     const added = await app.request('POST', shiftNeedsPath(main), {
       as: OWNER,
       body: { weekday: FRIDAY, roleId: bar.id, startTime: '18:00', endTime: null, headcount: 2 },

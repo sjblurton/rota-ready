@@ -38,8 +38,12 @@ describe('a request that names a Role or Department in its path and sends an inv
     ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
     const otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
     const ownDepartment = await firstDepartmentOf(app.db, ownVenue);
-    const archivedDepartment = await createDepartment(app.db, ownVenue, 'Terrace', { archivedAt: ARCHIVED_AT });
-    const archivedRole = await createRole(app.db, ownVenue, 'Retired', { department: ownDepartment });
+    const archivedDepartment = await createDepartment(app.db, {
+      venue: ownVenue,
+      name: 'Terrace',
+      archivedAt: ARCHIVED_AT,
+    });
+    const archivedRole = await createRole(app.db, { venue: ownVenue, name: 'Retired', department: ownDepartment });
     await app.db.role.update({ where: { id: archivedRole.id }, data: { archivedAt: ARCHIVED_AT } });
     ids = {
       role: {

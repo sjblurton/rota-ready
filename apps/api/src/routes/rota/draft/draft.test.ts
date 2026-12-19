@@ -85,16 +85,15 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     });
     await moveVenueToPreview(app.db, venue);
     path = await firstDepartmentPath(app.db, venue);
-    const bar = await createDepartment(app.db, venue, 'Bar');
-    await createRole(app.db, venue, 'Bartender', { department: bar });
+    const bar = await createDepartment(app.db, { venue, name: 'Bar' });
+    await createRole(app.db, { venue, name: 'Bartender', department: bar });
     sam = await createActiveStaffMember(app.db, venue, SAM);
     await createShiftNeed(app.db, venue, SAM.role);
-    await createShift(
-      app.db,
-      await createRotaFor(app.db, venue, NEXT_WEEK, { department: bar }),
-      sam,
-      SAMS_WEDNESDAY_AT_THE_BAR,
-    );
+    await createShift(app.db, {
+      rota: await createRotaFor(app.db, { venue, weekStart: NEXT_WEEK, department: bar }),
+      staffMember: sam,
+      ...SAMS_WEDNESDAY_AT_THE_BAR,
+    });
   });
 
   afterEach(() => app.close());

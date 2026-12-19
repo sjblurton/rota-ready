@@ -78,9 +78,7 @@ export function hasPassed(clock: Clock, date: string, venue: SpecialDayVenue): b
 
 export async function shown(
   tx: DbClient,
-  clock: Clock,
-  venue: SpecialDayVenue,
-  specialDay: StoredSpecialDay,
+  { clock, venue, specialDay }: { clock: Clock; venue: SpecialDayVenue; specialDay: StoredSpecialDay },
 ): Promise<SpecialDay> {
   const today = todayAt(clock, venue);
   return shownOn(today, oneOffDatesOf(await findSpecialDaysFrom(tx, venue, today)), specialDay);
@@ -106,9 +104,11 @@ export async function toSaveOrRefuse(
 
 export function changeHoursOf<Changed extends { ok: boolean }>(
   db: Db,
-  clock: Clock,
-  venue: SpecialDayVenue,
-  change: (tx: Prisma.TransactionClient) => Promise<Changed>,
+  {
+    clock,
+    venue,
+    change,
+  }: { clock: Clock; venue: SpecialDayVenue; change: (tx: Prisma.TransactionClient) => Promise<Changed> },
 ): Promise<Changed> {
   const now = clock.now();
   return db.$transaction(async (tx) => {
@@ -134,18 +134,16 @@ async function laterFreeDate(
 ): Promise<string | null> {
   const laterDates = repeatDatesFrom(repeating, addDays(repeating.date, 1), YEARS_TO_LOOK_AHEAD_FOR_A_FREE_DATE);
   for (const date of laterDates) {
-    if (!(await findSpecialDayOnDate(tx, venue, date))) return date;
+    if (!(await findSpecialDayOnDate(tx, { venue, date }))) return date;
   }
   return null;
 }
 
 export async function freeDateOrRefuse(
   tx: Prisma.TransactionClient,
-  venue: SpecialDayVenue,
-  toSave: SpecialDayToSave,
-  exceptId?: string,
+  { venue, toSave, exceptId }: { venue: SpecialDayVenue; toSave: SpecialDayToSave; exceptId?: string | undefined },
 ): Promise<Refused<'special_day_taken'> | null> {
-  const onDate = await findSpecialDayOnDate(tx, venue, toSave.date, exceptId);
+  const onDate = await findSpecialDayOnDate(tx, { venue, date: toSave.date, exceptId });
   const oneOffWinsThatYear = !!onDate?.repeatsEveryYear && !toSave.repeatsEveryYear;
   if (onDate && !oneOffWinsThatYear) return refuse(apiErrorCode.special_day_taken);
   if (toSave.repeatsEveryYear) {

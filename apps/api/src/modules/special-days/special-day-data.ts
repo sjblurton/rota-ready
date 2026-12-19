@@ -186,9 +186,7 @@ export async function findSpecialDay(
 
 export async function findSpecialDayOnDate(
   db: DbClient,
-  venue: SpecialDayVenueKey,
-  date: string,
-  exceptId?: string,
+  { venue, date, exceptId }: { venue: SpecialDayVenueKey; date: string; exceptId?: string | undefined },
 ): Promise<StoredSpecialDay | null> {
   const row = await db.specialDay.findFirst({
     where: { venueId: venue.id, date: localDateColumn(date), NOT: exceptId ? { id: exceptId } : {} },
@@ -199,9 +197,11 @@ export async function findSpecialDayOnDate(
 
 export async function createSpecialDay(
   db: DbClient,
-  venue: SpecialDayVenueKey,
-  { date, note, periods, departments, repeatsEveryYear, followsBankHoliday }: SpecialDayToSave,
-  repeatsUntil: string | null = null,
+  {
+    venue,
+    toSave: { date, note, periods, departments, repeatsEveryYear, followsBankHoliday },
+    repeatsUntil = null,
+  }: { venue: SpecialDayVenueKey; toSave: SpecialDayToSave; repeatsUntil?: string | null },
 ): Promise<StoredSpecialDay> {
   const row = await db.specialDay.create({
     data: {

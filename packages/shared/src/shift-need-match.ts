@@ -45,7 +45,7 @@ export function shiftNeedsOn(
       const endsAt =
         shiftNeed.endTime === null
           ? untilCloseEndsAt(startsAt, departmentClose)
-          : shiftEndsAt(localDate, startTime, shiftNeed.endTime, timeZone);
+          : shiftEndsAt({ localDate, startTime, endTime: shiftNeed.endTime, timeZone });
       return [{ shiftNeed, date: localDate, startsAt, endsAt }];
     });
 }
@@ -78,12 +78,17 @@ function peopleWantedBy(needs: ShiftNeedOnDate[]): number[] {
   return needs.flatMap((need, needIndex) => Array.from({ length: need.shiftNeed.headcount }, () => needIndex));
 }
 
-export function matchShiftNeeds(
-  dates: string[],
-  shiftNeeds: ShiftNeed[],
-  shifts: ShiftForShiftNeeds[],
-  departmentClose: DepartmentClose,
-): MatchedShiftNeed[] {
+export function matchShiftNeeds({
+  dates,
+  shiftNeeds,
+  shifts,
+  departmentClose,
+}: {
+  dates: string[];
+  shiftNeeds: ShiftNeed[];
+  shifts: ShiftForShiftNeeds[];
+  departmentClose: DepartmentClose;
+}): MatchedShiftNeed[] {
   const needs = dates.flatMap((date) => shiftNeedsOn(date, shiftNeeds, departmentClose));
   const needIndexOfPersonWanted = peopleWantedBy(needs);
   const peopleEachShiftCanBe = shifts.map((shift) =>

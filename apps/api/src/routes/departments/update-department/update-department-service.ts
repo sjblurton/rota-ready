@@ -18,7 +18,7 @@ async function updateRefusal(
   { name }: UpdateDepartment,
 ): Promise<Refused<'not_found' | 'department_name_taken'> | null> {
   if (!(await findActiveDepartment(tx, venueId, id))) return refuse(apiErrorCode.not_found);
-  if (name !== undefined && (await isDepartmentNameTaken(tx, venueId, name, id))) {
+  if (name !== undefined && (await isDepartmentNameTaken(tx, { venueId, name, exceptId: id }))) {
     return refuse(apiErrorCode.department_name_taken);
   }
   return null;

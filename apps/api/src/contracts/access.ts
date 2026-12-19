@@ -41,7 +41,7 @@ export function accessGuards({
         : refuse(apiErrorCode.not_found);
     },
     venueOwner: async (req: Request) => {
-      const ownership = await venueOwnerOf(req, authConfig, db, venues);
+      const ownership = await venueOwnerOf({ req, config: authConfig, db, venues });
       return ownership.ok ? found({ context: ownership.owner }) : ownership;
     },
     venueViewer: async (req: Request) => {

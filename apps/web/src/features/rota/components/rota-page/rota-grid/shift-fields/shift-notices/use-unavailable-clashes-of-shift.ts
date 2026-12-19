@@ -37,7 +37,9 @@ function shiftTimesOrWholeDay(
     const closesAt = untilCloseEndsAt(date, startTime, departmentClose);
     return closesAt ? { startsAt, endsAt: closesAt } : wholeDay;
   }
-  return isTime(endTime) ? { startsAt, endsAt: shiftEndsAt(date, startTime, endTime, timeZone) } : wholeDay;
+  return isTime(endTime)
+    ? { startsAt, endsAt: shiftEndsAt({ localDate: date, startTime, endTime, timeZone }) }
+    : wholeDay;
 }
 
 export function useUnavailableClashesOfShift(

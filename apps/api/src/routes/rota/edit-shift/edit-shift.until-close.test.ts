@@ -39,7 +39,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     await createUser(app.db, OWNER);
     ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
     sam = await createActiveStaffMember(app.db, ownVenue, SAM);
-    rota = await createRotaFor(app.db, ownVenue, WEEK_START);
+    rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
     await app.request('PUT', `${await firstDepartmentPath(app.db, ownVenue)}/opening-hours`, {
       as: OWNER,
       body: { weekdays: [MONDAY], periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
@@ -52,7 +52,9 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     let shift: { id: string };
 
     beforeEach(async () => {
-      shift = await createShift(app.db, rota, sam, {
+      shift = await createShift(app.db, {
+        rota,
+        staffMember: sam,
         startsAt: '2026-11-16T18:00:00.000Z',
         endsAt: '2026-11-16T22:00:00.000Z',
       });
@@ -163,7 +165,9 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     let shift: { id: string };
 
     beforeEach(async () => {
-      shift = await createShift(app.db, rota, sam, {
+      shift = await createShift(app.db, {
+        rota,
+        staffMember: sam,
         startsAt: '2026-11-16T18:00:00.000Z',
         endsAt: '2026-11-17T00:00:00.000Z',
         untilClose: true,

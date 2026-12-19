@@ -8,12 +8,17 @@ import { checkShift, type SavedShiftResult } from '#src/modules/shifts/shift-che
 import { createShift } from './add-shift-data.js';
 
 export function createAddShiftService({ db, clock }: { db: Db; clock: Clock }) {
-  return async function addShift(
-    venue: Venue,
-    userId: string,
-    weekStart: string,
-    request: ShiftRequest,
-  ): Promise<SavedShiftResult> {
+  return async function addShift({
+    venue,
+    userId,
+    weekStart,
+    request,
+  }: {
+    venue: Venue;
+    userId: string;
+    weekStart: string;
+    request: ShiftRequest;
+  }): Promise<SavedShiftResult> {
     return db.$transaction(async (tx): Promise<SavedShiftResult> => {
       const checked = await checkShift(tx, { venue, weekStart, request });
       if (!checked.ok) return checked;

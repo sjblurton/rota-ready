@@ -8,15 +8,13 @@ import { countActiveRoles, createRole, restoreRole } from './add-role-data.js';
 
 async function createOrRestoreRole(
   db: DbClient,
-  venueId: string,
-  departmentId: string,
-  name: string,
+  { venueId, departmentId, name }: { venueId: string; departmentId: string; name: string },
 ): Promise<{ ok: true; role: Role } | Refused<'role_name_taken'>> {
   const nameKey = roleNameKey(name);
   const existing = await findRoleNamed(db, venueId, nameKey);
   if (!existing) return { ok: true, role: await createRole(db, { venueId, departmentId, name, nameKey }) };
   if (!existing.archivedAt) return refuse(apiErrorCode.role_name_taken);
-  return { ok: true, role: await restoreRole(db, existing.id, departmentId, name) };
+  return { ok: true, role: await restoreRole(db, { id: existing.id, departmentId, name }) };
 }
 
 function findDepartmentForNewRole(db: DbClient, venueId: string, departmentId: string | undefined) {
@@ -35,7 +33,7 @@ export function createAddRoleService({ db }: { db: Db }) {
       const department = await findDepartmentForNewRole(tx, venueId, departmentId);
       if (!department) return refuse(apiErrorCode.not_found);
       if ((await countActiveRoles(tx, venueId)) >= ROLE_LIMIT) return refuse(apiErrorCode.role_limit_reached);
-      return createOrRestoreRole(tx, venueId, department.id, name);
+      return createOrRestoreRole(tx, { venueId, departmentId: department.id, name });
     });
   };
 }

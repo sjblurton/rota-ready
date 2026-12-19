@@ -287,17 +287,25 @@ function instantAt(date: string, time: string) {
   return zonedTimeToUtc(date, time, TIME_ZONE);
 }
 
-function shiftRequestFor(
-  staffMember: StaffMember,
-  roleIdOf: (name: string) => string,
-  weekStart: string,
-  [day, startTime, endTime, role]: PlannedShift,
-): ShiftRequest {
+function shiftRequestFor({
+  staffMember,
+  roleIdOf,
+  weekStart,
+  planned: [day, startTime, endTime, role],
+}: {
+  staffMember: StaffMember;
+  roleIdOf: (name: string) => string;
+  weekStart: string;
+  planned: PlannedShift;
+}): ShiftRequest {
   const date = addDays(weekStart, day);
   const times =
     endTime === UNTIL_CLOSE
       ? { untilClose: true as const }
-      : { untilClose: false as const, endsAt: shiftEndsAt(date, startTime, endTime, TIME_ZONE).toISOString() };
+      : {
+          untilClose: false as const,
+          endsAt: shiftEndsAt({ localDate: date, startTime, endTime, timeZone: TIME_ZONE }).toISOString(),
+        };
   return {
     staffMemberId: staffMember.id,
     startsAt: instantAt(date, startTime).toISOString(),
@@ -318,19 +326,24 @@ type ShiftsOfWeek = (plan: PlannedStaffMember) => PlannedShift[];
 
 const usualShifts: ShiftsOfWeek = (plan) => plan.shifts;
 
-async function addShiftsOfWeek(
-  seeder: Seeder,
-  { venue, roleIdOf, staff }: World,
-  weekStart: string,
-  shiftsOf: ShiftsOfWeek = usualShifts,
-) {
+async function addShiftsOfWeek({
+  seeder,
+  world: { venue, roleIdOf, staff },
+  weekStart,
+  shiftsOf = usualShifts,
+}: {
+  seeder: Seeder;
+  world: World;
+  weekStart: string;
+  shiftsOf?: ShiftsOfWeek | undefined;
+}) {
   seeder.setClock(instantAt(addDays(weekStart, -5), '10:00'));
   const shiftsByStaffMember = await Promise.all(
     staff.map(async ({ staffMember, plan }) => {
       const shifts: Shift[] = [];
       for (const planned of shiftsOf(plan).filter(([day]) => !isChristmasDay(addDays(weekStart, day)))) {
         shifts.push(
-          await seeder.addShift(venue, weekStart, shiftRequestFor(staffMember, roleIdOf, weekStart, planned)),
+          await seeder.addShift(venue, weekStart, shiftRequestFor({ staffMember, roleIdOf, weekStart, planned })),
         );
       }
       return shifts;
@@ -352,14 +365,14 @@ const DECLINED = { response: ShiftResponse.declined, declineReason: "Can't make 
 const CONFIRMED = { response: ShiftResponse.confirmed } as const;
 
 async function seedLastWeek(seeder: Seeder, world: World, weekStart: string) {
-  const shifts = await addShiftsOfWeek(seeder, world, weekStart);
+  const shifts = await addShiftsOfWeek({ seeder, world, weekStart });
   await publishWeek(seeder, world, weekStart);
   answerAt(seeder, weekStart);
   await Promise.all(shifts.map((shift, index) => seeder.respond(shift, index % 8 === 3 ? DECLINED : CONFIRMED)));
 }
 
 async function seedThisWeek(seeder: Seeder, world: World, weekStart: string) {
-  const shifts = await addShiftsOfWeek(seeder, world, weekStart);
+  const shifts = await addShiftsOfWeek({ seeder, world, weekStart });
   await publishWeek(seeder, world, weekStart);
   answerAt(seeder, weekStart);
   const confirmed = shifts.filter((_, index) => index % 3 === 0);
@@ -373,19 +386,34 @@ async function seedThisWeek(seeder: Seeder, world: World, weekStart: string) {
   if (!changed || !removed) throw new Error('This Week needs two unanswered Shifts with an end time');
   seeder.setClock(instantAt(addDays(weekStart, -1), '15:00'));
   const oneHour = 60 * 60 * 1000;
-  await seeder.editShift(world.venue, weekStart, changed, {
-    staffMemberId: changed.staffMemberId,
-    startsAt: new Date(changed.startsAt.getTime() + oneHour).toISOString(),
-    endsAt: new Date(changed.endsAt.getTime() + oneHour).toISOString(),
-    untilClose: false,
-    roleId: changed.roleId,
-    notes: 'Starts an hour later for the delivery',
+  await seeder.editShift({
+    venue: world.venue,
+    weekStart,
+    shift: changed,
+    request: {
+      staffMemberId: changed.staffMemberId,
+      startsAt: new Date(changed.startsAt.getTime() + oneHour).toISOString(),
+      endsAt: new Date(changed.endsAt.getTime() + oneHour).toISOString(),
+      untilClose: false,
+      roleId: changed.roleId,
+      notes: 'Starts an hour later for the delivery',
+    },
   });
   await seeder.deleteShift(weekStart, removed);
 }
 
-async function seedPublishedWeek(seeder: Seeder, world: World, weekStart: string, shiftsOf?: ShiftsOfWeek) {
-  await addShiftsOfWeek(seeder, world, weekStart, shiftsOf);
+async function seedPublishedWeek({
+  seeder,
+  world,
+  weekStart,
+  shiftsOf,
+}: {
+  seeder: Seeder;
+  world: World;
+  weekStart: string;
+  shiftsOf?: ShiftsOfWeek | undefined;
+}) {
+  await addShiftsOfWeek({ seeder, world, weekStart, shiftsOf });
   await publishWeek(seeder, world, weekStart);
 }
 
@@ -578,7 +606,7 @@ async function seedRoleMovedAwayFromBar(seeder: Seeder, { venue, departments }: 
   const { role: roleName, ...details } = ROLE_MOVED_AWAY;
   const role = await seeder.addRole(venue, { name: roleName, departmentId: bar.id });
   const staffMember = await seeder.addStaffMember(venue, { ...details, roleId: role.id });
-  await seeder.addRow(venue, bar, weekStart, { staffMemberId: staffMember.id });
+  await seeder.addRow({ venue, department: bar, weekStart, row: { staffMemberId: staffMember.id } });
   await seeder.moveRole(role, kitchen);
 }
 
@@ -633,10 +661,10 @@ export const seedBusyVenue: VenueSeed = async (seeder, owner, today) => {
     await seeder.addUnavailableEveryWeek(world.venue, staffMemberNamed(world, name), request);
   }
 
-  for (const { weekStart, shiftsOf } of history.weeks) await seedPublishedWeek(seeder, world, weekStart, shiftsOf);
+  for (const { weekStart, shiftsOf } of history.weeks) await seedPublishedWeek({ seeder, world, weekStart, shiftsOf });
   await seedLastWeek(seeder, world, lastWeek);
   await seedThisWeek(seeder, world, thisWeek);
-  await seedPublishedWeek(seeder, world, nextWeek);
+  await seedPublishedWeek({ seeder, world, weekStart: nextWeek });
   const overAShift = addDays(nextWeek, UNAVAILABLE_OVER_A_SHIFT_NEXT_WEEK.day);
   await seeder.addUnavailableDate(world.venue, staffMemberNamed(world, UNAVAILABLE_OVER_A_SHIFT_NEXT_WEEK.name), {
     firstDate: overAShift,

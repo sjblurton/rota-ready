@@ -32,7 +32,7 @@ describe('/api/venues/:venueId/roles', () => {
 
   describe('GET /roles', () => {
     beforeEach(async () => {
-      await createRole(app.db, otherVenue, 'Bar');
+      await createRole(app.db, { venue: otherVenue, name: 'Bar' });
     });
 
     describe('when no token is sent', () => {
@@ -68,10 +68,10 @@ describe('/api/venues/:venueId/roles', () => {
 
       beforeEach(async () => {
         kitchen = await firstDepartmentOf(app.db, ownVenue);
-        drinks = await createDepartment(app.db, ownVenue, 'Drinks');
-        await createRole(app.db, ownVenue, 'kitchen porter', { department: kitchen });
-        await createRole(app.db, ownVenue, 'Bar', { department: drinks });
-        await createRole(app.db, otherVenue, 'Floor');
+        drinks = await createDepartment(app.db, { venue: ownVenue, name: 'Drinks' });
+        await createRole(app.db, { venue: ownVenue, name: 'kitchen porter', department: kitchen });
+        await createRole(app.db, { venue: ownVenue, name: 'Bar', department: drinks });
+        await createRole(app.db, { venue: otherVenue, name: 'Floor' });
         response = await app.request('GET', rolesPath(ownVenue), { as: OWNER });
       });
 

@@ -27,7 +27,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId with a Close-down
       firstDepartment: 'Main',
       closeDownMinutes: 60,
     });
-    bar = await createDepartment(app.db, ownVenue, 'Bar', { closeDownMinutes: 60 });
+    bar = await createDepartment(app.db, { venue: ownVenue, name: 'Bar', closeDownMinutes: 60 });
     otherMain = await firstDepartmentOf(app.db, otherVenue);
   });
 

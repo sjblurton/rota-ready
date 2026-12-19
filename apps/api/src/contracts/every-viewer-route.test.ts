@@ -92,9 +92,9 @@ describe('when the app is running, every route open to a Manager who can view a 
     const venue = await moveVenueToPro(app.db, await createVenueFor(app.db, OWNER, { name: 'The Crown' }));
     venueId = venue.id;
     floor = await firstDepartmentOf(app.db, venue);
-    kitchen = await createDepartment(app.db, venue, 'Kitchen');
+    kitchen = await createDepartment(app.db, { venue, name: 'Kitchen' });
     await createManagerFor(app.db, MANAGER, venue);
-    await giveDepartmentAccess(app.db, MANAGER, floor, 'view');
+    await giveDepartmentAccess(app.db, { user: MANAGER, department: floor, level: 'view' });
     const document = (await (await app.request('GET', '/api/openapi.json')).json()) as OpenApiDocument;
     routes = servedRoutes(app.app).flatMap((served) => {
       const [method, route] = served.split(' ') as [string, string];
@@ -204,9 +204,14 @@ describe('when the app is running, every route open to a Manager who can view a 
         where: { id: sam.id },
         data: { note: 'allergic to nuts', targetMinutes: 1800, maximumMinutes: 2400 },
       });
-      await createRole(app.db, venue, 'Cook', { department: kitchen });
-      const rota = await createPublishedRotaFor(app.db, venue, WEEK_START);
-      await createShift(app.db, rota, sam, { startsAt: '2026-11-17T09:00:00Z', endsAt: '2026-11-17T17:00:00Z' });
+      await createRole(app.db, { venue, name: 'Cook', department: kitchen });
+      const rota = await createPublishedRotaFor(app.db, { venue, weekStart: WEEK_START });
+      await createShift(app.db, {
+        rota,
+        staffMember: sam,
+        startsAt: '2026-11-17T09:00:00Z',
+        endsAt: '2026-11-17T17:00:00Z',
+      });
       await app.db.shift.updateMany({ data: { notes: 'bring keys', declineReason: 'dentist' } });
       const route = { method: 'GET', route: PUBLISHED_ROTA_ROUTE, access: 'departmentViewer' } as const;
       body = (await answerTo(MANAGER, route, floor.id)).body;

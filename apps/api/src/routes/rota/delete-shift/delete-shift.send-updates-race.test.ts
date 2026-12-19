@@ -42,8 +42,10 @@ describe('DELETE a Shift and POST send-updates on the same Rota at once', () => 
     await moveVenueToPro(app.db, venue);
     rotaPath = `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}`;
     const sam = await createActiveStaffMember(app.db, venue, SAM);
-    const rota = await createRotaFor(app.db, venue, WEEK_START);
-    await createShift(app.db, rota, sam, {
+    const rota = await createRotaFor(app.db, { venue, weekStart: WEEK_START });
+    await createShift(app.db, {
+      rota,
+      staffMember: sam,
       startsAt: '2026-11-16T09:00:00.000Z',
       endsAt: '2026-11-16T17:00:00.000Z',
     });

@@ -83,7 +83,7 @@ try {
   execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], { stdio: 'inherit' });
   for (const [email, seedVenue] of seeds) {
     const owner = await signInOrSignUp(supabaseUrl, publishableKey, email);
-    await reseedVenueOf({ db, staffLinkKey }, owner, seedVenue, today);
+    await reseedVenueOf({ db, staffLinkKey }, { owner, seedVenue, today });
     console.log(`Seeded ${email} (password: ${PASSWORD})`);
     if (email === DEV_EMAIL) {
       const manager = await signInOrSignUp(supabaseUrl, publishableKey, MANAGER_EMAIL);

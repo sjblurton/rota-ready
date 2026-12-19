@@ -57,7 +57,9 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
   }
 
   async function addKitchenShift(day: string) {
-    await createShift(app.db, kitchenRota, sam, {
+    await createShift(app.db, {
+      rota: kitchenRota,
+      staffMember: sam,
       startsAt: `2026-11-${day}T09:00:00.000Z`,
       endsAt: `2026-11-${day}T17:00:00.000Z`,
     });
@@ -73,11 +75,11 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
       firstDepartment: 'Kitchen',
     });
     kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, venue, 'Bar');
-    await createRole(app.db, venue, 'Chef', { department: kitchen });
-    await createRole(app.db, venue, 'Bartender', { department: bar });
+    bar = await createDepartment(app.db, { venue, name: 'Bar' });
+    await createRole(app.db, { venue, name: 'Chef', department: kitchen });
+    await createRole(app.db, { venue, name: 'Bartender', department: bar });
     sam = await createActiveStaffMember(app.db, venue, SAM);
-    kitchenRota = await createRotaFor(app.db, venue, WEEK_START, { department: kitchen });
+    kitchenRota = await createRotaFor(app.db, { venue, weekStart: WEEK_START, department: kitchen });
     await addKitchenShift('16');
     await addKitchenShift('17');
     await addKitchenShift('18');
@@ -97,8 +99,14 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
 
     describe('and a Sunday Shift last Week ends inside this Week', () => {
       beforeEach(async () => {
-        const previousRota = await createRotaFor(app.db, venue, PREVIOUS_WEEK_START, { department: kitchen });
-        await createShift(app.db, previousRota, sam, {
+        const previousRota = await createRotaFor(app.db, {
+          venue,
+          weekStart: PREVIOUS_WEEK_START,
+          department: kitchen,
+        });
+        await createShift(app.db, {
+          rota: previousRota,
+          staffMember: sam,
           startsAt: '2026-11-15T20:00:00.000Z',
           endsAt: '2026-11-16T02:00:00.000Z',
         });
@@ -144,8 +152,10 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
 
     beforeEach(async () => {
       await setSamsMaximum(28);
-      const barRota = await createRotaFor(app.db, venue, WEEK_START, { department: bar });
-      barShift = await createShift(app.db, barRota, sam, {
+      const barRota = await createRotaFor(app.db, { venue, weekStart: WEEK_START, department: bar });
+      barShift = await createShift(app.db, {
+        rota: barRota,
+        staffMember: sam,
         startsAt: '2026-11-20T18:00:00.000Z',
         endsAt: '2026-11-21T00:00:00.000Z',
         role: 'Bartender',
@@ -213,8 +223,10 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Ma
 
     describe('and Sam works 6 hours in the Bar that Week', () => {
       beforeEach(async () => {
-        const barRota = await createRotaFor(app.db, venue, UNSAVED_WEEK_START, { department: bar });
-        await createShift(app.db, barRota, sam, {
+        const barRota = await createRotaFor(app.db, { venue, weekStart: UNSAVED_WEEK_START, department: bar });
+        await createShift(app.db, {
+          rota: barRota,
+          staffMember: sam,
           startsAt: '2026-11-24T12:00:00.000Z',
           endsAt: '2026-11-24T18:00:00.000Z',
           role: 'Bartender',

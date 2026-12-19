@@ -56,10 +56,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
     await createUser(app.db, OTHER_OWNER);
     venue = await createVenueFor(app.db, OWNER, { name: 'The Crown' });
     kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, venue, 'Bar');
-    chef = await createRole(app.db, venue, 'Chef', { department: kitchen });
-    bartender = await createRole(app.db, venue, 'Bartender', { department: bar });
-    barback = await createRole(app.db, venue, 'Barback', { department: bar });
+    bar = await createDepartment(app.db, { venue, name: 'Bar' });
+    chef = await createRole(app.db, { venue, name: 'Chef', department: kitchen });
+    bartender = await createRole(app.db, { venue, name: 'Bartender', department: bar });
+    barback = await createRole(app.db, { venue, name: 'Barback', department: bar });
     alex = await createActiveStaffMember(app.db, venue, ALEX);
   });
 
@@ -94,7 +94,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
 
     beforeEach(async () => {
       await addAlexsRow(chef.id);
-      runner = await createRole(app.db, venue, 'Runner', { department: kitchen });
+      runner = await createRole(app.db, { venue, name: 'Runner', department: kitchen });
       response = await addAlexsRow(runner.id);
     });
 

@@ -136,7 +136,7 @@ describe('POST /api/venues/:venueId/departments', () => {
 
   describe('when the Venue already has two Departments', () => {
     beforeEach(async () => {
-      await createDepartment(app.db, ownVenue, 'Bar');
+      await createDepartment(app.db, { venue: ownVenue, name: 'Bar' });
     });
 
     describe('when the Owner adds a third', () => {
@@ -170,10 +170,10 @@ describe('POST /api/venues/:venueId/departments', () => {
   describe('when the Venue has 19 Departments and two archived ones', () => {
     beforeEach(async () => {
       for (let number = 2; number <= 19; number++) {
-        await createDepartment(app.db, ownVenue, `Department ${number}`);
+        await createDepartment(app.db, { venue: ownVenue, name: `Department ${number}` });
       }
-      await createDepartment(app.db, ownVenue, 'Old Terrace', { archivedAt: ARCHIVED_AT });
-      await createDepartment(app.db, ownVenue, 'Old Cellar', { archivedAt: ARCHIVED_AT });
+      await createDepartment(app.db, { venue: ownVenue, name: 'Old Terrace', archivedAt: ARCHIVED_AT });
+      await createDepartment(app.db, { venue: ownVenue, name: 'Old Cellar', archivedAt: ARCHIVED_AT });
     });
 
     describe('when another request adds a 20th while the Owner adds one', () => {

@@ -68,9 +68,9 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
   describe('when a member of another venue requests it, and that venue is on Pro', () => {
     beforeEach(async () => {
       await moveVenueToPro(app.db, otherVenue);
-      const rota = await createRotaFor(app.db, otherVenue, WEEK_START);
+      const rota = await createRotaFor(app.db, { venue: otherVenue, weekStart: WEEK_START });
       const sam = await createActiveStaffMember(app.db, otherVenue, SAM);
-      await createShift(app.db, { id: rota.id, venueId: otherVenue.id }, sam, MONDAY_9_TO_5);
+      await createShift(app.db, { rota: { id: rota.id, venueId: otherVenue.id }, staffMember: sam, ...MONDAY_9_TO_5 });
       response = await app.request('POST', await publishPath(app.db, otherVenue, WEEK_START), { as: OWNER });
     });
 

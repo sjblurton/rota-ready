@@ -138,7 +138,11 @@ describe('a Manager of a Venue who has been given nothing yet', () => {
 
   describe('when the Owner adds a Department after the Manager has Can edit on the first', () => {
     beforeEach(async () => {
-      await giveDepartmentAccess(app.db, MANAGER, await firstDepartmentOf(app.db, venue), 'edit');
+      await giveDepartmentAccess(app.db, {
+        user: MANAGER,
+        department: await firstDepartmentOf(app.db, venue),
+        level: 'edit',
+      });
       response = await app.request('POST', `/api/venues/${venue.id}/departments`, {
         as: OWNER,
         body: { name: 'Bar' },
@@ -153,7 +157,11 @@ describe('a Manager of a Venue who has been given nothing yet', () => {
 
   describe('when the Venue moves from Pro to Free and back with Can edit on its first Department', () => {
     beforeEach(async () => {
-      await giveDepartmentAccess(app.db, MANAGER, await firstDepartmentOf(app.db, venue), 'edit');
+      await giveDepartmentAccess(app.db, {
+        user: MANAGER,
+        department: await firstDepartmentOf(app.db, venue),
+        level: 'edit',
+      });
       await moveVenueToFree(app.db, venue);
       await moveVenueToPro(app.db, venue);
     });

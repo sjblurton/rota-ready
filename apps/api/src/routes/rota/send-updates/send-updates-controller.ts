@@ -42,14 +42,14 @@ function toSendUpdatesResult(result: NotifyResult<StaffMemberToUpdate>) {
 }
 
 export function sendUpdatesController(sendUpdates: SendUpdatesService) {
-  async function sent(...input: Parameters<SendUpdatesService>) {
-    const result = await sendUpdates(...input);
+  async function sent(input: Parameters<SendUpdatesService>[0]) {
+    const result = await sendUpdates(input);
     return result.ok ? reply(toSendUpdatesResult(result)) : result;
   }
 
   return {
     inDepartment: handlerFor(sendUpdatesContract, ({ venue, userId, department, params }) =>
-      sent(venue, userId, department, params.weekStart),
+      sent({ venue, userId, department, weekStart: params.weekStart }),
     ),
   };
 }

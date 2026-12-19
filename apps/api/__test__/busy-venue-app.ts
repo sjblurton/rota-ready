@@ -47,7 +47,10 @@ async function clone(admin: pg.Client, template: string, database: string) {
   await admin.query(`CREATE DATABASE ${admin.escapeIdentifier(database)} TEMPLATE ${admin.escapeIdentifier(template)}`);
 }
 
-async function seedTemplate(admin: pg.Client, template: string, building: string, today: string) {
+async function seedTemplate(
+  admin: pg.Client,
+  { template, building, today }: { template: string; building: string; today: string },
+) {
   await dropDatabase(admin, building);
   await clone(admin, `${inject('runName')}_pristine`, building);
   const db = createDb(databaseUrlOnServer(serverUrl(), building));
@@ -80,7 +83,7 @@ export async function startTestAppOnBusyVenue(
 
   await withBusyVenueLock(async (admin) => {
     if (!(await databaseExists(admin, template))) {
-      await seedTemplate(admin, template, `${run}_building_${date}`, today);
+      await seedTemplate(admin, { template, building: `${run}_building_${date}`, today });
     }
     await clone(admin, template, database);
   });

@@ -16,14 +16,14 @@ function toPublishResult(result: NotifyResult<StaffMemberToNotify>) {
 }
 
 export function publishController(publish: PublishService) {
-  async function published(...input: Parameters<PublishService>) {
-    const result = await publish(...input);
+  async function published(input: Parameters<PublishService>[0]) {
+    const result = await publish(input);
     return result.ok ? reply(toPublishResult(result)) : result;
   }
 
   return {
     inDepartment: handlerFor(publishContract, ({ venue, userId, department, params }) =>
-      published(venue, userId, department, params.weekStart),
+      published({ venue, userId, department, weekStart: params.weekStart }),
     ),
   };
 }

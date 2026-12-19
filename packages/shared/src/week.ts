@@ -44,12 +44,21 @@ export function isWeekStart(value: string): boolean {
   return isLocalDate(value) && Temporal.PlainDate.from(value).dayOfWeek === MONDAY;
 }
 
-export function zonedTimeToUtc(
-  localDate: string,
-  time: string,
-  timeZone: string,
-  disambiguation: Disambiguation = 'compatible',
-): Date {
+export function zonedTimeToUtc(localDate: string, time: string, timeZone: string): Date {
+  return zonedTimeToUtcWhenAmbiguous({ localDate, time, timeZone, disambiguation: 'compatible' });
+}
+
+export function zonedTimeToUtcWhenAmbiguous({
+  localDate,
+  time,
+  timeZone,
+  disambiguation,
+}: {
+  localDate: string;
+  time: string;
+  timeZone: string;
+  disambiguation: Disambiguation;
+}): Date {
   const instant = Temporal.PlainDate.from(localDate)
     .toPlainDateTime(Temporal.PlainTime.from(time))
     .toZonedDateTime(timeZone, { disambiguation })

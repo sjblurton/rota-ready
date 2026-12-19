@@ -5,9 +5,7 @@ import { timeOfDay } from '#src/modules/opening-hours/opening-hours-data.js';
 
 export async function replaceOpeningPeriods(
   db: DbClient,
-  department: DepartmentKey,
-  weekdays: Weekday[],
-  periods: OpeningPeriod[],
+  { department, weekdays, periods }: { department: DepartmentKey; weekdays: Weekday[]; periods: OpeningPeriod[] },
 ) {
   await db.openingPeriod.deleteMany({ where: { departmentId: department.id, weekday: { in: weekdays } } });
   await db.openingPeriod.createMany({

@@ -23,7 +23,10 @@ describe('reseeding a Venue for the dev User', () => {
   let venues: Venue[];
 
   async function seed() {
-    await reseedVenueOf({ db: app.db, staffLinkKey: randomBytes(32) }, DEV_USER, seedSmallVenue, TODAY);
+    await reseedVenueOf(
+      { db: app.db, staffLinkKey: randomBytes(32) },
+      { owner: DEV_USER, seedVenue: seedSmallVenue, today: TODAY },
+    );
     venues = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as Venue[];
   }
 
@@ -75,8 +78,8 @@ describe('reseeding a Venue for the dev User', () => {
       firstVenueId = venue.id;
       const sam = await app.db.staffMember.findFirstOrThrow({ where: { venueId: venue.id } });
       const kitchen = await app.db.department.findFirstOrThrow({ where: { venueId: venue.id } });
-      const draft = await createRotaFor(app.db, venue, WEEK_START);
-      const shift = await createShift(app.db, draft, sam, MONDAY_9_TO_5);
+      const draft = await createRotaFor(app.db, { venue, weekStart: WEEK_START });
+      const shift = await createShift(app.db, { rota: draft, staffMember: sam, ...MONDAY_9_TO_5 });
       const rotaPath = `/api/venues/${venue.id}/departments/${kitchen.id}/rotas/${WEEK_START}`;
       await app.request('POST', `${rotaPath}/publish`, { as: DEV_USER });
       await app.request('DELETE', `${rotaPath}/shifts/${shift.id}`, { as: DEV_USER });

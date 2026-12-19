@@ -71,14 +71,14 @@ export function createDraftService({
       await lockVenueUntilCommit(tx, venue.id);
       const now = clock.now();
       const inProgressAfter = new Date(now.getTime() - DRAFT_IN_PROGRESS_FOR_MS);
-      if (await findDraftRunInProgress(tx, department.id, weekStart, inProgressAfter)) {
+      if (await findDraftRunInProgress(tx, { departmentId: department.id, weekStart, startedAfter: inProgressAfter })) {
         return refuse(apiErrorCode.draft_in_progress);
       }
       const interrupted = retry
         ? await findInterruptedDraftRun(tx, { departmentId: department.id, weekStart, userId })
         : null;
       const { from, to } = calendarMonthOf(now, venue.timeZone);
-      const monthlyDraftsUsed = interrupted ? 0 : await countDraftsOfVenueBetween(tx, venue.id, from, to);
+      const monthlyDraftsUsed = interrupted ? 0 : await countDraftsOfVenueBetween(tx, { venueId: venue.id, from, to });
       if (monthlyDraftsUsed >= draftSettings.draftsPerMonth) return refuse(apiErrorCode.draft_rate_limited);
       if (!burstLimit.tryToDraft(userId)) return refuse(apiErrorCode.draft_rate_limited);
       const run = await startDraftRun(tx, {
@@ -163,7 +163,7 @@ export function createDraftService({
       });
       const stoppedEarly = proposals > draftSettings.proposalsPerDraft;
       const outcome = draftOutcomeOf(signal.aborted, ending.ok, stoppedEarly);
-      await finishDraftRun(db, run.id, ending.usage, { ...tally, outcome });
+      await finishDraftRun(db, { id: run.id, tokensUsed: ending.usage, data: { ...tally, outcome } });
       if (signal.aborted) return;
       if (ending.ok) {
         send({ event: stoppedEarly ? 'stopped_early' : 'done', data: {} });

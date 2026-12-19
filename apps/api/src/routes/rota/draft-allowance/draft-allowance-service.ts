@@ -26,7 +26,7 @@ export function createDraftAllowanceService({
     if (!isAvailableFor(venue)) return refuse(apiErrorCode.draft_unavailable);
     const { from, to } = calendarMonthOf(clock.now(), venue.timeZone);
     const [drafted, hasCover] = await Promise.all([
-      countDraftsOfVenueBetween(db, venue.id, from, to),
+      countDraftsOfVenueBetween(db, { venueId: venue.id, from, to }),
       hasDraftCover(db, department, weekStart),
     ]);
     const allowance: DraftAllowance = {

@@ -30,13 +30,17 @@ describe('GET /api/venues/:venueId/managers', () => {
     venue = await createVenueFor(app.db, OWNER, { firstDepartment: 'Kitchen' });
     otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
     kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, venue, 'Bar');
+    bar = await createDepartment(app.db, { venue, name: 'Bar' });
     await createManagerFor(app.db, MANAGER, venue);
     await createManagerFor(app.db, NO_ACCESS_MANAGER, venue);
     await createManagerFor(app.db, OTHER_MANAGER, otherVenue);
-    await giveDepartmentAccess(app.db, MANAGER, kitchen, 'edit');
-    await giveDepartmentAccess(app.db, MANAGER, bar, 'view');
-    await giveDepartmentAccess(app.db, OTHER_MANAGER, await firstDepartmentOf(app.db, otherVenue), 'edit');
+    await giveDepartmentAccess(app.db, { user: MANAGER, department: kitchen, level: 'edit' });
+    await giveDepartmentAccess(app.db, { user: MANAGER, department: bar, level: 'view' });
+    await giveDepartmentAccess(app.db, {
+      user: OTHER_MANAGER,
+      department: await firstDepartmentOf(app.db, otherVenue),
+      level: 'edit',
+    });
   });
 
   afterEach(() => app.close());

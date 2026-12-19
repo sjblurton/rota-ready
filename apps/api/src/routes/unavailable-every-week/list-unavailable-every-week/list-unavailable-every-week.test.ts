@@ -34,7 +34,17 @@ describe('GET /api/venues/:venueId/unavailable-every-week', () => {
     return `/api/venues/${venue.id}/unavailable-every-week`;
   }
 
-  function addEveryWeek(venue: Venue, staffMember: StaffMember, body: object, as = OWNER) {
+  function addEveryWeek({
+    venue,
+    staffMember,
+    body,
+    as = OWNER,
+  }: {
+    venue: Venue;
+    staffMember: StaffMember;
+    body: object;
+    as?: typeof OWNER;
+  }) {
     return app.request('POST', `/api/venues/${venue.id}/staff-members/${staffMember.id}/unavailable-every-week`, {
       as,
       body,
@@ -53,7 +63,7 @@ describe('GET /api/venues/:venueId/unavailable-every-week', () => {
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      await addEveryWeek(ownVenue, susan, { days: 'monday', time: 'all_day' });
+      await addEveryWeek({ venue: ownVenue, staffMember: susan, body: { days: 'monday', time: 'all_day' } });
       response = await app.request('GET', everyWeekPath(ownVenue), { as: OTHER_OWNER });
     });
 
@@ -64,11 +74,27 @@ describe('GET /api/venues/:venueId/unavailable-every-week', () => {
 
   describe('when the Owner has added entries for Susan and Jo', () => {
     beforeEach(async () => {
-      await addEveryWeek(ownVenue, susan, { days: 'saturday', time: 'between', startsAt: '09:00', endsAt: '13:00' });
-      await addEveryWeek(ownVenue, jo, { days: 'tuesday', time: 'all_day' });
-      await addEveryWeek(ownVenue, susan, { days: 'monday_to_friday', time: 'before', endsAt: '12:00' });
-      await addEveryWeek(ownVenue, jo, { days: 'every_day', time: 'after', startsAt: '22:00' });
-      await addEveryWeek(ownVenue, susan, { days: 'saturday', time: 'after', startsAt: '20:00' });
+      await addEveryWeek({
+        venue: ownVenue,
+        staffMember: susan,
+        body: { days: 'saturday', time: 'between', startsAt: '09:00', endsAt: '13:00' },
+      });
+      await addEveryWeek({ venue: ownVenue, staffMember: jo, body: { days: 'tuesday', time: 'all_day' } });
+      await addEveryWeek({
+        venue: ownVenue,
+        staffMember: susan,
+        body: { days: 'monday_to_friday', time: 'before', endsAt: '12:00' },
+      });
+      await addEveryWeek({
+        venue: ownVenue,
+        staffMember: jo,
+        body: { days: 'every_day', time: 'after', startsAt: '22:00' },
+      });
+      await addEveryWeek({
+        venue: ownVenue,
+        staffMember: susan,
+        body: { days: 'saturday', time: 'after', startsAt: '20:00' },
+      });
       response = await app.request('GET', everyWeekPath(ownVenue), { as: OWNER });
     });
 
@@ -95,9 +121,14 @@ describe('GET /api/venues/:venueId/unavailable-every-week', () => {
   describe("when another venue has entries and one of the Owner's Staff Members is archived", () => {
     beforeEach(async () => {
       const anchorSusan = await createActiveStaffMember(app.db, otherVenue, SUSAN);
-      await addEveryWeek(otherVenue, anchorSusan, { days: 'monday', time: 'all_day' }, OTHER_OWNER);
-      await addEveryWeek(ownVenue, jo, { days: 'monday', time: 'all_day' });
-      await addEveryWeek(ownVenue, susan, { days: 'friday', time: 'all_day' });
+      await addEveryWeek({
+        venue: otherVenue,
+        staffMember: anchorSusan,
+        body: { days: 'monday', time: 'all_day' },
+        as: OTHER_OWNER,
+      });
+      await addEveryWeek({ venue: ownVenue, staffMember: jo, body: { days: 'monday', time: 'all_day' } });
+      await addEveryWeek({ venue: ownVenue, staffMember: susan, body: { days: 'friday', time: 'all_day' } });
       await app.request('POST', `/api/venues/${ownVenue.id}/staff-members/${jo.id}/archive`, { as: OWNER });
       response = await app.request('GET', everyWeekPath(ownVenue), { as: OWNER });
     });

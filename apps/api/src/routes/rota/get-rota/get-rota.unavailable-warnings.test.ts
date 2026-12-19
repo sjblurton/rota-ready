@@ -69,16 +69,22 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Un
     kitchen = await firstDepartmentOf(app.db, venue);
     sam = await createActiveStaffMember(app.db, venue, SAM);
     jo = await createActiveStaffMember(app.db, venue, JO);
-    const kitchenRota = await createRotaFor(app.db, venue, WEEK_START, { department: kitchen });
-    tuesdayEvening = await createShift(app.db, kitchenRota, sam, {
+    const kitchenRota = await createRotaFor(app.db, { venue, weekStart: WEEK_START, department: kitchen });
+    tuesdayEvening = await createShift(app.db, {
+      rota: kitchenRota,
+      staffMember: sam,
       startsAt: '2026-11-17T18:00:00.000Z',
       endsAt: '2026-11-17T22:00:00.000Z',
     });
-    wednesday = await createShift(app.db, kitchenRota, sam, {
+    wednesday = await createShift(app.db, {
+      rota: kitchenRota,
+      staffMember: sam,
       startsAt: '2026-11-18T09:00:00.000Z',
       endsAt: '2026-11-18T17:00:00.000Z',
     });
-    friday = await createShift(app.db, kitchenRota, sam, {
+    friday = await createShift(app.db, {
+      rota: kitchenRota,
+      staffMember: sam,
       startsAt: '2026-11-20T09:00:00.000Z',
       endsAt: '2026-11-20T17:00:00.000Z',
     });

@@ -75,9 +75,7 @@ export function findLiveShiftsAround(
 
 export async function findRecentPublishedWeeksOfDepartment(
   db: DbClient,
-  departmentId: string,
-  before: string,
-  take: number,
+  { departmentId, before, take }: { departmentId: string; before: string; take: number },
 ) {
   const rotas = await db.rota.findMany({
     where: {
@@ -102,9 +100,15 @@ export function startDraftRun(db: DbClient, data: Prisma.DraftRunUncheckedCreate
 
 export function finishDraftRun(
   db: DbClient,
-  id: string,
-  { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens }: TokensUsed,
-  data: { shiftsAdded: number; shiftsSkipped: number; outcome: DraftOutcome },
+  {
+    id,
+    tokensUsed: { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens },
+    data,
+  }: {
+    id: string;
+    tokensUsed: TokensUsed;
+    data: { shiftsAdded: number; shiftsSkipped: number; outcome: DraftOutcome };
+  },
 ) {
   return db.draftRun.update({
     where: { id },
@@ -124,7 +128,10 @@ export async function findStaffMemberForRules(db: DbClient, staffMemberId: strin
   return { maximumMinutes: staffMember.maximumMinutes, canWorkRole: staffMember.roles.length > 0 };
 }
 
-export function findDraftRunInProgress(db: DbClient, departmentId: string, weekStart: string, startedAfter: Date) {
+export function findDraftRunInProgress(
+  db: DbClient,
+  { departmentId, weekStart, startedAfter }: { departmentId: string; weekStart: string; startedAfter: Date },
+) {
   return db.draftRun.findFirst({
     where: { departmentId, weekStart: localDateColumn(weekStart), outcome: null, startedAt: { gt: startedAfter } },
     select: { id: true },

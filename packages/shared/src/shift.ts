@@ -11,7 +11,7 @@ import { unavailableWarningSchema, weekUnavailableSchema } from './unavailable-c
 import { optionalText, validationMessage, type ValidationMessageKey } from './validation.js';
 import { venuePathSchema } from './venue.js';
 import { isOnQuarterHour, QUARTER_HOUR_MINUTES, WALL_CLOCK_TIME, wallClockTimeSchema } from './wall-clock-time.js';
-import { addDays, isLocalDate, isWeekStart, localDateOf, zonedTimeToUtc } from './week.js';
+import { addDays, isLocalDate, isWeekStart, localDateOf, zonedTimeToUtc, zonedTimeToUtcWhenAmbiguous } from './week.js';
 
 export const MAX_SHIFT_HOURS = 16;
 export const SHIFT_NOTES_MAX_LENGTH = 500;
@@ -19,12 +19,22 @@ export const SHIFT_NOTES_MAX_LENGTH = 500;
 const HOUR_MS = 3_600_000;
 const MINUTE_MS = 60_000;
 
-export function shiftEndsAt(localDate: string, startTime: string, endTime: string, timeZone: string): Date {
+export function shiftEndsAt({
+  localDate,
+  startTime,
+  endTime,
+  timeZone,
+}: {
+  localDate: string;
+  startTime: string;
+  endTime: string;
+  timeZone: string;
+}): Date {
   const startsAt = zonedTimeToUtc(localDate, startTime, timeZone);
   const nextDay = zonedTimeToUtc(addDays(localDate, 1), endTime, timeZone);
   const sameDay = [
-    zonedTimeToUtc(localDate, endTime, timeZone, 'earlier'),
-    zonedTimeToUtc(localDate, endTime, timeZone, 'later'),
+    zonedTimeToUtcWhenAmbiguous({ localDate, time: endTime, timeZone, disambiguation: 'earlier' }),
+    zonedTimeToUtcWhenAmbiguous({ localDate, time: endTime, timeZone, disambiguation: 'later' }),
   ];
   return sameDay.find((endsAt) => endsAt > startsAt) ?? nextDay;
 }
@@ -92,7 +102,7 @@ export function closesOn(localDate: string, departmentClose: DepartmentClose): D
   return [addDays(localDate, -1), localDate]
     .flatMap((date) =>
       openingPeriodsOn(date, departmentClose).map(({ opensAt, closesAt }) =>
-        shiftEndsAt(date, opensAt, closesAt, timeZone),
+        shiftEndsAt({ localDate: date, startTime: opensAt, endTime: closesAt, timeZone }),
       ),
     )
     .filter((closesAt) => closesAt > dayStarts)
@@ -155,7 +165,7 @@ export function shiftTimesOneWeekLater(
   const endTime = formatTime(endsAt, { timeZone });
   return {
     startsAt: zonedTimeToUtc(localDate, startTime, timeZone),
-    endsAt: shiftEndsAt(localDate, startTime, endTime, timeZone),
+    endsAt: shiftEndsAt({ localDate, startTime, endTime, timeZone }),
   };
 }
 
@@ -288,7 +298,7 @@ export function shiftFormSchema(
       const startsAt = zonedTimeToUtc(date, startTime, timeZone);
       const endsAt = untilClose
         ? untilCloseEndIn(startsAt, weekCloses)
-        : shiftEndsAt(date, startTime, endTime, timeZone);
+        : shiftEndsAt({ localDate: date, startTime, endTime, timeZone });
       if (!endsAt) {
         context.addIssue({
           code: 'custom',

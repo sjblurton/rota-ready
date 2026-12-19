@@ -20,8 +20,8 @@ export function createSetOpeningHoursService({ db, clock }: { db: Db; clock: Clo
       await lockVenueUntilCommit(tx, department.venueId);
       const refused = await shiftNeedRolesRefusal(tx, department, shiftNeeds?.map(({ roleId }) => roleId) ?? []);
       if (refused) return refused;
-      await replaceOpeningPeriods(tx, department, weekdays, periods);
-      if (shiftNeeds) await replaceShiftNeedsOn(tx, department, weekdays, shiftNeeds);
+      await replaceOpeningPeriods(tx, { department, weekdays, periods });
+      if (shiftNeeds) await replaceShiftNeedsOn(tx, { department, weekdays, shiftNeeds });
       await afterHoursChange(tx, { venueId: department.venueId, departmentId: department.id }, now);
       return { ok: true as const, openingHours: await openingHoursOf(tx, department.id) };
     });

@@ -10,7 +10,7 @@ type RotaOf = (venue: Venue, department: RotaDepartment, weekStart: string) => P
 export function copyLastWeekController(copyLastWeek: CopyLastWeekService, rotaOf: RotaOf) {
   return {
     inDepartment: handlerFor(copyLastWeekContract, async ({ venue, userId, department, params: { weekStart } }) => {
-      const result = await copyLastWeek(venue, userId, department, weekStart);
+      const result = await copyLastWeek({ venue, userId, department, weekStart });
       if (!result.ok) return result;
       return reply({
         rota: await rotaOf(venue, department, weekStart),

@@ -16,7 +16,10 @@ export function createCreateVenueService({ db }: { db: Db }) {
       if (await isMemberOfAVenue(tx, userId)) {
         return refuse(apiErrorCode.venue_already_exists);
       }
-      return { ok: true, venue: await createVenueOwnedBy(tx, userId, details, t('departments.first')) };
+      return {
+        ok: true,
+        venue: await createVenueOwnedBy(tx, { userId, details, firstDepartmentName: t('departments.first') }),
+      };
     });
   };
 }

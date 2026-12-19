@@ -203,17 +203,23 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart', 
 
     beforeEach(async () => {
       sam = await createActiveStaffMember(app.db, ownVenue, SAM);
-      const rota = await createRotaFor(app.db, ownVenue, WEEK_START);
-      const nextRota = await createRotaFor(app.db, ownVenue, '2026-11-23');
-      lateShift = await createShift(app.db, rota, sam, {
+      const rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
+      const nextRota = await createRotaFor(app.db, { venue: ownVenue, weekStart: '2026-11-23' });
+      lateShift = await createShift(app.db, {
+        rota,
+        staffMember: sam,
         startsAt: '2026-11-22T20:00:00.000Z',
         endsAt: '2026-11-23T02:00:00.000Z',
       });
-      earlyShift = await createShift(app.db, rota, sam, {
+      earlyShift = await createShift(app.db, {
+        rota,
+        staffMember: sam,
         startsAt: '2026-11-16T09:00:00.000Z',
         endsAt: '2026-11-16T17:00:00.000Z',
       });
-      nextWeekShift = await createShift(app.db, nextRota, sam, {
+      nextWeekShift = await createShift(app.db, {
+        rota: nextRota,
+        staffMember: sam,
         startsAt: '2026-11-23T09:00:00.000Z',
         endsAt: '2026-11-23T17:00:00.000Z',
       });

@@ -33,7 +33,7 @@ describe('/api/venues/:venueId/roles', () => {
 
   describe('POST /roles', () => {
     beforeEach(async () => {
-      await createRole(app.db, otherVenue, 'Bar');
+      await createRole(app.db, { venue: otherVenue, name: 'Bar' });
     });
 
     describe('when no token is sent', () => {
@@ -68,7 +68,7 @@ describe('/api/venues/:venueId/roles', () => {
 
       beforeEach(async () => {
         first = await firstDepartmentOf(app.db, ownVenue);
-        await createDepartment(app.db, ownVenue, 'Bar');
+        await createDepartment(app.db, { venue: ownVenue, name: 'Bar' });
         response = await app.request('POST', rolesPath(ownVenue), { as: OWNER, body: { name: '  Pastry ' } });
       });
 
@@ -86,7 +86,7 @@ describe('/api/venues/:venueId/roles', () => {
       let bar: { id: string };
 
       beforeEach(async () => {
-        bar = await createDepartment(app.db, ownVenue, 'Bar');
+        bar = await createDepartment(app.db, { venue: ownVenue, name: 'Bar' });
         response = await app.request('POST', rolesPath(ownVenue), {
           as: OWNER,
           body: { name: 'Barista', departmentId: bar.id },
@@ -106,7 +106,11 @@ describe('/api/venues/:venueId/roles', () => {
       {
         scenario: 'an archived Department',
         department: (app: TestApp) =>
-          createDepartment(app.db, ownVenue, 'Terrace', { archivedAt: new Date('2026-01-01T00:00:00.000Z') }),
+          createDepartment(app.db, {
+            venue: ownVenue,
+            name: 'Terrace',
+            archivedAt: new Date('2026-01-01T00:00:00.000Z'),
+          }),
       },
     ])('when the Owner adds a Role to $scenario', ({ department }) => {
       beforeEach(async () => {
@@ -128,7 +132,7 @@ describe('/api/venues/:venueId/roles', () => {
 
     describe('when the venue already has the Role in another case', () => {
       beforeEach(async () => {
-        await createRole(app.db, ownVenue, 'Pastry');
+        await createRole(app.db, { venue: ownVenue, name: 'Pastry' });
         response = await app.request('POST', rolesPath(ownVenue), { as: OWNER, body: { name: 'PASTRY' } });
       });
 
@@ -144,7 +148,7 @@ describe('/api/venues/:venueId/roles', () => {
 
     describe('when only another venue has the Role', () => {
       beforeEach(async () => {
-        await createRole(app.db, otherVenue, 'Pastry');
+        await createRole(app.db, { venue: otherVenue, name: 'Pastry' });
         response = await app.request('POST', rolesPath(ownVenue), { as: OWNER, body: { name: 'Pastry' } });
       });
 
@@ -170,7 +174,7 @@ describe('/api/venues/:venueId/roles', () => {
     describe('when the venue has 49 Roles', () => {
       beforeEach(async () => {
         for (let number = 1; number <= 49; number++) {
-          await createRole(app.db, ownVenue, `Role ${number}`);
+          await createRole(app.db, { venue: ownVenue, name: `Role ${number}` });
         }
       });
 

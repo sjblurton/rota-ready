@@ -66,13 +66,17 @@ describe('when the app is running, every route it serves', () => {
     await createUser(app.db, OTHER_OWNER);
     const otherVenue = await moveVenueToPro(app.db, await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' }));
     await createManagerFor(app.db, MANAGER_OF_ANOTHER_VENUE, otherVenue);
-    await giveDepartmentAccess(app.db, MANAGER_OF_ANOTHER_VENUE, await firstDepartmentOf(app.db, otherVenue), 'edit');
+    await giveDepartmentAccess(app.db, {
+      user: MANAGER_OF_ANOTHER_VENUE,
+      department: await firstDepartmentOf(app.db, otherVenue),
+      level: 'edit',
+    });
     const venue = await moveVenueToPro(app.db, await createVenueFor(app.db, OWNER, { name: 'The Crown' }));
     venueId = venue.id;
     await createManagerFor(app.db, MANAGER, venue);
     const department = await firstDepartmentOf(app.db, venue);
     departmentId = department.id;
-    await giveDepartmentAccess(app.db, MANAGER, department, 'edit');
+    await giveDepartmentAccess(app.db, { user: MANAGER, department, level: 'edit' });
     const document = (await (await app.request('GET', '/api/openapi.json')).json()) as OpenApiDocument;
     routes = servedRoutes(app.app)
       .filter((served) => !['get /api/openapi.json', 'get /api/docs'].includes(served))

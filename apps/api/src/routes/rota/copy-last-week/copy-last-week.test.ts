@@ -98,8 +98,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
       const jo = await createActiveStaffMember(app.db, otherVenue, JO);
-      const lastWeek = await createRotaFor(app.db, otherVenue, LAST_WEEK);
-      await createShift(app.db, lastWeek, jo, LAST_MONDAY_9_TO_5);
+      const lastWeek = await createRotaFor(app.db, { venue: otherVenue, weekStart: LAST_WEEK });
+      await createShift(app.db, { rota: lastWeek, staffMember: jo, ...LAST_MONDAY_9_TO_5 });
       response = await app.request('POST', await copyPath(app.db, otherVenue), { as: OWNER });
     });
 
@@ -129,7 +129,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
     let jo: { id: string };
 
     beforeEach(async () => {
-      const thisWeek = await createRotaFor(app.db, ownVenue, THIS_WEEK);
+      const thisWeek = await createRotaFor(app.db, { venue: ownVenue, weekStart: THIS_WEEK });
       await app.db.rotaRow.create({ data: { rotaId: thisWeek.id, staffMemberId: sam.id } });
       jo = await createActiveStaffMember(app.db, ownVenue, JO);
       response = await app.request('POST', await copyPath(app.db, ownVenue), { as: OWNER });
@@ -149,13 +149,13 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
 
   describe('when last Week has a Monday Shift for Sam', () => {
     beforeEach(async () => {
-      const lastWeek = await createRotaFor(app.db, ownVenue, LAST_WEEK);
-      await createShift(app.db, lastWeek, sam, LAST_MONDAY_9_TO_5);
+      const lastWeek = await createRotaFor(app.db, { venue: ownVenue, weekStart: LAST_WEEK });
+      await createShift(app.db, { rota: lastWeek, staffMember: sam, ...LAST_MONDAY_9_TO_5 });
     });
 
     describe('when this Week is already Published', () => {
       beforeEach(async () => {
-        const thisWeek = await createRotaFor(app.db, ownVenue, THIS_WEEK);
+        const thisWeek = await createRotaFor(app.db, { venue: ownVenue, weekStart: THIS_WEEK });
         await app.db.rota.update({
           where: { id: thisWeek.id },
           data: { status: RotaStatus.published, publishedAt: new Date('2026-11-20T09:00:00.000Z') },
@@ -174,8 +174,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
 
     describe('when this Week already has a Shift', () => {
       beforeEach(async () => {
-        const thisWeek = await createRotaFor(app.db, ownVenue, THIS_WEEK);
-        await createShift(app.db, thisWeek, sam, {
+        const thisWeek = await createRotaFor(app.db, { venue: ownVenue, weekStart: THIS_WEEK });
+        await createShift(app.db, {
+          rota: thisWeek,
+          staffMember: sam,
           startsAt: '2026-11-24T09:00:00.000Z',
           endsAt: '2026-11-24T17:00:00.000Z',
         });
@@ -199,8 +201,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
     beforeEach(async () => {
       jo = await createActiveStaffMember(app.db, ownVenue, JO);
       pat = await createArchivedStaffMember(app.db, ownVenue, PAT);
-      const lastWeek = await createRotaFor(app.db, ownVenue, LAST_WEEK);
-      const samsMonday = await createShift(app.db, lastWeek, sam, LAST_MONDAY_9_TO_5);
+      const lastWeek = await createRotaFor(app.db, { venue: ownVenue, weekStart: LAST_WEEK });
+      const samsMonday = await createShift(app.db, { rota: lastWeek, staffMember: sam, ...LAST_MONDAY_9_TO_5 });
       await app.db.shift.update({
         where: { id: samsMonday.id },
         data: {
@@ -210,11 +212,15 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
           respondedAt: new Date('2026-11-15T08:00:00.000Z'),
         },
       });
-      await createShift(app.db, lastWeek, jo, {
+      await createShift(app.db, {
+        rota: lastWeek,
+        staffMember: jo,
         startsAt: '2026-11-17T18:00:00.000Z',
         endsAt: '2026-11-17T23:00:00.000Z',
       });
-      const deleted = await createShift(app.db, lastWeek, jo, {
+      const deleted = await createShift(app.db, {
+        rota: lastWeek,
+        staffMember: jo,
         startsAt: '2026-11-19T09:00:00.000Z',
         endsAt: '2026-11-19T17:00:00.000Z',
       });
@@ -222,7 +228,9 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
         where: { id: deleted.id },
         data: { deletedAt: new Date('2026-11-15T08:00:00.000Z') },
       });
-      await createShift(app.db, lastWeek, pat, {
+      await createShift(app.db, {
+        rota: lastWeek,
+        staffMember: pat,
         startsAt: '2026-11-18T09:00:00.000Z',
         endsAt: '2026-11-18T17:00:00.000Z',
       });
@@ -302,8 +310,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
   ])('when the Owner copies an 18:00–23:00 Shift across $change', ({ lastWeek, thisWeek, last, copied }) => {
     beforeEach(async () => {
       app.setClock(`${lastWeek}T08:00:00.000Z`);
-      const rota = await createRotaFor(app.db, ownVenue, lastWeek);
-      await createShift(app.db, rota, sam, last);
+      const rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: lastWeek });
+      await createShift(app.db, { rota, staffMember: sam, ...last });
       response = await app.request('POST', await copyPath(app.db, ownVenue, thisWeek), { as: OWNER });
     });
 
@@ -314,12 +322,16 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
 
   describe("when last Week's Sunday Overnight Shift runs into a Monday Shift that would be copied", () => {
     beforeEach(async () => {
-      const lastWeek = await createRotaFor(app.db, ownVenue, LAST_WEEK);
-      await createShift(app.db, lastWeek, sam, {
+      const lastWeek = await createRotaFor(app.db, { venue: ownVenue, weekStart: LAST_WEEK });
+      await createShift(app.db, {
+        rota: lastWeek,
+        staffMember: sam,
         startsAt: '2026-11-16T01:00:00.000Z',
         endsAt: '2026-11-16T05:00:00.000Z',
       });
-      await createShift(app.db, lastWeek, sam, {
+      await createShift(app.db, {
+        rota: lastWeek,
+        staffMember: sam,
         startsAt: '2026-11-22T22:00:00.000Z',
         endsAt: '2026-11-23T03:00:00.000Z',
       });
@@ -345,13 +357,15 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
 
     beforeEach(async () => {
       jo = await createActiveStaffMember(app.db, ownVenue, JO);
-      const lastWeek = await createRotaFor(app.db, ownVenue, LAST_WEEK);
-      await createShift(app.db, lastWeek, sam, LAST_MONDAY_9_TO_5);
-      await createShift(app.db, lastWeek, jo, {
+      const lastWeek = await createRotaFor(app.db, { venue: ownVenue, weekStart: LAST_WEEK });
+      await createShift(app.db, { rota: lastWeek, staffMember: sam, ...LAST_MONDAY_9_TO_5 });
+      await createShift(app.db, {
+        rota: lastWeek,
+        staffMember: jo,
         startsAt: '2026-11-17T18:00:00.000Z',
         endsAt: '2026-11-17T23:00:00.000Z',
       });
-      thisWeek = await createRotaFor(app.db, ownVenue, THIS_WEEK);
+      thisWeek = await createRotaFor(app.db, { venue: ownVenue, weekStart: THIS_WEEK });
       lock = await app.holdStaffMemberLock(sam.id);
       pending = app.request('POST', await copyPath(app.db, ownVenue), { as: OWNER });
       await lock.waitForBlockedRequest();
@@ -418,8 +432,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
   describe('when a 16-hour Overnight Shift would land on the night the clocks go back', () => {
     beforeEach(async () => {
       app.setClock('2026-10-12T08:00:00.000Z');
-      const lastWeek = await createRotaFor(app.db, ownVenue, '2026-10-12');
-      await createShift(app.db, lastWeek, sam, {
+      const lastWeek = await createRotaFor(app.db, { venue: ownVenue, weekStart: '2026-10-12' });
+      await createShift(app.db, {
+        rota: lastWeek,
+        staffMember: sam,
         startsAt: '2026-10-17T15:00:00.000Z',
         endsAt: '2026-10-18T07:00:00.000Z',
       });

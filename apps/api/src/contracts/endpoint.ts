@@ -146,7 +146,17 @@ const EVENT_STREAM_HEADERS = {
   'x-accel-buffering': 'no',
 };
 
-async function sendEvents(res: Response, schema: z.ZodType, run: EventRun<unknown>, pingIntervalMs: number) {
+async function sendEvents({
+  res,
+  schema,
+  run,
+  pingIntervalMs,
+}: {
+  res: Response;
+  schema: z.ZodType;
+  run: EventRun<unknown>;
+  pingIntervalMs: number;
+}) {
   const disconnected = new AbortController();
   res.on('close', () => {
     if (!res.writableFinished) disconnected.abort();
@@ -164,12 +174,17 @@ async function sendEvents(res: Response, schema: z.ZodType, run: EventRun<unknow
   res.end();
 }
 
-async function handle(
-  { contract: declared, handler }: Endpoint,
-  { guards, finders, pingIntervalMs, recordApiFailure }: Dependencies,
-  req: Request,
-  res: Response,
-) {
+async function handle({
+  endpoint: { contract: declared, handler },
+  dependencies: { guards, finders, pingIntervalMs, recordApiFailure },
+  req,
+  res,
+}: {
+  endpoint: Endpoint;
+  dependencies: Dependencies;
+  req: Request;
+  res: Response;
+}) {
   const listed = new Set(listedErrorCodes(declared));
   const refuseWith = (code: ApiErrorCode, details?: Omit<ApiErrorResponse, 'code'>) => {
     sendError(res, code, details);
@@ -208,7 +223,7 @@ async function handle(
   }
   const { response } = declared;
   if ('events' in response && 'events' in result) {
-    await sendEvents(res, response.events, result.events, pingIntervalMs);
+    await sendEvents({ res, schema: response.events, run: result.events, pingIntervalMs });
     return;
   }
   if (!('schema' in response)) {
@@ -233,7 +248,7 @@ export function endpointRouter(groups: readonly EndpointGroup[], dependencies: D
   const router = Router();
   for (const mounted of groups.flatMap(({ endpoints }) => endpoints)) {
     router[mounted.contract.method](expressPath(mounted.contract.path), (req: Request, res: Response) =>
-      handle(mounted, dependencies, req, res),
+      handle({ endpoint: mounted, dependencies, req, res }),
     );
   }
   return router;
