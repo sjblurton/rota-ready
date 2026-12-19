@@ -255,4 +255,26 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toHaveCount(0);
   });
+
+  test("takes a deleted Shift's hours off Susan's figure before the Rota is fetched again", async () => {
+    const rotaGet = `**/rotas/${plannedWeek}`;
+    const hours = susansRow().getByRole('rowheader').or(susansRow().getByRole('cell').first());
+    await expect(hours).toContainText('21h');
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(rotaGet, async (route) => {
+      if (route.request().method() === 'GET') await gate;
+      await route.continue();
+    });
+    await susansShift(THURSDAY, '09:00–17:00').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete Shift' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(susansShift(THURSDAY, '09:00–17:00')).toHaveCount(0);
+    await expect(hours).toContainText('13h');
+    release();
+    await expect(hours).toContainText('13h');
+    await page.unroute(rotaGet);
+  });
 });

@@ -5,6 +5,9 @@ import {
   addRowToRota,
   addShiftToRota,
   markRotaPublished,
+  removeRowFromRota,
+  removeShiftFromRota,
+  replaceShiftInRota,
   forgetOtherRotas,
   forgetRota,
   forgetRotas,
@@ -652,5 +655,41 @@ describe('when the panel of a running draft unmounts', () => {
     it('forgets the Rota, so it loads again on return', () => {
       expect(queryClient.getQueryData(queryKey)).toBeUndefined();
     });
+  });
+});
+
+describe('when a Shift is edited, deleted or its row removed on a Rota that shows hours', () => {
+  const kimId = '3a7c1e52-8b0d-4f6a-9d2e-5c4b1a9e7f30';
+  const hoursOf = (staffMemberId: string) =>
+    queryClient.getQueryData(queryKey)?.hours.find((each) => each.staffMemberId === staffMemberId)?.workedMinutes;
+
+  beforeEach(() => {
+    queryClient.setQueryData(queryKey, {
+      ...rotaWith([first, second]),
+      hours: [
+        { staffMemberId: samId, workedMinutes: 120 + 960, targetMinutes: null, maximumMinutes: null },
+        { staffMemberId: kimId, workedMinutes: 0, targetMinutes: null, maximumMinutes: null },
+      ],
+    });
+  });
+
+  it('drops the hours of a Shift that is shortened', () => {
+    replaceShiftInRota(queryClient, rotaRef, { ...first, endsAt: '2027-01-05T13:00:00.000Z' });
+    expect(hoursOf(samId)).toBe(120 + 960 - 240);
+  });
+
+  it('moves the hours to the other Staff Member when the Shift is given to them', () => {
+    replaceShiftInRota(queryClient, rotaRef, { ...first, staffMemberId: kimId });
+    expect([hoursOf(samId), hoursOf(kimId)]).toEqual([120 + 480, 480]);
+  });
+
+  it('takes the hours off when the Shift is deleted', () => {
+    removeShiftFromRota(queryClient, rotaRef, first.id);
+    expect(hoursOf(samId)).toBe(120 + 480);
+  });
+
+  it('takes every hour of their Shifts off when their row is removed, keeping other Departments', () => {
+    removeRowFromRota(queryClient, rotaRef, samId);
+    expect(hoursOf(samId)).toBe(120);
   });
 });

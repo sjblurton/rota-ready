@@ -132,9 +132,11 @@ export function hasGridRows(rota: Rota) {
 
 export function removeRowFromRota(queryClient: QueryClient, rotaRef: RotaRef, staffMemberId: string) {
   setRota(queryClient, rotaRef, (rota) => ({
-    ...rota,
+    ...withShifts(
+      rota,
+      rota.shifts.filter((shift) => shift.staffMemberId !== staffMemberId),
+    ),
     rows: rota.rows.filter((row) => row.staffMemberId !== staffMemberId),
-    shifts: rota.shifts.filter((shift) => shift.staffMemberId !== staffMemberId),
   }));
 }
 
@@ -153,19 +155,32 @@ export function addShiftToRota(queryClient: QueryClient, rotaRef: RotaRef, shift
     return;
   }
   setRota(queryClient, rotaRef, (rota) => {
-    const replaced = rota.shifts.find((existing) => existing.id === shift.id);
-    return {
-      ...withRow(rota, shift.staffMemberId),
-      hours: rota.hours.map((each) =>
-        each.staffMemberId === shift.staffMemberId
-          ? { ...each, workedMinutes: each.workedMinutes - (replaced ? minutesOf(replaced) : 0) + minutesOf(shift) }
-          : each,
-      ),
-      shifts: replaced
-        ? rota.shifts.map((existing) => (existing.id === shift.id ? shift : existing))
-        : [...rota.shifts, shift],
-    };
+    const shifts = rota.shifts.some((existing) => existing.id === shift.id)
+      ? rota.shifts.map((existing) => (existing.id === shift.id ? shift : existing))
+      : [...rota.shifts, shift];
+    return withShifts(withRow(rota, shift.staffMemberId), shifts);
   });
+}
+
+function minutesByStaffMember(shifts: Shift[]) {
+  const minutes = new Map<string, number>();
+  for (const shift of shifts) {
+    minutes.set(shift.staffMemberId, (minutes.get(shift.staffMemberId) ?? 0) + minutesOf(shift));
+  }
+  return minutes;
+}
+
+function withShifts(rota: Rota, shifts: Shift[]): Rota {
+  const before = minutesByStaffMember(rota.shifts);
+  const after = minutesByStaffMember(shifts);
+  return {
+    ...rota,
+    shifts,
+    hours: rota.hours.map((each) => ({
+      ...each,
+      workedMinutes: each.workedMinutes - (before.get(each.staffMemberId) ?? 0) + (after.get(each.staffMemberId) ?? 0),
+    })),
+  };
 }
 
 function minutesOf({ startsAt, endsAt }: Pick<Shift, 'startsAt' | 'endsAt'>) {
@@ -177,17 +192,21 @@ export function shiftPath(rotaRef: RotaRef, shiftId: string) {
 }
 
 export function replaceShiftInRota(queryClient: QueryClient, rotaRef: RotaRef, shift: Shift) {
-  setRota(queryClient, rotaRef, (rota) => ({
-    ...withRow(rota, shift.staffMemberId),
-    shifts: rota.shifts.map((existing) => (existing.id === shift.id ? shift : existing)),
-  }));
+  setRota(queryClient, rotaRef, (rota) =>
+    withShifts(
+      withRow(rota, shift.staffMemberId),
+      rota.shifts.map((existing) => (existing.id === shift.id ? shift : existing)),
+    ),
+  );
 }
 
 export function removeShiftFromRota(queryClient: QueryClient, rotaRef: RotaRef, shiftId: string) {
-  setRota(queryClient, rotaRef, (rota) => ({
-    ...rota,
-    shifts: rota.shifts.filter((existing) => existing.id !== shiftId),
-  }));
+  setRota(queryClient, rotaRef, (rota) =>
+    withShifts(
+      rota,
+      rota.shifts.filter((existing) => existing.id !== shiftId),
+    ),
+  );
 }
 
 export function refetchRota(queryClient: QueryClient, rotaRef: RotaRef) {
