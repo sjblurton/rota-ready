@@ -11,6 +11,8 @@ export function addShiftController(addShift: AddShiftService, clock: Clock) {
   }
 
   return {
-    inDepartment: handlerFor(addShiftContract, ({ venue, params, body }) => added(venue, params.weekStart, body)),
+    inDepartment: handlerFor(addShiftContract, ({ venue, userId, params, body }) =>
+      added(venue, userId, params.weekStart, body),
+    ),
   };
 }

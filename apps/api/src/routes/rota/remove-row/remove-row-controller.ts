@@ -4,8 +4,8 @@ import type { RemoveRowService } from './remove-row-service.js';
 
 export function removeRowController(removeRow: RemoveRowService) {
   return {
-    inDepartment: handlerFor(removeRowContract, ({ venue, department, params }) =>
-      removeRow(venue, department, params.weekStart, params.staffMemberId),
+    inDepartment: handlerFor(removeRowContract, ({ venue, userId, department, params }) =>
+      removeRow(venue, userId, department, params.weekStart, params.staffMemberId),
     ),
   };
 }
