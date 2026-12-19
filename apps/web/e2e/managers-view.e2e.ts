@@ -1,4 +1,4 @@
-import { addDays, departmentListSchema } from '@rota-ready/shared';
+import { addDays, departmentListSchema, weekStartOf } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
 import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep } from './journey-page';
 import {
@@ -54,7 +54,8 @@ test.describe.serial('A Manager who can view a Department', () => {
       phone: '07700 900123',
     });
     samId = sam.id;
-    thisWeek = '2027-03-01';
+    const today = new Date((await owner.api.get('/api/health')).headers().date ?? '');
+    thisWeek = addDays(weekStartOf(today, timeZone), 7);
     nextWeek = addDays(thisWeek, 7);
     const shift = await addShift(owner, venue, {
       staffMemberId: sam.id,
