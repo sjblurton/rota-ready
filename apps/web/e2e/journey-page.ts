@@ -55,6 +55,13 @@ export async function openJourneyPage(browser: Browser, options?: BrowserContext
   return page;
 }
 
+const PHONE_SIZE = { width: 390, height: 844 };
+
+export function phoneOptions(browser: Browser): BrowserContextOptions {
+  const supportsMobileEmulation = browser.browserType().name() !== 'firefox';
+  return { viewport: PHONE_SIZE, hasTouch: true, ...(supportsMobileEmulation ? { isMobile: true } : {}) };
+}
+
 function screenshotStem(browserName: string, testInfo: TestInfo) {
   const dir = process.env.E2E_SCREENSHOTS;
   if (!dir) return undefined;
@@ -76,11 +83,12 @@ async function skipWhenStuck(testInfo: TestInfo, takeScreenshot: () => Promise<u
   }
 }
 
-export async function screenshotStep(page: Page, browserName: string, testInfo: TestInfo) {
+export async function screenshotStep(page: Page, browserName: string, testInfo: TestInfo, name?: string) {
   const stem = screenshotStem(browserName, testInfo);
   if (!stem) return;
+  const suffix = name ? `-${name}` : '';
   await skipWhenStuck(testInfo, () =>
-    page.screenshot({ path: `${stem}.png`, fullPage: true, timeout: SCREENSHOT_TIMEOUT_MS }),
+    page.screenshot({ path: `${stem}${suffix}.png`, fullPage: true, timeout: SCREENSHOT_TIMEOUT_MS }),
   );
 }
 
