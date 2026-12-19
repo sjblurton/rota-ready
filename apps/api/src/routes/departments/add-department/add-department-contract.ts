@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const addDepartmentContract = contract({
   method: 'post',
   path: '/api/venues/{venueId}/departments',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: 'Add a Department to the Venue',
   description:
     "The new Department copies the opening hours and close-down time of copyHoursFrom, or of the first Department without it. With currentDepartmentName, the Venue's only Department is renamed to it as the new one is added; with more than one Department that is an invalid_request.",

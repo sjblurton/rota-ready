@@ -17,7 +17,7 @@ A person with a login, keyed by their Supabase user ID. A User becomes a Venue M
 _Avoid_: Account, login (as a noun)
 
 **Venue Member**:
-A person who logs in and manages a Venue. Each has a Member Role; the MVP has only the `owner` Member Role.
+A person who logs in and manages a Venue. Each has a Member Role: `owner` or `manager`.
 _Avoid_: User (when you mean someone linked to a Venue), admin, account
 
 **Owner**:

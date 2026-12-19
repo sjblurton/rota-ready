@@ -15,6 +15,7 @@ import { Route as ConfirmEmailRouteImport } from './routes/confirm-email'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as AuthenticatedAskTheOwnerRouteImport } from './routes/_authenticated/ask-the-owner'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedOperatorRouteImport } from './routes/_authenticated/operator'
 import { Route as HelpIndexRouteImport } from './routes/help.index'
@@ -55,6 +56,12 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAskTheOwnerRoute =
+  AuthenticatedAskTheOwnerRouteImport.update({
+    id: '/ask-the-owner',
+    path: '/ask-the-owner',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
@@ -117,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
+  '/ask-the-owner': typeof AuthenticatedAskTheOwnerRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/operator': typeof AuthenticatedOperatorRoute
   '/help/$task': typeof HelpTaskRoute
@@ -134,6 +142,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
+  '/ask-the-owner': typeof AuthenticatedAskTheOwnerRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/operator': typeof AuthenticatedOperatorRoute
   '/help/$task': typeof HelpTaskRoute
@@ -152,6 +161,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
+  '/_authenticated/ask-the-owner': typeof AuthenticatedAskTheOwnerRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/operator': typeof AuthenticatedOperatorRoute
   '/help/$task': typeof HelpTaskRoute
@@ -171,6 +181,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/privacy'
     | '/signup'
+    | '/ask-the-owner'
     | '/onboarding'
     | '/operator'
     | '/help/$task'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/privacy'
     | '/signup'
+    | '/ask-the-owner'
     | '/onboarding'
     | '/operator'
     | '/help/$task'
@@ -205,6 +217,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/privacy'
     | '/signup'
+    | '/_authenticated/ask-the-owner'
     | '/_authenticated/onboarding'
     | '/_authenticated/operator'
     | '/help/$task'
@@ -272,6 +285,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/ask-the-owner': {
+      id: '/_authenticated/ask-the-owner'
+      path: '/ask-the-owner'
+      fullPath: '/ask-the-owner'
+      preLoaderRoute: typeof AuthenticatedAskTheOwnerRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/onboarding': {
       id: '/_authenticated/onboarding'
@@ -369,12 +389,14 @@ const AuthenticatedVenuesVenueIdRouteRouteWithChildren =
   )
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedAskTheOwnerRoute: typeof AuthenticatedAskTheOwnerRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedOperatorRoute: typeof AuthenticatedOperatorRoute
   AuthenticatedVenuesVenueIdRouteRoute: typeof AuthenticatedVenuesVenueIdRouteRouteWithChildren
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAskTheOwnerRoute: AuthenticatedAskTheOwnerRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedOperatorRoute: AuthenticatedOperatorRoute,
   AuthenticatedVenuesVenueIdRouteRoute:

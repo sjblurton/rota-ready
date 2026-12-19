@@ -320,6 +320,16 @@ export async function putVenueOnPlan(venueId: string, plan: Plan) {
   await db.end();
 }
 
+export async function signUpManager(baseURL: string | undefined, venueId: string) {
+  const manager = await signUpOwner(baseURL, `e2e-manager-${randomUUID()}@example.com`);
+  const user = (await ok(await manager.api.get('/api/me'))) as { id: string };
+  const db = new pg.Client({ connectionString: requiredEnv('DATABASE_URL') });
+  await db.connect();
+  await db.query("INSERT INTO venue_members (user_id, venue_id, role) VALUES ($1, $2, 'manager')", [user.id, venueId]);
+  await db.end();
+  return manager;
+}
+
 export async function logIn(page: Page, owner: Owner, venueName: string) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(owner.email);

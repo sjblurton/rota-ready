@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const listUnavailableEveryWeekContract = contract({
   method: 'get',
   path: '/api/venues/{venueId}/unavailable-every-week',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: "List the Unavailable Every Week entries of the Venue's Staff Members",
   description: 'Only active Staff Members are included.',
   params: venuePathSchema,
