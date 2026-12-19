@@ -33,6 +33,40 @@ interface ViewerRoute {
   access: string;
 }
 
+const FIELDS_A_MANAGER_MAY_GET = new Set([
+  'id',
+  'name',
+  'timeZone',
+  'plan',
+  'canDraftRota',
+  'memberRole',
+  'closeDownMinutes',
+  'departmentId',
+  'status',
+  'weekStart',
+  'staff',
+  'shifts',
+  'staffMemberId',
+  'startsAt',
+  'endsAt',
+  'untilClose',
+  'role',
+  'response',
+  'started',
+  'closedDates',
+  'bankHolidays',
+  'date',
+  'title',
+]);
+
+function keysOf(value: unknown): string[] {
+  if (Array.isArray(value)) return value.flatMap(keysOf);
+  if (value && typeof value === 'object') {
+    return Object.entries(value).flatMap(([key, inner]) => [key, ...keysOf(inner)]);
+  }
+  return [];
+}
+
 describe('when the app is running, every route open to a Manager who can view a Department', () => {
   let app: TestApp;
   let venueId: string;
@@ -176,6 +210,14 @@ describe('when the app is running, every route open to a Manager who can view a 
       await app.db.shift.updateMany({ data: { notes: 'bring keys', declineReason: 'dentist' } });
       const route = { method: 'GET', route: PUBLISHED_ROTA_ROUTE, access: 'departmentViewer' } as const;
       body = (await answerTo(MANAGER, route, floor.id)).body;
+    });
+
+    it("sends only fields a Manager may get, from each route, so a field added to the Owner's Rota later cannot leak", async () => {
+      const bodies = await Promise.all(
+        routes.map(async (route) => JSON.parse((await answerTo(MANAGER, route, floor.id)).body)),
+      );
+      const sent = new Set(bodies.flatMap(keysOf));
+      expect([...sent].filter((key) => !FIELDS_A_MANAGER_MAY_GET.has(key))).toEqual([]);
     });
 
     it('sends the name and the times, and no contact detail, note, hours or Staff Link', () => {

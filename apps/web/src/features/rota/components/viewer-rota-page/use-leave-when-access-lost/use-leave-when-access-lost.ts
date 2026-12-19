@@ -26,8 +26,8 @@ export function useLeaveWhenAccessLost(rotaError: unknown, rotaRef: RotaRef) {
   const { venueId } = rotaRef;
   const queryClient = useQueryClient();
   const router = useRouter();
-  const failWith = useLandingFailure();
   const accessLost = useAccessLost(rotaError, rotaRef);
+  const failWith = useLandingFailure();
 
   useEffect(() => {
     if (!accessLost) return;
