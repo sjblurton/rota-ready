@@ -22,7 +22,7 @@ export function RemoveManagerConfirmation({
         <span className="text-muted-foreground">{t('managers.remove.hint')}</span>
       </p>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onDone}>
+        <Button type="button" variant="outline" autoFocus disabled={remove.isPending} onClick={onDone}>
           {t('managers.remove.cancel')}
         </Button>
         <Button type="button" variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate()}>

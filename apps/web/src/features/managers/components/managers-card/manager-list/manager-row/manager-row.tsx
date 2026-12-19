@@ -1,5 +1,5 @@
 import { type Department, type Manager } from '@rota-ready/shared';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { DepartmentAccessField } from './department-access-field/department-access-field';
@@ -16,25 +16,35 @@ export function ManagerRow({
 }) {
   const { t } = useTranslation();
   const [removing, setRemoving] = useState(false);
+  const removeButton = useRef<HTMLButtonElement>(null);
   const hasOneDepartment = departments.length === 1;
 
   return (
     <div role="group" aria-label={manager.email} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-medium break-all">{manager.email}</span>
-        {!removing && (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            aria-label={t('managers.remove.label', { email: manager.email })}
-            onClick={() => setRemoving(true)}
-          >
-            {t('managers.remove.button')}
-          </Button>
-        )}
+        <Button
+          ref={removeButton}
+          type="button"
+          size="sm"
+          variant="ghost"
+          aria-label={t('managers.remove.label', { email: manager.email })}
+          aria-expanded={removing}
+          onClick={() => setRemoving(true)}
+        >
+          {t('managers.remove.button')}
+        </Button>
       </div>
-      {removing && <RemoveManagerConfirmation venueId={venueId} manager={manager} onDone={() => setRemoving(false)} />}
+      {removing && (
+        <RemoveManagerConfirmation
+          venueId={venueId}
+          manager={manager}
+          onDone={() => {
+            setRemoving(false);
+            removeButton.current?.focus();
+          }}
+        />
+      )}
       <div className="flex flex-col gap-2">
         {departments.map((department) => (
           <DepartmentAccessField

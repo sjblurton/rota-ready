@@ -198,3 +198,135 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
     await expect(page.getByRole('tab', { name: 'Rota' })).toBeVisible();
   });
 });
+
+test.describe.serial('A Manager or Department that changed somewhere else while Settings was open', () => {
+  let page: Page;
+  let owner: Owner;
+  let first: Owner;
+  let second: Owner;
+  let venueId: string;
+  let secondId: string;
+
+  function row(manager: Owner) {
+    return page.getByRole('group', { name: manager.email });
+  }
+
+  async function openManagersCard() {
+    await page.goto(`/venues/${venueId}`);
+    await expect(page.getByRole('heading', { name: 'Managers', level: 2 })).toBeVisible();
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
+    await putVenueOnPlan(venueId, 'pro');
+    await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
+    first = await signUpManager(baseURL, venueId);
+    second = await signUpManager(baseURL, venueId);
+    secondId = ((await (await second.api.get('/api/me')).json()) as { id: string }).id;
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+    await first.api.dispose();
+    await second.api.dispose();
+  });
+
+  test('changing access of a Manager removed elsewhere explains it and drops the row', async () => {
+    await openManagersCard();
+    await expect(row(second)).toBeVisible();
+    await owner.api.delete(`/api/venues/${venueId}/managers/${secondId}`);
+    await row(second).getByLabel('Kitchen').selectOption('edit');
+    await expect(page.locator('[data-sonner-toast]').first()).toContainText('was changed somewhere else');
+    await expect(row(second)).toHaveCount(0);
+    await expect(row(first)).toBeVisible();
+  });
+
+  test('changing access of an archived Department explains it and drops the Department, not the Manager', async () => {
+    await openManagersCard();
+    const departments = (await (await owner.api.get(`/api/venues/${venueId}/departments`)).json()) as {
+      id: string;
+      name: string;
+    }[];
+    const bar = departments.find(({ name }) => name === 'Bar');
+    if (!bar) throw new Error('The Venue has no Bar Department');
+    await owner.api.post(`/api/venues/${venueId}/departments/${bar.id}/archive`);
+    await row(first).getByLabel('Bar').selectOption('view');
+    await expect(page.locator('[data-sonner-toast]').first()).toContainText('was changed somewhere else');
+    await expect(row(first)).toBeVisible();
+    await expect(row(first).getByLabel('Bar')).toHaveCount(0);
+    await expect(row(first).getByLabel('Access')).toHaveValue('none');
+  });
+
+  test('removing a Manager already removed elsewhere just closes the box and drops the row', async () => {
+    await page.reload();
+    await expect(row(first)).toBeVisible();
+    await owner.api.delete(
+      `/api/venues/${venueId}/managers/${((await (await first.api.get('/api/me')).json()) as { id: string }).id}`,
+    );
+    await row(first)
+      .getByRole('button', { name: `Remove ${first.email}` })
+      .click();
+    await page.getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(row(first)).toHaveCount(0);
+    await expect(page.getByText("You haven't got any Managers yet.")).toBeVisible();
+  });
+});
+
+test.describe.serial('Cancelling a removal that is being sent', () => {
+  let page: Page;
+  let owner: Owner;
+  let manager: Owner;
+  let venueId: string;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
+    await putVenueOnPlan(venueId, 'pro');
+    manager = await signUpManager(baseURL, venueId);
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+    await manager.api.dispose();
+  });
+
+  test('cannot be cancelled while the request is held, and the Manager is removed once it is let through', async () => {
+    await page.goto(`/venues/${venueId}`);
+    const row = page.getByRole('group', { name: manager.email });
+    await row.getByRole('button', { name: `Remove ${manager.email}` }).click();
+    const cancel = page.getByRole('button', { name: 'Cancel' });
+    await expect(cancel).toBeFocused();
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/managers/*', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(cancel).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(cancel).toBeVisible();
+    release();
+    await expect(row).toHaveCount(0);
+    await page.unroute('**/managers/*');
+  });
+
+  test('puts focus back on Remove when the box is cancelled', async ({ baseURL }) => {
+    const another = await signUpManager(baseURL, venueId);
+    await page.reload();
+    const remove = page.getByRole('button', { name: `Remove ${another.email}` });
+    await remove.click();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(remove).toBeFocused();
+    await another.api.dispose();
+  });
+});
