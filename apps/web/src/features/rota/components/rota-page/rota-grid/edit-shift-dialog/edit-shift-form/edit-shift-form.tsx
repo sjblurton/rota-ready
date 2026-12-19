@@ -28,9 +28,10 @@ interface EditShiftFormProps {
   shift: Shift;
   summary: ShiftSummary;
   onDone: () => void;
+  onAddAnother: (() => void) | undefined;
 }
 
-export function EditShiftForm({ rotaRef, shift, summary, onDone }: EditShiftFormProps) {
+export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother }: EditShiftFormProps) {
   const { t } = useTranslation();
   const { shifts, timeZone } = useRotaWeek(rotaRef);
   const closeOfShiftDepartment = useCloseOfRotaDepartment(rotaRef);
@@ -51,8 +52,19 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone }: EditShiftForm
     },
   });
 
+  const { isDirty } = form.formState;
+
   function onSubmit(request: ShiftRequest) {
     edit.mutate(request);
+  }
+
+  function addAnother() {
+    if (!onAddAnother) return;
+    if (!isDirty) {
+      onAddAnother();
+      return;
+    }
+    void form.handleSubmit((request) => edit.mutateAsync(request).then(onAddAnother, () => undefined))();
   }
 
   return (
@@ -68,6 +80,11 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone }: EditShiftForm
           <FieldError errors={[form.formState.errors.root]} />
         </FieldGroup>
         <DialogFooter>
+          {onAddAnother && (
+            <Button type="button" variant="outline" disabled={edit.isPending} onClick={addAnother}>
+              {t('rota.editShift.addAnother')}
+            </Button>
+          )}
           <DeleteShiftDialog rotaRef={rotaRef} shiftId={shift.id} summary={summary} />
           <DialogClose asChild>
             <Button type="button" variant="outline">

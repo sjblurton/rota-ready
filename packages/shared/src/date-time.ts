@@ -26,12 +26,26 @@ export function formatDate(instant: Date, { timeZone, locale = DEFAULT_LOCALE }:
   }).format(instant);
 }
 
+export interface ShiftTimeParts {
+  start: string;
+  end: string;
+  extraDays: number;
+}
+
+export function shiftTimeParts(startsAt: Date, endsAt: Date, options: DateTimeFormatOptions): ShiftTimeParts {
+  return {
+    start: formatTime(startsAt, options),
+    end: formatTime(endsAt, options),
+    extraDays: daysBetween({
+      from: localDateOf(startsAt, options.timeZone),
+      to: localDateOf(endsAt, options.timeZone),
+    }),
+  };
+}
+
 export function formatShiftTimes(startsAt: Date, endsAt: Date, options: DateTimeFormatOptions): string {
-  const extraDays = daysBetween({
-    from: localDateOf(startsAt, options.timeZone),
-    to: localDateOf(endsAt, options.timeZone),
-  });
-  const range = `${formatTime(startsAt, options)}–${formatTime(endsAt, options)}`;
+  const { start, end, extraDays } = shiftTimeParts(startsAt, endsAt, options);
+  const range = `${start}–${end}`;
   return extraDays > 0 ? `${range} (+${extraDays})` : range;
 }
 
@@ -99,6 +113,14 @@ export function formatLocalDateRange(
 ): { first: string; last: string } {
   const withYear = needsYear({ localDate: firstDate, today }) || needsYear({ localDate: lastDate, today });
   return { first: formatLocalDate(firstDate, { withYear }), last: formatLocalDate(lastDate, { withYear }) };
+}
+
+export function formatShortWeekday(localDate: string): string {
+  return formatLocalDateWith(localDate, { weekday: 'short' });
+}
+
+export function formatDayOfMonth(localDate: string): string {
+  return formatLocalDateWith(localDate, { day: 'numeric' });
 }
 
 export function formatYearlyDate(localDate: string): string {

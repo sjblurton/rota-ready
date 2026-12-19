@@ -460,6 +460,16 @@
       "nothingThisDay": "Nobody is working",
       "shiftOf": "{{name}}, {{times}}"
     },
+    "phone": {
+      "hoursOf": "{{worked}} of {{limit}}",
+      "hasWarning": "has a warning",
+      "hasNote": "has a note",
+      "shiftName": "{{label}}. {{marks}}",
+      "off": "Off",
+      "nextDayEnd": "{{end}} +{{days}}",
+      "removedShift": "Removed Shift, {{times}}",
+      "departmentOption": "{{name}} ({{status}})"
+    },
     "staffMember": "Staff Member",
     "noStaff": "Add Staff Members to start building the Rota.",
     "noRows": "Nobody is on this Rota yet. Add a row below, then select the + in a day to give them a Shift.",
@@ -594,6 +604,7 @@
       "title": "Edit Shift",
       "description": "{{name}}, {{day}}, {{times}}",
       "submit": "Save changes",
+      "addAnother": "Add another Shift",
       "cancel": "Cancel"
     },
     "removeRow": {
@@ -858,6 +869,7 @@
     "hoursAndMinutes": "{{hours}} h {{minutes}} min"
   },
   "shiftTimes": {
+    "close": "close",
     "untilClose": "{{start}}–close"
   },
   "shiftResponse": {

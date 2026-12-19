@@ -1,0 +1,27 @@
+import { localDateOf, rotaStatus, shiftResponseSchema, type Shift } from '@rota-ready/shared';
+import { useTranslation } from 'react-i18next';
+import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+
+type UsePhoneShiftMarksArgs = { rotaRef: RotaRef; shift: Shift; warned: boolean };
+
+export function usePhoneShiftMarks({ rotaRef, shift, warned }: UsePhoneShiftMarksArgs) {
+  const { t } = useTranslation();
+  const { status, closedDates, timeZone } = useRotaWeek(rotaRef);
+  const published = status === rotaStatus.published;
+  const warning = warned || shift.noCloseTime || shift.notFollowingClose;
+  const note = Boolean(shift.notes);
+  const response = published && shift.response !== shiftResponseSchema.enum.pending ? shift.response : null;
+  const closed = closedDates.includes(localDateOf(new Date(shift.startsAt), timeZone));
+  const changed = published && shift.changed;
+  const names = [
+    ...(warning ? [t('rota.phone.hasWarning')] : []),
+    ...(shift.noCloseTime ? [t('rota.noCloseTime')] : []),
+    ...(shift.notFollowingClose ? [t('rota.notFollowingClose')] : []),
+    ...(note ? [t('rota.phone.hasNote')] : []),
+    ...(response ? [t(`shiftResponse.${response}`)] : []),
+    ...(closed ? [t('rota.venueClosed')] : []),
+    ...(changed ? [t('rota.changed')] : []),
+    ...(shift.drafted ? [t('rota.draft.draftedBadge')] : []),
+  ];
+  return { warning, note, response, closed, changed, drafted: shift.drafted, names, timeZone };
+}

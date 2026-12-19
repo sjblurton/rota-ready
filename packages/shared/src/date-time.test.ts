@@ -3,10 +3,13 @@ import {
   formatDate,
   formatPreviousShiftTimes,
   formatLocalDate,
+  formatDayOfMonth,
   formatLocalDateRange,
   formatShiftTimes,
+  formatShortWeekday,
   formatShownShiftTimes,
   formatTime,
+  shiftTimeParts,
 } from './date-time.js';
 
 const london = { timeZone: 'Europe/London' };
@@ -169,6 +172,26 @@ describe('formatShiftTimes', () => {
     it(`shows ${expected} in ${timeZone} local time`, () => {
       expect(formatted).toBe(expected);
     });
+  });
+});
+
+describe('shiftTimeParts', () => {
+  let parts: ReturnType<typeof shiftTimeParts>;
+
+  describe('when the Shift ends the next day in the Venue', () => {
+    beforeEach(() => {
+      parts = shiftTimeParts(new Date('2026-07-05T19:00:00Z'), new Date('2026-07-06T01:00:00Z'), london);
+    });
+
+    it('gives the start and the end separately, and the extra days', () => {
+      expect(parts).toEqual({ start: '20:00', end: '02:00', extraDays: 1 });
+    });
+  });
+});
+
+describe('formatShortWeekday and formatDayOfMonth', () => {
+  it('give the weekday and the day of the month on their own', () => {
+    expect([formatShortWeekday('2026-11-16'), formatDayOfMonth('2026-11-16')]).toEqual(['Mon', '16']);
   });
 });
 
