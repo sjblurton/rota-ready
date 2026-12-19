@@ -18,7 +18,7 @@ import {
   type StaffMemberToNotify,
 } from '#src/modules/notify-staff/notify-staff-service.js';
 import {
-  findOrStartRota,
+  findRotaOfWeek,
   findStaffMembers,
   lockRotaUntilCommit,
   type RotaDepartment,
@@ -97,8 +97,8 @@ export function createSendUpdatesService({ db, staffLinkKey, emailSender, webUrl
     department: RotaDepartment,
     weekStart: string,
   ): Promise<({ ok: true } & NotifyResult<StaffMemberToUpdate>) | Refused<'rota_not_published'>> {
-    const rota = await findOrStartRota(db, department, weekStart);
-    if (rota.status !== RotaStatus.published) return refuse(apiErrorCode.rota_not_published);
+    const rota = await findRotaOfWeek(db, department.id, weekStart);
+    if (rota?.status !== RotaStatus.published) return refuse(apiErrorCode.rota_not_published);
     const unsent = await db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);
       const toSend = (await findLiveAndNotifiedShiftsOfRota(tx, rota.id)).flatMap((shift) => {
