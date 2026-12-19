@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const listStaffMembersContract = contract({
   method: 'get',
   path: '/api/venues/{venueId}/staff-members',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: "List the Venue's active Staff Members, sorted by name",
   description: 'Archived Staff Members are left out. Each one lists their Roles, sorted by name.',
   params: venuePathSchema,

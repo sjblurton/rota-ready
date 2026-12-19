@@ -142,6 +142,13 @@
     "description": "Tell us where you trade. You can change the name later.",
     "submit": "Create venue"
   },
+  "managerWaiting": {
+    "title": "You manage {{venue}}",
+    "noAccess": "The Owner hasn't given you access to any Department yet.",
+    "notOnPro": "{{venue}} isn't on Pro, and Managers are part of Pro.",
+    "askForAccess": "Ask the Owner to give you access to a Department, then log in again.",
+    "askForPro": "Ask the Owner to move {{venue}} to Pro, then log in again. Any access they have given you will be there."
+  },
   "venue": {
     "name": "Venue name",
     "timeZone": "Timezone",

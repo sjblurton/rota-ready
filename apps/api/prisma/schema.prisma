@@ -8,14 +8,15 @@ datasource db {
 }
 
 model User {
-  id               String            @id @db.Uuid
+  id               String             @id @db.Uuid
   email            String
-  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz
   memberships      VenueMember[]
   draftRuns        DraftRun[]
   errorOccurrences ErrorOccurrence[]
   usageRecords     UsageRecord[]
   rotaHistory      RotaHistoryEntry[]
+  departmentAccess DepartmentAccess[]
 
   @@map("users")
 }
@@ -70,6 +71,7 @@ model BankHolidayCopy {
 
 enum MemberRole {
   owner
+  manager
 
   @@map("member_role")
 }
@@ -86,6 +88,26 @@ model VenueMember {
   @@unique([userId])
   @@index([venueId])
   @@map("venue_members")
+}
+
+enum DepartmentAccessLevel {
+  view
+  edit
+
+  @@map("department_access_level")
+}
+
+model DepartmentAccess {
+  userId       String                @map("user_id") @db.Uuid
+  departmentId String                @map("department_id") @db.Uuid
+  level        DepartmentAccessLevel
+  createdAt    DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department   Department            @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, departmentId])
+  @@index([departmentId])
+  @@map("department_access")
 }
 
 model StaffMember {
@@ -259,6 +281,7 @@ model Department {
   openingPeriods   OpeningPeriod[]
   specialDayHours  SpecialDayDepartment[]
   draftRuns        DraftRun[]
+  access           DepartmentAccess[]
 
   @@unique([venueId, nameKey])
   @@map("departments")

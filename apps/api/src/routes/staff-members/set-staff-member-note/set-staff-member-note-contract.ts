@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const setStaffMemberNoteContract = contract({
   method: 'put',
   path: '/api/venues/{venueId}/staff-members/{staffMemberId}/note',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: "Set or clear an active Staff Member's note",
   params: staffMemberPathSchema,
   records: ['activeStaffMemberInPath'],

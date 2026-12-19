@@ -7,7 +7,7 @@ import { found, refuse } from '#src/lib/service-result.js';
 import { isOperatorEmail } from '#src/modules/operators/operator-emails.js';
 import { createStaffLinkService } from '#src/modules/staff-links/staff-link-service.js';
 import { signedInUserOf } from '#src/modules/users/require-user.js';
-import { venueMemberOf } from '#src/modules/venues/require-venue-member.js';
+import { venueOwnerOf } from '#src/modules/venues/require-venue-owner.js';
 import { createVenueService } from '#src/modules/venues/venue-service.js';
 
 export function accessGuards({
@@ -37,9 +37,9 @@ export function accessGuards({
         ? found({ context: { identity } })
         : refuse(apiErrorCode.not_found);
     },
-    venueMember: async (req: Request) => {
-      const membership = await venueMemberOf(req, authConfig, db, venues);
-      return membership.ok ? found({ context: membership.member }) : membership;
+    venueOwner: async (req: Request) => {
+      const ownership = await venueOwnerOf(req, authConfig, db, venues);
+      return ownership.ok ? found({ context: ownership.owner }) : ownership;
     },
     staffLink: async (req: Request) => {
       const { token } = req.params;
@@ -65,6 +65,6 @@ export const accessErrors = {
   identity: { unauthorized: 401 },
   user: { unauthorized: 401, forbidden: 403 },
   operator: { not_found: 404 },
-  venueMember: { unauthorized: 401, forbidden: 403, not_found: 404 },
+  venueOwner: { unauthorized: 401, forbidden: 403, not_found: 404 },
   staffLink: { not_found: 404 },
 } as const satisfies { [A in Access]: ErrorStatuses<AccessCode<A>> };

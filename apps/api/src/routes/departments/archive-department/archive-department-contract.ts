@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const archiveDepartmentContract = contract({
   method: 'post',
   path: '/api/venues/{venueId}/departments/{departmentId}/archive',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: 'Archive a Department with no active Roles and no Shifts still to end',
   description: "The Venue's last active Department can't be archived.",
   params: departmentPathSchema,

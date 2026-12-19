@@ -85,8 +85,8 @@ describe('GET /api/openapi.json', () => {
       rename = document.paths['/api/venues/{venueId}/roles/{roleId}']?.patch as Operation;
     });
 
-    it('declares Venue Member access behind a bearer token', () => {
-      expect([rename['x-access'], rename.security]).toEqual(['venueMember', [{ supabaseAccessToken: [] }]]);
+    it('declares Venue Owner access behind a bearer token', () => {
+      expect([rename['x-access'], rename.security]).toEqual(['venueOwner', [{ supabaseAccessToken: [] }]]);
     });
 
     it('declares the venueId and roleId path parameters', () => {

@@ -1,8 +1,9 @@
 import type { DbClient } from '#src/lib/db.js';
 
 export function findVenuesOfUser(db: DbClient, userId: string) {
-  return db.venue.findMany({
-    where: { members: { some: { userId } } },
-    orderBy: { createdAt: 'asc' },
+  return db.venueMember.findMany({
+    where: { userId },
+    select: { role: true, venue: true },
+    orderBy: { venue: { createdAt: 'asc' } },
   });
 }
