@@ -18,6 +18,12 @@ function sumMetric(files, metric) {
   return { covered, total };
 }
 
+function readIncompleteNotes(repoRoot) {
+  const file = resolve(repoRoot, journeyCoverageDir, 'incomplete.txt');
+  if (!existsSync(file)) return [];
+  return readFileSync(file, 'utf8').split('\n').filter(Boolean);
+}
+
 export function readJourneyCoverage(repoRoot) {
   const file = resolve(repoRoot, journeyCoverageDir, 'coverage-summary.json');
   if (!existsSync(file)) return undefined;
@@ -32,7 +38,12 @@ export function readJourneyCoverage(repoRoot) {
     }
     if (files.size === 0) return undefined;
     const all = [...files.values()];
-    return { files, lines: sumMetric(all, 'lines'), branches: sumMetric(all, 'branches') };
+    return {
+      files,
+      lines: sumMetric(all, 'lines'),
+      branches: sumMetric(all, 'branches'),
+      incomplete: readIncompleteNotes(repoRoot),
+    };
   } catch {
     return undefined;
   }

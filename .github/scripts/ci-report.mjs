@@ -194,11 +194,13 @@ lines.push(
 );
 
 const journey = readJourneyCoverage(repoRoot);
-const never = journey ? filesWithNoLineRun(journey.files) : [];
-for (const [file, metrics] of journey?.files ?? []) fileCoverage.set(file, metrics);
+const journeyIsWhole = journey?.incomplete.length === 0;
+const never = journeyIsWhole ? filesWithNoLineRun(journey.files) : [];
+for (const [file, metrics] of journeyIsWhole ? journey.files : []) fileCoverage.set(file, metrics);
 
 function journeyRow() {
   if (!journey) return '| Web (journey) | no journey coverage on this run | no journey coverage on this run |';
+  if (journey.incomplete.length > 0) return '| Web (journey) | incomplete, not a total | incomplete, not a total |';
   return `| Web (journey) | ${formatRatio(journey.lines)} | ${formatRatio(journey.branches)} |`;
 }
 
@@ -207,8 +209,18 @@ function vitestRow({ name, summary }) {
   return `| ${name} | ${formatRatio(summary.total.lines)} | ${formatRatio(summary.total.branches)} |`;
 }
 
+function incompleteLines() {
+  const reasons = [...new Set(journey.incomplete)].sort();
+  return [
+    `Journey coverage is incomplete: ${journey.incomplete.length} coverage ${journey.incomplete.length === 1 ? 'call' : 'calls'} failed, timed out or found no source map, so the figures are left out. A slow runner can cause this. Run the CI again; the journey itself passed.`,
+    '',
+    ...reasons.slice(0, 10).map((reason) => `- ${reason}`),
+  ];
+}
+
 function neverLoadedLines() {
   if (!journey) return [];
+  if (journey.incomplete.length > 0) return incompleteLines();
   if (never.length === 0) return ["The journey's coverage saw a line run in every web source file."];
   return [
     `<details><summary>${never.length} web source files with no line run in the journey's coverage</summary>`,
@@ -228,7 +240,7 @@ lines.push(
   journeyRow(),
   ...summaries.slice(1).map(vitestRow),
   '',
-  "The API and the packages are measured by their Vitest runs, which count every source file, including ones no test loads. The web app is measured by the Playwright journey (Chromium's V8 coverage, mapped back to `apps/web/src` through source maps), and counts every web source file too: one the journey never loaded counts at 0%. A file the journey never loaded is measured on a plain compile of its source, so it adds about 1.4 times the lines and about a quarter of the branches it would add if the journey had loaded it. Web components and pages aren't measured by Vitest.",
+  "The API and the packages are measured by their Vitest runs, which count every source file, including ones no test loads. The web app is measured by the Playwright journey (Chromium's V8 coverage, mapped back to `apps/web/src` through source maps), and counts every web source file too: one the journey never loaded counts at 0%. A file the journey never loaded is measured on the same production build, with nothing run, so its total doesn't depend on whether the journey loaded it. Web components and pages aren't measured by Vitest.",
   '',
   ...neverLoadedLines(),
   '',
@@ -241,7 +253,7 @@ const sourceFile = /^(apps\/(api|web)|packages\/[^/]+)\/src\/.+\.tsx?$/;
 const notCounted = /(^|\/)(shadcn\/|routeTree\.gen\.ts$|generated\/|[^/]+\.d\.ts$|[^/]+\.test\.tsx?$)/;
 
 function coverageIsMissingFor(file) {
-  if (file.startsWith('apps/web/')) return !journey;
+  if (file.startsWith('apps/web/')) return !journey || journey.incomplete.length > 0;
   const owner = packages.findIndex(({ dir }) => file.startsWith(`${dir}/`));
   return owner === -1 || !summaries[owner].summary;
 }

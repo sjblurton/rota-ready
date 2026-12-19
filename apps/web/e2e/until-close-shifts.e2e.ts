@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
 import { addDays, formatLocalDate, formatTime } from '@rota-ready/shared';
-import { openJourneyPage, pickDate, screenshotCloseUp, screenshotStep, phoneOptions } from './journey-page';
+import { openJourneyPage, openPageIn, pickDate, screenshotCloseUp, screenshotStep, phoneOptions } from './journey-page';
 import {
   addRole,
   addShift,
@@ -153,7 +153,7 @@ test.describe.serial('Until Close Shifts', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
     await expect(page.getByRole('alertdialog')).toBeHidden();
     staffLinkWindow = await browser.newContext(phoneOptions(browser));
-    staffLinkPage = await staffLinkWindow.newPage();
+    staffLinkPage = await openPageIn(staffLinkWindow);
     await staffLinkPage.goto(samsLink);
     pageInView = staffLinkPage;
     await expect(samsShiftOnStaffLink()).toContainText('17:00–close');

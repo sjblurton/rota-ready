@@ -1,48 +1,64 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { CoverageReport } from 'monocart-coverage-reports';
-import { transformWithOxc } from 'vite';
-import { isCountedWebSource, journeyCoverageOptions } from './journey-coverage.ts';
+import {
+  builtAssetsDirectory,
+  journeyCoverageOptions,
+  readCoverageFailures,
+  recordCoverageFailure,
+} from './journey-coverage.ts';
 
-type ReportRun = { outputDir: string; inputDirs: string[] };
-type UnloadedFile = { source: string; sourcePath: string; sourceMap?: unknown };
+const INCOMPLETE_FILE = 'incomplete.txt';
 
-const RUNTIME_EXPORT =
-  /^export\s+(?:async\s+)?(?:const|let|var|function|class|enum|default)\b|^export\s+\*|^export\s+\{(?!\s*type\b)/m;
-
-function isCountedFile(filePath: string) {
-  const path = filePath.replaceAll('\\', '/');
-  return (
-    /\.tsx?$/.test(path) &&
-    isCountedWebSource(path.slice(path.indexOf('/src/') + 1)) &&
-    RUNTIME_EXPORT.test(readFileSync(filePath, 'utf8'))
-  );
+function readIncompleteNotes(directory: string) {
+  const file = join(directory, INCOMPLETE_FILE);
+  return existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : [];
 }
 
-async function compileForCounting(file: UnloadedFile) {
-  const { code, map } = await transformWithOxc(file.source, file.sourcePath, { sourcemap: true });
-  file.source = code;
-  file.sourceMap = map;
+function writeIncompleteNotes(directory: string, notes: string[]) {
+  if (notes.length > 0) writeFileSync(join(directory, INCOMPLETE_FILE), `${notes.join('\n')}\n`);
 }
 
-async function writeReports({ outputDir, inputDirs }: ReportRun) {
-  const options = journeyCoverageOptions(outputDir);
-  const merging = inputDirs.length > 0;
+function builtChunksWithNothingRun() {
+  if (!existsSync(builtAssetsDirectory)) return [];
+  return readdirSync(builtAssetsDirectory)
+    .filter((name) => name.endsWith('.js'))
+    .map((name) => {
+      const source = readFileSync(join(builtAssetsDirectory, name), 'utf8');
+      const ranges = [{ startOffset: 0, endOffset: source.length, count: 0 }];
+      return { url: `http://localhost/assets/${name}`, source, functions: [{ functionName: '', ranges }] };
+    });
+}
+
+async function writeShardReport(outputDir: string) {
+  const report = new CoverageReport(journeyCoverageOptions(outputDir));
+  const chunks = builtChunksWithNothingRun();
+  if (chunks.length === 0) recordCoverageFailure(outputDir, 'the built chunks are missing on disk');
+  await report.add(chunks);
+  await report.generate();
+  writeIncompleteNotes(join(outputDir, 'raw'), readCoverageFailures(outputDir));
+}
+
+async function writeMergedReport(outputDir: string, inputDirs: string[]) {
   const report = new CoverageReport({
-    ...options,
-    ...(merging
-      ? {
-          inputDir: inputDirs,
-          reports: [['json-summary'], ['v8']],
-          all: { dir: ['src'], filter: isCountedFile, transformer: compileForCounting },
-        }
-      : {}),
+    ...journeyCoverageOptions(outputDir),
+    inputDir: inputDirs,
+    reports: [['json-summary'], ['v8']],
   });
   await report.generate();
+  writeIncompleteNotes(
+    outputDir,
+    inputDirs.flatMap((directory) => readIncompleteNotes(directory)),
+  );
 }
 
 const [outputDir, ...inputDirs] = process.argv.slice(2);
 await (
-  outputDir ? writeReports({ outputDir, inputDirs }) : Promise.reject(new Error('no output directory given'))
+  outputDir
+    ? inputDirs.length > 0
+      ? writeMergedReport(outputDir, inputDirs)
+      : writeShardReport(outputDir)
+    : Promise.reject(new Error('no output directory given'))
 ).catch((error: unknown) => {
   console.warn(`Journey coverage report skipped: ${error instanceof Error ? error.message : String(error)}`);
 });

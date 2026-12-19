@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { openJourneyPage, screenshotStep, phoneOptions } from './journey-page';
+import { openJourneyPage, openPageIn, screenshotStep, phoneOptions } from './journey-page';
 import { addRole, addShift, createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
 
 const venueName = 'The Rose & Crown';
@@ -73,7 +73,7 @@ test.describe.serial('A Staff Member without an email address', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: "Copy Kit Quiet's Staff Link" }).click();
     staffLink = await page.evaluate(() => navigator.clipboard.readText());
     const linkWindow = await browser.newContext(phoneOptions(browser));
-    const linkPage = await linkWindow.newPage();
+    const linkPage = await openPageIn(linkWindow);
     await linkPage.goto(staffLink);
     await expect(linkPage.getByRole('heading', { level: 1 })).toHaveText('Hi Kit');
     await expect(linkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('listitem')).toContainText([

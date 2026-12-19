@@ -122,6 +122,41 @@ describe('ci-report journey coverage', () => {
     });
   });
 
+  describe('when some coverage calls failed during the journey', () => {
+    let report;
+    beforeEach(() => {
+      writeJourneySummary({
+        'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)),
+        'src/never-run.tsx': fileMetrics(metric(0, 5), metric(0, 2)),
+      });
+      writeFile(
+        'apps/web/journey-coverage/incomplete.txt',
+        'stop coverage: took over 10 s\nsource map missing on disk: login-AbC.js.map\nstop coverage: took over 10 s\n',
+      );
+      report = runReport();
+    });
+
+    it('still writes the report and exits 0', () => {
+      expect(result.status).toBe(0);
+    });
+
+    it('says the web row is incomplete and gives no total', () => {
+      expect(report).toContain('| Web (journey) | incomplete, not a total | incomplete, not a total |');
+    });
+
+    it('counts the failed calls', () => {
+      expect(report).toContain('3 coverage calls failed, timed out or found no source map');
+    });
+
+    it('lists each reason once', () => {
+      expect(report.split('- stop coverage: took over 10 s').length).toBe(2);
+    });
+
+    it('lists no file as having no line run', () => {
+      expect(report).not.toContain('- `apps/web/src/never-run.tsx`');
+    });
+  });
+
   describe('when source files changed on the branch', () => {
     let report;
 
@@ -179,6 +214,18 @@ describe('ci-report journey coverage', () => {
 
       it('shows the API file from Vitest', () => {
         expect(report).toContain('| `apps/api/src/app.ts` | 50.0% (5/10) | 50.0% (1/2) |');
+      });
+    });
+
+    describe('and the journey coverage is incomplete', () => {
+      beforeEach(() => {
+        writeJourneySummary({ 'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)) });
+        writeFile('apps/web/journey-coverage/incomplete.txt', 'stop coverage: took over 10 s\n');
+        report = runReportAgainst('main');
+      });
+
+      it('says coverage is unavailable for the web file instead of a figure', () => {
+        expect(report).toContain('| `apps/web/src/main.tsx` | coverage unavailable on this run |');
       });
     });
 

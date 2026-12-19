@@ -3,6 +3,7 @@ import {
   errors,
   expect,
   type Browser,
+  type BrowserContext,
   type BrowserContextOptions,
   type Locator,
   type Page,
@@ -44,6 +45,12 @@ function isApiQuiet(page: Page) {
 export async function fastForwardOnceApiIsIdle(page: Page, ms: number) {
   await expect.poll(() => isApiQuiet(page)).toBe(true);
   await page.clock.fastForward(ms);
+}
+
+export async function openPageIn(context: BrowserContext) {
+  const page = await context.newPage();
+  await startJourneyCoverage(page);
+  return page;
 }
 
 export async function openJourneyPage(browser: Browser, options?: BrowserContextOptions) {
