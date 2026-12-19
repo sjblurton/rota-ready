@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const editSpecialDayContract = contract({
   method: 'put',
   path: '/api/venues/{venueId}/special-days/{specialDayId}',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: 'Replace an upcoming Special Day',
   description:
     'A Special Day that repeats every year and has already fallen keeps its past years as they were; the change applies from today on.',

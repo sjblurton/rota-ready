@@ -15,7 +15,7 @@ export function GettingStartedPage({ loggedIn }: { loggedIn: boolean }) {
           <p className="text-lg text-muted-foreground">{t('help.intro')}</p>
         </div>
         <HelpTaskCards loggedIn={loggedIn} />
-        <PlansCard />
+        <PlansCard loggedIn={loggedIn} />
       </main>
     </>
   );

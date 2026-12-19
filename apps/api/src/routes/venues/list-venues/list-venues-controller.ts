@@ -6,6 +6,6 @@ import type { ListVenuesService } from './list-venues-service.js';
 export function listVenuesController(listVenues: ListVenuesService, features: VenueFeatures) {
   return handlerFor(listVenuesContract, async ({ user }) => {
     const list = await listVenues(user.id);
-    return reply(list.map((venue) => toVenue(venue, features)));
+    return reply(list.map(({ venue, role }) => toVenue(venue, features, role)));
   });
 }

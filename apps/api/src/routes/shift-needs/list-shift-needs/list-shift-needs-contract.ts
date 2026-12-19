@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const listShiftNeedsContract = contract({
   method: 'get',
   path: '/api/venues/{venueId}/departments/{departmentId}/shift-needs',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: "List a Department's Shift Needs",
   description: 'Needs the Shift Needs plan feature. An archived Department can still be read.',
   params: departmentPathSchema,

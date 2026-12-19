@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const removeSpecialDayContract = contract({
   method: 'delete',
   path: '/api/venues/{venueId}/special-days/{specialDayId}',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: 'Remove an upcoming Special Day',
   description: 'A Special Day that repeats every year and has already fallen stops repeating, so its past years stay.',
   params: specialDayPathSchema,

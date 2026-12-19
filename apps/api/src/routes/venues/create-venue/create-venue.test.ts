@@ -113,6 +113,7 @@ describe('/api/venues', () => {
           timeZone: 'Europe/Dublin',
           plan: 'free',
           canDraftRota: false,
+          memberRole: 'owner',
         });
       });
 

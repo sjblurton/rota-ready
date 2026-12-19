@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const listDepartmentsContract = contract({
   method: 'get',
   path: '/api/venues/{venueId}/departments',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: "List the Venue's active Departments, the first Department first",
   description: 'Archived Departments are left out.',
   params: venuePathSchema,

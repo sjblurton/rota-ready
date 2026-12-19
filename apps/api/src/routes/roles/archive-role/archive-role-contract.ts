@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const archiveRoleContract = contract({
   method: 'post',
   path: '/api/venues/{venueId}/roles/{roleId}/archive',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: "Archive a Role that is no active Staff Member's usual Role",
   description: 'Past Shifts keep the archived Role. Adding a Role with the same name restores it.',
   params: rolePathSchema,

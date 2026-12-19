@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const moveRoleContract = contract({
   method: 'post',
   path: '/api/venues/{venueId}/roles/{roleId}/move',
-  access: 'venueMember',
+  access: 'venueOwner',
   summary: 'Move an active Role to another Department',
   params: rolePathSchema,
   records: ['activeRoleInPath'],

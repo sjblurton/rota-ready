@@ -49,6 +49,7 @@ import { createAddUnavailableDateService } from '#src/routes/unavailable-dates/a
 import { createAddUnavailableEveryWeekService } from '#src/routes/unavailable-every-week/add-unavailable-every-week/add-unavailable-every-week-service.js';
 import { createRecordSignInService } from '#src/routes/users/record-sign-in/record-sign-in-service.js';
 import { createCreateVenueService } from '#src/routes/venues/create-venue/create-venue-service.js';
+import { addVenueManager } from '#src/modules/venues/venue-data.js';
 
 import { operatorRecordsFor } from './operator-records.js';
 
@@ -134,6 +135,11 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     async createVenue(owner: SeedOwner, details: CreateVenueRequest) {
       await recordSignInService({ userId: owner.id, email: owner.email });
       return succeeded('create the Venue', await createVenueService(owner.id, details)).venue;
+    },
+
+    async addManager(venue: Venue, manager: SeedOwner) {
+      await recordSignInService({ userId: manager.id, email: manager.email });
+      await addVenueManager(db, manager.id, venue.id);
     },
 
     putOnPlan(venue: Venue, plan: Plan): Promise<Venue> {
