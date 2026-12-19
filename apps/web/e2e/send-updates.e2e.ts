@@ -116,10 +116,18 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await publishWeek(owner, venue.id, plannedWeek);
     await publishWeek(owner, venue.id, nextWeek);
     samsNewLink = await staffLinkOf(owner, venue.id, sam.id);
-    await respondAsStaffMember(owner, samsNewLink, sunday.id, { response: 'confirmed' });
-    await respondAsStaffMember(owner, samsNewLink, wednesday.id, {
-      response: 'declined',
-      declineReason: 'Dentist appointment',
+    await respondAsStaffMember(owner, {
+      staffLink: samsNewLink,
+      shiftId: sunday.id,
+      response: { response: 'confirmed' },
+    });
+    await respondAsStaffMember(owner, {
+      staffLink: samsNewLink,
+      shiftId: wednesday.id,
+      response: {
+        response: 'declined',
+        declineReason: 'Dentist appointment',
+      },
     });
     await addStaffMember(owner, venue.id, { name: 'Jo Bloggs', roleId: floor.id, email: 'jo@example.com' });
     await page.goto(`/venues/${venue.id}`);
@@ -132,7 +140,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('keeps a Confirmed Shift Confirmed and unmarked when only its notes change', async () => {
@@ -177,7 +185,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await staffLinkPage.goto(samsNewLink);
     await expect(staffLinkShift(thursday)).toContainText('18:00–23:00');
     await expect(staffLinkPage.getByRole('list', { name: 'Removed Shifts' })).toHaveCount(0);
-    await screenshotStep(staffLinkPage, browserName, testInfo, 'staff-link');
+    await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
   });
 
   test("doesn't show the reassigned Shift on Jo's Staff Link page until Send Updates", async () => {
@@ -268,7 +276,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
       `${formatLocalDate(addDays(nextWeek, 3))}18:00–23:00Removed`,
     ]);
     await expect(staffLinkShift(wednesday)).toContainText('Pending');
-    await screenshotStep(staffLinkPage, browserName, testInfo, 'staff-link');
+    await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
   });
 
   test("puts the Removed Shifts above the upcoming Shifts, grouped by Week, on Sam's Staff Link page", async ({
@@ -281,7 +289,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(
       staffLinkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('heading', { level: 3 }).first(),
     ).toHaveText(`Week of ${formatLocalDate(plannedWeek)}`);
-    await screenshotStep(staffLinkPage, browserName, testInfo, 'staff-link');
+    await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
   });
 
   test('shows Jo the reassigned Shift without old times, since Jo was never notified of them', async () => {
@@ -324,7 +332,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
       .getByRole('button', { name: /Confirm/ })
       .click();
     await expect(staffLinkShift(wednesday)).toContainText('Confirmed');
-    await screenshotStep(staffLinkPage, browserName, testInfo, 'staff-link');
+    await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
     await privateWindow.close();
   });
 

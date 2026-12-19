@@ -92,7 +92,7 @@ test.describe.serial('Staff Link responses', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('Publishes next Week with a Wednesday Shift for Sam', async () => {
@@ -119,7 +119,7 @@ test.describe.serial('Staff Link responses', () => {
     await staffLinkPage.getByRole('button', { name: `Confirm your Shift on ${formatLocalDate(sunday)}` }).click();
     await expect(staffLinkShift(sunday)).toContainText('Confirmed');
     await expect(staffLinkShift(sunday).getByRole('button', { name: /^Confirm/ })).toHaveCount(0);
-    await screenshotStep(staffLinkPage, browserName, testInfo, 'staff-link');
+    await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
   });
 
   test("Declines next Wednesday's Shift with a Decline Reason", async ({ browserName }, testInfo) => {
@@ -132,7 +132,7 @@ test.describe.serial('Staff Link responses', () => {
     await expect(dialog).toBeHidden();
     await expect(staffLinkShift(wednesday)).toContainText('Declined');
     await expect(staffLinkShift(wednesday)).toContainText('Dentist appointment');
-    await screenshotStep(staffLinkPage, browserName, testInfo, 'staff-link');
+    await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
   });
 
   test("keeps Sam's answers after a reload", async () => {

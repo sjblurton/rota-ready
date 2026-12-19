@@ -29,9 +29,11 @@ export function refreshingDepartmentsQuery(venueId: string) {
 
 export function addToDepartments(
   queryClient: QueryClient,
-  venueId: string,
-  added: Department,
-  { currentDepartmentName }: NewDepartment,
+  {
+    venueId,
+    added,
+    request: { currentDepartmentName },
+  }: { venueId: string; added: Department; request: NewDepartment },
 ) {
   queryClient.setQueryData(departmentsQuery(venueId).queryKey, (current = []) => [
     ...current.map((department) =>

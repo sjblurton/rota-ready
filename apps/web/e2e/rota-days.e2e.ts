@@ -93,7 +93,7 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('marks one day of this Week as Today', async () => {
@@ -154,7 +154,7 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
     await expect(dayHeaders()).toHaveText(
       weekDays(plannedWeek).map((day, index) => `${formatLocalDate(day)}${[2, 6].includes(index) ? 'Closed' : ''}`),
     );
-    await screenshotCloseUp(rotaGrid(), 'rota', browserName, testInfo);
+    await screenshotCloseUp(rotaGrid(), { name: 'rota', browserName, testInfo });
   });
 
   test('warns that the Venue is closed on Sundays when adding a Shift that day', async () => {

@@ -34,7 +34,7 @@ export function useRegenerateStaffLink(
     mutationFn: () => apiPost(`${staffLinkPath(venueId, staffMemberId)}/regenerate`, undefined, staffLinkSchema),
     onSuccess: (staffLink) => {
       onSuccess();
-      setStaffLink(queryClient, venueId, staffMemberId, staffLink);
+      setStaffLink(queryClient, { venueId, staffMemberId, staffLink });
     },
     onError: (error) => {
       toastApiError(t, error);

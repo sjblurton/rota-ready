@@ -39,7 +39,7 @@ test.describe.serial('Sign-up and the Venue', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows a logged-out visitor the landing page, with the Rota grid, a Free plan, and Pro and Draft with AI coming', async () => {

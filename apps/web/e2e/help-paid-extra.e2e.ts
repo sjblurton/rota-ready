@@ -80,7 +80,11 @@ test.describe.serial('The Paid extra badge on Draft a week with AI', () => {
           await page.goto('/help/draft-a-week-with-ai');
           await expect(page.getByRole('heading', { level: 1 })).toHaveText('Draft a week with AI');
           await expect(pageBadge(page)).toHaveCount(shown ? 1 : 0);
-          await screenshotCloseUp(page.getByRole('heading', { level: 1 }).locator('..'), plan, browserName, testInfo);
+          await screenshotCloseUp(page.getByRole('heading', { level: 1 }).locator('..'), {
+            name: plan,
+            browserName,
+            testInfo,
+          });
         });
       });
     }

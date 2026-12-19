@@ -48,7 +48,7 @@ test.describe.serial('A Manager who can view two Departments', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('lands on the Rota with a tab for each Department they can view', async () => {

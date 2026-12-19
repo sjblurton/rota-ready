@@ -63,7 +63,7 @@ test.describe.serial('Unavailable time that clashes with Shifts', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('saves a holiday over Susan’s Shift, and lists the Shift as a link', async ({ browserName }, testInfo) => {
@@ -74,7 +74,7 @@ test.describe.serial('Unavailable time that clashes with Shifts', () => {
     await susansSection().getByRole('button', { name: 'Add dates' }).click();
     await expect(clashList()).toContainText('Susan Clarke has 1 Shift while Unavailable.');
     await expect(clashList().getByRole('link')).toHaveText(`${formatLocalDate(shiftDay)}, 09:00–17:00`);
-    await screenshotCloseUp(clashList(), 'clash-list', browserName, testInfo);
+    await screenshotCloseUp(clashList(), { name: 'clash-list', browserName, testInfo });
   });
 
   test('opens the Shift’s Week from the link', async () => {
@@ -89,7 +89,7 @@ test.describe.serial('Unavailable time that clashes with Shifts', () => {
     await expect(
       addShiftDialog().getByText(`Susan Clarke is Unavailable on ${formatLocalDate(secondDay)}`),
     ).toBeVisible();
-    await screenshotCloseUp(addShiftDialog(), 'unavailable-warning', browserName, testInfo);
+    await screenshotCloseUp(addShiftDialog(), { name: 'unavailable-warning', browserName, testInfo });
   });
 
   test('still saves the Shift', async () => {

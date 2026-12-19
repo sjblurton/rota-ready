@@ -62,7 +62,7 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows only "Add a Department" while the Venue has one Department', async () => {

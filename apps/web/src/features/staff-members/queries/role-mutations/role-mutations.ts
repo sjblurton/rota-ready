@@ -68,7 +68,7 @@ export function useRenameRole(
   return useMutation({
     mutationFn: (request: RenameRole) => apiPatch(rolePath(venueId, roleId), request, roleSchema),
     onSuccess: (renamed) => {
-      replaceRoleEverywhere(queryClient, venueId, roleId, renamed);
+      replaceRoleEverywhere(queryClient, { venueId, replacedId: roleId, replacement: renamed });
       onSuccess();
     },
     onError: showError,
@@ -81,8 +81,8 @@ export function useMergeRole(venueId: string, roleId: string, { onSuccess }: { o
   return useMutation({
     mutationFn: (request: MergeRole) => apiPost(`${rolePath(venueId, roleId)}/merge`, request, roleSchema),
     onSuccess: (kept) => {
-      replaceRoleEverywhere(queryClient, venueId, roleId, kept);
-      moveRoleShiftNeeds(queryClient, venueId, roleId, kept);
+      replaceRoleEverywhere(queryClient, { venueId, replacedId: roleId, replacement: kept });
+      moveRoleShiftNeeds(queryClient, { venueId, fromRoleId: roleId, into: kept });
       forgetRotas(queryClient, venueId);
       onSuccess();
     },
@@ -96,8 +96,8 @@ export function useMoveRole(venueId: string, roleId: string, { onSuccess }: { on
   return useMutation({
     mutationFn: (request: MoveRole) => apiPost(`${rolePath(venueId, roleId)}/move`, request, roleSchema),
     onSuccess: (moved) => {
-      replaceRoleEverywhere(queryClient, venueId, roleId, moved);
-      moveRoleShiftNeeds(queryClient, venueId, roleId, moved);
+      replaceRoleEverywhere(queryClient, { venueId, replacedId: roleId, replacement: moved });
+      moveRoleShiftNeeds(queryClient, { venueId, fromRoleId: roleId, into: moved });
       forgetRotas(queryClient, venueId);
       onSuccess();
     },

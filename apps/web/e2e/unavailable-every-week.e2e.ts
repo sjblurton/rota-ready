@@ -53,7 +53,7 @@ test.describe.serial("A Staff Member's Unavailable every week", () => {
     await logIn(page, owner, venueName);
     const thisWeek = await thisWeekShownTo(page, venue.id);
     holiday = addDays(thisWeek, 21);
-    await addUnavailableDate(owner, venue.id, susan.id, { firstDate: holiday });
+    await addUnavailableDate(owner, { venueId: venue.id, staffMemberId: susan.id, dates: { firstDate: holiday } });
     await page.reload();
   });
 
@@ -63,7 +63,7 @@ test.describe.serial("A Staff Member's Unavailable every week", () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("opens Susan's Unavailable section from the column, with an Every week form under her dates", async () => {
@@ -85,7 +85,7 @@ test.describe.serial("A Staff Member's Unavailable every week", () => {
     await susansField('Time').selectOption('Before a time');
     await addEveryWeekButton().click();
     await expect(susansField('Before')).toHaveAccessibleDescription('This field is required.');
-    await screenshotCloseUp(susansSection().locator('form').last(), 'every-week-form', browserName, testInfo);
+    await screenshotCloseUp(susansSection().locator('form').last(), { name: 'every-week-form', browserName, testInfo });
   });
 
   test('adds Monday to Friday before 12:00, and clears the form for the next one', async () => {
@@ -161,11 +161,10 @@ test.describe.serial("A Staff Member's Unavailable every week", () => {
       'Saturdays 09:00–13:30',
       formatLocalDate(holiday),
     ]);
-    await screenshotCloseUp(
-      page.locator('[data-slot="tooltip-content"]'),
-      'unavailable-tooltip',
+    await screenshotCloseUp(page.locator('[data-slot="tooltip-content"]'), {
+      name: 'unavailable-tooltip',
       browserName,
       testInfo,
-    );
+    });
   });
 });

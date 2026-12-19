@@ -26,7 +26,12 @@ export function ShiftPersonAndDayFields({ rotaRef }: { rotaRef: RotaRef }) {
   function onStaffMemberChange(event: ChangeEvent<HTMLSelectElement>) {
     clearFormError();
     const chosen = staffMembers.find((staffMember) => staffMember.id === event.target.value);
-    const roleId = roleAfterStaffMemberChange(chosen, venueRoles, rotaRef.departmentId, getValues('roleId'));
+    const roleId = roleAfterStaffMemberChange({
+      chosen,
+      venueRoles,
+      departmentId: rotaRef.departmentId,
+      currentRoleId: getValues('roleId'),
+    });
     if (roleId !== null) setValue('roleId', roleId);
   }
 

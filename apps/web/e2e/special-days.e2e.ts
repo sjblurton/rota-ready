@@ -82,7 +82,7 @@ test.describe.serial('Special Days on the Settings tab', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows that no Special Days are coming up', async () => {
@@ -96,7 +96,7 @@ test.describe.serial('Special Days on the Settings tab', () => {
     await pickDate(dialog().getByLabel('Date'), closedDate);
     await expect(dialog().getByLabel('Date')).toHaveText(shown(closedDate));
     await dialog().getByLabel('Date').click();
-    await screenshotCloseUp(calendarOf(page), 'date-picker', browserName, testInfo);
+    await screenshotCloseUp(calendarOf(page), { name: 'date-picker', browserName, testInfo });
     await page.keyboard.press('Escape');
     await expect(calendarOf(page)).toHaveCount(0);
     await dialog().getByLabel('Note (optional)').fill('Christmas Day');

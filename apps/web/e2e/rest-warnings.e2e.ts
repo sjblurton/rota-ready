@@ -85,19 +85,32 @@ test.describe.serial('Rest warnings on the Rota', () => {
     venueId = venue.id;
     const chef = await addRole(owner, venueId, 'Chef');
     await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
-    const bartender = await addRoleToDepartment(owner, venueId, 'Bartender', 'Bar');
+    const bartender = await addRoleToDepartment(owner, { venueId, name: 'Bartender', departmentName: 'Bar' });
     const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });
-    await setStaffMemberRoles(owner, venueId, sam.id, { roleIds: [chef.id, bartender.id], usualRoleId: chef.id });
+    await setStaffMemberRoles(owner, {
+      venueId,
+      staffMemberId: sam.id,
+      roles: { roleIds: [chef.id, bartender.id], usualRoleId: chef.id },
+    });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     plannedWeek = addDays(await thisWeekShownTo(page, venueId), 14);
-    const samsShift = (offset: number, startTime: string, endTime: string, roleId = chef.id) =>
-      addShift(owner, venue, { staffMemberId: sam.id, date: day(offset), startTime, endTime, roleId });
-    await samsShift(0, '15:00', '23:00');
-    await samsShift(2, '18:00', '02:00', bartender.id);
-    await samsShift(4, '09:00', '17:00');
-    await samsShift(5, '09:00', '17:00');
-    await samsShift(6, '09:00', '17:00');
+    const samsShift = ({
+      offset,
+      startTime,
+      endTime,
+      roleId = chef.id,
+    }: {
+      offset: number;
+      startTime: string;
+      endTime: string;
+      roleId?: string;
+    }) => addShift(owner, venue, { staffMemberId: sam.id, date: day(offset), startTime, endTime, roleId });
+    await samsShift({ offset: 0, startTime: '15:00', endTime: '23:00' });
+    await samsShift({ offset: 2, startTime: '18:00', endTime: '02:00', roleId: bartender.id });
+    await samsShift({ offset: 4, startTime: '09:00', endTime: '17:00' });
+    await samsShift({ offset: 5, startTime: '09:00', endTime: '17:00' });
+    await samsShift({ offset: 6, startTime: '09:00', endTime: '17:00' });
   });
 
   test.afterAll(async () => {
@@ -106,7 +119,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows no rest warnings while Sam has enough rest', async () => {
@@ -130,7 +143,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await expect(restSummary()).toHaveText(/^1 rest warning\. Staff need 11 hours off between working days/);
     await expect(warningsStatus()).toHaveText('1 warning. You can still save and Publish.');
     await expect(warningsStatus()).toHaveAttribute('data-mounted-before-warning', 'true');
-    await screenshotCloseUp(samsRow(), 'tuesday-warning', browserName, testInfo);
+    await screenshotCloseUp(samsRow(), { name: 'tuesday-warning', browserName, testInfo });
   });
 
   test("puts the Rest badge under Sam's Tuesday Shift, so the day doesn't widen", async () => {
@@ -160,7 +173,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await samsShift(1, '09:00–17:00').click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await expect(dialog).toContainText(`Only 10h rest since ${formatLocalDate(day(0))}, 15:00–23:00`);
-    await screenshotCloseUp(dialog, 'edit-dialog-warning', browserName, testInfo);
+    await screenshotCloseUp(dialog, { name: 'edit-dialog-warning', browserName, testInfo });
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toHaveCount(0);
   });
@@ -184,7 +197,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
   }, testInfo) => {
     await addSamsShift(2, '13:00', '16:00');
     await expect(weeklyRestBadge()).toHaveAccessibleDescription('No 24-hour break this Week. Longest: 20h');
-    await screenshotCloseUp(samsRow(), 'weekly-warning', browserName, testInfo);
+    await screenshotCloseUp(samsRow(), { name: 'weekly-warning', browserName, testInfo });
   });
 
   test("lists the weekly warning under the summary, and its line moves focus to Sam's name", async () => {
@@ -199,7 +212,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
         `Sam Jones: only 7h between ${formatLocalDate(day(2))}, 18:00–02:00 (+1) in Bar and ${formatLocalDate(day(3))}, 09:00–17:00`,
       ),
     ).toBeVisible();
-    await screenshotCloseUp(restWarningsList().locator('..'), 'summary-list', browserName, testInfo);
+    await screenshotCloseUp(restWarningsList().locator('..'), { name: 'summary-list', browserName, testInfo });
   });
 
   test("shows the Week's badge on Kitchen's tab too, with all three warnings counted", async () => {
@@ -220,6 +233,6 @@ test.describe.serial('Rest warnings on the Rota', () => {
         .first()
         .getByText(/^\[Ŕéšţ/),
     ).toHaveAccessibleDescription(/^\[Ñö 24-ĥöúŕ ƀŕéáķ/);
-    await screenshotCloseUp(samsRow(), 'pseudo-locale', browserName, testInfo);
+    await screenshotCloseUp(samsRow(), { name: 'pseudo-locale', browserName, testInfo });
   });
 });

@@ -76,10 +76,14 @@ test.describe.serial('Accessibility of the main screens', () => {
       email: 'sam@example.com',
     });
     const jo = await addStaffMember(owner, venue.id, { name: 'Jo Bloggs', roleId: floor.id, email: 'jo@example.com' });
-    await addUnavailableEveryWeek(owner, venue.id, sam.id, {
-      days: 'monday_to_friday',
-      time: 'before',
-      endsAt: '12:00',
+    await addUnavailableEveryWeek(owner, {
+      venueId: venue.id,
+      staffMemberId: sam.id,
+      entry: {
+        days: 'monday_to_friday',
+        time: 'before',
+        endsAt: '12:00',
+      },
     });
     const samsShift = await addShift(owner, venue, {
       staffMemberId: sam.id,
@@ -94,12 +98,20 @@ test.describe.serial('Accessibility of the main screens', () => {
       endTime: '23:00',
     });
     await publishWeek(owner, venue.id, plannedWeek);
-    await respondAsStaffMember(owner, await staffLinkOf(owner, venue.id, sam.id), samsShift.id, {
-      response: 'confirmed',
+    await respondAsStaffMember(owner, {
+      staffLink: await staffLinkOf(owner, venue.id, sam.id),
+      shiftId: samsShift.id,
+      response: {
+        response: 'confirmed',
+      },
     });
-    await respondAsStaffMember(owner, await staffLinkOf(owner, venue.id, jo.id), josShift.id, {
-      response: 'declined',
-      declineReason: 'Dentist appointment',
+    await respondAsStaffMember(owner, {
+      staffLink: await staffLinkOf(owner, venue.id, jo.id),
+      shiftId: josShift.id,
+      response: {
+        response: 'declined',
+        declineReason: 'Dentist appointment',
+      },
     });
     await addShift(owner, venue, {
       staffMemberId: sam.id,
@@ -136,7 +148,7 @@ test.describe.serial('Accessibility of the main screens', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('the Rota, with a Shift on its closed Sunday, has no serious or critical axe violations', async () => {

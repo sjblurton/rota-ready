@@ -84,7 +84,10 @@ export function removeRoleFromShiftNeeds(queryClient: QueryClient, venueId: stri
   }
 }
 
-export function moveRoleShiftNeeds(queryClient: QueryClient, venueId: string, fromRoleId: string, into: Role) {
+export function moveRoleShiftNeeds(
+  queryClient: QueryClient,
+  { venueId, fromRoleId, into }: { venueId: string; fromRoleId: string; into: Role },
+) {
   const moved = cachedShiftNeedsOfEveryDepartment(queryClient, venueId)
     .flatMap(({ shiftNeeds }) => shiftNeeds)
     .filter((shiftNeed) => shiftNeed.roleId === fromRoleId)

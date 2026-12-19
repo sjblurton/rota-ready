@@ -83,7 +83,10 @@ async function skipWhenStuck(testInfo: TestInfo, takeScreenshot: () => Promise<u
   }
 }
 
-export async function screenshotStep(page: Page, browserName: string, testInfo: TestInfo, name?: string) {
+export async function screenshotStep(
+  page: Page,
+  { browserName, testInfo, name }: { browserName: string; testInfo: TestInfo; name?: string },
+) {
   const stem = screenshotStem(browserName, testInfo);
   if (!stem) return;
   const suffix = name ? `-${name}` : '';
@@ -92,7 +95,10 @@ export async function screenshotStep(page: Page, browserName: string, testInfo: 
   );
 }
 
-export async function screenshotCloseUp(element: Locator, name: string, browserName: string, testInfo: TestInfo) {
+export async function screenshotCloseUp(
+  element: Locator,
+  { name, browserName, testInfo }: { name: string; browserName: string; testInfo: TestInfo },
+) {
   const stem = screenshotStem(browserName, testInfo);
   if (!stem) return;
   await element.screenshot({ path: `${stem}-close-up-${name}.png` });

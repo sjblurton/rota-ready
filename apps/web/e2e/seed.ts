@@ -77,7 +77,17 @@ async function createConfirmedUser(email: string, password: string) {
   if (error) throw new Error(`Could not create ${email}: ${error.message}`);
 }
 
-async function ownerWithToken(baseURL: string, email: string, password: string, accessToken: string) {
+async function ownerWithToken({
+  baseURL,
+  email,
+  password,
+  accessToken,
+}: {
+  baseURL: string;
+  email: string;
+  password: string;
+  accessToken: string;
+}) {
   const api = await request.newContext({
     baseURL,
     extraHTTPHeaders: { authorization: `Bearer ${accessToken}` },
@@ -96,7 +106,7 @@ export async function signUpOwner(
   await createConfirmedUser(email, password);
   const { data, error } = await supabaseAuth().signInWithPassword({ email, password });
   if (error) throw new Error(`Could not sign in ${email}: ${error.message}`);
-  const owner = await ownerWithToken(baseURL, email, password, data.session.access_token);
+  const owner = await ownerWithToken({ baseURL, email, password, accessToken: data.session.access_token });
   await ok(await owner.api.put('/api/me'));
   return owner;
 }
@@ -108,7 +118,7 @@ export async function signInOwner(
   if (!baseURL) throw new Error('Set use.baseURL in playwright.config.ts');
   const { data, error } = await supabaseAuth().signInWithPassword({ email, password });
   if (error) throw new Error(`Could not sign in ${email}: ${error.message}`);
-  return ownerWithToken(baseURL, email, password, data.session.access_token);
+  return ownerWithToken({ baseURL, email, password, accessToken: data.session.access_token });
 }
 
 export async function createVenue(owner: Owner, details: { name: string; timeZone: string }) {
@@ -136,7 +146,10 @@ async function departmentNamed(owner: Owner, venueId: string, departmentName: st
   return department;
 }
 
-export async function moveRole(owner: Owner, venueId: string, roleId: string, departmentName: string) {
+export async function moveRole(
+  owner: Owner,
+  { venueId, roleId, departmentName }: { venueId: string; roleId: string; departmentName: string },
+) {
   const department = await departmentNamed(owner, venueId, departmentName);
   await ok(
     await owner.api.post(`/api/venues/${venueId}/roles/${roleId}/move`, { data: { departmentId: department.id } }),
@@ -156,7 +169,10 @@ export async function addRotaRow(
   );
 }
 
-export async function addRoleToDepartment(owner: Owner, venueId: string, name: string, departmentName: string) {
+export async function addRoleToDepartment(
+  owner: Owner,
+  { venueId, name, departmentName }: { venueId: string; name: string; departmentName: string },
+) {
   const department = await departmentNamed(owner, venueId, departmentName);
   return roleSchema.parse(
     await ok(await owner.api.post(`/api/venues/${venueId}/roles`, { data: { name, departmentId: department.id } })),
@@ -175,9 +191,11 @@ export async function addStaffMember(
 
 export async function setStaffMemberRoles(
   owner: Owner,
-  venueId: string,
-  staffMemberId: string,
-  roles: { roleIds: string[]; usualRoleId: string },
+  {
+    venueId,
+    staffMemberId,
+    roles,
+  }: { venueId: string; staffMemberId: string; roles: { roleIds: string[]; usualRoleId: string } },
 ) {
   return staffMemberSchema.parse(
     await ok(await owner.api.put(`/api/venues/${venueId}/staff-members/${staffMemberId}/roles`, { data: roles })),
@@ -186,9 +204,11 @@ export async function setStaffMemberRoles(
 
 export async function setStaffMemberHours(
   owner: Owner,
-  venueId: string,
-  staffMemberId: string,
-  hours: { targetHours: number | null; maximumHours: number | null },
+  {
+    venueId,
+    staffMemberId,
+    hours,
+  }: { venueId: string; staffMemberId: string; hours: { targetHours: number | null; maximumHours: number | null } },
 ) {
   await ok(await owner.api.put(`/api/venues/${venueId}/staff-members/${staffMemberId}/hours`, { data: hours }));
 }
@@ -221,9 +241,11 @@ export async function addClosedSpecialDay(owner: Owner, venueId: string, date: s
 
 export async function addUnavailableDate(
   owner: Owner,
-  venueId: string,
-  staffMemberId: string,
-  dates: { firstDate: string; lastDate?: string; note?: string },
+  {
+    venueId,
+    staffMemberId,
+    dates,
+  }: { venueId: string; staffMemberId: string; dates: { firstDate: string; lastDate?: string; note?: string } },
 ) {
   await ok(
     await owner.api.post(`/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-dates`, { data: dates }),
@@ -232,9 +254,15 @@ export async function addUnavailableDate(
 
 export async function addUnavailableEveryWeek(
   owner: Owner,
-  venueId: string,
-  staffMemberId: string,
-  entry: { days: string; time: string; startsAt?: string; endsAt?: string },
+  {
+    venueId,
+    staffMemberId,
+    entry,
+  }: {
+    venueId: string;
+    staffMemberId: string;
+    entry: { days: string; time: string; startsAt?: string; endsAt?: string };
+  },
 ) {
   await ok(
     await owner.api.post(`/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-every-week`, {
@@ -249,9 +277,15 @@ export async function setCloseDownTime(owner: Owner, venueId: string, closeDownM
 
 export async function setDepartmentHours(
   owner: Owner,
-  venueId: string,
-  departmentName: string,
-  hours: { weekdays: number[]; periods: { opensAt: string; closesAt: string }[]; closeDownMinutes: number },
+  {
+    venueId,
+    departmentName,
+    hours,
+  }: {
+    venueId: string;
+    departmentName: string;
+    hours: { weekdays: number[]; periods: { opensAt: string; closesAt: string }[]; closeDownMinutes: number };
+  },
 ) {
   const department = await departmentNamed(owner, venueId, departmentName);
   const path = `/api/venues/${venueId}/departments/${department.id}`;
@@ -303,9 +337,15 @@ export async function staffLinkOf(owner: Owner, venueId: string, staffMemberId: 
 
 export async function respondAsStaffMember(
   owner: Owner,
-  staffLink: string,
-  shiftId: string,
-  response: { response: 'confirmed' } | { response: 'declined'; declineReason: string },
+  {
+    staffLink,
+    shiftId,
+    response,
+  }: {
+    staffLink: string;
+    shiftId: string;
+    response: { response: 'confirmed' } | { response: 'declined'; declineReason: string };
+  },
 ) {
   const token = new URL(staffLink).pathname.split('/').at(-1);
   const staffMember = await request.newContext({ baseURL: owner.baseURL });

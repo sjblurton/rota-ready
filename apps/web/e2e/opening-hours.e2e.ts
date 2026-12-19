@@ -50,7 +50,7 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows every day as closed every week before any Opening Hours are set', async () => {
@@ -160,9 +160,9 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     await expect(day('Thursday')).not.toContainText('Open');
     await expect(view.getByRole('list', { name: 'Key' })).toContainText('Open past midnight');
     await page.setViewportSize({ width: 390, height: 844 });
-    await screenshotCloseUp(view, 'phone', browserName, testInfo);
+    await screenshotCloseUp(view, { name: 'phone', browserName, testInfo });
     await page.setViewportSize({ width: 1280, height: 720 });
-    await screenshotCloseUp(view, 'desktop', browserName, testInfo);
+    await screenshotCloseUp(view, { name: 'desktop', browserName, testInfo });
   });
 
   test("opens Sunday's Opening Hours with Enter and closes them with Escape, back on its Edit button", async () => {

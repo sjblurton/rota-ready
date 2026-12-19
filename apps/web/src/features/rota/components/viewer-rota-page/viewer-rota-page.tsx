@@ -30,7 +30,7 @@ export function ViewerRotaPage({ rotaRef, thisWeekStart, today }: ViewerRotaPage
     return <Navigate to="/ask-the-owner" replace />;
   }
 
-  const days = rotaDaysOf(weekStart, today, rota.closedDates, rota.bankHolidays);
+  const days = rotaDaysOf({ weekStart, today, closedDates: rota.closedDates, bankHolidays: rota.bankHolidays });
 
   return (
     <div className="flex flex-col gap-4">

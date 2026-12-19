@@ -107,7 +107,17 @@ async function failureOf(response: Response, method: Method, path: string) {
   throw new ApiError(response.status, body?.code, body?.otherDepartmentShift);
 }
 
-async function apiFetch(method: Method, path: string, signal: AbortSignal, body?: unknown) {
+async function apiFetch({
+  method,
+  path,
+  signal,
+  body,
+}: {
+  method: Method;
+  path: string;
+  signal: AbortSignal;
+  body?: unknown;
+}) {
   const token = await accessToken();
   const headers: Record<string, string> = {};
   if (token) headers.authorization = `Bearer ${token}`;
@@ -135,15 +145,20 @@ async function answerOf(response: Response, signal: AbortSignal): Promise<unknow
   });
 }
 
-async function apiRequest<Schema extends z.ZodType>(
-  method: Method,
-  path: string,
-  schema: Schema,
-  body?: unknown,
-): Promise<z.infer<Schema>> {
+async function apiRequest<Schema extends z.ZodType>({
+  method,
+  path,
+  schema,
+  body,
+}: {
+  method: Method;
+  path: string;
+  schema: Schema;
+  body?: unknown;
+}): Promise<z.infer<Schema>> {
   const controller = new AbortController();
   const giveUp = setTimeout(() => controller.abort(gaveUpWaiting), API_GIVE_UP_AFTER_MS);
-  const answer = apiFetch(method, path, controller.signal, body).then((response) =>
+  const answer = apiFetch({ method, path, signal: controller.signal, body }).then((response) =>
     answerOf(response, controller.signal),
   );
   const answered = await whileTrackingSlowRequest(answer).finally(() => clearTimeout(giveUp));
@@ -156,27 +171,27 @@ async function apiRequest<Schema extends z.ZodType>(
 }
 
 export async function apiPostStream(path: string, body: unknown, signal: AbortSignal) {
-  const response = await whileTrackingSlowRequest(apiFetch('POST', path, signal, body));
+  const response = await whileTrackingSlowRequest(apiFetch({ method: 'POST', path, signal, body }));
   if (!response.body) throw new ApiError(response.status, undefined);
   return response.body.pipeThrough(new TextDecoderStream());
 }
 
 export function apiGet<Schema extends z.ZodType>(path: string, schema: Schema) {
-  return apiRequest('GET', path, schema);
+  return apiRequest({ method: 'GET', path, schema });
 }
 
 export function apiPut<Schema extends z.ZodType>(path: string, body: unknown, schema: Schema) {
-  return apiRequest('PUT', path, schema, body);
+  return apiRequest({ method: 'PUT', path, schema, body });
 }
 
 export function apiPost<Schema extends z.ZodType>(path: string, body: unknown, schema: Schema) {
-  return apiRequest('POST', path, schema, body);
+  return apiRequest({ method: 'POST', path, schema, body });
 }
 
 export function apiPatch<Schema extends z.ZodType>(path: string, body: unknown, schema: Schema) {
-  return apiRequest('PATCH', path, schema, body);
+  return apiRequest({ method: 'PATCH', path, schema, body });
 }
 
 export function apiDelete<Schema extends z.ZodType>(path: string, schema: Schema) {
-  return apiRequest('DELETE', path, schema);
+  return apiRequest({ method: 'DELETE', path, schema });
 }

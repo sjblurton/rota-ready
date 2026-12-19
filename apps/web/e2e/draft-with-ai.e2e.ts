@@ -78,7 +78,7 @@ test.describe.serial('Draft with AI', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows no Draft with AI button while the Venue is on Free', async () => {
@@ -106,7 +106,7 @@ test.describe.serial('Draft with AI', () => {
     await expect(
       panel().getByText('Add Shift Needs in Settings, or Publish a Week first, so the AI knows what cover you need.'),
     ).toBeVisible();
-    await screenshotCloseUp(panel(), 'needs-cover', browserName, testInfo);
+    await screenshotCloseUp(panel(), { name: 'needs-cover', browserName, testInfo });
   });
 
   test('shows how many drafts are left this month once there are Shift Needs', async () => {
@@ -135,7 +135,7 @@ test.describe.serial('Draft with AI', () => {
     await expect(samsShift(plannedWeek)).toBeVisible();
     await expect(panel().getByText('1 Shift added')).toBeVisible();
     await expect(samsShift(addDays(plannedWeek, 2))).toHaveCount(0);
-    await screenshotCloseUp(panel(), 'drafting', browserName, testInfo);
+    await screenshotCloseUp(panel(), { name: 'drafting', browserName, testInfo });
     await releaseHeldStub(release);
     await expect(spokenBy()).toHaveText('Finished: 3 Shifts added');
     await expect(
@@ -149,7 +149,7 @@ test.describe.serial('Draft with AI', () => {
     await expect(samsShift(addDays(plannedWeek, 1))).toBeVisible();
     await expect(samsShift(addDays(plannedWeek, 2))).toBeVisible();
     await expect(panel().getByRole('button', { name: 'Stop' })).toHaveCount(0);
-    await screenshotCloseUp(panel(), 'finished', browserName, testInfo);
+    await screenshotCloseUp(panel(), { name: 'finished', browserName, testInfo });
   });
 
   test('keeps the drafted Shifts after a reload, each marked as drafted by AI', async () => {
@@ -224,7 +224,7 @@ test.describe.serial('Draft with AI', () => {
       1,
     );
     await expect(samsShift(lastWeek)).toHaveCount(1);
-    await screenshotCloseUp(panel(), 'skipped', browserName, testInfo);
+    await screenshotCloseUp(panel(), { name: 'skipped', browserName, testInfo });
   });
 
   test('loads the Week again on return after leaving it mid-draft, even if an answer sent as the Owner left was too old', async () => {

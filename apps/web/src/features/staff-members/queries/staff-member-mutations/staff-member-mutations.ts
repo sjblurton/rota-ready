@@ -90,12 +90,17 @@ const staffMemberPart = { roles: 'roles', hours: 'hours', note: 'note' } as cons
 
 type StaffMemberPart = (typeof staffMemberPart)[keyof typeof staffMemberPart];
 
-function usePutStaffMemberPart<Part>(
-  venueId: string,
-  staffMemberId: string,
-  part: StaffMemberPart,
-  { onSuccess }: { onSuccess: () => void },
-) {
+function usePutStaffMemberPart<Part>({
+  venueId,
+  staffMemberId,
+  part,
+  onSuccess,
+}: {
+  venueId: string;
+  staffMemberId: string;
+  part: StaffMemberPart;
+  onSuccess: () => void;
+}) {
   const { t } = useTranslation();
   const replaceStaffMember = useReplaceStaffMember(venueId);
   return useMutation({
@@ -112,7 +117,10 @@ function usePutStaffMemberPart<Part>(
 
 export function useSetStaffMemberRoles(venueId: string, staffMemberId: string, options: { onSuccess: () => void }) {
   const queryClient = useQueryClient();
-  return usePutStaffMemberPart<StaffMemberRoles>(venueId, staffMemberId, staffMemberPart.roles, {
+  return usePutStaffMemberPart<StaffMemberRoles>({
+    venueId,
+    staffMemberId,
+    part: staffMemberPart.roles,
     onSuccess: () => {
       forgetRotas(queryClient, venueId);
       options.onSuccess();
@@ -126,7 +134,10 @@ export function useSetStaffMemberHours(
   { onSuccess }: { onSuccess: () => void },
 ) {
   const queryClient = useQueryClient();
-  return usePutStaffMemberPart<StaffMemberHours>(venueId, staffMemberId, staffMemberPart.hours, {
+  return usePutStaffMemberPart<StaffMemberHours>({
+    venueId,
+    staffMemberId,
+    part: staffMemberPart.hours,
     onSuccess: () => {
       forgetRotas(queryClient, venueId);
       onSuccess();
@@ -135,7 +146,12 @@ export function useSetStaffMemberHours(
 }
 
 export function useSetStaffMemberNote(venueId: string, staffMemberId: string, options: { onSuccess: () => void }) {
-  return usePutStaffMemberPart<StaffMemberNote>(venueId, staffMemberId, staffMemberPart.note, options);
+  return usePutStaffMemberPart<StaffMemberNote>({
+    venueId,
+    staffMemberId,
+    part: staffMemberPart.note,
+    onSuccess: options.onSuccess,
+  });
 }
 
 interface UseArchiveStaffMemberOptions {

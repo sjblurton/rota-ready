@@ -62,7 +62,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows Hours as not set in the staff table', async () => {
@@ -115,7 +115,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
   }, testInfo) => {
     await page.getByLabel('Note (optional)').fill(twelveLineNote);
     await expect.poll(noteSectionCutsOffItsBottom).toBe(false);
-    await screenshotCloseUp(samsSections(), 'long-note-editing', browserName, testInfo);
+    await screenshotCloseUp(samsSections(), { name: 'long-note-editing', browserName, testInfo });
   });
 
   test("counts 501 characters as over the limit and doesn't save them", async ({ browserName }, testInfo) => {
@@ -124,7 +124,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
     await page.getByRole('button', { name: 'Save note' }).click();
     await expect(noteBox).toHaveAccessibleDescription(/501 \/ 500 Use 500 characters or fewer\./);
     await expect(samsSections().getByRole('button', { name: /^Note/ })).toHaveText('NoteNo note');
-    await screenshotCloseUp(samsSections(), 'note-over-limit', browserName, testInfo);
+    await screenshotCloseUp(samsSections(), { name: 'note-over-limit', browserName, testInfo });
   });
 
   test('counts 500 characters followed by spaces as 500 / 500 and saves them', async () => {
@@ -140,7 +140,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
     await openSection(samsSections().getByRole('button', { name: /^Note/ }), samsSections());
     await page.getByLabel('Note (optional)').fill(unbrokenNote);
     await expect.poll(staffTableFit).toEqual(fitsTheCard);
-    await screenshotCloseUp(samsSections(), 'unbroken-note-editing', browserName, testInfo);
+    await screenshotCloseUp(samsSections(), { name: 'unbroken-note-editing', browserName, testInfo });
   });
 
   test('wraps the saved 500-character note with no spaces in the Note summary inside the Staff card', async ({
@@ -149,7 +149,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
     await page.getByRole('button', { name: 'Save note' }).click();
     await expect(samsSections().getByRole('button', { name: /^Note/ })).toHaveText(`Note${unbrokenNote}`);
     await expect.poll(staffTableFit).toEqual(fitsTheCard);
-    await screenshotCloseUp(samsSections(), 'unbroken-note-saved', browserName, testInfo);
+    await screenshotCloseUp(samsSections(), { name: 'unbroken-note-saved', browserName, testInfo });
   });
 
   test('saves the note', async () => {

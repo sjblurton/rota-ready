@@ -104,7 +104,7 @@ test.describe.serial('Publishing and Staff Links', () => {
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('keeps Publish disabled until the Rota asked for on opening has answered', async () => {
@@ -223,7 +223,7 @@ test.describe.serial('Publishing and Staff Links', () => {
     await expect(privatePage.getByRole('heading', { level: 1 })).toHaveText('Hi Sam');
     await expect(privatePage.getByText('This is your Staff Link for The Rose & Crown.')).toBeVisible();
     await expect(privatePage.getByRole('banner')).toHaveCount(0);
-    await screenshotStep(privatePage, browserName, testInfo, 'staff-link');
+    await screenshotStep(privatePage, { browserName, testInfo, name: 'staff-link' });
   });
 
   test('asks for confirmation before regenerating the Staff Link', async () => {
@@ -256,7 +256,7 @@ test.describe.serial('Publishing and Staff Links', () => {
     await expect(
       staffLinkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('listitem'),
     ).toContainText([`${formatLocalDate(addDays(plannedWeek, 6))}20:00–02:00 (+1)`]);
-    await screenshotStep(staffLinkPage, browserName, testInfo, 'staff-link');
+    await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
     await privateWindow.close();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();

@@ -66,20 +66,36 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     venueId = venue.id;
     const bar = await addRole(owner, venueId, 'Bar');
     await addDepartment(owner, venueId, { name: 'Kitchen', currentDepartmentName: 'Front of House' });
-    const porter = await addRoleToDepartment(owner, venueId, 'Kitchen Porter', 'Kitchen');
+    const porter = await addRoleToDepartment(owner, { venueId, name: 'Kitchen Porter', departmentName: 'Kitchen' });
     const susan = await addStaffMember(owner, venueId, {
       name: 'Susan Clarke',
       roleId: bar.id,
       email: 'susan@example.com',
     });
     susanId = susan.id;
-    await setStaffMemberRoles(owner, venueId, susan.id, { roleIds: [bar.id, porter.id], usualRoleId: bar.id });
-    await setStaffMemberHours(owner, venueId, susan.id, { targetHours: null, maximumHours: 20 });
+    await setStaffMemberRoles(owner, {
+      venueId,
+      staffMemberId: susan.id,
+      roles: { roleIds: [bar.id, porter.id], usualRoleId: bar.id },
+    });
+    await setStaffMemberHours(owner, {
+      venueId,
+      staffMemberId: susan.id,
+      hours: { targetHours: null, maximumHours: 20 },
+    });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     plannedWeek = addDays(await thisWeekShownTo(page, venueId), 14);
-    await addUnavailableDate(owner, venueId, susan.id, { firstDate: day(WEDNESDAY), note: 'Holiday' });
-    await addUnavailableEveryWeek(owner, venueId, susan.id, { days: 'monday', time: 'before', endsAt: '12:00' });
+    await addUnavailableDate(owner, {
+      venueId,
+      staffMemberId: susan.id,
+      dates: { firstDate: day(WEDNESDAY), note: 'Holiday' },
+    });
+    await addUnavailableEveryWeek(owner, {
+      venueId,
+      staffMemberId: susan.id,
+      entry: { days: 'monday', time: 'before', endsAt: '12:00' },
+    });
     const susansShiftOn = (offset: number, roleId: string) =>
       addShift(owner, venue, {
         staffMemberId: susan.id,
@@ -99,7 +115,7 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, browserName, testInfo);
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("marks Susan's Holiday all day and her Monday mornings part day, both in the key", async ({
@@ -112,15 +128,15 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     const key = page.getByRole('list', { name: 'Key' });
     await expect(key).toContainText('Unavailable all day');
     await expect(key).toContainText('Unavailable part of the day');
-    await screenshotCloseUp(susansRow(), 'unavailable-days', browserName, testInfo);
-    await screenshotCloseUp(key, 'key', browserName, testInfo);
+    await screenshotCloseUp(susansRow(), { name: 'unavailable-days', browserName, testInfo });
+    await screenshotCloseUp(key, { name: 'key', browserName, testInfo });
   });
 
   test("shows the Holiday's date and note when its mark has focus", async ({ browserName }, testInfo) => {
     await susansCell(WEDNESDAY).getByRole('button', { name: 'Unavailable', exact: true }).focus();
     await expect(tooltipBox()).toHaveCSS('opacity', '1');
     await expect(page.getByRole('tooltip')).toHaveText(`${formatLocalDate(day(WEDNESDAY))} (Holiday)`);
-    await screenshotCloseUp(tooltipBox(), 'holiday-tooltip', browserName, testInfo);
+    await screenshotCloseUp(tooltipBox(), { name: 'holiday-tooltip', browserName, testInfo });
     await page.keyboard.press('Escape');
     await expect(tooltipBox()).toHaveCount(0);
   });
@@ -140,7 +156,7 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
       'Over Maximum Hours: 24h this Week, including 8h in Kitchen, Maximum 20h',
     );
     await expect(badges('Max hours')).toHaveCount(2);
-    await screenshotCloseUp(susansRow(), 'warning-badges', browserName, testInfo);
+    await screenshotCloseUp(susansRow(), { name: 'warning-badges', browserName, testInfo });
   });
 
   test("shows Susan's 24 hours across both Departments with her Maximum, and 4 hours over", async ({
@@ -150,7 +166,7 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await expect(hours).toContainText('24h');
     await expect(hours).toContainText('Max 20h');
     await expect(hours).toContainText('4h over');
-    await screenshotCloseUp(hours, 'staff-hours', browserName, testInfo);
+    await screenshotCloseUp(hours, { name: 'staff-hours', browserName, testInfo });
   });
 
   test('lists the Maximum Hours and Unavailable warnings in the banner', async () => {
@@ -168,7 +184,7 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
       'Susan Clarke: 24h this Week, over the Maximum of 20h',
     );
     await expect(dialog.getByRole('button', { name: 'Publish', exact: true })).toBeEnabled();
-    await screenshotCloseUp(dialog, 'publish-warnings', browserName, testInfo);
+    await screenshotCloseUp(dialog, { name: 'publish-warnings', browserName, testInfo });
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toHaveCount(0);
   });
@@ -178,12 +194,20 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     const publish = page.getByRole('button', { name: 'Publish', exact: true });
     const dialog = page.getByRole('alertdialog');
     const confirm = dialog.getByRole('button', { name: 'Publish', exact: true });
-    await setStaffMemberHours(owner, venueId, susanId, { targetHours: null, maximumHours: 30 });
+    await setStaffMemberHours(owner, {
+      venueId,
+      staffMemberId: susanId,
+      hours: { targetHours: null, maximumHours: 30 },
+    });
     await publish.click();
     await expect(confirm).toBeEnabled();
     await expect(dialog.getByRole('list', { name: 'Open warnings' })).not.toContainText(maximumWarning);
     await dialog.getByRole('button', { name: 'Cancel' }).click();
-    await setStaffMemberHours(owner, venueId, susanId, { targetHours: null, maximumHours: 20 });
+    await setStaffMemberHours(owner, {
+      venueId,
+      staffMemberId: susanId,
+      hours: { targetHours: null, maximumHours: 20 },
+    });
     await publish.click();
     await expect(confirm).toBeEnabled();
     await expect(dialog.getByRole('list', { name: 'Open warnings' })).toContainText(maximumWarning);
@@ -195,7 +219,7 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await susansShift(THURSDAY, '09:00–17:00').click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await expect(dialog).toContainText('Over Maximum Hours: 24h this Week, including 8h in Kitchen, Maximum 20h');
-    await screenshotCloseUp(dialog, 'edit-shift', browserName, testInfo);
+    await screenshotCloseUp(dialog, { name: 'edit-shift', browserName, testInfo });
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toHaveCount(0);
   });
@@ -251,7 +275,7 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await page.getByRole('button', { name: `Add Shift for Susan Clarke, ${formatLocalDate(day(THURSDAY))}` }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     await expect(dialog.getByText(`Susan Clarke is Unavailable on ${formatLocalDate(day(THURSDAY))}`)).toBeVisible();
-    await screenshotCloseUp(dialog, 'add-shift-unavailable', browserName, testInfo);
+    await screenshotCloseUp(dialog, { name: 'add-shift-unavailable', browserName, testInfo });
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toHaveCount(0);
   });

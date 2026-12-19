@@ -36,9 +36,7 @@ export function updateStaffMembers(
 
 export function addRoleToStaffMember(
   queryClient: QueryClient,
-  venueId: string,
-  staffMemberId: string,
-  role: StaffMemberRole,
+  { venueId, staffMemberId, role }: { venueId: string; staffMemberId: string; role: StaffMemberRole },
 ) {
   updateStaffMembers(queryClient, venueId, (current) =>
     current.map((staffMember) =>

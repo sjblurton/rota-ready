@@ -20,12 +20,12 @@ export function useShiftNotices(rotaRef: RotaRef, closeOfShiftDepartment: CloseO
     name: ['date', 'startTime', 'endTime', 'untilClose', 'staffMemberId', 'roleId'],
   });
   const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
-  const unavailableClashes = useUnavailableClashesOfShift(
+  const unavailableClashes = useUnavailableClashesOfShift({
     rotaRef,
     staffMemberId,
-    { date, startTime, endTime, untilClose },
+    times: { date, startTime, endTime, untilClose },
     departmentClose,
-  );
+  });
   const staffMemberName = staffMembers.find(({ id }) => id === staffMemberId)?.name;
   return shiftNoticesOf({
     date,
