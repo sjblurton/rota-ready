@@ -118,6 +118,19 @@ test.describe.serial('A Rota for each Department', () => {
     await expect(page.getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toHaveCount(0);
   });
 
+  test("returns to Bar's Rota, not Kitchen's, from Help and from the Rota tab", async () => {
+    const barTab = departmentTabs().getByRole('tab', { name: /^Bar/ });
+    await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
+    await page.getByRole('link', { name: 'Back to your Venue' }).click();
+    await page.waitForURL(new RegExp(`/rota/${nextWeek}\\?department=`));
+    await expect(barTab).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByRole('tab', { name: 'Rota', exact: true }).click();
+    await page.waitForURL(new RegExp(`/rota/${nextWeek}\\?department=`));
+    await expect(barTab).toHaveAttribute('aria-selected', 'true');
+  });
+
   test('puts Sam, a Chef in Kitchen, on Bar with Add row as a Bartender', async () => {
     await page.getByLabel('Add a row').selectOption({ label: 'Show everyone at the Venue' });
     await page.getByLabel('Add a row').selectOption({ label: 'Sam Jones (Chef)' });

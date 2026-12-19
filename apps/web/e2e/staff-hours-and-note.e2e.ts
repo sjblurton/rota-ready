@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { openJourneyPage, openSection, screenshotCloseUp, screenshotStep, phoneOptions } from './journey-page';
 import { addRole, addStaffMember, createVenue, logIn, signUpOwner, staffLinkOf, type Owner } from './seed';
+import { openSettings } from './open-settings';
 
 const venueName = 'The Plough';
 const note = 'Prefers not to close two nights running. Training Jo on the bar.';
@@ -51,6 +52,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
     samsStaffLink = await staffLinkOf(owner, venue.id, sam.id);
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
+    await openSettings(page);
   });
 
   test.afterAll(async () => {
