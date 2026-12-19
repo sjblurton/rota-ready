@@ -9,7 +9,8 @@ import {
   type DepartmentKey,
 } from '#src/modules/departments/department-data.js';
 import { settleUnsentChangesOfDepartment } from '#src/modules/shift-notifications/settle-unsent-changes.js';
-import { withVenueLocked } from '#src/modules/departments/department-service.js';
+import { lockPublishedRotasOfDepartmentUntilCommit } from '#src/modules/rotas/rota-data.js';
+import { lockVenueUntilCommit } from '#src/modules/venues/venue-data.js';
 import { archiveDepartment, hasActiveRoles, hasShiftEndingAfter } from './archive-department-data.js';
 
 type ArchiveRefusal = 'not_found' | 'department_is_last' | 'department_has_roles' | 'department_has_upcoming_shifts';
@@ -29,7 +30,9 @@ async function archiveRefusal(
 export function createArchiveDepartmentService({ db, clock }: { db: Db; clock: Clock }) {
   return function archiveDepartmentInVenue(key: DepartmentKey): Promise<{ ok: true } | Refused<ArchiveRefusal>> {
     const now = clock.now();
-    return withVenueLocked(db, key.venueId, async (tx) => {
+    return db.$transaction(async (tx) => {
+      await lockPublishedRotasOfDepartmentUntilCommit(tx, key.id);
+      await lockVenueUntilCommit(tx, key.venueId);
       const refused = await archiveRefusal(tx, key, now);
       if (refused) return refused;
       await settleUnsentChangesOfDepartment(tx, key.id);

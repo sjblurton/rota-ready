@@ -62,10 +62,10 @@ export function replaceStaffLinkShift(queryClient: QueryClient, token: string, s
 
 export function refetchStaffLinkPage(queryClient: QueryClient, token: string) {
   const { queryKey, queryFn } = staffLinkPageQuery(token);
-  const options = { queryKey: [...queryKey], queryFn: queryFn as QueryFunction };
-  queryClient
-    .getQueryCache()
-    .build(queryClient, options)
-    .fetch(options, { cancelRefetch: true })
-    .catch(() => undefined);
+  const options = { queryKey: [...queryKey], queryFn: queryFn as QueryFunction, retry: false };
+  return queryClient.getQueryCache().build(queryClient, options).fetch(options, { cancelRefetch: true });
+}
+
+export function resetStaffLinkPage(queryClient: QueryClient, token: string) {
+  return queryClient.resetQueries({ queryKey: staffLinkPageQuery(token).queryKey });
 }

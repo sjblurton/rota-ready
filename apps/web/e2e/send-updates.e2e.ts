@@ -315,4 +315,72 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(staffLinkShift(wednesday)).toContainText('Confirmed');
     await privateWindow.close();
   });
+
+  async function ownerMovesWednesdayTo(oldTimes: string, start: string) {
+    const wednesday = addDays(nextWeek, 2);
+    await editShiftButton('Sam Jones', wednesday, oldTimes).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Start').selectOption(start);
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog).toBeHidden();
+    await page.getByRole('button', { name: 'Send Updates' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Send Updates' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
+  }
+
+  async function declineWednesday() {
+    const wednesday = addDays(nextWeek, 2);
+    await staffLinkPage.getByRole('button', { name: `Decline your Shift on ${formatLocalDate(wednesday)}` }).click();
+    await staffLinkPage.getByRole('dialog').getByRole('button', { name: 'Decline Shift' }).click();
+  }
+
+  function samsPageRequest(url: URL) {
+    return url.pathname === new URL(samsNewLink).pathname.replace('/s/', '/api/staff-links/');
+  }
+
+  test('says the Shift was updated only once the new times are on the page, when the page loads slowly', async ({
+    browser,
+  }) => {
+    const wednesday = addDays(nextWeek, 2);
+    privateWindow = await browser.newContext();
+    staffLinkPage = await privateWindow.newPage();
+    await staffLinkPage.goto(samsNewLink);
+    await expect(staffLinkShift(wednesday)).toContainText('14:00–18:00');
+    await ownerMovesWednesdayTo('14:00–18:00', '15:00');
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await staffLinkPage.route(samsPageRequest, async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      await held;
+      return route.fallback();
+    });
+    const refused = staffLinkPage.waitForResponse((response) => response.request().method() === 'PUT');
+    await declineWednesday();
+    expect((await refused).status()).toBe(409);
+    await expect(staffLinkPage.getByText('This Shift was just updated')).toHaveCount(0);
+    await expect(staffLinkPage.getByRole('dialog')).toContainText('14:00–18:00');
+    release();
+    await expect(staffLinkPage.getByText('This Shift was just updated')).toBeVisible();
+    await expect(staffLinkShift(wednesday)).toContainText('15:00–18:00');
+  });
+
+  test('tells Sam to reload, and stops showing the old times, when the new version does not load', async () => {
+    const wednesday = addDays(nextWeek, 2);
+    await ownerMovesWednesdayTo('15:00–18:00', '16:00');
+    await staffLinkPage.unroute(samsPageRequest);
+    await staffLinkPage.route(samsPageRequest, (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({ status: 500, json: { code: 'internal' } })
+        : route.fallback(),
+    );
+    await declineWednesday();
+    await expect(staffLinkPage.getByText("the new version didn't load")).toBeVisible();
+    await expect(staffLinkPage.getByRole('button', { name: /Confirm/ })).toHaveCount(0);
+    await staffLinkPage.unroute(samsPageRequest);
+    await staffLinkPage.getByRole('button', { name: 'Try again' }).click();
+    await expect(staffLinkShift(wednesday)).toContainText('16:00–18:00');
+    await privateWindow.close();
+  });
 });

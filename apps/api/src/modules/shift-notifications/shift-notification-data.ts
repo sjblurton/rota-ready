@@ -113,6 +113,13 @@ export function findPublishedShiftShownTo(db: DbClient, staffMemberId: string, s
   return db.shift.findFirst({ where: publishedShiftShownTo(staffMemberId, shiftId) });
 }
 
+export function findPublishedShiftShownToWithDetails(db: DbClient, staffMemberId: string, shiftId: string) {
+  return db.shift.findFirst({
+    where: publishedShiftShownTo(staffMemberId, shiftId),
+    include: withRoleDepartmentAndRota,
+  });
+}
+
 export function findShiftsShownToEndingAfter(db: DbClient, staffMemberId: string, instant: Date) {
   return db.shift.findMany({
     where: {

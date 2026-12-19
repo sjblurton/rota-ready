@@ -7,6 +7,7 @@ import {
   answerShiftShownToStartingAfter,
   clearPreviousTimesShownTo,
   findPublishedShiftShownTo,
+  findPublishedShiftShownToWithDetails,
 } from '#src/modules/shift-notifications/shift-notification-data.js';
 import type { StaffLinkShift } from '#src/modules/staff-links/staff-link-data.js';
 import type { LinkedStaffMember } from '#src/modules/staff-links/staff-link-service.js';
@@ -15,7 +16,6 @@ import {
   shownToStaff,
   type ShownToStaff,
 } from '#src/modules/shift-notifications/shift-notification.js';
-import { findShift } from './respond-to-shift-data.js';
 
 const NEVER_SHOWN = { startsAt: '1970-01-01T00:00:00.000Z', endsAt: '1970-01-01T00:00:00.000Z', untilClose: false };
 
@@ -46,8 +46,9 @@ export function createRespondToShiftService({ db, clock }: { db: Db; clock: Cloc
           respondedAt: now,
         },
       );
-      if (updated) await clearPreviousTimesShownTo(tx, staffMember.id, shiftId);
-      return updated;
+      if (!updated) return null;
+      await clearPreviousTimesShownTo(tx, staffMember.id, shiftId);
+      return findPublishedShiftShownToWithDetails(tx, staffMember.id, shiftId);
     });
     if (!answered) {
       const stored = await findPublishedShiftShownTo(db, staffMember.id, shiftId);
@@ -55,7 +56,7 @@ export function createRespondToShiftService({ db, clock }: { db: Db; clock: Cloc
       if (!shownNow) return refuse(apiErrorCode.not_found);
       return refuse(shownNow.startsAt <= now ? apiErrorCode.shift_started : apiErrorCode.shift_changed);
     }
-    const shift = shownToStaff(await findShift(db, shiftId));
+    const shift = shownToStaff(answered);
     return shift ? { ok: true, shift } : refuse(apiErrorCode.not_found);
   };
 }

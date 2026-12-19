@@ -7,7 +7,7 @@ import { allowSlowHooks } from '#test/slow-hooks.js';
 
 const MIGRATIONS = new URL('../../../../prisma/migrations/', import.meta.url);
 const SECURITY_BASELINE_MIGRATION = '20261117000000_security_baseline';
-const RESET_MIGRATION = '20261219100000_reset_answers_of_unsent_changes';
+const RESET_MIGRATION = '20261219100000_settle_unsent_changes_and_reset_answers';
 const VENUE = '11111111-1111-4111-8111-111111111111';
 const CHEF = '44444444-4444-4444-8444-444444444444';
 const SAM = '66666666-6666-4666-8666-666666666661';

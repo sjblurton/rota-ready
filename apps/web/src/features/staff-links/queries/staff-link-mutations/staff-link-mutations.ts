@@ -11,10 +11,12 @@ import {
   replaceStaffLinkShift,
   setStaffLink,
   refetchStaffLinkPage,
+  resetStaffLinkPage,
   shiftResponsePath,
   staffLinkPath,
 } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
-import { apiPost, apiPut, hasErrorCode } from '@/lib/api/api';
+import { toast } from 'sonner';
+import { apiPost, apiPut, hasErrorCode, isApiDown } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 interface UseRegenerateStaffLinkOptions {
@@ -58,14 +60,21 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
       replaceStaffLinkShift(queryClient, token, updated);
       onSuccess?.();
     },
-    onError: (error) => {
+    onError: async (error) => {
+      if (hasErrorCode(error, apiErrorCode.shift_changed)) {
+        try {
+          await refetchStaffLinkPage(queryClient, token);
+          toast(t('errors.shiftChanged'));
+        } catch (refetchError) {
+          void resetStaffLinkPage(queryClient, token);
+          if (!isApiDown(refetchError)) toast.error(t('errors.shiftChangedReload'));
+        }
+        onSuccess?.();
+        return;
+      }
       toastApiError(t, error);
       if (hasErrorCode(error, apiErrorCode.shift_started)) {
         replaceStaffLinkShift(queryClient, token, { ...shift, started: true });
-        onSuccess?.();
-      }
-      if (hasErrorCode(error, apiErrorCode.shift_changed)) {
-        refetchStaffLinkPage(queryClient, token);
         onSuccess?.();
       }
     },
