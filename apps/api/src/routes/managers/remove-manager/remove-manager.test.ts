@@ -49,7 +49,16 @@ describe('DELETE /api/venues/:venueId/managers/:managerId', () => {
   describe('when the Owner removes a Manager who made a draft, and the Venue has Staff Members and a Rota', () => {
     beforeEach(async () => {
       await createActiveStaffMember(app.db, venue, { name: 'Ana', role: 'Server', email: null, phone: null });
-      await createRotaFor(app.db, venue, '2026-01-05');
+      const rota = await createRotaFor(app.db, venue, '2026-01-05');
+      await app.db.rotaHistoryEntry.create({
+        data: {
+          venueId: venue.id,
+          rotaId: rota.id,
+          userId: MANAGER.id,
+          kind: 'published',
+          occurredAt: new Date('2026-01-05T12:00:00.000Z'),
+        },
+      });
       await app.db.draftRun.create({
         data: {
           venueId: venue.id,
@@ -83,6 +92,10 @@ describe('DELETE /api/venues/:venueId/managers/:managerId', () => {
         await app.db.staffMember.count({ where: { venueId: venue.id } }),
         await app.db.rota.count({ where: { venueId: venue.id } }),
       ]).toEqual([1, 1, 1, 1]);
+    });
+
+    it('keeps their Rota History entries, still pointing at them', async () => {
+      expect(await app.db.rotaHistoryEntry.findMany({ select: { userId: true } })).toEqual([{ userId: MANAGER.id }]);
     });
 
     it('leaves them no Venue at their next request, and no way into this one', async () => {
