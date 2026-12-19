@@ -16,6 +16,14 @@ export interface VenueViewerLocals {
   openDepartmentIds: 'all' | readonly string[];
 }
 
+interface ViewerSources {
+  req: Request;
+  config: AuthConfig;
+  db: Db;
+  venues: VenueService;
+  access: DepartmentAccessService;
+}
+
 const venueIdSchema = z.uuid();
 const departmentIdSchema = z.uuid();
 
@@ -27,13 +35,7 @@ export function onlyOpenTo<T>(viewer: VenueViewerLocals, items: T[], departmentI
   return items.filter((item) => canOpenDepartment(viewer, departmentIdOf(item)));
 }
 
-async function viewerOf(
-  req: Request,
-  config: AuthConfig,
-  db: Db,
-  venues: VenueService,
-  access: DepartmentAccessService,
-) {
+async function viewerOf({ req, config, db, venues, access }: ViewerSources) {
   const signedIn = await signedInUserOf(req, config, db);
   if (!signedIn.ok) return signedIn;
   const venueId = venueIdSchema.safeParse(req.params.venueId);
@@ -47,25 +49,13 @@ async function viewerOf(
   return found({ viewer: { ...base, openDepartmentIds } });
 }
 
-export async function venueViewerOf(
-  req: Request,
-  config: AuthConfig,
-  db: Db,
-  venues: VenueService,
-  access: DepartmentAccessService,
-) {
-  const viewed = await viewerOf(req, config, db, venues, access);
+export async function venueViewerOf({ req, config, db, venues, access }: ViewerSources) {
+  const viewed = await viewerOf({ req, config, db, venues, access });
   return viewed.ok ? found({ viewer: viewed.viewer }) : viewed;
 }
 
-export async function departmentViewerOf(
-  req: Request,
-  config: AuthConfig,
-  db: Db,
-  venues: VenueService,
-  access: DepartmentAccessService,
-) {
-  const viewed = await viewerOf(req, config, db, venues, access);
+export async function departmentViewerOf({ req, config, db, venues, access }: ViewerSources) {
+  const viewed = await viewerOf({ req, config, db, venues, access });
   if (!viewed.ok) return viewed;
   const departmentId = departmentIdSchema.safeParse(req.params.departmentId);
   if (!departmentId.success || !canOpenDepartment(viewed.viewer, departmentId.data)) {

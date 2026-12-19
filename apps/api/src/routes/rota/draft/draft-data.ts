@@ -59,10 +59,7 @@ const inStartOrder = [{ startsAt: 'asc' }, { createdAt: 'asc' }] satisfies Prism
 
 export function findLiveShiftsAround(
   db: DbClient,
-  departmentId: string,
-  staffMemberIds: string[],
-  from: Date,
-  to: Date,
+  { departmentId, staffMemberIds, from, to }: { departmentId: string; staffMemberIds: string[]; from: Date; to: Date },
 ) {
   return db.shift.findMany({
     where: {

@@ -19,11 +19,13 @@ import { lockActiveStaffMemberUntilCommit } from '#src/modules/staff-members/sta
 
 async function rotaToRemoveFrom(
   db: Db,
-  venue: Venue,
-  department: RotaDepartment,
-  weekStart: string,
-  staffMemberId: string,
-  now: Date,
+  {
+    venue,
+    department,
+    weekStart,
+    staffMemberId,
+    now,
+  }: { venue: Venue; department: RotaDepartment; weekStart: string; staffMemberId: string; now: Date },
 ) {
   const saved = await findRotaOfWeek(db, department.id, weekStart);
   if (saved) return saved;
@@ -35,14 +37,20 @@ async function rotaToRemoveFrom(
 }
 
 export function createRemoveRowService({ db, clock }: { db: Db; clock: Clock }) {
-  return async function removeRow(
-    venue: Venue,
-    userId: string,
-    department: RotaDepartment,
-    weekStart: string,
-    staffMemberId: string,
-  ): Promise<{ ok: true } | Refused<'not_found' | 'rota_week_ended' | 'rota_row_shift_started'>> {
-    const rota = await rotaToRemoveFrom(db, venue, department, weekStart, staffMemberId, clock.now());
+  return async function removeRow({
+    venue,
+    userId,
+    department,
+    weekStart,
+    staffMemberId,
+  }: {
+    venue: Venue;
+    userId: string;
+    department: RotaDepartment;
+    weekStart: string;
+    staffMemberId: string;
+  }): Promise<{ ok: true } | Refused<'not_found' | 'rota_week_ended' | 'rota_row_shift_started'>> {
+    const rota = await rotaToRemoveFrom(db, { venue, department, weekStart, staffMemberId, now: clock.now() });
     if ('code' in rota) return rota;
     return db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);

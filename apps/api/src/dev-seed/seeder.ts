@@ -239,14 +239,27 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     async editShift(venue: Venue, weekStart: string, shift: Shift, request: ShiftRequest) {
       succeeded(
         `edit the Shift ${shift.id}`,
-        await editShiftService(venue, actingUserId, departmentOf(shift), weekStart, shift.id, request),
+        await editShiftService({
+          venue,
+          userId: actingUserId,
+          department: departmentOf(shift),
+          weekStart,
+          shiftId: shift.id,
+          request,
+        }),
       );
     },
 
     async deleteShift(weekStart: string, shift: Shift) {
       succeeded(
         `delete the Shift ${shift.id}`,
-        await deleteShiftService(shift.venueId, actingUserId, departmentOf(shift), weekStart, shift.id),
+        await deleteShiftService({
+          venueId: shift.venueId,
+          userId: actingUserId,
+          department: departmentOf(shift),
+          weekStart,
+          shiftId: shift.id,
+        }),
       );
     },
 
@@ -260,7 +273,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     async addRow(venue: Venue, department: SeedDepartment, weekStart: string, row: NewRotaRow) {
       succeeded(
         `add a row to ${department.name}'s Week of ${weekStart}`,
-        await addRow(venue, actingUserId, department, weekStart, row),
+        await addRow({ venue, userId: actingUserId, department, weekStart, row }),
       );
     },
 

@@ -3,6 +3,7 @@ import { codeStylePlugin } from './code-style-plugin.ts';
 import { apiLayers } from './configs/api-layers.ts';
 import { base } from './configs/base.ts';
 import { i18n } from './configs/i18n.ts';
+import { maxParams } from './configs/max-params.ts';
 import { namedValues } from './configs/named-values.ts';
 import { privateFolders } from './configs/private-folders.ts';
 import { reactHooksRules } from './configs/react-hooks.ts';
@@ -14,6 +15,7 @@ export function rotaReady({ root }: { root: string }) {
   return defineConfig([
     base(root, codeStylePlugin(root)),
     namedValues,
+    maxParams,
     tests,
     apiLayers,
     reactHooksRules,

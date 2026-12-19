@@ -183,3 +183,22 @@ describe('the effect rules rotaReady turns on', () => {
     });
   });
 });
+
+describe('the parameter limit rotaReady sets', () => {
+  describe.each([
+    ['an API service', 'apps/api/src/routes/roles/add-role/add-role-service.ts'],
+    ['a web component', noteDialog],
+    ['a shared package file', 'packages/shared/src/index.ts'],
+    ['a test', 'apps/web/src/features/special-days/components/note-dialog/note-dialog.test.tsx'],
+  ])('when it lints %s', (_kind, file) => {
+    let maxParams: unknown[];
+
+    beforeEach(async () => {
+      maxParams = (await rulesFor(file))['max-params'] ?? [];
+    });
+
+    it('fails a function with more than four parameters', () => {
+      expect(maxParams).toEqual([2, { max: 4 }]);
+    });
+  });
+});

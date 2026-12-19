@@ -5,7 +5,10 @@ export function countActiveRoles(db: DbClient, venueId: string) {
   return db.role.count({ where: { venueId, archivedAt: null } });
 }
 
-export function createRole(db: DbClient, venueId: string, departmentId: string, name: string, nameKey: string) {
+export function createRole(
+  db: DbClient,
+  { venueId, departmentId, name, nameKey }: { venueId: string; departmentId: string; name: string; nameKey: string },
+) {
   return db.role.create({ data: { venueId, departmentId, name, nameKey }, select: roleColumns });
 }
 

@@ -52,14 +52,21 @@ export function createDraftService({
   const saveProposal = createSaveProposal({ db, clock });
   const burstLimit = createDraftBurstLimit(clock, draftSettings);
 
-  function startRunWithinLimits(
-    venue: Venue,
-    userId: string,
-    department: DraftDepartment,
-    weekStart: string,
-    retry: boolean,
-    model: string,
-  ) {
+  function startRunWithinLimits({
+    venue,
+    userId,
+    department,
+    weekStart,
+    retry,
+    model,
+  }: {
+    venue: Venue;
+    userId: string;
+    department: DraftDepartment;
+    weekStart: string;
+    retry: boolean;
+    model: string;
+  }) {
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, venue.id);
       const now = clock.now();
@@ -87,13 +94,19 @@ export function createDraftService({
     });
   }
 
-  return async function draft(
-    venue: Venue,
-    userId: string,
-    department: DraftDepartment,
-    weekStart: string,
-    { instructions, retry }: { instructions: string | null; retry?: boolean | undefined },
-  ) {
+  return async function draft({
+    venue,
+    userId,
+    department,
+    weekStart,
+    request: { instructions, retry },
+  }: {
+    venue: Venue;
+    userId: string;
+    department: DraftDepartment;
+    weekStart: string;
+    request: { instructions: string | null; retry?: boolean | undefined };
+  }) {
     if (!answerModel || !isAvailableFor(venue)) return refuse(apiErrorCode.draft_unavailable);
     if ((await findRotaOfWeek(db, department.id, weekStart))?.status === RotaStatus.published) {
       return refuse(apiErrorCode.rota_already_published);
@@ -101,15 +114,20 @@ export function createDraftService({
     const now = clock.now();
     if (weekStart <= weekStartOf(now, venue.timeZone)) return refuse(apiErrorCode.shift_started);
     if (!(await hasDraftCover(db, department, weekStart))) return refuse(apiErrorCode.draft_needs_cover);
-    const { staffIdOf, staffNameOf, ...prompt } = await promptForWeek(db, venue, department, weekStart, instructions);
-    const started = await startRunWithinLimits(
+    const { staffIdOf, staffNameOf, ...prompt } = await promptForWeek(db, {
+      venue,
+      department,
+      weekStart,
+      instructions,
+    });
+    const started = await startRunWithinLimits({
       venue,
       userId,
       department,
       weekStart,
-      retry === true,
-      answerModel.draftModel,
-    );
+      retry: retry === true,
+      model: answerModel.draftModel,
+    });
     if (!started.ok) return started;
     const { run } = started;
 

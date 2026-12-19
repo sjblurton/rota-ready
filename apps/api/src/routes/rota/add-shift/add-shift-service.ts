@@ -15,7 +15,7 @@ export function createAddShiftService({ db, clock }: { db: Db; clock: Clock }) {
     request: ShiftRequest,
   ): Promise<SavedShiftResult> {
     return db.$transaction(async (tx): Promise<SavedShiftResult> => {
-      const checked = await checkShift(tx, venue, weekStart, request);
+      const checked = await checkShift(tx, { venue, weekStart, request });
       if (!checked.ok) return checked;
       const { role, times } = checked;
       const department = { id: role.departmentId, venueId: venue.id };

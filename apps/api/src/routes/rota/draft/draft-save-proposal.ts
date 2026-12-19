@@ -103,10 +103,12 @@ export function createSaveProposal({ db, clock }: { db: Db; clock: Clock }) {
 
   async function saveChecked(
     tx: Prisma.TransactionClient,
-    context: ProposalContext,
-    proposal: ShiftProposal,
-    staffMemberId: string,
-    startsAt: Date,
+    {
+      context,
+      proposal,
+      staffMemberId,
+      startsAt,
+    }: { context: ProposalContext; proposal: ShiftProposal; staffMemberId: string; startsAt: Date },
   ) {
     const { venue, userId, department, weekStart, draftRunId } = context;
     const refuse = (...reasons: ShiftSkip[]) => skippedProposal(context, proposal, reasons);
@@ -176,7 +178,7 @@ export function createSaveProposal({ db, clock }: { db: Db; clock: Clock }) {
       return skippedProposal(context, proposal, [{ code: shiftSkipCode.outside_week }]);
     }
     if (startsAt <= clock.now()) return skippedProposal(context, proposal, [{ code: shiftSkipCode.already_started }]);
-    return db.$transaction((tx) => saveChecked(tx, context, proposal, staffMemberId, startsAt));
+    return db.$transaction((tx) => saveChecked(tx, { context, proposal, staffMemberId, startsAt }));
   };
 }
 

@@ -14,7 +14,7 @@ async function createOrRestoreRole(
 ): Promise<{ ok: true; role: Role } | Refused<'role_name_taken'>> {
   const nameKey = roleNameKey(name);
   const existing = await findRoleNamed(db, venueId, nameKey);
-  if (!existing) return { ok: true, role: await createRole(db, venueId, departmentId, name, nameKey) };
+  if (!existing) return { ok: true, role: await createRole(db, { venueId, departmentId, name, nameKey }) };
   if (!existing.archivedAt) return refuse(apiErrorCode.role_name_taken);
   return { ok: true, role: await restoreRole(db, existing.id, departmentId, name) };
 }
