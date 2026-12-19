@@ -1,11 +1,14 @@
 import { planAllows, type Venue } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { useLeaveWhenAccessGiven } from './use-leave-when-access-given/use-leave-when-access-given';
+import { useQuery } from '@tanstack/react-query';
+import { Navigate } from '@tanstack/react-router';
+import { refreshingDepartmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 
 export function ManagerWaitingPage({ venue }: { venue: Venue }) {
   const { t } = useTranslation();
-  useLeaveWhenAccessGiven(venue.id);
+  const { data: departments } = useQuery(refreshingDepartmentsQuery(venue.id));
+  if (departments?.length) return <Navigate to="/venues/$venueId/rota" params={{ venueId: venue.id }} replace />;
   const onPlanWithManagers = planAllows[venue.plan].managersAllowed;
 
   return (

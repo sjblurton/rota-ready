@@ -2,7 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { isApiDown } from '@/lib/api/api';
-import { landingAfterAccessLost, landingForVenue, landingIfAccessWasLost } from './venue-landing';
+import { landingForVenue } from './venue-landing';
 
 vi.mock('@/lib/supabase/supabase', () => ({ accessToken: () => Promise.resolve('token') }));
 
@@ -82,51 +82,5 @@ describe('when a Manager who had no Departments is given one', () => {
 
   it('lands on the Rota, not on the empty list it remembered', async () => {
     expect(await landingForVenue(queryClient, manager)).toEqual({ to: '/venues/$venueId/rota', params: { venueId } });
-  });
-});
-
-describe('when a Manager who could open a Department loses access while reading it', () => {
-  beforeEach(() => {
-    queryClient.setQueryData(departmentsQuery(venueId).queryKey, [floor]);
-    answerDepartmentsWith(() => Response.json({ code: 'not_found' }, { status: 404 }));
-  });
-
-  it('lands on the waiting page, not on the Departments it remembered', async () => {
-    expect(await landingAfterAccessLost(queryClient, venueId)).toEqual({ to: '/ask-the-owner' });
-  });
-});
-
-describe('when a Manager asks for a Department the Rota answered not_found for', () => {
-  describe('and the Department was listed, and now is not', () => {
-    beforeEach(() => {
-      queryClient.setQueryData(departmentsQuery(venueId).queryKey, [floor]);
-      answerDepartmentsWith(() => Response.json([]));
-    });
-
-    it('is sent where a fresh login would go', async () => {
-      expect(await landingIfAccessWasLost(queryClient, venueId, floor.id)).toEqual({ to: '/ask-the-owner' });
-    });
-  });
-
-  describe('and the Department was never listed', () => {
-    beforeEach(() => {
-      queryClient.setQueryData(departmentsQuery(venueId).queryKey, [floor]);
-      answerDepartmentsWith(() => Response.json([floor]));
-    });
-
-    it('is left on the not-found page, so it cannot loop', async () => {
-      expect(await landingIfAccessWasLost(queryClient, venueId, 'a1b2c3d4-0000-4000-8000-000000000000')).toBeNull();
-    });
-  });
-
-  describe('and the Department is still listed', () => {
-    beforeEach(() => {
-      queryClient.setQueryData(departmentsQuery(venueId).queryKey, [floor]);
-      answerDepartmentsWith(() => Response.json([floor]));
-    });
-
-    it('is left on the not-found page', async () => {
-      expect(await landingIfAccessWasLost(queryClient, venueId, floor.id)).toBeNull();
-    });
   });
 });

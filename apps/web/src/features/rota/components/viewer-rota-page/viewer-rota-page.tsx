@@ -1,6 +1,8 @@
-import { addDays, formatLocalDate, localDateOf, rotaStatus } from '@rota-ready/shared';
+import { addDays, apiErrorCode, formatLocalDate, localDateOf, rotaStatus } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { Navigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { refreshingDepartmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { DepartmentTabs } from '@/features/rota/components/department-tabs/department-tabs';
 import { rotaDaysOf } from '@/features/rota/components/rota-days/rota-days';
 import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
@@ -8,7 +10,7 @@ import { WeekLink } from '@/features/rota/components/week-link/week-link';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { refreshingPublishedRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
-import { useLeaveWhenAccessLost } from './use-leave-when-access-lost/use-leave-when-access-lost';
+import { hasErrorCode } from '@/lib/api/api';
 import { ViewerRotaDay } from './viewer-rota-day/viewer-rota-day';
 
 interface ViewerRotaPageProps {
@@ -21,10 +23,12 @@ export function ViewerRotaPage({ rotaRef, thisWeekStart, today }: ViewerRotaPage
   const { t } = useTranslation();
   const { venueId, departmentId, weekStart } = rotaRef;
   const { data: rota, error } = useSuspenseQuery(refreshingPublishedRotaQuery(rotaRef));
-  const accessLost = useLeaveWhenAccessLost(error, rotaRef);
+  const { error: departmentsError } = useSuspenseQuery(refreshingDepartmentsQuery(venueId));
   const { data: venue } = useSuspenseQuery(venueQuery(venueId));
   const { times } = useShiftTimesFormat(venue.timeZone);
-  if (accessLost) return null;
+  if (hasErrorCode(error, apiErrorCode.not_found) || hasErrorCode(departmentsError, apiErrorCode.not_found)) {
+    return <Navigate to="/ask-the-owner" replace />;
+  }
 
   const days = rotaDaysOf(weekStart, today, rota.closedDates, rota.bankHolidays);
 

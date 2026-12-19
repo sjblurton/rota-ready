@@ -366,6 +366,15 @@ export async function removeManagerAccess(manager: Owner) {
   await db.end();
 }
 
+export async function removeManagerFromVenue(manager: Owner, venueId: string) {
+  const user = (await ok(await manager.api.get('/api/me'))) as { id: string };
+  const db = new pg.Client({ connectionString: requiredEnv('DATABASE_URL') });
+  await db.connect();
+  await db.query('DELETE FROM department_access WHERE user_id = $1', [user.id]);
+  await db.query('DELETE FROM venue_members WHERE user_id = $1 AND venue_id = $2', [user.id, venueId]);
+  await db.end();
+}
+
 export async function logIn(page: Page, owner: Owner, venueName: string) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(owner.email);

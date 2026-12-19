@@ -11,6 +11,7 @@ import {
   publishWeek,
   putVenueOnPlan,
   removeManagerAccess,
+  removeManagerFromVenue,
   respondAsStaffMember,
   signUpManager,
   signUpOwner,
@@ -159,5 +160,24 @@ test.describe.serial('A Manager who can view a Department', () => {
     await fastForwardOnceApiIsIdle(page, 31_000);
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
     await expect(page.getByText('Sam Jones')).toBeVisible();
+  });
+
+  test('is not bounced between the Rota and the waiting page by the Back button', async () => {
+    await removeManagerAccess(manager);
+    await fastForwardOnceApiIsIdle(page, 31_000);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);
+    await page.goBack();
+    await fastForwardOnceApiIsIdle(page, 3_000);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);
+    await expect(page.getByText('Sam Jones')).toHaveCount(0);
+  });
+
+  test('ends on the onboarding page when removed from the Venue altogether', async () => {
+    await giveManagerAccess(manager, { id: kitchenId }, 'view');
+    await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
+    await expect(page.getByText('Sam Jones')).toBeVisible();
+    await removeManagerFromVenue(manager, venueId);
+    await fastForwardOnceApiIsIdle(page, 31_000);
+    await expect(page).toHaveURL(/\/onboarding$/);
   });
 });
