@@ -826,12 +826,16 @@
       "targetDescription": "What the AI aims for. It won't add Shifts just to reach it.",
       "maximum": "Maximum Hours (optional)",
       "maximumDescription": "The AI never goes over this.",
+      "targetDescriptionWithoutAi": "Your own guide to how many hours to give them. Rota Ready doesn't check it.",
+      "maximumDescriptionWithoutAi": "Their Shifts show a Max hours warning once they go over this in a Week. You can still save them.",
       "submit": "Save hours"
     },
     "note": {
       "none": "No note",
       "label": "Note for the AI (optional)",
       "aiCopy": "Sent to the AI when it drafts a Rota. They never see it. Keep health and personal details out.",
+      "labelWithoutAi": "Note (optional)",
+      "copyWithoutAi": "Staff never see this. Keep health and personal details out.",
       "under18": "Rota Ready doesn't check the extra limits for under-18s, so check their Shifts yourself.",
       "placeholder": "Prefers not to close two nights running",
       "count": "{{length}} / {{max}}",
@@ -1130,6 +1134,7 @@
         "roles": "Click a Staff Member's **Roles**, tick every Role they can work and choose their usual Role.",
         "hours": "Click their **Hours** to set their **Target Hours** and **Maximum Hours**.",
         "note": "Open their **Note** to tell the AI anything it should know.",
+        "noteWithoutAi": "Open their **Note** to write down anything you want to remember about them.",
         "unavailable": "Open their **Unavailable** section to add dates they can't work."
       },
       "tips": {

@@ -7,7 +7,7 @@ import { NotFoundMessage } from '@/components/not-found-message/not-found-messag
 import { PaidExtraBadge } from '@/features/help/components/paid-extra-badge/paid-extra-badge';
 import { PublicHeader } from '@/features/users/components/public-header/public-header';
 
-const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType>> = {
+const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType<{ loggedIn: boolean }>>> = {
   'set-up-your-venue': lazy(() =>
     import('./set-up-your-venue-page/set-up-your-venue-page').then((module) => ({
       default: module.SetUpYourVenuePage,
@@ -86,7 +86,7 @@ export function HelpTaskPage({ loggedIn, slug }: { loggedIn: boolean; slug: stri
           </div>
         </div>
         <Suspense fallback={null}>
-          <Page />
+          <Page loggedIn={loggedIn} />
         </Suspense>
       </main>
     </>
