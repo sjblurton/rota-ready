@@ -1,4 +1,4 @@
-import { planAllows } from '@rota-ready/shared';
+import { memberRole, planAllows } from '@rota-ready/shared';
 import type { QueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { loadForOwnerOnly } from '@/features/venues/utils/redirect-manager-to-rota/redirect-manager-to-rota';
@@ -31,7 +31,11 @@ async function loadSettings(queryClient: QueryClient, venueId: string) {
       queryClient.query(rolesQuery(venueId)),
       queryClient
         .query(venueQuery(venueId))
-        .then(({ plan }) => (planAllows[plan].managersAllowed ? queryClient.query(managersQuery(venueId)) : [])),
+        .then(({ plan, memberRole: role }) =>
+          role === memberRole.owner && planAllows[plan].managersAllowed
+            ? queryClient.query(managersQuery(venueId))
+            : [],
+        ),
       queryClient.query(specialDaysQuery(venueId)),
       queryClient.query(bankHolidaysQuery(venueId)),
     ]);
