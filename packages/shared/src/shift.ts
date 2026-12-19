@@ -4,7 +4,7 @@ import { formatTime } from './date-time.js';
 import { departmentPathSchema } from './department.js';
 import { notifiedBy } from './plan.js';
 import { restWarningSchema } from './rest.js';
-import { maximumHoursWarningSchema } from './maximum-hours.js';
+import { maximumHoursWarningSchema, staffMemberWeekHoursSchema } from './maximum-hours.js';
 import type { DepartmentSpecialDayRule } from './special-day.js';
 import { specialDayOn } from './special-day-rule.js';
 import { unavailableWarningSchema, weekUnavailableSchema } from './unavailable-clash.js';
@@ -400,6 +400,7 @@ export const rotaSchema = z.object({
   bankHolidays: z.array(bankHolidaySchema),
   restWarnings: z.array(restWarningSchema),
   maximumHoursWarnings: z.array(maximumHoursWarningSchema),
+  hours: z.array(staffMemberWeekHoursSchema).default([]),
   unavailableWarnings: z.array(unavailableWarningSchema),
   unavailable: weekUnavailableSchema,
   closes: z.array(departmentClosesSchema),
