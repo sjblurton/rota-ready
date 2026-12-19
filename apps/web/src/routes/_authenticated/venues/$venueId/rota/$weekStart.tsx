@@ -31,8 +31,9 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
       context.queryClient.query(staffMembersQuery(venueId)),
       context.queryClient.query(rolesQuery(venueId)),
     ]);
-    rememberViewedWeek(venueId, weekStart);
     const now = new Date();
+    const departmentShown = departments.find((department) => department.id === deps.department);
+    rememberViewedWeek(venueId, { weekStart, departmentId: departmentShown?.id }, now);
     return { thisWeekStart: weekStartOf(now, venue.timeZone), today: localDateOf(now, venue.timeZone), rotaRef };
   },
   errorComponent: RotaLoadError,
