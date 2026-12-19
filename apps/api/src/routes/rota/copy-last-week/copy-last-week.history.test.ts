@@ -74,7 +74,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
     });
   });
 
-  describe('when this Week was saved with only Pat, and last Week listed Jo, who has no Shift', () => {
+  describe('when this Week was saved with Pat and Sam, and last Week listed Jo, who has no Shift', () => {
     let jo: { id: string };
     let pat: { id: string };
 
@@ -84,13 +84,15 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
       const lastWeek = await app.db.rota.findFirstOrThrow({ where: { weekStart: new Date(`${LAST_WEEK}T00:00:00Z`) } });
       await app.db.rotaRow.create({ data: { rotaId: lastWeek.id, staffMemberId: jo.id } });
       const thisWeek = await createRotaFor(app.db, venue, THIS_WEEK);
-      await app.db.rotaRow.create({ data: { rotaId: thisWeek.id, staffMemberId: pat.id } });
+      await app.db.rotaRow.createMany({
+        data: [pat, sam].map(({ id }) => ({ rotaId: thisWeek.id, staffMemberId: id })),
+      });
       await copy();
     });
 
-    it('lists the rows it added, Sam and Jo, and not Pat, who was already on the Week', async () => {
+    it('lists only Jo, as Pat and Sam were already on the Week', async () => {
       const entry = await app.db.rotaHistoryEntry.findFirstOrThrow({ where: { kind: 'copied_last_week' } });
-      expect((entry.after as { rowStaffMemberIds: string[] }).rowStaffMemberIds.sort()).toEqual([sam.id, jo.id].sort());
+      expect((entry.after as { rowStaffMemberIds: string[] }).rowStaffMemberIds.sort()).toEqual([jo.id]);
     });
   });
 
