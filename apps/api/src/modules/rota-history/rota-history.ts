@@ -16,7 +16,7 @@ export function shiftSnapshotOf({
   return { staffMemberId, roleId, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), untilClose, notes };
 }
 
-export function rotaHistoryCutoff(now: Date) {
+function rotaHistoryCutoff(now: Date) {
   const cutoff = new Date(now);
   cutoff.setUTCMonth(cutoff.getUTCMonth() - ROTA_HISTORY_RETENTION_MONTHS);
   return cutoff;

@@ -12,7 +12,7 @@ export interface GlanceSegment {
   widthPercent: number;
 }
 
-export interface GlancePeriod {
+interface GlancePeriod {
   opensAt: string;
   closesAt: string;
   closesNextDay: boolean;

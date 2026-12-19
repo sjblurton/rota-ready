@@ -41,14 +41,14 @@ export class ApiError extends Error {
   }
 }
 
-export class ApiDownError extends Error {
+class ApiDownError extends Error {
   constructor() {
     super('The API is down');
     this.name = 'ApiDownError';
   }
 }
 
-export class ApiResponseError extends Error {
+class ApiResponseError extends Error {
   constructor(method: string, path: string, cause: unknown) {
     super(`${method} ${path} answered with an unexpected shape`, { cause });
     this.name = 'ApiResponseError';

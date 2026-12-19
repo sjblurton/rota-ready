@@ -10,7 +10,7 @@ const MISSING_MAPS_REMEMBERED = 200;
 const MISSING_MAP_RETRY_MS = 5 * 60 * 1000;
 const LEADING_PARENT_SEGMENTS = /^(\.\.\/)+/;
 
-export interface MappedStack {
+interface MappedStack {
   stack: string;
   mapped: boolean;
 }

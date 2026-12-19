@@ -15,5 +15,3 @@ export function createStaffLinkService({ db }: { db: Db }) {
     },
   };
 }
-
-export type StaffLinkService = ReturnType<typeof createStaffLinkService>;

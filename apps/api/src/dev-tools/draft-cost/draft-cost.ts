@@ -1,6 +1,6 @@
 import type { TokensUsed } from '#src/lib/answer-model.js';
 
-export const DRAFT_PRICES_PER_MILLION_TOKENS = {
+const DRAFT_PRICES_PER_MILLION_TOKENS = {
   input: 2,
   output: 10,
   cacheRead: 0.1,
