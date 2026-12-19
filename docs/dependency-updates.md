@@ -2,9 +2,11 @@
 
 ## What runs
 
-- **Dependabot version updates** (`.github/dependabot.yml`): every Monday at 06:00 London time it opens PRs for npm packages (the root and every `apps/*` and `packages/*` folder) and for the GitHub Actions the workflows and the composite actions in `.github/actions/` use. GitHub's docs support globs in `directories` but don't say `/.github/actions/*` is scanned, so check that the first Actions PR covers `jdx/mise-action` in `install-and-start-supabase`.
+- **Dependabot version updates** (`.github/dependabot.yml`): every Monday at 06:00 London time it opens PRs for npm packages (one entry for the repo root, which also covers every `apps/*` and `packages/*` package) and for the GitHub Actions the workflows and the composite actions in `.github/actions/` use. GitHub's docs support globs in `directories` but don't say `/.github/actions/*` is scanned, so check that the first Actions PR covers `jdx/mise-action` in `install-and-start-supabase`.
   - One PR for all minor and patch updates. Each major update gets its own PR.
-  - The ESLint packages, the Prisma packages, the React packages and the TanStack packages are each one PR, whatever the version bump, because they must move together. ESLint and typescript-eslint get their own PR because a newer one needs code changes (the newest release at the time broke `pnpm lint` and `pnpm typecheck`), so it must not hold up the small updates. GitHub puts a package in the first group it matches ([options reference](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference)), and `minor-and-patch` also lists these packages in `exclude-patterns`, so none can land in both.
+  - Packages that must move together are one PR each, whatever the version bump, because a major update of one alone can't pass CI: ESLint (`eslint`, `@eslint/*`, `typescript-eslint`, `eslint-plugin-*`), Prisma, React with its types, TanStack, Vitest, Tailwind, Vite with its React and Babel plugins, i18next with react-i18next, react-hook-form with its resolvers, pino with its plugins, `pg` with `@types/pg`, and `express` with `@types/express`. ESLint also gets its own PR because a newer one needs code changes (the newest release at the time broke `pnpm lint` and `pnpm typecheck`), so it must not hold up the small updates. Pairs I didn't group because I couldn't show they must match: Playwright and `@axe-core/playwright`, `date-fns` and `react-day-picker`.
+  - GitHub puts a package in the first group it matches ([options reference](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference)), and `minor-and-patch` also lists all these packages in `exclude-patterns`, so none can land in both.
+  - Why one `directory: /` and not `directories`: the options reference says `directories` gives separate PRs per directory unless `group-by: dependency-name`, so `zod`, which three `package.json` files use, could open three PRs that conflict on the one lockfile. Dependabot's own file fetcher ([`file_fetcher.rb`](https://github.com/dependabot/dependabot-core/blob/main/npm_and_yarn/lib/dependabot/npm_and_yarn/file_fetcher.rb)) reads `pnpm-workspace.yaml` and fetches each workspace package's `package.json` from the root, so the root entry should cover them all. The docs don't say this in words, so on the first run check that one PR for `zod` edits all three `package.json` files and the lockfile, and that a package only a workspace package uses (such as `react`) shows up at all. If one is missing, switch back to `directories` with `group-by: dependency-name` on the groups.
   - Dependabot waits 5 days after a release before suggesting it (`cooldown`). That wait doesn't apply to security updates.
 - **Weekly audit** (`.github/workflows/audit.yml`): every Monday at 07:00 UTC it runs `pnpm audit --audit-level high`. A high or critical warning fails the run, and GitHub emails the person who last edited the schedule. It isn't a PR check, so a warning published overnight never blocks unrelated work. Run it by hand from the Actions tab (*Run workflow*).
 - **Nothing merges itself.** The Owner reads each PR, waits for CI, and merges. Merging deploys to production.
@@ -12,7 +14,18 @@
 ## What the Owner does with a bot PR
 
 1. Open the PR and read the release notes Dependabot links.
-2. Wait for CI. A bot's PR has no Actions secrets, so CI doesn't commit changed key screens to it (`push-screens.sh` reports `no-token` and passes). If the PR changes how a screen looks, run `pnpm screens` on the branch or download the `changed-screens` artifact and look at it.
+2. Wait for CI. A bot's PR has no Actions secrets, so CI can't commit changed key screens to it (`push-screens.sh` reports `no-token` and passes). Read the CI report comment: if it lists changed screens, the update changes how a screen looks, and the in-app help pages show those pictures. Merging without them leaves the old pictures on `main` until the next PR's CI commits them. Put the new ones on the bot's branch first. From a worktree on the bot's branch (or ask Claude to do it):
+   ```bash
+   gh run download <run id from the CI report> -n changed-screens -D /tmp/changed-screens
+   for f in /tmp/changed-screens/*.png; do
+     dest=$(find apps/web/e2e/__screens__ -name "$(basename "$f")")
+     if [ -z "$dest" ]; then echo "no committed copy of $f"; else cp "$f" "$dest"; fi
+   done
+   git add apps/web/e2e/__screens__
+   git commit -m "test(screens): update the key screens CI took"
+   git push origin HEAD:<the bot's branch>
+   ```
+   The artifact holds the PNGs CI's Chromium drew, flat by file name, so the loop finds each committed copy by name. Don't retake them locally: CI's runner draws them differently ([Key screens](testing-and-ci.md#key-screens)). A "no committed copy" line means a new screen: stop and look. Your push starts a new run; wait for it, because Dependabot may stop rebasing a branch someone else pushed to, so rebase it yourself if `main` moves. If the run reports `unchanged` the pictures match.
 3. Merge it, or close it. Closing a major-version PR with `@dependabot ignore this major version` stops Dependabot proposing it again.
 
 ## pnpm's release-age check

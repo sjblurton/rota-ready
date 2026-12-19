@@ -1,10 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directories:
-      - /
-      - /apps/*
-      - /packages/*
+    directory: /
     schedule:
       interval: weekly
       day: monday
@@ -34,6 +31,40 @@ updates:
       tanstack:
         patterns:
           - '@tanstack/*'
+      vitest:
+        patterns:
+          - vitest
+          - '@vitest/*'
+      tailwind:
+        patterns:
+          - tailwindcss
+          - '@tailwindcss/*'
+      vite:
+        patterns:
+          - vite
+          - '@vitejs/*'
+          - '@rolldown/plugin-babel'
+          - '@babel/core'
+      i18next:
+        patterns:
+          - i18next
+          - react-i18next
+      react-hook-form:
+        patterns:
+          - react-hook-form
+          - '@hookform/*'
+      pino:
+        patterns:
+          - pino
+          - pino-*
+      pg:
+        patterns:
+          - pg
+          - '@types/pg'
+      express:
+        patterns:
+          - express
+          - '@types/express'
       minor-and-patch:
         update-types:
           - minor
@@ -53,6 +84,24 @@ updates:
           - '@types/react'
           - '@types/react-dom'
           - '@tanstack/*'
+          - vitest
+          - '@vitest/*'
+          - tailwindcss
+          - '@tailwindcss/*'
+          - vite
+          - '@vitejs/*'
+          - '@rolldown/plugin-babel'
+          - '@babel/core'
+          - i18next
+          - react-i18next
+          - react-hook-form
+          - '@hookform/*'
+          - pino
+          - pino-*
+          - pg
+          - '@types/pg'
+          - express
+          - '@types/express'
   - package-ecosystem: github-actions
     directories:
       - /
