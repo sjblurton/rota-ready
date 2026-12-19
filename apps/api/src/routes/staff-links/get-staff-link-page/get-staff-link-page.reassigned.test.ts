@@ -26,10 +26,15 @@ describe('GET /api/staff-links/:token', () => {
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
     const added = await app.request('POST', `/api/venues/${venue.id}/staff-members`, {
       as: OWNER,
-      body: { name: SAM.name, email: SAM.email, phone: SAM.phone, roleId: (await roleFor(app.db, venue, SAM.role)).id },
+      body: {
+        name: SAM.name,
+        email: SAM.email,
+        phone: SAM.phone,
+        roleId: (await roleFor(app.db, { venueId: venue.id, name: SAM.role })).id,
+      },
     });
     sam = (await added.json()) as { id: string };
     await app.request('GET', staffLinkPath(), { as: OWNER });
@@ -52,12 +57,12 @@ describe('GET /api/staff-links/:token', () => {
     let thursday: { id: string };
     let friday: { id: string };
 
-    async function shiftPath(shift: { id: string }) {
-      return `${await firstDepartmentPath(app.db, venue)}/rotas/2026-11-16/shifts/${shift.id}`;
+    async function shiftPath(shiftId: string) {
+      return `${await firstDepartmentPath(app.db, venue.id)}/rotas/2026-11-16/shifts/${shiftId}`;
     }
 
-    async function staffLinkPageOf(staffMember: { id: string }) {
-      const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${staffMember.id}/staff-link`, {
+    async function staffLinkPageOf(staffMemberId: string) {
+      const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${staffMemberId}/staff-link`, {
         as: OWNER,
       });
       const { token: theirToken } = (await link.json()) as { token: string };
@@ -69,71 +74,75 @@ describe('GET /api/staff-links/:token', () => {
     }
 
     async function sendUpdates() {
-      await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/2026-11-16/send-updates`, {
+      await app.request('POST', `${await firstDepartmentPath(app.db, venue.id)}/rotas/2026-11-16/send-updates`, {
         as: OWNER,
       });
     }
 
-    async function previousOf(staffMember: { id: string }, shift: { id: string }) {
-      const { shifts } = await staffLinkPageOf(staffMember);
-      return shifts.find(({ id }) => id === shift.id)?.previous;
+    type PreviousOfArgs = { staffMemberId: string; shiftId: string };
+
+    async function previousOf({ staffMemberId, shiftId }: PreviousOfArgs) {
+      const { shifts } = await staffLinkPageOf(staffMemberId);
+      return shifts.find(({ id }) => id === shiftId)?.previous;
     }
 
     beforeEach(async () => {
-      jo = await createActiveStaffMember(app.db, venue, JO);
-      const draft = await createRotaFor(app.db, { venue, weekStart: '2026-11-16' });
-      thursday = await createShift(app.db, { rota: draft, staffMember: sam, ...THURSDAY_9_TO_5 });
-      friday = await createShift(app.db, { rota: draft, staffMember: sam, ...FRIDAY_6_TO_11 });
-      await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/2026-11-16/publish`, { as: OWNER });
+      jo = await createActiveStaffMember(app.db, venue.id, JO);
+      const draft = await createRotaFor(app.db, { venueId: venue.id, weekStart: '2026-11-16' });
+      thursday = await createShift(app.db, { rota: draft, staffMemberId: sam.id, ...THURSDAY_9_TO_5 });
+      friday = await createShift(app.db, { rota: draft, staffMemberId: sam.id, ...FRIDAY_6_TO_11 });
+      await app.request('POST', `${await firstDepartmentPath(app.db, venue.id)}/rotas/2026-11-16/publish`, {
+        as: OWNER,
+      });
       app.setClock('2026-11-18T12:00:00.000Z');
     });
 
     describe('when the Owner reassigns the Thursday Shift to Jo', () => {
       beforeEach(async () => {
-        await app.request('PATCH', await shiftPath(thursday), {
+        await app.request('PATCH', await shiftPath(thursday.id), {
           as: OWNER,
           body: { staffMemberId: jo.id, ...THURSDAY_9_TO_5 },
         });
       });
 
       it('shows Sam no Removed Shifts before the update is sent', async () => {
-        expect((await staffLinkPageOf(sam)).removedShifts).toEqual([]);
+        expect((await staffLinkPageOf(sam.id)).removedShifts).toEqual([]);
       });
 
       it("still shows it in Sam's upcoming Shifts before the update is sent", async () => {
-        expect((await staffLinkPageOf(sam)).shifts.map(({ id }) => id)).toEqual([thursday.id, friday.id]);
+        expect((await staffLinkPageOf(sam.id)).shifts.map(({ id }) => id)).toEqual([thursday.id, friday.id]);
       });
 
       it("doesn't show it to Jo before the update is sent", async () => {
-        expect((await staffLinkPageOf(jo)).shifts).toEqual([]);
+        expect((await staffLinkPageOf(jo.id)).shifts).toEqual([]);
       });
 
       describe('when the Owner sends updates', () => {
         beforeEach(sendUpdates);
 
         it("leaves it out of Sam's upcoming Shifts", async () => {
-          expect((await staffLinkPageOf(sam)).shifts.map(({ id }) => id)).toEqual([friday.id]);
+          expect((await staffLinkPageOf(sam.id)).shifts.map(({ id }) => id)).toEqual([friday.id]);
         });
 
         it('shows it to Jo as Pending', async () => {
-          expect((await staffLinkPageOf(jo)).shifts).toMatchObject([{ id: thursday.id, response: 'pending' }]);
+          expect((await staffLinkPageOf(jo.id)).shifts).toMatchObject([{ id: thursday.id, response: 'pending' }]);
         });
 
         it('shows Jo no Removed Shifts', async () => {
-          expect((await staffLinkPageOf(jo)).removedShifts).toEqual([]);
+          expect((await staffLinkPageOf(jo.id)).removedShifts).toEqual([]);
         });
 
         it('still shows it to Sam as a Removed Shift, with the times Sam was notified of', async () => {
-          expect((await staffLinkPageOf(sam)).removedShifts).toEqual([{ id: thursday.id, ...THURSDAY_9_TO_5 }]);
+          expect((await staffLinkPageOf(sam.id)).removedShifts).toEqual([{ id: thursday.id, ...THURSDAY_9_TO_5 }]);
         });
 
         it('shows it to Jo with no earlier times, since Jo was never notified of them', async () => {
-          expect(await previousOf(jo, thursday)).toBeNull();
+          expect(await previousOf({ staffMemberId: jo.id, shiftId: thursday.id })).toBeNull();
         });
 
         describe('when the Owner moves it an hour later for Jo and sends another update', () => {
           beforeEach(async () => {
-            await app.request('PATCH', await shiftPath(thursday), {
+            await app.request('PATCH', await shiftPath(thursday.id), {
               as: OWNER,
               body: {
                 staffMemberId: jo.id,
@@ -145,21 +154,21 @@ describe('GET /api/staff-links/:token', () => {
           });
 
           it('still shows it to Sam as a Removed Shift, with the times Sam was notified of', async () => {
-            expect((await staffLinkPageOf(sam)).removedShifts).toEqual([{ id: thursday.id, ...THURSDAY_9_TO_5 }]);
+            expect((await staffLinkPageOf(sam.id)).removedShifts).toEqual([{ id: thursday.id, ...THURSDAY_9_TO_5 }]);
           });
         });
 
         describe('when the Owner deletes it and sends another update', () => {
           beforeEach(async () => {
-            await app.request('DELETE', await shiftPath(thursday), { as: OWNER });
+            await app.request('DELETE', await shiftPath(thursday.id), { as: OWNER });
             await sendUpdates();
           });
 
           it('shows it to both Sam and Jo as a Removed Shift', async () => {
-            expect([(await staffLinkPageOf(sam)).removedShifts, (await staffLinkPageOf(jo)).removedShifts]).toEqual([
-              [{ id: thursday.id, ...THURSDAY_9_TO_5 }],
-              [{ id: thursday.id, ...THURSDAY_9_TO_5 }],
-            ]);
+            expect([
+              (await staffLinkPageOf(sam.id)).removedShifts,
+              (await staffLinkPageOf(jo.id)).removedShifts,
+            ]).toEqual([[{ id: thursday.id, ...THURSDAY_9_TO_5 }], [{ id: thursday.id, ...THURSDAY_9_TO_5 }]]);
           });
         });
 
@@ -169,21 +178,21 @@ describe('GET /api/staff-links/:token', () => {
           });
 
           it('no longer shows Sam the Removed Shift', async () => {
-            expect((await staffLinkPageOf(sam)).removedShifts).toEqual([]);
+            expect((await staffLinkPageOf(sam.id)).removedShifts).toEqual([]);
           });
         });
       });
 
       describe('when the Owner gives it back to Sam', () => {
         beforeEach(async () => {
-          await app.request('PATCH', await shiftPath(thursday), {
+          await app.request('PATCH', await shiftPath(thursday.id), {
             as: OWNER,
             body: { staffMemberId: sam.id, ...THURSDAY_9_TO_5 },
           });
         });
 
         it('no longer shows Sam a Removed Shift', async () => {
-          expect((await staffLinkPageOf(sam)).removedShifts).toEqual([]);
+          expect((await staffLinkPageOf(sam.id)).removedShifts).toEqual([]);
         });
       });
     });

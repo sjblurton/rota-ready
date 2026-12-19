@@ -29,26 +29,28 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-    bar = await createRole(app.db, { venue: ownVenue, name: 'Bar' });
-    sam = await createActiveStaffMember(app.db, ownVenue, SAM);
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
+    bar = await createRole(app.db, { venueId: ownVenue.id, name: 'Bar' });
+    sam = await createActiveStaffMember(app.db, ownVenue.id, SAM);
   });
 
   afterEach(() => app.close());
 
-  function archivePath(venue: { id: string }, role: { id: string }) {
-    return `/api/venues/${venue.id}/roles/${role.id}/archive`;
+  type ArchivePathArgs = { venueId: string; roleId: string };
+
+  function archivePath({ venueId, roleId }: ArchivePathArgs) {
+    return `/api/venues/${venueId}/roles/${roleId}/archive`;
   }
 
-  async function roleNamesListedIn(venue: { id: string }, as = OWNER) {
-    const roles = await app.request('GET', `/api/venues/${venue.id}/roles`, { as });
+  async function roleNamesListedIn(venueId: string, as = OWNER) {
+    const roles = await app.request('GET', `/api/venues/${venueId}/roles`, { as });
     return ((await roles.json()) as { name: string }[]).map(({ name }) => name);
   }
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('POST', archivePath(ownVenue, bar));
+      response = await app.request('POST', archivePath({ venueId: ownVenue.id, roleId: bar.id }));
     });
 
     it('responds with 401', () => {
@@ -60,8 +62,8 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
     let floor: { id: string };
 
     beforeEach(async () => {
-      floor = await createRole(app.db, { venue: otherVenue, name: 'Floor' });
-      response = await app.request('POST', archivePath(otherVenue, floor), { as: OWNER });
+      floor = await createRole(app.db, { venueId: otherVenue.id, name: 'Floor' });
+      response = await app.request('POST', archivePath({ venueId: otherVenue.id, roleId: floor.id }), { as: OWNER });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -69,7 +71,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
     });
 
     it("leaves the other venue's Role listed", async () => {
-      expect(await roleNamesListedIn(otherVenue, OTHER_OWNER)).toEqual(['Floor']);
+      expect(await roleNamesListedIn(otherVenue.id, OTHER_OWNER)).toEqual(['Floor']);
     });
   });
 
@@ -77,8 +79,8 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
     let floor: { id: string };
 
     beforeEach(async () => {
-      floor = await createRole(app.db, { venue: otherVenue, name: 'Floor' });
-      response = await app.request('POST', archivePath(ownVenue, floor), { as: OWNER });
+      floor = await createRole(app.db, { venueId: otherVenue.id, name: 'Floor' });
+      response = await app.request('POST', archivePath({ venueId: ownVenue.id, roleId: floor.id }), { as: OWNER });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -88,7 +90,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
 
   describe('when the Role id is not a uuid', () => {
     beforeEach(async () => {
-      response = await app.request('POST', archivePath(ownVenue, { id: 'bar' }), { as: OWNER });
+      response = await app.request('POST', archivePath({ venueId: ownVenue.id, roleId: 'bar' }), { as: OWNER });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -99,7 +101,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
   describe("when the Role is a Staff Member's usual Role", () => {
     beforeEach(async () => {
       const kitchen = await app.db.role.findFirstOrThrow({ where: { venueId: ownVenue.id, name: 'Kitchen' } });
-      response = await app.request('POST', archivePath(ownVenue, kitchen), { as: OWNER });
+      response = await app.request('POST', archivePath({ venueId: ownVenue.id, roleId: kitchen.id }), { as: OWNER });
     });
 
     it('responds with 409 and the role_is_usual_role code', async () => {
@@ -107,15 +109,15 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
     });
 
     it('keeps the Role listed', async () => {
-      expect(await roleNamesListedIn(ownVenue)).toEqual(['Bar', 'Kitchen']);
+      expect(await roleNamesListedIn(ownVenue.id)).toEqual(['Bar', 'Kitchen']);
     });
   });
 
   describe('when the Role is the usual Role only of an archived Staff Member', () => {
     beforeEach(async () => {
-      await createArchivedStaffMember(app.db, ownVenue, LEFT);
+      await createArchivedStaffMember(app.db, ownVenue.id, LEFT);
       const barista = await app.db.role.findFirstOrThrow({ where: { venueId: ownVenue.id, name: 'Barista' } });
-      response = await app.request('POST', archivePath(ownVenue, barista), { as: OWNER });
+      response = await app.request('POST', archivePath({ venueId: ownVenue.id, roleId: barista.id }), { as: OWNER });
     });
 
     it('responds with 204', () => {
@@ -123,17 +125,17 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
     });
 
     it('takes the Role off the list', async () => {
-      expect(await roleNamesListedIn(ownVenue)).toEqual(['Bar', 'Kitchen']);
+      expect(await roleNamesListedIn(ownVenue.id)).toEqual(['Bar', 'Kitchen']);
     });
   });
 
   describe("when the Role is nobody's usual Role, is on a past Shift and Sam can work it", () => {
     beforeEach(async () => {
       await app.db.staffMemberRole.create({ data: { staffMemberId: sam.id, roleId: bar.id } });
-      const pastRota = await createRotaFor(app.db, { venue: ownVenue, weekStart: PAST_WEEK });
+      const pastRota = await createRotaFor(app.db, { venueId: ownVenue.id, weekStart: PAST_WEEK });
       await createShift(app.db, {
         rota: pastRota,
-        staffMember: sam,
+        staffMemberId: sam.id,
         startsAt: '2025-12-30T17:00:00.000Z',
         endsAt: '2025-12-30T23:00:00.000Z',
         role: 'Bar',
@@ -142,7 +144,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
 
     describe('when the Owner archives it', () => {
       beforeEach(async () => {
-        response = await app.request('POST', archivePath(ownVenue, bar), { as: OWNER });
+        response = await app.request('POST', archivePath({ venueId: ownVenue.id, roleId: bar.id }), { as: OWNER });
       });
 
       it('responds with 204', () => {
@@ -150,11 +152,11 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
       });
 
       it('takes the Role off the list', async () => {
-        expect(await roleNamesListedIn(ownVenue)).toEqual(['Kitchen']);
+        expect(await roleNamesListedIn(ownVenue.id)).toEqual(['Kitchen']);
       });
 
       it('keeps the Role on the past Shift', async () => {
-        const rota = await app.request('GET', `${await firstDepartmentPath(app.db, ownVenue)}/rotas/${PAST_WEEK}`, {
+        const rota = await app.request('GET', `${await firstDepartmentPath(app.db, ownVenue.id)}/rotas/${PAST_WEEK}`, {
           as: OWNER,
         });
         const { shifts } = (await rota.json()) as { shifts: { roleId: string; role: string }[] };
@@ -171,7 +173,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
 
       describe('when the Owner archives it again', () => {
         beforeEach(async () => {
-          response = await app.request('POST', archivePath(ownVenue, bar), { as: OWNER });
+          response = await app.request('POST', archivePath({ venueId: ownVenue.id, roleId: bar.id }), { as: OWNER });
         });
 
         it('responds with 404 and the not_found code', async () => {
@@ -196,7 +198,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
         let floor: { id: string };
 
         beforeEach(async () => {
-          floor = await createRole(app.db, { venue: ownVenue, name: 'Floor' });
+          floor = await createRole(app.db, { venueId: ownVenue.id, name: 'Floor' });
           response = await app.request('POST', `/api/venues/${ownVenue.id}/roles/${floor.id}/merge`, {
             as: OWNER,
             body: { intoRoleId: bar.id },
@@ -208,7 +210,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
         });
 
         it('keeps the other Role listed', async () => {
-          expect(await roleNamesListedIn(ownVenue)).toEqual(['Floor', 'Kitchen']);
+          expect(await roleNamesListedIn(ownVenue.id)).toEqual(['Floor', 'Kitchen']);
         });
       });
     });
@@ -218,7 +220,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
 
       beforeEach(async () => {
         lock = await app.holdVenueLock(ownVenue.id);
-        const pending = app.request('POST', archivePath(ownVenue, bar), { as: OWNER });
+        const pending = app.request('POST', archivePath({ venueId: ownVenue.id, roleId: bar.id }), { as: OWNER });
         await lock.waitForBlockedRequest();
         await lock.commitAfter((tx) => tx.staffMember.update({ where: { id: sam.id }, data: { usualRoleId: bar.id } }));
         response = await pending;

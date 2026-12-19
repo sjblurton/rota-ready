@@ -16,7 +16,7 @@ describe('GET /api/operator/errors/:groupId', () => {
     app = await startTestApp({ operatorEmails: [OPERATOR.email] });
     await createUser(app.db, OPERATOR);
     await createUser(app.db, OWNER);
-    venueId = (await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' })).id;
+    venueId = (await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' })).id;
     const group = await app.db.errorGroup.create({
       data: {
         source: 'browser',

@@ -28,14 +28,14 @@ describe('Rota History retention when a Shift is added', () => {
     app = await startTestApp();
     app.setClock('2026-11-14T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    const sam = await createActiveStaffMember(app.db, venue, SAM);
-    rota = await createRotaFor(app.db, { venue, weekStart: WEEK_START });
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    const sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
     await app.db.rotaRow.create({ data: { rotaId: rota.id, staffMemberId: sam.id } });
     await app.db.rotaHistoryEntry.createMany({
       data: [entryAt(OLDER_THAN_12_MONTHS), entryAt(WITHIN_12_MONTHS)],
     });
-    await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}/shifts`, {
+    await app.request('POST', `${await firstDepartmentPath(app.db, venue.id)}/rotas/${WEEK_START}/shifts`, {
       as: OWNER,
       body: { staffMemberId: sam.id, ...MONDAY_9_TO_5 },
     });

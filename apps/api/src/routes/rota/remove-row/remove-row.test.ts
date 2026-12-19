@@ -43,8 +43,8 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
     return (await got.json()) as { rows: { staffMemberId: string }[]; shifts: { id: string }[] };
   }
 
-  function storedShiftsOf(staffMember: { id: string }) {
-    return app.db.shift.findMany({ where: { staffMemberId: staffMember.id }, select: { startsAt: true } });
+  function storedShiftsOf(staffMemberId: string) {
+    return app.db.shift.findMany({ where: { staffMemberId }, select: { startsAt: true } });
   }
 
   beforeEach(async () => {
@@ -52,14 +52,14 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
     app.setClock(SATURDAY_BEFORE);
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    kitchen = await firstDepartmentOf(app.db, venue);
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    jo = await createActiveStaffMember(app.db, venue, JO);
-    rota = await createRotaFor(app.db, { venue, weekStart: WEEK_START });
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    kitchen = await firstDepartmentOf(app.db, venue.id);
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    jo = await createActiveStaffMember(app.db, venue.id, JO);
+    rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
     await app.db.rotaRow.create({ data: { rotaId: rota.id, staffMemberId: sam.id } });
-    await createShift(app.db, { rota, staffMember: jo, ...MONDAY_9_TO_5 });
-    await createShift(app.db, { rota, staffMember: jo, ...WEDNESDAY_9_TO_5 });
+    await createShift(app.db, { rota, staffMemberId: jo.id, ...MONDAY_9_TO_5 });
+    await createShift(app.db, { rota, staffMemberId: jo.id, ...WEDNESDAY_9_TO_5 });
   });
 
   afterEach(() => app.close());
@@ -116,13 +116,13 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
     });
 
     it("deletes Jo's Shifts, which nobody was notified about", async () => {
-      expect(await storedShiftsOf(jo)).toEqual([]);
+      expect(await storedShiftsOf(jo.id)).toEqual([]);
     });
   });
 
   describe('when the Owner removes Kim, who is at the Venue but not on the Rota', () => {
     beforeEach(async () => {
-      const kim = await createActiveStaffMember(app.db, venue, KIM);
+      const kim = await createActiveStaffMember(app.db, venue.id, KIM);
       response = await removeRow(kim.id);
     });
 
@@ -147,7 +147,7 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
 
   describe('when the Owner removes Kim from a Week that has no Rota yet and would not start with Kim', () => {
     beforeEach(async () => {
-      const kim = await createActiveStaffMember(app.db, venue, KIM);
+      const kim = await createActiveStaffMember(app.db, venue.id, KIM);
       response = await removeRow(kim.id, { weekStart: NEXT_WEEK });
     });
 
@@ -186,8 +186,8 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
 
   describe("when the Owner removes another Venue's Staff Member", () => {
     beforeEach(async () => {
-      const otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
-      const pat = await createActiveStaffMember(app.db, otherVenue, PAT);
+      const otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' });
+      const pat = await createActiveStaffMember(app.db, otherVenue.id, PAT);
       response = await removeRow(pat.id);
     });
 
@@ -198,7 +198,7 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
+      await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' });
       response = await removeRow(jo.id, { as: OTHER_OWNER });
     });
 
@@ -277,7 +277,7 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
     });
 
     it("deletes Jo's Shifts", async () => {
-      expect(await storedShiftsOf(jo)).toEqual([]);
+      expect(await storedShiftsOf(jo.id)).toEqual([]);
     });
   });
 

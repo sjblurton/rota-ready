@@ -30,14 +30,14 @@ describe('a request that names a Special Day in its path and sends an invalid bo
     app.setClock(NOW);
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
   });
 
   afterEach(() => app.close());
 
-  async function addChristmas(venue: { id: string }, owner: typeof OWNER) {
-    const added = await app.request('POST', `/api/venues/${venue.id}/special-days`, { as: owner, body: CHRISTMAS });
+  async function addChristmas(venueId: string, owner: typeof OWNER) {
+    const added = await app.request('POST', `/api/venues/${venueId}/special-days`, { as: owner, body: CHRISTMAS });
     return ((await added.json()) as { id: string }).id;
   }
 
@@ -50,7 +50,7 @@ describe('a request that names a Special Day in its path and sends an invalid bo
 
   describe("when the Special Day is the Venue's own", () => {
     beforeEach(async () => {
-      response = await edit(await addChristmas(ownVenue, OWNER));
+      response = await edit(await addChristmas(ownVenue.id, OWNER));
     });
 
     it('responds with 400 invalid_request', async () => {
@@ -70,7 +70,7 @@ describe('a request that names a Special Day in its path and sends an invalid bo
 
   describe("when the Special Day is another Venue's", () => {
     beforeEach(async () => {
-      response = await edit(await addChristmas(otherVenue, OTHER_OWNER));
+      response = await edit(await addChristmas(otherVenue.id, OTHER_OWNER));
     });
 
     it('responds with 404 not_found', async () => {
@@ -91,11 +91,11 @@ describe('a request that names a Shift Need in its path and sends an invalid bod
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', plan: plan.preview });
-    const otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', plan: plan.preview });
-    ownDepartment = await firstDepartmentOf(app.db, ownVenue);
-    ownShiftNeed = await createShiftNeed(app.db, ownVenue, 'Cook');
-    theirShiftNeed = await createShiftNeed(app.db, otherVenue, 'Cook');
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', plan: plan.preview });
+    const otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', plan: plan.preview });
+    ownDepartment = await firstDepartmentOf(app.db, ownVenue.id);
+    ownShiftNeed = await createShiftNeed(app.db, { venueId: ownVenue.id, roleName: 'Cook' });
+    theirShiftNeed = await createShiftNeed(app.db, { venueId: otherVenue.id, roleName: 'Cook' });
   });
 
   afterEach(() => app.close());
@@ -149,22 +149,22 @@ describe('a Staff Link request that names a Shift in its path and sends an inval
     app = await startTestApp();
     app.setClock(NOW);
     await createUser(app.db, OWNER);
-    const venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    const sam = await createActiveStaffMember(app.db, venue, {
+    const venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    const sam = await createActiveStaffMember(app.db, venue.id, {
       name: 'Sam Jones',
       role: 'Chef',
       email: 'sam@example.com',
       phone: null,
     });
-    const jo = await createActiveStaffMember(app.db, venue, {
+    const jo = await createActiveStaffMember(app.db, venue.id, {
       name: 'Jo Bloggs',
       role: 'Chef',
       email: 'jo@example.com',
       phone: null,
     });
-    const published = await createPublishedRotaFor(app.db, { venue, weekStart: '2026-11-16' });
-    ownShift = await createShift(app.db, { rota: published, staffMember: sam, ...THURSDAY_9_TO_5 });
-    colleaguesShift = await createShift(app.db, { rota: published, staffMember: jo, ...THURSDAY_9_TO_5 });
+    const published = await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: '2026-11-16' });
+    ownShift = await createShift(app.db, { rota: published, staffMemberId: sam.id, ...THURSDAY_9_TO_5 });
+    colleaguesShift = await createShift(app.db, { rota: published, staffMemberId: jo.id, ...THURSDAY_9_TO_5 });
     const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${sam.id}/staff-link`, { as: OWNER });
     ({ token } = (await link.json()) as { token: string });
   });

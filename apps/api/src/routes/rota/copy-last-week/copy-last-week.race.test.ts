@@ -25,19 +25,19 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
     app = await startTestApp();
     app.setClock('2026-11-20T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    jo = await createActiveStaffMember(app.db, venue, JO);
-    const lastWeek = await createRotaFor(app.db, { venue, weekStart: LAST_WEEK });
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    jo = await createActiveStaffMember(app.db, venue.id, JO);
+    const lastWeek = await createRotaFor(app.db, { venueId: venue.id, weekStart: LAST_WEEK });
     await createShift(app.db, {
       rota: lastWeek,
-      staffMember: sam,
+      staffMemberId: sam.id,
       startsAt: '2026-11-16T09:00:00.000Z',
       endsAt: '2026-11-16T17:00:00.000Z',
     });
     await createShift(app.db, {
       rota: lastWeek,
-      staffMember: jo,
+      staffMemberId: jo.id,
       startsAt: '2026-11-17T18:00:00.000Z',
       endsAt: '2026-11-17T23:00:00.000Z',
     });
@@ -49,9 +49,9 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
     let responses: Response[];
 
     beforeEach(async () => {
-      const thisWeek = await createRotaFor(app.db, { venue, weekStart: THIS_WEEK });
+      const thisWeek = await createRotaFor(app.db, { venueId: venue.id, weekStart: THIS_WEEK });
       const lock = await app.holdRotaLock(thisWeek.id);
-      const path = `${await firstDepartmentPath(app.db, venue)}/rotas/${THIS_WEEK}/copy-last-week`;
+      const path = `${await firstDepartmentPath(app.db, venue.id)}/rotas/${THIS_WEEK}/copy-last-week`;
       const copy = () => app.request('POST', path, { as: OWNER });
       responses = await lock.releaseInOrder([copy, copy]);
     });

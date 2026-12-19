@@ -9,14 +9,16 @@ export const SECURITY_BASELINE_LOCK = 20261117;
 
 export const supabasePublicDefaults = readFileSync(new URL('./supabase-public-defaults.sql', import.meta.url), 'utf8');
 
-export function databaseUrlOnServer(serverUrl: string, database: string) {
+type DatabaseUrlOnServerArgs = { serverUrl: string; database: string };
+
+export function databaseUrlOnServer({ serverUrl, database }: DatabaseUrlOnServerArgs) {
   const url = new URL(serverUrl);
   url.pathname = `/${database}`;
   return url.href;
 }
 
 function clusterAdminUrl(databaseUrl: string) {
-  return databaseUrlOnServer(databaseUrl, 'postgres');
+  return databaseUrlOnServer({ serverUrl: databaseUrl, database: 'postgres' });
 }
 
 export async function withClient<T>(url: string, work: (client: pg.Client) => Promise<T>) {

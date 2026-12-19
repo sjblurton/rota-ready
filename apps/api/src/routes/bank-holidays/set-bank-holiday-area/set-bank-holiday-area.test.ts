@@ -33,14 +33,14 @@ describe('PUT /api/venues/:venueId/bank-holidays', () => {
     app.govUk.answerWith(GOV_UK);
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
   });
 
   afterEach(() => app.close());
 
-  function setArea(venue: { id: string }, body: unknown, as = OWNER) {
-    return app.request('PUT', `/api/venues/${venue.id}/bank-holidays`, { as, body: body as object });
+  function setArea(venueId: string, body: unknown, as = OWNER) {
+    return app.request('PUT', `/api/venues/${venueId}/bank-holidays`, { as, body: body as object });
   }
 
   describe('when no token is sent', () => {
@@ -55,7 +55,7 @@ describe('PUT /api/venues/:venueId/bank-holidays', () => {
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      response = await setArea(otherVenue, { area: 'scotland' });
+      response = await setArea(otherVenue.id, { area: 'scotland' });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -75,7 +75,7 @@ describe('PUT /api/venues/:venueId/bank-holidays', () => {
 
   describe('when the Owner chooses Scotland', () => {
     beforeEach(async () => {
-      response = await setArea(ownVenue, { area: 'scotland' });
+      response = await setArea(ownVenue.id, { area: 'scotland' });
     });
 
     it("responds with 200 and Scotland's upcoming Bank Holidays", async () => {
@@ -99,7 +99,7 @@ describe('PUT /api/venues/:venueId/bank-holidays', () => {
   describe('when the Owner chooses Northern Ireland', () => {
     beforeEach(async () => {
       app.setClock('2026-12-30T12:00:00.000Z');
-      response = await setArea(ownVenue, { area: 'northern_ireland' });
+      response = await setArea(ownVenue.id, { area: 'northern_ireland' });
     });
 
     it("responds with Northern Ireland's upcoming Bank Holidays", async () => {
@@ -115,7 +115,7 @@ describe('PUT /api/venues/:venueId/bank-holidays', () => {
     ['no area', {}],
   ])('when the Owner sends %s', (_case, body) => {
     beforeEach(async () => {
-      response = await setArea(ownVenue, body);
+      response = await setArea(ownVenue.id, body);
     });
 
     it('responds with 400 and the invalid_request code', async () => {

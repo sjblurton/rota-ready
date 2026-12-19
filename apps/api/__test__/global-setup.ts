@@ -18,7 +18,9 @@ function parseRunDatabase(database: string) {
   return { run: match[1], startedAtSeconds: Number(match[2]) };
 }
 
-function urlForDatabase(serverUrl: string, database: string) {
+type UrlForDatabaseArgs = { serverUrl: string; database: string };
+
+function urlForDatabase({ serverUrl, database }: UrlForDatabaseArgs) {
   const url = new URL(serverUrl);
   url.pathname = `/${database}`;
   return url.href;
@@ -63,12 +65,16 @@ async function dropAbandonedRuns(admin: pg.Client, nowSeconds: number) {
   await dropDatabases(admin, abandoned);
 }
 
-async function createTemplate(adminUrl: string, template: string) {
+type CreateTemplateArgs = { adminUrl: string; template: string };
+
+async function createTemplate({ adminUrl, template }: CreateTemplateArgs) {
   await withAdmin(adminUrl, (admin) => admin.query(`CREATE DATABASE ${admin.escapeIdentifier(template)}`));
-  await migrateFreshDatabase(urlForDatabase(adminUrl, template));
+  await migrateFreshDatabase(urlForDatabase({ serverUrl: adminUrl, database: template }));
 }
 
-async function createPristine(adminUrl: string, template: string, pristine: string) {
+type CreatePristineArgs = { adminUrl: string; template: string; pristine: string };
+
+async function createPristine({ adminUrl, template, pristine }: CreatePristineArgs) {
   await withAdmin(adminUrl, (admin) =>
     admin.query(`CREATE DATABASE ${admin.escapeIdentifier(pristine)} TEMPLATE ${admin.escapeIdentifier(template)}`),
   );
@@ -82,7 +88,9 @@ async function databasesOfRun(admin: pg.Client, run: string) {
   return rows.map(({ datname }) => datname);
 }
 
-async function cloneWorkerDatabases(adminUrl: string, template: string, workers: string[]) {
+type CloneWorkerDatabasesArgs = { adminUrl: string; template: string; workers: string[] };
+
+async function cloneWorkerDatabases({ adminUrl, template, workers }: CloneWorkerDatabasesArgs) {
   await withAdmin(adminUrl, async (admin) => {
     for (const worker of workers) {
       await admin.query(
@@ -101,7 +109,9 @@ export default async function setup(project: TestProject) {
   const template = `${run}${TEMPLATE_SUFFIX}`;
   const workerDatabases = Array.from({ length: project.config.maxWorkers }, (_, index) => `${run}_w${index + 1}`);
   const pristine = `${run}${PRISTINE_SUFFIX}`;
-  const liveRunMarker = new pg.Client({ connectionString: urlForDatabase(adminUrl, template) });
+  const liveRunMarker = new pg.Client({
+    connectionString: urlForDatabase({ serverUrl: adminUrl, database: template }),
+  });
 
   async function disconnectAndDropRunDatabases() {
     await liveRunMarker.end().catch(() => undefined);
@@ -110,9 +120,9 @@ export default async function setup(project: TestProject) {
 
   try {
     await withAdmin(adminUrl, (admin) => dropAbandonedRuns(admin, nowSeconds));
-    await createTemplate(adminUrl, template);
-    await createPristine(adminUrl, template, pristine);
-    await cloneWorkerDatabases(adminUrl, template, workerDatabases);
+    await createTemplate({ adminUrl, template });
+    await createPristine({ adminUrl, template, pristine });
+    await cloneWorkerDatabases({ adminUrl, template, workers: workerDatabases });
     await liveRunMarker.connect();
   } catch (error) {
     await disconnectAndDropRunDatabases().catch(() => undefined);
@@ -122,7 +132,7 @@ export default async function setup(project: TestProject) {
   project.provide('runName', run);
   project.provide(
     'workerDatabaseUrls',
-    workerDatabases.map((database) => urlForDatabase(adminUrl, database)),
+    workerDatabases.map((database) => urlForDatabase({ serverUrl: adminUrl, database })),
   );
 
   return disconnectAndDropRunDatabases;

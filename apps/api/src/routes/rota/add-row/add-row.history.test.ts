@@ -33,10 +33,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
     app = await startTestApp();
     app.setClock('2026-11-14T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown' });
-    kitchen = await firstDepartmentOf(app.db, venue);
-    await createRotaFor(app.db, { venue, weekStart: LAST_WEEK });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown' });
+    kitchen = await firstDepartmentOf(app.db, venue.id);
+    await createRotaFor(app.db, { venueId: venue.id, weekStart: LAST_WEEK });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
   });
 
   afterEach(() => app.close());
@@ -73,7 +73,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
 
   describe('when the Owner adds a Staff Member who is archived', () => {
     beforeEach(async () => {
-      response = await addRow((await createArchivedStaffMember(app.db, venue, LEFT)).id);
+      response = await addRow((await createArchivedStaffMember(app.db, venue.id, LEFT)).id);
     });
 
     it('responds with 404', () => {

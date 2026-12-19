@@ -21,22 +21,22 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours', () 
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' });
   });
 
   afterEach(() => app.close());
 
-  async function openingHoursPath(venue: { id: string }) {
-    return `${await firstDepartmentPath(app.db, venue)}/opening-hours`;
+  async function openingHoursPath(venueId: string) {
+    return `${await firstDepartmentPath(app.db, venueId)}/opening-hours`;
   }
 
-  async function setOpeningHours(venue: { id: string }, body: object, as = OWNER) {
-    return app.request('PUT', await openingHoursPath(venue), { as, body });
+  async function setOpeningHours(venueId: string, body: object, as = OWNER) {
+    return app.request('PUT', await openingHoursPath(venueId), { as, body });
   }
 
-  async function periodsOn(venue: { id: string }, weekday: number, as = OWNER) {
-    const openingHours = (await (await app.request('GET', await openingHoursPath(venue), { as })).json()) as {
+  async function periodsOn(venueId: string, weekday: number, as = OWNER) {
+    const openingHours = (await (await app.request('GET', await openingHoursPath(venueId), { as })).json()) as {
       days: { weekday: number; periods: unknown[] }[];
     };
     return openingHours.days.find((day) => day.weekday === weekday)?.periods;
@@ -44,7 +44,7 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours', () 
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('PUT', await openingHoursPath(ownVenue), {
+      response = await app.request('PUT', await openingHoursPath(ownVenue.id), {
         body: { weekdays: [MONDAY], periods: [LUNCH] },
       });
     });
@@ -56,8 +56,8 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours', () 
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      await setOpeningHours(otherVenue, { weekdays: [MONDAY], periods: [ALL_DAY] }, OTHER_OWNER);
-      response = await setOpeningHours(otherVenue, { weekdays: [MONDAY], periods: [LUNCH] });
+      await setOpeningHours(otherVenue.id, { weekdays: [MONDAY], periods: [ALL_DAY] }, OTHER_OWNER);
+      response = await setOpeningHours(otherVenue.id, { weekdays: [MONDAY], periods: [LUNCH] });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -65,13 +65,13 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours', () 
     });
 
     it("leaves the other venue's Opening Hours unchanged", async () => {
-      expect(await periodsOn(otherVenue, MONDAY, OTHER_OWNER)).toEqual([ALL_DAY]);
+      expect(await periodsOn(otherVenue.id, MONDAY, OTHER_OWNER)).toEqual([ALL_DAY]);
     });
   });
 
   describe('when the Owner sets lunch and a dinner past midnight for Monday', () => {
     beforeEach(async () => {
-      response = await setOpeningHours(ownVenue, {
+      response = await setOpeningHours(ownVenue.id, {
         weekdays: [MONDAY],
         periods: [DINNER_PAST_MIDNIGHT, LUNCH],
       });
@@ -87,34 +87,34 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours', () 
     });
 
     it('keeps the other days closed', async () => {
-      expect(await periodsOn(ownVenue, TUESDAY)).toEqual([]);
+      expect(await periodsOn(ownVenue.id, TUESDAY)).toEqual([]);
     });
 
     describe('when the Owner then gives Monday different hours', () => {
       beforeEach(async () => {
-        await setOpeningHours(ownVenue, { weekdays: [MONDAY], periods: [ALL_DAY] });
+        await setOpeningHours(ownVenue.id, { weekdays: [MONDAY], periods: [ALL_DAY] });
       });
 
       it("replaces Monday's periods", async () => {
-        expect(await periodsOn(ownVenue, MONDAY)).toEqual([ALL_DAY]);
+        expect(await periodsOn(ownVenue.id, MONDAY)).toEqual([ALL_DAY]);
       });
     });
 
     describe('when the Owner then saves Monday with no periods', () => {
       beforeEach(async () => {
-        await setOpeningHours(ownVenue, { weekdays: [MONDAY], periods: [] });
+        await setOpeningHours(ownVenue.id, { weekdays: [MONDAY], periods: [] });
       });
 
       it('closes Monday every week', async () => {
-        expect(await periodsOn(ownVenue, MONDAY)).toEqual([]);
+        expect(await periodsOn(ownVenue.id, MONDAY)).toEqual([]);
       });
     });
   });
 
   describe('when the Owner copies a day to other days', () => {
     beforeEach(async () => {
-      await setOpeningHours(ownVenue, { weekdays: [TUESDAY], periods: [ALL_DAY] });
-      response = await setOpeningHours(ownVenue, {
+      await setOpeningHours(ownVenue.id, { weekdays: [TUESDAY], periods: [ALL_DAY] });
+      response = await setOpeningHours(ownVenue.id, {
         weekdays: [MONDAY, TUESDAY, WEDNESDAY],
         periods: [LUNCH, DINNER_PAST_MIDNIGHT],
       });

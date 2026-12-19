@@ -38,14 +38,14 @@ describe('DELETE a Shift and POST send-updates on the same Rota at once', () => 
     app = await startTestApp();
     app.setClock('2026-11-14T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    const venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    await moveVenueToPro(app.db, venue);
-    rotaPath = `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}`;
-    const sam = await createActiveStaffMember(app.db, venue, SAM);
-    const rota = await createRotaFor(app.db, { venue, weekStart: WEEK_START });
+    const venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    await moveVenueToPro(app.db, venue.id);
+    rotaPath = `${await firstDepartmentPath(app.db, venue.id)}/rotas/${WEEK_START}`;
+    const sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
     await createShift(app.db, {
       rota,
-      staffMember: sam,
+      staffMemberId: sam.id,
       startsAt: '2026-11-16T09:00:00.000Z',
       endsAt: '2026-11-16T17:00:00.000Z',
     });

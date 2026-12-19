@@ -4,30 +4,37 @@ import { type DepartmentAccessLevel, Plan } from '#src/generated/prisma/client.j
 import type { Db } from '#src/lib/db.js';
 import { addVenueManager } from '#src/modules/venues/venue-data.js';
 
-export function createUser(
-  db: Db,
-  { id = randomUUID(), email = `${id}@example.com` }: { id?: string; email?: string } = {},
-) {
+type CreateUserArgs = { id?: string; email?: string };
+
+export function createUser(db: Db, { id = randomUUID(), email = `${id}@example.com` }: CreateUserArgs = {}) {
   return db.user.create({ data: { id, email } });
 }
 
+type CreateVenueForArgs = {
+  name?: string;
+  timeZone?: string;
+  plan?: Plan;
+  closeDownMinutes?: number;
+  firstDepartment?: string;
+};
+
 export function createVenueFor(
   db: Db,
-  user: { id: string },
+  userId: string,
   {
     name = 'The Crown',
     timeZone = 'Europe/London',
     plan = Plan.free,
     closeDownMinutes,
     firstDepartment = 'Main',
-  }: { name?: string; timeZone?: string; plan?: Plan; closeDownMinutes?: number; firstDepartment?: string } = {},
+  }: CreateVenueForArgs = {},
 ) {
   return db.venue.create({
     data: {
       name,
       timeZone,
       plan,
-      members: { create: { userId: user.id, role: 'owner' } },
+      members: { create: { userId, role: 'owner' } },
       departments: {
         create: {
           name: firstDepartment,
@@ -39,40 +46,35 @@ export function createVenueFor(
   });
 }
 
-export function createManagerFor(db: Db, user: { id: string }, venue: { id: string }) {
-  return addVenueManager(db, { userId: user.id, venueId: venue.id });
+type CreateManagerForArgs = { userId: string; venueId: string };
+
+export function createManagerFor(db: Db, { userId, venueId }: CreateManagerForArgs) {
+  return addVenueManager(db, { userId, venueId });
 }
 
-export function giveDepartmentAccess(
-  db: Db,
-  { user, department, level }: { user: { id: string }; department: { id: string }; level: DepartmentAccessLevel },
-) {
-  return db.departmentAccess.create({ data: { userId: user.id, departmentId: department.id, level } });
+type GiveDepartmentAccessArgs = { userId: string; departmentId: string; level: DepartmentAccessLevel };
+
+export function giveDepartmentAccess(db: Db, { userId, departmentId, level }: GiveDepartmentAccessArgs) {
+  return db.departmentAccess.create({ data: { userId, departmentId, level } });
 }
 
-export function firstDepartmentOf(db: Db, venue: { id: string }) {
+export function firstDepartmentOf(db: Db, venueId: string) {
   return db.department.findFirstOrThrow({
-    where: { venueId: venue.id },
+    where: { venueId },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   });
 }
 
-export async function firstDepartmentPath(db: Db, venue: { id: string }) {
-  return `/api/venues/${venue.id}/departments/${(await firstDepartmentOf(db, venue)).id}`;
+export async function firstDepartmentPath(db: Db, venueId: string) {
+  return `/api/venues/${venueId}/departments/${(await firstDepartmentOf(db, venueId)).id}`;
 }
 
-export function createDepartment(
-  db: Db,
-  {
-    venue,
-    name,
-    archivedAt,
-    closeDownMinutes,
-  }: { venue: { id: string }; name: string; archivedAt?: Date; closeDownMinutes?: number },
-) {
+type CreateDepartmentArgs = { venueId: string; name: string; archivedAt?: Date; closeDownMinutes?: number };
+
+export function createDepartment(db: Db, { venueId, name, archivedAt, closeDownMinutes }: CreateDepartmentArgs) {
   return db.department.create({
     data: {
-      venueId: venue.id,
+      venueId,
       name,
       nameKey: departmentNameKey(name),
       ...(archivedAt && { archivedAt }),
@@ -81,16 +83,16 @@ export function createDepartment(
   });
 }
 
-export function moveVenueToFree(db: Db, venue: { id: string }) {
-  return db.venue.update({ where: { id: venue.id }, data: { plan: Plan.free } });
+export function moveVenueToFree(db: Db, venueId: string) {
+  return db.venue.update({ where: { id: venueId }, data: { plan: Plan.free } });
 }
 
-export function moveVenueToPro(db: Db, venue: { id: string }) {
-  return db.venue.update({ where: { id: venue.id }, data: { plan: Plan.pro } });
+export function moveVenueToPro(db: Db, venueId: string) {
+  return db.venue.update({ where: { id: venueId }, data: { plan: Plan.pro } });
 }
 
-export function moveVenueToPreview(db: Db, venue: { id: string }) {
-  return db.venue.update({ where: { id: venue.id }, data: { plan: Plan.preview } });
+export function moveVenueToPreview(db: Db, venueId: string) {
+  return db.venue.update({ where: { id: venueId }, data: { plan: Plan.preview } });
 }
 
 export interface SeedStaffMember {
@@ -100,45 +102,48 @@ export interface SeedStaffMember {
   phone: string | null;
 }
 
-export async function createRole(
-  db: Db,
-  { venue, name, department }: { venue: { id: string }; name: string; department?: { id: string } },
-) {
-  const departmentId = (department ?? (await firstDepartmentOf(db, venue))).id;
-  return db.role.create({ data: { venueId: venue.id, departmentId, name, nameKey: roleNameKey(name) } });
+type CreateRoleArgs = { venueId: string; name: string; departmentId?: string };
+
+export async function createRole(db: Db, { venueId, name, departmentId }: CreateRoleArgs) {
+  const roleDepartmentId = departmentId ?? (await firstDepartmentOf(db, venueId)).id;
+  return db.role.create({ data: { venueId, departmentId: roleDepartmentId, name, nameKey: roleNameKey(name) } });
 }
 
-export async function roleFor(db: Db, venue: { id: string }, name: string) {
+type RoleForArgs = { venueId: string; name: string };
+
+export async function roleFor(db: Db, { venueId, name }: RoleForArgs) {
   const nameKey = roleNameKey(name);
   return db.role.upsert({
-    where: { venueId_nameKey: { venueId: venue.id, nameKey } },
-    create: { venueId: venue.id, departmentId: (await firstDepartmentOf(db, venue)).id, name, nameKey },
+    where: { venueId_nameKey: { venueId, nameKey } },
+    create: { venueId, departmentId: (await firstDepartmentOf(db, venueId)).id, name, nameKey },
     update: {},
   });
 }
 
-export async function createShiftNeed(db: Db, venue: { id: string }, roleName: string) {
-  const role = await roleFor(db, venue, roleName);
-  return db.shiftNeed.create({ data: { venueId: venue.id, roleId: role.id, weekday: 2, headcount: 1 } });
+type CreateShiftNeedArgs = { venueId: string; roleName: string };
+
+export async function createShiftNeed(db: Db, { venueId, roleName }: CreateShiftNeedArgs) {
+  const role = await roleFor(db, { venueId, name: roleName });
+  return db.shiftNeed.create({ data: { venueId, roleId: role.id, weekday: 2, headcount: 1 } });
 }
 
 async function createStaffMemberWithUsualRole(
   db: Db,
-  venue: { id: string },
+  venueId: string,
   { role, ...details }: SeedStaffMember & { archivedAt?: Date },
 ) {
-  const usualRole = await roleFor(db, venue, role);
+  const usualRole = await roleFor(db, { venueId, name: role });
   return db.staffMember.create({
-    data: { ...details, venueId: venue.id, usualRoleId: usualRole.id, roles: { create: { roleId: usualRole.id } } },
+    data: { ...details, venueId, usualRoleId: usualRole.id, roles: { create: { roleId: usualRole.id } } },
   });
 }
 
-export function createActiveStaffMember(db: Db, venue: { id: string }, details: SeedStaffMember) {
-  return createStaffMemberWithUsualRole(db, venue, details);
+export function createActiveStaffMember(db: Db, venueId: string, details: SeedStaffMember) {
+  return createStaffMemberWithUsualRole(db, venueId, details);
 }
 
-export function createArchivedStaffMember(db: Db, venue: { id: string }, details: Omit<SeedStaffMember, 'email'>) {
-  return createStaffMemberWithUsualRole(db, venue, {
+export function createArchivedStaffMember(db: Db, venueId: string, details: Omit<SeedStaffMember, 'email'>) {
+  return createStaffMemberWithUsualRole(db, venueId, {
     ...details,
     email: null,
     archivedAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -146,31 +151,30 @@ export function createArchivedStaffMember(db: Db, venue: { id: string }, details
 }
 
 interface InDepartment {
-  department?: { id: string } | undefined;
+  departmentId?: string | undefined;
 }
 
-async function departmentIdOf(db: Db, venue: { id: string }, { department }: InDepartment) {
-  return department?.id ?? (await firstDepartmentOf(db, venue)).id;
+async function departmentIdOf(db: Db, venueId: string, { departmentId }: InDepartment) {
+  return departmentId ?? (await firstDepartmentOf(db, venueId)).id;
 }
 
 export async function createRotaFor(
   db: Db,
-  { venue, weekStart, department }: { venue: { id: string }; weekStart: string } & InDepartment,
+  { venueId, weekStart, departmentId }: { venueId: string; weekStart: string } & InDepartment,
 ) {
   return db.rota.create({
     data: {
-      venueId: venue.id,
-      departmentId: await departmentIdOf(db, venue, { department }),
+      venueId,
+      departmentId: await departmentIdOf(db, venueId, { departmentId }),
       weekStart: new Date(`${weekStart}T00:00:00Z`),
     },
   });
 }
 
-async function shiftRole(
-  db: Db,
-  { venueId, staffMemberId, role }: { venueId: string; staffMemberId: string; role?: string | undefined },
-) {
-  if (role) return roleFor(db, { id: venueId }, role);
+type ShiftRoleArgs = { venueId: string; staffMemberId: string; role?: string | undefined };
+
+async function shiftRole(db: Db, { venueId, staffMemberId, role }: ShiftRoleArgs) {
+  if (role) return roleFor(db, { venueId, name: role });
   const { usualRole } = await db.staffMember.findUniqueOrThrow({
     where: { id: staffMemberId },
     include: { usualRole: true },
@@ -178,29 +182,31 @@ async function shiftRole(
   return usualRole;
 }
 
+type CreateShiftArgs = {
+  rota: { id: string; venueId: string; status?: string };
+  staffMemberId: string;
+  startsAt: string;
+  endsAt: string;
+  role?: string;
+  untilClose?: boolean;
+  notified?: boolean;
+};
+
 export async function createShift(
   db: Db,
   {
     rota,
-    staffMember,
+    staffMemberId,
     startsAt,
     endsAt,
     role,
     untilClose = false,
     notified: told = rota.status === 'published',
-  }: {
-    rota: { id: string; venueId: string; status?: string };
-    staffMember: { id: string };
-    startsAt: string;
-    endsAt: string;
-    role?: string;
-    untilClose?: boolean;
-    notified?: boolean;
-  },
+  }: CreateShiftArgs,
 ) {
   const notified = told
     ? {
-        notifiedStaffMemberId: staffMember.id,
+        notifiedStaffMemberId: staffMemberId,
         notifiedStartsAt: new Date(startsAt),
         notifiedEndsAt: new Date(endsAt),
         notifiedUntilClose: untilClose,
@@ -208,16 +214,16 @@ export async function createShift(
     : {};
   const { id: roleId, departmentId } = await shiftRole(db, {
     venueId: rota.venueId,
-    staffMemberId: staffMember.id,
+    staffMemberId,
     role,
   });
-  await db.rotaRow.createMany({ data: [{ rotaId: rota.id, staffMemberId: staffMember.id }], skipDuplicates: true });
+  await db.rotaRow.createMany({ data: [{ rotaId: rota.id, staffMemberId }], skipDuplicates: true });
   return db.shift.create({
     data: {
       venueId: rota.venueId,
       rotaId: rota.id,
       departmentId,
-      staffMemberId: staffMember.id,
+      staffMemberId,
       startsAt: new Date(startsAt),
       endsAt: new Date(endsAt),
       untilClose,
@@ -229,12 +235,12 @@ export async function createShift(
 
 export async function createPublishedRotaFor(
   db: Db,
-  { venue, weekStart, department }: { venue: { id: string }; weekStart: string } & InDepartment,
+  { venueId, weekStart, departmentId }: { venueId: string; weekStart: string } & InDepartment,
 ) {
   return db.rota.create({
     data: {
-      venueId: venue.id,
-      departmentId: await departmentIdOf(db, venue, { department }),
+      venueId,
+      departmentId: await departmentIdOf(db, venueId, { departmentId }),
       weekStart: new Date(`${weekStart}T00:00:00Z`),
       status: 'published',
       publishedAt: new Date(`${weekStart}T00:00:00Z`),

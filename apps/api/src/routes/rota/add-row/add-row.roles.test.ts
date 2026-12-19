@@ -54,13 +54,13 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown' });
-    kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, { venue, name: 'Bar' });
-    chef = await createRole(app.db, { venue, name: 'Chef', department: kitchen });
-    bartender = await createRole(app.db, { venue, name: 'Bartender', department: bar });
-    barback = await createRole(app.db, { venue, name: 'Barback', department: bar });
-    alex = await createActiveStaffMember(app.db, venue, ALEX);
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown' });
+    kitchen = await firstDepartmentOf(app.db, venue.id);
+    bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+    chef = await createRole(app.db, { venueId: venue.id, name: 'Chef', departmentId: kitchen.id });
+    bartender = await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+    barback = await createRole(app.db, { venueId: venue.id, name: 'Barback', departmentId: bar.id });
+    alex = await createActiveStaffMember(app.db, venue.id, ALEX);
   });
 
   afterEach(() => app.close());
@@ -94,7 +94,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
 
     beforeEach(async () => {
       await addAlexsRow(chef.id);
-      runner = await createRole(app.db, { venue, name: 'Runner', department: kitchen });
+      runner = await createRole(app.db, { venueId: venue.id, name: 'Runner', departmentId: kitchen.id });
       response = await addAlexsRow(runner.id);
     });
 

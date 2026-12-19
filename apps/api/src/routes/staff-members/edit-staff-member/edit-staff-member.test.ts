@@ -28,11 +28,11 @@ describe('/api/venues/:venueId/staff-members', () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, {
+    ownVenue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
     });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, {
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, {
       name: 'The Anchor',
       timeZone: 'Europe/London',
     });
@@ -45,7 +45,7 @@ describe('/api/venues/:venueId/staff-members', () => {
   beforeEach(async () => {
     roles = new Map();
     for (const name of ['Bar', 'Floor', 'Kitchen'])
-      roles.set(name, await createRole(app.db, { venue: ownVenue, name }));
+      roles.set(name, await createRole(app.db, { venueId: ownVenue.id, name }));
   });
 
   function roleNamed(name: string) {
@@ -54,17 +54,21 @@ describe('/api/venues/:venueId/staff-members', () => {
     return role;
   }
 
-  function asContact({ name, email, phone }: { name: string; email: string; phone: string | null }) {
+  type AsContactArgs = { name: string; email: string; phone: string | null };
+
+  function asContact({ name, email, phone }: AsContactArgs) {
     return { name, email, phone };
   }
 
-  function asResponse({ role, ...details }: { name: string; role: string; email: string; phone: string | null }) {
+  type AsResponseArgs = { name: string; role: string; email: string; phone: string | null };
+
+  function asResponse({ role, ...details }: AsResponseArgs) {
     const usualRole = { id: roleNamed(role).id, name: role };
     return { ...details, usualRole, roles: [usualRole], targetHours: null, maximumHours: null, note: null };
   }
 
-  function staffMembersPath(venue: { id: string }) {
-    return `/api/venues/${venue.id}/staff-members`;
+  function staffMembersPath(venueId: string) {
+    return `/api/venues/${venueId}/staff-members`;
   }
 
   describe.each([{ method: 'PATCH', route: '/staff-members/:staffMemberId' }] as const)(
@@ -74,12 +78,14 @@ describe('/api/venues/:venueId/staff-members', () => {
       let otherStaffMemberId: string;
 
       beforeEach(async () => {
-        ownStaffMemberId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
-        otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue, SAM)).id;
+        ownStaffMemberId = (await createActiveStaffMember(app.db, ownVenue.id, ALEX)).id;
+        otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue.id, SAM)).id;
       });
 
-      function send(venue: { id: string }, staffMemberId: string, as?: typeof OWNER) {
-        const path = `/api/venues/${venue.id}${route.replace(':staffMemberId', staffMemberId)}`;
+      type SendArgs = { venueId: string; staffMemberId: string; as?: typeof OWNER };
+
+      function send({ venueId, staffMemberId, as }: SendArgs) {
+        const path = `/api/venues/${venueId}${route.replace(':staffMemberId', staffMemberId)}`;
         return app.request(method, path, {
           ...(as && { as }),
           body: { ...asContact(ALEX), name: 'Taken Over' },
@@ -88,7 +94,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
       describe('when no token is sent', () => {
         beforeEach(async () => {
-          response = await send(ownVenue, ownStaffMemberId);
+          response = await send({ venueId: ownVenue.id, staffMemberId: ownStaffMemberId });
         });
 
         it('responds with 401', () => {
@@ -98,7 +104,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
       describe('when a member of another venue requests it', () => {
         beforeEach(async () => {
-          response = await send(otherVenue, otherStaffMemberId, OWNER);
+          response = await send({ venueId: otherVenue.id, staffMemberId: otherStaffMemberId, as: OWNER });
         });
 
         it('responds with 404', () => {
@@ -133,7 +139,7 @@ describe('/api/venues/:venueId/staff-members', () => {
         let otherStaffMemberId: string;
 
         beforeEach(async () => {
-          otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue, SAM)).id;
+          otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue.id, SAM)).id;
           response = await send(otherStaffMemberId);
         });
 
@@ -177,7 +183,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
       describe('when the Staff Member is archived', () => {
         beforeEach(async () => {
-          const archived = await createArchivedStaffMember(app.db, ownVenue, ALEX);
+          const archived = await createArchivedStaffMember(app.db, ownVenue.id, ALEX);
           response = await send(archived.id);
         });
 
@@ -192,14 +198,14 @@ describe('/api/venues/:venueId/staff-members', () => {
     let staffMemberId: string;
 
     beforeEach(async () => {
-      staffMemberId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
+      staffMemberId = (await createActiveStaffMember(app.db, ownVenue.id, ALEX)).id;
     });
 
     describe('when the Owner changes the name and adds a phone number', () => {
       const edited = { ...ALEX, name: 'Alex Brown', phone: '+44 7700 900456' };
 
       beforeEach(async () => {
-        response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
+        response = await app.request('PATCH', `${staffMembersPath(ownVenue.id)}/${staffMemberId}`, {
           as: OWNER,
           body: asContact(edited),
         });
@@ -214,7 +220,7 @@ describe('/api/venues/:venueId/staff-members', () => {
       });
 
       it('keeps the changes', async () => {
-        const list = await app.request('GET', staffMembersPath(ownVenue), { as: OWNER });
+        const list = await app.request('GET', staffMembersPath(ownVenue.id), { as: OWNER });
         expect(await list.json()).toEqual([{ id: staffMemberId, ...asResponse(edited) }]);
       });
     });
@@ -222,7 +228,7 @@ describe('/api/venues/:venueId/staff-members', () => {
     describe('when the Staff Member works two Roles and the Owner edits their details', () => {
       beforeEach(async () => {
         await app.db.staffMemberRole.create({ data: { staffMemberId, roleId: roleNamed('Floor').id } });
-        response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
+        response = await app.request('PATCH', `${staffMembersPath(ownVenue.id)}/${staffMemberId}`, {
           as: OWNER,
           body: { ...asContact({ ...ALEX, name: 'Alex Brown' }), roleId: roleNamed('Kitchen').id },
         });
@@ -242,8 +248,8 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe("when the Owner changes the email to another active Staff Member's", () => {
       beforeEach(async () => {
-        await createActiveStaffMember(app.db, ownVenue, SAM);
-        response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
+        await createActiveStaffMember(app.db, ownVenue.id, SAM);
+        response = await app.request('PATCH', `${staffMembersPath(ownVenue.id)}/${staffMemberId}`, {
           as: OWNER,
           body: { ...asContact(ALEX), email: SAM.email },
         });
@@ -273,9 +279,9 @@ describe('/api/venues/:venueId/staff-members', () => {
       let samId: string;
 
       beforeEach(async () => {
-        samId = (await createActiveStaffMember(app.db, ownVenue, SAM)).id;
+        samId = (await createActiveStaffMember(app.db, ownVenue.id, SAM)).id;
         lock = await app.holdVenueLock(ownVenue.id);
-        const pending = app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
+        const pending = app.request('PATCH', `${staffMembersPath(ownVenue.id)}/${staffMemberId}`, {
           as: OWNER,
           body: { ...asContact(ALEX), email: NEW_EMAIL },
         });
@@ -297,7 +303,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when the Owner changes only the case of the email', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
+        response = await app.request('PATCH', `${staffMembersPath(ownVenue.id)}/${staffMemberId}`, {
           as: OWNER,
           body: { ...asContact(ALEX), email: 'Alex@Example.com' },
         });
@@ -314,7 +320,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when the Owner sends an invalid email', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
+        response = await app.request('PATCH', `${staffMembersPath(ownVenue.id)}/${staffMemberId}`, {
           as: OWNER,
           body: { ...asContact(ALEX), email: 'alex-at-example' },
         });
@@ -336,7 +342,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when the Owner removes the email', () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${staffMemberId}`, {
+        response = await app.request('PATCH', `${staffMembersPath(ownVenue.id)}/${staffMemberId}`, {
           as: OWNER,
           body: { ...asContact(ALEX), email: '' },
         });
@@ -353,8 +359,8 @@ describe('/api/venues/:venueId/staff-members', () => {
       });
 
       it('lets a second Staff Member lose their email too', async () => {
-        const jo = await createActiveStaffMember(app.db, ownVenue, SAM);
-        const second = await app.request('PATCH', `${staffMembersPath(ownVenue)}/${jo.id}`, {
+        const jo = await createActiveStaffMember(app.db, ownVenue.id, SAM);
+        const second = await app.request('PATCH', `${staffMembersPath(ownVenue.id)}/${jo.id}`, {
           as: OWNER,
           body: { name: SAM.name, email: '', phone: null },
         });

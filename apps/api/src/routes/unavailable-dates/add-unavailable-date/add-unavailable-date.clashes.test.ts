@@ -24,8 +24,8 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
     app = await startTestApp();
     app.setClock(NOW);
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    susan = await createActiveStaffMember(app.db, venue, SUSAN);
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    susan = await createActiveStaffMember(app.db, venue.id, SUSAN);
   });
 
   afterEach(() => app.close());
@@ -46,43 +46,43 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
     let inHoliday: SeededShift;
 
     beforeEach(async () => {
-      const rota: Rota = await createRotaFor(app.db, { venue, weekStart: HOLIDAY_WEEK });
-      const nextRota: Rota = await createRotaFor(app.db, { venue, weekStart: '2026-08-10' });
-      const jo = await createActiveStaffMember(app.db, venue, JO);
+      const rota: Rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: HOLIDAY_WEEK });
+      const nextRota: Rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: '2026-08-10' });
+      const jo = await createActiveStaffMember(app.db, venue.id, JO);
       await createShift(app.db, {
         rota,
-        staffMember: susan,
+        staffMemberId: susan.id,
         startsAt: '2026-08-03T11:00:00Z',
         endsAt: '2026-08-03T17:00:00Z',
       });
       overnightIntoHoliday = await createShift(app.db, {
         rota,
-        staffMember: susan,
+        staffMemberId: susan.id,
         startsAt: '2026-08-03T20:00:00Z',
         endsAt: '2026-08-04T01:00:00Z',
       });
       inHoliday = await createShift(app.db, {
         rota,
-        staffMember: susan,
+        staffMemberId: susan.id,
         startsAt: '2026-08-05T08:00:00Z',
         endsAt: '2026-08-05T16:00:00Z',
       });
       const deleted = await createShift(app.db, {
         rota,
-        staffMember: susan,
+        staffMemberId: susan.id,
         startsAt: '2026-08-07T08:00:00Z',
         endsAt: '2026-08-07T16:00:00Z',
       });
       await app.db.shift.update({ where: { id: deleted.id }, data: { deletedAt: new Date(NOW) } });
       await createShift(app.db, {
         rota: nextRota,
-        staffMember: susan,
+        staffMemberId: susan.id,
         startsAt: '2026-08-10T23:00:00Z',
         endsAt: '2026-08-11T05:00:00Z',
       });
       await createShift(app.db, {
         rota,
-        staffMember: jo,
+        staffMemberId: jo.id,
         startsAt: '2026-08-05T08:00:00Z',
         endsAt: '2026-08-05T16:00:00Z',
       });
@@ -120,23 +120,23 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
     let tomorrow: SeededShift;
 
     beforeEach(async () => {
-      const rota: Rota = await createRotaFor(app.db, { venue, weekStart: '2026-03-02' });
-      const lastWeek: Rota = await createRotaFor(app.db, { venue, weekStart: '2026-02-23' });
+      const rota: Rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: '2026-03-02' });
+      const lastWeek: Rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: '2026-02-23' });
       await createShift(app.db, {
         rota: lastWeek,
-        staffMember: susan,
+        staffMemberId: susan.id,
         startsAt: '2026-03-01T09:00:00Z',
         endsAt: '2026-03-01T17:00:00Z',
       });
       today = await createShift(app.db, {
         rota,
-        staffMember: susan,
+        staffMemberId: susan.id,
         startsAt: '2026-03-02T09:00:00Z',
         endsAt: '2026-03-02T17:00:00Z',
       });
       tomorrow = await createShift(app.db, {
         rota,
-        staffMember: susan,
+        staffMemberId: susan.id,
         startsAt: '2026-03-03T09:00:00Z',
         endsAt: '2026-03-03T17:00:00Z',
       });

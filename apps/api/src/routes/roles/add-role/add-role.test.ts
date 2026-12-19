@@ -16,29 +16,29 @@ describe('/api/venues/:venueId/roles', () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' });
   });
 
   afterEach(() => app.close());
 
-  function rolesPath(venue: { id: string }) {
-    return `/api/venues/${venue.id}/roles`;
+  function rolesPath(venueId: string) {
+    return `/api/venues/${venueId}/roles`;
   }
 
-  async function roleNamesIn(venue: { id: string }) {
-    const roles = await app.db.role.findMany({ where: { venueId: venue.id }, orderBy: { name: 'asc' } });
+  async function roleNamesIn(venueId: string) {
+    const roles = await app.db.role.findMany({ where: { venueId }, orderBy: { name: 'asc' } });
     return roles.map(({ name }) => name);
   }
 
   describe('POST /roles', () => {
     beforeEach(async () => {
-      await createRole(app.db, { venue: otherVenue, name: 'Bar' });
+      await createRole(app.db, { venueId: otherVenue.id, name: 'Bar' });
     });
 
     describe('when no token is sent', () => {
       beforeEach(async () => {
-        response = await app.request('POST', rolesPath(ownVenue), { body: NEW_ROLE });
+        response = await app.request('POST', rolesPath(ownVenue.id), { body: NEW_ROLE });
       });
 
       it('responds with 401', () => {
@@ -48,7 +48,7 @@ describe('/api/venues/:venueId/roles', () => {
 
     describe('when a member of another venue requests it', () => {
       beforeEach(async () => {
-        response = await app.request('POST', rolesPath(otherVenue), { as: OWNER, body: NEW_ROLE });
+        response = await app.request('POST', rolesPath(otherVenue.id), { as: OWNER, body: NEW_ROLE });
       });
 
       it('responds with 404 and the not_found code', async () => {
@@ -57,7 +57,7 @@ describe('/api/venues/:venueId/roles', () => {
       });
 
       it("leaves the other venue's Roles unchanged", async () => {
-        expect(await roleNamesIn(otherVenue)).toEqual(['Bar']);
+        expect(await roleNamesIn(otherVenue.id)).toEqual(['Bar']);
       });
     });
   });
@@ -67,9 +67,9 @@ describe('/api/venues/:venueId/roles', () => {
       let first: { id: string };
 
       beforeEach(async () => {
-        first = await firstDepartmentOf(app.db, ownVenue);
-        await createDepartment(app.db, { venue: ownVenue, name: 'Bar' });
-        response = await app.request('POST', rolesPath(ownVenue), { as: OWNER, body: { name: '  Pastry ' } });
+        first = await firstDepartmentOf(app.db, ownVenue.id);
+        await createDepartment(app.db, { venueId: ownVenue.id, name: 'Bar' });
+        response = await app.request('POST', rolesPath(ownVenue.id), { as: OWNER, body: { name: '  Pastry ' } });
       });
 
       it("responds with 201 and the Role, trimmed, in the Venue's first Department", async () => {
@@ -78,7 +78,7 @@ describe('/api/venues/:venueId/roles', () => {
       });
 
       it("adds it to the venue's list", async () => {
-        expect(await roleNamesIn(ownVenue)).toEqual(['Pastry']);
+        expect(await roleNamesIn(ownVenue.id)).toEqual(['Pastry']);
       });
     });
 
@@ -86,8 +86,8 @@ describe('/api/venues/:venueId/roles', () => {
       let bar: { id: string };
 
       beforeEach(async () => {
-        bar = await createDepartment(app.db, { venue: ownVenue, name: 'Bar' });
-        response = await app.request('POST', rolesPath(ownVenue), {
+        bar = await createDepartment(app.db, { venueId: ownVenue.id, name: 'Bar' });
+        response = await app.request('POST', rolesPath(ownVenue.id), {
           as: OWNER,
           body: { name: 'Barista', departmentId: bar.id },
         });
@@ -102,12 +102,15 @@ describe('/api/venues/:venueId/roles', () => {
     });
 
     describe.each([
-      { scenario: "another venue's Department", department: (app: TestApp) => firstDepartmentOf(app.db, otherVenue) },
+      {
+        scenario: "another venue's Department",
+        department: (app: TestApp) => firstDepartmentOf(app.db, otherVenue.id),
+      },
       {
         scenario: 'an archived Department',
         department: (app: TestApp) =>
           createDepartment(app.db, {
-            venue: ownVenue,
+            venueId: ownVenue.id,
             name: 'Terrace',
             archivedAt: new Date('2026-01-01T00:00:00.000Z'),
           }),
@@ -115,7 +118,7 @@ describe('/api/venues/:venueId/roles', () => {
     ])('when the Owner adds a Role to $scenario', ({ department }) => {
       beforeEach(async () => {
         const { id } = await department(app);
-        response = await app.request('POST', rolesPath(ownVenue), {
+        response = await app.request('POST', rolesPath(ownVenue.id), {
           as: OWNER,
           body: { name: 'Barista', departmentId: id },
         });
@@ -126,14 +129,14 @@ describe('/api/venues/:venueId/roles', () => {
       });
 
       it('adds no Role', async () => {
-        expect(await roleNamesIn(ownVenue)).toEqual([]);
+        expect(await roleNamesIn(ownVenue.id)).toEqual([]);
       });
     });
 
     describe('when the venue already has the Role in another case', () => {
       beforeEach(async () => {
-        await createRole(app.db, { venue: ownVenue, name: 'Pastry' });
-        response = await app.request('POST', rolesPath(ownVenue), { as: OWNER, body: { name: 'PASTRY' } });
+        await createRole(app.db, { venueId: ownVenue.id, name: 'Pastry' });
+        response = await app.request('POST', rolesPath(ownVenue.id), { as: OWNER, body: { name: 'PASTRY' } });
       });
 
       it('responds with 409 and the role_name_taken code', async () => {
@@ -142,14 +145,14 @@ describe('/api/venues/:venueId/roles', () => {
       });
 
       it('adds no second Role', async () => {
-        expect(await roleNamesIn(ownVenue)).toEqual(['Pastry']);
+        expect(await roleNamesIn(ownVenue.id)).toEqual(['Pastry']);
       });
     });
 
     describe('when only another venue has the Role', () => {
       beforeEach(async () => {
-        await createRole(app.db, { venue: otherVenue, name: 'Pastry' });
-        response = await app.request('POST', rolesPath(ownVenue), { as: OWNER, body: { name: 'Pastry' } });
+        await createRole(app.db, { venueId: otherVenue.id, name: 'Pastry' });
+        response = await app.request('POST', rolesPath(ownVenue.id), { as: OWNER, body: { name: 'Pastry' } });
       });
 
       it('responds with 201', () => {
@@ -162,7 +165,7 @@ describe('/api/venues/:venueId/roles', () => {
       { scenario: 'the name is over 50 characters', name: 'x'.repeat(51) },
     ])('when $scenario', ({ name }) => {
       beforeEach(async () => {
-        response = await app.request('POST', rolesPath(ownVenue), { as: OWNER, body: { name } });
+        response = await app.request('POST', rolesPath(ownVenue.id), { as: OWNER, body: { name } });
       });
 
       it('responds with 400 and the invalid_request code', async () => {
@@ -174,7 +177,7 @@ describe('/api/venues/:venueId/roles', () => {
     describe('when the venue has 49 Roles', () => {
       beforeEach(async () => {
         for (let number = 1; number <= 49; number++) {
-          await createRole(app.db, { venue: ownVenue, name: `Role ${number}` });
+          await createRole(app.db, { venueId: ownVenue.id, name: `Role ${number}` });
         }
       });
 
@@ -183,7 +186,7 @@ describe('/api/venues/:venueId/roles', () => {
 
         beforeEach(async () => {
           lock = await app.holdVenueLock(ownVenue.id);
-          const pending = app.request('POST', rolesPath(ownVenue), { as: OWNER, body: { name: 'Barista' } });
+          const pending = app.request('POST', rolesPath(ownVenue.id), { as: OWNER, body: { name: 'Barista' } });
           await lock.waitForBlockedRequest();
           await lock.commitAfter(async (tx) =>
             tx.role.create({
@@ -209,7 +212,7 @@ describe('/api/venues/:venueId/roles', () => {
 
       describe('when the Owner adds a 50th', () => {
         beforeEach(async () => {
-          response = await app.request('POST', rolesPath(ownVenue), { as: OWNER, body: { name: 'Pastry' } });
+          response = await app.request('POST', rolesPath(ownVenue.id), { as: OWNER, body: { name: 'Pastry' } });
         });
 
         it('responds with 201', () => {
@@ -218,7 +221,7 @@ describe('/api/venues/:venueId/roles', () => {
 
         describe('when the Owner adds a 51st', () => {
           beforeEach(async () => {
-            response = await app.request('POST', rolesPath(ownVenue), { as: OWNER, body: { name: 'Barista' } });
+            response = await app.request('POST', rolesPath(ownVenue.id), { as: OWNER, body: { name: 'Barista' } });
           });
 
           it('responds with 409 and the role_limit_reached code', async () => {

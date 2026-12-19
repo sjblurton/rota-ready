@@ -22,12 +22,14 @@ const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phon
 const MONDAY_9_TO_5 = { startsAt: '2026-11-16T09:00:00.000Z', endsAt: '2026-11-16T17:00:00.000Z' };
 const MONDAY_10_TO_5 = { startsAt: '2026-11-16T10:00:00.000Z', endsAt: '2026-11-16T17:00:00.000Z' };
 
-async function rotaPath(db: Db, venue: { id: string }) {
-  return `${await firstDepartmentPath(db, venue)}/rotas/${WEEK_START}`;
+async function rotaPath(db: Db, venueId: string) {
+  return `${await firstDepartmentPath(db, venueId)}/rotas/${WEEK_START}`;
 }
 
-async function sendUpdatesPath(db: Db, venue: { id: string }, weekStart = WEEK_START) {
-  return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}/send-updates`;
+type SendUpdatesPathArgs = { venueId: string; weekStart?: string };
+
+async function sendUpdatesPath(db: Db, { venueId, weekStart = WEEK_START }: SendUpdatesPathArgs) {
+  return `${await firstDepartmentPath(db, venueId)}/rotas/${weekStart}/send-updates`;
 }
 
 describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/send-updates', () => {
@@ -41,12 +43,12 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     app.setClock('2026-11-14T10:00:00.000Z');
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, {
+    ownVenue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       plan: plan.free,
     });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, {
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, {
       name: 'The Anchor',
       timeZone: 'Europe/London',
     });
@@ -56,7 +58,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('POST', await sendUpdatesPath(app.db, ownVenue));
+      response = await app.request('POST', await sendUpdatesPath(app.db, { venueId: ownVenue.id }));
     });
 
     it('responds with 401', () => {
@@ -66,7 +68,11 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
   describe('when the Week start is not a Monday', () => {
     beforeEach(async () => {
-      response = await app.request('POST', await sendUpdatesPath(app.db, ownVenue, '2026-11-17'), { as: OWNER });
+      response = await app.request(
+        'POST',
+        await sendUpdatesPath(app.db, { venueId: ownVenue.id, weekStart: '2026-11-17' }),
+        { as: OWNER },
+      );
     });
 
     it('responds with 404', () => {
@@ -76,10 +82,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
   describe('when the Rota is still a Draft', () => {
     beforeEach(async () => {
-      const sam = await createActiveStaffMember(app.db, ownVenue, SAM);
-      const draft = await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
-      await createShift(app.db, { rota: draft, staffMember: sam, ...MONDAY_9_TO_5 });
-      response = await app.request('POST', await sendUpdatesPath(app.db, ownVenue), { as: OWNER });
+      const sam = await createActiveStaffMember(app.db, ownVenue.id, SAM);
+      const draft = await createRotaFor(app.db, { venueId: ownVenue.id, weekStart: WEEK_START });
+      await createShift(app.db, { rota: draft, staffMemberId: sam.id, ...MONDAY_9_TO_5 });
+      response = await app.request('POST', await sendUpdatesPath(app.db, { venueId: ownVenue.id }), { as: OWNER });
     });
 
     it('responds with 409 and the rota_not_published code', async () => {
@@ -93,17 +99,17 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
   describe('when a member of another venue requests it, and that venue is on Pro', () => {
     beforeEach(async () => {
-      await moveVenueToPro(app.db, otherVenue);
-      const pat = await createActiveStaffMember(app.db, otherVenue, SAM);
-      const rota = await createRotaFor(app.db, { venue: otherVenue, weekStart: WEEK_START });
-      const shift = await createShift(app.db, { rota, staffMember: pat, ...MONDAY_9_TO_5 });
-      await app.request('POST', `${await rotaPath(app.db, otherVenue)}/publish`, { as: OTHER_OWNER });
+      await moveVenueToPro(app.db, otherVenue.id);
+      const pat = await createActiveStaffMember(app.db, otherVenue.id, SAM);
+      const rota = await createRotaFor(app.db, { venueId: otherVenue.id, weekStart: WEEK_START });
+      const shift = await createShift(app.db, { rota, staffMemberId: pat.id, ...MONDAY_9_TO_5 });
+      await app.request('POST', `${await rotaPath(app.db, otherVenue.id)}/publish`, { as: OTHER_OWNER });
       await app.db.shift.update({
         where: { id: shift.id },
         data: { startsAt: new Date(MONDAY_10_TO_5.startsAt) },
       });
       app.outbox.sent.length = 0;
-      response = await app.request('POST', await sendUpdatesPath(app.db, otherVenue), { as: OWNER });
+      response = await app.request('POST', await sendUpdatesPath(app.db, { venueId: otherVenue.id }), { as: OWNER });
     });
 
     it('responds with 404 and the not_found code', async () => {

@@ -32,7 +32,7 @@ describe('/api/venues', () => {
       let path: string;
 
       beforeEach(async () => {
-        const venue = await createVenueFor(app.db, OWNER, {
+        const venue = await createVenueFor(app.db, OWNER.id, {
           name: 'The Crown',
           timeZone: 'Europe/London',
         });
@@ -88,13 +88,14 @@ describe('/api/venues', () => {
 
     beforeEach(async () => {
       ownVenueId = (
-        await createVenueFor(app.db, OWNER, {
+        await createVenueFor(app.db, OWNER.id, {
           name: 'The Crown',
           timeZone: 'Europe/London',
           plan: plan.free,
         })
       ).id;
-      otherVenueId = (await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' })).id;
+      otherVenueId = (await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' }))
+        .id;
     });
 
     describe('PATCH /api/venues/:venueId', () => {

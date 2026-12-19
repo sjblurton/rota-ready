@@ -26,7 +26,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
   async function copy() {
     response = await app.request(
       'POST',
-      `${await firstDepartmentPath(app.db, venue)}/rotas/${THIS_WEEK}/copy-last-week`,
+      `${await firstDepartmentPath(app.db, venue.id)}/rotas/${THIS_WEEK}/copy-last-week`,
       {
         as: OWNER,
       },
@@ -37,11 +37,11 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
     app = await startTestApp();
     app.setClock('2026-11-20T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
     await createShift(app.db, {
-      rota: await createRotaFor(app.db, { venue, weekStart: LAST_WEEK }),
-      staffMember: sam,
+      rota: await createRotaFor(app.db, { venueId: venue.id, weekStart: LAST_WEEK }),
+      staffMemberId: sam.id,
       ...LAST_MONDAY_9_TO_5,
     });
   });
@@ -83,11 +83,11 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
     let pat: { id: string };
 
     beforeEach(async () => {
-      jo = await createActiveStaffMember(app.db, venue, { ...SAM, name: 'Jo Bloggs', email: 'jo@example.com' });
-      pat = await createActiveStaffMember(app.db, venue, { ...SAM, name: 'Pat Other', email: 'pat@example.com' });
+      jo = await createActiveStaffMember(app.db, venue.id, { ...SAM, name: 'Jo Bloggs', email: 'jo@example.com' });
+      pat = await createActiveStaffMember(app.db, venue.id, { ...SAM, name: 'Pat Other', email: 'pat@example.com' });
       const lastWeek = await app.db.rota.findFirstOrThrow({ where: { weekStart: new Date(`${LAST_WEEK}T00:00:00Z`) } });
       await app.db.rotaRow.create({ data: { rotaId: lastWeek.id, staffMemberId: jo.id } });
-      const thisWeek = await createRotaFor(app.db, { venue, weekStart: THIS_WEEK });
+      const thisWeek = await createRotaFor(app.db, { venueId: venue.id, weekStart: THIS_WEEK });
       await app.db.rotaRow.createMany({
         data: [pat, sam].map(({ id }) => ({ rotaId: thisWeek.id, staffMemberId: id })),
       });
@@ -102,7 +102,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
 
   describe('when this Week is already Published', () => {
     beforeEach(async () => {
-      await createPublishedRotaFor(app.db, { venue, weekStart: THIS_WEEK });
+      await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: THIS_WEEK });
       await copy();
     });
 

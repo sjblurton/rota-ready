@@ -25,8 +25,8 @@ describe('GET /api/operator/usage', () => {
     await createUser(app.db, OPERATOR);
     await createUser(app.db, OWNER);
     await createUser(app.db, OWNER_2);
-    crown = await createVenueFor(app.db, OWNER, { name: 'The Crown' });
-    anchor = await createVenueFor(app.db, OWNER_2, { name: 'The Anchor' });
+    crown = await createVenueFor(app.db, OWNER.id, { name: 'The Crown' });
+    anchor = await createVenueFor(app.db, OWNER_2.id, { name: 'The Anchor' });
     await app.db.usageRecord.createMany({
       data: [
         { kind: 'event', name: 'rota_published', venueId: crown.id, occurredAt: daysAgo(1) },

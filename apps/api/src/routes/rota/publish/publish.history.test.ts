@@ -20,7 +20,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
   let rota: { id: string; venueId: string };
 
   async function publish() {
-    response = await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}/publish`, {
+    response = await app.request('POST', `${await firstDepartmentPath(app.db, venue.id)}/rotas/${WEEK_START}/publish`, {
       as: OWNER,
     });
   }
@@ -29,12 +29,12 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
     app = await startTestApp();
     app.setClock('2026-11-14T10:30:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    const sam = await createActiveStaffMember(app.db, venue, SAM);
-    rota = await createRotaFor(app.db, { venue, weekStart: WEEK_START });
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    const sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
     await createShift(app.db, {
       rota,
-      staffMember: sam,
+      staffMemberId: sam.id,
       startsAt: '2026-11-16T09:00:00.000Z',
       endsAt: '2026-11-16T17:00:00.000Z',
     });

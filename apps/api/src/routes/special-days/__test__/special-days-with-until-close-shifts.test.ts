@@ -44,10 +44,14 @@ describe('Special Days with Until Close Shifts on the Rota', () => {
   }
 
   async function addShift(weekStart: string, body: object) {
-    const added = await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${weekStart}/shifts`, {
-      as: OWNER,
-      body,
-    });
+    const added = await app.request(
+      'POST',
+      `${await firstDepartmentPath(app.db, venue.id)}/rotas/${weekStart}/shifts`,
+      {
+        as: OWNER,
+        body,
+      },
+    );
     return (await added.json()) as { id: string };
   }
 
@@ -57,25 +61,27 @@ describe('Special Days with Until Close Shifts on the Rota', () => {
 
   async function rotaOf(weekStart: string) {
     return (await (
-      await app.request('GET', `${await firstDepartmentPath(app.db, venue)}/rotas/${weekStart}`, { as: OWNER })
+      await app.request('GET', `${await firstDepartmentPath(app.db, venue.id)}/rotas/${weekStart}`, { as: OWNER })
     ).json()) as Rota;
   }
 
-  async function shiftOnRota(weekStart: string, shift: { id: string }) {
-    return (await rotaOf(weekStart)).shifts.find(({ id }) => id === shift.id);
+  type ShiftOnRotaArgs = { weekStart: string; shiftId: string };
+
+  async function shiftOnRota({ weekStart, shiftId }: ShiftOnRotaArgs) {
+    return (await rotaOf(weekStart)).shifts.find(({ id }) => id === shiftId);
   }
 
   beforeEach(async () => {
     app = await startTestApp();
     app.setClock('2026-11-02T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       closeDownMinutes: 60,
     });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    await app.request('PUT', `${await firstDepartmentPath(app.db, venue)}/opening-hours`, {
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    await app.request('PUT', `${await firstDepartmentPath(app.db, venue.id)}/opening-hours`, {
       as: OWNER,
       body: { weekdays: [MONDAY], periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
     });
@@ -85,7 +91,9 @@ describe('Special Days with Until Close Shifts on the Rota', () => {
       untilClose: true,
     });
     nextWeeks = await addShift(NEXT_WEEK, { staffMemberId: sam.id, startsAt: NEXT_MONDAY_18_00, untilClose: true });
-    await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${NEXT_WEEK}/publish`, { as: OWNER });
+    await app.request('POST', `${await firstDepartmentPath(app.db, venue.id)}/rotas/${NEXT_WEEK}/publish`, {
+      as: OWNER,
+    });
     app.setClock(THIS_MONDAY_19_00);
   });
 
@@ -94,7 +102,7 @@ describe('Special Days with Until Close Shifts on the Rota', () => {
   describe('when a member of another venue adds a Special Day', () => {
     beforeEach(async () => {
       await createUser(app.db, OTHER_OWNER);
-      await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
+      await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
       response = await addSpecialDay({ date: NEXT_MONDAY, note: null, periods: CLOSES_AT_21_00 }, OTHER_OWNER);
     });
 
@@ -103,7 +111,9 @@ describe('Special Days with Until Close Shifts on the Rota', () => {
     });
 
     it("leaves next Week's Shift ending at midnight", async () => {
-      expect((await shiftOnRota(NEXT_WEEK, nextWeeks))?.endsAt).toBe('2026-11-24T00:00:00.000Z');
+      expect((await shiftOnRota({ weekStart: NEXT_WEEK, shiftId: nextWeeks.id }))?.endsAt).toBe(
+        '2026-11-24T00:00:00.000Z',
+      );
     });
   });
 
@@ -116,7 +126,7 @@ describe('Special Days with Until Close Shifts on the Rota', () => {
     });
 
     it("ends next Week's Shift an hour after the Special Day's close, without making it a Changed Shift", async () => {
-      expect(await shiftOnRota(NEXT_WEEK, nextWeeks)).toMatchObject({
+      expect(await shiftOnRota({ weekStart: NEXT_WEEK, shiftId: nextWeeks.id })).toMatchObject({
         endsAt: '2026-11-23T22:00:00.000Z',
         changed: false,
         noCloseTime: false,
@@ -132,7 +142,9 @@ describe('Special Days with Until Close Shifts on the Rota', () => {
       });
 
       it("ends next Week's Shift an hour after the new close", async () => {
-        expect((await shiftOnRota(NEXT_WEEK, nextWeeks))?.endsAt).toBe('2026-11-24T02:00:00.000Z');
+        expect((await shiftOnRota({ weekStart: NEXT_WEEK, shiftId: nextWeeks.id }))?.endsAt).toBe(
+          '2026-11-24T02:00:00.000Z',
+        );
       });
     });
 
@@ -145,7 +157,7 @@ describe('Special Days with Until Close Shifts on the Rota', () => {
       });
 
       it("keeps next Week's Shift ending at 22:00 and marks it as having no close time", async () => {
-        expect(await shiftOnRota(NEXT_WEEK, nextWeeks)).toMatchObject({
+        expect(await shiftOnRota({ weekStart: NEXT_WEEK, shiftId: nextWeeks.id })).toMatchObject({
           endsAt: '2026-11-23T22:00:00.000Z',
           noCloseTime: true,
         });
@@ -158,7 +170,9 @@ describe('Special Days with Until Close Shifts on the Rota', () => {
       });
 
       it("ends next Week's Shift at Monday's Opening Hours close again", async () => {
-        expect((await shiftOnRota(NEXT_WEEK, nextWeeks))?.endsAt).toBe('2026-11-24T00:00:00.000Z');
+        expect((await shiftOnRota({ weekStart: NEXT_WEEK, shiftId: nextWeeks.id }))?.endsAt).toBe(
+          '2026-11-24T00:00:00.000Z',
+        );
       });
     });
   });
@@ -169,7 +183,9 @@ describe('Special Days with Until Close Shifts on the Rota', () => {
     });
 
     it('keeps the end of the Shift that has started', async () => {
-      expect((await shiftOnRota(THIS_WEEK, startedToday))?.endsAt).toBe('2026-11-17T00:00:00.000Z');
+      expect((await shiftOnRota({ weekStart: THIS_WEEK, shiftId: startedToday.id }))?.endsAt).toBe(
+        '2026-11-17T00:00:00.000Z',
+      );
     });
   });
 
@@ -190,14 +206,14 @@ describe('Special Days with Until Close Shifts on the Rota', () => {
     });
 
     it('keeps the Shift from 09:00 to 13:00 as it was', async () => {
-      expect(await shiftOnRota(NEXT_WEEK, deepClean)).toMatchObject({
+      expect(await shiftOnRota({ weekStart: NEXT_WEEK, shiftId: deepClean.id })).toMatchObject({
         startsAt: NEXT_MONDAY_09_00,
         endsAt: NEXT_MONDAY_13_00,
       });
     });
 
     it('keeps the Until Close Shift ending at midnight and marks it as having no close time', async () => {
-      expect(await shiftOnRota(NEXT_WEEK, nextWeeks)).toMatchObject({
+      expect(await shiftOnRota({ weekStart: NEXT_WEEK, shiftId: nextWeeks.id })).toMatchObject({
         endsAt: '2026-11-24T00:00:00.000Z',
         noCloseTime: true,
       });

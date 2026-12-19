@@ -25,42 +25,50 @@ describe('GET /api/venues/:venueId/departments/:departmentId/shift-needs', () =>
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Bar', plan: plan.preview });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, {
+    ownVenue = await createVenueFor(app.db, OWNER.id, {
+      name: 'The Crown',
+      firstDepartment: 'Bar',
+      plan: plan.preview,
+    });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, {
       name: 'The Anchor',
       firstDepartment: 'Main',
       plan: plan.preview,
     });
-    bar = await firstDepartmentOf(app.db, ownVenue);
-    kitchen = await createDepartment(app.db, { venue: ownVenue, name: 'Kitchen' });
-    barStaff = await createRole(app.db, { venue: ownVenue, name: 'Bar staff', department: bar });
-    chef = await createRole(app.db, { venue: ownVenue, name: 'Chef', department: kitchen });
+    bar = await firstDepartmentOf(app.db, ownVenue.id);
+    kitchen = await createDepartment(app.db, { venueId: ownVenue.id, name: 'Kitchen' });
+    barStaff = await createRole(app.db, { venueId: ownVenue.id, name: 'Bar staff', departmentId: bar.id });
+    chef = await createRole(app.db, { venueId: ownVenue.id, name: 'Chef', departmentId: kitchen.id });
   });
 
   afterEach(() => app.close());
 
-  function shiftNeedsPath(venue: Venue, department: Department) {
-    return `/api/venues/${venue.id}/departments/${department.id}/shift-needs`;
+  type ShiftNeedsPathArgs = { venueId: string; departmentId: string };
+
+  function shiftNeedsPath({ venueId, departmentId }: ShiftNeedsPathArgs) {
+    return `/api/venues/${venueId}/departments/${departmentId}/shift-needs`;
   }
 
-  function addShiftNeed(department: Department, body: object) {
-    return app.request('POST', shiftNeedsPath(ownVenue, department), { as: OWNER, body });
+  function addShiftNeed(departmentId: string, body: object) {
+    return app.request('POST', shiftNeedsPath({ venueId: ownVenue.id, departmentId }), { as: OWNER, body });
   }
 
-  async function shiftNeedsOf(department: Department) {
-    return (await app.request('GET', shiftNeedsPath(ownVenue, department), { as: OWNER })).json();
+  async function shiftNeedsOf(departmentId: string) {
+    return (await app.request('GET', shiftNeedsPath({ venueId: ownVenue.id, departmentId }), { as: OWNER })).json();
   }
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      await addShiftNeed(bar, {
+      await addShiftNeed(bar.id, {
         weekday: FRIDAY,
         roleId: barStaff.id,
         startTime: '18:00',
         endTime: null,
         headcount: 2,
       });
-      response = await app.request('GET', shiftNeedsPath(ownVenue, bar), { as: OTHER_OWNER });
+      response = await app.request('GET', shiftNeedsPath({ venueId: ownVenue.id, departmentId: bar.id }), {
+        as: OTHER_OWNER,
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -70,8 +78,10 @@ describe('GET /api/venues/:venueId/departments/:departmentId/shift-needs', () =>
 
   describe("when the Owner names another venue's Department under their own Venue", () => {
     beforeEach(async () => {
-      const otherMain = await firstDepartmentOf(app.db, otherVenue);
-      response = await app.request('GET', shiftNeedsPath(ownVenue, otherMain), { as: OWNER });
+      const otherMain = await firstDepartmentOf(app.db, otherVenue.id);
+      response = await app.request('GET', shiftNeedsPath({ venueId: ownVenue.id, departmentId: otherMain.id }), {
+        as: OWNER,
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -81,42 +91,44 @@ describe('GET /api/venues/:venueId/departments/:departmentId/shift-needs', () =>
 
   describe('when the Bar and the Kitchen each have Shift Needs', () => {
     beforeEach(async () => {
-      await addShiftNeed(bar, {
+      await addShiftNeed(bar.id, {
         weekday: FRIDAY,
         roleId: barStaff.id,
         startTime: '18:00',
         endTime: null,
         headcount: 2,
       });
-      await addShiftNeed(bar, {
+      await addShiftNeed(bar.id, {
         weekday: FRIDAY,
         roleId: barStaff.id,
         startTime: '12:00',
         endTime: '18:00',
         headcount: 1,
       });
-      await addShiftNeed(bar, {
+      await addShiftNeed(bar.id, {
         weekday: FRIDAY,
         roleId: barStaff.id,
         startTime: null,
         endTime: '14:00',
         headcount: 1,
       });
-      await addShiftNeed(bar, {
+      await addShiftNeed(bar.id, {
         weekday: MONDAY,
         roleId: barStaff.id,
         startTime: '17:00',
         endTime: '23:00',
         headcount: 1,
       });
-      await addShiftNeed(kitchen, {
+      await addShiftNeed(kitchen.id, {
         weekday: MONDAY,
         roleId: chef.id,
         startTime: '10:00',
         endTime: '15:00',
         headcount: 1,
       });
-      response = await app.request('GET', shiftNeedsPath(ownVenue, bar), { as: OWNER });
+      response = await app.request('GET', shiftNeedsPath({ venueId: ownVenue.id, departmentId: bar.id }), {
+        as: OWNER,
+      });
     });
 
     it("responds with the Bar's Shift Needs only, by weekday and start, From opening first", async () => {
@@ -138,11 +150,11 @@ describe('GET /api/venues/:venueId/departments/:departmentId/shift-needs', () =>
       });
 
       it('takes its Shift Needs off the Bar', async () => {
-        expect(await shiftNeedsOf(bar)).toEqual([]);
+        expect(await shiftNeedsOf(bar.id)).toEqual([]);
       });
 
       it('shows its Shift Needs in the Kitchen', async () => {
-        const shiftNeeds = (await shiftNeedsOf(kitchen)) as { roleId: string }[];
+        const shiftNeeds = (await shiftNeedsOf(kitchen.id)) as { roleId: string }[];
         expect(shiftNeeds.map(({ roleId }) => roleId)).toEqual([
           chef.id,
           barStaff.id,
@@ -159,7 +171,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/shift-needs', () =>
       });
 
       it('no longer lists its Shift Needs', async () => {
-        expect(await shiftNeedsOf(bar)).toEqual([]);
+        expect(await shiftNeedsOf(bar.id)).toEqual([]);
       });
     });
   });

@@ -38,14 +38,14 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Kitchen' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Kitchen' });
-    await moveVenueToPreview(app.db, venue);
-    await moveVenueToPreview(app.db, otherVenue);
-    department = await firstDepartmentOf(app.db, venue);
-    otherDepartment = await firstDepartmentOf(app.db, otherVenue);
-    await createActiveStaffMember(app.db, venue, SAM);
-    await createShiftNeed(app.db, venue, SAM.role);
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', firstDepartment: 'Kitchen' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', firstDepartment: 'Kitchen' });
+    await moveVenueToPreview(app.db, venue.id);
+    await moveVenueToPreview(app.db, otherVenue.id);
+    department = await firstDepartmentOf(app.db, venue.id);
+    otherDepartment = await firstDepartmentOf(app.db, otherVenue.id);
+    await createActiveStaffMember(app.db, venue.id, SAM);
+    await createShiftNeed(app.db, { venueId: venue.id, roleName: SAM.role });
   }
 
   afterEach(() => app.close());
@@ -87,7 +87,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
   ])('when the Venue is on the %s plan', (_plan, moveVenue) => {
     beforeEach(async () => {
       await startApp();
-      await moveVenue(app.db, venue);
+      await moveVenue(app.db, venue.id);
       response = await draft();
     });
 
@@ -177,7 +177,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
   describe('when the Week is Published', () => {
     beforeEach(async () => {
       await startApp();
-      await createPublishedRotaFor(app.db, { venue, weekStart: NEXT_WEEK, department });
+      await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: NEXT_WEEK, departmentId: department.id });
       response = await draft();
     });
 
@@ -208,8 +208,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
   describe('when the Week is Published and the Venue is on Free', () => {
     beforeEach(async () => {
       await startApp();
-      await moveVenueToFree(app.db, venue);
-      await createPublishedRotaFor(app.db, { venue, weekStart: NEXT_WEEK, department });
+      await moveVenueToFree(app.db, venue.id);
+      await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: NEXT_WEEK, departmentId: department.id });
       response = await draft();
     });
 

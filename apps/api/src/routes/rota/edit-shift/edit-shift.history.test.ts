@@ -27,7 +27,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
   async function editShift(body: object) {
     response = await app.request(
       'PATCH',
-      `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}/shifts/${shift.id}`,
+      `${await firstDepartmentPath(app.db, venue.id)}/rotas/${WEEK_START}/shifts/${shift.id}`,
       { as: OWNER, body },
     );
   }
@@ -36,12 +36,12 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     app = await startTestApp();
     app.setClock('2026-11-14T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
-    jo = await createActiveStaffMember(app.db, venue, JO);
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    jo = await createActiveStaffMember(app.db, venue.id, JO);
     shift = await createShift(app.db, {
-      rota: await createRotaFor(app.db, { venue, weekStart: WEEK_START }),
-      staffMember: sam,
+      rota: await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START }),
+      staffMemberId: sam.id,
       ...MONDAY_9_TO_5,
     });
   });

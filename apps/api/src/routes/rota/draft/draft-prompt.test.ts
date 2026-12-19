@@ -46,6 +46,16 @@ const TOM: StaffMemberToDraft = {
 };
 const CHRISTMAS_WEEK = '2026-12-21';
 
+type ShiftOfArgs = {
+  staffMember: { id: string; name: string };
+  startsAt: string;
+  endsAt: string;
+  department?: { id: string; name: string };
+  role?: string;
+  archivedAt?: Date | null;
+  untilClose?: boolean;
+};
+
 function shiftOf({
   staffMember,
   startsAt,
@@ -54,15 +64,7 @@ function shiftOf({
   role = 'Chef',
   archivedAt = null,
   untilClose = false,
-}: {
-  staffMember: { id: string; name: string };
-  startsAt: string;
-  endsAt: string;
-  department?: { id: string; name: string };
-  role?: string;
-  archivedAt?: Date | null;
-  untilClose?: boolean;
-}): ShiftToDraftAround {
+}: ShiftOfArgs): ShiftToDraftAround {
   return {
     staffMemberId: staffMember.id,
     staffMember: { name: staffMember.name, archivedAt },
@@ -101,7 +103,9 @@ function pastWeek(weekStart: string, shifts: ShiftToDraftAround[]): PastWeek {
   return { weekStart, shifts };
 }
 
-function blockOf(prompt: string, tag: string) {
+type BlockOfArgs = { prompt: string; tag: string };
+
+function blockOf({ prompt, tag }: BlockOfArgs) {
   return new RegExp(`<${tag}>\\n([\\s\\S]*?)\\n</${tag}>`).exec(prompt)?.[1] ?? '';
 }
 
@@ -146,7 +150,7 @@ describe('draftPrompt', () => {
 
     it('names and dates each day with its Opening Hours after Special Days, and its closed days', () => {
       expect(
-        blockOf(drafted.prompt, 'week')
+        blockOf({ prompt: drafted.prompt, tag: 'week' })
           .split('\n')
           .filter((line) => line.includes('(2026-')),
       ).toEqual([
@@ -161,7 +165,7 @@ describe('draftPrompt', () => {
     });
 
     it('gives the Close-down Time', () => {
-      expect(blockOf(drafted.prompt, 'week')).toContain('Close-down Time: 30 minutes after closing');
+      expect(blockOf({ prompt: drafted.prompt, tag: 'week' })).toContain('Close-down Time: 30 minutes after closing');
     });
 
     it('asks to keep each Staff Member near their Target Hours', () => {
@@ -179,13 +183,13 @@ describe('draftPrompt', () => {
     });
 
     it('states Shift Needs as the minimum cover that instructions never go below', () => {
-      expect(blockOf(drafted.prompt, 'shift_needs')).toContain(
+      expect(blockOf({ prompt: drafted.prompt, tag: 'shift_needs' })).toContain(
         'Shift Needs are the minimum cover. Instructions may add cover or shape it, but never go below the Shift Needs.',
       );
     });
 
     it('lists each day with its needs, in Venue-local time', () => {
-      expect(blockOf(drafted.prompt, 'shift_needs')).toContain(
+      expect(blockOf({ prompt: drafted.prompt, tag: 'shift_needs' })).toContain(
         ['- Tue 22 Dec (2026-12-22):', '  - 2 Chef, 12:00–20:00', '  - 1 Head Chef, 12:00–close (from opening)'].join(
           '\n',
         ),
@@ -193,7 +197,7 @@ describe('draftPrompt', () => {
     });
 
     it('says a day with no needs has none', () => {
-      expect(blockOf(drafted.prompt, 'shift_needs')).toContain('- Mon 21 Dec (2026-12-21): (none)');
+      expect(blockOf({ prompt: drafted.prompt, tag: 'shift_needs' })).toContain('- Mon 21 Dec (2026-12-21): (none)');
     });
   });
 
@@ -203,14 +207,14 @@ describe('draftPrompt', () => {
     });
 
     it('gives each Staff Member a short key with Roles, usual Role, hours and Unavailable time', () => {
-      expect(blockOf(drafted.prompt, 'staff').split('\n')).toEqual([
+      expect(blockOf({ prompt: drafted.prompt, tag: 'staff' }).split('\n')).toEqual([
         '- s1: Priya Shah; can work: Head Chef; usual Role: Head Chef; Target Hours: 40; Maximum Hours: 48; Unavailable this Week: Wed 23 Dec all day',
         '- s2: Tom Okafor; can work: Chef; usual Role: Chef; Target Hours: 37.5; Maximum Hours: not set; Unavailable this Week: Mon 21 Dec until 12:00, Tue 22 Dec until 12:00, Wed 23 Dec until 12:00, Thu 24 Dec until 12:00, Fri 25 Dec until 12:00',
       ]);
     });
 
     it('keeps notes in their own block', () => {
-      expect(blockOf(drafted.prompt, 'staff_notes')).toBe('- s1: Prefers early starts');
+      expect(blockOf({ prompt: drafted.prompt, tag: 'staff_notes' })).toBe('- s1: Prefers early starts');
     });
 
     it('maps the keys back to the Staff Members', () => {
@@ -255,7 +259,7 @@ describe('draftPrompt', () => {
     });
 
     it('splits the Shifts into the Sunday before, this Week and the Monday after', () => {
-      expect(blockOf(drafted.prompt, 'shifts').split('\n')).toEqual([
+      expect(blockOf({ prompt: drafted.prompt, tag: 'shifts' }).split('\n')).toEqual([
         'The Sunday before the Week, with any Saturday Shift that runs into it:',
         '- Sun 20 Dec (2026-12-20), 17:00–00:30 (+1): s1, Bartender, Bar Department',
         'This Week:',
@@ -276,7 +280,7 @@ describe('draftPrompt', () => {
     });
 
     it('lists it under a heading that names the Saturday', () => {
-      expect(blockOf(drafted.prompt, 'shifts').split('\n').slice(0, 2)).toEqual([
+      expect(blockOf({ prompt: drafted.prompt, tag: 'shifts' }).split('\n').slice(0, 2)).toEqual([
         'The Sunday before the Week, with any Saturday Shift that runs into it:',
         '- Sat 19 Dec (2026-12-19), 18:00–02:00 (+1): s2, Chef',
       ]);
@@ -290,7 +294,9 @@ describe('draftPrompt', () => {
     });
 
     it('lists what they can work here and no usual Role', () => {
-      expect(blockOf(drafted.prompt, 'staff')).toMatch(/^- s1: Kit Lane; can work: Chef; Target Hours:/);
+      expect(blockOf({ prompt: drafted.prompt, tag: 'staff' })).toMatch(
+        /^- s1: Kit Lane; can work: Chef; Target Hours:/,
+      );
     });
 
     it("does not name the other Department's Role", () => {
@@ -308,7 +314,9 @@ describe('draftPrompt', () => {
     });
 
     it('shows the Shift in Venue-local time', () => {
-      expect(blockOf(drafted.prompt, 'shifts')).toContain('Sun 25 Oct (2026-10-25), 23:30–07:30 (+1): s2, Chef');
+      expect(blockOf({ prompt: drafted.prompt, tag: 'shifts' })).toContain(
+        'Sun 25 Oct (2026-10-25), 23:30–07:30 (+1): s2, Chef',
+      );
     });
   });
 
@@ -325,18 +333,18 @@ describe('draftPrompt', () => {
     });
 
     it('gives the most recent Weeks that have Shifts, most recent first, up to the limit', () => {
-      const weeksListed = blockOf(drafted.prompt, 'past_weeks')
+      const weeksListed = blockOf({ prompt: drafted.prompt, tag: 'past_weeks' })
         .split('\n')
         .filter((line) => line.startsWith('Week of'));
       expect(weeksListed).toHaveLength(DRAFT_PAST_WEEKS);
     });
 
     it('starts with the most recent', () => {
-      expect(blockOf(drafted.prompt, 'past_weeks').split('\n')[0]).toBe('Week of Sat, 12 Sept 2026:');
+      expect(blockOf({ prompt: drafted.prompt, tag: 'past_weeks' }).split('\n')[0]).toBe('Week of Sat, 12 Sept 2026:');
     });
 
     it('leaves out the Week with no Shifts', () => {
-      expect(blockOf(drafted.prompt, 'past_weeks')).not.toContain('12 Oct');
+      expect(blockOf({ prompt: drafted.prompt, tag: 'past_weeks' })).not.toContain('12 Oct');
     });
   });
 
@@ -346,7 +354,7 @@ describe('draftPrompt', () => {
     });
 
     it('says so', () => {
-      expect(blockOf(drafted.prompt, 'past_weeks')).toBe('(no Published Weeks with Shifts yet)');
+      expect(blockOf({ prompt: drafted.prompt, tag: 'past_weeks' })).toBe('(no Published Weeks with Shifts yet)');
     });
 
     it('has no blocks looking back at last year', () => {
@@ -364,7 +372,7 @@ describe('draftPrompt', () => {
     });
 
     it('puts them in their own block', () => {
-      expect(blockOf(drafted.prompt, 'instructions')).toBe('Friday will be about a third busier.');
+      expect(blockOf({ prompt: drafted.prompt, tag: 'instructions' })).toBe('Friday will be about a third busier.');
     });
 
     it('marks the blocks as data in the system prompt', () => {

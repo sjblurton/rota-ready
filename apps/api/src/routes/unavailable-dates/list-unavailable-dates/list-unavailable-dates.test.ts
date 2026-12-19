@@ -22,30 +22,22 @@ describe('GET /api/venues/:venueId/unavailable-dates', () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-    sam = await createActiveStaffMember(app.db, ownVenue, SAM);
-    jo = await createActiveStaffMember(app.db, ownVenue, JO);
+    ownVenue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
+    sam = await createActiveStaffMember(app.db, ownVenue.id, SAM);
+    jo = await createActiveStaffMember(app.db, ownVenue.id, JO);
   });
 
   afterEach(() => app.close());
 
-  function unavailableDatesPath(venue: Venue) {
-    return `/api/venues/${venue.id}/unavailable-dates`;
+  function unavailableDatesPath(venueId: string) {
+    return `/api/venues/${venueId}/unavailable-dates`;
   }
 
-  function addUnavailableDate({
-    venue,
-    staffMember,
-    body,
-    as = OWNER,
-  }: {
-    venue: Venue;
-    staffMember: StaffMember;
-    body: object;
-    as?: typeof OWNER;
-  }) {
-    return app.request('POST', `/api/venues/${venue.id}/staff-members/${staffMember.id}/unavailable-dates`, {
+  type AddUnavailableDateArgs = { venueId: string; staffMemberId: string; body: object; as?: typeof OWNER };
+
+  function addUnavailableDate({ venueId, staffMemberId, body, as = OWNER }: AddUnavailableDateArgs) {
+    return app.request('POST', `/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-dates`, {
       as,
       body,
     });
@@ -53,7 +45,7 @@ describe('GET /api/venues/:venueId/unavailable-dates', () => {
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('GET', unavailableDatesPath(ownVenue));
+      response = await app.request('GET', unavailableDatesPath(ownVenue.id));
     });
 
     it('responds with 401', () => {
@@ -63,8 +55,8 @@ describe('GET /api/venues/:venueId/unavailable-dates', () => {
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      await addUnavailableDate({ venue: ownVenue, staffMember: sam, body: { firstDate: '2026-08-04' } });
-      response = await app.request('GET', unavailableDatesPath(ownVenue), { as: OTHER_OWNER });
+      await addUnavailableDate({ venueId: ownVenue.id, staffMemberId: sam.id, body: { firstDate: '2026-08-04' } });
+      response = await app.request('GET', unavailableDatesPath(ownVenue.id), { as: OTHER_OWNER });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -75,22 +67,22 @@ describe('GET /api/venues/:venueId/unavailable-dates', () => {
   describe('when the Owner has added dates for Sam and Jo, including one that has ended', () => {
     beforeEach(async () => {
       await addUnavailableDate({
-        venue: ownVenue,
-        staffMember: sam,
+        venueId: ownVenue.id,
+        staffMemberId: sam.id,
         body: { firstDate: '2026-08-04', lastDate: '2026-08-10', note: 'Spain' },
       });
       await addUnavailableDate({
-        venue: ownVenue,
-        staffMember: jo,
+        venueId: ownVenue.id,
+        staffMemberId: jo.id,
         body: { firstDate: '2026-02-27', lastDate: '2026-03-03' },
       });
       await addUnavailableDate({
-        venue: ownVenue,
-        staffMember: sam,
+        venueId: ownVenue.id,
+        staffMemberId: sam.id,
         body: { firstDate: '2026-02-25', lastDate: '2026-03-01' },
       });
-      await addUnavailableDate({ venue: ownVenue, staffMember: jo, body: { firstDate: '2026-04-01' } });
-      response = await app.request('GET', unavailableDatesPath(ownVenue), { as: OWNER });
+      await addUnavailableDate({ venueId: ownVenue.id, staffMemberId: jo.id, body: { firstDate: '2026-04-01' } });
+      response = await app.request('GET', unavailableDatesPath(ownVenue.id), { as: OWNER });
     });
 
     it('lists them all, earliest first, including the one that ended yesterday', async () => {
@@ -120,17 +112,17 @@ describe('GET /api/venues/:venueId/unavailable-dates', () => {
 
   describe("when another venue has dates and one of the Owner's Staff Members is archived", () => {
     beforeEach(async () => {
-      const anchorSam = await createActiveStaffMember(app.db, otherVenue, SAM);
+      const anchorSam = await createActiveStaffMember(app.db, otherVenue.id, SAM);
       await addUnavailableDate({
-        venue: otherVenue,
-        staffMember: anchorSam,
+        venueId: otherVenue.id,
+        staffMemberId: anchorSam.id,
         body: { firstDate: '2026-08-04' },
         as: OTHER_OWNER,
       });
-      await addUnavailableDate({ venue: ownVenue, staffMember: jo, body: { firstDate: '2026-08-04' } });
-      await addUnavailableDate({ venue: ownVenue, staffMember: sam, body: { firstDate: '2026-09-01' } });
+      await addUnavailableDate({ venueId: ownVenue.id, staffMemberId: jo.id, body: { firstDate: '2026-08-04' } });
+      await addUnavailableDate({ venueId: ownVenue.id, staffMemberId: sam.id, body: { firstDate: '2026-09-01' } });
       await app.request('POST', `/api/venues/${ownVenue.id}/staff-members/${jo.id}/archive`, { as: OWNER });
-      response = await app.request('GET', unavailableDatesPath(ownVenue), { as: OWNER });
+      response = await app.request('GET', unavailableDatesPath(ownVenue.id), { as: OWNER });
     });
 
     it("lists only the Owner's active Staff Members' dates", async () => {

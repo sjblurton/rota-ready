@@ -6,7 +6,9 @@ const OPERATOR = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'operator@
 const OWNER = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'owner@example.com' };
 const OWNER_2 = { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d', email: 'owner2@example.com' };
 
-function occurrence(groupId: string, venueId: string | null, occurredAt: string) {
+type OccurrenceArgs = { groupId: string; venueId: string | null; occurredAt: string };
+
+function occurrence({ groupId, venueId, occurredAt }: OccurrenceArgs) {
   return {
     groupId,
     kind: 'crash' as const,
@@ -28,8 +30,8 @@ describe('GET /api/operator/venues/{venueId}/errors', () => {
     await createUser(app.db, OPERATOR);
     await createUser(app.db, OWNER);
     await createUser(app.db, OWNER_2);
-    crown = await createVenueFor(app.db, OWNER, { name: 'The Crown' });
-    const anchor = await createVenueFor(app.db, OWNER_2, { name: 'The Anchor' });
+    crown = await createVenueFor(app.db, OWNER.id, { name: 'The Crown' });
+    const anchor = await createVenueFor(app.db, OWNER_2.id, { name: 'The Anchor' });
     const shared = await app.db.errorGroup.create({
       data: {
         source: 'browser',
@@ -51,10 +53,10 @@ describe('GET /api/operator/venues/{venueId}/errors', () => {
     });
     await app.db.errorOccurrence.createMany({
       data: [
-        occurrence(shared.id, crown.id, '2026-12-01T09:00:00Z'),
-        occurrence(shared.id, anchor.id, '2026-12-03T09:00:00Z'),
-        occurrence(shared.id, crown.id, '2026-12-02T09:00:00Z'),
-        occurrence(anchorOnly.id, anchor.id, '2026-12-04T09:00:00Z'),
+        occurrence({ groupId: shared.id, venueId: crown.id, occurredAt: '2026-12-01T09:00:00Z' }),
+        occurrence({ groupId: shared.id, venueId: anchor.id, occurredAt: '2026-12-03T09:00:00Z' }),
+        occurrence({ groupId: shared.id, venueId: crown.id, occurredAt: '2026-12-02T09:00:00Z' }),
+        occurrence({ groupId: anchorOnly.id, venueId: anchor.id, occurredAt: '2026-12-04T09:00:00Z' }),
       ],
     });
   });

@@ -31,12 +31,14 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
   let bar: { id: string };
   let sam: { id: string };
 
-  function archivePath(ownerVenue: { id: string }, department: { id: string }) {
-    return `/api/venues/${ownerVenue.id}/departments/${department.id}/archive`;
+  type ArchivePathArgs = { ownerVenueId: string; departmentId: string };
+
+  function archivePath({ ownerVenueId, departmentId }: ArchivePathArgs) {
+    return `/api/venues/${ownerVenueId}/departments/${departmentId}/archive`;
   }
 
-  function archive(department: { id: string }) {
-    return app.request('POST', archivePath(venue, department), { as: OWNER });
+  function archive(departmentId: string) {
+    return app.request('POST', archivePath({ ownerVenueId: venue.id, departmentId }), { as: OWNER });
   }
 
   async function departmentNames(ownerVenue = venue, as = OWNER) {
@@ -44,13 +46,15 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
     return ((await list.json()) as { name: string }[]).map(({ name }) => name);
   }
 
-  async function barShift(times: { startsAt: string; endsAt: string }, weekStart = THIS_WEEK) {
-    const rota = await createRotaFor(app.db, { venue, weekStart, department: bar });
-    return createShift(app.db, { rota, staffMember: sam, ...times, role: 'Bartender' });
+  type BarShiftArgs = { startsAt: string; endsAt: string };
+
+  async function barShift(times: BarShiftArgs, weekStart = THIS_WEEK) {
+    const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart, departmentId: bar.id });
+    return createShift(app.db, { rota, staffMemberId: sam.id, ...times, role: 'Bartender' });
   }
 
   async function archivedBartenderInBar() {
-    const bartender = await createRole(app.db, { venue, name: 'Bartender', department: bar });
+    const bartender = await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
     await app.db.role.update({ where: { id: bartender.id }, data: { archivedAt: new Date(NOW) } });
   }
 
@@ -59,18 +63,18 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
     app.setClock(NOW);
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Kitchen' });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Kitchen' });
-    kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, { venue, name: 'Bar' });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', firstDepartment: 'Kitchen' });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', firstDepartment: 'Kitchen' });
+    kitchen = await firstDepartmentOf(app.db, venue.id);
+    bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
   });
 
   afterEach(() => app.close());
 
   describe('when no token is sent', () => {
     beforeEach(async () => {
-      response = await app.request('POST', archivePath(venue, bar));
+      response = await app.request('POST', archivePath({ ownerVenueId: venue.id, departmentId: bar.id }));
     });
 
     it('responds with 401', () => {
@@ -80,7 +84,9 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      response = await app.request('POST', archivePath(venue, bar), { as: OTHER_OWNER });
+      response = await app.request('POST', archivePath({ ownerVenueId: venue.id, departmentId: bar.id }), {
+        as: OTHER_OWNER,
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -94,8 +100,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
 
   describe("when the Owner archives another venue's Department through their own Venue", () => {
     beforeEach(async () => {
-      const otherBar = await createDepartment(app.db, { venue: otherVenue, name: 'Bar' });
-      response = await archive(otherBar);
+      const otherBar = await createDepartment(app.db, { venueId: otherVenue.id, name: 'Bar' });
+      response = await archive(otherBar.id);
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -109,7 +115,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
 
   describe('when the Department id is not a UUID', () => {
     beforeEach(async () => {
-      response = await archive({ id: 'bar' });
+      response = await archive('bar');
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -123,12 +129,12 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
     beforeEach(async () => {
       await archivedBartenderInBar();
       pastShift = await createShift(app.db, {
-        rota: await createPublishedRotaFor(app.db, { venue, weekStart: LAST_WEEK, department: bar }),
-        staffMember: sam,
+        rota: await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: LAST_WEEK, departmentId: bar.id }),
+        staffMemberId: sam.id,
         ...LAST_MONDAY_9_TO_5,
         role: 'Bartender',
       });
-      response = await archive(bar);
+      response = await archive(bar.id);
     });
 
     it('responds with 204', () => {
@@ -174,7 +180,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
 
     describe('when the Owner archives it again', () => {
       beforeEach(async () => {
-        response = await archive(bar);
+        response = await archive(bar.id);
       });
 
       it('responds with 404 and the not_found code', async () => {
@@ -184,7 +190,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
 
     describe('when the Owner archives Kitchen, now the last Department', () => {
       beforeEach(async () => {
-        response = await archive(kitchen);
+        response = await archive(kitchen.id);
       });
 
       it('responds with 409 and the department_is_last code', async () => {
@@ -199,8 +205,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
 
   describe('when an Owner archives the only Department of their Venue', () => {
     beforeEach(async () => {
-      const only = await firstDepartmentOf(app.db, otherVenue);
-      response = await app.request('POST', archivePath(otherVenue, only), { as: OTHER_OWNER });
+      const only = await firstDepartmentOf(app.db, otherVenue.id);
+      response = await app.request('POST', archivePath({ ownerVenueId: otherVenue.id, departmentId: only.id }), {
+        as: OTHER_OWNER,
+      });
     });
 
     it('responds with 409 and the department_is_last code', async () => {
@@ -214,8 +222,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
 
   describe('when Bar still has a Role that is not archived', () => {
     beforeEach(async () => {
-      await createRole(app.db, { venue, name: 'Bartender', department: bar });
-      response = await archive(bar);
+      await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+      response = await archive(bar.id);
     });
 
     it('responds with 409 and the department_has_roles code', async () => {
@@ -231,7 +239,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
     beforeEach(async () => {
       await archivedBartenderInBar();
       await barShift(FRIDAY_9_TO_5);
-      response = await archive(bar);
+      response = await archive(bar.id);
     });
 
     it('responds with 409 and the department_has_upcoming_shifts code', async () => {
@@ -247,7 +255,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
     beforeEach(async () => {
       await archivedBartenderInBar();
       await barShift(TODAY_9_TO_5);
-      response = await archive(bar);
+      response = await archive(bar.id);
     });
 
     it('responds with 409 and the department_has_upcoming_shifts code', async () => {
@@ -260,7 +268,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
       await archivedBartenderInBar();
       const shift = await barShift(FRIDAY_9_TO_5);
       await app.db.shift.update({ where: { id: shift.id }, data: { deletedAt: new Date(NOW) } });
-      response = await archive(bar);
+      response = await archive(bar.id);
     });
 
     it('responds with 204', () => {

@@ -30,7 +30,7 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
   let shift: { id: string };
 
   async function rotaPath() {
-    return `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}`;
+    return `${await firstDepartmentPath(app.db, venue.id)}/rotas/${WEEK_START}`;
   }
 
   async function editShift(body: object) {
@@ -41,14 +41,14 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
   }
 
   async function setMondayHours(closesAt: string) {
-    return app.request('PUT', `${await firstDepartmentPath(app.db, venue)}/opening-hours`, {
+    return app.request('PUT', `${await firstDepartmentPath(app.db, venue.id)}/opening-hours`, {
       as: OWNER,
       body: { weekdays: [MONDAY], periods: [{ opensAt: '18:00', closesAt }] },
     });
   }
 
   async function setMondayAndTuesdayHours() {
-    return app.request('PUT', `${await firstDepartmentPath(app.db, venue)}/opening-hours`, {
+    return app.request('PUT', `${await firstDepartmentPath(app.db, venue.id)}/opening-hours`, {
       as: OWNER,
       body: { weekdays: [MONDAY, MONDAY + 1], periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
     });
@@ -87,8 +87,8 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
     app = await startTestApp();
     app.setClock('2026-11-14T10:00:00.000Z');
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    sam = await createActiveStaffMember(app.db, venue, SAM);
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    sam = await createActiveStaffMember(app.db, venue.id, SAM);
     const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${sam.id}/staff-link`, {
       as: OWNER,
     });
@@ -181,7 +181,7 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
     let cellar: { id: string };
 
     beforeEach(async () => {
-      cellar = await createRole(app.db, { venue, name: 'Cellar' });
+      cellar = await createRole(app.db, { venueId: venue.id, name: 'Cellar' });
       await addAndPublish({ untilClose: true, roleId: cellar.id });
       await confirmAsSam();
       await app.request('POST', `/api/venues/${venue.id}/roles/${cellar.id}/archive`, { as: OWNER });

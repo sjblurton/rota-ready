@@ -28,10 +28,15 @@ describe('GET /api/staff-links/:token', () => {
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
+    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
     const added = await app.request('POST', `/api/venues/${venue.id}/staff-members`, {
       as: OWNER,
-      body: { name: SAM.name, email: SAM.email, phone: SAM.phone, roleId: (await roleFor(app.db, venue, SAM.role)).id },
+      body: {
+        name: SAM.name,
+        email: SAM.email,
+        phone: SAM.phone,
+        roleId: (await roleFor(app.db, { venueId: venue.id, name: SAM.role })).id,
+      },
     });
     sam = (await added.json()) as { id: string };
     const link = await app.request('GET', staffLinkPath(), { as: OWNER });
@@ -73,49 +78,49 @@ describe('GET /api/staff-links/:token', () => {
 
     beforeEach(async () => {
       app.setClock('2026-11-18T12:00:00.000Z');
-      const jo = await createActiveStaffMember(app.db, venue, JO);
-      const published = await createPublishedRotaFor(app.db, { venue, weekStart: '2026-11-16' });
-      const draft = await createRotaFor(app.db, { venue, weekStart: '2026-11-23' });
+      const jo = await createActiveStaffMember(app.db, venue.id, JO);
+      const published = await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: '2026-11-16' });
+      const draft = await createRotaFor(app.db, { venueId: venue.id, weekStart: '2026-11-23' });
       shifts = {
         monday: await createShift(app.db, {
           rota: published,
-          staffMember: sam,
+          staffMemberId: sam.id,
           startsAt: '2026-11-16T09:00:00.000Z',
           endsAt: '2026-11-16T17:00:00.000Z',
         }),
         endedAtNoon: await createShift(app.db, {
           rota: published,
-          staffMember: sam,
+          staffMemberId: sam.id,
           startsAt: '2026-11-18T06:00:00.000Z',
           endsAt: '2026-11-18T12:00:00.000Z',
         }),
         sunday: await createShift(app.db, {
           rota: published,
-          staffMember: sam,
+          staffMemberId: sam.id,
           startsAt: '2026-11-22T20:00:00.000Z',
           endsAt: '2026-11-23T02:00:00.000Z',
         }),
         thursday: await createShift(app.db, {
           rota: published,
-          staffMember: sam,
+          staffMemberId: sam.id,
           startsAt: '2026-11-19T09:00:00.000Z',
           endsAt: '2026-11-19T17:00:00.000Z',
         }),
         inProgress: await createShift(app.db, {
           rota: published,
-          staffMember: sam,
+          staffMemberId: sam.id,
           startsAt: '2026-11-18T12:00:00.000Z',
           endsAt: '2026-11-18T18:00:00.000Z',
         }),
         joThursday: await createShift(app.db, {
           rota: published,
-          staffMember: jo,
+          staffMemberId: jo.id,
           startsAt: '2026-11-19T09:00:00.000Z',
           endsAt: '2026-11-19T17:00:00.000Z',
         }),
         draftMonday: await createShift(app.db, {
           rota: draft,
-          staffMember: sam,
+          staffMemberId: sam.id,
           startsAt: '2026-11-23T09:00:00.000Z',
           endsAt: '2026-11-23T17:00:00.000Z',
         }),

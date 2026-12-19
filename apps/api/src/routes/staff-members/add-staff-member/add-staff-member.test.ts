@@ -28,11 +28,11 @@ describe('/api/venues/:venueId/staff-members', () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    ownVenue = await createVenueFor(app.db, OWNER, {
+    ownVenue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
     });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, {
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, {
       name: 'The Anchor',
       timeZone: 'Europe/London',
     });
@@ -45,7 +45,7 @@ describe('/api/venues/:venueId/staff-members', () => {
   beforeEach(async () => {
     roles = new Map();
     for (const name of ['Bar', 'Floor', 'Kitchen'])
-      roles.set(name, await createRole(app.db, { venue: ownVenue, name }));
+      roles.set(name, await createRole(app.db, { venueId: ownVenue.id, name }));
   });
 
   function roleNamed(name: string) {
@@ -54,25 +54,21 @@ describe('/api/venues/:venueId/staff-members', () => {
     return role;
   }
 
-  function asRequest({ role, ...details }: { name: string; role: string; email: string | null; phone: string | null }) {
+  type AsRequestArgs = { name: string; role: string; email: string | null; phone: string | null };
+
+  function asRequest({ role, ...details }: AsRequestArgs) {
     return { ...details, roleId: roleNamed(role).id };
   }
 
-  function asResponse({
-    role,
-    ...details
-  }: {
-    name: string;
-    role: string;
-    email: string | null;
-    phone: string | null;
-  }) {
+  type AsResponseArgs = { name: string; role: string; email: string | null; phone: string | null };
+
+  function asResponse({ role, ...details }: AsResponseArgs) {
     const usualRole = { id: roleNamed(role).id, name: role };
     return { ...details, usualRole, roles: [usualRole], targetHours: null, maximumHours: null, note: null };
   }
 
-  function staffMembersPath(venue: { id: string }) {
-    return `/api/venues/${venue.id}/staff-members`;
+  function staffMembersPath(venueId: string) {
+    return `/api/venues/${venueId}/staff-members`;
   }
 
   describe.each([{ method: 'POST', route: '/staff-members' }] as const)('$method $route', ({ method, route }) => {
@@ -80,12 +76,14 @@ describe('/api/venues/:venueId/staff-members', () => {
     let otherStaffMemberId: string;
 
     beforeEach(async () => {
-      ownStaffMemberId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
-      otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue, SAM)).id;
+      ownStaffMemberId = (await createActiveStaffMember(app.db, ownVenue.id, ALEX)).id;
+      otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue.id, SAM)).id;
     });
 
-    function send(venue: { id: string }, staffMemberId: string, as?: typeof OWNER) {
-      const path = `/api/venues/${venue.id}${route.replace(':staffMemberId', staffMemberId)}`;
+    type SendArgs = { venueId: string; staffMemberId: string; as?: typeof OWNER };
+
+    function send({ venueId, staffMemberId, as }: SendArgs) {
+      const path = `/api/venues/${venueId}${route.replace(':staffMemberId', staffMemberId)}`;
       return app.request(method, path, {
         ...(as && { as }),
         body: { ...asRequest(ALEX), name: 'Taken Over' },
@@ -94,7 +92,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when no token is sent', () => {
       beforeEach(async () => {
-        response = await send(ownVenue, ownStaffMemberId);
+        response = await send({ venueId: ownVenue.id, staffMemberId: ownStaffMemberId });
       });
 
       it('responds with 401', () => {
@@ -104,7 +102,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when a member of another venue requests it', () => {
       beforeEach(async () => {
-        response = await send(otherVenue, otherStaffMemberId, OWNER);
+        response = await send({ venueId: otherVenue.id, staffMemberId: otherStaffMemberId, as: OWNER });
       });
 
       it('responds with 404', () => {
@@ -129,7 +127,7 @@ describe('/api/venues/:venueId/staff-members', () => {
   describe('POST /api/venues/:venueId/staff-members', () => {
     describe('when the Owner adds a Staff Member with an email and a blank phone number', () => {
       beforeEach(async () => {
-        response = await app.request('POST', staffMembersPath(ownVenue), {
+        response = await app.request('POST', staffMembersPath(ownVenue.id), {
           as: OWNER,
           body: { name: '  Alex Smith ', roleId: roleNamed('Bar').id, email: ' Alex@Example.com ', phone: '' },
         });
@@ -175,7 +173,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe("when the Owner adds a Staff Member with one of the venue's Roles", () => {
       beforeEach(async () => {
-        response = await app.request('POST', staffMembersPath(ownVenue), { as: OWNER, body: asRequest(ALEX) });
+        response = await app.request('POST', staffMembersPath(ownVenue.id), { as: OWNER, body: asRequest(ALEX) });
       });
 
       it('makes it their usual Role and the only Role they can work', async () => {
@@ -188,8 +186,8 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when the Role belongs to another venue', () => {
       beforeEach(async () => {
-        const otherRole = await createRole(app.db, { venue: otherVenue, name: 'Bar' });
-        response = await app.request('POST', staffMembersPath(ownVenue), {
+        const otherRole = await createRole(app.db, { venueId: otherVenue.id, name: 'Bar' });
+        response = await app.request('POST', staffMembersPath(ownVenue.id), {
           as: OWNER,
           body: { ...asRequest(ALEX), roleId: otherRole.id },
         });
@@ -207,7 +205,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when the Owner adds a Staff Member with an email and a phone number', () => {
       beforeEach(async () => {
-        response = await app.request('POST', staffMembersPath(ownVenue), {
+        response = await app.request('POST', staffMembersPath(ownVenue.id), {
           as: OWNER,
           body: asRequest(SAM),
         });
@@ -224,8 +222,8 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when another active Staff Member in the venue already has the email', () => {
       beforeEach(async () => {
-        await createActiveStaffMember(app.db, ownVenue, ALEX);
-        response = await app.request('POST', staffMembersPath(ownVenue), {
+        await createActiveStaffMember(app.db, ownVenue.id, ALEX);
+        response = await app.request('POST', staffMembersPath(ownVenue.id), {
           as: OWNER,
           body: { ...asRequest(SAM), email: 'ALEX@example.com' },
         });
@@ -246,8 +244,8 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when only an archived Staff Member in the venue has the email', () => {
       beforeEach(async () => {
-        await createArchivedStaffMember(app.db, ownVenue, ALEX);
-        response = await app.request('POST', staffMembersPath(ownVenue), {
+        await createArchivedStaffMember(app.db, ownVenue.id, ALEX);
+        response = await app.request('POST', staffMembersPath(ownVenue.id), {
           as: OWNER,
           body: asRequest(ALEX),
         });
@@ -260,8 +258,8 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when a Staff Member in another venue has the email', () => {
       beforeEach(async () => {
-        await createActiveStaffMember(app.db, otherVenue, ALEX);
-        response = await app.request('POST', staffMembersPath(ownVenue), {
+        await createActiveStaffMember(app.db, otherVenue.id, ALEX);
+        response = await app.request('POST', staffMembersPath(ownVenue.id), {
           as: OWNER,
           body: asRequest(ALEX),
         });
@@ -278,7 +276,7 @@ describe('/api/venues/:venueId/staff-members', () => {
       { scenario: 'a null email', body: () => ({ ...asRequest(PAT), email: null }) },
     ])('when the Owner adds a Staff Member with $scenario', ({ body }) => {
       beforeEach(async () => {
-        response = await app.request('POST', staffMembersPath(ownVenue), { as: OWNER, body: body() });
+        response = await app.request('POST', staffMembersPath(ownVenue.id), { as: OWNER, body: body() });
       });
 
       it('responds with 201 and the Staff Member without an email', async () => {
@@ -290,7 +288,7 @@ describe('/api/venues/:venueId/staff-members', () => {
       });
 
       it('lets a second Staff Member with no email join them', async () => {
-        const second = await app.request('POST', staffMembersPath(ownVenue), {
+        const second = await app.request('POST', staffMembersPath(ownVenue.id), {
           as: OWNER,
           body: { ...asRequest(PAT), name: 'Pat Two' },
         });
@@ -305,7 +303,7 @@ describe('/api/venues/:venueId/staff-members', () => {
       { scenario: 'a phone number with letters', body: () => ({ ...asRequest(SAM), phone: 'call me' }) },
     ])('when the Owner sends $scenario', ({ body }) => {
       beforeEach(async () => {
-        response = await app.request('POST', staffMembersPath(ownVenue), { as: OWNER, body: body() });
+        response = await app.request('POST', staffMembersPath(ownVenue.id), { as: OWNER, body: body() });
       });
 
       it('responds with 400', () => {

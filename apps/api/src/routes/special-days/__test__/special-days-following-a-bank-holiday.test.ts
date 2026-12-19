@@ -58,7 +58,7 @@ describe('Special Days that follow a Bank Holiday every year', () => {
 
   async function rotaOf(weekStart: string) {
     return (await (
-      await app.request('GET', `${await firstDepartmentPath(app.db, venue)}/rotas/${weekStart}`, { as: OWNER })
+      await app.request('GET', `${await firstDepartmentPath(app.db, venue.id)}/rotas/${weekStart}`, { as: OWNER })
     ).json()) as Rota;
   }
 
@@ -68,16 +68,20 @@ describe('Special Days that follow a Bank Holiday every year', () => {
     app.govUk.answerWith(GOV_UK);
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
-    venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London', closeDownMinutes: 60 });
-    otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-    const sam = await createActiveStaffMember(app.db, venue, SAM);
-    await app.request('PUT', `${await firstDepartmentPath(app.db, venue)}/opening-hours`, {
+    venue = await createVenueFor(app.db, OWNER.id, {
+      name: 'The Crown',
+      timeZone: 'Europe/London',
+      closeDownMinutes: 60,
+    });
+    otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
+    const sam = await createActiveStaffMember(app.db, venue.id, SAM);
+    await app.request('PUT', `${await firstDepartmentPath(app.db, venue.id)}/opening-hours`, {
       as: OWNER,
       body: { weekdays: EVERY_DAY, periods: [{ opensAt: '18:00', closesAt: '23:00' }] },
     });
     const added = await app.request(
       'POST',
-      `${await firstDepartmentPath(app.db, venue)}/rotas/${EASTER_MONDAY_2027_WEEK}/shifts`,
+      `${await firstDepartmentPath(app.db, venue.id)}/rotas/${EASTER_MONDAY_2027_WEEK}/shifts`,
       {
         as: OWNER,
         body: { staffMemberId: sam.id, startsAt: '2027-03-29T17:00:00.000Z', untilClose: true },

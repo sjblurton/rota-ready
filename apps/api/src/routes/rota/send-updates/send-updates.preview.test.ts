@@ -33,16 +33,16 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     let sam: { id: string };
 
     beforeEach(async () => {
-      const venue = await createVenueFor(app.db, OWNER, {
+      const venue = await createVenueFor(app.db, OWNER.id, {
         name: 'The Crown',
         timeZone: 'Europe/London',
         plan: plan.free,
       });
-      await moveVenueToPreview(app.db, venue);
-      const rotaPath = `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}`;
-      sam = await createActiveStaffMember(app.db, venue, SAM);
-      const rota = await createRotaFor(app.db, { venue, weekStart: WEEK_START });
-      const samsMonday = await createShift(app.db, { rota, staffMember: sam, ...MONDAY_9_TO_5 });
+      await moveVenueToPreview(app.db, venue.id);
+      const rotaPath = `${await firstDepartmentPath(app.db, venue.id)}/rotas/${WEEK_START}`;
+      sam = await createActiveStaffMember(app.db, venue.id, SAM);
+      const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
+      const samsMonday = await createShift(app.db, { rota, staffMemberId: sam.id, ...MONDAY_9_TO_5 });
       await app.request('POST', `${rotaPath}/publish`, { as: OWNER });
       app.outbox.sent.length = 0;
       await app.request('PATCH', `${rotaPath}/shifts/${samsMonday.id}`, {

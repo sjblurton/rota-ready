@@ -56,7 +56,9 @@ describe('seeding the busy Venue for the dev User: Shift Needs', () => {
       );
     });
 
-    function needsOf(department: string, role: string) {
+    type NeedsOfArgs = { department: string; role: string };
+
+    function needsOf({ department, role }: NeedsOfArgs) {
       return (shiftNeedsByDepartment.get(department) ?? [])
         .filter(({ roleId }) => roleNames.get(roleId) === role)
         .map(({ weekday, startTime, endTime, headcount }) => ({ weekday, startTime, endTime, headcount }));
@@ -74,10 +76,10 @@ describe('seeding the busy Venue for the dev User: Shift Needs', () => {
         headChefs: whoCanWorkHeadChef(),
         kitchenNeeds: shiftNeedsByDepartment.get('Kitchen')?.length,
         barNeeds: shiftNeedsByDepartment.get('Bar')?.length,
-        headChef: needsOf('Kitchen', 'Head Chef'),
-        chefDays: needsOf('Kitchen', 'Chef').map(({ weekday }) => weekday),
-        chefUntilClose: needsOf('Kitchen', 'Chef').every(({ endTime }) => endTime === null),
-        bartenders: needsOf('Bar', 'Bartender'),
+        headChef: needsOf({ department: 'Kitchen', role: 'Head Chef' }),
+        chefDays: needsOf({ department: 'Kitchen', role: 'Chef' }).map(({ weekday }) => weekday),
+        chefUntilClose: needsOf({ department: 'Kitchen', role: 'Chef' }).every(({ endTime }) => endTime === null),
+        bartenders: needsOf({ department: 'Bar', role: 'Bartender' }),
       }).toEqual({
         venuePlan: 'preview',
         headChefs: [
