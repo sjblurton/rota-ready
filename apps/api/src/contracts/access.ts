@@ -5,9 +5,11 @@ import type { Db } from '#src/lib/db.js';
 import type { ErrorStatuses } from '#src/lib/http-errors.js';
 import { found, refuse } from '#src/lib/service-result.js';
 import { isOperatorEmail } from '#src/modules/operators/operator-emails.js';
+import { createDepartmentAccessService } from '#src/modules/department-access/department-access-service.js';
 import { createStaffLinkService } from '#src/modules/staff-links/staff-link-service.js';
 import { signedInUserOf } from '#src/modules/users/require-user.js';
 import { venueOwnerOf } from '#src/modules/venues/require-venue-owner.js';
+import { departmentViewerOf, venueViewerOf } from '#src/modules/venues/require-venue-viewer.js';
 import { createVenueService } from '#src/modules/venues/venue-service.js';
 
 export function accessGuards({
@@ -20,6 +22,7 @@ export function accessGuards({
   operatorEmails: readonly string[];
 }) {
   const venues = createVenueService({ db });
+  const departmentAccess = createDepartmentAccessService({ db });
   const staffLinks = createStaffLinkService({ db });
   return {
     public: (_req: Request) => Promise.resolve(found({ context: {} })),
@@ -40,6 +43,14 @@ export function accessGuards({
     venueOwner: async (req: Request) => {
       const ownership = await venueOwnerOf(req, authConfig, db, venues);
       return ownership.ok ? found({ context: ownership.owner }) : ownership;
+    },
+    venueViewer: async (req: Request) => {
+      const viewed = await venueViewerOf(req, authConfig, db, venues, departmentAccess);
+      return viewed.ok ? found({ context: viewed.viewer }) : viewed;
+    },
+    departmentViewer: async (req: Request) => {
+      const viewed = await departmentViewerOf(req, authConfig, db, venues, departmentAccess);
+      return viewed.ok ? found({ context: viewed.viewer }) : viewed;
     },
     staffLink: async (req: Request) => {
       const { token } = req.params;
@@ -66,5 +77,7 @@ export const accessErrors = {
   user: { unauthorized: 401, forbidden: 403 },
   operator: { not_found: 404 },
   venueOwner: { unauthorized: 401, forbidden: 403, not_found: 404 },
+  venueViewer: { unauthorized: 401, forbidden: 403, not_found: 404 },
+  departmentViewer: { unauthorized: 401, forbidden: 403, not_found: 404 },
   staffLink: { not_found: 404 },
 } as const satisfies { [A in Access]: ErrorStatuses<AccessCode<A>> };

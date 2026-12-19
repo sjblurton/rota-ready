@@ -1,7 +1,7 @@
 import { RotaStatus, ShiftResponse, type Prisma } from '#src/generated/prisma/client.js';
 import type { ShiftTimesResponse } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
-import type { NotifiedShiftTimes } from '#src/modules/shifts/shift-data.js';
+import { withShiftRole, type NotifiedShiftTimes } from '#src/modules/shifts/shift-data.js';
 import { withRoleDepartmentAndRota } from '#src/modules/staff-links/staff-link-data.js';
 import type { SentUpdate } from './shift-notification.js';
 
@@ -50,6 +50,7 @@ export function findLiveAndNotifiedShiftsOfRota(db: DbClient, rotaId: string) {
   return db.shift.findMany({
     where: { rotaId, OR: [{ deletedAt: null }, { notifiedStaffMemberId: { not: null } }] },
     orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
+    include: withShiftRole,
   });
 }
 

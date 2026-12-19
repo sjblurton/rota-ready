@@ -10,11 +10,11 @@ import { Card, CardContent } from '@/shadcn/components/ui/card';
 import { AddRowForm } from './add-row-form/add-row-form';
 import { CopyLastWeekButton } from './copy-last-week-button/copy-last-week-button';
 import { DraftWithAi } from './draft-with-ai/draft-with-ai';
-import { DepartmentTabs } from './department-tabs/department-tabs';
-import { RotaStatusBadge } from './rota-status-badge/rota-status-badge';
+import { DepartmentTabs } from '@/features/rota/components/department-tabs/department-tabs';
+import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
 import { PublishRotaDialog } from './publish-rota-dialog/publish-rota-dialog';
 import { SendUpdatesDialog } from './send-updates-dialog/send-updates-dialog';
-import { WeekLink } from './week-link/week-link';
+import { WeekLink } from '@/features/rota/components/week-link/week-link';
 import { hasGridRows, refreshingRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 

@@ -79,3 +79,11 @@ export async function findUsualRole(db: DbClient, staffMemberId: string) {
 export async function activeStaffMemberExists(db: DbClient, key: StaffMemberKey) {
   return (await db.staffMember.count({ where: activeStaffMember(key) })) > 0;
 }
+
+export function findStaffMemberNames(db: DbClient, venueId: string, ids: string[]) {
+  return db.staffMember.findMany({
+    where: { venueId, id: { in: ids } },
+    select: { id: true, name: true },
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+  });
+}

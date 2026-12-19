@@ -1,0 +1,150 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  createActiveStaffMember,
+  createDepartment,
+  createManagerFor,
+  createPublishedRotaFor,
+  createRole,
+  createRotaFor,
+  createShift,
+  createUser,
+  createVenueFor,
+  firstDepartmentOf,
+  giveDepartmentAccess,
+  moveVenueToPro,
+} from '#test/seed.js';
+import { startTestApp, type TestApp } from '#test/test-app.js';
+
+const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
+const MANAGER = { id: '5d9c7e1b-3a4f-4c28-b7d6-1e0f9a8b7c6d', email: 'manager@example.com' };
+const WEEK_START = '2026-11-16';
+const SAM = { name: 'Sam Jones', role: 'Waiter', email: 'sam@example.com', phone: '07700 900123' };
+const PAT = { name: 'Pat Lee', role: 'Waiter', email: null, phone: null };
+
+describe('GET /api/venues/:venueId/departments/:departmentId/published-rotas/:weekStart', () => {
+  let app: TestApp;
+  let venue: { id: string };
+  let floor: { id: string };
+  let path: string;
+  let sam: { id: string };
+  let pat: { id: string };
+
+  async function read() {
+    const response = await app.request('GET', path, { as: MANAGER });
+    return { status: response.status, body: (await response.json()) as Record<string, unknown> };
+  }
+
+  beforeEach(async () => {
+    app = await startTestApp();
+    await createUser(app.db, OWNER);
+    await createUser(app.db, MANAGER);
+    venue = await moveVenueToPro(app.db, await createVenueFor(app.db, OWNER, { name: 'The Crown' }));
+    await createManagerFor(app.db, MANAGER, venue);
+    floor = await firstDepartmentOf(app.db, venue);
+    await giveDepartmentAccess(app.db, MANAGER, floor, 'view');
+    path = `/api/venues/${venue.id}/departments/${floor.id}/published-rotas/${WEEK_START}`;
+    sam = await createActiveStaffMember(app.db, venue, SAM);
+    pat = await createActiveStaffMember(app.db, venue, PAT);
+  });
+
+  afterEach(() => app.close());
+
+  describe('when the Week was never opened', () => {
+    it('says it is a Draft and saves nothing', async () => {
+      const { body } = await read();
+      expect([body.status, body.shifts, await app.db.rota.count()]).toEqual(['draft', [], 0]);
+    });
+  });
+
+  describe('when the Week is a Draft with Shifts', () => {
+    beforeEach(async () => {
+      const rota = await createRotaFor(app.db, venue, WEEK_START);
+      await createShift(app.db, rota, sam, { startsAt: '2026-11-17T09:00:00Z', endsAt: '2026-11-17T17:00:00Z' });
+    });
+
+    it('says it is a Draft and sends no Shift or Staff Member', async () => {
+      const { body } = await read();
+      expect([body.status, body.shifts, body.staff]).toEqual(['draft', [], []]);
+    });
+  });
+
+  describe('when the Week is published and changes were made after staff were told', () => {
+    let sent: { id: string };
+
+    beforeEach(async () => {
+      const rota = await createPublishedRotaFor(app.db, venue, WEEK_START);
+      sent = await createShift(app.db, rota, sam, { startsAt: '2026-11-17T09:00:00Z', endsAt: '2026-11-17T17:00:00Z' });
+      await app.db.shift.update({ where: { id: sent.id }, data: { response: 'confirmed' } });
+      const removed = await createShift(app.db, rota, pat, {
+        startsAt: '2026-11-18T09:00:00Z',
+        endsAt: '2026-11-18T17:00:00Z',
+      });
+      await app.db.shift.update({ where: { id: removed.id }, data: { deletedAt: new Date('2026-11-17T08:00:00Z') } });
+      await app.db.shift.update({
+        where: { id: sent.id },
+        data: { startsAt: new Date('2026-11-17T11:00:00Z'), endsAt: new Date('2026-11-17T19:00:00Z') },
+      });
+      await createShift(app.db, rota, pat, {
+        startsAt: '2026-11-19T09:00:00Z',
+        endsAt: '2026-11-19T17:00:00Z',
+        notified: false,
+      });
+    });
+
+    it('shows the Shifts as staff were last told them, with the answers', async () => {
+      const { body } = await read();
+      expect(
+        (body.shifts as { startsAt: string; response: string }[]).map(({ startsAt, response }) => [startsAt, response]),
+      ).toEqual([
+        ['2026-11-17T09:00:00.000Z', 'confirmed'],
+        ['2026-11-18T09:00:00.000Z', 'pending'],
+      ]);
+    });
+
+    it('names the Staff Members on those Shifts only by name', async () => {
+      const { body } = await read();
+      expect(body.staff).toEqual([
+        { id: pat.id, name: 'Pat Lee' },
+        { id: sam.id, name: 'Sam Jones' },
+      ]);
+    });
+  });
+
+  describe('when a Shift was moved to another Staff Member after staff were told', () => {
+    beforeEach(async () => {
+      const rota = await createPublishedRotaFor(app.db, venue, WEEK_START);
+      const told = await createShift(app.db, rota, sam, {
+        startsAt: '2026-11-17T09:00:00Z',
+        endsAt: '2026-11-17T17:00:00Z',
+      });
+      const cook = await createRole(app.db, venue, 'Cook', { department: floor });
+      await app.db.shift.update({ where: { id: told.id }, data: { staffMemberId: pat.id, roleId: cook.id } });
+    });
+
+    it('names the Staff Member who was told, with no Role', async () => {
+      const { body } = await read();
+      expect(
+        (body.shifts as { staffMemberId: string; role: string | null }[]).map(({ staffMemberId, role }) => [
+          staffMemberId,
+          role,
+        ]),
+      ).toEqual([[sam.id, null]]);
+    });
+  });
+
+  describe('when the Manager has no access to the Department', () => {
+    let other: { id: string };
+
+    beforeEach(async () => {
+      other = await createDepartment(app.db, venue, 'Kitchen');
+      await createRole(app.db, venue, 'Cook', { department: other });
+      await app.db.departmentAccess.deleteMany({});
+    });
+
+    it('answers as it does for a Department that does not exist', async () => {
+      const unknown = await app.request('GET', path.replace(floor.id, other.id.replace(/^./, '0')), { as: MANAGER });
+      const noAccess = await app.request('GET', path, { as: MANAGER });
+      expect([noAccess.status, await noAccess.text()]).toEqual([unknown.status, await unknown.text()]);
+    });
+  });
+});

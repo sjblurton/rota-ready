@@ -3,6 +3,7 @@ import {
   minutesWorked,
   planAllows,
   rotaSchema,
+  rotaViewSchema,
   rotaStatusesSchema,
   rotaStatus,
   type Rota,
@@ -11,7 +12,7 @@ import {
 import { hashKey, queryOptions, useSuspenseQuery, type QueryClient, type QueryFunction } from '@tanstack/react-query';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
-import { apiGet } from '@/lib/api/api';
+import { apiGet, retryUnlessNotFound } from '@/lib/api/api';
 
 const PUBLISHED_ROTA_REFRESH_MS = 30_000;
 const JUST_FETCHED_MS = 2_000;
@@ -64,6 +65,23 @@ export function rotaQuery({ venueId, departmentId, weekStart }: RotaRef) {
   });
 }
 
+export function publishedRotaQuery({ venueId, departmentId, weekStart }: RotaRef) {
+  return queryOptions({
+    queryKey: [...allRotasKey(venueId), 'published', departmentId, weekStart],
+    queryFn: () =>
+      apiGet(`/api/venues/${venueId}/departments/${departmentId}/published-rotas/${weekStart}`, rotaViewSchema),
+    staleTime: JUST_FETCHED_MS,
+  });
+}
+
+export function refreshingPublishedRotaQuery(rotaRef: RotaRef) {
+  return queryOptions({
+    ...publishedRotaQuery(rotaRef),
+    refetchInterval: PUBLISHED_ROTA_REFRESH_MS,
+    retry: retryUnlessNotFound,
+  });
+}
+
 export function refreshingRotaQuery(rotaRef: RotaRef) {
   return queryOptions({
     ...rotaQuery(rotaRef),
@@ -81,6 +99,15 @@ export function rotaStatusesQuery(venueId: string, weekStart: string) {
     queryKey: ['venues', venueId, 'rota-statuses', weekStart],
     queryFn: () => apiGet(`/api/venues/${venueId}/rotas/${weekStart}/statuses`, rotaStatusesSchema),
     staleTime: 'static',
+  });
+}
+
+export function refreshingRotaStatusesQuery(venueId: string, weekStart: string) {
+  return queryOptions({
+    ...rotaStatusesQuery(venueId, weekStart),
+    staleTime: JUST_FETCHED_MS,
+    refetchInterval: PUBLISHED_ROTA_REFRESH_MS,
+    retry: retryUnlessNotFound,
   });
 }
 
