@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { calendarOf, dayLabelOf, openJourneyPage, pickDate, screenshotStep } from './journey-page';
+import { calendarOf, dayLabelOf, openJourneyPage, pickDate, screenshotStep, phoneOptions } from './journey-page';
 import {
   addRole,
   addStaffMember,
@@ -54,7 +54,7 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
     const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });
     samsStaffLink = await staffLinkOf(owner, venue.id, sam.id);
     page = await openJourneyPage(browser);
-    privateWindow = await browser.newContext();
+    privateWindow = await browser.newContext(phoneOptions(browser));
     await logIn(page, owner, venueName);
     const thisWeek = await thisWeekShownTo(page, venue.id);
     holidayStart = addDays(thisWeek, 28);

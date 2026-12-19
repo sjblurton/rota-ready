@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
-import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep, phoneOptions } from './journey-page';
 import {
   addRole,
   addShift,
@@ -166,7 +166,7 @@ test.describe.serial('Publishing and Staff Links', () => {
     await expect(toast()).toHaveText('Link copied');
     samsPublishedLink = await page.evaluate(() => navigator.clipboard.readText());
     await dismissToasts();
-    const linkWindow = await browser.newContext();
+    const linkWindow = await browser.newContext(phoneOptions(browser));
     const linkPage = await linkWindow.newPage();
     await linkPage.goto(samsPublishedLink);
     await expect(linkPage.getByRole('heading', { level: 1 })).toHaveText('Hi Sam');
@@ -213,13 +213,17 @@ test.describe.serial('Publishing and Staff Links', () => {
     await dismissToasts();
   });
 
-  test("opens Sam's page from the Staff Link in a private window, without logging in", async ({ browser }) => {
-    privateWindow = await browser.newContext();
+  test("opens Sam's page from the Staff Link in a private window, without logging in", async ({
+    browser,
+    browserName,
+  }, testInfo) => {
+    privateWindow = await browser.newContext(phoneOptions(browser));
     const privatePage = await privateWindow.newPage();
     await privatePage.goto(samsLink);
     await expect(privatePage.getByRole('heading', { level: 1 })).toHaveText('Hi Sam');
     await expect(privatePage.getByText('This is your Staff Link for The Rose & Crown.')).toBeVisible();
     await expect(privatePage.getByRole('banner')).toHaveCount(0);
+    await screenshotStep(privatePage, browserName, testInfo, 'staff-link');
   });
 
   test('asks for confirmation before regenerating the Staff Link', async () => {
@@ -248,10 +252,11 @@ test.describe.serial('Publishing and Staff Links', () => {
     await expect(staffLinkPage.getByRole('heading', { level: 1 })).toHaveText('Hi Sam');
   });
 
-  test("shows only Sam's upcoming Published Shift, not next Week's Draft ones", async () => {
+  test("shows only Sam's upcoming Published Shift, not next Week's Draft ones", async ({ browserName }, testInfo) => {
     await expect(
       staffLinkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('listitem'),
     ).toContainText([`${formatLocalDate(addDays(plannedWeek, 6))}20:00–02:00 (+1)`]);
+    await screenshotStep(staffLinkPage, browserName, testInfo, 'staff-link');
     await privateWindow.close();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
