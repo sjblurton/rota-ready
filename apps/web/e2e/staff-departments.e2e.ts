@@ -11,6 +11,7 @@ import {
   signUpOwner,
   type Owner,
 } from './seed';
+import { openSettings } from './open-settings';
 
 const venueName = 'The Red Lion';
 const timeZone = 'Europe/London';
@@ -43,6 +44,7 @@ test.describe.serial('Departments on the Staff tab', () => {
     await addStaffMember(owner, venueId, { name: 'Alex Smith', roleId: chefId, email: 'alex@example.com' });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
+    await openSettings(page);
   });
 
   test.afterAll(async () => {
