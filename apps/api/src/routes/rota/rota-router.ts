@@ -45,8 +45,8 @@ import { sendUpdatesController } from '#src/routes/rota/send-updates/send-update
 import { createSendUpdatesService } from '#src/routes/rota/send-updates/send-updates-service.js';
 
 export function shiftEndpoints({ db, clock }: { db: Db; clock: Clock }): EndpointGroup {
-  const add = addShiftController(createAddShiftService({ db }), clock);
-  const edit = editShiftController(createEditShiftService({ db }), clock);
+  const add = addShiftController(createAddShiftService({ db, clock }), clock);
+  const edit = editShiftController(createEditShiftService({ db, clock }), clock);
   const remove = deleteShiftController(createDeleteShiftService({ db, clock }));
   return {
     tag: 'Shifts',
@@ -86,13 +86,13 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
   } = dependencies;
   const getRota = getRotaController(createGetRotaService({ db, clock, bankHolidays }), clock);
   const getRotaStatuses = getRotaStatusesController(createGetRotaStatusesService({ db }));
-  const addRow = addRowController(createAddRowService({ db }));
+  const addRow = addRowController(createAddRowService({ db, clock }));
   const removeRow = removeRowController(createRemoveRowService({ db, clock }));
   const publish = publishController(createPublishService({ db, clock, staffLinkKey, emailSender, webUrl, logger }));
   const sendUpdates = sendUpdatesController(
-    createSendUpdatesService({ db, staffLinkKey, emailSender, webUrl, logger }),
+    createSendUpdatesService({ db, clock, staffLinkKey, emailSender, webUrl, logger }),
   );
-  const copyLastWeek = copyLastWeekController(createCopyLastWeekService({ db }), getRota.rotaOf);
+  const copyLastWeek = copyLastWeekController(createCopyLastWeekService({ db, clock }), getRota.rotaOf);
   const draft = draftController(
     createDraftService({ db, clock, logger, answerModel, isAvailableFor: isDraftAvailableFor, draftSettings }),
   );

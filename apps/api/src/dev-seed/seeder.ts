@@ -84,6 +84,7 @@ function departmentOf(shift: Shift) {
 
 export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffer }) {
   let now = new Date(0);
+  let actingUserId = '';
   const clock = { now: () => now };
   const logger = pino({ enabled: false });
   let govUkAnswer: unknown = null;
@@ -111,12 +112,12 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
   const addUnavailableEveryWeekService = createAddUnavailableEveryWeekService({ db, clock });
   const addSpecialDayService = createAddSpecialDayService({ db, clock });
   const addShiftNeedService = createAddShiftNeedService({ db });
-  const addShiftService = createAddShiftService({ db });
-  const editShiftService = createEditShiftService({ db });
+  const addShiftService = createAddShiftService({ db, clock });
+  const editShiftService = createEditShiftService({ db, clock });
   const deleteShiftService = createDeleteShiftService({ db, clock });
   const staffLinks = createStaffLinkService({ db });
   const respondToShiftService = createRespondToShiftService({ db, clock });
-  const addRow = createAddRowService({ db });
+  const addRow = createAddRowService({ db, clock });
   const publishService = createPublishService({
     db,
     clock,
@@ -125,7 +126,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     webUrl: 'http://localhost:5173',
     logger,
   });
-  const copyLastWeekService = createCopyLastWeekService({ db });
+  const copyLastWeekService = createCopyLastWeekService({ db, clock });
 
   return {
     setClock(instant: Date) {
@@ -133,6 +134,7 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     },
 
     async createVenue(owner: SeedOwner, details: CreateVenueRequest) {
+      actingUserId = owner.id;
       await recordSignInService({ userId: owner.id, email: owner.email });
       return succeeded('create the Venue', await createVenueService(owner.id, details)).venue;
     },
@@ -224,37 +226,45 @@ export function createSeeder({ db, staffLinkKey }: { db: Db; staffLinkKey: Buffe
     },
 
     async addShift(venue: Venue, weekStart: string, request: ShiftRequest) {
-      return succeeded(`add a Shift starting ${request.startsAt}`, await addShiftService(venue, weekStart, request))
-        .shift;
+      return succeeded(
+        `add a Shift starting ${request.startsAt}`,
+        await addShiftService(venue, actingUserId, weekStart, request),
+      ).shift;
     },
 
     async editShift(venue: Venue, weekStart: string, shift: Shift, request: ShiftRequest) {
       succeeded(
         `edit the Shift ${shift.id}`,
-        await editShiftService(venue, departmentOf(shift), weekStart, shift.id, request),
+        await editShiftService(venue, actingUserId, departmentOf(shift), weekStart, shift.id, request),
       );
     },
 
     async deleteShift(weekStart: string, shift: Shift) {
-      succeeded(`delete the Shift ${shift.id}`, await deleteShiftService(departmentOf(shift), weekStart, shift.id));
+      succeeded(
+        `delete the Shift ${shift.id}`,
+        await deleteShiftService(shift.venueId, actingUserId, departmentOf(shift), weekStart, shift.id),
+      );
     },
 
     async publish(venue: Venue, department: SeedDepartment, weekStart: string) {
       succeeded(
         `publish ${department.name}'s Week of ${weekStart}`,
-        await publishService(venue, department, weekStart),
+        await publishService(venue, actingUserId, department, weekStart),
       );
     },
 
     async addRow(venue: Venue, department: SeedDepartment, weekStart: string, row: NewRotaRow) {
       succeeded(
         `add a row to ${department.name}'s Week of ${weekStart}`,
-        await addRow(venue, department, weekStart, row),
+        await addRow(venue, actingUserId, department, weekStart, row),
       );
     },
 
     async copyLastWeek(venue: Venue, department: SeedDepartment, weekStart: string) {
-      succeeded(`copy last Week into ${weekStart}`, await copyLastWeekService(venue, department, weekStart));
+      succeeded(
+        `copy last Week into ${weekStart}`,
+        await copyLastWeekService(venue, actingUserId, department, weekStart),
+      );
     },
 
     async addOperatorRecords(venue: Venue, owner: SeedOwner, now: Date) {

@@ -11,8 +11,8 @@ export function editShiftController(editShift: EditShiftService, clock: Clock) {
   }
 
   return {
-    inDepartment: handlerFor(editShiftContract, ({ venue, department, params, body }) =>
-      edited(venue, department, params.weekStart, params.shiftId, body),
+    inDepartment: handlerFor(editShiftContract, ({ venue, userId, department, params, body }) =>
+      edited(venue, userId, department, params.weekStart, params.shiftId, body),
     ),
   };
 }

@@ -1,6 +1,6 @@
 import { apiErrorCode } from '@rota-ready/shared';
 import type { Logger } from 'pino';
-import type { Venue } from '#src/generated/prisma/client.js';
+import { RotaHistoryKind, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
@@ -12,6 +12,7 @@ import {
   type NotifyResult,
   type StaffMemberToNotify,
 } from '#src/modules/notify-staff/notify-staff-service.js';
+import { recordRotaHistory } from '#src/modules/rota-history/rota-history.js';
 import { findOrStartRota, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { markShiftsOfRotaNotified } from '#src/modules/shift-notifications/shift-notification-data.js';
 import { findActiveStaffMembersOnRota, publishDraftRota } from './publish-data.js';
@@ -30,13 +31,21 @@ export function createPublishService({ db, clock, staffLinkKey, emailSender, web
 
   return async function publish(
     venue: Venue,
+    userId: string,
     department: RotaDepartment,
     weekStart: string,
   ): Promise<({ ok: true } & NotifyResult<StaffMemberToNotify>) | Refused<'rota_already_published'>> {
     const rota = await findOrStartRota(db, department, weekStart);
     const published = await db.$transaction(async (tx) => {
-      if (!(await publishDraftRota(tx, rota.id, clock.now()))) return false;
+      const now = clock.now();
+      if (!(await publishDraftRota(tx, rota.id, now))) return false;
       await markShiftsOfRotaNotified(tx, rota.id);
+      await recordRotaHistory(tx, now, {
+        venueId: venue.id,
+        rotaId: rota.id,
+        userId,
+        kind: RotaHistoryKind.published,
+      });
       return true;
     });
     if (!published) return refuse(apiErrorCode.rota_already_published);
