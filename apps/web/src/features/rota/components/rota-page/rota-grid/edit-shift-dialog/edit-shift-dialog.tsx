@@ -13,6 +13,8 @@ import {
 import { type ShiftSummary } from './delete-shift-dialog/delete-shift-dialog';
 import { EditShiftForm } from './edit-shift-form/edit-shift-form';
 import { ShiftWarningDescriptions } from './shift-warning-descriptions/shift-warning-descriptions';
+import { UnavailableDayNotice } from '@/features/rota/components/rota-page/rota-grid/unavailable-day-notice/unavailable-day-notice';
+import type { UnavailableDay } from '@/features/rota/components/rota-page/rota-grid/unavailable-on-rota/unavailable-on-rota';
 import { PhoneShiftTrigger } from './phone-shift-trigger/phone-shift-trigger';
 import { ShiftWarningNotes } from './shift-warning-notes/shift-warning-notes';
 import { shiftButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
@@ -23,7 +25,9 @@ type EditShiftDialogProps = {
   rotaRef: RotaRef;
   shift: Shift;
   times: string;
-} & ({ layout: 'computer' } | { layout: 'phone'; onAddAnother: (saved: Shift) => void });
+} & (
+  { layout: 'computer' } | { layout: 'phone'; unavailable: UnavailableDay | null; onAddAnother: (saved: Shift) => void }
+);
 
 export function EditShiftDialog(props: EditShiftDialogProps) {
   const { rotaRef, shift, times, layout } = props;
@@ -66,6 +70,12 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
           <DialogTitle>{t('rota.editShift.title')}</DialogTitle>
           <DialogDescription>{t('rota.editShift.description', summary)}</DialogDescription>
         </DialogHeader>
+        {layout === 'phone' && shift.declineReason && (
+          <p className="text-sm">{t('rota.editShift.declineReason', { reason: shift.declineReason })}</p>
+        )}
+        {props.layout === 'phone' && props.unavailable && (
+          <UnavailableDayNotice venueId={rotaRef.venueId} unavailable={props.unavailable} />
+        )}
         <ShiftWarningNotes sentences={warnings.sentencesTheFormDoesNotShow} />
         <EditShiftForm
           rotaRef={rotaRef}

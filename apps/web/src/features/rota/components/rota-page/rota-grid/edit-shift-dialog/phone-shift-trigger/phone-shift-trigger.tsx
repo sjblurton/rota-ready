@@ -1,5 +1,5 @@
 import { shiftResponse, shiftTimeParts, type Shift } from '@rota-ready/shared';
-import { Check, FileText, Hourglass, Lock, MessageSquareOff, Pencil, Sparkles, TriangleAlert, X } from 'lucide-react';
+import { Check, FileText, Lock, MessageSquareOff, Pencil, Sparkles, TriangleAlert, X } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
@@ -26,7 +26,6 @@ export function PhoneShiftTrigger({
   const times = shiftTimeParts(new Date(shift.startsAt), new Date(shift.endsAt), { timeZone: marks.timeZone });
   const declined = marks.response === shiftResponse.declined;
   const confirmed = marks.response === shiftResponse.confirmed;
-  const waiting = marks.response === shiftResponse.pending || marks.response === 'noReply';
   const end = shift.untilClose
     ? t('shiftTimes.close')
     : times.extraDays > 0
@@ -40,8 +39,7 @@ export function PhoneShiftTrigger({
       className={cn(
         'flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-md border-2 px-0.5 py-1 text-xs leading-tight font-medium tabular-nums',
         declined && 'border-transparent bg-destructive text-white',
-        waiting && 'border-transparent bg-secondary text-secondary-foreground',
-        !declined && !waiting && 'border-transparent bg-success text-success-foreground',
+        !declined && 'border-transparent bg-success text-success-foreground',
         marks.warning && 'border-warning-border',
         className,
       )}
@@ -54,7 +52,6 @@ export function PhoneShiftTrigger({
         {marks.note && <FileText className="size-3" />}
         {confirmed && <Check className="size-3" />}
         {declined && <X className="size-3" />}
-        {marks.response === shiftResponse.pending && <Hourglass className="size-3" />}
         {marks.response === 'noReply' && <MessageSquareOff className="size-3" />}
         {marks.closed && <Lock className="size-3" />}
         {marks.changed && <Pencil className="size-3" />}

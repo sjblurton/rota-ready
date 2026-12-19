@@ -462,6 +462,10 @@
     },
     "phone": {
       "hoursOf": "{{worked}} of {{limit}}",
+      "hoursOfMaximum": "{{worked}}, max {{limit}}",
+      "hoursOfTargetAndMaximum": "{{worked}} of {{target}}, max {{maximum}}",
+      "role": "{{role}}",
+      "unavailableNotice": "Unavailable",
       "hasWarning": "has a warning",
       "hasNote": "has a note",
       "shiftName": "{{label}}. {{marks}}",
@@ -535,7 +539,7 @@
       "closed": "Closed: no Opening Hours that weekday, or a closed Special Day",
       "bankHoliday": "Bank Holiday: hours stay the same unless you add a Special Day",
       "unavailableAllDay": "Unavailable all day: dates off, or all day every week",
-      "unavailablePartDay": "Unavailable part of the day: the times show in the cell"
+      "unavailablePartDay": "Unavailable part of the day: tap the day to see the times"
     },
     "shiftNotice": {
       "closedUsualWeek": "Closed on {{weekdays}} in the usual week. You can still save this Shift.",
@@ -600,6 +604,7 @@
       "cancel": "Cancel"
     },
     "editShift": {
+      "declineReason": "Declined: {{reason}}",
       "label": "Edit {{name}}'s Shift on {{day}}, {{times}}",
       "title": "Edit Shift",
       "description": "{{name}}, {{day}}, {{times}}",
@@ -1234,7 +1239,7 @@
       "steps": {
         "open": "Open a **Published** Week on the Rota.",
         "answer": "Read the badge under each Shift: **Pending** or **Confirmed**.",
-        "declined": "Click a **Declined** badge to read the reason, if they gave one.",
+        "declined": "Read the reason under a **Declined** badge on a computer, or in Edit Shift on a phone, if they gave one.",
         "noReply": "**No reply** means the Shift has started and they never answered."
       },
       "tips": {

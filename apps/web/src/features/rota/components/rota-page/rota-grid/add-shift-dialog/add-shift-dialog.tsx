@@ -37,7 +37,13 @@ export function AddShiftDialog({ rotaRef, staffMember, day, phone }: AddShiftDia
           </Button>
         )}
       </DialogTrigger>
-      <AddShiftDialogContent rotaRef={rotaRef} staffMember={staffMember} day={day} onDone={() => setOpen(false)} />
+      <AddShiftDialogContent
+        rotaRef={rotaRef}
+        staffMember={staffMember}
+        day={day}
+        unavailable={phone?.unavailable ?? null}
+        onDone={() => setOpen(false)}
+      />
     </Dialog>
   );
 }

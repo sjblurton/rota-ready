@@ -79,7 +79,7 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother }:
           />
           <FieldError errors={[form.formState.errors.root]} />
         </FieldGroup>
-        <DialogFooter>
+        <DialogFooter className="sm:flex-wrap">
           {onAddAnother && (
             <Button type="button" variant="outline" disabled={edit.isPending} onClick={addAnother}>
               {t('rota.editShift.addAnother')}

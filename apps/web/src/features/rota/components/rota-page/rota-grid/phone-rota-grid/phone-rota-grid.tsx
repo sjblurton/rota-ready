@@ -16,14 +16,19 @@ interface PhoneRotaGridProps {
 
 export function PhoneRotaGrid({ rotaRef, today }: PhoneRotaGridProps) {
   const { t } = useTranslation();
-  const [another, setAnother] = useState<AnotherShiftTarget | null>(null);
+  const [anotherOpened, setAnotherOpened] = useState<{ target: AnotherShiftTarget; rotaKey: string } | null>(null);
+  const rotaKey = `${rotaRef.departmentId}-${rotaRef.weekStart}`;
+  const another = anotherOpened?.rotaKey === rotaKey ? anotherOpened.target : null;
   const data = useRotaGridData({ rotaRef, today });
   const { days, rows, removedFromRota, weekEnded, shifts } = data;
 
   function addAnotherAfter(saved: Shift) {
-    setAnother({
-      staffMemberId: saved.staffMemberId,
-      day: shiftFormValues({ shift: saved, timeZone: data.timeZone }).date,
+    setAnotherOpened({
+      rotaKey,
+      target: {
+        staffMemberId: saved.staffMemberId,
+        day: shiftFormValues({ shift: saved, timeZone: data.timeZone }).date,
+      },
     });
   }
 
@@ -67,7 +72,7 @@ export function PhoneRotaGrid({ rotaRef, today }: PhoneRotaGridProps) {
           </tbody>
         ))}
       </table>
-      <PhoneAddAnotherDialog rotaRef={rotaRef} target={another} onClose={() => setAnother(null)} />
+      <PhoneAddAnotherDialog rotaRef={rotaRef} target={another} onClose={() => setAnotherOpened(null)} />
     </>
   );
 }

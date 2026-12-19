@@ -10,6 +10,8 @@ export function PhoneHours({ hours }: { hours: StaffMemberWeekHours | undefined 
   const { workedMinutes, targetMinutes, maximumMinutes } = hours;
   const overBy = maximumMinutes !== null && workedMinutes > maximumMinutes ? workedMinutes - maximumMinutes : null;
   const limit = overBy === null ? (targetMinutes ?? maximumMinutes) : maximumMinutes;
+  const bothLimits =
+    overBy === null && targetMinutes !== null && maximumMinutes !== null ? { targetMinutes, maximumMinutes } : null;
   const worked = duration(workedMinutes);
   return (
     <p
@@ -20,7 +22,20 @@ export function PhoneHours({ hours }: { hours: StaffMemberWeekHours | undefined 
       }
     >
       {overBy !== null && <TriangleAlert aria-hidden="true" className="size-4" />}
-      {limit === null ? worked : t('rota.phone.hoursOf', { worked, limit: duration(limit) })}
+      {limit === null && worked}
+      {limit !== null &&
+        bothLimits &&
+        t('rota.phone.hoursOfTargetAndMaximum', {
+          worked,
+          target: duration(bothLimits.targetMinutes),
+          maximum: duration(bothLimits.maximumMinutes),
+        })}
+      {limit !== null &&
+        !bothLimits &&
+        t(overBy === null && targetMinutes === null ? 'rota.phone.hoursOfMaximum' : 'rota.phone.hoursOf', {
+          worked,
+          limit: duration(limit),
+        })}
       {overBy !== null && <span className="sr-only">{t('rota.hours.over', { over: duration(overBy) })}</span>}
     </p>
   );

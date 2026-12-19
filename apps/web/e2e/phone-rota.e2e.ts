@@ -9,6 +9,7 @@ import {
   addShift,
   addStaffMember,
   addUnavailableDate,
+  setStaffMemberRoles,
   addUnavailableEveryWeek,
   createVenue,
   logIn,
@@ -50,6 +51,7 @@ test.describe.serial('The phone Rota', () => {
   let venueId: string;
   let draftWeek: string;
   let publishedWeek: string;
+  let roleWeek: string;
   const staffIds: string[] = [];
 
   function day(week: string, offset: number) {
@@ -91,6 +93,7 @@ test.describe.serial('The phone Rota', () => {
     await logIn(page, owner, venueName);
     draftWeek = addDays(await thisWeekShownTo(page, venueId), 7);
     publishedWeek = addDays(draftWeek, 7);
+    roleWeek = addDays(draftWeek, 14);
     const [first, second, third, fourth, fifth, sixth] = staffIds;
     const venue2 = { id: venueId, timeZone };
     for (const offset of [0, 1, 2, 3, 4, 5, 6]) {
@@ -112,6 +115,24 @@ test.describe.serial('The phone Rota', () => {
       date: day(draftWeek, 2),
       startTime: '16:00',
       endTime: '23:00',
+    });
+    await setStaffMemberHours(owner, {
+      venueId,
+      staffMemberId: first ?? '',
+      hours: { targetHours: 40, maximumHours: 60 },
+    });
+    const waiter = await addRole(owner, { venueId, name: 'Waiter' });
+    await setStaffMemberRoles(owner, {
+      venueId,
+      staffMemberId: sixth ?? '',
+      roles: { roleIds: [chef.id, waiter.id], usualRoleId: chef.id },
+    });
+    await addShift(owner, venue2, {
+      staffMemberId: sixth ?? '',
+      date: day(roleWeek, 0),
+      startTime: '10:00',
+      endTime: '15:00',
+      roleId: waiter.id,
     });
     await setStaffMemberHours(owner, {
       venueId,
@@ -327,17 +348,19 @@ test.describe.serial('The phone Rota', () => {
     await expect(grid().getByRole('button', { name: `Add Shift for ${fifth}, ${tuesday}` })).toHaveCount(0);
   });
 
-  test('shows Pending as its own mark and name, not as Confirmed', async () => {
+  test('names Pending without drawing a mark, and does not show it as Confirmed', async () => {
     await openWeek(publishedWeek);
-    await expect(
-      grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[1] ?? ''}'s Shift on .*\\. Pending`) }),
-    ).toBeVisible();
+    const pending = grid().getByRole('button', {
+      name: new RegExp(`^Edit ${longNames[1] ?? ''}'s Shift on .*\\. Pending`),
+    });
+    await expect(pending).toBeVisible();
+    await expect(pending.locator('svg')).toHaveCount(0);
     await expect(
       grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[1] ?? ''}'s Shift on .*Confirmed`) }),
     ).toHaveCount(0);
   });
 
-  test('keeps a named Unavailable mark on a day that has a Shift', async ({ browserName }, testInfo) => {
+  test('shows a day with a Shift as the Shift, with no Unavailable tint or mark, and says it in Edit Shift', async () => {
     await openWeek(draftWeek);
     const sixthsFriday = grid()
       .getByRole('cell')
@@ -346,8 +369,78 @@ test.describe.serial('The phone Rota', () => {
           name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on ${formatLocalDate(day(draftWeek, 5))}`),
         }),
       });
-    await expect(sixthsFriday.getByRole('img', { name: 'Unavailable' })).toBeVisible();
-    await screenshotStep(page, { browserName, testInfo, name: 'unavailable-with-shift' });
+    await expect(sixthsFriday.getByRole('img', { name: 'Unavailable' })).toHaveCount(0);
+    await expect(sixthsFriday).not.toHaveClass(/unavailable/);
+    await sixthsFriday.getByRole('button').first().click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toContainText('Unavailable');
+    await page.keyboard.press('Escape');
+  });
+
+  test('shows the Decline Reason in Edit Shift', async () => {
+    await openWeek(publishedWeek);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on .*\\. Declined`) })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toContainText('Declined: Away');
+    await page.keyboard.press('Escape');
+  });
+
+  test('shows the part-day Unavailable times in Add a Shift', async () => {
+    await openWeek(draftWeek);
+    await grid()
+      .getByRole('button', {
+        name: new RegExp(`^Add Shift for ${longNames[4] ?? ''}, ${formatLocalDate(day(draftWeek, 4))}`),
+      })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toContainText(/before 12:00/i);
+    await page.keyboard.press('Escape');
+  });
+
+  test('names a Role that is not the usual one in the Shift name', async () => {
+    await openWeek(roleWeek);
+    await expect(
+      grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on .*Waiter`) }),
+    ).toBeVisible();
+  });
+
+  test('says when a number is a maximum, and shows the target and the maximum together', async () => {
+    await openWeek(draftWeek);
+    await expect(
+      grid()
+        .getByText(/of \S+, max \S+/)
+        .first(),
+    ).toBeVisible();
+  });
+
+  test('drops the Add another Shift dialog when going back to another Week', async () => {
+    await openWeek(roleWeek);
+    await openWeek(draftWeek);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${longNames[0] ?? ''}'s Shift on`) })
+      .first()
+      .click();
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Add another Shift' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(roleWeek));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('keeps every Edit Shift button inside the dialog on a tablet held upright', async () => {
+    await page.setViewportSize({ width: 834, height: 1112 });
+    await openWeek(draftWeek);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${longNames[2] ?? ''}'s Shift on`) })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    const box = await dialog.boundingBox();
+    const buttons = dialog.getByRole('button');
+    for (let index = 0; index < (await buttons.count()); index++) {
+      const button = await buttons.nth(index).boundingBox();
+      expect((button?.x ?? 0) + (button?.width ?? 0)).toBeLessThanOrEqual((box?.x ?? 0) + (box?.width ?? 0) + 1);
+    }
+    await page.keyboard.press('Escape');
+    await page.setViewportSize(phone390);
   });
 
   test('keeps the page, not just the grid, when the window crosses 1024 px with several Departments', async () => {
