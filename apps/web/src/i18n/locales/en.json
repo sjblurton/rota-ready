@@ -795,7 +795,7 @@
       "label": "Note for the AI (optional)",
       "aiCopy": "Sent to the AI when it drafts a Rota. They never see it. Keep health and personal details out.",
       "labelWithoutAi": "Note (optional)",
-      "copyWithoutAi": "Only you see this. Staff never do. Keep health and personal details out.",
+      "copyWithoutAi": "Staff never see this. Keep health and personal details out.",
       "under18": "Rota Ready doesn't check the extra limits for under-18s, so check their Shifts yourself.",
       "placeholder": "Prefers not to close two nights running",
       "count": "{{length}} / {{max}}",

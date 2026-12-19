@@ -102,9 +102,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
   test('shows the note copy and under-18s, and counts the characters', async () => {
     await openSection(samsSections().getByRole('button', { name: /^Note/ }), samsSections());
     const noteBox = page.getByLabel('Note (optional)');
-    await expect(noteBox).toHaveAccessibleDescription(
-      /Only you see this\. Staff never do\. Keep health and personal details out\./,
-    );
+    await expect(noteBox).toHaveAccessibleDescription(/Staff never see this\. Keep health and personal details out\./);
     await expect(samsSections().getByText("Rota Ready doesn't check the extra limits for under-18s")).toBeVisible();
     await noteBox.fill(note);
     await expect(samsSections().getByText(`${note.length} / 500`)).toBeVisible();
