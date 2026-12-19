@@ -14,7 +14,7 @@ import {
   refetchDraftAllowance,
   refetchRotaAfterShiftsChange,
   forgetOtherRotas,
-  forgetRota,
+  refetchOrForgetRota,
   addShiftToRota,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -106,9 +106,7 @@ export function useDraftWithAi(rotaRef: RotaRef) {
     () => () => {
       if (!inFlight.current) return;
       inFlight.current.abort();
-      const leftRota = { venueId, departmentId, weekStart };
-      forgetOtherRotas(queryClient, leftRota);
-      forgetRota(queryClient, leftRota);
+      queueMicrotask(() => refetchOrForgetRota(queryClient, { venueId, departmentId, weekStart }));
     },
     [queryClient, venueId, departmentId, weekStart],
   );

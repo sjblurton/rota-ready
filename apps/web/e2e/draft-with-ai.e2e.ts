@@ -223,17 +223,30 @@ test.describe.serial('Draft with AI', () => {
     await screenshotCloseUp(panel(), 'skipped', browserName, testInfo);
   });
 
-  test('keeps the hours right when the Owner leaves the Week while a draft is running', async () => {
+  test('loads the Week again on return after leaving it mid-draft, even if an answer sent as the Owner left was too old', async () => {
     const farWeek = addDays(plannedWeek, 28);
+    const rotaGet = `**/rotas/${farWeek}`;
+    let tooOld = false;
     await page.goto(`/venues/${venueId}/rota/${farWeek}`);
+    await page.route(rotaGet, async (route) => {
+      if (route.request().method() !== 'GET' || !tooOld) return route.continue();
+      const response = await route.fetch();
+      const rota = (await response.json()) as { shifts: unknown[]; hours: { workedMinutes: number }[] };
+      return route.fulfill({
+        response,
+        json: { ...rota, shifts: [], hours: rota.hours.map((each) => ({ ...each, workedMinutes: 0 })) },
+      });
+    });
     await openPanel();
     await instructionsBox().fill(STUB_HOLD_AFTER_ONE_SHIFT);
     await panel().getByRole('button', { name: 'Draft', exact: true }).click();
     await expect(samsShift(farWeek)).toBeVisible();
+    tooOld = true;
     await page.getByRole('link', { name: 'Next Week' }).click();
     await expect(
       page.getByRole('heading', { name: `Week of ${formatLocalDate(addDays(farWeek, 7), { withYear: true })}` }),
     ).toBeVisible();
+    tooOld = false;
     await page.getByRole('link', { name: 'Previous Week' }).click();
     await expect(
       page.getByRole('heading', { name: `Week of ${formatLocalDate(farWeek, { withYear: true })}` }),
@@ -246,5 +259,32 @@ test.describe.serial('Draft with AI', () => {
         .getByRole('cell')
         .first(),
     ).toContainText('8h');
+    await page.unroute(rotaGet);
+  });
+
+  test('keeps the grid on screen when the Owner closes the panel mid-draft, while the Rota is asked for again', async () => {
+    const lateWeek = addDays(plannedWeek, 35);
+    const rotaGet = `**/rotas/${lateWeek}`;
+    await page.goto(`/venues/${venueId}/rota/${lateWeek}`);
+    await openPanel();
+    await instructionsBox().fill(STUB_HOLD_AFTER_ONE_SHIFT);
+    await panel().getByRole('button', { name: 'Draft', exact: true }).click();
+    await expect(samsShift(lateWeek)).toBeVisible();
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(rotaGet, async (route) => {
+      if (route.request().method() === 'GET') await gate;
+      await route.continue();
+    });
+    const asked = page.waitForRequest((request) => request.method() === 'GET' && request.url().endsWith(lateWeek));
+    await page.getByRole('button', { name: 'Draft with AI' }).click();
+    await asked;
+    await expect(panel()).toHaveCount(0);
+    await expect(samsShift(lateWeek)).toBeVisible();
+    release();
+    await expect(samsShift(lateWeek)).toBeVisible();
+    await page.unroute(rotaGet);
   });
 });

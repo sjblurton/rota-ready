@@ -218,6 +218,16 @@ export function forgetRota(queryClient: QueryClient, rotaRef: RotaRef) {
     .catch(() => undefined);
 }
 
+export function refetchOrForgetRota(queryClient: QueryClient, rotaRef: RotaRef) {
+  const query = queryClient.getQueryCache().find({ queryKey: rotaQuery(rotaRef).queryKey, exact: true });
+  if (query?.isActive()) {
+    refetchRotaAfterShiftsChange(queryClient, rotaRef);
+    return;
+  }
+  forgetOtherRotas(queryClient, rotaRef);
+  forgetRota(queryClient, rotaRef);
+}
+
 export function refetchRotaAfterShiftsChange(queryClient: QueryClient, rotaRef: RotaRef) {
   forgetOtherRotas(queryClient, rotaRef);
   refetchRota(queryClient, rotaRef);

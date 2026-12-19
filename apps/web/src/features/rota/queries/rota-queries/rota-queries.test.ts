@@ -8,6 +8,7 @@ import {
   forgetOtherRotas,
   forgetRota,
   forgetRotas,
+  refetchOrForgetRota,
   refetchRota,
   rotaQuery,
   type RotaRef,
@@ -616,6 +617,40 @@ describe('when the Owner leaves a Week where a draft was running', () => {
 
     it('asks again once that answer is in', () => {
       expect(network.requests()).toBe(2);
+    });
+  });
+});
+
+describe('when the panel of a running draft unmounts', () => {
+  beforeEach(() => {
+    queryClient.setQueryData(queryKey, rotaWith([first]));
+  });
+
+  describe('and the Rota is still shown', () => {
+    let stopShowing: () => void;
+
+    beforeEach(async () => {
+      stopShowing = new QueryObserver(queryClient, rotaQuery(rotaRef)).subscribe(() => undefined);
+      refetchOrForgetRota(queryClient, rotaRef);
+      await settle();
+    });
+
+    afterEach(() => {
+      stopShowing();
+    });
+
+    it('keeps the Rota on screen while it asks again', () => {
+      expect([cachedShifts(queryClient), network.requests()]).toEqual([[first], 1]);
+    });
+  });
+
+  describe('and the Week was left', () => {
+    beforeEach(() => {
+      refetchOrForgetRota(queryClient, rotaRef);
+    });
+
+    it('forgets the Rota, so it loads again on return', () => {
+      expect(queryClient.getQueryData(queryKey)).toBeUndefined();
     });
   });
 });
