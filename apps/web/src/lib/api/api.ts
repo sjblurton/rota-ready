@@ -63,6 +63,10 @@ export function isApiDown(error: unknown) {
   return error instanceof ApiDownError;
 }
 
+export function retryUnlessNotFound(failures: number, error: unknown) {
+  return failures < 3 && !hasErrorCode(error, apiErrorCode.not_found);
+}
+
 export function hasErrorCode(error: unknown, code: ApiErrorCode) {
   return error instanceof ApiError && error.code === code;
 }

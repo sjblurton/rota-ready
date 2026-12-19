@@ -6,7 +6,7 @@ import { rotaDaysOf } from '@/features/rota/components/rota-days/rota-days';
 import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
 import { WeekLink } from '@/features/rota/components/week-link/week-link';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
-import { publishedRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { refreshingPublishedRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { useLeaveWhenAccessLost } from './use-leave-when-access-lost/use-leave-when-access-lost';
 import { ViewerRotaDay } from './viewer-rota-day/viewer-rota-day';
@@ -21,8 +21,8 @@ interface ViewerRotaPageProps {
 export function ViewerRotaPage({ rotaRef, department, thisWeekStart, today }: ViewerRotaPageProps) {
   const { t } = useTranslation();
   const { venueId, weekStart } = rotaRef;
-  const { data: rota, error } = useSuspenseQuery(publishedRotaQuery(rotaRef));
-  const accessLost = useLeaveWhenAccessLost(error, venueId);
+  const { data: rota, error } = useSuspenseQuery(refreshingPublishedRotaQuery(rotaRef));
+  const accessLost = useLeaveWhenAccessLost(error, rotaRef);
   const { data: venue } = useSuspenseQuery(venueQuery(venueId));
   const { times } = useShiftTimesFormat(venue.timeZone);
   if (accessLost) return null;
@@ -49,7 +49,7 @@ export function ViewerRotaPage({ rotaRef, department, thisWeekStart, today }: Vi
           </WeekLink>
         </div>
       </div>
-      <DepartmentTabs rotaRef={rotaRef} refreshStatuses>
+      <DepartmentTabs rotaRef={rotaRef} refreshing>
         <div className="flex flex-wrap items-center gap-2">
           <RotaStatusBadge status={rota.status} />
         </div>

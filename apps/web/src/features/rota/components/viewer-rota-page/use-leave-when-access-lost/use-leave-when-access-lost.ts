@@ -1,21 +1,40 @@
 import { apiErrorCode } from '@rota-ready/shared';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { refreshingDepartmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
+import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { landingAfterAccessLost } from '@/features/venues/utils/venue-landing/venue-landing';
 import { hasErrorCode } from '@/lib/api/api';
 
-export function useLeaveWhenAccessLost(refreshError: unknown, venueId: string) {
+function useAccessLost(rotaError: unknown, { venueId, departmentId }: RotaRef) {
+  const { data: departments, error: departmentsError } = useSuspenseQuery(refreshingDepartmentsQuery(venueId));
+  return (
+    hasErrorCode(rotaError, apiErrorCode.not_found) ||
+    hasErrorCode(departmentsError, apiErrorCode.not_found) ||
+    !departments.some(({ id }) => id === departmentId)
+  );
+}
+
+function useLandingFailure() {
+  const [failure, setFailure] = useState<unknown>(null);
+  if (failure) throw failure;
+  return setFailure;
+}
+
+export function useLeaveWhenAccessLost(rotaError: unknown, rotaRef: RotaRef) {
+  const { venueId } = rotaRef;
   const queryClient = useQueryClient();
   const router = useRouter();
-  const accessLost = hasErrorCode(refreshError, apiErrorCode.not_found);
+  const failWith = useLandingFailure();
+  const accessLost = useAccessLost(rotaError, rotaRef);
 
   useEffect(() => {
     if (!accessLost) return;
     landingAfterAccessLost(queryClient, venueId)
       .then((landing) => router.navigate(landing))
-      .catch(() => undefined);
-  }, [accessLost, queryClient, router, venueId]);
+      .catch(failWith);
+  }, [accessLost, queryClient, router, venueId, failWith]);
 
   return accessLost;
 }

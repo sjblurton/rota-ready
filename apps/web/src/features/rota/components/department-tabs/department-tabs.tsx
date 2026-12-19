@@ -4,7 +4,10 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shadcn/components/ui/tabs';
-import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
+import {
+  departmentsQuery,
+  refreshingDepartmentsQuery,
+} from '@/features/departments/queries/department-queries/department-queries';
 import {
   refreshingRotaStatusesQuery,
   rotaStatusesQuery,
@@ -14,16 +17,18 @@ import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/ro
 
 interface DepartmentTabsProps {
   rotaRef: RotaRef;
-  refreshStatuses?: boolean;
+  refreshing?: boolean;
   children: ReactNode;
 }
 
-export function DepartmentTabs({ rotaRef, refreshStatuses = false, children }: DepartmentTabsProps) {
+export function DepartmentTabs({ rotaRef, refreshing = false, children }: DepartmentTabsProps) {
   const { t } = useTranslation();
   const { venueId, departmentId, weekStart } = rotaRef;
-  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const { data: departments } = useSuspenseQuery(
+    refreshing ? refreshingDepartmentsQuery(venueId) : departmentsQuery(venueId),
+  );
   const { data: statuses } = useSuspenseQuery(
-    refreshStatuses ? refreshingRotaStatusesQuery(venueId, weekStart) : rotaStatusesQuery(venueId, weekStart),
+    refreshing ? refreshingRotaStatusesQuery(venueId, weekStart) : rotaStatusesQuery(venueId, weekStart),
   );
 
   if (departments.length < 2) return children;

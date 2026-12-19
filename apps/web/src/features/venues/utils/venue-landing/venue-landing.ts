@@ -37,3 +37,12 @@ export async function landingAfterAccessLost(queryClient: QueryClient, venueId: 
   const venue = venues.find(({ id }) => id === venueId);
   return venue ? landingForVenue(queryClient, venue) : ({ to: '/onboarding' } as const);
 }
+
+export async function landingIfAccessWasLost(queryClient: QueryClient, venueId: string, departmentId: string) {
+  const listedBefore = queryClient.getQueryData(departmentsQuery(venueId).queryKey) ?? [];
+  const landing = await landingAfterAccessLost(queryClient, venueId);
+  const listedNow = queryClient.getQueryData(departmentsQuery(venueId).queryKey) ?? [];
+  const wasListed = listedBefore.some(({ id }) => id === departmentId);
+  const isListed = listedNow.some(({ id }) => id === departmentId);
+  return wasListed && !isListed ? landing : null;
+}

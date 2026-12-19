@@ -350,6 +350,14 @@ export async function giveManagerAccess(manager: Owner, department: { id: string
   await db.end();
 }
 
+export async function removeManagerAccessTo(manager: Owner, department: { id: string }) {
+  const user = (await ok(await manager.api.get('/api/me'))) as { id: string };
+  const db = new pg.Client({ connectionString: requiredEnv('DATABASE_URL') });
+  await db.connect();
+  await db.query('DELETE FROM department_access WHERE user_id = $1 AND department_id = $2', [user.id, department.id]);
+  await db.end();
+}
+
 export async function removeManagerAccess(manager: Owner) {
   const user = (await ok(await manager.api.get('/api/me'))) as { id: string };
   const db = new pg.Client({ connectionString: requiredEnv('DATABASE_URL') });
