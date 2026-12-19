@@ -19,12 +19,17 @@ export function ConfirmWeekShifts({ token, weekShifts, weekHeadingId }: ConfirmW
         <Button
           size="lg"
           className="w-full sm:w-auto sm:self-start"
-          disabled={isPending}
+          aria-disabled={isPending}
           aria-describedby={weekHeadingId}
           onClick={confirmAll}
         >
           {t('staffLink.page.confirmAll', { count })}
         </Button>
+      )}
+      {isPending && (
+        <p role="status" className="text-sm">
+          {t('staffLink.page.confirmingAll')}
+        </p>
       )}
       {outcome && (
         <p
@@ -34,8 +39,15 @@ export function ConfirmWeekShifts({ token, weekShifts, weekHeadingId }: ConfirmW
           ref={(element) => element?.focus()}
           className="text-sm outline-none"
         >
-          {t('staffLink.page.confirmedCount', { count: outcome.confirmedCount })}
-          {count > 0 && ` ${t('staffLink.page.stillPending', { count })}`}
+          {outcome.refreshed ? (
+            <>
+              {t('staffLink.page.confirmedCount', { count: outcome.confirmedCount })}
+              {count > 0 && ` ${t('staffLink.page.stillPending', { count })}`}
+              {outcome.newTimesCount > 0 && ` ${t('staffLink.page.timesChanged', { count: outcome.newTimesCount })}`}
+            </>
+          ) : (
+            t('staffLink.page.confirmedReload')
+          )}
         </p>
       )}
     </>

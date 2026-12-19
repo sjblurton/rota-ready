@@ -2,6 +2,7 @@ import type { ConfirmShownShiftsRequest } from '@rota-ready/shared';
 import { ShiftResponse } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
+import { shareVenueUntilCommit } from '#src/modules/venues/venue-data.js';
 import { lockRotasUntilCommit } from '#src/modules/rotas/rota-data.js';
 import {
   answerShiftShownToStartingAfter,
@@ -11,7 +12,7 @@ import {
 
 type CreateConfirmShownShiftsServiceArgs = { db: Db; clock: Clock };
 
-type ConfirmShownShiftsArgs = { staffMemberId: string; shifts: ConfirmShownShiftsRequest['shifts'] };
+type ConfirmShownShiftsArgs = { staffMemberId: string; venueId: string; shifts: ConfirmShownShiftsRequest['shifts'] };
 
 function inIdOrder(shifts: ConfirmShownShiftsRequest['shifts']) {
   const byId = new Map(shifts.map((shift) => [shift.shiftId, shift]));
@@ -19,7 +20,7 @@ function inIdOrder(shifts: ConfirmShownShiftsRequest['shifts']) {
 }
 
 export function createConfirmShownShiftsService({ db, clock }: CreateConfirmShownShiftsServiceArgs) {
-  return async function confirmShownShifts({ staffMemberId, shifts }: ConfirmShownShiftsArgs) {
+  return async function confirmShownShifts({ staffMemberId, venueId, shifts }: ConfirmShownShiftsArgs) {
     const now = clock.now();
     const ordered = inIdOrder(shifts);
     return db.$transaction(async (tx) => {
@@ -28,6 +29,7 @@ export function createConfirmShownShiftsService({ db, clock }: CreateConfirmShow
         shiftIds: ordered.map(({ shiftId }) => shiftId),
       });
       await lockRotasUntilCommit(tx, rotaIds);
+      await shareVenueUntilCommit(tx, venueId);
       const confirmedShiftIds: string[] = [];
       for (const { shiftId, shown } of ordered) {
         const confirmed = await answerShiftShownToStartingAfter(

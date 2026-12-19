@@ -6,7 +6,7 @@ import {
   type ShiftAnswer,
   type StaffLinkShift,
 } from '@rota-ready/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   confirmShiftsPath,
@@ -83,12 +83,17 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
   });
 }
 
+function confirmAllMutationKey(token: string) {
+  return ['staff-links', token, 'confirm-all'];
+}
+
 export function useConfirmShownShifts(token: string) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (shifts: StaffLinkShift[]) =>
-      apiPost(
+    mutationKey: confirmAllMutationKey(token),
+    mutationFn: async (shifts: StaffLinkShift[]) => {
+      const { confirmedShiftIds } = await apiPost(
         confirmShiftsPath(token),
         {
           shifts: shifts.map(({ id, startsAt, endsAt, untilClose }) => ({
@@ -97,17 +102,19 @@ export function useConfirmShownShifts(token: string) {
           })),
         },
         confirmedShiftsSchema,
-      ),
-    onSuccess: async () => {
-      try {
-        await refetchStaffLinkPage(queryClient, token);
-      } catch (refetchError) {
-        void resetStaffLinkPage(queryClient, token);
-        if (!isApiDown(refetchError)) toast.error(t('errors.shiftChangedReload'));
-      }
+      );
+      const refreshed = await refetchStaffLinkPage(queryClient, token).then(
+        () => true,
+        () => false,
+      );
+      return { confirmedShiftIds, refreshed };
     },
     onError: (error) => {
       toastApiError(t, error);
     },
   });
+}
+
+export function useIsConfirmingAll(token: string) {
+  return useIsMutating({ mutationKey: confirmAllMutationKey(token) }) > 0;
 }

@@ -4,6 +4,12 @@ import type { ConfirmShownShiftsService } from './confirm-shown-shifts-service.j
 
 export function confirmShownShiftsController(confirmShownShifts: ConfirmShownShiftsService) {
   return handlerFor(confirmShownShiftsContract, async ({ staffMember, body }) =>
-    reply({ confirmedShiftIds: await confirmShownShifts({ staffMemberId: staffMember.id, shifts: body.shifts }) }),
+    reply({
+      confirmedShiftIds: await confirmShownShifts({
+        staffMemberId: staffMember.id,
+        venueId: staffMember.venueId,
+        shifts: body.shifts,
+      }),
+    }),
   );
 }

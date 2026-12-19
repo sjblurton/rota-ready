@@ -21,6 +21,8 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
   let page: Page;
   let owner: Owner;
   let venueId: string;
+  let venue: { id: string; timeZone: string };
+  let samId: string;
   let plannedWeek: string;
   let nextWeek: string;
   let tuesday: Shift;
@@ -35,6 +37,21 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     return staffLinkPage.getByRole('button', { name: `Confirm all ${count} Shifts` });
   }
 
+  async function ownerAddsEveningShiftsAndSendsUpdates(week: string, dates: string[]) {
+    for (const date of dates) {
+      await addShift(owner, venue, { staffMemberId: samId, startTime: '18:00', endTime: '23:00', date });
+    }
+    expect((await owner.api.post(`${await departmentPath()}/rotas/${week}/send-updates`)).ok()).toBe(true);
+  }
+
+  function confirmingMessage() {
+    return staffLinkPage.getByRole('status').filter({ hasText: 'Confirming your Shifts' });
+  }
+
+  function answeredMessage() {
+    return staffLinkPage.getByRole('status').filter({ hasText: /confirmed\.|saved\./ });
+  }
+
   async function departmentPath() {
     const [first] = departmentListSchema.parse(
       await (await owner.api.get(`/api/venues/${venueId}/departments`)).json(),
@@ -45,7 +62,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
 
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
-    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     venueId = venue.id;
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
@@ -53,6 +70,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     nextWeek = addDays(plannedWeek, 7);
     const floor = await addRole(owner, { venueId, name: 'Floor' });
     const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
+    samId = sam.id;
     const evening = { staffMemberId: sam.id, startTime: '18:00', endTime: '23:00' };
     await addShift(owner, venue, { ...evening, date: plannedWeek });
     tuesday = await addShift(owner, venue, { ...evening, date: addDays(plannedWeek, 1) });
@@ -88,6 +106,31 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     await expect(confirmAll(3)).toBeVisible();
   });
 
+  test('disables the single answers while Confirm all runs, and enables them again if it fails', async () => {
+    const tuesdayDay = formatLocalDate(addDays(plannedWeek, 1));
+    let finish!: () => void;
+    const held = new Promise<void>((resolve) => (finish = resolve));
+    const confirmShiftsRequest = /\/confirm-shifts$/;
+    await staffLinkPage.route(confirmShiftsRequest, async (route) => {
+      await held;
+      await route.fulfill({ status: 400, json: { code: 'invalid_request' } });
+    });
+
+    await confirmAll(3).click();
+
+    await expect(confirmingMessage()).toBeVisible();
+    await expect(staffLinkPage.getByRole('button', { name: `Confirm your Shift on ${tuesdayDay}` })).toBeDisabled();
+    await expect(staffLinkPage.getByRole('button', { name: `Decline your Shift on ${tuesdayDay}` })).toBeDisabled();
+    await expect(confirmAll(3)).toBeFocused();
+
+    finish();
+
+    await expect(confirmingMessage()).toBeHidden();
+    await expect(staffLinkPage.getByRole('button', { name: `Confirm your Shift on ${tuesdayDay}` })).toBeEnabled();
+    await expect(staffLinkPage.getByRole('button', { name: `Decline your Shift on ${tuesdayDay}` })).toBeEnabled();
+    await staffLinkPage.unroute(confirmShiftsRequest);
+  });
+
   test('confirms the rest of the Week but not Tuesday, which the Owner changed since the page loaded', async ({
     browserName,
   }, testInfo) => {
@@ -106,10 +149,10 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
 
     await confirmAll(3).click();
 
-    const status = staffLinkPage.getByRole('status');
-    await expect(status).toContainText('2 Shifts confirmed.');
-    await expect(status).toContainText('1 Shift still needs an answer.');
-    await expect(status).toBeFocused();
+    await expect(answeredMessage()).toHaveText(
+      "2 Shifts confirmed. 1 Shift still needs an answer. 1 Shift's times changed, so the page shows the new ones.",
+    );
+    await expect(answeredMessage()).toBeFocused();
     await expect(confirmAll(3)).toHaveCount(0);
     await expect(staffLinkShift(addDays(plannedWeek, 1))).toContainText('Pending');
     await expect(staffLinkShift(addDays(plannedWeek, 1))).toContainText('was ');
@@ -119,18 +162,39 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
   });
 
-  test("leaves the other Week's Shifts Pending, then confirms them with one tap", async ({ browserName }, testInfo) => {
+  test("leaves the other Week's Shifts Pending, and counts a Shift the Owner added since the page loaded", async ({
+    browserName,
+  }, testInfo) => {
     await expect(staffLinkShift(nextWeek)).toContainText('Pending');
+    await ownerAddsEveningShiftsAndSendsUpdates(nextWeek, [addDays(nextWeek, 2)]);
+
     await confirmAll(2).click();
+
     const nextWeekSection = staffLinkPage
       .locator('section[aria-labelledby^="week-"]')
       .filter({ has: staffLinkShift(nextWeek) });
-    await expect(nextWeekSection.getByRole('status')).toHaveText('2 Shifts confirmed.');
+    await expect(nextWeekSection.getByRole('status')).toHaveText('2 Shifts confirmed. 1 Shift still needs an answer.');
     await expect(nextWeekSection.getByRole('status')).toBeFocused();
     await expect(staffLinkShift(nextWeek)).toContainText('Confirmed');
     await expect(staffLinkShift(addDays(nextWeek, 1))).toContainText('Confirmed');
-    await expect(staffLinkPage.getByRole('button', { name: /^Confirm all/ })).toHaveCount(0);
+    await expect(staffLinkShift(addDays(nextWeek, 2))).toContainText('Pending');
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
+  });
+
+  test('says the answers were saved when the page cannot be refreshed after Confirm all', async () => {
+    await ownerAddsEveningShiftsAndSendsUpdates(nextWeek, [addDays(nextWeek, 3), addDays(nextWeek, 4)]);
+    await staffLinkPage.reload();
+    await expect(confirmAll(3)).toBeVisible();
+    const pageRequest = /\/api\/staff-links\/[^/]+$/;
+    await staffLinkPage.route(pageRequest, (route) => route.abort());
+
+    await confirmAll(3).click();
+
+    await expect(answeredMessage()).toHaveText('Your answers were saved. Reload the page to see them.');
+    await expect(answeredMessage()).toBeFocused();
+    await staffLinkPage.unroute(pageRequest);
+    await staffLinkPage.reload();
+    await expect(staffLinkShift(addDays(nextWeek, 4))).toContainText('Confirmed');
   });
 
   test('keeps the answers after a reload, and still lets Sam confirm Tuesday on its own', async () => {
