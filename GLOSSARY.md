@@ -25,7 +25,7 @@ A Venue Member whose Member Role is `owner`.
 _Avoid_: Manager (a different Member Role), boss
 
 **Manager**:
-A Venue Member whose Member Role is `manager`, on Pro. What they can see and change in each Department is their Department Access. Being a Manager doesn't make someone a Staff Member: a Manager who also works Shifts is added as a Staff Member like anyone else, and the two aren't linked. Only the Owner adds and removes Managers. The Plan, billing, text costs, Departments, Opening Hours, Close-down Times, Special Days and Venue Members stay with the Owner.
+A Venue Member whose Member Role is `manager`, on Pro or Preview. What they can see and change in each Department is their Department Access. Being a Manager doesn't make someone a Staff Member: a Manager who also works Shifts is added as a Staff Member like anyone else, and the two aren't linked. Only the Owner adds and removes Managers. The Plan, billing, text costs, Departments, Opening Hours, Close-down Times, Special Days and Venue Members stay with the Owner.
 _Avoid_: Admin, supervisor
 
 **Department Access**:
@@ -183,7 +183,7 @@ The paid Plan: Rota Ready emails Staff Members their Staff Link and changes, sen
 _Avoid_: Premium, paid tier
 
 **Preview**:
-Free's rules plus features that aren't released yet, for trying them out: Draft with AI and Shift Needs. Nobody can choose or buy it in the app; a Venue is put on it by editing the database.
+Everything Pro includes, plus features that aren't released yet, for trying them out: Draft with AI and Shift Needs. Nobody can choose or buy it in the app; a Venue is put on it by editing the database.
 _Avoid_: Beta, trial (Free is the trial), AI plan
 
 **Subscription**:

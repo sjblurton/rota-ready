@@ -134,8 +134,14 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(page.getByText(/couldn't find|not found/i).first()).toBeVisible();
     await page.goto(`/venues/${venueId}/staff`);
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
+    const managersRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().endsWith(`/api/venues/${venueId}/managers`)) managersRequests.push(request.url());
+    });
     await page.goto(`/venues/${venueId}`);
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Managers' })).toHaveCount(0);
+    expect(managersRequests).toEqual([]);
   });
 
   test('reads the Rota on a phone without sideways scrolling', async () => {

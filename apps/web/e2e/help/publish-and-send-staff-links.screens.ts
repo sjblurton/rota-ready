@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays } from '@rota-ready/shared';
 import { expectHelpOverview, expectHelpScreenshot, openSeededVenue, thisWeek } from '../help-screen';
+import { putVenueOnPlan } from '../seed';
 
 const TASK = 'publish-and-send-staff-links';
 const STAFF_MEMBER = 'Priya Shah';
@@ -12,6 +13,7 @@ test.describe.serial('Publish and send Staff Links', () => {
 
   test.beforeAll(async ({ browser }) => {
     ({ page, venueId } = await openSeededVenue(browser));
+    await putVenueOnPlan(venueId, 'free');
     await page.goto(`/venues/${venueId}/rota/${draftWeek}`);
     await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
   });

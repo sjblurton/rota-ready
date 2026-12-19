@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectHelpOverview, expectHelpScreenshot, openSeededVenue, thisWeek } from '../help-screen';
+import { putVenueOnPlan } from '../seed';
 
 const TASK = 'change-a-published-week';
 const STAFF_MEMBER = 'Dan Price';
@@ -10,6 +11,7 @@ test.describe.serial('Change a published Week', () => {
   test.beforeAll(async ({ browser }) => {
     let venueId: string;
     ({ page, venueId } = await openSeededVenue(browser));
+    await putVenueOnPlan(venueId, 'free');
     await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
     await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
   });

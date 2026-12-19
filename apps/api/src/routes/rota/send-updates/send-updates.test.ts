@@ -1,4 +1,4 @@
-import { plan, type SendUpdatesResult } from '@rota-ready/shared';
+import { plan } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
@@ -6,7 +6,6 @@ import {
   createShift,
   createUser,
   createVenueFor,
-  moveVenueToPreview,
   moveVenueToPro,
   firstDepartmentPath,
 } from '#test/seed.js';
@@ -31,35 +30,11 @@ async function sendUpdatesPath(db: Db, venue: { id: string }, weekStart = WEEK_S
   return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}/send-updates`;
 }
 
-type OwnerNotifiesSendUpdatesResult = Extract<SendUpdatesResult, { notifiedBy: 'owner' }>;
-
-function namesIn({ staffMembers }: OwnerNotifiesSendUpdatesResult) {
-  return staffMembers.map(({ name }) => name);
-}
-
 describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/send-updates', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
   let otherVenue: { id: string };
-
-  async function shiftPath(shift: { id: string }) {
-    return `${await rotaPath(app.db, ownVenue)}/shifts/${shift.id}`;
-  }
-
-  async function moveShift(shift: { id: string }, body: object) {
-    return app.request('PATCH', await shiftPath(shift), { as: OWNER, body });
-  }
-
-  async function publish(venue: { id: string }) {
-    await app.request('POST', `${await rotaPath(app.db, venue)}/publish`, { as: OWNER });
-    app.outbox.sent.length = 0;
-  }
-
-  async function sendUpdates(venue = ownVenue) {
-    response = await app.request('POST', await sendUpdatesPath(app.db, venue), { as: OWNER });
-    return (await response.json()) as OwnerNotifiesSendUpdatesResult;
-  }
 
   beforeEach(async () => {
     app = await startTestApp();
@@ -109,29 +84,6 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
     it('responds with 409 and the rota_not_published code', async () => {
       expect([response.status, await response.json()]).toEqual([409, { code: 'rota_not_published' }]);
-    });
-
-    it('sends no email', () => {
-      expect(app.outbox.sent).toEqual([]);
-    });
-  });
-
-  describe("when the Venue is on Preview and Sam's Published Monday Shift moves an hour later", () => {
-    let sam: { id: string };
-    let result: OwnerNotifiesSendUpdatesResult;
-
-    beforeEach(async () => {
-      await moveVenueToPreview(app.db, ownVenue);
-      sam = await createActiveStaffMember(app.db, ownVenue, SAM);
-      const rota = await createRotaFor(app.db, ownVenue, WEEK_START);
-      const samsMonday = await createShift(app.db, rota, sam, MONDAY_9_TO_5);
-      await publish(ownVenue);
-      await moveShift(samsMonday, { staffMemberId: sam.id, ...MONDAY_10_TO_5 });
-      result = await sendUpdates();
-    });
-
-    it('responds with 200 and Sam for the Owner to notify, as on Free', () => {
-      expect([response.status, result.notifiedBy, namesIn(result)]).toEqual([200, 'owner', [SAM.name]]);
     });
 
     it('sends no email', () => {

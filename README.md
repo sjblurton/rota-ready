@@ -242,7 +242,7 @@ The seeded Owners (`pnpm dev:seed`) and the journey's Owners are created already
 
 `pnpm dev:seed` rebuilds The Red Lion for `dev@seeded.com`, then starts `pnpm dev`. To rebuild it without starting the app, run `pnpm db:seed`.
 
-The seed also makes `manager@seeded.com` (password `seeded`) a Manager of The Red Lion. A Manager can read Published Rotas and change nothing. They have Can view on the first Department only. The Venue is on Free, so logging in as them shows the page that says Managers are part of Pro; [put it on Pro](#put-a-venue-on-pro-or-preview) and log in again to read that Department's Published Rotas.
+The seed also makes `manager@seeded.com` (password `seeded`) a Manager of The Red Lion. A Manager can read Published Rotas and change nothing. They have Can view on the first Department only. The Venue is on Preview, which includes Managers, so logging in as them shows that Department's Published Rotas with no plan change. To see the page that says Managers are part of Pro, [put it on Free](#put-a-venue-on-pro-or-preview) and log in again.
 
 The seed lives in `apps/api/src/dev-seed/`, so each branch seeds its own version. To see what a branch changed, switch to it and run the seed again.
 
@@ -361,7 +361,7 @@ If a migration that you already applied has changed, run `pnpm db:reset`. It wip
 Nobody can choose a plan in the app yet. Set `venues.plan` with `psql` against the local database, or in the Supabase SQL editor in production. The Venue's id is in the app's URL, after `/venues/`.
 
 - To see the app's emails locally, set `plan` to `'pro'`.
-- To try Draft with AI, set `plan` to `'preview'`:
+- To try Draft with AI, set `plan` to `'preview'`. Preview includes everything Pro does (emails to Staff Members, Managers), so on Preview a Venue's Staff Members are emailed too:
 
   ```sql
   UPDATE venues SET plan = 'preview' WHERE id = '<venue-id>';

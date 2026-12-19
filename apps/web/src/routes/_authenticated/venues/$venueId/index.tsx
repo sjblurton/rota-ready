@@ -1,8 +1,10 @@
+import { memberRole, planAllows } from '@rota-ready/shared';
 import type { QueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { loadForOwnerOnly } from '@/features/venues/utils/redirect-manager-to-rota/redirect-manager-to-rota';
 import { PageLoadError } from '@/components/page-load-error/page-load-error';
 import { bankHolidaysQuery } from '@/features/bank-holidays/queries/bank-holiday-queries/bank-holiday-queries';
+import { managersQuery } from '@/features/managers/queries/manager-queries/manager-queries';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { openingHoursQuery } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import {
@@ -27,6 +29,13 @@ async function loadSettings(queryClient: QueryClient, venueId: string) {
       queryClient.query(departmentsQuery(venueId)),
       queryClient.query(venueQuery(venueId)),
       queryClient.query(rolesQuery(venueId)),
+      queryClient
+        .query(venueQuery(venueId))
+        .then(({ plan, memberRole: role }) =>
+          role === memberRole.owner && planAllows[plan].managersAllowed
+            ? queryClient.query(managersQuery(venueId))
+            : [],
+        ),
       queryClient.query(specialDaysQuery(venueId)),
       queryClient.query(bankHolidaysQuery(venueId)),
     ]);
