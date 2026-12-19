@@ -1,14 +1,18 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { addDays, formatLocalDate, type Venue } from '@rota-ready/shared';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { addDays, formatLocalDate, plan, type Venue } from '@rota-ready/shared';
+import { openJourneyPage, phoneOptions, screenshotStep } from './journey-page';
 import {
+  addDepartment,
   addRole,
   addShift,
   addStaffMember,
   createVenue,
   logIn,
+  publishWeek,
+  putVenueOnPlan,
   setOpeningHours,
   signUpOwner,
+  staffLinkOf,
   thisWeekShownTo,
   type Owner,
 } from './seed';
@@ -109,6 +113,8 @@ for (const width of [360, 390]) {
         roleId: floor.id,
         email: 'sam@example.com',
       });
+      await putVenueOnPlan(venue.id, plan.preview);
+      await addDepartment(owner, venue.id, { name: 'Kitchen', currentDepartmentName: 'Bar' });
       page = await openJourneyPage(browser);
       await logIn(page, owner, venueName);
       thisWeek = await thisWeekShownTo(page, venue.id);
@@ -335,6 +341,34 @@ for (const width of [360, 390]) {
       });
     });
 
+    test('the new Staff Member dialog on the Rota keeps its button pinned at the bottom', async () => {
+      await page.goto(rotaUrl);
+      await page.getByRole('button', { name: 'Add a new Staff Member' }).click();
+      await expect(dialog()).toBeVisible();
+      await expectFillsTheScreen();
+      await expectAbove(dialog().getByLabel('Name'), footer().getByRole('button', { name: 'Add staff member' }));
+      await expect
+        .poll(async () => {
+          const box = await footer().getByRole('button', { name: 'Add staff member' }).boundingBox();
+          return (box?.y ?? 0) + (box?.height ?? 0);
+        })
+        .toBeGreaterThan(phoneHeight - 60);
+    });
+
+    test('a dialog whose buttons are not directly in a form still pins them at the bottom', async () => {
+      await page.goto(`/venues/${venue.id}`);
+      await page.getByRole('tab', { name: 'Settings' }).click();
+      await page.getByRole('tab', { name: 'Kitchen' }).click();
+      await page.getByRole('button', { name: 'Add a Shift Need on Friday' }).click();
+      await expect(dialog()).toContainText('This Department has no Roles yet');
+      await expect
+        .poll(async () => {
+          const box = await dialog().getByRole('button', { name: 'Cancel' }).boundingBox();
+          return (box?.y ?? 0) + (box?.height ?? 0);
+        })
+        .toBeGreaterThan(phoneHeight - 60);
+    });
+
     let savedShifts = 0;
     const waysToClose = [
       { way: 'the Back button', close: () => page.goBack() },
@@ -381,6 +415,88 @@ for (const width of [360, 390]) {
     }
   });
 }
+
+test.describe('Dialogs on a Staff Link page opened straight from a text', () => {
+  let owner: Owner;
+  let staffLink: string;
+  let weekStart: string;
+  let context: BrowserContext;
+  let page: Page;
+
+  function declineButton() {
+    return page.getByRole('button', { name: `Decline your Shift on ${formatLocalDate(addDays(weekStart, 1))}` });
+  }
+
+  function dialog() {
+    return page.getByRole('dialog');
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    await setOpeningHours(owner, venue.id, {
+      weekdays: [1, 2, 3, 4, 5, 6],
+      periods: [{ opensAt: '11:00', closesAt: '23:00' }],
+    });
+    const floor = await addRole(owner, { venueId: venue.id, name: 'Floor' });
+    const sam = await addStaffMember(owner, venue.id, {
+      name: 'Sam Jones',
+      roleId: floor.id,
+      email: 'sam@example.com',
+    });
+    const ownerPage = await openJourneyPage(browser);
+    await logIn(ownerPage, owner, venueName);
+    weekStart = addDays(await thisWeekShownTo(ownerPage, venue.id), 14);
+    await ownerPage.close();
+    await addShift(owner, venue, {
+      staffMemberId: sam.id,
+      date: addDays(weekStart, 1),
+      startTime: '12:00',
+      endTime: '18:00',
+    });
+    await publishWeek(owner, { venueId: venue.id, weekStart });
+    staffLink = await staffLinkOf(owner, { venueId: venue.id, staffMemberId: sam.id });
+  });
+
+  test.afterAll(async () => {
+    await owner.api.dispose();
+  });
+
+  const waysToClose = [
+    { way: 'the Back button', close: () => page.goBack() },
+    { way: 'Escape', close: () => page.keyboard.press('Escape') },
+    { way: 'Close', close: () => dialog().getByRole('button', { name: 'Close' }).click() },
+    { way: 'Cancel', close: () => dialog().getByRole('button', { name: 'Cancel' }).click() },
+    { way: 'a sent answer', close: () => dialog().getByRole('button', { name: 'Decline Shift' }).click() },
+  ];
+  for (const { way, close } of waysToClose) {
+    test.describe(`when the dialog is closed with ${way}`, () => {
+      test.beforeEach(async ({ browser }) => {
+        context = await browser.newContext(phoneOptions(browser));
+        page = await context.newPage();
+        await page.goto(staffLink);
+        await declineButton().click();
+        await expect(dialog()).toBeVisible();
+        await close();
+      });
+
+      test.afterEach(async () => {
+        await context.close();
+      });
+
+      test('closes it and stays on the page', async () => {
+        await expect(dialog()).toBeHidden();
+        expect(page.url()).toBe(staffLink);
+      });
+
+      test('sends the next Back out of the page, as before', async () => {
+        await expect(dialog()).toBeHidden();
+        await page.goBack();
+        await expect(page).toHaveURL('about:blank');
+      });
+    });
+  }
+});
 
 test.describe('Dialogs on a computer', () => {
   let page: Page;

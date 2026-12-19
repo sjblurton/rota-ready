@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { NewStaffMemberFields } from './new-staff-member-fields/new-staff-member-fields';
 import { useAddStaffMember } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import { Button } from '@/shadcn/components/ui/button';
+import { DialogFooter } from '@/shadcn/components/ui/dialog';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 
 const emptyStaffMember = { name: '', roleId: '', email: '', phone: '' };
@@ -13,9 +14,10 @@ interface AddStaffMemberFormProps {
   venueId: string;
   departmentId?: string;
   onAdded?: (added: StaffMember) => void;
+  inDialog?: boolean;
 }
 
-export function AddStaffMemberForm({ venueId, departmentId, onAdded }: AddStaffMemberFormProps) {
+export function AddStaffMemberForm({ venueId, departmentId, onAdded, inDialog = false }: AddStaffMemberFormProps) {
   const { t } = useTranslation();
   const form = useForm({
     resolver: zodResolver(staffMemberDetailsSchema),
@@ -40,9 +42,17 @@ export function AddStaffMemberForm({ venueId, departmentId, onAdded }: AddStaffM
         <FieldGroup>
           <NewStaffMemberFields venueId={venueId} {...(departmentId && { departmentId })} />
         </FieldGroup>
-        <Button type="submit" className="self-start" disabled={add.isPending}>
-          {t('staff.add.submit')}
-        </Button>
+        {inDialog ? (
+          <DialogFooter className="sm:contents">
+            <Button type="submit" className="sm:self-start" disabled={add.isPending}>
+              {t('staff.add.submit')}
+            </Button>
+          </DialogFooter>
+        ) : (
+          <Button type="submit" className="self-start" disabled={add.isPending}>
+            {t('staff.add.submit')}
+          </Button>
+        )}
       </form>
     </FormProvider>
   );

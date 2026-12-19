@@ -63,7 +63,7 @@ export function FormDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="break-words">{description}</DialogDescription>
         </DialogHeader>
-        <div className="max-sm:flex max-sm:min-h-0 max-sm:flex-1 max-sm:flex-col max-sm:gap-4 max-sm:overflow-y-auto max-sm:px-4 max-sm:has-[[data-slot=dialog-footer]]:scroll-pb-44 max-sm:not-has-[[data-slot=dialog-footer]]:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:[&>form]:flex-1 max-sm:pt-4 sm:contents">
+        <div className="max-sm:flex max-sm:min-h-0 max-sm:flex-1 max-sm:flex-col max-sm:gap-4 max-sm:overflow-y-auto max-sm:px-4 max-sm:has-[[data-slot=dialog-footer]]:scroll-pb-44 max-sm:not-has-[[data-slot=dialog-footer]]:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:[&>*:has([data-slot=dialog-footer])]:flex-1 max-sm:pt-4 sm:contents">
           {children}
         </div>
         <div className="shrink-0 empty:hidden sm:hidden max-sm:px-4 max-sm:pb-2">
