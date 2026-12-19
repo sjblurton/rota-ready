@@ -428,3 +428,137 @@ test.describe.serial('The list follows what is saved, not what was sent', () => 
     await expect(row().getByLabel('Kitchen')).toHaveValue('view');
   });
 });
+
+test.describe.serial('A saved change stays on screen when the list cannot be refetched', () => {
+  let page: Page;
+  let owner: Owner;
+  let manager: Owner;
+  let venueId: string;
+
+  function row(who: Owner) {
+    return page.getByRole('group', { name: who.email });
+  }
+
+  async function saved() {
+    const managers = (await (await owner.api.get(`/api/venues/${venueId}/managers`)).json()) as {
+      email: string;
+      access: { level: string }[];
+    }[];
+    return managers
+      .filter(({ email }) => email === manager.email)
+      .map(({ access }) => access.map(({ level }) => level));
+  }
+
+  async function startingWith(levels: { Kitchen: string; Bar: string }) {
+    const departments = (await (await owner.api.get(`/api/venues/${venueId}/departments`)).json()) as {
+      id: string;
+      name: string;
+    }[];
+    const managerId = ((await (await manager.api.get('/api/me')).json()) as { id: string }).id;
+    for (const { id, name } of departments) {
+      const level = name === 'Kitchen' ? levels.Kitchen : levels.Bar;
+      await owner.api.put(`/api/venues/${venueId}/managers/${managerId}/access/${id}`, { data: { level } });
+    }
+    await page.goto(`/venues/${venueId}`);
+    await expect(row(manager)).toBeVisible();
+  }
+
+  function managersUrl() {
+    return `**/api/venues/${venueId}/managers`;
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
+    await putVenueOnPlan(venueId, 'pro');
+    await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
+    manager = await signUpManager(baseURL, venueId);
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+  });
+
+  test.afterEach(async () => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+    await manager.api.dispose();
+  });
+
+  test('shows the first level saved while the refetch after a second save is held', async () => {
+    await startingWith({ Kitchen: 'none', Bar: 'none' });
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let lists = 0;
+    await page.route(managersUrl(), async (route) => {
+      lists += 1;
+      const response = await route.fetch();
+      await gate;
+      await route.fulfill({ response }).catch(() => undefined);
+    });
+    await row(manager).getByLabel('Kitchen').selectOption('edit');
+    await expect.poll(() => lists).toBe(1);
+    await row(manager).getByLabel('Bar').selectOption('view');
+    await expect.poll(() => lists).toBe(2);
+    await expect.poll(saved).toEqual([['edit', 'view']]);
+    await expect(row(manager).getByLabel('Kitchen')).toHaveValue('edit');
+    await expect(row(manager).getByLabel('Bar')).toHaveValue('view');
+    release();
+    await expect(row(manager).getByLabel('Kitchen')).toHaveValue('edit');
+  });
+
+  test('shows No access after it is saved, when the list cannot be refetched', async () => {
+    await startingWith({ Kitchen: 'edit', Bar: 'view' });
+    await page.route(managersUrl(), (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }));
+    await row(manager).getByLabel('Bar').selectOption('none');
+    await expect.poll(saved).toEqual([['edit']]);
+    await expect(page.locator('[data-sonner-toast]').first()).toBeVisible();
+    await expect(row(manager).getByLabel('Bar')).toHaveValue('none');
+    await expect(row(manager).getByLabel('Kitchen')).toHaveValue('edit');
+  });
+
+  test('shows the second level saved when the refetch after it fails and an earlier refetch was cancelled', async () => {
+    await startingWith({ Kitchen: 'none', Bar: 'none' });
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let lists = 0;
+    await page.route(managersUrl(), async (route) => {
+      lists += 1;
+      if (lists > 1) {
+        await route.fulfill({ status: 500, json: { code: 'internal_error' } });
+        return;
+      }
+      const response = await route.fetch();
+      await gate;
+      await route.fulfill({ response }).catch(() => undefined);
+    });
+    await row(manager).getByLabel('Kitchen').selectOption('edit');
+    await expect.poll(() => lists).toBe(1);
+    await row(manager).getByLabel('Bar').selectOption('view');
+    await expect.poll(() => lists).toBe(2);
+    await expect(page.locator('[data-sonner-toast]').first()).toBeVisible();
+    await expect(row(manager).getByLabel('Bar')).toHaveValue('view');
+    await expect(row(manager).getByLabel('Kitchen')).toHaveValue('edit');
+    release();
+  });
+
+  test('drops a removed Manager from the list, when the list cannot be refetched', async ({ baseURL }) => {
+    const other = await signUpManager(baseURL, venueId);
+    await startingWith({ Kitchen: 'none', Bar: 'none' });
+    await expect(row(other)).toBeVisible();
+    await page.route(managersUrl(), (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }));
+    await row(other)
+      .getByRole('button', { name: `Remove ${other.email}` })
+      .click();
+    await page.getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(row(other)).toHaveCount(0);
+    await expect(row(manager)).toBeVisible();
+    await other.api.dispose();
+  });
+});

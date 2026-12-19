@@ -1,4 +1,4 @@
-import { managerListSchema } from '@rota-ready/shared';
+import { managerListSchema, type DepartmentAccessChoice, type Manager } from '@rota-ready/shared';
 import { queryOptions } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api/api';
 
@@ -16,4 +16,20 @@ export function managersQuery(venueId: string) {
     queryFn: () => apiGet(managersPath(venueId), managerListSchema),
     staleTime: 'static',
   });
+}
+
+export function withAccess(
+  managers: Manager[],
+  managerId: string,
+  { departmentId, level }: { departmentId: string; level: DepartmentAccessChoice },
+) {
+  return managers.map((manager) => {
+    if (manager.id !== managerId) return manager;
+    const others = manager.access.filter((access) => access.departmentId !== departmentId);
+    return { ...manager, access: level === 'none' ? others : [...others, { departmentId, level }] };
+  });
+}
+
+export function withoutManager(managers: Manager[], managerId: string) {
+  return managers.filter((manager) => manager.id !== managerId);
 }
