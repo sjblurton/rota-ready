@@ -1,56 +1,64 @@
 import { apiErrorCode, type DepartmentAccessChoice } from '@rota-ready/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { CancelledError, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
-import {
-  forgetManager,
-  managerPath,
-  managersQuery,
-  recordAccess,
-} from '@/features/managers/queries/manager-queries/manager-queries';
+import { managerPath, managersQuery } from '@/features/managers/queries/manager-queries/manager-queries';
 import { apiDelete, apiPut, hasErrorCode } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
-export function useSetManagerAccess(venueId: string, managerId: string, departmentId: string) {
+async function refetchWhatIsSaved(
+  queryClient: QueryClient,
+  venueId: string,
+  { alsoDepartments }: { alsoDepartments: boolean },
+) {
+  await queryClient.cancelQueries(managersQuery(venueId));
+  await Promise.all([
+    queryClient.query({ ...managersQuery(venueId), staleTime: 0 }),
+    ...(alsoDepartments ? [queryClient.query({ ...departmentsQuery(venueId), staleTime: 0 })] : []),
+  ]);
+}
+
+function useRefetchWhenSettled(venueId: string) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  return async (error: Error | null) => {
+    try {
+      await refetchWhatIsSaved(queryClient, venueId, {
+        alsoDepartments: hasErrorCode(error, apiErrorCode.not_found),
+      });
+    } catch (refetchError) {
+      if (!(refetchError instanceof CancelledError)) toastApiError(t, refetchError);
+    }
+  };
+}
+
+export function useSetManagerAccess(venueId: string, managerId: string, departmentId: string) {
+  const { t } = useTranslation();
+  const refetchWhenSettled = useRefetchWhenSettled(venueId);
   return useMutation({
     mutationFn: ({ level }: { level: DepartmentAccessChoice }) =>
       apiPut(`${managerPath(venueId, managerId)}/access/${departmentId}`, { level }, z.undefined()),
     scope: { id: `manager-access-${managerId}-${departmentId}` },
-    onSuccess: (_saved, change) => recordAccess(queryClient, venueId, managerId, { departmentId, level: change.level }),
-    onError: async (error) => {
-      if (!hasErrorCode(error, apiErrorCode.not_found)) {
-        toastApiError(t, error);
-        return;
-      }
-      await Promise.all([
-        queryClient.query({ ...managersQuery(venueId), staleTime: 0 }),
-        queryClient.query({ ...departmentsQuery(venueId), staleTime: 0 }),
-      ]);
-      toast.error(t('managers.access.changedElsewhere'));
+    onError: (error) => {
+      if (hasErrorCode(error, apiErrorCode.not_found)) toast.error(t('managers.access.changedElsewhere'));
+      else toastApiError(t, error);
     },
+    onSettled: (_saved, error) => refetchWhenSettled(error),
   });
 }
 
 export function useRemoveManager(venueId: string, managerId: string, { onSuccess }: { onSuccess: () => void }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
+  const refetchWhenSettled = useRefetchWhenSettled(venueId);
   return useMutation({
     mutationFn: () => apiDelete(managerPath(venueId, managerId), z.undefined()),
-    onSuccess: () => {
-      onSuccess();
-      forgetManager(queryClient, venueId, managerId);
-    },
+    onSuccess,
     onError: (error) => {
-      if (!hasErrorCode(error, apiErrorCode.not_found)) {
-        toastApiError(t, error);
-        return;
-      }
-      onSuccess();
-      forgetManager(queryClient, venueId, managerId);
+      if (hasErrorCode(error, apiErrorCode.not_found)) onSuccess();
+      else toastApiError(t, error);
     },
+    onSettled: (_removed, error) => refetchWhenSettled(hasErrorCode(error, apiErrorCode.not_found) ? null : error),
   });
 }

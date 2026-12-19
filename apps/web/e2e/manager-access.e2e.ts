@@ -134,7 +134,11 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
 
   test('keeps a saved change when the Owner leaves Settings and comes back, without asking the API again', async () => {
     await openManagersCard();
+    const listedAfterSaving = page.waitForResponse(
+      (response) => response.request().method() === 'GET' && response.url().endsWith(`/api/venues/${venueId}/managers`),
+    );
     await managerRow().getByLabel('Bar').selectOption('edit');
+    await listedAfterSaving;
     await expect.poll(accessInManagersApi).toEqual([[manager.email, ['edit', 'edit']]]);
     let lists = 0;
     page.on('request', (request) => {
@@ -328,5 +332,99 @@ test.describe.serial('Cancelling a removal that is being sent', () => {
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(remove).toBeFocused();
     await another.api.dispose();
+  });
+});
+
+test.describe.serial('The list follows what is saved, not what was sent', () => {
+  let page: Page;
+  let owner: Owner;
+  let manager: Owner;
+  let venueId: string;
+
+  function row() {
+    return page.getByRole('group', { name: manager.email });
+  }
+
+  async function saved() {
+    const managers = (await (await owner.api.get(`/api/venues/${venueId}/managers`)).json()) as {
+      access: { level: string }[];
+    }[];
+    return managers.map(({ access }) => access.map(({ level }) => level));
+  }
+
+  async function openManagersCard() {
+    await page.goto(`/venues/${venueId}`);
+    await expect(row()).toBeVisible();
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
+    await putVenueOnPlan(venueId, 'pro');
+    await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
+    manager = await signUpManager(baseURL, venueId);
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+  });
+
+  test.afterEach(async () => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+    await manager.api.dispose();
+  });
+
+  test('says the change was not saved even when the lists cannot be refetched', async () => {
+    await openManagersCard();
+    await owner.api.delete(
+      `/api/venues/${venueId}/managers/${((await (await manager.api.get('/api/me')).json()) as { id: string }).id}`,
+    );
+    await page.route(`**/api/venues/${venueId}/managers`, (route) =>
+      route.fulfill({ status: 500, json: { code: 'internal_error' } }),
+    );
+    await row().getByLabel('Kitchen').selectOption('edit');
+    await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'was changed somewhere else' })).toBeVisible();
+  });
+
+  test('shows the saved level when the connection drops after the server saved it', async ({ baseURL }) => {
+    manager = await signUpManager(baseURL, venueId);
+    await openManagersCard();
+    await page.route('**/access/*', async (route) => {
+      await route.fetch();
+      await route.abort('connectionreset');
+    });
+    await row().getByLabel('Kitchen').selectOption('edit');
+    await expect.poll(saved).toEqual([['edit']]);
+    await expect(row().getByLabel('Kitchen')).toHaveValue('edit');
+  });
+
+  test('is not overwritten by a refetch that started before a later change was saved', async () => {
+    await openManagersCard();
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let lists = 0;
+    await page.route(`**/api/venues/${venueId}/managers`, async (route) => {
+      lists += 1;
+      if (lists !== 1) {
+        await route.continue();
+        return;
+      }
+      const response = await route.fetch();
+      await held;
+      await route.fulfill({ response }).catch(() => undefined);
+    });
+    await row().getByLabel('Kitchen').selectOption('view');
+    await expect.poll(() => lists).toBe(1);
+    await row().getByLabel('Bar').selectOption('edit');
+    await expect.poll(saved).toEqual([['view', 'edit']]);
+    await expect.poll(() => lists).toBe(2);
+    release();
+    await expect(row().getByLabel('Bar')).toHaveValue('edit');
+    await expect(row().getByLabel('Kitchen')).toHaveValue('view');
   });
 });
