@@ -4,9 +4,11 @@ import type { DbClient } from '#src/lib/db.js';
 
 export function createVenueOwnedBy(
   db: DbClient,
-  userId: string,
-  details: CreateVenueRequest,
-  firstDepartmentName: string,
+  {
+    userId,
+    details,
+    firstDepartmentName,
+  }: { userId: string; details: CreateVenueRequest; firstDepartmentName: string },
 ) {
   return db.venue.create({
     data: {

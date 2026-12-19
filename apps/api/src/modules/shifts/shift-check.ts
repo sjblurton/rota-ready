@@ -80,9 +80,11 @@ async function findRoleForShift(
 
 async function lockStaffMemberAndFindRole(
   tx: Prisma.TransactionClient,
-  venueId: string,
-  request: ShiftRequest,
-  roleTheShiftHas?: string,
+  {
+    venueId,
+    request,
+    roleTheShiftHas,
+  }: { venueId: string; request: ShiftRequest; roleTheShiftHas?: string | undefined },
 ) {
   if (!(await lockActiveStaffMemberUntilCommit(tx, { id: request.staffMemberId, venueId }))) return null;
   return findRoleForShift(tx, {
@@ -110,7 +112,7 @@ export async function checkShift(
   const startsAt = startInWeek(venue, weekStart, request);
   if (!startsAt) return refuse(apiErrorCode.invalid_request);
   if (request.untilClose) await shareVenueUntilCommit(tx, venue.id);
-  const role = await lockStaffMemberAndFindRole(tx, venue.id, request, existing?.roleId);
+  const role = await lockStaffMemberAndFindRole(tx, { venueId: venue.id, request, roleTheShiftHas: existing?.roleId });
   if (!role) return refuse(apiErrorCode.not_found);
   const departmentId = existing?.departmentId ?? role.departmentId;
   const resolvedTimes = await resolveTimes(tx, { venue, departmentId, startsAt, request });

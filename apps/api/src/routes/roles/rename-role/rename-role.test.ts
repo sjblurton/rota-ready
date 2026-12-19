@@ -29,7 +29,7 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
     await createUser(app.db, OTHER_OWNER);
     ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
     otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-    bar = await createRole(app.db, ownVenue, 'Bar');
+    bar = await createRole(app.db, { venue: ownVenue, name: 'Bar' });
   });
 
   afterEach(() => app.close());
@@ -65,7 +65,7 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
     let floor: { id: string };
 
     beforeEach(async () => {
-      floor = await createRole(app.db, otherVenue, 'Floor');
+      floor = await createRole(app.db, { venue: otherVenue, name: 'Floor' });
       response = await app.request('PATCH', rolePath(otherVenue, floor), { as: OWNER, body: { name: 'Waiting' } });
     });
 
@@ -82,7 +82,7 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
     let floor: { id: string };
 
     beforeEach(async () => {
-      floor = await createRole(app.db, otherVenue, 'Floor');
+      floor = await createRole(app.db, { venue: otherVenue, name: 'Floor' });
       response = await app.request('PATCH', rolePath(ownVenue, floor), { as: OWNER, body: { name: 'Waiting' } });
     });
 
@@ -111,14 +111,18 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
   describe('when the Role is on a Staff Member and on past and future Shifts', () => {
     beforeEach(async () => {
       const sam = await createActiveStaffMember(app.db, ownVenue, SAM);
-      const pastRota = await createRotaFor(app.db, ownVenue, PAST_WEEK);
-      const futureRota = await createRotaFor(app.db, ownVenue, FUTURE_WEEK);
-      await createShift(app.db, pastRota, sam, {
+      const pastRota = await createRotaFor(app.db, { venue: ownVenue, weekStart: PAST_WEEK });
+      const futureRota = await createRotaFor(app.db, { venue: ownVenue, weekStart: FUTURE_WEEK });
+      await createShift(app.db, {
+        rota: pastRota,
+        staffMember: sam,
         startsAt: '2025-12-30T17:00:00.000Z',
         endsAt: '2025-12-30T23:00:00.000Z',
         role: 'Bar',
       });
-      await createShift(app.db, futureRota, sam, {
+      await createShift(app.db, {
+        rota: futureRota,
+        staffMember: sam,
         startsAt: '2026-01-13T17:00:00.000Z',
         endsAt: '2026-01-13T23:00:00.000Z',
         role: 'Bar',
@@ -167,7 +171,7 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
 
   describe("when another of the venue's Roles has the name in another case", () => {
     beforeEach(async () => {
-      await createRole(app.db, ownVenue, 'Floor');
+      await createRole(app.db, { venue: ownVenue, name: 'Floor' });
       response = await app.request('PATCH', rolePath(ownVenue, bar), { as: OWNER, body: { name: 'floor' } });
     });
 
@@ -206,7 +210,7 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
 
   describe('when only another venue has the name', () => {
     beforeEach(async () => {
-      await createRole(app.db, otherVenue, 'Floor');
+      await createRole(app.db, { venue: otherVenue, name: 'Floor' });
       response = await app.request('PATCH', rolePath(ownVenue, bar), { as: OWNER, body: { name: 'Floor' } });
     });
 

@@ -5,9 +5,7 @@ import { createSeeder, type SeedOwner, type VenueSeed } from './seeder.js';
 
 export async function reseedVenueOf(
   { db, staffLinkKey }: { db: Db; staffLinkKey: Buffer },
-  owner: SeedOwner,
-  seedVenue: VenueSeed,
-  today: string,
+  { owner, seedVenue, today }: { owner: SeedOwner; seedVenue: VenueSeed; today: string },
 ) {
   await db.bankHolidayCopy.deleteMany();
   const ownedBy = { members: { some: { userId: owner.id, role: MemberRole.owner } } };

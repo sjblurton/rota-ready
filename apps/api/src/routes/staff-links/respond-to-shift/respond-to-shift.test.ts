@@ -58,8 +58,8 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
     sam = (await added.json()) as { id: string };
     const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${sam.id}/staff-link`, { as: OWNER });
     ({ token } = (await link.json()) as { token: string });
-    published = await createPublishedRotaFor(app.db, venue, '2026-11-16');
-    thursday = await createShift(app.db, published, sam, THURSDAY_9_TO_5);
+    published = await createPublishedRotaFor(app.db, { venue, weekStart: '2026-11-16' });
+    thursday = await createShift(app.db, { rota: published, staffMember: sam, ...THURSDAY_9_TO_5 });
   });
 
   afterEach(() => app.close());
@@ -68,8 +68,10 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
     let deleted: { id: string };
 
     beforeEach(async () => {
-      const draft = await createRotaFor(app.db, venue, '2026-11-23');
-      deleted = await createShift(app.db, draft, sam, {
+      const draft = await createRotaFor(app.db, { venue, weekStart: '2026-11-23' });
+      deleted = await createShift(app.db, {
+        rota: draft,
+        staffMember: sam,
         startsAt: '2026-11-23T09:00:00.000Z',
         endsAt: '2026-11-23T17:00:00.000Z',
       });
@@ -251,7 +253,9 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
     let started: { id: string };
 
     beforeEach(async () => {
-      started = await createShift(app.db, published, sam, {
+      started = await createShift(app.db, {
+        rota: published,
+        staffMember: sam,
         startsAt: WEDNESDAY_NOON,
         endsAt: '2026-11-18T18:00:00.000Z',
       });
@@ -274,7 +278,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
 
     beforeEach(async () => {
       const jo = await createActiveStaffMember(app.db, venue, JO);
-      josShift = await createShift(app.db, published, jo, THURSDAY_9_TO_5);
+      josShift = await createShift(app.db, { rota: published, staffMember: jo, ...THURSDAY_9_TO_5 });
       response = await app.request('PUT', responsePath(token, josShift), {
         body: { response: 'declined', shown: SHOWN },
       });
@@ -293,8 +297,10 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
     let draftShift: { id: string };
 
     beforeEach(async () => {
-      const draft = await createRotaFor(app.db, venue, '2026-11-23');
-      draftShift = await createShift(app.db, draft, sam, {
+      const draft = await createRotaFor(app.db, { venue, weekStart: '2026-11-23' });
+      draftShift = await createShift(app.db, {
+        rota: draft,
+        staffMember: sam,
         startsAt: '2026-11-23T09:00:00.000Z',
         endsAt: '2026-11-23T17:00:00.000Z',
       });
@@ -327,8 +333,8 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         email: 'pat@example.com',
         phone: null,
       });
-      const theirRota = await createPublishedRotaFor(app.db, otherVenue, '2026-11-16');
-      theirShift = await createShift(app.db, theirRota, pat, THURSDAY_9_TO_5);
+      const theirRota = await createPublishedRotaFor(app.db, { venue: otherVenue, weekStart: '2026-11-16' });
+      theirShift = await createShift(app.db, { rota: theirRota, staffMember: pat, ...THURSDAY_9_TO_5 });
       response = await app.request('PUT', responsePath(token, theirShift), {
         body: { response: 'confirmed', shown: SHOWN },
       });

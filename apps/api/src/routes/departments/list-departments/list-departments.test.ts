@@ -52,10 +52,14 @@ describe('GET /api/venues/:venueId/departments', () => {
 
     beforeEach(async () => {
       main = await firstDepartmentOf(app.db, ownVenue);
-      bar = await createDepartment(app.db, ownVenue, 'Bar');
-      await createDepartment(app.db, ownVenue, 'Terrace', { archivedAt: new Date('2026-01-01T00:00:00.000Z') });
-      kitchen = await createDepartment(app.db, ownVenue, 'Kitchen');
-      await createDepartment(app.db, otherVenue, 'Cellar');
+      bar = await createDepartment(app.db, { venue: ownVenue, name: 'Bar' });
+      await createDepartment(app.db, {
+        venue: ownVenue,
+        name: 'Terrace',
+        archivedAt: new Date('2026-01-01T00:00:00.000Z'),
+      });
+      kitchen = await createDepartment(app.db, { venue: ownVenue, name: 'Kitchen' });
+      await createDepartment(app.db, { venue: otherVenue, name: 'Cellar' });
       response = await app.request('GET', departmentsPath(ownVenue), { as: OWNER });
     });
 

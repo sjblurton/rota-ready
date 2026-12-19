@@ -49,7 +49,17 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
     return (await app.request('POST', specialDaysPath(venue), { as, body })).json() as Promise<SpecialDay>;
   }
 
-  function editSpecialDay(venue: { id: string }, specialDay: { id: string }, body: object, as = OWNER) {
+  function editSpecialDay({
+    venue,
+    specialDay,
+    body,
+    as = OWNER,
+  }: {
+    venue: { id: string };
+    specialDay: { id: string };
+    body: object;
+    as?: typeof OWNER;
+  }) {
     return app.request('PUT', specialDayPath(venue, specialDay), { as, body });
   }
 
@@ -74,10 +84,14 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
 
     beforeEach(async () => {
       anchorChristmas = await addSpecialDay(otherVenue, { date: CHRISTMAS, note: null, periods: [] }, OTHER_OWNER);
-      response = await editSpecialDay(otherVenue, anchorChristmas, {
-        date: CHRISTMAS,
-        note: null,
-        periods: [SHORT_DAY],
+      response = await editSpecialDay({
+        venue: otherVenue,
+        specialDay: anchorChristmas,
+        body: {
+          date: CHRISTMAS,
+          note: null,
+          periods: [SHORT_DAY],
+        },
       });
     });
 
@@ -95,7 +109,11 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
 
     beforeEach(async () => {
       anchorChristmas = await addSpecialDay(otherVenue, { date: CHRISTMAS, note: null, periods: [] }, OTHER_OWNER);
-      response = await editSpecialDay(ownVenue, anchorChristmas, { date: CHRISTMAS, note: null, periods: [SHORT_DAY] });
+      response = await editSpecialDay({
+        venue: ownVenue,
+        specialDay: anchorChristmas,
+        body: { date: CHRISTMAS, note: null, periods: [SHORT_DAY] },
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -109,7 +127,11 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
 
   describe('when the Special Day id is not a uuid', () => {
     beforeEach(async () => {
-      response = await editSpecialDay(ownVenue, { id: 'christmas' }, { date: CHRISTMAS, note: null, periods: [] });
+      response = await editSpecialDay({
+        venue: ownVenue,
+        specialDay: { id: 'christmas' },
+        body: { date: CHRISTMAS, note: null, periods: [] },
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -119,10 +141,14 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
 
   describe('when the Owner moves it to Christmas Eve, open with its own hours and a new note', () => {
     beforeEach(async () => {
-      response = await editSpecialDay(ownVenue, christmas, {
-        date: CHRISTMAS_EVE,
-        note: 'Christmas Eve',
-        periods: [PARTY_PAST_MIDNIGHT, SHORT_DAY],
+      response = await editSpecialDay({
+        venue: ownVenue,
+        specialDay: christmas,
+        body: {
+          date: CHRISTMAS_EVE,
+          note: 'Christmas Eve',
+          periods: [PARTY_PAST_MIDNIGHT, SHORT_DAY],
+        },
       });
     });
 
@@ -143,7 +169,11 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
 
     describe('when the Owner then closes it all day with no note', () => {
       beforeEach(async () => {
-        await editSpecialDay(ownVenue, christmas, { date: CHRISTMAS_EVE, note: null, periods: [] });
+        await editSpecialDay({
+          venue: ownVenue,
+          specialDay: christmas,
+          body: { date: CHRISTMAS_EVE, note: null, periods: [] },
+        });
       });
 
       it('lists it closed, with no note', async () => {
@@ -165,7 +195,11 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
   describe('when the Owner moves it onto a date that has another Special Day', () => {
     beforeEach(async () => {
       await addSpecialDay(ownVenue, { date: NEW_YEARS_EVE, note: null, periods: [PARTY_PAST_MIDNIGHT] });
-      response = await editSpecialDay(ownVenue, christmas, { date: NEW_YEARS_EVE, note: null, periods: [] });
+      response = await editSpecialDay({
+        venue: ownVenue,
+        specialDay: christmas,
+        body: { date: NEW_YEARS_EVE, note: null, periods: [] },
+      });
     });
 
     it('responds with 409 and the special_day_taken code', async () => {
@@ -182,7 +216,11 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
 
   describe('when the Owner moves it to a date that has passed', () => {
     beforeEach(async () => {
-      response = await editSpecialDay(ownVenue, christmas, { date: YESTERDAY, note: null, periods: [] });
+      response = await editSpecialDay({
+        venue: ownVenue,
+        specialDay: christmas,
+        body: { date: YESTERDAY, note: null, periods: [] },
+      });
     });
 
     it('responds with 409 and the special_day_past code', async () => {
@@ -197,10 +235,14 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
       app.setClock(LAST_YEAR);
       lastChristmas = await addSpecialDay(ownVenue, { date: LAST_CHRISTMAS, note: null, periods: [] });
       app.setClock(NOW);
-      response = await editSpecialDay(ownVenue, lastChristmas, {
-        date: LAST_CHRISTMAS,
-        note: null,
-        periods: [SHORT_DAY],
+      response = await editSpecialDay({
+        venue: ownVenue,
+        specialDay: lastChristmas,
+        body: {
+          date: LAST_CHRISTMAS,
+          note: null,
+          periods: [SHORT_DAY],
+        },
       });
     });
 
@@ -215,10 +257,14 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
 
   describe('when the periods overlap', () => {
     beforeEach(async () => {
-      response = await editSpecialDay(ownVenue, christmas, {
-        date: CHRISTMAS,
-        note: null,
-        periods: [SHORT_DAY, { opensAt: '15:00', closesAt: '18:00' }],
+      response = await editSpecialDay({
+        venue: ownVenue,
+        specialDay: christmas,
+        body: {
+          date: CHRISTMAS,
+          note: null,
+          periods: [SHORT_DAY, { opensAt: '15:00', closesAt: '18:00' }],
+        },
       });
     });
 

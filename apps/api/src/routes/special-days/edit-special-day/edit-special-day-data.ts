@@ -12,9 +12,11 @@ import {
 
 export async function replaceSpecialDay(
   db: DbClient,
-  venue: SpecialDayVenueKey,
-  id: string,
-  { date, note, periods, departments, repeatsEveryYear, followsBankHoliday }: SpecialDayToSave,
+  {
+    venue,
+    id,
+    toSave: { date, note, periods, departments, repeatsEveryYear, followsBankHoliday },
+  }: { venue: SpecialDayVenueKey; id: string; toSave: SpecialDayToSave },
 ): Promise<StoredSpecialDay> {
   const row = await db.specialDay.update({
     where: { id },

@@ -25,7 +25,7 @@ describe('/api/venues/:venueId/departments/:departmentId/opening-hours', () => {
     ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Kitchen' });
     otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Main' });
     kitchen = await firstDepartmentOf(app.db, ownVenue);
-    bar = await createDepartment(app.db, ownVenue, 'Bar');
+    bar = await createDepartment(app.db, { venue: ownVenue, name: 'Bar' });
     otherMain = await firstDepartmentOf(app.db, otherVenue);
   });
 
@@ -102,7 +102,11 @@ describe('/api/venues/:venueId/departments/:departmentId/opening-hours', () => {
 
   describe('when the Owner sets the hours of an archived Department', () => {
     beforeEach(async () => {
-      const archived = await createDepartment(app.db, ownVenue, 'Terrace', { archivedAt: new Date('2026-01-01') });
+      const archived = await createDepartment(app.db, {
+        venue: ownVenue,
+        name: 'Terrace',
+        archivedAt: new Date('2026-01-01'),
+      });
       response = await app.request('PUT', departmentHoursPath(ownVenue, archived), {
         as: OWNER,
         body: { weekdays: [MONDAY], periods: [LUNCH] },

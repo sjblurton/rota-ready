@@ -41,8 +41,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
       await moveVenueToPreview(app.db, venue);
       const rotaPath = `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}`;
       sam = await createActiveStaffMember(app.db, venue, SAM);
-      const rota = await createRotaFor(app.db, venue, WEEK_START);
-      const samsMonday = await createShift(app.db, rota, sam, MONDAY_9_TO_5);
+      const rota = await createRotaFor(app.db, { venue, weekStart: WEEK_START });
+      const samsMonday = await createShift(app.db, { rota, staffMember: sam, ...MONDAY_9_TO_5 });
       await app.request('POST', `${rotaPath}/publish`, { as: OWNER });
       app.outbox.sent.length = 0;
       await app.request('PATCH', `${rotaPath}/shifts/${samsMonday.id}`, {

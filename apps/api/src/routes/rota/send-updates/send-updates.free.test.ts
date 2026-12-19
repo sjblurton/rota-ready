@@ -118,11 +118,11 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
       jo = await createActiveStaffMember(app.db, ownVenue, JO);
       alex = await createActiveStaffMember(app.db, ownVenue, ALEX);
       kim = await createActiveStaffMember(app.db, ownVenue, KIM);
-      const rota = await createRotaFor(app.db, ownVenue, WEEK_START);
-      samsMonday = await createShift(app.db, rota, sam, MONDAY_9_TO_5);
-      josTuesday = await createShift(app.db, rota, jo, TUESDAY_9_TO_5);
-      await createShift(app.db, rota, alex, WEDNESDAY_9_TO_5);
-      await createShift(app.db, rota, kim, THURSDAY_9_TO_5);
+      const rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
+      samsMonday = await createShift(app.db, { rota, staffMember: sam, ...MONDAY_9_TO_5 });
+      josTuesday = await createShift(app.db, { rota, staffMember: jo, ...TUESDAY_9_TO_5 });
+      await createShift(app.db, { rota, staffMember: alex, ...WEDNESDAY_9_TO_5 });
+      await createShift(app.db, { rota, staffMember: kim, ...THURSDAY_9_TO_5 });
       await publish(ownVenue);
     });
 

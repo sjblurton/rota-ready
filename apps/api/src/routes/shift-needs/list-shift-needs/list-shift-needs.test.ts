@@ -32,9 +32,9 @@ describe('GET /api/venues/:venueId/departments/:departmentId/shift-needs', () =>
       plan: plan.preview,
     });
     bar = await firstDepartmentOf(app.db, ownVenue);
-    kitchen = await createDepartment(app.db, ownVenue, 'Kitchen');
-    barStaff = await createRole(app.db, ownVenue, 'Bar staff', { department: bar });
-    chef = await createRole(app.db, ownVenue, 'Chef', { department: kitchen });
+    kitchen = await createDepartment(app.db, { venue: ownVenue, name: 'Kitchen' });
+    barStaff = await createRole(app.db, { venue: ownVenue, name: 'Bar staff', department: bar });
+    chef = await createRole(app.db, { venue: ownVenue, name: 'Chef', department: kitchen });
   });
 
   afterEach(() => app.close());

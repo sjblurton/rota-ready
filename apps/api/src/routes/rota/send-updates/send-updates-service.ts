@@ -102,12 +102,17 @@ export function createSendUpdatesService({
 }: SendUpdatesDependencies) {
   const notifyStaff = createNotifyStaff({ db, staffLinkKey, emailSender, webUrl, logger });
 
-  return async function sendUpdates(
-    venue: Venue,
-    userId: string,
-    department: RotaDepartment,
-    weekStart: string,
-  ): Promise<({ ok: true } & NotifyResult<StaffMemberToUpdate>) | Refused<'rota_not_published'>> {
+  return async function sendUpdates({
+    venue,
+    userId,
+    department,
+    weekStart,
+  }: {
+    venue: Venue;
+    userId: string;
+    department: RotaDepartment;
+    weekStart: string;
+  }): Promise<({ ok: true } & NotifyResult<StaffMemberToUpdate>) | Refused<'rota_not_published'>> {
     const rota = await findRotaOfWeek(db, department.id, weekStart);
     if (rota?.status !== RotaStatus.published) return refuse(apiErrorCode.rota_not_published);
     const unsent = await db.$transaction(async (tx) => {

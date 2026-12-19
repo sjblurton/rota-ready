@@ -46,7 +46,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
     otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
     kitchen = await firstDepartmentOf(app.db, venue);
     sam = await createActiveStaffMember(app.db, venue, SAM);
-    await createRotaFor(app.db, venue, LAST_WEEK);
+    await createRotaFor(app.db, { venue, weekStart: LAST_WEEK });
   });
 
   afterEach(() => app.close());

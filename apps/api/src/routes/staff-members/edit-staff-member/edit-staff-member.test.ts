@@ -44,7 +44,8 @@ describe('/api/venues/:venueId/staff-members', () => {
 
   beforeEach(async () => {
     roles = new Map();
-    for (const name of ['Bar', 'Floor', 'Kitchen']) roles.set(name, await createRole(app.db, ownVenue, name));
+    for (const name of ['Bar', 'Floor', 'Kitchen'])
+      roles.set(name, await createRole(app.db, { venue: ownVenue, name }));
   });
 
   function roleNamed(name: string) {

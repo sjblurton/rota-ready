@@ -59,12 +59,11 @@ async function findRestWarnings(
     timeZone,
   }: { rota: Rota; weekStart: string; staffMemberIds: string[]; timeZone: string },
 ): Promise<RestWarning[]> {
-  const shifts = await findLiveShiftsOfStaffBetween(
-    db,
+  const shifts = await findLiveShiftsOfStaffBetween(db, {
     staffMemberIds,
-    zonedTimeToUtc(addDays(weekStart, -NEIGHBOURING_DAYS), '00:00', timeZone),
-    zonedTimeToUtc(addDays(weekStart, 7 + NEIGHBOURING_DAYS), '00:00', timeZone),
-  );
+    from: zonedTimeToUtc(addDays(weekStart, -NEIGHBOURING_DAYS), '00:00', timeZone),
+    to: zonedTimeToUtc(addDays(weekStart, 7 + NEIGHBOURING_DAYS), '00:00', timeZone),
+  });
   const perStaffMember = staffMemberIds.map((staffMemberId) => ({
     staffMemberId,
     shifts: shifts.filter((shift) => shift.staffMemberId === staffMemberId),
@@ -87,7 +86,10 @@ function minutesInOtherDepartments(rota: Rota, shifts: ShiftWithDepartment[]) {
   }));
 }
 
-async function findHoursAndMaximumHoursWarnings(db: DbClient, rota: Rota, weekStart: string, staffMemberIds: string[]) {
+async function findHoursAndMaximumHoursWarnings(
+  db: DbClient,
+  { rota, weekStart, staffMemberIds }: { rota: Rota; weekStart: string; staffMemberIds: string[] },
+) {
   const [staff, shifts] = await Promise.all([
     findStaffMembers(db, staffMemberIds),
     findLiveShiftsOfStaffInWeek(db, staffMemberIds, weekStart),
@@ -148,7 +150,7 @@ export async function findShiftWarnings(
 ) {
   const [restWarnings, { hours, maximumHoursWarnings }, unavailable] = await Promise.all([
     findRestWarnings(db, { rota, weekStart, staffMemberIds: staffMemberIdsOnRota, timeZone: venue.timeZone }),
-    findHoursAndMaximumHoursWarnings(db, rota, weekStart, staffMemberIdsOnRota),
+    findHoursAndMaximumHoursWarnings(db, { rota, weekStart, staffMemberIds: staffMemberIdsOnRota }),
     findUnavailableOfVenueInWeek(db, venue.id, weekStart),
   ]);
   return {

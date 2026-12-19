@@ -183,8 +183,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
   describe('when Sam already has a Shift from 23:00 on Monday', () => {
     beforeEach(async () => {
-      const rota = await createRotaFor(app.db, ownVenue, WEEK_START);
-      await createShift(app.db, rota, sam, {
+      const rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
+      await createShift(app.db, {
+        rota,
+        staffMember: sam,
         startsAt: '2026-11-16T23:00:00.000Z',
         endsAt: '2026-11-17T01:00:00.000Z',
       });

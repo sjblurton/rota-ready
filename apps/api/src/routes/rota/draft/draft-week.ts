@@ -18,7 +18,10 @@ export interface DraftDepartment extends RotaDepartment {
   name: string;
 }
 
-async function staffToDraft(db: Db, venue: Venue, department: DraftDepartment, weekStart: string) {
+async function staffToDraft(
+  db: Db,
+  { venue, department, weekStart }: { venue: Venue; department: DraftDepartment; weekStart: string },
+) {
   const [staff, unavailable] = await Promise.all([
     findStaffWorkingDepartment(db, venue.id, department.id),
     findUnavailableOfVenueInWeek(db, venue.id, weekStart),
@@ -45,12 +48,16 @@ export async function promptForWeek(
   }: { venue: Venue; department: DraftDepartment; weekStart: string; instructions: string | null },
 ) {
   const [staff, roles, shiftNeeds, departmentClose, specialDays, pastWeeks] = await Promise.all([
-    staffToDraft(db, venue, department, weekStart),
+    staffToDraft(db, { venue, department, weekStart }),
     findActiveRolesOfDepartment(db, department.id),
     findShiftNeedsOfDepartment(db, department),
     closesOf(db, venue, department.id),
     findSpecialDaysFrom(db, venue, weekStart),
-    findRecentPublishedWeeksOfDepartment(db, department.id, weekStart, DRAFT_PAST_WEEKS),
+    findRecentPublishedWeeksOfDepartment(db, {
+      departmentId: department.id,
+      before: weekStart,
+      take: DRAFT_PAST_WEEKS,
+    }),
   ]);
   const shifts = await findLiveShiftsAround(db, {
     departmentId: department.id,

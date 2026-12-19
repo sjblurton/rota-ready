@@ -162,9 +162,9 @@ describe('a Staff Link request that names a Shift in its path and sends an inval
       email: 'jo@example.com',
       phone: null,
     });
-    const published = await createPublishedRotaFor(app.db, venue, '2026-11-16');
-    ownShift = await createShift(app.db, published, sam, THURSDAY_9_TO_5);
-    colleaguesShift = await createShift(app.db, published, jo, THURSDAY_9_TO_5);
+    const published = await createPublishedRotaFor(app.db, { venue, weekStart: '2026-11-16' });
+    ownShift = await createShift(app.db, { rota: published, staffMember: sam, ...THURSDAY_9_TO_5 });
+    colleaguesShift = await createShift(app.db, { rota: published, staffMember: jo, ...THURSDAY_9_TO_5 });
     const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${sam.id}/staff-link`, { as: OWNER });
     ({ token } = (await link.json()) as { token: string });
   });

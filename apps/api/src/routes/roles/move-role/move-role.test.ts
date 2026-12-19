@@ -63,8 +63,8 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
     venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Bar' });
     otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor' });
     bar = await firstDepartmentOf(app.db, venue);
-    floor = await createDepartment(app.db, venue, 'Floor');
-    runner = await createRole(app.db, venue, 'Runner', { department: bar });
+    floor = await createDepartment(app.db, { venue, name: 'Floor' });
+    runner = await createRole(app.db, { venue, name: 'Runner', department: bar });
     sam = await createActiveStaffMember(app.db, venue, SAM);
   });
 
@@ -101,7 +101,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
     let otherRole: { id: string };
 
     beforeEach(async () => {
-      otherRole = await createRole(app.db, otherVenue, 'Porter');
+      otherRole = await createRole(app.db, { venue: otherVenue, name: 'Porter' });
       response = await app.request('POST', movePath(venue, otherRole), {
         as: OWNER,
         body: { departmentId: floor.id },
@@ -133,7 +133,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
 
   describe('when the Owner moves a Role into an archived Department', () => {
     beforeEach(async () => {
-      const terrace = await createDepartment(app.db, venue, 'Terrace', { archivedAt: new Date('2026-11-01') });
+      const terrace = await createDepartment(app.db, { venue, name: 'Terrace', archivedAt: new Date('2026-11-01') });
       response = await app.request('POST', movePath(venue, runner), {
         as: OWNER,
         body: { departmentId: terrace.id },
@@ -174,18 +174,16 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
     let comingShift: { id: string };
 
     beforeEach(async () => {
-      pastShift = await createShift(
-        app.db,
-        await createPublishedRotaFor(app.db, venue, LAST_WEEK, { department: bar }),
-        sam,
-        LAST_MONDAY_9_TO_5,
-      );
-      comingShift = await createShift(
-        app.db,
-        await createRotaFor(app.db, venue, THIS_WEEK, { department: bar }),
-        sam,
-        THIS_FRIDAY_9_TO_5,
-      );
+      pastShift = await createShift(app.db, {
+        rota: await createPublishedRotaFor(app.db, { venue, weekStart: LAST_WEEK, department: bar }),
+        staffMember: sam,
+        ...LAST_MONDAY_9_TO_5,
+      });
+      comingShift = await createShift(app.db, {
+        rota: await createRotaFor(app.db, { venue, weekStart: THIS_WEEK, department: bar }),
+        staffMember: sam,
+        ...THIS_FRIDAY_9_TO_5,
+      });
       response = await app.request('POST', movePath(venue, runner), {
         as: OWNER,
         body: { departmentId: floor.id },
@@ -229,12 +227,11 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
 
     beforeEach(async () => {
       app.setClock('2026-11-20T10:00:00.000Z');
-      await createShift(
-        app.db,
-        await createRotaFor(app.db, venue, LAST_WEEK, { department: bar }),
-        sam,
-        LAST_MONDAY_9_TO_5,
-      );
+      await createShift(app.db, {
+        rota: await createRotaFor(app.db, { venue, weekStart: LAST_WEEK, department: bar }),
+        staffMember: sam,
+        ...LAST_MONDAY_9_TO_5,
+      });
       await app.request('POST', movePath(venue, runner), { as: OWNER, body: { departmentId: floor.id } });
       response = await app.request('POST', `${rotaPath(bar)}/copy-last-week`, { as: OWNER });
       copy = (await response.json()) as typeof copy;

@@ -52,7 +52,10 @@ export function findActiveDepartment(db: DbClient, venueId: string, id: string) 
   return db.department.findFirst({ where: activeDepartment(venueId, id), select: departmentColumns });
 }
 
-export async function isDepartmentNameTaken(db: DbClient, venueId: string, name: string, exceptId?: string) {
+export async function isDepartmentNameTaken(
+  db: DbClient,
+  { venueId, name, exceptId }: { venueId: string; name: string; exceptId?: string | undefined },
+) {
   const department = await db.department.findFirst({
     where: { venueId, nameKey: departmentNameKey(name), NOT: exceptId ? { id: exceptId } : {} },
     select: { id: true },

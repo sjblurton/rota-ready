@@ -74,8 +74,8 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
     sam = await createActiveStaffMember(app.db, venue, SAM);
     const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${sam.id}/staff-link`, { as: OWNER });
     ({ token } = (await link.json()) as { token: string });
-    const published = await createPublishedRotaFor(app.db, venue, WEEK_START);
-    thursday = await createShift(app.db, published, sam, NINE_TO_FIVE);
+    const published = await createPublishedRotaFor(app.db, { venue, weekStart: WEEK_START });
+    thursday = await createShift(app.db, { rota: published, staffMember: sam, ...NINE_TO_FIVE });
   });
 
   afterEach(() => app.close());

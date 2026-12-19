@@ -8,14 +8,12 @@ import { renameRole } from './rename-role-data.js';
 
 async function renameUnlessTaken(
   db: DbClient,
-  venueId: string,
-  id: string,
-  name: string,
+  { venueId, id, name }: { venueId: string; id: string; name: string },
 ): Promise<{ ok: true; role: Role } | Refused<'role_name_taken'>> {
   const nameKey = roleNameKey(name);
   const holder = await findRoleNamed(db, venueId, nameKey);
   if (holder && holder.id !== id) return refuse(apiErrorCode.role_name_taken);
-  return { ok: true, role: await renameRole(db, id, name, nameKey) };
+  return { ok: true, role: await renameRole(db, { id, name, nameKey }) };
 }
 
 export function createRenameRoleService({ db }: { db: Db }) {
@@ -27,7 +25,7 @@ export function createRenameRoleService({ db }: { db: Db }) {
       await lockVenueUntilCommit(tx, venueId);
       const role = await findActiveRole(tx, venueId, id);
       if (!role) return refuse(apiErrorCode.not_found);
-      return renameUnlessTaken(tx, venueId, role.id, name);
+      return renameUnlessTaken(tx, { venueId, id: role.id, name });
     });
   };
 }

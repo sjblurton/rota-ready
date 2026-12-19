@@ -62,15 +62,15 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
     let pat: { id: string };
 
     beforeEach(async () => {
-      bar = await createDepartment(app.db, venue, 'Bar');
-      await createRole(app.db, venue, 'Bartender', { department: bar });
+      bar = await createDepartment(app.db, { venue, name: 'Bar' });
+      await createRole(app.db, { venue, name: 'Bartender', department: bar });
       pat = await createActiveStaffMember(app.db, venue, PAT);
       await createArchivedStaffMember(app.db, venue, LEE);
     });
 
     describe("when Sam also works a second Kitchen Role and the Kitchen's first Week is opened", () => {
       beforeEach(async () => {
-        const porter = await createRole(app.db, venue, 'Porter', { department: kitchen });
+        const porter = await createRole(app.db, { venue, name: 'Porter', department: kitchen });
         await app.db.staffMemberRole.create({ data: { staffMemberId: sam.id, roleId: porter.id } });
       });
 
@@ -96,8 +96,8 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
     let lastWeek: { id: string; venueId: string };
 
     beforeEach(async () => {
-      lastWeek = await createRotaFor(app.db, venue, LAST_WEEK);
-      await createShift(app.db, lastWeek, sam, LAST_MONDAY_9_TO_5);
+      lastWeek = await createRotaFor(app.db, { venue, weekStart: LAST_WEEK });
+      await createShift(app.db, { rota: lastWeek, staffMember: sam, ...LAST_MONDAY_9_TO_5 });
       await app.db.rotaRow.create({ data: { rotaId: lastWeek.id, staffMemberId: jo.id } });
     });
 
@@ -134,7 +134,7 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
     describe('when the Week before last listed Alex, and next Week is opened before this Week ever was', () => {
       beforeEach(async () => {
         const alex = await createActiveStaffMember(app.db, venue, ALEX);
-        const twoWeeksAgo = await createRotaFor(app.db, venue, TWO_WEEKS_AGO);
+        const twoWeeksAgo = await createRotaFor(app.db, { venue, weekStart: TWO_WEEKS_AGO });
         await app.db.rotaRow.create({ data: { rotaId: twoWeeksAgo.id, staffMemberId: alex.id } });
       });
 
@@ -157,7 +157,7 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
       let bar: { id: string };
 
       beforeEach(async () => {
-        bar = await createDepartment(app.db, venue, 'Bar');
+        bar = await createDepartment(app.db, { venue, name: 'Bar' });
       });
 
       it('has no rows', async () => {
@@ -172,7 +172,7 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
     beforeEach(async () => {
       await rowsOf(kitchen, THIS_WEEK);
       alex = await createActiveStaffMember(app.db, venue, ALEX);
-      const lastWeek = await createRotaFor(app.db, venue, LAST_WEEK);
+      const lastWeek = await createRotaFor(app.db, { venue, weekStart: LAST_WEEK });
       await app.db.rotaRow.create({ data: { rotaId: lastWeek.id, staffMemberId: alex.id } });
     });
 
@@ -216,8 +216,8 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
     let bar: { id: string };
 
     beforeEach(async () => {
-      bar = await createDepartment(app.db, venue, 'Bar');
-      await createRole(app.db, venue, 'Bartender', { department: bar });
+      bar = await createDepartment(app.db, { venue, name: 'Bar' });
+      await createRole(app.db, { venue, name: 'Bartender', department: bar });
       expect(await rowsOf(bar, THIS_WEEK)).toEqual([]);
     });
 
@@ -235,7 +235,7 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
     let shift: { id: string };
 
     beforeEach(async () => {
-      await createRotaFor(app.db, venue, LAST_WEEK);
+      await createRotaFor(app.db, { venue, weekStart: LAST_WEEK });
       const response = await app.request('POST', `${rotaPath(kitchen, THIS_WEEK)}/shifts`, {
         as: OWNER,
         body: { staffMemberId: sam.id, ...MONDAY_9_TO_5 },

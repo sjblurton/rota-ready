@@ -31,7 +31,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
     await createUser(app.db, OTHER_OWNER);
     ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
     otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
-    bar = await createRole(app.db, ownVenue, 'Bar');
+    bar = await createRole(app.db, { venue: ownVenue, name: 'Bar' });
     sam = await createActiveStaffMember(app.db, ownVenue, SAM);
   });
 
@@ -60,7 +60,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
     let floor: { id: string };
 
     beforeEach(async () => {
-      floor = await createRole(app.db, otherVenue, 'Floor');
+      floor = await createRole(app.db, { venue: otherVenue, name: 'Floor' });
       response = await app.request('POST', archivePath(otherVenue, floor), { as: OWNER });
     });
 
@@ -77,7 +77,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
     let floor: { id: string };
 
     beforeEach(async () => {
-      floor = await createRole(app.db, otherVenue, 'Floor');
+      floor = await createRole(app.db, { venue: otherVenue, name: 'Floor' });
       response = await app.request('POST', archivePath(ownVenue, floor), { as: OWNER });
     });
 
@@ -130,8 +130,10 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
   describe("when the Role is nobody's usual Role, is on a past Shift and Sam can work it", () => {
     beforeEach(async () => {
       await app.db.staffMemberRole.create({ data: { staffMemberId: sam.id, roleId: bar.id } });
-      const pastRota = await createRotaFor(app.db, ownVenue, PAST_WEEK);
-      await createShift(app.db, pastRota, sam, {
+      const pastRota = await createRotaFor(app.db, { venue: ownVenue, weekStart: PAST_WEEK });
+      await createShift(app.db, {
+        rota: pastRota,
+        staffMember: sam,
         startsAt: '2025-12-30T17:00:00.000Z',
         endsAt: '2025-12-30T23:00:00.000Z',
         role: 'Bar',
@@ -194,7 +196,7 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
         let floor: { id: string };
 
         beforeEach(async () => {
-          floor = await createRole(app.db, ownVenue, 'Floor');
+          floor = await createRole(app.db, { venue: ownVenue, name: 'Floor' });
           response = await app.request('POST', `/api/venues/${ownVenue.id}/roles/${floor.id}/merge`, {
             as: OWNER,
             body: { intoRoleId: bar.id },

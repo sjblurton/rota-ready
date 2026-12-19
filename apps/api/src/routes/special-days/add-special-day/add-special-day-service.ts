@@ -21,13 +21,17 @@ export function createAddSpecialDayService({ db, clock }: { db: Db; clock: Clock
     SavedSpecialDay | Refused<'not_found' | 'special_day_taken' | 'special_day_past' | 'special_day_not_bank_holiday'>
   > {
     if (hasPassed(clock, request.date, venue)) return Promise.resolve(refuse(apiErrorCode.special_day_past));
-    return changeHoursOf(db, clock, venue, async (tx) => {
-      const checked = await toSaveOrRefuse(tx, venue, request);
-      if (!checked.ok) return checked;
-      const taken = await freeDateOrRefuse(tx, venue, checked.toSave);
-      if (taken) return taken;
-      const specialDay = await createSpecialDay(tx, venue, checked.toSave);
-      return { ok: true as const, specialDay: await shown(tx, clock, venue, specialDay) };
+    return changeHoursOf(db, {
+      clock,
+      venue,
+      change: async (tx) => {
+        const checked = await toSaveOrRefuse(tx, venue, request);
+        if (!checked.ok) return checked;
+        const taken = await freeDateOrRefuse(tx, { venue, toSave: checked.toSave });
+        if (taken) return taken;
+        const specialDay = await createSpecialDay(tx, { venue, toSave: checked.toSave });
+        return { ok: true as const, specialDay: await shown(tx, { clock, venue, specialDay }) };
+      },
     });
   };
 }

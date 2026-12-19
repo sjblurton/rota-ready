@@ -44,7 +44,8 @@ describe('/api/venues/:venueId/staff-members', () => {
 
   beforeEach(async () => {
     roles = new Map();
-    for (const name of ['Bar', 'Floor', 'Kitchen']) roles.set(name, await createRole(app.db, ownVenue, name));
+    for (const name of ['Bar', 'Floor', 'Kitchen'])
+      roles.set(name, await createRole(app.db, { venue: ownVenue, name }));
   });
 
   function roleNamed(name: string) {
@@ -187,7 +188,7 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when the Role belongs to another venue', () => {
       beforeEach(async () => {
-        const otherRole = await createRole(app.db, otherVenue, 'Bar');
+        const otherRole = await createRole(app.db, { venue: otherVenue, name: 'Bar' });
         response = await app.request('POST', staffMembersPath(ownVenue), {
           as: OWNER,
           body: { ...asRequest(ALEX), roleId: otherRole.id },

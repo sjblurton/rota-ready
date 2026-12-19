@@ -35,7 +35,7 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
     await createUser(app.db, OWNER);
     ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Main', plan: plan.preview });
     main = await firstDepartmentOf(app.db, ownVenue);
-    bar = await createRole(app.db, ownVenue, 'Bar', { department: main });
+    bar = await createRole(app.db, { venue: ownVenue, name: 'Bar', department: main });
     await setUsualDay({ weekdays: [FRIDAY], periods: [LUNCH] });
   });
 
@@ -183,7 +183,7 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
         plan: plan.preview,
       });
       const anchorMain = await firstDepartmentOf(app.db, otherVenue);
-      const anchorBar = await createRole(app.db, otherVenue, 'Bar', { department: anchorMain });
+      const anchorBar = await createRole(app.db, { venue: otherVenue, name: 'Bar', department: anchorMain });
       response = await setUsualDay({
         weekdays: [FRIDAY],
         periods: [EVENING],
@@ -206,8 +206,8 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
 
   describe("when a Shift Need has another Department's Role", () => {
     beforeEach(async () => {
-      const kitchen = await createDepartment(app.db, ownVenue, 'Kitchen');
-      const chef = await createRole(app.db, ownVenue, 'Chef', { department: kitchen });
+      const kitchen = await createDepartment(app.db, { venue: ownVenue, name: 'Kitchen' });
+      const chef = await createRole(app.db, { venue: ownVenue, name: 'Chef', department: kitchen });
       response = await setUsualDay({
         weekdays: [FRIDAY],
         periods: [EVENING],
@@ -226,7 +226,7 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
 
   describe('when a Shift Need has an archived Role', () => {
     beforeEach(async () => {
-      const cellar = await createRole(app.db, ownVenue, 'Cellar', { department: main });
+      const cellar = await createRole(app.db, { venue: ownVenue, name: 'Cellar', department: main });
       await app.db.role.update({ where: { id: cellar.id }, data: { archivedAt: new Date('2026-01-01') } });
       response = await setUsualDay({
         weekdays: [FRIDAY],

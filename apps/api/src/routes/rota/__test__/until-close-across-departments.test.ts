@@ -87,9 +87,9 @@ describe('Until Close Shifts in a Venue whose Departments close at different tim
       closeDownMinutes: 30,
     });
     kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, venue, 'Bar', { closeDownMinutes: 60 });
-    await createRole(app.db, venue, 'Chef', { department: kitchen });
-    bartender = await createRole(app.db, venue, 'Bartender', { department: bar });
+    bar = await createDepartment(app.db, { venue, name: 'Bar', closeDownMinutes: 60 });
+    await createRole(app.db, { venue, name: 'Chef', department: kitchen });
+    bartender = await createRole(app.db, { venue, name: 'Bartender', department: bar });
     sam = await createActiveStaffMember(app.db, venue, SAM);
     alex = await createActiveStaffMember(app.db, venue, ALEX);
     await setMondayHours(kitchen, '22:00');

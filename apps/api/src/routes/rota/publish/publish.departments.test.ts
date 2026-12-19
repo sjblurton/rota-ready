@@ -49,8 +49,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
     venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Kitchen' });
     await moveVenueToPro(app.db, venue);
     kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, venue, 'Bar');
-    const bartender = await createRole(app.db, venue, 'Bartender', { department: bar });
+    bar = await createDepartment(app.db, { venue, name: 'Bar' });
+    const bartender = await createRole(app.db, { venue, name: 'Bartender', department: bar });
     sam = await createActiveStaffMember(app.db, venue, SAM);
     const alex = await createActiveStaffMember(app.db, venue, ALEX);
     samKitchenShift = await addShift(kitchen, { staffMemberId: sam.id, ...MONDAY_9_TO_5 });

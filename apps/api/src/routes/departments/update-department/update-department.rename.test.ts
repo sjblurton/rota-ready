@@ -113,7 +113,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
 
   describe("when the new name is another Department's, in another case", () => {
     beforeEach(async () => {
-      await createDepartment(app.db, ownVenue, 'Bar');
+      await createDepartment(app.db, { venue: ownVenue, name: 'Bar' });
       response = await app.request('PATCH', departmentPath(ownVenue, main), { as: OWNER, body: { name: 'bar' } });
     });
 
@@ -130,7 +130,9 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId', () => {
     let terrace: { id: string };
 
     beforeEach(async () => {
-      terrace = await createDepartment(app.db, ownVenue, 'Terrace', {
+      terrace = await createDepartment(app.db, {
+        venue: ownVenue,
+        name: 'Terrace',
         archivedAt: new Date('2026-01-01T00:00:00.000Z'),
       });
       response = await app.request('PATCH', departmentPath(ownVenue, terrace), { as: OWNER, body: { name: 'Garden' } });

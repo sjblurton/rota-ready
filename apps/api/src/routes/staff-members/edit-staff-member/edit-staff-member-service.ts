@@ -7,7 +7,7 @@ import { saveStaffMember, withStaffMemberLocked } from '#src/modules/staff-membe
 export function createEditStaffMemberService({ db }: { db: Db }) {
   return function editStaffMember(key: StaffMemberKey, contact: StaffMemberContact) {
     return withStaffMemberLocked(db, key, async (tx) => {
-      if (contact.email && (await isEmailTaken(tx, key.venueId, contact.email, key.id))) {
+      if (contact.email && (await isEmailTaken(tx, { venueId: key.venueId, email: contact.email, exceptId: key.id }))) {
         return refuse(apiErrorCode.staff_member_email_taken);
       }
       return saveStaffMember(tx, key, contact);

@@ -63,8 +63,8 @@ describe('answering a Shift while the Owner reassigns it to a colleague and send
     });
     const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${sam.id}/staff-link`, { as: OWNER });
     const { token } = (await link.json()) as { token: string };
-    const published = await createPublishedRotaFor(app.db, venue, WEEK_START);
-    const shift = await createShift(app.db, published, sam, NINE_TO_FIVE);
+    const published = await createPublishedRotaFor(app.db, { venue, weekStart: WEEK_START });
+    const shift = await createShift(app.db, { rota: published, staffMember: sam, ...NINE_TO_FIVE });
     const rotaPath = `${await firstDepartmentPath(app.db, venue)}/rotas/${WEEK_START}`;
     const reassignToJoAndSend = async () => {
       await app.request('PATCH', `${rotaPath}/shifts/${shift.id}`, {

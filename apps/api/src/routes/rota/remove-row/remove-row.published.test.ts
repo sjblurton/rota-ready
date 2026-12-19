@@ -50,10 +50,10 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
     kitchen = await firstDepartmentOf(app.db, venue);
     sam = await createActiveStaffMember(app.db, venue, SAM);
     jo = await createActiveStaffMember(app.db, venue, JO);
-    const draft = await createRotaFor(app.db, venue, WEEK_START);
-    await createShift(app.db, draft, sam, MONDAY_9_TO_5);
-    await createShift(app.db, draft, jo, MONDAY_9_TO_5);
-    await createShift(app.db, draft, jo, WEDNESDAY_9_TO_5);
+    const draft = await createRotaFor(app.db, { venue, weekStart: WEEK_START });
+    await createShift(app.db, { rota: draft, staffMember: sam, ...MONDAY_9_TO_5 });
+    await createShift(app.db, { rota: draft, staffMember: jo, ...MONDAY_9_TO_5 });
+    await createShift(app.db, { rota: draft, staffMember: jo, ...WEDNESDAY_9_TO_5 });
     await app.request('POST', `${rotaPath()}/publish`, { as: OWNER });
     await app.request('POST', `${rotaPath()}/shifts`, {
       as: OWNER,

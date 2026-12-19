@@ -33,9 +33,9 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/roles', () => {
     ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
     otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
     roles = {
-      Bar: await createRole(app.db, ownVenue, 'Bar'),
-      Floor: await createRole(app.db, ownVenue, 'Floor'),
-      Kitchen: await createRole(app.db, ownVenue, 'Kitchen'),
+      Bar: await createRole(app.db, { venue: ownVenue, name: 'Bar' }),
+      Floor: await createRole(app.db, { venue: ownVenue, name: 'Floor' }),
+      Kitchen: await createRole(app.db, { venue: ownVenue, name: 'Kitchen' }),
     };
     alexId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
   });
@@ -208,7 +208,7 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/roles', () => {
   describe.each([
     {
       scenario: 'belongs to another venue',
-      roleId: async () => (await createRole(app.db, otherVenue, 'Floor')).id,
+      roleId: async () => (await createRole(app.db, { venue: otherVenue, name: 'Floor' })).id,
     },
     {
       scenario: 'is archived',

@@ -23,7 +23,10 @@ const MONDAY_9_TO_5 = {
   endsAt: '2026-11-16T17:00:00.000Z',
 };
 
-async function shiftPath(db: Db, venue: { id: string }, weekStart: string, shift: { id: string }) {
+async function shiftPath(
+  db: Db,
+  { venue, weekStart, shift }: { venue: { id: string }; weekStart: string; shift: { id: string } },
+) {
   return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}/shifts/${shift.id}`;
 }
 
@@ -50,15 +53,17 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     });
     sam = await createActiveStaffMember(app.db, ownVenue, SAM);
     jo = await createActiveStaffMember(app.db, ownVenue, JO);
-    rota = await createRotaFor(app.db, ownVenue, WEEK_START);
-    shift = await createShift(app.db, rota, sam, MONDAY_9_TO_5);
+    rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
+    shift = await createShift(app.db, { rota, staffMember: sam, ...MONDAY_9_TO_5 });
   });
 
   afterEach(() => app.close());
 
   describe('when Jo already has a Shift from 16:00 to 20:00 on Monday', () => {
     beforeEach(async () => {
-      await createShift(app.db, rota, jo, {
+      await createShift(app.db, {
+        rota,
+        staffMember: jo,
         startsAt: '2026-11-16T16:00:00.000Z',
         endsAt: '2026-11-16T20:00:00.000Z',
       });
@@ -66,10 +71,14 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
 
     describe("when Sam's Shift is moved to Jo", () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
-          as: OWNER,
-          body: { staffMemberId: jo.id, ...MONDAY_9_TO_5 },
-        });
+        response = await app.request(
+          'PATCH',
+          await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+          {
+            as: OWNER,
+            body: { staffMemberId: jo.id, ...MONDAY_9_TO_5 },
+          },
+        );
       });
 
       it('responds with 409 and the shift_overlaps code', async () => {
@@ -85,14 +94,18 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
 
     describe("when Sam's Shift is moved to Jo, ending as Jo's starts", () => {
       beforeEach(async () => {
-        response = await app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
-          as: OWNER,
-          body: {
-            staffMemberId: jo.id,
-            startsAt: '2026-11-16T08:00:00.000Z',
-            endsAt: '2026-11-16T16:00:00.000Z',
+        response = await app.request(
+          'PATCH',
+          await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+          {
+            as: OWNER,
+            body: {
+              staffMemberId: jo.id,
+              startsAt: '2026-11-16T08:00:00.000Z',
+              endsAt: '2026-11-16T16:00:00.000Z',
+            },
           },
-        });
+        );
       });
 
       it('responds with 200', () => {
@@ -114,7 +127,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
 
     beforeEach(async () => {
       lock = await app.holdStaffMemberLock(sam.id);
-      pending = app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
+      pending = app.request('PATCH', await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }), {
         as: OWNER,
         body: {
           staffMemberId: sam.id,

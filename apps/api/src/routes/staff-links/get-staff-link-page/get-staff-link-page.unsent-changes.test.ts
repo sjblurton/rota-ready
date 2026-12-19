@@ -82,8 +82,8 @@ describe('GET /api/staff-links/:token while changes wait for Send Updates', () =
     await createUser(app.db, OWNER);
     venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London', plan: plan.free });
     sam = await createActiveStaffMember(app.db, venue, SAM);
-    const draft = await createRotaFor(app.db, venue, WEEK_START);
-    monday = await createShift(app.db, draft, sam, MONDAY);
+    const draft = await createRotaFor(app.db, { venue, weekStart: WEEK_START });
+    monday = await createShift(app.db, { rota: draft, staffMember: sam, ...MONDAY });
     await app.request('POST', `${await rotaPath()}/publish`, { as: OWNER });
   });
 

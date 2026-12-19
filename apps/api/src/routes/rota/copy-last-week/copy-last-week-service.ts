@@ -81,17 +81,26 @@ async function withoutClashes(tx: Prisma.TransactionClient, venueId: string, cop
   if (forActiveStaff.length === 0) return [];
   const earliestStart = new Date(Math.min(...forActiveStaff.map(({ startsAt }) => startsAt.getTime())));
   const latestEnd = new Date(Math.max(...forActiveStaff.map(({ endsAt }) => endsAt.getTime())));
-  const existing = await findLiveShiftsOfStaffBetween(tx, [...active], earliestStart, latestEnd);
+  const existing = await findLiveShiftsOfStaffBetween(tx, {
+    staffMemberIds: [...active],
+    from: earliestStart,
+    to: latestEnd,
+  });
   return forActiveStaff.filter((copy) => !existing.some((shift) => overlaps(copy, shift)));
 }
 
 export function createCopyLastWeekService({ db, clock }: { db: Db; clock: Clock }) {
-  return async function copyLastWeek(
-    venue: Venue,
-    userId: string,
-    department: RotaDepartment,
-    weekStart: string,
-  ): Promise<{ ok: true; skippedShifts: number } | Refused<'rota_already_published' | 'rota_has_shifts'>> {
+  return async function copyLastWeek({
+    venue,
+    userId,
+    department,
+    weekStart,
+  }: {
+    venue: Venue;
+    userId: string;
+    department: RotaDepartment;
+    weekStart: string;
+  }): Promise<{ ok: true; skippedShifts: number } | Refused<'rota_already_published' | 'rota_has_shifts'>> {
     const rota = await findOrStartRota(db, department, weekStart);
     return db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);

@@ -53,7 +53,11 @@ describe('/api/venues/:venueId/departments/:departmentId/rotas/:weekStart', () =
     theirDepartment = await firstDepartmentOf(app.db, otherVenue);
     sam = await createActiveStaffMember(app.db, ownVenue, SAM);
     const pat = await createActiveStaffMember(app.db, otherVenue, PAT);
-    theirShift = await createShift(app.db, await createRotaFor(app.db, otherVenue, WEEK_START), pat, MONDAY_9_TO_5);
+    theirShift = await createShift(app.db, {
+      rota: await createRotaFor(app.db, { venue: otherVenue, weekStart: WEEK_START }),
+      staffMember: pat,
+      ...MONDAY_9_TO_5,
+    });
   });
 
   afterEach(() => app.close());

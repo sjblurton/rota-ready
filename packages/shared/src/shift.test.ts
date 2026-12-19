@@ -51,7 +51,7 @@ describe('shiftEndsAt', () => {
   ])('when $scenario', ({ date, start, end, hours }) => {
     beforeEach(() => {
       startsAt = zonedTimeToUtc(date, start, LONDON);
-      endsAt = shiftEndsAt(date, start, end, LONDON);
+      endsAt = shiftEndsAt({ localDate: date, startTime: start, endTime: end, timeZone: LONDON });
     });
 
     it(`lasts ${hours} hours`, () => {
@@ -84,7 +84,7 @@ describe('shiftEndsAt', () => {
   ])('when an Overnight Shift spans $change', ({ date, start, end, hours }) => {
     beforeEach(() => {
       startsAt = zonedTimeToUtc(date, start, LONDON);
-      endsAt = shiftEndsAt(date, start, end, LONDON);
+      endsAt = shiftEndsAt({ localDate: date, startTime: start, endTime: end, timeZone: LONDON });
     });
 
     it(`lasts ${hours} hours of real time`, () => {

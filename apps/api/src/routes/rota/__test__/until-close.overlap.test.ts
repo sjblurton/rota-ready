@@ -76,9 +76,9 @@ describe("Until Close Shifts whose Department's close would move them over anoth
       closeDownMinutes: 0,
     });
     kitchen = await firstDepartmentOf(app.db, venue);
-    bar = await createDepartment(app.db, venue, 'Bar', { closeDownMinutes: 0 });
-    await createRole(app.db, venue, 'Chef', { department: kitchen });
-    bartender = await createRole(app.db, venue, 'Bartender', { department: bar });
+    bar = await createDepartment(app.db, { venue, name: 'Bar', closeDownMinutes: 0 });
+    await createRole(app.db, { venue, name: 'Chef', department: kitchen });
+    bartender = await createRole(app.db, { venue, name: 'Bartender', department: bar });
     sam = await createActiveStaffMember(app.db, venue, SAM);
     await setBarMondayClose('22:00');
     samsBarShift = await addShift(bar, { startsAt: THIS_MONDAY_18_00, untilClose: true, roleId: bartender.id });

@@ -39,7 +39,17 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
     return `/api/venues/${venue.id}/staff-members/${staffMember.id}/unavailable-dates`;
   }
 
-  function addUnavailableDate(venue: Venue, staffMember: StaffMember, body: object, as = OWNER) {
+  function addUnavailableDate({
+    venue,
+    staffMember,
+    body,
+    as = OWNER,
+  }: {
+    venue: Venue;
+    staffMember: StaffMember;
+    body: object;
+    as?: typeof OWNER;
+  }) {
     return app.request('POST', unavailableDatesPath(venue, staffMember), { as, body });
   }
 
@@ -59,7 +69,12 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      response = await addUnavailableDate(ownVenue, sam, { firstDate: HOLIDAY_START }, OTHER_OWNER);
+      response = await addUnavailableDate({
+        venue: ownVenue,
+        staffMember: sam,
+        body: { firstDate: HOLIDAY_START },
+        as: OTHER_OWNER,
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -76,7 +91,11 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
 
     beforeEach(async () => {
       anchorJo = await createActiveStaffMember(app.db, otherVenue, JO);
-      response = await addUnavailableDate(ownVenue, anchorJo, { firstDate: HOLIDAY_START });
+      response = await addUnavailableDate({
+        venue: ownVenue,
+        staffMember: anchorJo,
+        body: { firstDate: HOLIDAY_START },
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -90,7 +109,11 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
 
   describe('when the Staff Member id is not a uuid', () => {
     beforeEach(async () => {
-      response = await addUnavailableDate(ownVenue, { id: 'sam' }, { firstDate: HOLIDAY_START });
+      response = await addUnavailableDate({
+        venue: ownVenue,
+        staffMember: { id: 'sam' },
+        body: { firstDate: HOLIDAY_START },
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -105,7 +128,11 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
         role: 'Kitchen',
         phone: null,
       });
-      response = await addUnavailableDate(ownVenue, archived, { firstDate: HOLIDAY_START });
+      response = await addUnavailableDate({
+        venue: ownVenue,
+        staffMember: archived,
+        body: { firstDate: HOLIDAY_START },
+      });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -115,7 +142,11 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
 
   describe('when the Owner adds one date with a note', () => {
     beforeEach(async () => {
-      response = await addUnavailableDate(ownVenue, sam, { firstDate: HOLIDAY_START, note: '  Dentist  ' });
+      response = await addUnavailableDate({
+        venue: ownVenue,
+        staffMember: sam,
+        body: { firstDate: HOLIDAY_START, note: '  Dentist  ' },
+      });
     });
 
     it('responds with 201 and the entry, ending on the same date, with the note trimmed', async () => {
@@ -142,7 +173,11 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
 
   describe('when the Owner adds a range without a note', () => {
     beforeEach(async () => {
-      response = await addUnavailableDate(ownVenue, sam, { firstDate: HOLIDAY_START, lastDate: HOLIDAY_END, note: '' });
+      response = await addUnavailableDate({
+        venue: ownVenue,
+        staffMember: sam,
+        body: { firstDate: HOLIDAY_START, lastDate: HOLIDAY_END, note: '' },
+      });
     });
 
     it('responds with 201 and the range, with no note', async () => {
@@ -162,7 +197,11 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
 
   describe('when the Owner adds a range that ended last month', () => {
     beforeEach(async () => {
-      response = await addUnavailableDate(ownVenue, sam, { firstDate: LAST_MONTH_START, lastDate: LAST_MONTH_END });
+      response = await addUnavailableDate({
+        venue: ownVenue,
+        staffMember: sam,
+        body: { firstDate: LAST_MONTH_START, lastDate: LAST_MONTH_END },
+      });
     });
 
     it('responds with 201 and the range', async () => {
@@ -187,7 +226,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
     { case: 'the note is too long', body: { firstDate: HOLIDAY_START, note: 'x'.repeat(NOTE_MAX_LENGTH + 1) } },
   ])('when $case', ({ body }) => {
     beforeEach(async () => {
-      response = await addUnavailableDate(ownVenue, sam, body);
+      response = await addUnavailableDate({ venue: ownVenue, staffMember: sam, body });
     });
 
     it('responds with 400 and the invalid_request code', async () => {
@@ -201,7 +240,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
 
     beforeEach(async () => {
       lock = await app.holdStaffMemberLock(sam.id);
-      pending = addUnavailableDate(ownVenue, sam, { firstDate: HOLIDAY_START });
+      pending = addUnavailableDate({ venue: ownVenue, staffMember: sam, body: { firstDate: HOLIDAY_START } });
       await lock.waitForBlockedRequest();
       await lock.commitAfter((tx) =>
         tx.staffMember.update({ where: { id: sam.id }, data: { archivedAt: new Date(NOW), email: null } }),
@@ -220,7 +259,11 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
 
   describe('when Sam opens his Staff Link after the Owner adds a date with a note', () => {
     beforeEach(async () => {
-      await addUnavailableDate(ownVenue, sam, { firstDate: HOLIDAY_START, note: 'Hospital appointment' });
+      await addUnavailableDate({
+        venue: ownVenue,
+        staffMember: sam,
+        body: { firstDate: HOLIDAY_START, note: 'Hospital appointment' },
+      });
       const link = await app.request('GET', `/api/venues/${ownVenue.id}/staff-members/${sam.id}/staff-link`, {
         as: OWNER,
       });

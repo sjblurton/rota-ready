@@ -41,7 +41,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/published-rotas/:we
     venue = await moveVenueToPro(app.db, await createVenueFor(app.db, OWNER, { name: 'The Crown' }));
     await createManagerFor(app.db, MANAGER, venue);
     floor = await firstDepartmentOf(app.db, venue);
-    await giveDepartmentAccess(app.db, MANAGER, floor, 'view');
+    await giveDepartmentAccess(app.db, { user: MANAGER, department: floor, level: 'view' });
     path = `/api/venues/${venue.id}/departments/${floor.id}/published-rotas/${WEEK_START}`;
     sam = await createActiveStaffMember(app.db, venue, SAM);
     pat = await createActiveStaffMember(app.db, venue, PAT);
@@ -58,8 +58,13 @@ describe('GET /api/venues/:venueId/departments/:departmentId/published-rotas/:we
 
   describe('when the Week is a Draft with Shifts', () => {
     beforeEach(async () => {
-      const rota = await createRotaFor(app.db, venue, WEEK_START);
-      await createShift(app.db, rota, sam, { startsAt: '2026-11-17T09:00:00Z', endsAt: '2026-11-17T17:00:00Z' });
+      const rota = await createRotaFor(app.db, { venue, weekStart: WEEK_START });
+      await createShift(app.db, {
+        rota,
+        staffMember: sam,
+        startsAt: '2026-11-17T09:00:00Z',
+        endsAt: '2026-11-17T17:00:00Z',
+      });
     });
 
     it('says it is a Draft and sends no Shift or Staff Member', async () => {
@@ -72,10 +77,17 @@ describe('GET /api/venues/:venueId/departments/:departmentId/published-rotas/:we
     let sent: { id: string };
 
     beforeEach(async () => {
-      const rota = await createPublishedRotaFor(app.db, venue, WEEK_START);
-      sent = await createShift(app.db, rota, sam, { startsAt: '2026-11-17T09:00:00Z', endsAt: '2026-11-17T17:00:00Z' });
+      const rota = await createPublishedRotaFor(app.db, { venue, weekStart: WEEK_START });
+      sent = await createShift(app.db, {
+        rota,
+        staffMember: sam,
+        startsAt: '2026-11-17T09:00:00Z',
+        endsAt: '2026-11-17T17:00:00Z',
+      });
       await app.db.shift.update({ where: { id: sent.id }, data: { response: 'confirmed' } });
-      const removed = await createShift(app.db, rota, pat, {
+      const removed = await createShift(app.db, {
+        rota,
+        staffMember: pat,
         startsAt: '2026-11-18T09:00:00Z',
         endsAt: '2026-11-18T17:00:00Z',
       });
@@ -84,7 +96,9 @@ describe('GET /api/venues/:venueId/departments/:departmentId/published-rotas/:we
         where: { id: sent.id },
         data: { startsAt: new Date('2026-11-17T11:00:00Z'), endsAt: new Date('2026-11-17T19:00:00Z') },
       });
-      await createShift(app.db, rota, pat, {
+      await createShift(app.db, {
+        rota,
+        staffMember: pat,
         startsAt: '2026-11-19T09:00:00Z',
         endsAt: '2026-11-19T17:00:00Z',
         notified: false,
@@ -112,12 +126,14 @@ describe('GET /api/venues/:venueId/departments/:departmentId/published-rotas/:we
 
   describe('when a Shift was moved to another Staff Member after staff were told', () => {
     beforeEach(async () => {
-      const rota = await createPublishedRotaFor(app.db, venue, WEEK_START);
-      const told = await createShift(app.db, rota, sam, {
+      const rota = await createPublishedRotaFor(app.db, { venue, weekStart: WEEK_START });
+      const told = await createShift(app.db, {
+        rota,
+        staffMember: sam,
         startsAt: '2026-11-17T09:00:00Z',
         endsAt: '2026-11-17T17:00:00Z',
       });
-      const cook = await createRole(app.db, venue, 'Cook', { department: floor });
+      const cook = await createRole(app.db, { venue, name: 'Cook', department: floor });
       await app.db.shift.update({ where: { id: told.id }, data: { staffMemberId: pat.id, roleId: cook.id } });
     });
 
@@ -136,8 +152,8 @@ describe('GET /api/venues/:venueId/departments/:departmentId/published-rotas/:we
     let other: { id: string };
 
     beforeEach(async () => {
-      other = await createDepartment(app.db, venue, 'Kitchen');
-      await createRole(app.db, venue, 'Cook', { department: other });
+      other = await createDepartment(app.db, { venue, name: 'Kitchen' });
+      await createRole(app.db, { venue, name: 'Cook', department: other });
       await app.db.departmentAccess.deleteMany({});
     });
 

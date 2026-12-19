@@ -24,7 +24,10 @@ const MONDAY_9_TO_5 = {
   endsAt: '2026-11-16T17:00:00.000Z',
 };
 
-async function shiftPath(db: Db, venue: { id: string }, weekStart: string, shift: { id: string }) {
+async function shiftPath(
+  db: Db,
+  { venue, weekStart, shift }: { venue: { id: string }; weekStart: string; shift: { id: string } },
+) {
   return `${await firstDepartmentPath(db, venue)}/rotas/${weekStart}/shifts/${shift.id}`;
 }
 
@@ -59,8 +62,8 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     });
     sam = await createActiveStaffMember(app.db, ownVenue, SAM);
     jo = await createActiveStaffMember(app.db, ownVenue, JO);
-    rota = await createRotaFor(app.db, ownVenue, WEEK_START);
-    shift = await createShift(app.db, rota, sam, MONDAY_9_TO_5);
+    rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: WEEK_START });
+    shift = await createShift(app.db, { rota, staffMember: sam, ...MONDAY_9_TO_5 });
   });
 
   afterEach(() => app.close());
@@ -68,14 +71,18 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
   describe('when the Owner moves the Shift to another Staff Member and another day', () => {
     beforeEach(async () => {
       app.setClock('2026-11-16T08:00:00.000Z');
-      response = await app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
-        as: OWNER,
-        body: {
-          staffMemberId: jo.id,
-          startsAt: '2026-11-18T12:00:00.000Z',
-          endsAt: '2026-11-18T20:00:00.000Z',
+      response = await app.request(
+        'PATCH',
+        await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+        {
+          as: OWNER,
+          body: {
+            staffMemberId: jo.id,
+            startsAt: '2026-11-18T12:00:00.000Z',
+            endsAt: '2026-11-18T20:00:00.000Z',
+          },
         },
-      });
+      );
     });
 
     it('responds with 200 and the updated Shift', async () => {
@@ -114,14 +121,18 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
 
   describe('when the Owner moves the Shift an hour later, over its own old times', () => {
     beforeEach(async () => {
-      response = await app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
-        as: OWNER,
-        body: {
-          staffMemberId: sam.id,
-          startsAt: '2026-11-16T10:00:00.000Z',
-          endsAt: '2026-11-16T18:00:00.000Z',
+      response = await app.request(
+        'PATCH',
+        await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+        {
+          as: OWNER,
+          body: {
+            staffMemberId: sam.id,
+            startsAt: '2026-11-16T10:00:00.000Z',
+            endsAt: '2026-11-16T18:00:00.000Z',
+          },
         },
-      });
+      );
     });
 
     it('responds with 200', () => {
@@ -138,14 +149,18 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
 
   describe('when the Owner moves a Shift in a Draft Rota an hour later', () => {
     beforeEach(async () => {
-      response = await app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
-        as: OWNER,
-        body: {
-          staffMemberId: sam.id,
-          startsAt: '2026-11-16T10:00:00.000Z',
-          endsAt: '2026-11-16T18:00:00.000Z',
+      response = await app.request(
+        'PATCH',
+        await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+        {
+          as: OWNER,
+          body: {
+            staffMemberId: sam.id,
+            startsAt: '2026-11-16T10:00:00.000Z',
+            endsAt: '2026-11-16T18:00:00.000Z',
+          },
         },
-      });
+      );
     });
 
     it('does not mark it as changed', async () => {
@@ -169,10 +184,14 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
         role: 'Bar',
         phone: null,
       });
-      response = await app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
-        as: OWNER,
-        body: { staffMemberId: archived.id, ...MONDAY_9_TO_5 },
-      });
+      response = await app.request(
+        'PATCH',
+        await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+        {
+          as: OWNER,
+          body: { staffMemberId: archived.id, ...MONDAY_9_TO_5 },
+        },
+      );
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -190,10 +209,14 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
         email: 'pat@example.com',
         phone: null,
       });
-      response = await app.request('PATCH', await shiftPath(app.db, ownVenue, WEEK_START, shift), {
-        as: OWNER,
-        body: { staffMemberId: theirs.id, ...MONDAY_9_TO_5 },
-      });
+      response = await app.request(
+        'PATCH',
+        await shiftPath(app.db, { venue: ownVenue, weekStart: WEEK_START, shift }),
+        {
+          as: OWNER,
+          body: { staffMemberId: theirs.id, ...MONDAY_9_TO_5 },
+        },
+      );
     });
 
     it('responds with 404 and the not_found code', async () => {

@@ -35,7 +35,17 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
     return `/api/venues/${venue.id}/staff-members/${staffMember.id}/unavailable-every-week`;
   }
 
-  function addEveryWeek(venue: Venue, staffMember: StaffMember, body: object, as = OWNER) {
+  function addEveryWeek({
+    venue,
+    staffMember,
+    body,
+    as = OWNER,
+  }: {
+    venue: Venue;
+    staffMember: StaffMember;
+    body: object;
+    as?: typeof OWNER;
+  }) {
     return app.request('POST', everyWeekPath(venue, staffMember), { as, body });
   }
 
@@ -55,7 +65,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      response = await addEveryWeek(ownVenue, susan, SCHOOL_RUN, OTHER_OWNER);
+      response = await addEveryWeek({ venue: ownVenue, staffMember: susan, body: SCHOOL_RUN, as: OTHER_OWNER });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -72,7 +82,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
 
     beforeEach(async () => {
       anchorJo = await createActiveStaffMember(app.db, otherVenue, JO);
-      response = await addEveryWeek(ownVenue, anchorJo, SCHOOL_RUN);
+      response = await addEveryWeek({ venue: ownVenue, staffMember: anchorJo, body: SCHOOL_RUN });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -86,7 +96,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
 
   describe('when the Staff Member id is not a uuid', () => {
     beforeEach(async () => {
-      response = await addEveryWeek(ownVenue, { id: 'susan' }, SCHOOL_RUN);
+      response = await addEveryWeek({ venue: ownVenue, staffMember: { id: 'susan' }, body: SCHOOL_RUN });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -101,7 +111,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
         role: 'Kitchen',
         phone: null,
       });
-      response = await addEveryWeek(ownVenue, archived, SCHOOL_RUN);
+      response = await addEveryWeek({ venue: ownVenue, staffMember: archived, body: SCHOOL_RUN });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -111,7 +121,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
 
   describe('when the Owner adds Monday to Friday before 12:00', () => {
     beforeEach(async () => {
-      response = await addEveryWeek(ownVenue, susan, SCHOOL_RUN);
+      response = await addEveryWeek({ venue: ownVenue, staffMember: susan, body: SCHOOL_RUN });
     });
 
     it('responds with 201 and the entry', async () => {
@@ -159,7 +169,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
     },
   ])('when the Owner adds $case', ({ body, stored }) => {
     beforeEach(async () => {
-      response = await addEveryWeek(ownVenue, susan, body);
+      response = await addEveryWeek({ venue: ownVenue, staffMember: susan, body });
     });
 
     it('responds with 201 and keeps only the times that option uses', async () => {
@@ -191,7 +201,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
     },
   ])('when $case', ({ body }) => {
     beforeEach(async () => {
-      response = await addEveryWeek(ownVenue, susan, body);
+      response = await addEveryWeek({ venue: ownVenue, staffMember: susan, body });
     });
 
     it('responds with 400 and the invalid_request code', async () => {
@@ -205,7 +215,7 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
 
     beforeEach(async () => {
       lock = await app.holdStaffMemberLock(susan.id);
-      pending = addEveryWeek(ownVenue, susan, SCHOOL_RUN);
+      pending = addEveryWeek({ venue: ownVenue, staffMember: susan, body: SCHOOL_RUN });
       await lock.waitForBlockedRequest();
       await lock.commitAfter((tx) =>
         tx.staffMember.update({ where: { id: susan.id }, data: { archivedAt: new Date(NOW), email: null } }),

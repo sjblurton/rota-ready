@@ -74,34 +74,48 @@ describe('GET /api/staff-links/:token', () => {
     beforeEach(async () => {
       app.setClock('2026-11-18T12:00:00.000Z');
       const jo = await createActiveStaffMember(app.db, venue, JO);
-      const published = await createPublishedRotaFor(app.db, venue, '2026-11-16');
-      const draft = await createRotaFor(app.db, venue, '2026-11-23');
+      const published = await createPublishedRotaFor(app.db, { venue, weekStart: '2026-11-16' });
+      const draft = await createRotaFor(app.db, { venue, weekStart: '2026-11-23' });
       shifts = {
-        monday: await createShift(app.db, published, sam, {
+        monday: await createShift(app.db, {
+          rota: published,
+          staffMember: sam,
           startsAt: '2026-11-16T09:00:00.000Z',
           endsAt: '2026-11-16T17:00:00.000Z',
         }),
-        endedAtNoon: await createShift(app.db, published, sam, {
+        endedAtNoon: await createShift(app.db, {
+          rota: published,
+          staffMember: sam,
           startsAt: '2026-11-18T06:00:00.000Z',
           endsAt: '2026-11-18T12:00:00.000Z',
         }),
-        sunday: await createShift(app.db, published, sam, {
+        sunday: await createShift(app.db, {
+          rota: published,
+          staffMember: sam,
           startsAt: '2026-11-22T20:00:00.000Z',
           endsAt: '2026-11-23T02:00:00.000Z',
         }),
-        thursday: await createShift(app.db, published, sam, {
+        thursday: await createShift(app.db, {
+          rota: published,
+          staffMember: sam,
           startsAt: '2026-11-19T09:00:00.000Z',
           endsAt: '2026-11-19T17:00:00.000Z',
         }),
-        inProgress: await createShift(app.db, published, sam, {
+        inProgress: await createShift(app.db, {
+          rota: published,
+          staffMember: sam,
           startsAt: '2026-11-18T12:00:00.000Z',
           endsAt: '2026-11-18T18:00:00.000Z',
         }),
-        joThursday: await createShift(app.db, published, jo, {
+        joThursday: await createShift(app.db, {
+          rota: published,
+          staffMember: jo,
           startsAt: '2026-11-19T09:00:00.000Z',
           endsAt: '2026-11-19T17:00:00.000Z',
         }),
-        draftMonday: await createShift(app.db, draft, sam, {
+        draftMonday: await createShift(app.db, {
+          rota: draft,
+          staffMember: sam,
           startsAt: '2026-11-23T09:00:00.000Z',
           endsAt: '2026-11-23T17:00:00.000Z',
         }),

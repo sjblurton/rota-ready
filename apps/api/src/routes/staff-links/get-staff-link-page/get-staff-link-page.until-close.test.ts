@@ -181,7 +181,7 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
     let cellar: { id: string };
 
     beforeEach(async () => {
-      cellar = await createRole(app.db, venue, 'Cellar');
+      cellar = await createRole(app.db, { venue, name: 'Cellar' });
       await addAndPublish({ untilClose: true, roleId: cellar.id });
       await confirmAsSam();
       await app.request('POST', `/api/venues/${venue.id}/roles/${cellar.id}/archive`, { as: OWNER });
@@ -246,11 +246,21 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
   });
 
   describe.each([
-    ['later in the Week', MONDAY_18_00, '2026-11-17T18:00:00.000Z', MIDNIGHT],
-    ['earlier in the Week', '2026-11-17T18:00:00.000Z', MONDAY_18_00, '2026-11-18T00:00:00.000Z'],
+    {
+      move: 'later in the Week',
+      notifiedStart: MONDAY_18_00,
+      movedStart: '2026-11-17T18:00:00.000Z',
+      notifiedEnd: MIDNIGHT,
+    },
+    {
+      move: 'earlier in the Week',
+      notifiedStart: '2026-11-17T18:00:00.000Z',
+      movedStart: MONDAY_18_00,
+      notifiedEnd: '2026-11-18T00:00:00.000Z',
+    },
   ])(
-    'when the Owner moves an Until Close Shift %s and sends no update',
-    (_move, notifiedStart, movedStart, notifiedEnd) => {
+    'when the Owner moves an Until Close Shift $move and sends no update',
+    ({ notifiedStart, movedStart, notifiedEnd }) => {
       beforeEach(async () => {
         await setMondayAndTuesdayHours();
         await addAndPublish({ untilClose: true, startsAt: notifiedStart });

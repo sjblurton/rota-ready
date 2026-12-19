@@ -36,7 +36,10 @@ async function closesOfOtherDepartments(db: DbClient, venue: Venue, departmentId
   return Promise.all(others.map(async ({ id }) => ({ departmentId: id, close: await closesOf(db, venue, id) })));
 }
 
-async function readRota(db: DbClient, department: RotaDepartment, weekStart: string, now: Date) {
+async function readRota(
+  db: DbClient,
+  { department, weekStart, now }: { department: RotaDepartment; weekStart: string; now: Date },
+) {
   const saved = await findRotaOfWeek(db, department.id, weekStart);
   if (saved) {
     return { rota: saved, rows: await findRowsOfRota(db, saved.id), isSaved: true as const };
@@ -56,7 +59,7 @@ async function readRota(db: DbClient, department: RotaDepartment, weekStart: str
 export function createGetRotaService({ db, clock, bankHolidays }: GetRotaServiceDependencies) {
   return async function getRota(venue: Venue, department: RotaDepartment, weekStart: string) {
     const now = clock.now();
-    const { rota, rows, isSaved } = await readRota(db, department, weekStart, now);
+    const { rota, rows, isSaved } = await readRota(db, { department, weekStart, now });
     const [shifts, notified, departmentClose, bankHolidaysInWeek, otherCloses] = await Promise.all([
       isSaved ? findShiftsOfRota(db, rota.id) : [],
       isSaved ? findNotifiedShiftsOfRota(db, rota.id) : [],

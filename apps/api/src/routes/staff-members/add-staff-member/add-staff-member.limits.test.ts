@@ -30,7 +30,8 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
       timeZone: 'Europe/London',
     });
     roles = new Map();
-    for (const name of ['Bar', 'Floor', 'Kitchen']) roles.set(name, await createRole(app.db, ownVenue, name));
+    for (const name of ['Bar', 'Floor', 'Kitchen'])
+      roles.set(name, await createRole(app.db, { venue: ownVenue, name }));
   });
 
   afterEach(() => app.close());

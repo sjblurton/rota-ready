@@ -118,7 +118,7 @@ describe('PUT /api/venues/:venueId/managers/:managerId/access/:departmentId', ()
 
   describe('when the Department is archived', () => {
     beforeEach(async () => {
-      await createDepartment(app.db, venue, 'Bar');
+      await createDepartment(app.db, { venue, name: 'Bar' });
       await app.db.department.update({
         where: { id: kitchen.id },
         data: { archivedAt: new Date('2026-01-05T12:00:00.000Z') },
@@ -165,7 +165,7 @@ describe('PUT /api/venues/:venueId/managers/:managerId/access/:departmentId', ()
 
   describe('when the Venue is on Free', () => {
     beforeEach(async () => {
-      await giveDepartmentAccess(app.db, MANAGER, kitchen, 'view');
+      await giveDepartmentAccess(app.db, { user: MANAGER, department: kitchen, level: 'view' });
       await moveVenueToFree(app.db, venue);
       response = await setAccess('edit');
     });

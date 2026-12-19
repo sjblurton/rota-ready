@@ -35,7 +35,7 @@ describe('Shift Needs on each plan', () => {
     ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Main', plan: plan.preview });
     await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', firstDepartment: 'Main', plan: plan.preview });
     main = await firstDepartmentOf(app.db, ownVenue);
-    bar = await createRole(app.db, ownVenue, 'Bar', { department: main });
+    bar = await createRole(app.db, { venue: ownVenue, name: 'Bar', department: main });
     const added = await app.request('POST', shiftNeedsPath(), { as: OWNER, body: fridayEvening(2) });
     fridayBar = (await added.json()) as ShiftNeed;
   });
@@ -83,11 +83,11 @@ describe('Shift Needs on each plan', () => {
     });
 
     describe.each([
-      ['lists', 'GET', 'all', null],
-      ['adds', 'POST', 'all', 1],
-      ['edits', 'PUT', 'one', 3],
-      ['removes', 'DELETE', 'one', null],
-    ] as const)('and the Owner %s Shift Needs', (_action, method, target, headcount) => {
+      { action: 'lists', method: 'GET', target: 'all', headcount: null },
+      { action: 'adds', method: 'POST', target: 'all', headcount: 1 },
+      { action: 'edits', method: 'PUT', target: 'one', headcount: 3 },
+      { action: 'removes', method: 'DELETE', target: 'one', headcount: null },
+    ] as const)('and the Owner $action Shift Needs', ({ method, target, headcount }) => {
       beforeEach(async () => {
         const path = target === 'all' ? shiftNeedsPath() : shiftNeedPath();
         const body = headcount === null ? undefined : fridayEvening(headcount);

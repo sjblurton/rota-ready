@@ -87,7 +87,7 @@ describe('POST /api/venues/:venueId/departments copies Opening Hours and Close-d
     let bar: { id: string };
 
     beforeEach(async () => {
-      bar = await createDepartment(app.db, ownVenue, 'Bar');
+      bar = await createDepartment(app.db, { venue: ownVenue, name: 'Bar' });
       await setHours(bar, LATE_BAR, 15);
     });
 
@@ -148,7 +148,11 @@ describe('POST /api/venues/:venueId/departments copies Opening Hours and Close-d
 
     describe('when the Owner copies an archived Department', () => {
       beforeEach(async () => {
-        const archived = await createDepartment(app.db, ownVenue, 'Garden', { archivedAt: new Date('2026-01-01') });
+        const archived = await createDepartment(app.db, {
+          venue: ownVenue,
+          name: 'Garden',
+          archivedAt: new Date('2026-01-01'),
+        });
         response = await app.request('POST', departmentsPath(ownVenue), {
           as: OWNER,
           body: { name: 'Terrace', copyHoursFrom: archived.id },

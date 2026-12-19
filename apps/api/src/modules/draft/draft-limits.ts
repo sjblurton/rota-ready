@@ -13,7 +13,10 @@ export function calendarMonthOf(now: Date, timeZone: string) {
   return { from: zonedTimeToUtc(firstDay, '00:00', timeZone), to: zonedTimeToUtc(nextFirstDay, '00:00', timeZone) };
 }
 
-export function countDraftsOfVenueBetween(db: DbClient, venueId: string, from: Date, to: Date) {
+export function countDraftsOfVenueBetween(
+  db: DbClient,
+  { venueId, from, to }: { venueId: string; from: Date; to: Date },
+) {
   return db.draftRun.count({ where: { venueId, retryOfId: null, startedAt: { gte: from, lt: to } } });
 }
 

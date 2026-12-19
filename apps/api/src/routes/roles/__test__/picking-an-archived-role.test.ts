@@ -27,10 +27,12 @@ describe('picking a Role after it is archived', () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
     venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
-    bar = await createRole(app.db, venue, 'Bar');
+    bar = await createRole(app.db, { venue, name: 'Bar' });
     sam = await createActiveStaffMember(app.db, venue, SAM);
-    const rota = await createRotaFor(app.db, venue, THIS_WEEK);
-    barShift = await createShift(app.db, rota, sam, {
+    const rota = await createRotaFor(app.db, { venue, weekStart: THIS_WEEK });
+    barShift = await createShift(app.db, {
+      rota,
+      staffMember: sam,
       startsAt: '2026-01-06T17:00:00.000Z',
       endsAt: '2026-01-06T23:00:00.000Z',
       role: 'Bar',
@@ -156,7 +158,7 @@ describe('picking a Role after it is archived', () => {
   describe('when the Venue has 49 Roles that are not archived', () => {
     beforeEach(async () => {
       for (let number = 1; number <= 48; number++) {
-        await createRole(app.db, venue, `Role ${number}`);
+        await createRole(app.db, { venue, name: `Role ${number}` });
       }
       response = await app.request('POST', `/api/venues/${venue.id}/roles`, { as: OWNER, body: { name: 'Pastry' } });
     });

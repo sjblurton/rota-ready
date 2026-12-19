@@ -28,7 +28,7 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-e
     ownVenue = await createVenueFor(app.db, OWNER, { name: 'The Crown', timeZone: 'Europe/London' });
     otherVenue = await createVenueFor(app.db, OTHER_OWNER, { name: 'The Anchor', timeZone: 'Europe/London' });
     susan = await createActiveStaffMember(app.db, ownVenue, SUSAN);
-    schoolRun = await addEveryWeek(ownVenue, susan, SCHOOL_RUN);
+    schoolRun = await addEveryWeek({ venue: ownVenue, staffMember: susan, body: SCHOOL_RUN });
   });
 
   afterEach(() => app.close());
@@ -37,7 +37,17 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-e
     return `/api/venues/${venue.id}/staff-members/${staffMember.id}/unavailable-every-week/${entry.id}`;
   }
 
-  async function addEveryWeek(venue: Venue, staffMember: StaffMember, body: object, as = OWNER): Promise<EveryWeek> {
+  async function addEveryWeek({
+    venue,
+    staffMember,
+    body,
+    as = OWNER,
+  }: {
+    venue: Venue;
+    staffMember: StaffMember;
+    body: object;
+    as?: typeof OWNER;
+  }): Promise<EveryWeek> {
     const added = await app.request(
       'POST',
       `/api/venues/${venue.id}/staff-members/${staffMember.id}/unavailable-every-week`,
@@ -46,7 +56,17 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-e
     return added.json() as Promise<EveryWeek>;
   }
 
-  function removeEveryWeek(venue: Venue, staffMember: StaffMember, entry: { id: string }, as = OWNER) {
+  function removeEveryWeek({
+    venue,
+    staffMember,
+    entry,
+    as = OWNER,
+  }: {
+    venue: Venue;
+    staffMember: StaffMember;
+    entry: { id: string };
+    as?: typeof OWNER;
+  }) {
     return app.request('DELETE', everyWeekEntryPath(venue, staffMember, entry), { as });
   }
 
@@ -69,7 +89,7 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-e
 
   describe('when a member of another venue requests it', () => {
     beforeEach(async () => {
-      response = await removeEveryWeek(ownVenue, susan, schoolRun, OTHER_OWNER);
+      response = await removeEveryWeek({ venue: ownVenue, staffMember: susan, entry: schoolRun, as: OTHER_OWNER });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -87,8 +107,8 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-e
 
     beforeEach(async () => {
       anchorJo = await createActiveStaffMember(app.db, otherVenue, JO);
-      anchorEntry = await addEveryWeek(otherVenue, anchorJo, TUESDAYS, OTHER_OWNER);
-      response = await removeEveryWeek(ownVenue, anchorJo, anchorEntry);
+      anchorEntry = await addEveryWeek({ venue: otherVenue, staffMember: anchorJo, body: TUESDAYS, as: OTHER_OWNER });
+      response = await removeEveryWeek({ venue: ownVenue, staffMember: anchorJo, entry: anchorEntry });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -103,7 +123,7 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-e
   describe("when the Owner removes Susan's entry through another of their Staff Members", () => {
     beforeEach(async () => {
       const jo = await createActiveStaffMember(app.db, ownVenue, JO);
-      response = await removeEveryWeek(ownVenue, jo, schoolRun);
+      response = await removeEveryWeek({ venue: ownVenue, staffMember: jo, entry: schoolRun });
     });
 
     it('responds with 404 and keeps the entry', async () => {
@@ -126,8 +146,8 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-e
 
   describe('when the Owner removes the school run and keeps Tuesdays', () => {
     beforeEach(async () => {
-      await addEveryWeek(ownVenue, susan, TUESDAYS);
-      response = await removeEveryWeek(ownVenue, susan, schoolRun);
+      await addEveryWeek({ venue: ownVenue, staffMember: susan, body: TUESDAYS });
+      response = await removeEveryWeek({ venue: ownVenue, staffMember: susan, entry: schoolRun });
     });
 
     it('responds with 204', () => {
@@ -140,7 +160,7 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-e
 
     describe('when the Owner removes the school run again', () => {
       beforeEach(async () => {
-        response = await removeEveryWeek(ownVenue, susan, schoolRun);
+        response = await removeEveryWeek({ venue: ownVenue, staffMember: susan, entry: schoolRun });
       });
 
       it('responds with 404 and the not_found code', async () => {

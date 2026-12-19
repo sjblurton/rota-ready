@@ -43,20 +43,20 @@ describe('GET /api/staff-links/:token across Departments', () => {
     app.setClock('2026-11-20T10:00:00.000Z');
     await createUser(app.db, OWNER);
     venue = await createVenueFor(app.db, OWNER, { name: 'The Crown', firstDepartment: 'Kitchen' });
-    bar = await createDepartment(app.db, venue, 'Bar');
-    await createRole(app.db, venue, 'Bartender', { department: bar });
+    bar = await createDepartment(app.db, { venue, name: 'Bar' });
+    await createRole(app.db, { venue, name: 'Bartender', department: bar });
     sam = await createActiveStaffMember(app.db, venue, SAM);
-    const kitchenRota = await createPublishedRotaFor(app.db, venue, WEEK_START);
-    await createShift(app.db, kitchenRota, sam, MONDAY_9_TO_5);
-    await createShift(app.db, kitchenRota, sam, WEDNESDAY_9_TO_5);
+    const kitchenRota = await createPublishedRotaFor(app.db, { venue, weekStart: WEEK_START });
+    await createShift(app.db, { rota: kitchenRota, staffMember: sam, ...MONDAY_9_TO_5 });
+    await createShift(app.db, { rota: kitchenRota, staffMember: sam, ...WEDNESDAY_9_TO_5 });
   });
 
   afterEach(() => app.close());
 
   describe("when both Departments' Rotas are Published", () => {
     beforeEach(async () => {
-      const barRota = await createPublishedRotaFor(app.db, venue, WEEK_START, { department: bar });
-      await createShift(app.db, barRota, sam, { ...TUESDAY_6_TO_MIDNIGHT, role: 'Bartender' });
+      const barRota = await createPublishedRotaFor(app.db, { venue, weekStart: WEEK_START, department: bar });
+      await createShift(app.db, { rota: barRota, staffMember: sam, ...TUESDAY_6_TO_MIDNIGHT, role: 'Bartender' });
       page = await openStaffLink();
     });
 
@@ -74,8 +74,8 @@ describe('GET /api/staff-links/:token across Departments', () => {
 
   describe("when Bar's Rota is still a Draft", () => {
     beforeEach(async () => {
-      const barRota = await createRotaFor(app.db, venue, WEEK_START, { department: bar });
-      await createShift(app.db, barRota, sam, { ...TUESDAY_6_TO_MIDNIGHT, role: 'Bartender' });
+      const barRota = await createRotaFor(app.db, { venue, weekStart: WEEK_START, department: bar });
+      await createShift(app.db, { rota: barRota, staffMember: sam, ...TUESDAY_6_TO_MIDNIGHT, role: 'Bartender' });
       page = await openStaffLink();
     });
 

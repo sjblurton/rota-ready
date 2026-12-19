@@ -43,7 +43,9 @@ export function toRotaResponse(
     weekStart,
     status: rota.status,
     rows: rows.map((staffMemberId) => ({ staffMemberId })),
-    shifts: shifts.map(({ shift, ...closeWarnings }) => toShift(shift, rota.status, now, closeWarnings)),
+    shifts: shifts.map(({ shift, ...closeWarnings }) =>
+      toShift({ shift, rotaStatus: rota.status, now, closeWarnings }),
+    ),
     removedShifts: removedShifts.map(toRemovedShift),
     closedDates,
     bankHolidays,

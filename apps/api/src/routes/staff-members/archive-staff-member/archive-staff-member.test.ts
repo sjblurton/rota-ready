@@ -176,7 +176,7 @@ describe('/api/venues/:venueId/staff-members', () => {
     beforeEach(async () => {
       staffMemberId = (await createActiveStaffMember(app.db, ownVenue, ALEX)).id;
       samId = (await createActiveStaffMember(app.db, ownVenue, SAM)).id;
-      rota = await createRotaFor(app.db, ownVenue, '2026-11-16');
+      rota = await createRotaFor(app.db, { venue: ownVenue, weekStart: '2026-11-16' });
       app.setClock('2026-11-18T12:00:00.000Z');
     });
 
@@ -255,15 +255,12 @@ describe('/api/venues/:venueId/staff-members', () => {
 
       beforeEach(async () => {
         shiftId = (
-          await createShift(
-            app.db,
+          await createShift(app.db, {
             rota,
-            { id: staffMemberId },
-            {
-              startsAt: '2026-11-19T09:00:00.000Z',
-              endsAt: '2026-11-19T17:00:00.000Z',
-            },
-          )
+            staffMember: { id: staffMemberId },
+            startsAt: '2026-11-19T09:00:00.000Z',
+            endsAt: '2026-11-19T17:00:00.000Z',
+          })
         ).id;
         response = await archive();
       });
@@ -294,16 +291,13 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe("when the Staff Member's only later Shift was published and then deleted", () => {
       beforeEach(async () => {
-        const later = await createRotaFor(app.db, ownVenue, '2026-11-23');
-        const shift = await createShift(
-          app.db,
-          later,
-          { id: staffMemberId },
-          {
-            startsAt: '2026-11-23T09:00:00.000Z',
-            endsAt: '2026-11-23T17:00:00.000Z',
-          },
-        );
+        const later = await createRotaFor(app.db, { venue: ownVenue, weekStart: '2026-11-23' });
+        const shift = await createShift(app.db, {
+          rota: later,
+          staffMember: { id: staffMemberId },
+          startsAt: '2026-11-23T09:00:00.000Z',
+          endsAt: '2026-11-23T17:00:00.000Z',
+        });
         await app.request('POST', `${await firstDepartmentPath(app.db, ownVenue)}/rotas/2026-11-23/publish`, {
           as: OWNER,
         });
@@ -360,15 +354,12 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when the Staff Member is partway through a Shift', () => {
       beforeEach(async () => {
-        await createShift(
-          app.db,
+        await createShift(app.db, {
           rota,
-          { id: staffMemberId },
-          {
-            startsAt: '2026-11-18T09:00:00.000Z',
-            endsAt: '2026-11-18T17:00:00.000Z',
-          },
-        );
+          staffMember: { id: staffMemberId },
+          startsAt: '2026-11-18T09:00:00.000Z',
+          endsAt: '2026-11-18T17:00:00.000Z',
+        });
         response = await archive();
       });
 
@@ -379,15 +370,12 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe("when all of the Staff Member's Shifts have ended", () => {
       beforeEach(async () => {
-        await createShift(
-          app.db,
+        await createShift(app.db, {
           rota,
-          { id: staffMemberId },
-          {
-            startsAt: '2026-11-17T09:00:00.000Z',
-            endsAt: '2026-11-17T17:00:00.000Z',
-          },
-        );
+          staffMember: { id: staffMemberId },
+          startsAt: '2026-11-17T09:00:00.000Z',
+          endsAt: '2026-11-17T17:00:00.000Z',
+        });
         response = await archive();
       });
 
@@ -405,15 +393,12 @@ describe('/api/venues/:venueId/staff-members', () => {
 
     describe('when another Staff Member has a Shift that starts later', () => {
       beforeEach(async () => {
-        await createShift(
-          app.db,
+        await createShift(app.db, {
           rota,
-          { id: samId },
-          {
-            startsAt: '2026-11-19T09:00:00.000Z',
-            endsAt: '2026-11-19T17:00:00.000Z',
-          },
-        );
+          staffMember: { id: samId },
+          startsAt: '2026-11-19T09:00:00.000Z',
+          endsAt: '2026-11-19T17:00:00.000Z',
+        });
         response = await archive();
       });
 
