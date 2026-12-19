@@ -9,10 +9,10 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "devDependencies": {
     "@rota-ready/tsconfig": "workspace:*",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }
