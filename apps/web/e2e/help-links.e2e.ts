@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
@@ -39,7 +40,11 @@ test.describe.serial('The How does this work? links', () => {
     const tabs = await page.getByRole('tablist').first().boundingBox();
     const box = await link.boundingBox();
     if (!tabs || !box) throw new Error('The tabs and the help link must both be on the screen');
-    return { gapAfterTabs: box.x - (tabs.x + tabs.width), belowTopOfTabs: box.y - tabs.y };
+    return {
+      gapAfterTabs: box.x - (tabs.x + tabs.width),
+      gapBelowTabs: box.y - (tabs.y + tabs.height),
+      belowTopOfTabs: box.y - tabs.y,
+    };
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -116,7 +121,8 @@ test.describe.serial('The How does this work? links', () => {
         places.push(await placeBesideTabs(helpLink(page, task)));
       }
       expect(places).toEqual([places[0], places[0], places[0]]);
-      expect(places[0]?.gapAfterTabs).toBeGreaterThan(0);
+      if (screen === 'desktop') expect(places[0]?.gapAfterTabs).toBeGreaterThan(0);
+      else expect(places[0]?.gapBelowTabs).toBeGreaterThanOrEqual(0);
       await page.setViewportSize({ width: 1280, height: 720 });
     });
   }
@@ -187,37 +193,88 @@ test.describe.serial('The How does this work? links', () => {
     await dialog.getByRole('button', { name: 'Cancel' }).click();
   });
 
-  test('fits a phone screen without scrolling sideways in every place it shows', async ({ browserName }, testInfo) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    async function expectNoSidewaysScroll() {
-      const scrollsSideways = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-      );
-      expect(scrollsSideways).toBe(false);
+  for (const width of [320, 360, 390]) {
+    test(`fits a ${width} px wide screen without scrolling sideways in every place it shows`, async ({
+      browserName,
+    }, testInfo) => {
+      await page.setViewportSize({ width, height: 844 });
+      async function expectNoSidewaysScroll() {
+        const scrollsSideways = await page.evaluate(
+          () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        );
+        expect(scrollsSideways).toBe(false);
+      }
+      async function expectBelowTabs(link: Locator) {
+        expect((await placeBesideTabs(link)).gapBelowTabs).toBeGreaterThanOrEqual(0);
+      }
+      async function expectInsideScreen(dialog: Locator) {
+        const box = await dialog.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box?.x).toBeGreaterThanOrEqual(0);
+        expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+      }
+      await page.goto(`/venues/${venueId}`);
+      await page.getByRole('tab', { name: 'Settings' }).click();
+      await expect(helpLink(page, 'Set up your Venue')).toBeVisible();
+      await expectBelowTabs(helpLink(page, 'Set up your Venue'));
+      await screenshotCloseUp(page.getByRole('main'), 'phone-settings', browserName, testInfo);
+      await expectNoSidewaysScroll();
+      await page.getByRole('tab', { name: 'Staff' }).click();
+      await expect(helpLink(page, 'Add your staff')).toBeVisible();
+      await expectBelowTabs(helpLink(page, 'Add your staff'));
+      await screenshotCloseUp(page.getByRole('main'), 'phone-staff', browserName, testInfo);
+      await expectNoSidewaysScroll();
+      await page.goto(`/venues/${venueId}/rota/${addDays(draftWeek, 7)}`);
+      await expect(helpLink(page, 'Copy last week')).toBeVisible();
+      await expectBelowTabs(helpLink(page, 'Copy last week'));
+      await page.getByRole('button', { name: 'Draft with AI' }).click();
+      await screenshotCloseUp(page.getByRole('main'), 'phone-empty-week', browserName, testInfo);
+      await expectNoSidewaysScroll();
+      await page.getByRole('button', { name: 'Publish' }).click();
+      await expectInsideScreen(page.getByRole('alertdialog'));
+      await screenshotCloseUp(page.getByRole('alertdialog'), 'phone-publish-dialog', browserName, testInfo);
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+      await page.goto(`/venues/${venueId}/rota/${publishedWeek}`);
+      await expect(helpLink(page, "See who's confirmed")).toBeVisible();
+      await expectBelowTabs(helpLink(page, "See who's confirmed"));
+      await screenshotCloseUp(page.getByRole('main'), 'phone-published-week', browserName, testInfo);
+      await expectNoSidewaysScroll();
+      await page.getByRole('button', { name: 'Send Updates' }).click();
+      await expectInsideScreen(page.getByRole('alertdialog'));
+      await screenshotCloseUp(page.getByRole('alertdialog'), 'phone-send-updates-dialog', browserName, testInfo);
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+      await page.goto('/help');
+      await expect(page.getByRole('main').getByRole('link', { name: /Build a week/ })).toBeVisible();
+      await expectNoSidewaysScroll();
+      await page.goto('/help/build-a-week');
+      await expect(page.getByRole('main').getByRole('listitem').first()).toBeVisible();
+      const pictures = page.getByRole('main').getByRole('img');
+      expect(await pictures.count()).toBeGreaterThan(1);
+      for (const picture of await pictures.all()) {
+        await picture.scrollIntoViewIfNeeded();
+        await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+      }
+      await expectNoSidewaysScroll();
+    });
+  }
+});
+
+test.describe('The header on a computer with a long email', () => {
+  test('stays on one row, shortening the email', async ({ browser, baseURL }) => {
+    const owner = await signUpOwner(baseURL, `e2e-${'long-address-'.repeat(4)}${randomUUID()}@example.com`);
+    await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    const page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    await page.setViewportSize({ width: 700, height: 844 });
+    const header = page.getByRole('banner');
+    async function logOutAboveEmailBottom() {
+      const email = await header.getByText(owner.email).boundingBox();
+      const logOut = await header.getByRole('button', { name: 'Log out' }).boundingBox();
+      if (!email || !logOut) throw new Error('The header must show the email and Log out');
+      return logOut.y < email.y + email.height;
     }
-    await page.goto(`/venues/${venueId}`);
-    await page.getByRole('tab', { name: 'Settings' }).click();
-    await expect(helpLink(page, 'Set up your Venue')).toBeVisible();
-    await screenshotCloseUp(page.getByRole('main'), 'phone-settings', browserName, testInfo);
-    await expectNoSidewaysScroll();
-    await page.getByRole('tab', { name: 'Staff' }).click();
-    await expect(helpLink(page, 'Add your staff')).toBeVisible();
-    await screenshotCloseUp(page.getByRole('main'), 'phone-staff', browserName, testInfo);
-    await expectNoSidewaysScroll();
-    await page.goto(`/venues/${venueId}/rota/${addDays(draftWeek, 7)}`);
-    await expect(helpLink(page, 'Copy last week')).toBeVisible();
-    await page.getByRole('button', { name: 'Draft with AI' }).click();
-    await screenshotCloseUp(page.getByRole('main'), 'phone-empty-week', browserName, testInfo);
-    await expectNoSidewaysScroll();
-    await page.getByRole('button', { name: 'Publish' }).click();
-    await screenshotCloseUp(page.getByRole('alertdialog'), 'phone-publish-dialog', browserName, testInfo);
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
-    await page.goto(`/venues/${venueId}/rota/${publishedWeek}`);
-    await expect(helpLink(page, "See who's confirmed")).toBeVisible();
-    await screenshotCloseUp(page.getByRole('main'), 'phone-published-week', browserName, testInfo);
-    await expectNoSidewaysScroll();
-    await page.getByRole('button', { name: 'Send Updates' }).click();
-    await screenshotCloseUp(page.getByRole('alertdialog'), 'phone-send-updates-dialog', browserName, testInfo);
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+    await expect.poll(logOutAboveEmailBottom).toBe(true);
+    await page.close();
+    await owner.api.dispose();
   });
 });
