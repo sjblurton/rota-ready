@@ -1,5 +1,4 @@
 import type { StaffMember } from '@rota-ready/shared';
-import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { TableCell, TableRow } from '@/shadcn/components/ui/table';
@@ -19,15 +18,14 @@ interface StaffRowProps {
   onOpen: (section: StaffMemberSection) => void;
 }
 
+function focusWhenShown(button: HTMLButtonElement | null) {
+  button?.focus();
+}
+
 export function StaffRow({ venueId, staffMember, focusEdit, onOpen }: StaffRowProps) {
   const { t } = useTranslation();
-  const editButton = useRef<HTMLButtonElement>(null);
   const rolesText = useStaffMemberRolesText(venueId, staffMember);
   const hoursText = useStaffMemberHoursText(staffMember).text;
-
-  useEffect(() => {
-    if (focusEdit) editButton.current?.focus();
-  }, [focusEdit]);
 
   return (
     <TableRow>
@@ -76,7 +74,7 @@ export function StaffRow({ venueId, staffMember, focusEdit, onOpen }: StaffRowPr
       <TableCell>
         <div className="flex justify-end gap-2">
           <Button
-            ref={editButton}
+            ref={focusEdit ? focusWhenShown : undefined}
             variant="outline"
             size="sm"
             aria-label={t('staff.edit.label', { name: staffMember.name })}

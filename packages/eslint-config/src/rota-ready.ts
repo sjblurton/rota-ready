@@ -6,6 +6,7 @@ import { i18n } from './configs/i18n.ts';
 import { namedValues } from './configs/named-values.ts';
 import { privateFolders } from './configs/private-folders.ts';
 import { reactHooksRules } from './configs/react-hooks.ts';
+import { reactEffectsRules } from './configs/react-effects.ts';
 import { tests } from './configs/tests.ts';
 import { webItems } from './configs/web-items.ts';
 
@@ -16,6 +17,7 @@ export function rotaReady({ root }: { root: string }) {
     tests,
     apiLayers,
     reactHooksRules,
+    reactEffectsRules,
     webItems,
     i18n,
     privateFolders,

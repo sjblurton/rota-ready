@@ -157,3 +157,29 @@ describe('the code-style rules rotaReady turns on', () => {
     });
   });
 });
+
+async function effectRulesOnFor(file: string) {
+  return Object.entries(await rulesFor(file))
+    .filter(([rule, [severity]]) => rule.startsWith('react-you-might-not-need-an-effect/') && severity === 2)
+    .map(([rule]) => rule)
+    .toSorted();
+}
+
+describe('the effect rules rotaReady turns on', () => {
+  let rulesOn: string[];
+
+  describe.each([
+    ['a web component', noteDialog, 9],
+    ['a web hook', 'apps/web/src/lib/use-focus-on-mount/use-focus-on-mount.ts', 9],
+    ['a shadcn component', 'apps/web/src/shadcn/components/ui/dialog.tsx', 0],
+    ['an API service', 'apps/api/src/routes/roles/add-role/add-role-service.ts', 0],
+  ])('when it lints %s', (_file, file, expectedCount) => {
+    beforeEach(async () => {
+      rulesOn = await effectRulesOnFor(file);
+    });
+
+    it('turns on every rule of the strict preset as an error, or none', () => {
+      expect(rulesOn).toHaveLength(expectedCount);
+    });
+  });
+});
