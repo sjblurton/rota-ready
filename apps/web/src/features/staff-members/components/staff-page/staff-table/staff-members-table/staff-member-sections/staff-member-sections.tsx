@@ -1,4 +1,5 @@
-import type { StaffMember } from '@rota-ready/shared';
+import { feature, planIncludes, type StaffMember } from '@rota-ready/shared';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/shadcn/components/ui/accordion';
@@ -11,6 +12,7 @@ import { StaffMemberRoleBadges } from '../staff-member-role-badges/staff-member-
 import { StaffMemberRolesForm } from './staff-member-roles-form/staff-member-roles-form';
 import { UnavailableDatesEditor } from '@/features/unavailable-dates/components/unavailable-dates-editor/unavailable-dates-editor';
 import { UnavailableDatesSummary } from '@/features/unavailable-dates/components/unavailable-dates-summary/unavailable-dates-summary';
+import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { UnavailableEveryWeekEditor } from '@/features/unavailable-every-week/components/unavailable-every-week-editor/unavailable-every-week-editor';
 
 export const staffMemberSection = {
@@ -39,6 +41,8 @@ function isSection(value: string): value is StaffMemberSection {
 
 export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }: StaffMemberSectionsProps) {
   const { t } = useTranslation();
+  const { data: venue } = useSuspenseQuery(venueQuery(venueId));
+  const draftsWithAi = planIncludes(venue.plan, feature.draft_rota);
   const [open, setOpen] = useState<StaffMemberSection | ''>(openFirst);
   const detailsTrigger = useRef<HTMLButtonElement>(null);
   const rolesTrigger = useRef<HTMLButtonElement>(null);
@@ -113,6 +117,7 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
             <StaffMemberHoursForm
               venueId={venueId}
               staffMember={staffMember}
+              draftsWithAi={draftsWithAi}
               onDone={() => collapseTo(hoursTrigger.current)}
             />
           </AccordionContent>
@@ -128,6 +133,7 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
             <StaffMemberNoteForm
               venueId={venueId}
               staffMember={staffMember}
+              draftsWithAi={draftsWithAi}
               onDone={() => collapseTo(noteTrigger.current)}
             />
           </AccordionContent>
