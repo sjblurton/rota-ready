@@ -11,6 +11,7 @@ import {
   zonedTimeToUtc,
   type DailyRestBreach,
   type MaximumHoursWarning,
+  type StaffMemberWeekHours,
   type UnavailableWarning,
   type WeekUnavailable,
 } from '@rota-ready/shared';
@@ -84,23 +85,36 @@ function minutesInOtherDepartments(rota: Rota, shifts: ShiftWithDepartment[]) {
   }));
 }
 
-async function findMaximumHoursWarnings(
-  db: DbClient,
-  rota: Rota,
-  weekStart: string,
-  staffMemberIds: string[],
-): Promise<MaximumHoursWarning[]> {
+async function findHoursAndMaximumHoursWarnings(db: DbClient, rota: Rota, weekStart: string, staffMemberIds: string[]) {
   const [staff, shifts] = await Promise.all([
     findStaffMembers(db, staffMemberIds),
     findLiveShiftsOfStaffInWeek(db, staffMemberIds, weekStart),
   ]);
-  return staff.flatMap(({ id, maximumMinutes }) => {
-    const ofStaffMember = shifts.filter(({ staffMemberId }) => staffMemberId === id);
-    const breach = maximumHoursBreach(maximumMinutes, ofStaffMember);
-    return breach
-      ? [{ staffMemberId: id, ...breach, otherDepartments: minutesInOtherDepartments(rota, ofStaffMember) }]
-      : [];
-  });
+  const perStaffMember = staff.map((staffMember) => ({
+    staffMember,
+    shifts: shifts.filter(({ staffMemberId }) => staffMemberId === staffMember.id),
+  }));
+  const hours: StaffMemberWeekHours[] = perStaffMember.map(({ staffMember, shifts: ofStaffMember }) => ({
+    staffMemberId: staffMember.id,
+    workedMinutes: minutesWorked(ofStaffMember),
+    targetMinutes: staffMember.targetMinutes,
+    maximumMinutes: staffMember.maximumMinutes,
+  }));
+  const maximumHoursWarnings: MaximumHoursWarning[] = perStaffMember.flatMap(
+    ({ staffMember, shifts: ofStaffMember }) => {
+      const breach = maximumHoursBreach(staffMember.maximumMinutes, ofStaffMember);
+      return breach
+        ? [
+            {
+              staffMemberId: staffMember.id,
+              ...breach,
+              otherDepartments: minutesInOtherDepartments(rota, ofStaffMember),
+            },
+          ]
+        : [];
+    },
+  );
+  return { hours, maximumHoursWarnings };
 }
 
 function unavailableWarningsOf(
@@ -130,13 +144,14 @@ export async function findShiftWarnings(
   db: DbClient,
   { venue, rota, weekStart, staffMemberIdsOnRota, shifts }: RotaWeek,
 ) {
-  const [restWarnings, maximumHoursWarnings, unavailable] = await Promise.all([
+  const [restWarnings, { hours, maximumHoursWarnings }, unavailable] = await Promise.all([
     findRestWarnings(db, rota, weekStart, staffMemberIdsOnRota, venue.timeZone),
-    findMaximumHoursWarnings(db, rota, weekStart, staffMemberIdsOnRota),
+    findHoursAndMaximumHoursWarnings(db, rota, weekStart, staffMemberIdsOnRota),
     findUnavailableOfVenueInWeek(db, venue.id, weekStart),
   ]);
   return {
     restWarnings,
+    hours,
     maximumHoursWarnings,
     unavailableWarnings: unavailableWarningsOf(shifts, unavailable, venue.timeZone),
     unavailable,
