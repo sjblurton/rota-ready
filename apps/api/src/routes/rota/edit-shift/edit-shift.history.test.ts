@@ -47,8 +47,14 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
   describe('when the Owner moves the Shift to Jo and changes its times and notes', () => {
     beforeEach(() => editShift({ staffMemberId: jo.id, ...MONDAY_10_TO_6, notes: 'Cover the pass' }));
 
-    it('saves one entry holding the values before and after', async () => {
-      const entries = await app.db.rotaHistoryEntry.findMany();
+    it('saves a row_added entry for Jo, who was not on the Week', async () => {
+      expect(await app.db.rotaHistoryEntry.findMany({ where: { kind: 'row_added' } })).toMatchObject([
+        { userId: OWNER.id, staffMemberId: jo.id },
+      ]);
+    });
+
+    it('saves one shift_edited entry holding the values before and after', async () => {
+      const entries = await app.db.rotaHistoryEntry.findMany({ where: { kind: 'shift_edited' } });
       expect(entries).toMatchObject([
         {
           venueId: venue.id,

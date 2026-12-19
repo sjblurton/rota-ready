@@ -20,7 +20,7 @@ export function createAddShiftService({ db, clock }: { db: Db; clock: Clock }) {
       const { role, times } = checked;
       const department = { id: role.departmentId, venueId: venue.id };
       const rota = await findOrStartRota(tx, department, weekStart);
-      await addRotaRows(tx, rota.id, [times.staffMemberId]);
+      const addedRow = await addRotaRows(tx, rota.id, [times.staffMemberId]);
       const shift = await createShift(tx, {
         ...times,
         untilClose: request.untilClose,
@@ -30,14 +30,29 @@ export function createAddShiftService({ db, clock }: { db: Db; clock: Clock }) {
         rotaId: rota.id,
         departmentId: rota.departmentId,
       });
-      await recordRotaHistory(tx, clock.now(), {
-        venueId: venue.id,
-        rotaId: rota.id,
-        userId,
-        kind: RotaHistoryKind.shift_added,
-        shiftId: shift.id,
-        after: shiftSnapshotOf(shift),
-      });
+      await recordRotaHistory(
+        tx,
+        clock.now(),
+        ...(addedRow.count === 1
+          ? [
+              {
+                venueId: venue.id,
+                rotaId: rota.id,
+                userId,
+                kind: RotaHistoryKind.row_added,
+                staffMemberId: times.staffMemberId,
+              },
+            ]
+          : []),
+        {
+          venueId: venue.id,
+          rotaId: rota.id,
+          userId,
+          kind: RotaHistoryKind.shift_added,
+          shiftId: shift.id,
+          after: shiftSnapshotOf(shift),
+        },
+      );
       return { ok: true, rotaStatus: rota.status, shift };
     });
   };

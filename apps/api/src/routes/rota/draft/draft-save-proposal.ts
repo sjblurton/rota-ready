@@ -128,7 +128,7 @@ export function createSaveProposal({ db, clock }: { db: Db; clock: Clock }) {
     const rota = await findOrStartRota(tx, department, weekStart);
     await lockRotaUntilCommit(tx, rota.id);
     if (rota.status !== RotaStatus.draft) return refuse({ code: shiftSkipCode.rota_published });
-    await addRotaRows(tx, rota.id, [staffMemberId]);
+    const addedRow = await addRotaRows(tx, rota.id, [staffMemberId]);
     const shift = await createDraftedShift(tx, {
       ...times,
       untilClose: proposal.end === UNTIL_CLOSE_END,
@@ -138,14 +138,29 @@ export function createSaveProposal({ db, clock }: { db: Db; clock: Clock }) {
       departmentId: department.id,
       draftRunId,
     });
-    await recordRotaHistory(tx, clock.now(), {
-      venueId: venue.id,
-      rotaId: rota.id,
-      userId,
-      kind: RotaHistoryKind.shift_drafted,
-      shiftId: shift.id,
-      after: shiftSnapshotOf(shift),
-    });
+    await recordRotaHistory(
+      tx,
+      clock.now(),
+      ...(addedRow.count === 1
+        ? [
+            {
+              venueId: venue.id,
+              rotaId: rota.id,
+              userId,
+              kind: RotaHistoryKind.row_added,
+              staffMemberId: staffMemberId,
+            },
+          ]
+        : []),
+      {
+        venueId: venue.id,
+        rotaId: rota.id,
+        userId,
+        kind: RotaHistoryKind.shift_drafted,
+        shiftId: shift.id,
+        after: shiftSnapshotOf(shift),
+      },
+    );
     return { ok: true as const, shift, rotaStatus: rota.status };
   }
 

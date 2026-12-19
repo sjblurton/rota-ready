@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createActiveStaffMember, createUser, createVenueFor, firstDepartmentPath } from '#test/seed.js';
+import { createActiveStaffMember, createRotaFor, createUser, createVenueFor, firstDepartmentPath } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -55,6 +55,24 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
           },
           occurredAt: new Date('2026-11-14T10:00:00.000Z'),
         },
+      ]);
+    });
+  });
+
+  describe('when the Owner adds a Shift for Jo, who is not on a Week saved without them', () => {
+    let jo: { id: string };
+
+    beforeEach(async () => {
+      jo = await createActiveStaffMember(app.db, venue, { ...SAM, name: 'Jo Bloggs', email: 'jo@example.com' });
+      await createRotaFor(app.db, venue, WEEK_START);
+      await addShift({ staffMemberId: jo.id, ...MONDAY_9_TO_5 });
+    });
+
+    it('saves a row_added entry for Jo as well as the shift_added entry', async () => {
+      const entries = await app.db.rotaHistoryEntry.findMany();
+      expect(entries.map(({ kind, staffMemberId }) => [kind, staffMemberId]).sort()).toEqual([
+        ['row_added', jo.id],
+        ['shift_added', null],
       ]);
     });
   });

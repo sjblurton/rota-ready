@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
+  createRotaFor,
   createShiftNeed,
   createUser,
   createVenueFor,
@@ -32,6 +33,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     await moveVenueToPreview(app.db, venue);
     sam = await createActiveStaffMember(app.db, venue, SAM);
     await createShiftNeed(app.db, venue, SAM.role);
+    await createRotaFor(app.db, venue, NEXT_WEEK);
     app.answerModel.callToolWith([[TUESDAY_9_TO_5, WEDNESDAY_10_TO_2, UNKNOWN_STAFF_MEMBER]]);
     const response = await app.request('POST', `${await firstDepartmentPath(app.db, venue)}/rotas/${NEXT_WEEK}/draft`, {
       as: OWNER,
@@ -45,12 +47,18 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
   it('saves one entry for each Shift it saved, by the User who ran it, and none for the skipped one', async () => {
     const rota = await app.db.rota.findFirstOrThrow();
     const shifts = await app.db.shift.findMany({ orderBy: { startsAt: 'asc' } });
-    const entries = await app.db.rotaHistoryEntry.findMany({ orderBy: { shiftId: 'asc' } });
+    const entries = await app.db.rotaHistoryEntry.findMany({ where: { kind: 'shift_drafted' } });
     expect(shifts).toHaveLength(2);
     expect(entries.map(({ shiftId }) => shiftId).sort()).toEqual(shifts.map(({ id }) => id).sort());
     expect(entries.map(({ venueId, rotaId, userId, kind }) => ({ venueId, rotaId, userId, kind }))).toEqual(
       shifts.map(() => ({ venueId: venue.id, rotaId: rota.id, userId: OWNER.id, kind: 'shift_drafted' })),
     );
+  });
+
+  it('saves one row_added entry for Sam, who was not on the saved Week, not one for each Shift', async () => {
+    expect(await app.db.rotaHistoryEntry.findMany({ where: { kind: 'row_added' } })).toMatchObject([
+      { userId: OWNER.id, staffMemberId: sam.id },
+    ]);
   });
 
   it('holds the values of a drafted Shift', async () => {

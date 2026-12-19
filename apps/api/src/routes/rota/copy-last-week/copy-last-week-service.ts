@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   addDays,
   apiErrorCode,
@@ -13,6 +14,7 @@ import { recordRotaHistory } from '#src/modules/rota-history/rota-history.js';
 import {
   addRotaRows,
   findOrStartRota,
+  findRowsOfRota,
   lockRotaUntilCommit,
   type RotaDepartment,
 } from '#src/modules/rotas/rota-data.js';
@@ -102,8 +104,13 @@ export function createCopyLastWeekService({ db, clock }: { db: Db; clock: Clock 
       const activeOnLastWeek = await lockActiveStaffMembersUntilCommit(tx, venue.id, lastWeekRows);
       const departmentClose = await closesOf(tx, venue, department.id);
       const copies = lastWeek.map((shift) => copyOneWeekLater(shift, rota, departmentClose)).filter(fitsInOneShift);
-      const toCreate = await withoutClashes(tx, venue.id, copies);
-      await addRotaRows(tx, rota.id, [...activeOnLastWeek, ...toCreate.map(({ staffMemberId }) => staffMemberId)]);
+      const withoutIds = await withoutClashes(tx, venue.id, copies);
+      const toCreate = withoutIds.map((copy) => ({ ...copy, id: randomUUID() }));
+      const rowsBefore = new Set(await findRowsOfRota(tx, rota.id));
+      const rowStaffMemberIds = [
+        ...new Set([...activeOnLastWeek, ...toCreate.map(({ staffMemberId }) => staffMemberId)]),
+      ];
+      await addRotaRows(tx, rota.id, rowStaffMemberIds);
       await createShifts(tx, toCreate);
       await recordRotaHistory(tx, clock.now(), {
         venueId: venue.id,
@@ -111,7 +118,9 @@ export function createCopyLastWeekService({ db, clock }: { db: Db; clock: Clock 
         userId,
         kind: RotaHistoryKind.copied_last_week,
         after: {
-          shifts: toCreate.map(({ staffMemberId, roleId, startsAt, endsAt, untilClose, notes }) => ({
+          rowStaffMemberIds: rowStaffMemberIds.filter((id) => !rowsBefore.has(id)),
+          shifts: toCreate.map(({ id, staffMemberId, roleId, startsAt, endsAt, untilClose, notes }) => ({
+            shiftId: id,
             staffMemberId,
             roleId,
             startsAt: startsAt.toISOString(),

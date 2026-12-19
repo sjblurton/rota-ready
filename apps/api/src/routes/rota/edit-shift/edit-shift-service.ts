@@ -27,7 +27,7 @@ export function createEditShiftService({ db, clock }: { db: Db; clock: Clock }) 
       const checked = await checkShift(tx, venue, weekStart, request, existing);
       if (!checked.ok) return checked;
       const { role, times } = checked;
-      await addRotaRows(tx, existing.rotaId, [times.staffMemberId]);
+      const addedRow = await addRotaRows(tx, existing.rotaId, [times.staffMemberId]);
       const shift = await updateLiveShift(tx, existing.id, {
         ...times,
         untilClose: request.untilClose,
@@ -35,15 +35,30 @@ export function createEditShiftService({ db, clock }: { db: Db; clock: Clock }) 
         notes: request.notes,
         draftRunId: null,
       });
-      await recordRotaHistory(tx, clock.now(), {
-        venueId: venue.id,
-        rotaId: existing.rotaId,
-        userId,
-        kind: RotaHistoryKind.shift_edited,
-        shiftId: shift.id,
-        before: shiftSnapshotOf(existing),
-        after: shiftSnapshotOf(shift),
-      });
+      await recordRotaHistory(
+        tx,
+        clock.now(),
+        ...(addedRow.count === 1
+          ? [
+              {
+                venueId: venue.id,
+                rotaId: existing.rotaId,
+                userId,
+                kind: RotaHistoryKind.row_added,
+                staffMemberId: times.staffMemberId,
+              },
+            ]
+          : []),
+        {
+          venueId: venue.id,
+          rotaId: existing.rotaId,
+          userId,
+          kind: RotaHistoryKind.shift_edited,
+          shiftId: shift.id,
+          before: shiftSnapshotOf(existing),
+          after: shiftSnapshotOf(shift),
+        },
+      );
       return { ok: true, rotaStatus: existing.rota.status, shift };
     });
   };
