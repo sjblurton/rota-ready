@@ -1,12 +1,10 @@
 import { useBlocker } from '@tanstack/react-router';
 
-type UseCloseOnBackArgs = { open: boolean; onClose: () => void };
-
-export function useCloseOnBack({ open, onClose }: UseCloseOnBackArgs) {
+export function useCloseOnBack({ open }: { open: boolean }) {
   useBlocker({
     shouldBlockFn: ({ action }) => {
       if (action !== 'BACK') return false;
-      onClose();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       return true;
     },
     enableBeforeUnload: false,
