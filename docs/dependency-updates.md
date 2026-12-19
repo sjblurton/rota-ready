@@ -2,9 +2,9 @@
 
 ## What runs
 
-- **Dependabot version updates** (`.github/dependabot.yml`): every Monday at 06:00 London time it opens PRs for npm packages (the root and every `apps/*` and `packages/*` folder) and for the GitHub Actions the workflows use.
+- **Dependabot version updates** (`.github/dependabot.yml`): every Monday at 06:00 London time it opens PRs for npm packages (the root and every `apps/*` and `packages/*` folder) and for the GitHub Actions the workflows and the composite actions in `.github/actions/` use. GitHub's docs support globs in `directories` but don't say `/.github/actions/*` is scanned, so check that the first Actions PR covers `jdx/mise-action` in `install-and-start-supabase`.
   - One PR for all minor and patch updates. Each major update gets its own PR.
-  - Prisma, React and TanStack packages are each one PR, whatever the version bump, because they must move together.
+  - The ESLint packages, the Prisma packages, the React packages and the TanStack packages are each one PR, whatever the version bump, because they must move together. ESLint and typescript-eslint get their own PR because a newer one needs code changes (the newest release at the time broke `pnpm lint` and `pnpm typecheck`), so it must not hold up the small updates. GitHub puts a package in the first group it matches ([options reference](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference)), and `minor-and-patch` also lists these packages in `exclude-patterns`, so none can land in both.
   - Dependabot waits 5 days after a release before suggesting it (`cooldown`). That wait doesn't apply to security updates.
 - **Weekly audit** (`.github/workflows/audit.yml`): every Monday at 07:00 UTC it runs `pnpm audit --audit-level high`. A high or critical warning fails the run, and GitHub emails the person who last edited the schedule. It isn't a PR check, so a warning published overnight never blocks unrelated work. Run it by hand from the Actions tab (*Run workflow*).
 - **Nothing merges itself.** The Owner reads each PR, waits for CI, and merges. Merging deploys to production.
@@ -21,7 +21,15 @@ pnpm refuses to install a version that is too new. Never add a `minimumReleaseAg
 
 ## Overrides
 
-`overrides` in `pnpm-workspace.yaml` force a fixed version of a package a parent still pins to a vulnerable one. Each is listed with the day it can go in the PR that adds it. Remove one when `pnpm why <package>` shows every parent already asks for a fixed version, then run `pnpm audit`.
+`overrides` in `pnpm-workspace.yaml` force a fixed version of a package a parent still pins to a vulnerable one. Today:
+
+| Override | Why | Brought in by |
+|---|---|---|
+| `cross-spawn` to `^7.1.1` | critical and high advisories, Windows only | ESLint, Prisma's tools |
+| `effect` to `^3.22.1` | high advisory | Prisma's config loader |
+| `minimatch` 11.0.x to `^11.0.10` | low advisory | typescript-eslint |
+
+`pnpm why` shows versions after overrides, so it can't tell you whether one is still needed. To test one: delete its line from `pnpm-workspace.yaml`, run `pnpm install`, then `pnpm audit`. If the audit is clean, keep the line out and run lint, typecheck and build; if it reports that package again, put the line back.
 
 ## What Dependabot can read in our lockfile
 
