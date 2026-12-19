@@ -1226,7 +1226,7 @@
     "history": {
       "title": "Changes to your Rotas",
       "body": "When anyone in your Venue changes a Rota, we save a record of the change. The record holds the Rota, the account that made the change (its ID, not its email address), the time, and what kind of change it was: a Shift added, edited or deleted, a Staff Member added to or removed from a Week, Copy Last Week, Draft with AI, Publish or Send Updates.",
-      "holds": "For a Shift, it also holds the Staff Member, Role, start, end and notes the Shift had before and after the change. It points at Staff Members and Roles by ID, so a record doesn't keep a name once that Staff Member or Role is deleted. Nothing in Rota Ready shows these records yet. Only the person who runs Rota Ready can read them."
+      "holds": "For a Shift, it also holds the Staff Member, Role, start, end and notes the Shift had before and after the change. The notes are kept exactly as they were typed, including any names in them, for 12 months. The record points at Staff Members and Roles by ID and holds no name of its own. Nothing in Rota Ready shows these records yet. Only the person who runs Rota Ready can read them."
     },
     "usage": {
       "title": "How Rota Ready is used",

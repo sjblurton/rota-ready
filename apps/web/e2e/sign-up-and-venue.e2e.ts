@@ -101,6 +101,7 @@ test.describe.serial('Sign-up and the Venue', () => {
     ]);
     await expect(page.getByText('Records older than 90 days are deleted')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Changes to your Rotas' })).toBeVisible();
+    await expect(page.getByText('kept exactly as they were typed, including any names in them')).toBeVisible();
     await expect(page.getByText('Records of changes to your Rotas older than 12 months are deleted')).toBeVisible();
     await expect(page.getByText('Simon Blurton', { exact: false })).toBeVisible();
     await expect(page.getByText(/privacy@rotaready\.dev/).first()).toBeVisible();
