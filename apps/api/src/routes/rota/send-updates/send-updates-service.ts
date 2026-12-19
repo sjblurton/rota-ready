@@ -6,7 +6,8 @@ import {
   shiftUpdateKind,
 } from '@rota-ready/shared';
 import type { Logger } from 'pino';
-import { RotaStatus, type StaffMember, type Venue } from '#src/generated/prisma/client.js';
+import { RotaHistoryKind, RotaStatus, type StaffMember, type Venue } from '#src/generated/prisma/client.js';
+import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
@@ -17,6 +18,7 @@ import {
   type NotifyResult,
   type StaffMemberToNotify,
 } from '#src/modules/notify-staff/notify-staff-service.js';
+import { recordRotaHistory } from '#src/modules/rota-history/rota-history.js';
 import {
   findRotaOfWeek,
   findStaffMembers,
@@ -32,6 +34,7 @@ import { sentUpdateOf, type SentUpdate } from '#src/modules/shift-notifications/
 
 interface SendUpdatesDependencies {
   db: Db;
+  clock: Clock;
   staffLinkKey: Buffer;
   emailSender: EmailSender;
   webUrl: string;
@@ -89,11 +92,19 @@ function updatesFor(staffMember: StaffMember, updates: ShiftUpdate[]) {
     .sort((a, b) => a.times.startsAt.getTime() - b.times.startsAt.getTime());
 }
 
-export function createSendUpdatesService({ db, staffLinkKey, emailSender, webUrl, logger }: SendUpdatesDependencies) {
+export function createSendUpdatesService({
+  db,
+  clock,
+  staffLinkKey,
+  emailSender,
+  webUrl,
+  logger,
+}: SendUpdatesDependencies) {
   const notifyStaff = createNotifyStaff({ db, staffLinkKey, emailSender, webUrl, logger });
 
   return async function sendUpdates(
     venue: Venue,
+    userId: string,
     department: RotaDepartment,
     weekStart: string,
   ): Promise<({ ok: true } & NotifyResult<StaffMemberToUpdate>) | Refused<'rota_not_published'>> {
@@ -106,6 +117,15 @@ export function createSendUpdatesService({ db, staffLinkKey, emailSender, webUrl
         return update ? [{ shift, update }] : [];
       });
       for (const { shift, update } of toSend) await writeSentUpdate(tx, shift.id, update);
+      if (toSend.length > 0) {
+        await recordRotaHistory(tx, clock.now(), {
+          venueId: venue.id,
+          rotaId: rota.id,
+          userId,
+          kind: RotaHistoryKind.updates_sent,
+          after: { shiftIds: toSend.map(({ shift }) => shift.id) },
+        });
+      }
       return toSend.map(({ update }) => update);
     });
     const updates = unsent.flatMap(updatesOf);

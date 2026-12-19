@@ -1,8 +1,9 @@
 import { apiErrorCode, weekStartOf } from '@rota-ready/shared';
-import type { Venue } from '#src/generated/prisma/client.js';
+import { RotaHistoryKind, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
+import { recordRotaHistory, shiftSnapshotOf } from '#src/modules/rota-history/rota-history.js';
 import {
   deleteRotaRow,
   findOrStartRota,
@@ -36,6 +37,7 @@ async function rotaToRemoveFrom(
 export function createRemoveRowService({ db, clock }: { db: Db; clock: Clock }) {
   return async function removeRow(
     venue: Venue,
+    userId: string,
     department: RotaDepartment,
     weekStart: string,
     staffMemberId: string,
@@ -54,6 +56,14 @@ export function createRemoveRowService({ db, clock }: { db: Db; clock: Clock }) 
       if (shifts.some(({ startsAt }) => startsAt <= now)) return refuse(apiErrorCode.rota_row_shift_started);
       for (const shift of shifts) await deleteShift(tx, shift, now);
       await deleteRotaRow(tx, rota.id, staffMemberId);
+      await recordRotaHistory(tx, now, {
+        venueId: venue.id,
+        rotaId: rota.id,
+        userId,
+        kind: RotaHistoryKind.row_removed,
+        staffMemberId,
+        before: { shifts: shifts.map((shift) => ({ shiftId: shift.id, ...shiftSnapshotOf(shift) })) },
+      });
       return { ok: true as const };
     });
   };
