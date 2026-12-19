@@ -69,11 +69,14 @@ test.describe.serial('A Manager who can view two Departments', () => {
     await expect(page.getByRole('tab', { name: /^Bar/ })).toBeVisible();
   });
 
-  test('is taken to the Department they can still view when changing Week after losing access to the one shown', async () => {
+  test('is taken to the Department they can still view when coming back to one they lost access to while away from the Rota', async () => {
     await page.getByRole('tab', { name: /^Bar/ }).click();
     await expect(page).toHaveURL(new RegExp(`department=${bar.id}`));
+    await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible();
     await removeManagerAccessTo(manager, bar);
-    await page.getByRole('link', { name: 'Next Week' }).click();
+    await fastForwardOnceApiIsIdle(page, 3_000);
+    await page.goBack();
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
     await expect(page).not.toHaveURL(new RegExp(bar.id));
     await expect(page.getByText("We couldn't find what you were looking for.")).toHaveCount(0);

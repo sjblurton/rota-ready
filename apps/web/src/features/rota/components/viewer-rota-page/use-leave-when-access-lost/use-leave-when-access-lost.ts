@@ -17,7 +17,7 @@ function useAccessLost(rotaError: unknown, { venueId, departmentId }: RotaRef) {
 }
 
 function useLandingFailure() {
-  const [failure, setFailure] = useState<unknown>(null);
+  const [failure, setFailure] = useState<Error | null>(null);
   if (failure) throw failure;
   return setFailure;
 }
@@ -33,7 +33,7 @@ export function useLeaveWhenAccessLost(rotaError: unknown, rotaRef: RotaRef) {
     if (!accessLost) return;
     landingAfterAccessLost(queryClient, venueId)
       .then((landing) => router.navigate(landing))
-      .catch(failWith);
+      .catch((error: unknown) => failWith(error instanceof Error ? error : new Error(String(error))));
   }, [accessLost, queryClient, router, venueId, failWith]);
 
   return accessLost;

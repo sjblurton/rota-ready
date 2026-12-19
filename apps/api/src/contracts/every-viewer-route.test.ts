@@ -214,7 +214,7 @@ describe('when the app is running, every route open to a Manager who can view a 
 
     it("sends only fields a Manager may get, from each route, so a field added to the Owner's Rota later cannot leak", async () => {
       const bodies = await Promise.all(
-        routes.map(async (route) => JSON.parse((await answerTo(MANAGER, route, floor.id)).body)),
+        routes.map(async (route) => JSON.parse((await answerTo(MANAGER, route, floor.id)).body) as unknown),
       );
       const sent = new Set(bodies.flatMap(keysOf));
       expect([...sent].filter((key) => !FIELDS_A_MANAGER_MAY_GET.has(key))).toEqual([]);
