@@ -36,10 +36,11 @@ export function DepartmentTabs({ rotaRef, refreshing = false, children }: Depart
   );
 
   if (departments.length < 2) return children;
+  const statusOf = (id: string) => statuses.find((each) => each.departmentId === id)?.status ?? rotaStatus.draft;
 
-  if (phone) {
-    return (
-      <div className="flex flex-col gap-4">
+  return (
+    <Tabs value={departmentId} activationMode="manual">
+      {phone ? (
         <NativeSelect
           className="w-full"
           aria-label={t('rota.departmentTabs')}
@@ -52,39 +53,34 @@ export function DepartmentTabs({ rotaRef, refreshing = false, children }: Depart
             })
           }
         >
+          {departments.map((department) => (
+            <NativeSelectOption key={department.id} value={department.id}>
+              {t('rota.phone.departmentOption', {
+                name: department.name,
+                status: t(`rota.status.${statusOf(department.id)}`),
+              })}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      ) : (
+        <TabsList aria-label={t('rota.departmentTabs')} className="h-auto flex-wrap">
           {departments.map((department) => {
-            const status = statuses.find((each) => each.departmentId === department.id)?.status ?? rotaStatus.draft;
+            const status = statusOf(department.id);
             return (
-              <NativeSelectOption key={department.id} value={department.id}>
-                {t('rota.phone.departmentOption', { name: department.name, status: t(`rota.status.${status}`) })}
-              </NativeSelectOption>
+              <TabsTrigger key={department.id} value={department.id} asChild>
+                <Link
+                  to="/venues/$venueId/rota/$weekStart"
+                  params={{ venueId, weekStart }}
+                  search={{ department: department.id }}
+                >
+                  {department.name}
+                  <RotaStatusBadge status={status} />
+                </Link>
+              </TabsTrigger>
             );
           })}
-        </NativeSelect>
-        {children}
-      </div>
-    );
-  }
-
-  return (
-    <Tabs value={departmentId} activationMode="manual">
-      <TabsList aria-label={t('rota.departmentTabs')} className="h-auto flex-wrap">
-        {departments.map((department) => {
-          const status = statuses.find((each) => each.departmentId === department.id)?.status ?? rotaStatus.draft;
-          return (
-            <TabsTrigger key={department.id} value={department.id} asChild>
-              <Link
-                to="/venues/$venueId/rota/$weekStart"
-                params={{ venueId, weekStart }}
-                search={{ department: department.id }}
-              >
-                {department.name}
-                <RotaStatusBadge status={status} />
-              </Link>
-            </TabsTrigger>
-          );
-        })}
-      </TabsList>
+        </TabsList>
+      )}
       <TabsContent value={departmentId} className="flex flex-col gap-4">
         {children}
       </TabsContent>

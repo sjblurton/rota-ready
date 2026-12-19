@@ -1,16 +1,36 @@
 import { useSyncExternalStore } from 'react';
 
 const COMPUTER_LAYOUT_MIN_WIDTH_PX = 1024;
+const SETTLE_MS = 250;
 const computerLayoutQuery = `(min-width: ${COMPUTER_LAYOUT_MIN_WIDTH_PX}px)`;
 
-function subscribe(onChange: () => void) {
+const listeners = new Set<() => void>();
+let phone: boolean | undefined;
+let settling: ReturnType<typeof setTimeout> | undefined;
+
+function settleOn(next: boolean) {
+  clearTimeout(settling);
+  if (next === phone) return;
+  settling = setTimeout(() => {
+    phone = next;
+    listeners.forEach((listener) => listener());
+  }, SETTLE_MS);
+}
+
+function startWatching() {
   const media = window.matchMedia(computerLayoutQuery);
-  media.addEventListener('change', onChange);
-  return () => media.removeEventListener('change', onChange);
+  phone = !media.matches;
+  media.addEventListener('change', (event) => settleOn(!event.matches));
 }
 
 function isPhoneLayout() {
-  return !window.matchMedia(computerLayoutQuery).matches;
+  if (phone === undefined) startWatching();
+  return phone ?? false;
+}
+
+function subscribe(onChange: () => void) {
+  listeners.add(onChange);
+  return () => listeners.delete(onChange);
 }
 
 export function usePhoneLayout() {

@@ -28,7 +28,7 @@ interface EditShiftFormProps {
   shift: Shift;
   summary: ShiftSummary;
   onDone: () => void;
-  onAddAnother: (() => void) | undefined;
+  onAddAnother: ((saved: Shift) => void) | undefined;
 }
 
 export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother }: EditShiftFormProps) {
@@ -61,7 +61,7 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother }:
   function addAnother() {
     if (!onAddAnother) return;
     if (!isDirty) {
-      onAddAnother();
+      onAddAnother(shift);
       return;
     }
     void form.handleSubmit((request) => edit.mutateAsync(request).then(onAddAnother, () => undefined))();

@@ -2,7 +2,7 @@ import { Clock, Plus } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
-import { usePartDayTimes } from '@/features/rota/components/rota-page/use-part-day-times/use-part-day-times';
+import { useUnavailableDayLabel } from '@/features/rota/components/rota-page/rota-grid/unavailable-day-label/unavailable-day-label';
 import type { UnavailableDay } from '@/features/rota/components/rota-page/rota-grid/unavailable-on-rota/unavailable-on-rota';
 
 type PhoneAddShiftTriggerProps = ComponentProps<'button'> & {
@@ -12,16 +12,11 @@ type PhoneAddShiftTriggerProps = ComponentProps<'button'> & {
 
 export function PhoneAddShiftTrigger({ label, unavailable, className, ...buttonProps }: PhoneAddShiftTriggerProps) {
   const { t } = useTranslation();
-  const partDayTimes = usePartDayTimes();
-  const reason = !unavailable
-    ? null
-    : unavailable.allDay
-      ? t('rota.unavailableDay.allDay')
-      : t('rota.unavailableDay.partDayLabel', { times: partDayTimes(unavailable.everyWeek) });
+  const unavailableLabel = useUnavailableDayLabel();
   return (
     <button
       type="button"
-      aria-label={reason ? `${label}. ${reason}` : label}
+      aria-label={unavailable ? `${label}. ${unavailableLabel(unavailable)}` : label}
       className={cn(
         'flex min-h-11 w-full items-center justify-center gap-0.5 rounded-md text-xs font-semibold',
         !unavailable && 'bg-muted text-muted-foreground',

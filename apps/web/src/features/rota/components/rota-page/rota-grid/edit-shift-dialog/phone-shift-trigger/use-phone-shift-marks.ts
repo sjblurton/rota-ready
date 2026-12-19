@@ -1,5 +1,6 @@
-import { localDateOf, rotaStatus, shiftResponseSchema, type Shift } from '@rota-ready/shared';
+import { localDateOf, rotaStatus, type Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { shownResponse } from '@/features/staff-links/utils/shown-response/shown-response';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 
 type UsePhoneShiftMarksArgs = { rotaRef: RotaRef; shift: Shift; warned: boolean };
@@ -10,7 +11,7 @@ export function usePhoneShiftMarks({ rotaRef, shift, warned }: UsePhoneShiftMark
   const published = status === rotaStatus.published;
   const warning = warned || shift.noCloseTime || shift.notFollowingClose;
   const note = Boolean(shift.notes);
-  const response = published && shift.response !== shiftResponseSchema.enum.pending ? shift.response : null;
+  const response = published ? shownResponse(shift.response, shift.started) : null;
   const closed = closedDates.includes(localDateOf(new Date(shift.startsAt), timeZone));
   const changed = published && shift.changed;
   const names = [

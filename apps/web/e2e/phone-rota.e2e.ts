@@ -144,6 +144,19 @@ test.describe.serial('The phone Rota', () => {
       startTime: '10:00',
       endTime: '16:00',
     });
+    await addShift(owner, venue2, {
+      staffMemberId: second ?? '',
+      date: day(publishedWeek, 2),
+      startTime: '12:00',
+      endTime: '18:00',
+    });
+    await addUnavailableDate(owner, { venueId, staffMemberId: sixth ?? '', dates: { firstDate: day(draftWeek, 5) } });
+    await addShift(owner, venue2, {
+      staffMemberId: sixth ?? '',
+      date: day(draftWeek, 5),
+      startTime: '12:00',
+      endTime: '18:00',
+    });
     await publishWeek(owner, { venueId, weekStart: publishedWeek });
     await respondAsStaffMember(owner, {
       staffLink: await staffLinkOf(owner, { venueId, staffMemberId: first ?? '' }),
@@ -173,7 +186,7 @@ test.describe.serial('The phone Rota', () => {
       expect(table?.x).toBeGreaterThanOrEqual(0);
       expect((table?.x ?? 0) + (table?.width ?? 0)).toBeLessThanOrEqual(phone.width);
       await expect(grid()).toHaveCount(1);
-      await expect(page.getByRole('button', { name: /^Edit .* Shift on/ })).toHaveCount(10);
+      await expect(page.getByRole('button', { name: /^Edit .* Shift on/ })).toHaveCount(11);
       await expect(page.getByRole('combobox', { name: 'Departments' })).toHaveValue(/.+/);
       await screenshotStep(page, { browserName, testInfo, name: String(phone.width) });
     });
@@ -207,7 +220,7 @@ test.describe.serial('The phone Rota', () => {
       .annotations.push({ type: 'narrowest tap target at 360 px', description: `${Math.min(...widths)} px wide` });
   });
 
-  test('names each Shift with its warning, note, and answer', async () => {
+  test('names each Shift with its warning, note, and answer', async ({ browserName }, testInfo) => {
     await openWeek(draftWeek);
     const third = longNames[2] ?? '';
     await expect(
@@ -224,6 +237,7 @@ test.describe.serial('The phone Rota', () => {
     await expect(
       grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on .*\\. Declined`) }),
     ).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo, name: 'published' });
   });
 
   test('marks Off, part-day Unavailable and a closed day, each with a name', async () => {
@@ -311,6 +325,75 @@ test.describe.serial('The phone Rota', () => {
       grid().getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${tuesday}, 17:00–22:00`) }),
     ).toBeVisible();
     await expect(grid().getByRole('button', { name: `Add Shift for ${fifth}, ${tuesday}` })).toHaveCount(0);
+  });
+
+  test('shows Pending as its own mark and name, not as Confirmed', async () => {
+    await openWeek(publishedWeek);
+    await expect(
+      grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[1] ?? ''}'s Shift on .*\\. Pending`) }),
+    ).toBeVisible();
+    await expect(
+      grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[1] ?? ''}'s Shift on .*Confirmed`) }),
+    ).toHaveCount(0);
+  });
+
+  test('keeps a named Unavailable mark on a day that has a Shift', async ({ browserName }, testInfo) => {
+    await openWeek(draftWeek);
+    const sixthsFriday = grid()
+      .getByRole('cell')
+      .filter({
+        has: page.getByRole('button', {
+          name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on ${formatLocalDate(day(draftWeek, 5))}`),
+        }),
+      });
+    await expect(sixthsFriday.getByRole('img', { name: 'Unavailable' })).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo, name: 'unavailable-with-shift' });
+  });
+
+  test('keeps the page, not just the grid, when the window crosses 1024 px with several Departments', async () => {
+    await page.setViewportSize(phone390);
+    await openWeek(draftWeek);
+    await page.getByRole('button', { name: 'Publish' }).evaluate((button) => button.setAttribute('data-kept', 'yes'));
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(page.getByRole('tablist', { name: 'Departments' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Publish' })).toHaveAttribute('data-kept', 'yes');
+    await page.setViewportSize(phone390);
+    await expect(page.getByRole('combobox', { name: 'Departments' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Publish' })).toHaveAttribute('data-kept', 'yes');
+  });
+
+  test('opens Add a Shift for the new person when Add another Shift follows moving the Shift to them', async () => {
+    await page.setViewportSize(phone390);
+    await openWeek(draftWeek);
+    const fifth = longNames[4] ?? '';
+    const sixth = longNames[5] ?? '';
+    const tuesday = formatLocalDate(day(draftWeek, 1));
+    await grid()
+      .getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${tuesday}, 09:00–13:00`) })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Staff Member').selectOption({ label: sixth });
+    await edit.getByRole('button', { name: 'Add another Shift' }).click();
+    const another = page.getByRole('dialog', { name: 'Add a Shift' });
+    await expect(another).toContainText(`${sixth}, ${tuesday}`);
+    await page.keyboard.press('Escape');
+    await expect(
+      grid().getByRole('button', { name: new RegExp(`${sixth}'s Shift on ${tuesday}, 09:00–13:00`) }),
+    ).toBeVisible();
+  });
+
+  test('keeps an open dialog when a full-page screenshot is taken on a computer', async () => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await openWeek(draftWeek);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Add Shift for ${longNames[3] ?? ''}`) })
+      .first()
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
+    await page.screenshot({ fullPage: true });
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.setViewportSize(phone390);
   });
 
   test('keeps Remove from this Rota reachable on a row with no Shifts', async () => {
