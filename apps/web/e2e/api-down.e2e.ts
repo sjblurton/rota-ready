@@ -64,9 +64,9 @@ async function unreachableDatabaseUrl() {
   return url.href;
 }
 
-type StartApiOnArgs = { databaseUrl: string; webUrl: string };
+type StartApiOnArguments = { databaseUrl: string; webUrl: string };
 
-async function startApiOn({ databaseUrl, webUrl }: StartApiOnArgs): Promise<BrokenApi> {
+async function startApiOn({ databaseUrl, webUrl }: StartApiOnArguments): Promise<BrokenApi> {
   const port = await freePort();
   const apiProcess = spawn('node', ['--import', 'tsx', 'src/server.ts'], {
     cwd: new URL('../../api/', import.meta.url),
@@ -133,9 +133,9 @@ async function expectAppHeader() {
   await expect(logOutButton()).toBeVisible();
 }
 
-type ExpectLogOutAtArgs = { x: number; y: number };
+type ExpectLogOutAtArguments = { x: number; y: number };
 
-async function expectLogOutAt(box: ExpectLogOutAtArgs) {
+async function expectLogOutAt(box: ExpectLogOutAtArguments) {
   await logOutButton().click({ trial: true });
   expect(await logOutButton().boundingBox()).toMatchObject({ x: box.x, y: box.y });
 }

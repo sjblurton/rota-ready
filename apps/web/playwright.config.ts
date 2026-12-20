@@ -32,11 +32,11 @@ async function pickFreePorts() {
 }
 
 function runDatabaseEnv() {
-  const devDatabaseUrl = process.env.DATABASE_URL;
-  if (!devDatabaseUrl) throw new Error('DATABASE_URL is not set (copy .env.example to .env)');
-  const runDatabaseUrl = new URL(devDatabaseUrl);
+  const developmentDatabaseUrl = process.env.DATABASE_URL;
+  if (!developmentDatabaseUrl) throw new Error('DATABASE_URL is not set (copy .env.example to .env)');
+  const runDatabaseUrl = new URL(developmentDatabaseUrl);
   runDatabaseUrl.pathname = `/${newRunDatabaseName(Math.floor(Date.now() / 1000))}`;
-  return { DATABASE_URL: runDatabaseUrl.href, E2E_ADMIN_DATABASE_URL: devDatabaseUrl };
+  return { DATABASE_URL: runDatabaseUrl.href, E2E_ADMIN_DATABASE_URL: developmentDatabaseUrl };
 }
 
 const isWorkerInheritingRunnerEnv = process.env.E2E_RUN_CONFIGURED === 'true';

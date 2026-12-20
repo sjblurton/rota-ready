@@ -72,15 +72,15 @@ export function phoneOptions(browser: Browser): BrowserContextOptions {
 }
 
 function screenshotStem(browserName: string, testInfo: TestInfo) {
-  const dir = process.env.E2E_SCREENSHOTS;
-  if (!dir) return undefined;
+  const directory = process.env.E2E_SCREENSHOTS;
+  if (!directory) return undefined;
   const journey = basename(testInfo.file, '.e2e.ts');
   const step = String(testInfo.line).padStart(4, '0');
   const slug = testInfo.title
     .toLowerCase()
     .replaceAll(/[^a-z0-9]+/g, '-')
     .replaceAll(/^-|-$/g, '');
-  return `${dir}/${journey}-${step}-${browserName}-${slug}`;
+  return `${directory}/${journey}-${step}-${browserName}-${slug}`;
 }
 
 async function skipWhenStuck(testInfo: TestInfo, takeScreenshot: () => Promise<unknown>) {
@@ -92,9 +92,9 @@ async function skipWhenStuck(testInfo: TestInfo, takeScreenshot: () => Promise<u
   }
 }
 
-type ScreenshotStepArgs = { browserName: string; testInfo: TestInfo; name?: string };
+type ScreenshotStepArguments = { browserName: string; testInfo: TestInfo; name?: string };
 
-export async function screenshotStep(page: Page, { browserName, testInfo, name }: ScreenshotStepArgs) {
+export async function screenshotStep(page: Page, { browserName, testInfo, name }: ScreenshotStepArguments) {
   const stem = screenshotStem(browserName, testInfo);
   if (!stem) return;
   const suffix = name ? `-${name}` : '';
@@ -103,9 +103,9 @@ export async function screenshotStep(page: Page, { browserName, testInfo, name }
   );
 }
 
-type ScreenshotCloseUpArgs = { name: string; browserName: string; testInfo: TestInfo };
+type ScreenshotCloseUpArguments = { name: string; browserName: string; testInfo: TestInfo };
 
-export async function screenshotCloseUp(element: Locator, { name, browserName, testInfo }: ScreenshotCloseUpArgs) {
+export async function screenshotCloseUp(element: Locator, { name, browserName, testInfo }: ScreenshotCloseUpArguments) {
   const stem = screenshotStem(browserName, testInfo);
   if (!stem) return;
   await element.screenshot({ path: `${stem}-close-up-${name}.png` });
@@ -146,7 +146,7 @@ async function showMonthOf(calendar: Locator, localDate: string) {
   const target = new Date(`${localDate}T00:00:00Z`);
   const months = (target.getUTCFullYear() - shown.getUTCFullYear()) * 12 + target.getUTCMonth() - shown.getUTCMonth();
   const step = calendar.getByRole('button', { name: months > 0 ? /next month/i : /previous month/i });
-  for (let i = 0; i < Math.abs(months); i++) await step.click();
+  for (let index = 0; index < Math.abs(months); index++) await step.click();
 }
 
 export async function pickDate(datePicker: Locator, localDate: string) {

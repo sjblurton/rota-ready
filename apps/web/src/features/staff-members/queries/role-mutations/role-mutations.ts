@@ -43,9 +43,9 @@ export function useShowRoleError(form?: RoleNameForm) {
   };
 }
 
-type UseAddRoleArgs = { form?: RoleNameForm; onSuccess: (role: Role) => void };
+type UseAddRoleArguments = { form?: RoleNameForm; onSuccess: (role: Role) => void };
 
-export function useAddRole(venueId: string, { form, onSuccess }: UseAddRoleArgs) {
+export function useAddRole(venueId: string, { form, onSuccess }: UseAddRoleArguments) {
   const queryClient = useQueryClient();
   const showError = useShowRoleError(form);
   return useMutation({
@@ -58,9 +58,9 @@ export function useAddRole(venueId: string, { form, onSuccess }: UseAddRoleArgs)
   });
 }
 
-type UseRenameRoleArgs = { form: RoleNameForm; onSuccess: () => void };
+type UseRenameRoleArguments = { form: RoleNameForm; onSuccess: () => void };
 
-export function useRenameRole({ venueId, roleId }: RoleRef, { form, onSuccess }: UseRenameRoleArgs) {
+export function useRenameRole({ venueId, roleId }: RoleRef, { form, onSuccess }: UseRenameRoleArguments) {
   const queryClient = useQueryClient();
   const showError = useShowRoleError(form);
   return useMutation({
@@ -103,9 +103,9 @@ export function useMoveRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSuc
   });
 }
 
-type UseArchiveRoleArgs = { onSuccess: () => void; onUsualRole: () => void };
+type UseArchiveRoleArguments = { onSuccess: () => void; onUsualRole: () => void };
 
-export function useArchiveRole({ venueId, roleId }: RoleRef, { onSuccess, onUsualRole }: UseArchiveRoleArgs) {
+export function useArchiveRole({ venueId, roleId }: RoleRef, { onSuccess, onUsualRole }: UseArchiveRoleArguments) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({

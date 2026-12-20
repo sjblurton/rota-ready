@@ -11,9 +11,12 @@ import { reloadShiftNeeds } from '@/features/shift-needs/queries/shift-need-quer
 import { apiPut } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
-type UseSetOpeningHoursArgs = { withShiftNeeds: boolean; onSuccess: () => void };
+type UseSetOpeningHoursArguments = { withShiftNeeds: boolean; onSuccess: () => void };
 
-export function useSetOpeningHours(department: DepartmentRef, { withShiftNeeds, onSuccess }: UseSetOpeningHoursArgs) {
+export function useSetOpeningHours(
+  department: DepartmentRef,
+  { withShiftNeeds, onSuccess }: UseSetOpeningHoursArguments,
+) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({

@@ -5,20 +5,20 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readCoverageFailures, withinTime } from './journey-coverage.ts';
 
 describe('a coverage call', () => {
-  let outputDir: string;
+  let outputDirectory: string;
 
   beforeEach(() => {
-    outputDir = join(mkdtempSync(join(tmpdir(), 'journey-coverage-')), 'out');
+    outputDirectory = join(mkdtempSync(join(tmpdir(), 'journey-coverage-')), 'out');
   });
 
   afterEach(() => {
-    rmSync(`${outputDir}-failures`, { recursive: true, force: true });
+    rmSync(`${outputDirectory}-failures`, { recursive: true, force: true });
   });
 
   describe('when it never finishes', () => {
     let result: unknown;
     beforeEach(async () => {
-      result = await withinTime(outputDir, 'take coverage', () => new Promise<boolean>(() => {}));
+      result = await withinTime(outputDirectory, 'take coverage', () => new Promise<boolean>(() => {}));
     });
 
     it('gives up without throwing', () => {
@@ -26,14 +26,14 @@ describe('a coverage call', () => {
     });
 
     it('writes down that it timed out', () => {
-      expect(readCoverageFailures(outputDir)).toEqual(['take coverage: took over 2 s']);
+      expect(readCoverageFailures(outputDirectory)).toEqual(['take coverage: took over 2 s']);
     });
   });
 
   describe('when it throws', () => {
     let result: unknown;
     beforeEach(async () => {
-      result = await withinTime(outputDir, 'take coverage', () => {
+      result = await withinTime(outputDirectory, 'take coverage', () => {
         throw new Error('no chunk on disk');
       });
     });
@@ -43,14 +43,14 @@ describe('a coverage call', () => {
     });
 
     it('writes down why', () => {
-      expect(readCoverageFailures(outputDir)).toEqual(['take coverage: no chunk on disk']);
+      expect(readCoverageFailures(outputDirectory)).toEqual(['take coverage: no chunk on disk']);
     });
   });
 
   describe('when it finishes in time', () => {
     it('returns its result and writes nothing down', async () => {
-      const result = await withinTime(outputDir, 'take coverage', () => Promise.resolve(true));
-      expect([result, readCoverageFailures(outputDir)]).toEqual([true, []]);
+      const result = await withinTime(outputDirectory, 'take coverage', () => Promise.resolve(true));
+      expect([result, readCoverageFailures(outputDirectory)]).toEqual([true, []]);
     });
   });
 });

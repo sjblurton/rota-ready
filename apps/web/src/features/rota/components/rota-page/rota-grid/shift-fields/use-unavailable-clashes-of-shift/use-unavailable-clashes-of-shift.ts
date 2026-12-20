@@ -42,7 +42,7 @@ function shiftTimesOrWholeDay(
     : wholeDay;
 }
 
-type UseUnavailableClashesOfShiftArgs = {
+type UseUnavailableClashesOfShiftArguments = {
   rotaRef: RotaRef;
   staffMemberId: string;
   times: ShiftFormTimes;
@@ -54,7 +54,7 @@ export function useUnavailableClashesOfShift({
   staffMemberId,
   times,
   departmentClose,
-}: UseUnavailableClashesOfShiftArgs): UnavailableClash[] {
+}: UseUnavailableClashesOfShiftArguments): UnavailableClash[] {
   const { unavailable } = useRotaWeek(rotaRef);
   if (!isLocalDate(times.date)) return [];
   return unavailableClashesOf(

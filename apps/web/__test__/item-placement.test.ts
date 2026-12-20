@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 type ImportGraph = Record<string, string[]>;
 
-const webSrc = fileURLToPath(new URL('../src/', import.meta.url));
+const webSource = fileURLToPath(new URL('../src/', import.meta.url));
 const importSpecifier = /(?:from|import)\s*\(?\s*'([^']+)'/g;
 const entryUser = 'a route or main.tsx';
 const otherScopeUser = 'another feature';
@@ -14,7 +14,7 @@ function codeFilesIn(folder: string): string[] {
   return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(folder, entry.name);
     if (entry.isDirectory()) return codeFilesIn(full);
-    return /\.tsx?$/.test(entry.name) ? [path.relative(webSrc, full)] : [];
+    return /\.tsx?$/.test(entry.name) ? [path.relative(webSource, full)] : [];
   });
 }
 
@@ -25,16 +25,16 @@ function resolveFrom({ importer, specifier }: ImportReference) {
   const base = specifier.startsWith('@/') ? specifier.slice(2) : path.join(path.dirname(importer), specifier);
   return (
     [base, `${base}.ts`, `${base}.tsx`].find((file) =>
-      fs.statSync(path.join(webSrc, file), { throwIfNoEntry: false })?.isFile(),
+      fs.statSync(path.join(webSource, file), { throwIfNoEntry: false })?.isFile(),
     ) ?? null
   );
 }
 
 function importGraphOfTheWebApp(): ImportGraph {
-  const files = codeFilesIn(webSrc).filter((file) => !file.startsWith('shadcn/') && file !== 'routeTree.gen.ts');
+  const files = codeFilesIn(webSource).filter((file) => !file.startsWith('shadcn/') && file !== 'routeTree.gen.ts');
   return Object.fromEntries(
     files.map((file) => {
-      const source = fs.readFileSync(path.join(webSrc, file), 'utf8');
+      const source = fs.readFileSync(path.join(webSource, file), 'utf8');
       const imported = [...source.matchAll(importSpecifier)].flatMap(
         ([, specifier]) => resolveFrom({ importer: file, specifier: specifier ?? '' }) ?? [],
       );

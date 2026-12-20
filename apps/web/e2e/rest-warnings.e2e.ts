@@ -20,7 +20,7 @@ const timeZone = 'Europe/London';
 
 type ShiftTimes = { startTime: string; endTime: string };
 
-type SamsShiftArgs = {
+type SamsShiftArguments = {
   offset: number;
   startTime: string;
   endTime: string;
@@ -104,7 +104,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     plannedWeek = addDays(await thisWeekShownTo(page, venueId), 14);
-    const samsShift = ({ offset, startTime, endTime, roleId = chef.id }: SamsShiftArgs) =>
+    const samsShift = ({ offset, startTime, endTime, roleId = chef.id }: SamsShiftArguments) =>
       addShift(owner, venue, { staffMemberId: sam.id, date: day(offset), startTime, endTime, roleId });
     await samsShift({ offset: 0, startTime: '15:00', endTime: '23:00' });
     await samsShift({ offset: 2, startTime: '18:00', endTime: '02:00', roleId: bartender.id });

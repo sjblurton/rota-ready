@@ -16,9 +16,9 @@ import {
 
 const venueName = 'The Rose & Crown';
 
-type AddSamsShiftArgs = { day: string; startTime: string; endTime: string };
+type AddSamsShiftArguments = { day: string; startTime: string; endTime: string };
 
-type RotaCellArgs = { day: string; weekStart: string };
+type RotaCellArguments = { day: string; weekStart: string };
 
 test.describe.serial('Today, past days and closed days on the Rota', () => {
   let page: Page;
@@ -36,7 +36,7 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
     return rotaGrid().getByRole('columnheader').filter({ hasNotText: 'Staff Member' });
   }
 
-  function rotaCell({ day, weekStart }: RotaCellArgs) {
+  function rotaCell({ day, weekStart }: RotaCellArguments) {
     return rotaGrid()
       .getByRole('row', { name: 'Sam Jones' })
       .getByRole('cell')
@@ -58,7 +58,7 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
     ).toBeVisible();
   }
 
-  async function addSamsShift({ day, startTime, endTime }: AddSamsShiftArgs) {
+  async function addSamsShift({ day, startTime, endTime }: AddSamsShiftArguments) {
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(day)}` }).click();
     await addShiftDialog().getByLabel('Start').selectOption(startTime);
     await addShiftDialog().getByLabel('End').selectOption(endTime);

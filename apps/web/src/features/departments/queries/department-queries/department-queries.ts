@@ -29,11 +29,11 @@ export function refreshingDepartmentsQuery(venueId: string) {
   });
 }
 
-type AddToDepartmentsArgs = { venueId: string; added: Department; request: NewDepartment };
+type AddToDepartmentsArguments = { venueId: string; added: Department; request: NewDepartment };
 
 export function addToDepartments(
   queryClient: QueryClient,
-  { venueId, added, request: { currentDepartmentName } }: AddToDepartmentsArgs,
+  { venueId, added, request: { currentDepartmentName } }: AddToDepartmentsArguments,
 ) {
   queryClient.setQueryData(departmentsQuery(venueId).queryKey, (current = []) => [
     ...current.map((department) =>

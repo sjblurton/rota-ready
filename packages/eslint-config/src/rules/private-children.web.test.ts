@@ -4,7 +4,7 @@ import { RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { privateChildren } from './private-children.ts';
 
-const repoRoot = fileURLToPath(new URL('../../../..', import.meta.url));
+const repositoryRoot = fileURLToPath(new URL('../../../..', import.meta.url));
 const specialDays = 'apps/web/src/features/special-days';
 const form = `${specialDays}/components/special-day-form`;
 const card = `${specialDays}/components/special-days-card/special-days-card.tsx`;
@@ -17,13 +17,13 @@ export const children = [child];
 `;
 }
 
-function inRepo(file: string) {
-  return path.join(repoRoot, file);
+function inRepository(file: string) {
+  return path.join(repositoryRoot, file);
 }
 
 new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
   'private-children in the web app',
-  privateChildren(repoRoot),
+  privateChildren(repositoryRoot),
   {
     valid: (
       [
@@ -55,11 +55,15 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
         ['a feature, using cn', '@/shadcn/lib/utils', rotaPage],
         ['a feature, using a package', 'react', rotaPage],
       ] as const
-    ).map(([name, source, file]) => ({ name: `${name} imports it`, filename: inRepo(file), code: importing(source) })),
+    ).map(([name, source, file]) => ({
+      name: `${name} imports it`,
+      filename: inRepository(file),
+      code: importing(source),
+    })),
     invalid: [
       {
         name: 'another item in the feature imports a private file',
-        filename: inRepo(card),
+        filename: inRepository(card),
         code: importing('@/features/special-days/components/special-day-form/use-special-day-form'),
         errors: [
           {
@@ -129,7 +133,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
         ] as const
       ).map(([name, source, file, owner]) => ({
         name: `${name} imports a private file`,
-        filename: inRepo(file),
+        filename: inRepository(file),
         code: importing(source),
         errors: [
           { message: `'${source}' is private to ${owner}. Only the files in ${owner}/ can import it (ADR-0018).` },
@@ -146,7 +150,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
         ] as const
       ).map(([name, code]) => ({
         name: `another item ${name}`,
-        filename: inRepo(card),
+        filename: inRepository(card),
         code,
         errors: [
           {

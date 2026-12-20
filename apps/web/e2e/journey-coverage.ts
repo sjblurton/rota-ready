@@ -14,17 +14,17 @@ function journeyCoverageDirectory() {
   return process.env.E2E_COVERAGE_DIR;
 }
 
-function failuresDirectory(outputDir: string) {
-  return `${outputDir}-failures`;
+function failuresDirectory(outputDirectory: string) {
+  return `${outputDirectory}-failures`;
 }
 
-export function recordCoverageFailure(outputDir: string, what: string) {
-  mkdirSync(failuresDirectory(outputDir), { recursive: true });
-  writeFileSync(join(failuresDirectory(outputDir), `${randomUUID()}.txt`), what);
+export function recordCoverageFailure(outputDirectory: string, what: string) {
+  mkdirSync(failuresDirectory(outputDirectory), { recursive: true });
+  writeFileSync(join(failuresDirectory(outputDirectory), `${randomUUID()}.txt`), what);
 }
 
-export function readCoverageFailures(outputDir: string) {
-  const directory = failuresDirectory(outputDir);
+export function readCoverageFailures(outputDirectory: string) {
+  const directory = failuresDirectory(outputDirectory);
   if (!existsSync(directory)) return [];
   return readdirSync(directory).map((name) => readFileSync(join(directory, name), 'utf8'));
 }
@@ -36,24 +36,24 @@ function isCountedWebSource(sourcePath: string) {
   return inWebApp && !NOT_COUNTED.test(sourcePath);
 }
 
-export function journeyCoverageOptions(outputDir: string): CoverageReportOptions {
+export function journeyCoverageOptions(outputDirectory: string): CoverageReportOptions {
   return {
     name: journeyCoverageReportName,
-    outputDir,
+    outputDir: outputDirectory,
     entryFilter: { '**/node_modules/**': false, '**/assets/*.js': true },
     sourceFilter: isCountedWebSource,
     sourcePath: (sourcePath) => sourcePath.replace(/tsr-split=.*$/, ''),
     sourceMapResolver: (url) => {
       const file = join(builtAssetsDirectory, basename(new URL(url).pathname));
       if (existsSync(file)) return Promise.resolve(JSON.parse(readFileSync(file, 'utf8')) as unknown);
-      recordCoverageFailure(outputDir, `source map missing on disk: ${basename(file)}`);
+      recordCoverageFailure(outputDirectory, `source map missing on disk: ${basename(file)}`);
       return Promise.resolve(undefined);
     },
     reports: [['raw']],
   };
 }
 
-export async function withinTime<T>(outputDir: string, what: string, work: () => Promise<T>) {
+export async function withinTime<T>(outputDirectory: string, what: string, work: () => Promise<T>) {
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error(`took over ${COVERAGE_CALL_MS / 1000} s`)), COVERAGE_CALL_MS);
@@ -61,7 +61,7 @@ export async function withinTime<T>(outputDir: string, what: string, work: () =>
   try {
     return await Promise.race([work(), timeout]);
   } catch (error) {
-    recordCoverageFailure(outputDir, `${what}: ${error instanceof Error ? error.message : String(error)}`);
+    recordCoverageFailure(outputDirectory, `${what}: ${error instanceof Error ? error.message : String(error)}`);
     return undefined;
   } finally {
     clearTimeout(timer);
@@ -98,10 +98,10 @@ async function take(recording: Recording) {
 }
 
 export async function startJourneyCoverage(page: Page) {
-  const outputDir = journeyCoverageDirectory();
-  if (!outputDir || page.context().browser()?.browserType().name() !== 'chromium') return;
+  const outputDirectory = journeyCoverageDirectory();
+  if (!outputDirectory || page.context().browser()?.browserType().name() !== 'chromium') return;
   const context = page.context();
-  const cdp = await withinTime(outputDir, 'start coverage', async () => {
+  const cdp = await withinTime(outputDirectory, 'start coverage', async () => {
     const session = await context.newCDPSession(page);
     await session.send('Profiler.enable');
     await session.send('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
@@ -110,10 +110,10 @@ export async function startJourneyCoverage(page: Page) {
   if (!cdp) return;
   const recording = {
     page,
-    outputDir,
+    outputDir: outputDirectory,
     cdp,
     stopped: false,
-    report: new CoverageReport(journeyCoverageOptions(outputDir)),
+    report: new CoverageReport(journeyCoverageOptions(outputDirectory)),
   };
   const { goto, reload, close } = {
     goto: page.goto.bind(page),

@@ -1,11 +1,11 @@
 import path from 'node:path';
 import type { Rule } from 'eslint';
-import { foldersBetween, repoLayout } from './repo-layout.ts';
+import { foldersBetween, repositoryLayout as repositoryLayout } from './repo-layout.ts';
 
 const AREA_FOLDER_ONLY = 1;
 
 export function areaRootHoldsOnlyRouter(root: string): Rule.RuleModule {
-  const { apiRoutes } = repoLayout(root);
+  const { apiRoutes } = repositoryLayout(root);
   return {
     meta: {
       type: 'problem',

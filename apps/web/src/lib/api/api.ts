@@ -108,14 +108,14 @@ async function failureOf(response: Response, method: Method, path: string) {
   throw new ApiError(response.status, body?.code, body?.otherDepartmentShift);
 }
 
-type ApiFetchArgs = {
+type ApiFetchArguments = {
   method: Method;
   path: string;
   signal: AbortSignal;
   body?: unknown;
 };
 
-async function apiFetch({ method, path, signal, body }: ApiFetchArgs) {
+async function apiFetch({ method, path, signal, body }: ApiFetchArguments) {
   const token = await accessToken();
   const headers: Record<string, string> = {};
   if (token) headers.authorization = `Bearer ${token}`;
@@ -143,7 +143,7 @@ async function answerOf(response: Response, signal: AbortSignal): Promise<unknow
   });
 }
 
-type ApiRequestArgs<Schema extends z.ZodType> = {
+type ApiRequestArguments<Schema extends z.ZodType> = {
   method: Method;
   path: string;
   schema: Schema;
@@ -155,7 +155,7 @@ async function apiRequest<Schema extends z.ZodType>({
   path,
   schema,
   body,
-}: ApiRequestArgs<Schema>): Promise<z.infer<Schema>> {
+}: ApiRequestArguments<Schema>): Promise<z.infer<Schema>> {
   const controller = new AbortController();
   const giveUp = setTimeout(() => controller.abort(gaveUpWaiting), API_GIVE_UP_AFTER_MS);
   const answer = apiFetch({ method, path, signal: controller.signal, body }).then((response) =>

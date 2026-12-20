@@ -37,14 +37,14 @@ function useNewShiftForm(rotaRef: RotaRef, staffMember: StaffMember, day: string
 
 type ShiftForm = Parameters<typeof useShiftMutation>[0]['form'];
 
-type UseSendNewShiftArgs = {
+type UseSendNewShiftArguments = {
   rotaRef: RotaRef;
   form: ShiftForm;
   timeZone: string;
   onDone: () => void;
 };
 
-function useSendNewShift({ rotaRef, form, timeZone, onDone }: UseSendNewShiftArgs) {
+function useSendNewShift({ rotaRef, form, timeZone, onDone }: UseSendNewShiftArguments) {
   const queryClient = useQueryClient();
   const add = useShiftMutation({
     form,
@@ -64,14 +64,14 @@ function useSendNewShift({ rotaRef, form, timeZone, onDone }: UseSendNewShiftArg
   return { isPending: add.isPending, onSubmit };
 }
 
-type UseAddShiftFormArgs = {
+type UseAddShiftFormArguments = {
   rotaRef: RotaRef;
   staffMember: StaffMember;
   day: string;
   onDone: () => void;
 };
 
-export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShiftFormArgs) {
+export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShiftFormArguments) {
   const { form, closeOfShiftDepartment, timeZone } = useNewShiftForm(rotaRef, staffMember, day);
   const { isPending, onSubmit } = useSendNewShift({ rotaRef, form, timeZone, onDone });
   return { form, closeOfShiftDepartment, isPending, onSubmit };
