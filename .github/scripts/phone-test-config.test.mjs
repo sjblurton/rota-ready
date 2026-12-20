@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { problemWithLocalServices, wifiAddress } from './phone-test-config.mjs';
+import { OUTSIDE_SERVICES_OFF, problemWithLocalServices, wifiAddress } from './phone-test-config.mjs';
 
 const LOCAL = {
   DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres',
@@ -64,5 +64,23 @@ describe('wifiAddress', () => {
     it('finds none', () => {
       expect(wifiAddress({ env: {}, interfaces: { lo: interfaces.lo } })).toBeUndefined();
     });
+  });
+});
+
+describe('OUTSIDE_SERVICES_OFF', () => {
+  it('turns Draft with AI off and takes away the Claude key and address', () => {
+    expect(OUTSIDE_SERVICES_OFF).toMatchObject({
+      DRAFT_ENABLED: 'false',
+      ANTHROPIC_API_KEY: '',
+      ANTHROPIC_BASE_URL: '',
+    });
+  });
+
+  it('sends email to the local mail catcher', () => {
+    expect(OUTSIDE_SERVICES_OFF.SMTP_URL).toBe('smtp://127.0.0.1:54325');
+  });
+
+  it('points the bank holiday source at nothing outside this machine', () => {
+    expect(new URL(OUTSIDE_SERVICES_OFF.BANK_HOLIDAYS_URL).hostname).toBe('127.0.0.1');
   });
 });

@@ -30,3 +30,8 @@ export async function pickFreePorts(count) {
   await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
   return ports;
 }
+
+export async function pickFreePort() {
+  const [port] = await pickFreePorts(1);
+  return port;
+}

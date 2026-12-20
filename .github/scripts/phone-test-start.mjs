@@ -2,10 +2,11 @@ import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { DEV_EMAIL, SEEDED_PASSWORD } from '../../apps/api/src/dev-seed/accounts/seeded-logins.ts';
 import { waitForServers } from '../../apps/api/src/dev-tools/dev-login/wait-for-servers.ts';
-import { problemWithLocalServices, wifiAddress } from './phone-test-config.mjs';
+import { OUTSIDE_SERVICES_OFF, problemWithLocalServices, wifiAddress } from './phone-test-config.mjs';
+import { isPortOwnedBySession } from './phone-test-listeners.mjs';
 import { startProcess } from './phone-test-processes.mjs';
 import { logFile, readRecord, saveRecord } from './phone-test-records.mjs';
-import { pickFreePorts, run } from './phone-test-run.mjs';
+import { pickFreePort, run } from './phone-test-run.mjs';
 import { stopPhoneTest } from './phone-test-stop.mjs';
 
 const SERVER_TIMEOUT_MS = 180_000;
@@ -36,13 +37,20 @@ function startRecorded({ context, name, command, args, cwd, env }) {
   saveRecord({ stateDir, pr }, record);
 }
 
-async function buildStack({ context, branch, publicOrigin, bindHost }) {
+function requireOwnPort({ context, name, port }) {
+  const recorded = context.record.processes.find((item) => item.name === name);
+  if (!isPortOwnedBySession({ port, sessionId: recorded.pid })) {
+    throw new Error(
+      `Port ${port} is answered by something other than the ${name} this command started, so nothing was opened.`,
+    );
+  }
+}
+
+async function buildStack({ context, branch, originOf, bindHost }) {
   const { pr, stateDir, repoRoot, env, record, ports } = context;
   const databaseUrl = new URL(env.DATABASE_URL);
   const { worktreeDirectory, databaseName } = context;
   databaseUrl.pathname = `/${databaseName}`;
-  const apiOrigin = `http://127.0.0.1:${ports.apiPort}`;
-  const webOrigin = `http://127.0.0.1:${ports.webPort}`;
 
   record.worktreeDirectory = worktreeDirectory;
   saveRecord({ stateDir, pr }, record);
@@ -76,12 +84,14 @@ async function buildStack({ context, branch, publicOrigin, bindHost }) {
     cwd: repoRoot,
     env,
   });
+  ports.publicPort ??= await pickFreePort();
+  const publicOrigin = originOf(ports.publicPort);
   const appEnv = {
     ...env,
+    ...OUTSIDE_SERVICES_OFF,
     DATABASE_URL: databaseUrl.href,
     WEB_URL: publicOrigin,
     VITE_API_URL: '',
-    DRAFT_ENABLED: 'false',
   };
   run({
     description: 'Seeding the database',
@@ -91,6 +101,8 @@ async function buildStack({ context, branch, publicOrigin, bindHost }) {
     env: appEnv,
   });
 
+  ports.apiPort = await pickFreePort();
+  const apiOrigin = `http://127.0.0.1:${ports.apiPort}`;
   startRecorded({
     context,
     name: 'api',
@@ -99,6 +111,8 @@ async function buildStack({ context, branch, publicOrigin, bindHost }) {
     cwd: worktreeDirectory,
     env: { ...appEnv, PORT: String(ports.apiPort) },
   });
+  ports.webPort = await pickFreePort();
+  const webOrigin = `http://127.0.0.1:${ports.webPort}`;
   startRecorded({
     context,
     name: 'web',
@@ -127,6 +141,8 @@ async function buildStack({ context, branch, publicOrigin, bindHost }) {
       `The API and the web app were not ready after ${SERVER_TIMEOUT_MS / 1000} seconds. See ${path.join(stateDir, `pr-${pr}-*.log`)}.`,
     );
   }
+  requireOwnPort({ context, name: 'api', port: ports.apiPort });
+  requireOwnPort({ context, name: 'web', port: ports.webPort });
   startRecorded({
     context,
     name: 'proxy',
@@ -149,12 +165,18 @@ async function buildStack({ context, branch, publicOrigin, bindHost }) {
   if (!isProxyReady) {
     throw new Error('The proxy was not ready after 30 seconds.');
   }
+  requireOwnPort({ context, name: 'proxy', port: ports.publicPort });
+  return publicOrigin;
 }
 
 async function startAndOpen({ context, branch }) {
-  const { address, ports } = context;
-  const origin = `http://${address}:${ports.publicPort}`;
-  await buildStack({ context, branch, publicOrigin: origin, bindHost: address });
+  const { address } = context;
+  const origin = await buildStack({
+    context,
+    branch,
+    originOf: (publicPort) => `http://${address}:${publicPort}`,
+    bindHost: address,
+  });
   return { isStarted: true, origin };
 }
 
@@ -208,7 +230,6 @@ export async function startPhoneTest({ pr, isWifi, stateDir, repoRoot, env }) {
   if (pullRequest.problem) {
     return refusal(pullRequest.problem);
   }
-  const [publicPort, apiPort, webPort] = await pickFreePorts(3);
   mkdirSync(stateDir, { recursive: true, mode: 0o700 });
   const record = { pr, processes: [] };
   saveRecord({ stateDir, pr }, record);
@@ -221,7 +242,7 @@ export async function startPhoneTest({ pr, isWifi, stateDir, repoRoot, env }) {
     address,
     worktreeDirectory,
     databaseName,
-    ports: { publicPort, apiPort, webPort },
+    ports: {},
   };
   const cleanup = () => stopPhoneTest({ pr, stateDir, repoRoot, env });
   let result;

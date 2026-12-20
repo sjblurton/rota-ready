@@ -45,14 +45,16 @@ export async function stopPhoneTest({ pr, stateDir, repoRoot, env, shouldForgetO
       lines: [...lines, 'Something is still running. The record is kept: run the stop command again.'],
     };
   }
-  const others = outcomes.filter(({ outcome }) => outcome.startsWith('left alone'));
+  const others = outcomes.filter(
+    ({ outcome }) => outcome.startsWith('left alone') || outcome.startsWith('not allowed'),
+  );
   if (!shouldForgetOthers && others.length > 0) {
     return {
       isStopped: false,
       lines: [
         ...lines,
-        `${others.map(({ name }) => name).join(' and ')} has a process id that now belongs to something else, so it was not touched. The record, the copy and the database are kept.`,
-        `If you are sure the old process is gone, run pnpm phone-test:stop ${pr} --forget to leave that process alone for good and finish the cleanup.`,
+        `${others.map(({ name }) => name).join(' and ')} was not stopped, for the reasons above. The record, the copy and the database are kept.`,
+        `Stop it yourself if it is still running, then run pnpm phone-test:stop ${pr} again. If you are sure it is gone, or not ours, run pnpm phone-test:stop ${pr} --forget to leave it alone and finish the cleanup.`,
       ],
     };
   }

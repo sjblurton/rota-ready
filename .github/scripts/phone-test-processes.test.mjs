@@ -1,9 +1,9 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { identityOf, startProcess, stopProcess } from './phone-test-processes.mjs';
 
 function isAlive(pid) {
@@ -33,8 +33,17 @@ describe('stopping a recorded process', () => {
   }
 
   async function readChildPid() {
-    await sleep(300);
-    childPid = Number(readFileSync(path.join(directory, 'child.pid'), 'utf8').trim());
+    const file = path.join(directory, 'child.pid');
+    const deadline = Date.now() + 10_000;
+    while (Date.now() < deadline) {
+      const pid = existsSync(file) ? Number(readFileSync(file, 'utf8').trim()) : 0;
+      if (pid > 1) {
+        childPid = pid;
+        return;
+      }
+      await sleep(50);
+    }
+    throw new Error('The child did not write its pid');
   }
 
   beforeEach(() => {
@@ -61,6 +70,24 @@ describe('stopping a recorded process', () => {
 
     it('stops what it started too', () => {
       expect(isAlive(childPid)).toBe(false);
+    });
+  });
+
+  describe('when a child has a process group of its own', () => {
+    let outcome;
+
+    beforeEach(async () => {
+      start('perl -e "setpgrp(0, 0); exec q(sleep), q(60)" & echo $! > child.pid; wait');
+      await readChildPid();
+      outcome = await stopProcess(started);
+    });
+
+    it('stops the child too', () => {
+      expect(isAlive(childPid)).toBe(false);
+    });
+
+    it('says it stopped something', () => {
+      expect(outcome).toBe('stopped');
     });
   });
 
@@ -133,6 +160,38 @@ describe('stopping a recorded process', () => {
       start('sleep 60');
       await stopProcess(started);
       expect(await stopProcess(started)).toBe('already gone');
+    });
+  });
+
+  describe('when the system does not allow stopping it', () => {
+    let outcome;
+
+    beforeEach(async () => {
+      start('sleep 60');
+      const realKill = process.kill.bind(process);
+      vi.spyOn(process, 'kill').mockImplementation((pid, signal) => {
+        if (signal === 'SIGTERM' || signal === 'SIGKILL') {
+          throw Object.assign(new Error('not permitted'), { code: 'EPERM' });
+        }
+        return realKill(pid, signal);
+      });
+      outcome = await stopProcess(started);
+      vi.restoreAllMocks();
+    });
+
+    it('says so and does not throw', () => {
+      expect(outcome).toContain('not allowed');
+    });
+
+    it('leaves it running', () => {
+      expect(identityOf(started.pid)).toBe(started.identity);
+    });
+  });
+
+  describe('when the recorded id is not one this command could have started', () => {
+    it('leaves it alone', async () => {
+      start('sleep 60');
+      expect(await stopProcess({ pid: 1, identity: started.identity })).toContain('left alone');
     });
   });
 });

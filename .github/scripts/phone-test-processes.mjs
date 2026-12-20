@@ -2,6 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { closeSync, openSync, readFileSync } from 'node:fs';
 import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { hasProc, membersOfSession } from './phone-test-proc.mjs';
 
 const GRACE_MS = 3000;
 const POLL_MS = 100;
@@ -47,6 +48,20 @@ export function identityOf(pid) {
   return `${bootId()}/${ticks}`;
 }
 
+function groupsOf(pid) {
+  if (!hasProc()) {
+    return [pid];
+  }
+  return [...new Set(membersOfSession(pid).map(({ groupId }) => groupId))];
+}
+
+function isAlive(pid) {
+  if (!hasProc()) {
+    return isGroupAlive(pid);
+  }
+  return membersOfSession(pid).length > 0;
+}
+
 function isGroupAlive(pid) {
   try {
     process.kill(-pid, 0);
@@ -69,15 +84,43 @@ export function startProcess({ name, command, args, cwd, env, logFile }) {
   return { name, pid: child.pid, identity };
 }
 
-async function waitUntilGroupGone(pid) {
+async function waitUntilGone(pid) {
   const deadline = Date.now() + GRACE_MS;
-  while (isGroupAlive(pid) && Date.now() < deadline) {
+  while (isAlive(pid) && Date.now() < deadline) {
     await sleep(POLL_MS);
   }
-  return !isGroupAlive(pid);
+  return !isAlive(pid);
 }
 
+function signalGroup({ pid, signal }) {
+  try {
+    process.kill(-pid, signal);
+    return 'sent';
+  } catch (error) {
+    if (error.code === 'EPERM') {
+      return 'not allowed';
+    }
+    if (error.code === 'ESRCH') {
+      return 'sent';
+    }
+    throw error;
+  }
+}
+
+function signalSession({ pid, signal }) {
+  const outcomes = groupsOf(pid).map((groupId) => signalGroup({ pid: groupId, signal }));
+  if (outcomes.includes('not allowed')) {
+    return 'not allowed';
+  }
+  return 'sent';
+}
+
+const NOT_ALLOWED = 'not allowed to stop it, it may belong to another user';
+
 export async function stopProcess({ pid, identity }) {
+  if (pid <= 1) {
+    return 'left alone, that is not a process id this command could have started';
+  }
   if (identity.slice(0, identity.indexOf('/')) !== bootId()) {
     return 'already gone';
   }
@@ -85,15 +128,19 @@ export async function stopProcess({ pid, identity }) {
   if (current !== undefined && current !== identity) {
     return 'left alone, the process id belongs to something else now';
   }
-  if (!isGroupAlive(pid)) {
+  if (!isAlive(pid)) {
     return 'already gone';
   }
-  process.kill(-pid, 'SIGTERM');
-  if (await waitUntilGroupGone(pid)) {
+  if (signalSession({ pid, signal: 'SIGTERM' }) === 'not allowed') {
+    return NOT_ALLOWED;
+  }
+  if (await waitUntilGone(pid)) {
     return 'stopped';
   }
-  process.kill(-pid, 'SIGKILL');
-  if (await waitUntilGroupGone(pid)) {
+  if (signalSession({ pid, signal: 'SIGKILL' }) === 'not allowed') {
+    return NOT_ALLOWED;
+  }
+  if (await waitUntilGone(pid)) {
     return 'stopped';
   }
   return 'still running';
