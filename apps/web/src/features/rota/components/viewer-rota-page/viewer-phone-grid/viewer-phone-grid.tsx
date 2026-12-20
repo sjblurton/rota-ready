@@ -1,18 +1,16 @@
 import { localDateOf, type RotaView } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { PhoneGridTable, type PhoneGridRow } from '@/features/rota/components/phone-grid-table/phone-grid-table';
-import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import type { RotaDay } from '@/features/rota/components/rota-days/rota-days';
 import { ViewerPhoneShift } from './viewer-phone-shift/viewer-phone-shift';
 
 interface ViewerPhoneGridProps {
-  rotaRef: RotaRef;
   rota: RotaView;
   days: RotaDay[];
   timeZone: string;
 }
 
-export function ViewerPhoneGrid({ rotaRef, rota, days, timeZone }: ViewerPhoneGridProps) {
+export function ViewerPhoneGrid({ rota, days, timeZone }: ViewerPhoneGridProps) {
   const { t } = useTranslation();
   if (rota.staff.length === 0) {
     return <p>{t('rota.viewer.nothingThisWeek')}</p>;
@@ -40,5 +38,5 @@ export function ViewerPhoneGrid({ rotaRef, rota, days, timeZone }: ViewerPhoneGr
       ),
     }),
   }));
-  return <PhoneGridTable rotaRef={rotaRef} days={days} rows={rows} />;
+  return <PhoneGridTable days={days} rows={rows} />;
 }

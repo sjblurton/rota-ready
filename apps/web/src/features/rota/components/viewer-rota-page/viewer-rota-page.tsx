@@ -1,4 +1,4 @@
-import { addDays, apiErrorCode, localDateOf, rotaStatus } from '@rota-ready/shared';
+import { addDays, apiErrorCode, formatLocalDate, localDateOf, rotaStatus } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Navigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +6,7 @@ import { refreshingDepartmentsQuery } from '@/features/departments/queries/depar
 import { DepartmentTabs } from '@/features/rota/components/department-tabs/department-tabs';
 import { rotaDaysOf } from '@/features/rota/components/rota-days/rota-days';
 import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
-import { WeekHeading } from '@/features/rota/components/week-heading/week-heading';
+import { SwipeWeeks } from '@/features/rota/components/swipe-weeks/swipe-weeks';
 import { WeekLink } from '@/features/rota/components/week-link/week-link';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { refreshingPublishedRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -38,9 +38,11 @@ export function ViewerRotaPage({ rotaRef, thisWeekStart, today }: ViewerRotaPage
   const days = rotaDaysOf({ weekStart, today, closedDates: rota.closedDates, bankHolidays: rota.bankHolidays });
 
   return (
-    <div className="flex flex-col gap-4">
+    <SwipeWeeks rotaRef={rotaRef}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <WeekHeading weekStart={rota.weekStart} />
+        <h2 className="text-lg font-semibold">
+          {t('rota.weekOf', { date: formatLocalDate(rota.weekStart, { withYear: true }) })}
+        </h2>
         <div className="flex flex-wrap gap-2">
           <WeekLink venueId={venueId} weekStart={addDays(weekStart, -7)} department={departmentId}>
             {t('rota.previousWeek')}
@@ -63,7 +65,7 @@ export function ViewerRotaPage({ rotaRef, thisWeekStart, today }: ViewerRotaPage
         {rota.status === rotaStatus.published && isPhone && (
           <div className="flex flex-col gap-4">
             {rota.staff.length > 0 && <RotaDayKey shouldShowUnavailable={false} />}
-            <ViewerPhoneGrid rotaRef={rotaRef} rota={rota} days={days} timeZone={venue.timeZone} />
+            <ViewerPhoneGrid rota={rota} days={days} timeZone={venue.timeZone} />
           </div>
         )}
         {rota.status === rotaStatus.published && !isPhone && (
@@ -85,6 +87,6 @@ export function ViewerRotaPage({ rotaRef, thisWeekStart, today }: ViewerRotaPage
           </div>
         )}
       </DepartmentTabs>
-    </div>
+    </SwipeWeeks>
   );
 }

@@ -1,4 +1,4 @@
-import { addDays, departmentListSchema, weekStartOf } from '@rota-ready/shared';
+import { addDays, departmentListSchema, formatLocalDate, weekStartOf } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { openPageIn } from './journey-page';
 import {
@@ -52,9 +52,38 @@ async function swipeAcross(page: Page, { from, sideways }: { from: Point; sidewa
   await dragFinger(page, { from, to: { x: from.x + sideways, y: from.y + 4 } });
 }
 
+async function twoFingersSwipe(page: Page, { from, sideways }: { from: Point[]; sideways: number }) {
+  await page.evaluate(
+    ({ points, distance }) => {
+      const target = document.elementFromPoint(points[0]?.x ?? 0, points[0]?.y ?? 0);
+      const fire = ({ type, pointerId, x, y }: { type: string; pointerId: number; x: number; y: number }) =>
+        target?.dispatchEvent(
+          new PointerEvent(type, { pointerId, pointerType: 'touch', clientX: x, clientY: y, bubbles: true }),
+        );
+      for (const [pointerId, point] of points.entries()) {
+        fire({ type: 'pointerdown', pointerId, x: point.x, y: point.y });
+      }
+      for (const [pointerId, point] of points.entries()) {
+        fire({ type: 'pointermove', pointerId, x: point.x + distance, y: point.y + 4 });
+      }
+      for (const [pointerId, point] of points.entries()) {
+        fire({ type: 'pointerup', pointerId, x: point.x + distance, y: point.y + 4 });
+      }
+    },
+    { points: from, distance: sideways },
+  );
+}
+
+async function zoomTo(page: Page, scale: number) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: scale });
+  await cdp.detach();
+}
+
 test.describe.serial('Swiping the phone Rota to change Week', () => {
   let ownerContext: BrowserContext;
   let managerContext: BrowserContext | undefined;
+  let viewerPage: Page;
   let page: Page;
   let owner: Owner;
   let manager: Owner;
@@ -160,6 +189,7 @@ test.describe.serial('Swiping the phone Rota to change Week', () => {
     await dragFinger(page, { from: middle, to: { x: middle.x - 40, y: middle.y + 200 } });
     await dragFinger(page, { from: { x: 4, y: middle.y }, to: { x: 200, y: middle.y } });
     await dragFinger(page, { from: middle, to: { x: middle.x - 30, y: middle.y } });
+    await swipeAcross(page, { from: await centreOf(page.getByRole('combobox').first()), sideways: -160 });
     await expect(page).toHaveURL(new RegExp(`/rota/${thisWeek}`));
   });
 
@@ -175,9 +205,69 @@ test.describe.serial('Swiping the phone Rota to change Week', () => {
     await expect(status).toHaveText(before);
   });
 
+  test('stays on the Week when two fingers move sideways together', async () => {
+    await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
+    const middle = await centreOf(grid(page));
+    await twoFingersSwipe(page, {
+      from: [
+        { x: middle.x - 20, y: middle.y },
+        { x: middle.x + 20, y: middle.y },
+      ],
+      sideways: -160,
+    });
+    await expect(page).toHaveURL(new RegExp(`/rota/${thisWeek}`));
+  });
+
+  test('opens a Shift from the keyboard straight after a swipe', async () => {
+    await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
+    await swipeAcross(page, { from: await centreOf(grid(page)), sideways: -160 });
+    await expect(page).toHaveURL(new RegExp(`/rota/${nextWeek}`));
+    const shift = grid(page).getByRole('button', { name: /^Edit Sam Jones's Shift.*10:00/ });
+    await expect(shift).toBeVisible();
+    await shift.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('stays on the Week when a zoomed-in page is dragged sideways', async () => {
+    await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
+    await expect(grid(page)).toBeVisible();
+    await zoomTo(page, 2);
+    await expect.poll(() => page.evaluate(() => window.visualViewport?.scale)).toBeGreaterThan(1.5);
+    await swipeAcross(page, { from: { x: 200, y: 300 }, sideways: -160 });
+    await expect(page).toHaveURL(new RegExp(`/rota/${thisWeek}`));
+    await zoomTo(page, 1);
+  });
+
+  test('keeps the Week announced from a place that stays while a slow Week loads', async () => {
+    await page.goto(`/venues/${venueId}/rota/${nextWeek}`);
+    const status = page.getByRole('status').filter({ hasText: 'Week of' });
+    await expect(status).toBeVisible();
+    await status.evaluate((element) => {
+      element.dataset.kept = '';
+    });
+    const slowWeek = addDays(nextWeek, 7);
+    await page.route(
+      (url) => url.pathname.includes('/rotas/') && url.pathname.includes(slowWeek),
+      async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        await route.continue();
+      },
+    );
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toHaveCount(0);
+    await expect(status).toHaveAttribute('data-kept', '');
+    await expect(status).toHaveText(`Week of ${formatLocalDate(slowWeek, { withYear: true })}`, { timeout: 15_000 });
+    await expect(page.locator('[data-kept]')).toHaveCount(1);
+    await page.unroute(() => true);
+  });
+
   test('lets a Manager with Can view swipe between Weeks too', async ({ browser }) => {
     managerContext = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true });
     const viewer = await openPageIn(managerContext);
+    viewerPage = viewer;
     await viewer.goto('/login');
     await viewer.getByLabel('Email').fill(manager.email);
     await viewer.getByLabel('Password').fill(manager.password);
@@ -192,5 +282,37 @@ test.describe.serial('Swiping the phone Rota to change Week', () => {
     await expect(grid(viewer).getByRole('button', { name: /^View Sam Jones's Shift.*10:00/ })).toBeVisible();
     await swipeAcross(viewer, { from: await centreOf(grid(viewer)), sideways: 160 });
     await expect(viewer).toHaveURL(new RegExp(`/rota/${thisWeek}`));
+  });
+
+  test('lets a Manager with Can view swipe into a Week that is not published yet, and back', async () => {
+    const viewer = viewerPage;
+    const draftWeek = addDays(nextWeek, 7);
+    await viewer.goto(`/venues/${venueId}/rota/${nextWeek}`);
+    await expect(grid(viewer)).toBeVisible();
+    await swipeAcross(viewer, { from: await centreOf(grid(viewer)), sideways: -160 });
+    await expect(viewer).toHaveURL(new RegExp(`/rota/${draftWeek}`));
+    await expect(viewer.getByText('Not published yet', { exact: true }).first()).toBeVisible();
+    await expect(grid(viewer)).toHaveCount(0);
+    await swipeAcross(viewer, { from: { x: 200, y: 500 }, sideways: 160 });
+    await expect(viewer).toHaveURL(new RegExp(`/rota/${nextWeek}`));
+    await expect(grid(viewer)).toBeVisible();
+  });
+
+  test('swipes in a Week with no table', async ({ browser, baseURL }) => {
+    const emptyOwner = await signUpOwner(baseURL);
+    const emptyVenue = await createVenue(emptyOwner, { name: 'The Empty Arms', timeZone });
+    const emptyContext = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true });
+    const emptyPage = await openPageIn(emptyContext);
+    await logIn(emptyPage, emptyOwner, 'The Empty Arms');
+    const emptyWeek = addDays(thisWeek, 28);
+    await emptyPage.goto(`/venues/${emptyVenue.id}/rota/${emptyWeek}`);
+    await expect(emptyPage.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
+    await expect(grid(emptyPage)).toHaveCount(0);
+    await swipeAcross(emptyPage, { from: { x: 200, y: 600 }, sideways: -160 });
+    await expect(emptyPage).toHaveURL(new RegExp(`/rota/${addDays(emptyWeek, 7)}`));
+    await swipeAcross(emptyPage, { from: { x: 200, y: 600 }, sideways: 160 });
+    await expect(emptyPage).toHaveURL(new RegExp(`/rota/${emptyWeek}`));
+    await emptyContext.close();
+    await emptyOwner.api.dispose();
   });
 });

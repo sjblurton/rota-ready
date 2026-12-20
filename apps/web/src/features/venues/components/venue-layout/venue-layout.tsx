@@ -4,6 +4,7 @@ import { Link, useMatchRoute } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shadcn/components/ui/tabs';
+import { WeekAnnouncement } from '@/features/rota/components/week-announcement/week-announcement';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
 type VenueLayoutProps = { venueId: string; children: ReactNode };
@@ -29,6 +30,7 @@ export function VenueLayout({ venueId, children }: VenueLayoutProps) {
     <div className="flex flex-col gap-1">
       <h1 className="text-2xl font-semibold">{venue.name}</h1>
       <p className="text-sm text-muted-foreground">{t('venue.timeZoneValue', { timeZone: venue.timeZone })}</p>
+      <WeekAnnouncement />
     </div>
   );
 

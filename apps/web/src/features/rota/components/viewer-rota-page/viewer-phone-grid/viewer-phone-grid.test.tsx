@@ -35,14 +35,7 @@ async function render({ shifts, staff }: Pick<RotaView, 'shifts' | 'staff'>) {
   const days = rotaDaysOf({ weekStart: WEEK_START, today: '2026-11-18', closedDates: [], bankHolidays: [] });
   const router = createRouter({
     routeTree: createRootRoute({
-      component: () => (
-        <ViewerPhoneGrid
-          rotaRef={{ venueId: 'v', departmentId: 'd', weekStart: WEEK_START }}
-          rota={rota}
-          days={days}
-          timeZone="Europe/London"
-        />
-      ),
+      component: () => <ViewerPhoneGrid rota={rota} days={days} timeZone="Europe/London" />,
     }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
