@@ -157,12 +157,12 @@ describe('ci-report journey coverage', () => {
     });
   });
 
+  function git(...gitArguments) {
+    spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...gitArguments], { cwd: root });
+  }
+
   describe('when source files changed on the branch', () => {
     let report;
-
-    function git(...gitArguments) {
-      spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...gitArguments], { cwd: root });
-    }
 
     beforeEach(() => {
       git('init', '-q', '-b', 'main');

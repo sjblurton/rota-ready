@@ -10,6 +10,10 @@ const JO = { name: 'Jo Bloggs', role: 'Kitchen', email: 'jo@example.com', phone:
 type Venue = { id: string };
 type StaffMember = { id: string };
 
+function everyWeekPath(venueId: string) {
+  return `/api/venues/${venueId}/unavailable-every-week`;
+}
+
 describe('GET /api/venues/:venueId/unavailable-every-week', () => {
   let app: TestApp;
   let response: Response;
@@ -29,10 +33,6 @@ describe('GET /api/venues/:venueId/unavailable-every-week', () => {
   });
 
   afterEach(() => app.close());
-
-  function everyWeekPath(venueId: string) {
-    return `/api/venues/${venueId}/unavailable-every-week`;
-  }
 
   type AddEveryWeekArguments = { venueId: string; staffMemberId: string; body: object; as?: typeof OWNER };
 

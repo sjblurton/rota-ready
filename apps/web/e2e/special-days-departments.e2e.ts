@@ -21,6 +21,10 @@ const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
 
 type OpeningPeriod = { opensAt: string; closesAt: string };
 
+function shown(date: string) {
+  return formatLocalDate(date, { withYear: true });
+}
+
 test.describe.serial('Special Days with their own hours per Department', () => {
   let page: Page;
   let owner: Owner;
@@ -46,10 +50,6 @@ test.describe.serial('Special Days with their own hours per Department', () => {
 
   function departmentLine(department: string) {
     return dialog().getByRole('button', { name: new RegExp(`^${department}: `) });
-  }
-
-  function shown(date: string) {
-    return formatLocalDate(date, { withYear: true });
   }
 
   async function setPeriod(within: ReturnType<Page['getByRole']>, { opensAt, closesAt }: OpeningPeriod) {

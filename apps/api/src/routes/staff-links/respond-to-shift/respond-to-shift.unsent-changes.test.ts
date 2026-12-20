@@ -257,11 +257,11 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
     });
   });
 
-  describe('when an old Staff Link page answers without saying what it showed', () => {
-    function answerWithoutShown(body: object = confirmed) {
-      return app.request('PUT', `/api/staff-links/${token}/shifts/${thursday.id}/response`, { body });
-    }
+  function answerWithoutShown(body: object = confirmed) {
+    return app.request('PUT', `/api/staff-links/${token}/shifts/${thursday.id}/response`, { body });
+  }
 
+  describe('when an old Staff Link page answers without saying what it showed', () => {
     it('accepts the answer while the Shift is as Sam was last notified', async () => {
       expect((await answerWithoutShown()).status).toBe(200);
       expect(await storedAnswer()).toMatchObject({ response: 'confirmed' });

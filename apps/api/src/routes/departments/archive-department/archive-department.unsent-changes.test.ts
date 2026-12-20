@@ -38,17 +38,17 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive when chang
 
   afterEach(() => app.close());
 
+  async function staffLinkPageOf(staffMemberId: string) {
+    const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${staffMemberId}/staff-link`, {
+      as: OWNER,
+    });
+    const { token } = (await link.json()) as { token: string };
+    const page = await app.request('GET', `/api/staff-links/${token}`);
+    return (await page.json()) as { shifts: { id: string }[]; removedShifts: { id: string }[] };
+  }
+
   describe('when the Owner deleted a Bar Shift on a Published Rota and sent no update', () => {
     let deleted: { id: string };
-
-    async function staffLinkPageOf(staffMemberId: string) {
-      const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${staffMemberId}/staff-link`, {
-        as: OWNER,
-      });
-      const { token } = (await link.json()) as { token: string };
-      const page = await app.request('GET', `/api/staff-links/${token}`);
-      return (await page.json()) as { shifts: { id: string }[]; removedShifts: { id: string }[] };
-    }
 
     beforeEach(async () => {
       await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
@@ -78,18 +78,18 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive when chang
     });
   });
 
+  async function samsUpcomingShiftIds() {
+    const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${sam.id}/staff-link`, {
+      as: OWNER,
+    });
+    const { token } = (await link.json()) as { token: string };
+    const page = await app.request('GET', `/api/staff-links/${token}`);
+    return ((await page.json()) as { shifts: { id: string }[] }).shifts.map(({ id }) => id);
+  }
+
   describe('when the Owner moved a Bar Shift into the past for the same person and sent no update', () => {
     let moved: { id: string };
     let barRotaPath: string;
-
-    async function samsUpcomingShiftIds() {
-      const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${sam.id}/staff-link`, {
-        as: OWNER,
-      });
-      const { token } = (await link.json()) as { token: string };
-      const page = await app.request('GET', `/api/staff-links/${token}`);
-      return ((await page.json()) as { shifts: { id: string }[] }).shifts.map(({ id }) => id);
-    }
 
     beforeEach(async () => {
       await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });

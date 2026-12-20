@@ -14,6 +14,10 @@ interface Department {
   closeDownMinutes: number;
 }
 
+function departmentsPath(venueId: string) {
+  return `/api/venues/${venueId}/departments`;
+}
+
 describe('POST /api/venues/:venueId/departments copies Opening Hours and Close-down Time', () => {
   let app: TestApp;
   let response: Response;
@@ -32,10 +36,6 @@ describe('POST /api/venues/:venueId/departments copies Opening Hours and Close-d
   });
 
   afterEach(() => app.close());
-
-  function departmentsPath(venueId: string) {
-    return `/api/venues/${venueId}/departments`;
-  }
 
   async function setHours(departmentId: string, period: object, closeDownMinutes: number) {
     await app.request('PUT', `${departmentsPath(ownVenue.id)}/${departmentId}/opening-hours`, {

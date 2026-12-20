@@ -30,13 +30,14 @@ export const oneComponentPerFile: Rule.RuleModule = {
         if (candidate) components.add(candidate);
       }
     }
+    const startOf = ({ node }: Component) => context.sourceCode.getRange(node)[0];
+
     return {
       FunctionDeclaration: register,
       VariableDeclarator: register,
       JSXElement: markEnclosingComponents,
       JSXFragment: markEnclosingComponents,
       'Program:exit'() {
-        const startOf = ({ node }: Component) => context.sourceCode.getRange(node)[0];
         const inSourceOrder = [...components].sort((a, b) => startOf(a) - startOf(b));
         for (const { name, node } of inSourceOrder.slice(1)) {
           context.report({ node, messageId: 'secondComponent', data: { name } });

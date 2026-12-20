@@ -6,7 +6,6 @@ const shortNamesWeKeep = ['db', 'tx', 'params', 'env', 'ref', 'props', 'req', 'r
 
 const rulesStillToTurnOn = [
   'unicorn/consistent-boolean-name',
-  'unicorn/consistent-function-scoping',
   'unicorn/import-style',
   'unicorn/no-array-sort',
   'unicorn/no-await-expression-member',

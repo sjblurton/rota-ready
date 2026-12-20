@@ -25,6 +25,12 @@ function prShotAsync(cwd, scriptArguments) {
   });
 }
 
+function png(directory, name, content) {
+  const file = path.join(directory, name);
+  writeFileSync(file, content);
+  return file;
+}
+
 describe('pr-shot', () => {
   let root;
   let origin;
@@ -36,12 +42,6 @@ describe('pr-shot', () => {
     git(directory, 'config', 'user.email', 'agent@example.com');
     git(directory, 'config', 'user.name', 'Agent');
     return directory;
-  }
-
-  function png(directory, name, content) {
-    const file = path.join(directory, name);
-    writeFileSync(file, content);
-    return file;
   }
 
   function branchFiles(commit) {

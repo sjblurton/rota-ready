@@ -20,10 +20,11 @@ type ApiTraffic = { inFlight: Set<Request>; lastActivityAt: number };
 
 const apiTraffic = new WeakMap<Page, ApiTraffic>();
 
+const isApi = (request: Request) => new URL(request.url()).pathname.startsWith('/api/');
+
 function trackApiRequests(page: Page) {
   const traffic: ApiTraffic = { inFlight: new Set(), lastActivityAt: performance.now() };
   apiTraffic.set(page, traffic);
-  const isApi = (request: Request) => new URL(request.url()).pathname.startsWith('/api/');
   const settle = (request: Request) => {
     if (!traffic.inFlight.delete(request)) return;
     traffic.lastActivityAt = performance.now();

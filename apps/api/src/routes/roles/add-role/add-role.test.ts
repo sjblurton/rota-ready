@@ -6,6 +6,10 @@ const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@exampl
 const NEW_ROLE = { name: 'Pastry' };
 const OTHER_OWNER = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'other@example.com' };
 
+function rolesPath(venueId: string) {
+  return `/api/venues/${venueId}/roles`;
+}
+
 describe('/api/venues/:venueId/roles', () => {
   let app: TestApp;
   let response: Response;
@@ -21,10 +25,6 @@ describe('/api/venues/:venueId/roles', () => {
   });
 
   afterEach(() => app.close());
-
-  function rolesPath(venueId: string) {
-    return `/api/venues/${venueId}/roles`;
-  }
 
   async function roleNamesIn(venueId: string) {
     const roles = await app.db.role.findMany({ where: { venueId }, orderBy: { name: 'asc' } });

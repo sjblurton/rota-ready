@@ -21,6 +21,10 @@ const OTHER_OWNER = {
 const ALEX = { name: 'Alex Smith', role: 'Bar', email: 'alex@example.com', phone: null };
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: '07700 900123' };
 
+function staffMembersPath(venueId: string) {
+  return `/api/venues/${venueId}/staff-members`;
+}
+
 describe('/api/venues/:venueId/staff-members', () => {
   let app: TestApp;
   let response: Response;
@@ -42,10 +46,6 @@ describe('/api/venues/:venueId/staff-members', () => {
   });
 
   afterEach(() => app.close());
-
-  function staffMembersPath(venueId: string) {
-    return `/api/venues/${venueId}/staff-members`;
-  }
 
   describe.each([{ method: 'POST', route: '/staff-members/:staffMemberId/archive' }] as const)(
     '$method $route',

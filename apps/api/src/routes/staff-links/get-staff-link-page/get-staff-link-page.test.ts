@@ -17,6 +17,11 @@ const JO = { name: 'Jo Bloggs', role: 'Floor', email: 'jo@example.com', phone: n
 describe('GET /api/staff-links/:token', () => {
   let app: TestApp;
   let response: Response;
+
+  async function returnedShiftIds() {
+    const { shifts: returned } = (await response.json()) as { shifts: { id: string }[] };
+    return returned.map(({ id }) => id);
+  }
   let venue: { id: string };
   let sam: { id: string };
   let token: string;
@@ -127,11 +132,6 @@ describe('GET /api/staff-links/:token', () => {
       };
       response = await app.request('GET', `/api/staff-links/${token}`);
     });
-
-    async function returnedShiftIds() {
-      const { shifts: returned } = (await response.json()) as { shifts: { id: string }[] };
-      return returned.map(({ id }) => id);
-    }
 
     it("returns Sam's Published Shifts that haven't ended, earliest first, with their times", async () => {
       expect(await response.json()).toMatchObject({

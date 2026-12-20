@@ -10,6 +10,10 @@ const JO = { name: 'Jo Bloggs', role: 'Bar', email: 'jo@example.com', phone: nul
 type Venue = { id: string };
 type StaffMember = { id: string };
 
+function unavailableDatesPath(venueId: string) {
+  return `/api/venues/${venueId}/unavailable-dates`;
+}
+
 describe('GET /api/venues/:venueId/unavailable-dates', () => {
   let app: TestApp;
   let response: Response;
@@ -29,10 +33,6 @@ describe('GET /api/venues/:venueId/unavailable-dates', () => {
   });
 
   afterEach(() => app.close());
-
-  function unavailableDatesPath(venueId: string) {
-    return `/api/venues/${venueId}/unavailable-dates`;
-  }
 
   type AddUnavailableDateArguments = { venueId: string; staffMemberId: string; body: object; as?: typeof OWNER };
 

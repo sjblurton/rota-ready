@@ -13,6 +13,10 @@ const NEW_YEARS_EVE = '2026-12-31';
 const LUNCH = { opensAt: '12:00', closesAt: '15:00' };
 const PARTY_PAST_MIDNIGHT = { opensAt: '19:00', closesAt: '02:00' };
 
+function specialDaysPath(venueId: string) {
+  return `/api/venues/${venueId}/special-days`;
+}
+
 describe('GET /api/venues/:venueId/special-days', () => {
   let app: TestApp;
   let response: Response;
@@ -28,10 +32,6 @@ describe('GET /api/venues/:venueId/special-days', () => {
   });
 
   afterEach(() => app.close());
-
-  function specialDaysPath(venueId: string) {
-    return `/api/venues/${venueId}/special-days`;
-  }
 
   function addSpecialDay(venueId: string, body: object, as = OWNER) {
     return app.request('POST', specialDaysPath(venueId), { as, body });

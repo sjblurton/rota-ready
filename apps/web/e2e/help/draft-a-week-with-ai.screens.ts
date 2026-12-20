@@ -5,6 +5,12 @@ import { expectHelpOverview, expectHelpScreenshot, openSeededVenue, thisWeek } f
 const TASK = 'draft-a-week-with-ai';
 const emptyDraftWeek = addDays(thisWeek, 21);
 
+async function inMiddleOfScreen(target: Locator) {
+  await target.evaluate((element) => {
+    element.scrollIntoView({ block: 'center', inline: 'center' });
+  });
+}
+
 test.describe.serial('Draft a week with AI', () => {
   let page: Page;
 
@@ -52,12 +58,6 @@ test.describe.serial('Draft a week with AI', () => {
 
   function publish() {
     return page.getByRole('button', { name: 'Publish' });
-  }
-
-  async function inMiddleOfScreen(target: Locator) {
-    await target.evaluate((element) => {
-      element.scrollIntoView({ block: 'center', inline: 'center' });
-    });
   }
 
   test('1. open a Draft Week', async () => {

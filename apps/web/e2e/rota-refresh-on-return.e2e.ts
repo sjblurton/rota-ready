@@ -17,6 +17,10 @@ import {
 
 const rotaWeekUrl = /\/rota\/\d{4}-\d{2}-\d{2}$/;
 
+function isRotaRequest(url: URL) {
+  return /\/departments\/[^/]+\/rotas\/\d{4}-\d{2}-\d{2}$/.test(url.pathname);
+}
+
 test.describe.serial('Refreshing a Published Rota when the Owner comes back to it', () => {
   let page: Page;
   let owner: Owner;
@@ -39,10 +43,6 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
       document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
     }, state);
-  }
-
-  function isRotaRequest(url: URL) {
-    return /\/departments\/[^/]+\/rotas\/\d{4}-\d{2}-\d{2}$/.test(url.pathname);
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {

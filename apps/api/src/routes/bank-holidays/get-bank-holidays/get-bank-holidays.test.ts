@@ -17,14 +17,15 @@ const NEW_YEARS_DAY = { title: 'New Year’s Day', date: '2027-01-01' };
 const SECOND_JANUARY = { title: '2nd January', date: '2027-01-04' };
 const GOOD_FRIDAY_2027 = { title: 'Good Friday', date: '2027-03-26' };
 
+const division = (name: string, events: { title: string; date: string }[]) => ({
+  division: name,
+  events: events.map((event) => ({ ...event, notes: '', bunting: true })),
+});
+
 function govUkWith(
   englandAndWales: { title: string; date: string }[],
   scotland: { title: string; date: string }[] = [],
 ) {
-  const division = (name: string, events: { title: string; date: string }[]) => ({
-    division: name,
-    events: events.map((event) => ({ ...event, notes: '', bunting: true })),
-  });
   return {
     'england-and-wales': division('england-and-wales', englandAndWales),
     scotland: division('scotland', scotland),

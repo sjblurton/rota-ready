@@ -5,6 +5,12 @@ import { putVenueOnPlan } from '../seed';
 const TASK = 'change-a-published-week';
 const STAFF_MEMBER = 'Dan Price';
 
+async function inMiddleOfScreen(target: Locator) {
+  await target.evaluate((element) => {
+    element.scrollIntoView({ block: 'center', inline: 'center' });
+  });
+}
+
 test.describe.serial('Change a published Week', () => {
   let page: Page;
 
@@ -62,12 +68,6 @@ test.describe.serial('Change a published Week', () => {
 
   function confirmDialog() {
     return page.getByRole('alertdialog');
-  }
-
-  async function inMiddleOfScreen(target: Locator) {
-    await target.evaluate((element) => {
-      element.scrollIntoView({ block: 'center', inline: 'center' });
-    });
   }
 
   test('1. click a Shift', async () => {

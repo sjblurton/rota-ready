@@ -3,6 +3,12 @@ import { expectHelpOverview, expectHelpScreenshot, openSeededVenue, thisWeek } f
 
 const TASK = 'see-whos-confirmed';
 
+async function inMiddleOfScreen(target: Locator) {
+  await target.evaluate((element) => {
+    element.scrollIntoView({ block: 'center', inline: 'center' });
+  });
+}
+
 test.describe.serial("See who's confirmed", () => {
   let page: Page;
 
@@ -37,12 +43,6 @@ test.describe.serial("See who's confirmed", () => {
 
   function noReply() {
     return rota().getByText('No reply', { exact: true }).first();
-  }
-
-  async function inMiddleOfScreen(target: Locator) {
-    await target.evaluate((element) => {
-      element.scrollIntoView({ block: 'center', inline: 'center' });
-    });
   }
 
   test('1. open a Published Week', async () => {

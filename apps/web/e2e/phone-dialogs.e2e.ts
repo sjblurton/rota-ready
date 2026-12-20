@@ -21,6 +21,35 @@ const keyboardOpenHeight = 420;
 
 type Screen = { width: number; height: number };
 
+async function settledBox(locator: Locator) {
+  let previous = '';
+  let box = { x: 0, y: 0, width: 0, height: 0 };
+  await expect
+    .poll(async () => {
+      const next = await locator.boundingBox();
+      if (!next) return false;
+      const settled = JSON.stringify(next) === previous;
+      previous = JSON.stringify(next);
+      box = next;
+      return settled;
+    })
+    .toBe(true);
+  return box;
+}
+
+async function expectAbove(upper: Locator, lower: Locator) {
+  await expect
+    .poll(async () => {
+      const upperBox = await upper.boundingBox();
+      const lowerBox = await lower.boundingBox();
+      if (!upperBox || !lowerBox) return false;
+      return upperBox.y + upperBox.height <= lowerBox.y;
+    })
+    .toBe(true);
+}
+
+const zIndexOf = (locator: Locator) => locator.evaluate((element) => Number(getComputedStyle(element).zIndex));
+
 for (const width of [360, 390]) {
   test.describe.serial(`Dialogs on a ${width} px wide phone`, () => {
     let page: Page;
@@ -77,33 +106,6 @@ for (const width of [360, 390]) {
       await page.getByRole('link', { name: 'Next Week' }).click();
       await expect(page).toHaveURL(rotaUrl);
       return pageBefore;
-    }
-
-    async function settledBox(locator: Locator) {
-      let previous = '';
-      let box = { x: 0, y: 0, width: 0, height: 0 };
-      await expect
-        .poll(async () => {
-          const next = await locator.boundingBox();
-          if (!next) return false;
-          const settled = JSON.stringify(next) === previous;
-          previous = JSON.stringify(next);
-          box = next;
-          return settled;
-        })
-        .toBe(true);
-      return box;
-    }
-
-    async function expectAbove(upper: Locator, lower: Locator) {
-      await expect
-        .poll(async () => {
-          const upperBox = await upper.boundingBox();
-          const lowerBox = await lower.boundingBox();
-          if (!upperBox || !lowerBox) return false;
-          return upperBox.y + upperBox.height <= lowerBox.y;
-        })
-        .toBe(true);
     }
 
     function footer() {
@@ -301,13 +303,13 @@ for (const width of [360, 390]) {
       });
     });
 
-    test.describe('when the API cannot be reached while a form dialog is open', () => {
-      function apiMessage() {
-        return dialog()
-          .getByRole('alert')
-          .filter({ has: page.getByRole('button', { name: 'Try again now' }) });
-      }
+    function apiMessage() {
+      return dialog()
+        .getByRole('alert')
+        .filter({ has: page.getByRole('button', { name: 'Try again now' }) });
+    }
 
+    test.describe('when the API cannot be reached while a form dialog is open', () => {
       test.beforeEach(async () => {
         await openAddShift();
         await dialog().getByLabel('Start').selectOption('09:00');
@@ -347,8 +349,6 @@ for (const width of [360, 390]) {
           const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Back online' });
           await expect(toast).toBeVisible();
           expect((await settledBox(toast)).y).toBeGreaterThanOrEqual(0);
-          const zIndexOf = (locator: Locator) =>
-            locator.evaluate((element) => Number(getComputedStyle(element).zIndex));
           const layers = {
             toast: await zIndexOf(page.locator('[data-sonner-toaster]')),
             dialog: await zIndexOf(dialog()),
