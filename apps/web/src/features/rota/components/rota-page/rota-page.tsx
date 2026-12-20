@@ -14,6 +14,7 @@ import { DepartmentTabs } from '@/features/rota/components/department-tabs/depar
 import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
 import { PublishRotaDialog } from './publish-rota-dialog/publish-rota-dialog';
 import { SendUpdatesDialog } from './send-updates-dialog/send-updates-dialog';
+import { SwipeWeeks } from '@/features/rota/components/swipe-weeks/swipe-weeks';
 import { RotaDraft } from './rota-draft/rota-draft';
 import { PhoneDraftButton } from './phone-draft-button/phone-draft-button';
 import { PhoneRotaBar } from './phone-rota-bar/phone-rota-bar';
@@ -67,7 +68,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <SwipeWeeks rotaRef={rotaRef}>
       <PageHelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">
@@ -94,6 +95,6 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
           {body}
         </RotaDraft>
       </DepartmentTabs>
-    </div>
+    </SwipeWeeks>
   );
 }

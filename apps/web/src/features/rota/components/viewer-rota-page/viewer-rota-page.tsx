@@ -6,6 +6,7 @@ import { refreshingDepartmentsQuery } from '@/features/departments/queries/depar
 import { DepartmentTabs } from '@/features/rota/components/department-tabs/department-tabs';
 import { rotaDaysOf } from '@/features/rota/components/rota-days/rota-days';
 import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
+import { SwipeWeeks } from '@/features/rota/components/swipe-weeks/swipe-weeks';
 import { WeekLink } from '@/features/rota/components/week-link/week-link';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { refreshingPublishedRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -37,7 +38,7 @@ export function ViewerRotaPage({ rotaRef, thisWeekStart, today }: ViewerRotaPage
   const days = rotaDaysOf({ weekStart, today, closedDates: rota.closedDates, bankHolidays: rota.bankHolidays });
 
   return (
-    <div className="flex flex-col gap-4">
+    <SwipeWeeks rotaRef={rotaRef}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">
           {t('rota.weekOf', { date: formatLocalDate(rota.weekStart, { withYear: true }) })}
@@ -86,6 +87,6 @@ export function ViewerRotaPage({ rotaRef, thisWeekStart, today }: ViewerRotaPage
           </div>
         )}
       </DepartmentTabs>
-    </div>
+    </SwipeWeeks>
   );
 }

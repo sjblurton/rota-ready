@@ -35,7 +35,7 @@ export function DraftWithAi({ rotaRef, weekStarted }: DraftWithAiProps) {
         {t('rota.draft.button')}
       </Button>
       {open && (
-        <div className="basis-full">
+        <div className="basis-full" data-swipe="off">
           <DraftWithAiPanel rotaRef={rotaRef} controls={controls} isInDialog={false} />
         </div>
       )}
