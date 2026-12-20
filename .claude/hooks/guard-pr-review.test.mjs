@@ -114,6 +114,20 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
   });
 
+  describe('when the review could not read the PR and reviewed the checked-out branch instead', () => {
+    const otherBranchReview = 'Could not read GitHub pull request 12.\n```json\n[]\n```';
+
+    it('blocks if the agent waited for it', () => {
+      const result = reviewResult(`Skill "code-review" completed (forked execution).\n\nResult:\n${otherBranchReview}`);
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), result]).status).toBe(2);
+    });
+
+    it('blocks if it finished in the background', () => {
+      const result = { message: { content: `${reviewFinished.message.content}\n${otherBranchReview}` } };
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), result]).status).toBe(2);
+    });
+  });
+
   it('blocks while the review is still running', () => {
     expect(runHook('gh pr ready 12', [reviewStarted('medium 12')]).status).toBe(2);
   });
