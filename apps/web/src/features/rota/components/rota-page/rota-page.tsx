@@ -63,7 +63,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
           <CopyLastWeekButton rotaRef={rotaRef} />
           <DraftWithAi rotaRef={rotaRef} weekStarted={weekStart <= thisWeekStart} />
         </div>
-        <Card>
+        <Card className="overflow-visible lg:overflow-hidden">
           <CardContent className="flex flex-col gap-4">
             <BankHolidaysThisWeekAlert rotaRef={rotaRef} today={today} />
             {staffMembers.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.noStaff')}</p>}

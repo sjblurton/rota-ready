@@ -7,7 +7,7 @@ import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useUnavailableClashText } from '@/features/rota/components/rota-page/unavailable-clash-text/unavailable-clash-text';
 import { shiftNoticesOf } from './shift-notices-of';
-import { useUnavailableClashesOfShift } from './use-unavailable-clashes-of-shift';
+import { useUnavailableClashesOfShift } from '../use-unavailable-clashes-of-shift/use-unavailable-clashes-of-shift';
 
 export function useShiftNotices(rotaRef: RotaRef, closeOfShiftDepartment: CloseOfShiftDepartment): string[] {
   const { t } = useTranslation();

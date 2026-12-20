@@ -463,6 +463,20 @@
       "nothingThisDay": "Nobody is working",
       "shiftOf": "{{name}}, {{times}}"
     },
+    "phone": {
+      "hoursOf": "{{worked}} of {{limit}}",
+      "hoursOfMaximum": "{{worked}}, max {{limit}}",
+      "hoursOfTargetAndMaximum": "{{worked}} of {{target}}, max {{maximum}}",
+      "role": "{{role}}",
+      "unavailableNotice": "Unavailable: {{name}}",
+      "hasWarning": "has a warning",
+      "hasNote": "has a note",
+      "shiftName": "{{label}}. {{marks}}",
+      "off": "Off",
+      "nextDayEnd": "{{end}} +{{days}}",
+      "removedShift": "Removed Shift, {{times}}",
+      "departmentOption": "{{name}} ({{status}})"
+    },
     "staffMember": "Staff Member",
     "noStaff": "Add Staff Members to start building the Rota.",
     "noRows": "Nobody is on this Rota yet. Add a row below, then select the + in a day to give them a Shift.",
@@ -528,7 +542,8 @@
       "closed": "Closed: no Opening Hours that weekday, or a closed Special Day",
       "bankHoliday": "Bank Holiday: hours stay the same unless you add a Special Day",
       "unavailableAllDay": "Unavailable all day: dates off, or all day every week",
-      "unavailablePartDay": "Unavailable part of the day: the times show in the cell"
+      "unavailablePartDay": "Unavailable part of the day: the times show in the cell",
+      "unavailablePartDayPhone": "Unavailable part of the day: tap the day to see the times"
     },
     "shiftNotice": {
       "closedUsualWeek": "Closed on {{weekdays}} in the usual week. You can still save this Shift.",
@@ -593,10 +608,12 @@
       "cancel": "Cancel"
     },
     "editShift": {
+      "declineReason": "Declined: {{reason}}",
       "label": "Edit {{name}}'s Shift on {{day}}, {{times}}",
       "title": "Edit Shift",
       "description": "{{name}}, {{day}}, {{times}}",
       "submit": "Save changes",
+      "addAnother": "Add another Shift",
       "cancel": "Cancel"
     },
     "removeRow": {
@@ -861,6 +878,7 @@
     "hoursAndMinutes": "{{hours}} h {{minutes}} min"
   },
   "shiftTimes": {
+    "close": "close",
     "untilClose": "{{start}}–close"
   },
   "shiftResponse": {
@@ -1232,8 +1250,8 @@
       "title": "See who's confirmed",
       "steps": {
         "open": "Open a **Published** Week on the Rota.",
-        "answer": "Read the badge under each Shift: **Pending** or **Confirmed**.",
-        "declined": "Click a **Declined** badge to read the reason, if they gave one.",
+        "answer": "Read the badge under each Shift: **Pending** or **Confirmed**. On a phone, a tick means Confirmed and no mark means Pending: open the Shift to read it.",
+        "declined": "Click a **Declined** badge to read the reason, if they gave one. On a phone, open the Shift to read it.",
         "noReply": "**No reply** means the Shift has started and they never answered."
       },
       "tips": {

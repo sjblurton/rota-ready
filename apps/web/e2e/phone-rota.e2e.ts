@@ -1,0 +1,915 @@
+import AxeBuilder from '@axe-core/playwright';
+import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { screenshotStep } from './journey-page';
+import {
+  addClosedSpecialDay,
+  addDepartment,
+  addRole,
+  addShift,
+  addStaffMember,
+  addUnavailableDate,
+  setStaffMemberRoles,
+  addUnavailableEveryWeek,
+  createVenue,
+  logIn,
+  publishWeek,
+  respondAsStaffMember,
+  setStaffMemberHours,
+  signUpOwner,
+  staffLinkOf,
+  thisWeekShownTo,
+  setOpeningHours,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Plough';
+const timeZone = 'Europe/London';
+const minimumTapHeight = 44;
+const phone360 = { width: 360, height: 740 };
+const phone390 = { width: 390, height: 844 };
+const phones = [phone360, phone390];
+const longNames = [
+  'Alexandrina Montgomery-Fitzgerald',
+  'Bartholomew Featherstonehaugh',
+  'Cordelia Wolstenholme-Smythe',
+  'Demetrius Papadopoulos-Whittington',
+  'Evangeline Cholmondeley-Warner',
+  'Fitzwilliam Beauchamp-Hargreaves',
+];
+const departmentNames = [
+  'Kitchen',
+  'Front of house and the long bar',
+  'Pastry and bakery production',
+  'Events and outside catering',
+  'Cleaning and maintenance crew',
+];
+
+test.describe.serial('The phone Rota', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let owner: Owner;
+  let venueId: string;
+  let draftWeek: string;
+  let publishedWeek: string;
+  let roleWeek: string;
+  let pastWeek: string;
+  const staffIds: string[] = [];
+
+  function day(week: string, offset: number) {
+    return addDays(week, offset);
+  }
+
+  function grid() {
+    return page.getByRole('table', { name: 'Rota' });
+  }
+
+  async function sidewaysScroll() {
+    return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  }
+
+  async function openWeek(week: string) {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await expect(grid()).toBeVisible();
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    venueId = venue.id;
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
+    await addDepartment(owner, venueId, { name: departmentNames[1] ?? '', currentDepartmentName: 'Kitchen' });
+    for (const name of departmentNames.slice(2)) await addDepartment(owner, venueId, { name });
+    for (const name of longNames) {
+      staffIds.push(
+        (await addStaffMember(owner, venueId, { name, roleId: chef.id, email: `${staffIds.length}@example.com` })).id,
+      );
+    }
+    context = await browser.newContext({
+      viewport: phone390,
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: 'reduce',
+    });
+    page = await context.newPage();
+    await logIn(page, owner, venueName);
+    draftWeek = addDays(await thisWeekShownTo(page, venueId), 7);
+    publishedWeek = addDays(draftWeek, 7);
+    roleWeek = addDays(draftWeek, 14);
+    pastWeek = addDays(draftWeek, -14);
+    const [first, second, third, fourth, fifth, sixth] = staffIds;
+    const venue2 = { id: venueId, timeZone };
+    for (const offset of [0, 1, 2, 3, 4, 5, 6]) {
+      await addShift(owner, venue2, {
+        staffMemberId: first ?? '',
+        date: day(draftWeek, offset),
+        startTime: '11:00',
+        endTime: '19:00',
+      });
+    }
+    await addShift(owner, venue2, {
+      staffMemberId: second ?? '',
+      date: day(draftWeek, 2),
+      startTime: '08:00',
+      endTime: '14:00',
+    });
+    await addShift(owner, venue2, {
+      staffMemberId: second ?? '',
+      date: day(draftWeek, 2),
+      startTime: '16:00',
+      endTime: '23:00',
+    });
+    await setStaffMemberHours(owner, {
+      venueId,
+      staffMemberId: first ?? '',
+      hours: { targetHours: 40, maximumHours: 60 },
+    });
+    await setStaffMemberHours(owner, {
+      venueId,
+      staffMemberId: sixth ?? '',
+      hours: { targetHours: 37.5, maximumHours: 47.5 },
+    });
+    const waiter = await addRole(owner, { venueId, name: 'Waiter' });
+    await setStaffMemberRoles(owner, {
+      venueId,
+      staffMemberId: sixth ?? '',
+      roles: { roleIds: [chef.id, waiter.id], usualRoleId: chef.id },
+    });
+    await addShift(owner, venue2, {
+      staffMemberId: sixth ?? '',
+      date: day(roleWeek, 0),
+      startTime: '10:00',
+      endTime: '15:00',
+      roleId: waiter.id,
+    });
+    await setStaffMemberHours(owner, {
+      venueId,
+      staffMemberId: third ?? '',
+      hours: { targetHours: 8, maximumHours: 10 },
+    });
+    await addShift(owner, venue2, {
+      staffMemberId: third ?? '',
+      date: day(draftWeek, 1),
+      startTime: '09:00',
+      endTime: '22:00',
+      notes: 'Deliveries',
+    });
+    await addUnavailableDate(owner, { venueId, staffMemberId: fourth ?? '', dates: { firstDate: day(draftWeek, 3) } });
+    await addUnavailableEveryWeek(owner, {
+      venueId,
+      staffMemberId: fifth ?? '',
+      entry: { days: 'friday', time: 'before', endsAt: '12:00' },
+    });
+    await addClosedSpecialDay(owner, { venueId, date: day(draftWeek, 6) });
+    const confirmedShift = await addShift(owner, venue2, {
+      staffMemberId: first ?? '',
+      date: day(publishedWeek, 0),
+      startTime: '11:00',
+      endTime: '19:00',
+    });
+    const declinedShift = await addShift(owner, venue2, {
+      staffMemberId: sixth ?? '',
+      date: day(publishedWeek, 1),
+      startTime: '10:00',
+      endTime: '16:00',
+    });
+    await addShift(owner, venue2, {
+      staffMemberId: second ?? '',
+      date: day(publishedWeek, 2),
+      startTime: '12:00',
+      endTime: '18:00',
+    });
+    await addUnavailableDate(owner, {
+      venueId,
+      staffMemberId: sixth ?? '',
+      dates: { firstDate: day(draftWeek, 5), note: 'Wedding' },
+    });
+    await addShift(owner, venue2, {
+      staffMemberId: sixth ?? '',
+      date: day(draftWeek, 5),
+      startTime: '12:00',
+      endTime: '18:00',
+    });
+    await addShift(owner, venue2, {
+      staffMemberId: second ?? '',
+      date: day(pastWeek, 0),
+      startTime: '10:00',
+      endTime: '12:00',
+    });
+    const declinedWithoutReason = await addShift(owner, venue2, {
+      staffMemberId: fifth ?? '',
+      date: day(publishedWeek, 3),
+      startTime: '11:00',
+      endTime: '15:00',
+    });
+    await publishWeek(owner, { venueId, weekStart: pastWeek });
+    await publishWeek(owner, { venueId, weekStart: publishedWeek });
+    await respondAsStaffMember(owner, {
+      staffLink: await staffLinkOf(owner, { venueId, staffMemberId: first ?? '' }),
+      shiftId: confirmedShift.id,
+      response: { response: 'confirmed' },
+    });
+    await respondAsStaffMember(owner, {
+      staffLink: await staffLinkOf(owner, { venueId, staffMemberId: fifth ?? '' }),
+      shiftId: declinedWithoutReason.id,
+      response: { response: 'declined' },
+    });
+    await respondAsStaffMember(owner, {
+      staffLink: await staffLinkOf(owner, { venueId, staffMemberId: sixth ?? '' }),
+      shiftId: declinedShift.id,
+      response: { response: 'declined', declineReason: 'Away' },
+    });
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+    await owner.api.dispose();
+  });
+
+  for (const phone of phones) {
+    test(`fits ${phone.width} px with a full Week, long names and five Departments, and shows each Shift once`, async ({
+      browserName,
+    }, testInfo) => {
+      await page.setViewportSize(phone);
+      await openWeek(draftWeek);
+      expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+      const table = await grid().boundingBox();
+      expect(table?.x).toBeGreaterThanOrEqual(0);
+      expect((table?.x ?? 0) + (table?.width ?? 0)).toBeLessThanOrEqual(phone.width);
+      await expect(grid()).toHaveCount(1);
+      await expect(page.getByRole('button', { name: /^Edit .* Shift on/ })).toHaveCount(11);
+      await expect(page.getByRole('combobox', { name: 'Departments' })).toHaveValue(/.+/);
+      await screenshotStep(page, { browserName, testInfo, name: String(phone.width) });
+    });
+  }
+
+  test('shows the Department in a dropdown with its status, and changes Department from it', async () => {
+    await page.setViewportSize(phone390);
+    await openWeek(draftWeek);
+    await expect(page.getByRole('tablist', { name: 'Departments' })).toHaveCount(0);
+    const departments = page.getByRole('combobox', { name: 'Departments' });
+    await expect(departments.locator('option:checked')).toHaveText('Kitchen (Draft)');
+    await departments.selectOption({ label: 'Pastry and bakery production (Draft)' });
+    await expect(page).toHaveURL(/department=/);
+    await expect(departments.locator('option:checked')).toHaveText('Pastry and bakery production (Draft)');
+    await expect(page.getByRole('main')).toContainText('Nobody is on this Rota yet');
+  });
+
+  test('shows the Department chosen with the arrow keys straight away, while the Rota loads', async () => {
+    await page.setViewportSize(phone390);
+    await openWeek(draftWeek);
+    const departments = page.getByRole('combobox', { name: 'Departments' });
+    const third = await departments.locator('option').nth(2).getAttribute('value');
+    let release: () => void = () => undefined;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\/departments\/[^/]+\/rotas\/[^/]+$/, async (route) => {
+      await released;
+      await route.continue();
+    });
+    await departments.focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(departments).toHaveValue(third ?? '');
+    release();
+    await expect(page).toHaveURL(new RegExp(`department=${third ?? ''}`));
+    await expect(departments).toHaveValue(third ?? '');
+    await page.unroute(/\/departments\/[^/]+\/rotas\/[^/]+$/);
+  });
+
+  test('makes every tap target at least 44 px high', async () => {
+    await page.setViewportSize(phone360);
+    await openWeek(draftWeek);
+    const heights = await grid()
+      .getByRole('button')
+      .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
+    expect(heights.length).toBeGreaterThan(30);
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(minimumTapHeight);
+    const widths = await grid()
+      .getByRole('button')
+      .evaluateAll((buttons) => buttons.map((button) => Math.floor(button.getBoundingClientRect().width)));
+    test
+      .info()
+      .annotations.push({ type: 'narrowest tap target at 360 px', description: `${Math.min(...widths)} px wide` });
+  });
+
+  test('names each Shift with its warning, note, and answer', async ({ browserName }, testInfo) => {
+    await openWeek(draftWeek);
+    const third = longNames[2] ?? '';
+    await expect(
+      grid().getByRole('button', {
+        name: new RegExp(
+          `^Edit ${third}'s Shift on ${formatLocalDate(day(draftWeek, 1))}, 09:00–22:00\\. has a warning, has a note`,
+        ),
+      }),
+    ).toBeVisible();
+    await openWeek(publishedWeek);
+    await expect(
+      grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[0] ?? ''}'s Shift on .*\\. Confirmed`) }),
+    ).toBeVisible();
+    await expect(
+      grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on .*\\. Declined`) }),
+    ).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo, name: 'published' });
+  });
+
+  test('marks Off, part-day Unavailable and a closed day, each with a name', async () => {
+    await openWeek(draftWeek);
+    const fourth = longNames[3] ?? '';
+    await expect(grid().getByRole('button', { name: new RegExp(`^Add Shift for ${fourth}.*Unavailable$`) })).toHaveText(
+      'Off',
+    );
+    await expect(
+      grid().getByRole('button', {
+        name: new RegExp(
+          `^Add Shift for ${longNames[4] ?? ''}, ${formatLocalDate(day(draftWeek, 4))}\\. Unavailable before 12:00`,
+        ),
+      }),
+    ).toBeVisible();
+    await expect(grid().getByRole('columnheader').nth(6).getByRole('img', { name: 'Closed' })).toBeVisible();
+  });
+
+  test('explains part-day Unavailable in the key with the phone words', async () => {
+    await openWeek(draftWeek);
+    await expect(page.getByRole('list', { name: 'Key' })).toContainText(
+      'Unavailable part of the day: tap the day to see the times',
+    );
+  });
+
+  test('keeps the days in view while scrolling down', async () => {
+    await openWeek(draftWeek);
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    const head = await grid().getByRole('columnheader').first().boundingBox();
+    expect(head?.y).toBeGreaterThanOrEqual(0);
+    expect(head?.y).toBeLessThan(2);
+    await page.evaluate(() => window.scrollTo(0, 0));
+  });
+
+  test('adds a Shift by tapping an empty day, edits it, and deletes it', async () => {
+    await openWeek(draftWeek);
+    const fifth = longNames[4] ?? '';
+    const emptyDay = formatLocalDate(day(draftWeek, 0));
+    await grid()
+      .getByRole('button', { name: `Add Shift for ${fifth}, ${emptyDay}` })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
+    await dialog.getByLabel('Start').selectOption('09:00');
+    await dialog.getByLabel('End').selectOption('17:00');
+    await dialog.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(dialog).toHaveCount(0);
+    const shift = grid().getByRole('button', {
+      name: new RegExp(`^Edit ${fifth}'s Shift on ${emptyDay}, 09:00–17:00`),
+    });
+    await expect(grid().getByRole('button', { name: `Add Shift for ${fifth}, ${emptyDay}` })).toHaveCount(0);
+    await shift.click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('End').selectOption('18:00');
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await expect(
+      grid().getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${emptyDay}, 09:00–18:00`) }),
+    ).toBeVisible();
+    await grid()
+      .getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${emptyDay}`) })
+      .click();
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Delete Shift' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(grid().getByRole('button', { name: `Add Shift for ${fifth}, ${emptyDay}` })).toBeVisible();
+  });
+
+  test('adds a second Shift on a day from Edit Shift, saving the changes to the first', async () => {
+    await openWeek(draftWeek);
+    const fifth = longNames[4] ?? '';
+    const tuesday = formatLocalDate(day(draftWeek, 1));
+    await grid()
+      .getByRole('button', { name: `Add Shift for ${fifth}, ${tuesday}` })
+      .click();
+    const add = page.getByRole('dialog', { name: 'Add a Shift' });
+    await add.getByLabel('Start').selectOption('09:00');
+    await add.getByLabel('End').selectOption('12:00');
+    await add.getByRole('button', { name: 'Add Shift' }).click();
+    await grid()
+      .getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${tuesday}, 09:00–12:00`) })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('End').selectOption('13:00');
+    await edit.getByRole('button', { name: 'Add another Shift' }).click();
+    const second = page.getByRole('dialog', { name: 'Add a Shift' });
+    await second.getByLabel('Start').selectOption('17:00');
+    await second.getByLabel('End').selectOption('22:00');
+    await second.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(
+      grid().getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${tuesday}, 09:00–13:00`) }),
+    ).toBeVisible();
+    await expect(
+      grid().getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${tuesday}, 17:00–22:00`) }),
+    ).toBeVisible();
+    await expect(grid().getByRole('button', { name: `Add Shift for ${fifth}, ${tuesday}` })).toHaveCount(0);
+  });
+
+  test('names Pending without drawing a mark, and does not show it as Confirmed', async () => {
+    await openWeek(publishedWeek);
+    const pending = grid().getByRole('button', {
+      name: new RegExp(`^Edit ${longNames[1] ?? ''}'s Shift on .*\\. Pending`),
+    });
+    await expect(pending).toBeVisible();
+    await expect(pending.locator('svg')).toHaveCount(0);
+    await expect(
+      grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[1] ?? ''}'s Shift on .*Confirmed`) }),
+    ).toHaveCount(0);
+  });
+
+  test('shows a day with a Shift as the Shift, with no Unavailable tint or mark, and says it in Edit Shift', async () => {
+    await openWeek(draftWeek);
+    const sixthsFriday = grid()
+      .getByRole('cell')
+      .filter({
+        has: page.getByRole('button', {
+          name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on ${formatLocalDate(day(draftWeek, 5))}`),
+        }),
+      });
+    await expect(sixthsFriday.getByRole('img', { name: 'Unavailable' })).toHaveCount(0);
+    await expect(sixthsFriday).not.toHaveClass(/unavailable/);
+    await sixthsFriday.getByRole('button').first().click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toContainText('Unavailable');
+    await page.keyboard.press('Escape');
+  });
+
+  test('shows the Decline Reason in Edit Shift', async () => {
+    await openWeek(publishedWeek);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on .*\\. Declined`) })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toContainText('Declined: Away');
+    await page.keyboard.press('Escape');
+  });
+
+  test('shows the part-day Unavailable times in Add a Shift', async () => {
+    await openWeek(draftWeek);
+    await grid()
+      .getByRole('button', {
+        name: new RegExp(`^Add Shift for ${longNames[4] ?? ''}, ${formatLocalDate(day(draftWeek, 4))}`),
+      })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toContainText(/before 12:00/i);
+    await page.keyboard.press('Escape');
+  });
+
+  test('names a Role that is not the usual one in the Shift name', async () => {
+    await openWeek(roleWeek);
+    await expect(
+      grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on .*Waiter`) }),
+    ).toBeVisible();
+  });
+
+  test('says when a number is a maximum, and shows the target and the maximum together', async () => {
+    await openWeek(draftWeek);
+    await expect(
+      grid()
+        .getByText(/of \S+, max \S+/)
+        .first(),
+    ).toBeVisible();
+  });
+
+  test('clears Add another when the Rota changes, so going Back and Forward does not bring it back', async () => {
+    await openWeek(draftWeek);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${longNames[0] ?? ''}'s Shift on`) })
+      .first()
+      .click();
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Add another Shift' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
+    await page.getByRole('link', { name: 'Next Week', includeHidden: true }).dispatchEvent('click');
+    await expect(page).toHaveURL(new RegExp(publishedWeek));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(draftWeek));
+    await page.goForward();
+    await expect(page).toHaveURL(new RegExp(publishedWeek));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('does not open Add a Shift when Edit Shift is cancelled while Add another Shift is still saving', async () => {
+    await openWeek(roleWeek);
+    await page.route('**/shifts/*', async (route) => {
+      if (route.request().method() === 'PATCH') await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on`) })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Notes (optional)').fill('Slow save');
+    const saved = page.waitForResponse((response) => response.request().method() === 'PATCH');
+    await edit.getByRole('button', { name: 'Add another Shift' }).click();
+    await edit.getByRole('button', { name: 'Cancel' }).click();
+    await saved;
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.waitForTimeout(500);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.unroute('**/shifts/*');
+  });
+
+  test('names the person and follows the Staff Member and day chosen in Edit Shift', async () => {
+    await openWeek(draftWeek);
+    const thursday = formatLocalDate(day(draftWeek, 3));
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${longNames[0] ?? ''}'s Shift on ${thursday}`) })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(edit).not.toContainText('Unavailable:');
+    await edit.getByLabel('Staff Member').selectOption({ label: longNames[3] ?? '' });
+    await expect(edit).toContainText(`${longNames[3] ?? ''} is Unavailable`);
+    await edit.getByLabel('Staff Member').selectOption({ label: longNames[0] ?? '' });
+    await expect(edit).not.toContainText('is Unavailable');
+    await page.keyboard.press('Escape');
+  });
+
+  for (const size of [phone360, { width: 834, height: 1112 }]) {
+    test(`keeps Edit Shift with an Unavailable notice on the screen at ${size.width} px`, async ({
+      browserName,
+    }, testInfo) => {
+      await page.setViewportSize(size.width === 360 ? { width: 360, height: 740 } : size);
+      await openWeek(draftWeek);
+      await grid()
+        .getByRole('button', {
+          name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on ${formatLocalDate(day(draftWeek, 5))}`),
+        })
+        .click();
+      const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+      await expect(edit).toContainText('is Unavailable');
+      await screenshotStep(page, { browserName, testInfo, name: `edit-shift-${size.width}` });
+      const viewport = page.viewportSize();
+      const box = await edit.boundingBox();
+      expect(box?.y).toBeGreaterThanOrEqual(0);
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual((viewport?.height ?? 0) + 1);
+      const save = await edit.getByRole('button', { name: 'Save changes' }).boundingBox();
+      expect((save?.y ?? 0) + (save?.height ?? 0)).toBeLessThanOrEqual((viewport?.height ?? 0) + 1);
+      await page.keyboard.press('Escape');
+      await page.setViewportSize(phone390);
+    });
+  }
+
+  test('keeps an open Shift dialog and what was typed when the window crosses 1024 px', async () => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await openWeek(draftWeek);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${longNames[0] ?? ''}'s Shift on`) })
+      .first()
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Notes (optional)').fill('Typed before the swap');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.waitForTimeout(800);
+    await expect(edit).toBeVisible();
+    await expect(edit.getByLabel('Notes (optional)')).toHaveValue('Typed before the swap');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('combobox', { name: 'Departments' })).toHaveCount(0);
+    await page.setViewportSize(phone390);
+    await expect(page.getByRole('combobox', { name: 'Departments' })).toBeVisible();
+  });
+
+  test('keeps every Edit Shift button inside the dialog on a tablet held upright', async () => {
+    await page.setViewportSize({ width: 834, height: 1112 });
+    await openWeek(draftWeek);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${longNames[2] ?? ''}'s Shift on`) })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    const box = await dialog.boundingBox();
+    const buttons = dialog.getByRole('button');
+    for (let index = 0; index < (await buttons.count()); index++) {
+      const button = await buttons.nth(index).boundingBox();
+      expect((button?.x ?? 0) + (button?.width ?? 0)).toBeLessThanOrEqual((box?.x ?? 0) + (box?.width ?? 0) + 1);
+    }
+    await page.keyboard.press('Escape');
+    await page.setViewportSize(phone390);
+  });
+
+  test('keeps the page, not just the grid, when the window crosses 1024 px with several Departments', async () => {
+    await page.setViewportSize(phone390);
+    await openWeek(draftWeek);
+    await page.getByRole('button', { name: 'Publish' }).evaluate((button) => button.setAttribute('data-kept', 'yes'));
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(page.getByRole('tablist', { name: 'Departments' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Publish' })).toHaveAttribute('data-kept', 'yes');
+    await page.setViewportSize(phone390);
+    await expect(page.getByRole('combobox', { name: 'Departments' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Publish' })).toHaveAttribute('data-kept', 'yes');
+  });
+
+  test('opens Add a Shift for the new person when Add another Shift follows moving the Shift to them', async () => {
+    await page.setViewportSize(phone390);
+    await openWeek(draftWeek);
+    const fifth = longNames[4] ?? '';
+    const sixth = longNames[5] ?? '';
+    const tuesday = formatLocalDate(day(draftWeek, 1));
+    await grid()
+      .getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${tuesday}, 09:00–13:00`) })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Staff Member').selectOption({ label: sixth });
+    await edit.getByRole('button', { name: 'Add another Shift' }).click();
+    const another = page.getByRole('dialog', { name: 'Add a Shift' });
+    await expect(another).toContainText(`${sixth}, ${tuesday}`);
+    await page.keyboard.press('Escape');
+    const moved = grid().getByRole('button', { name: new RegExp(`${sixth}'s Shift on ${tuesday}, 09:00–13:00`) });
+    await expect(moved).toBeVisible();
+    await expect(moved).toBeFocused();
+  });
+
+  test('keeps an open dialog when a full-page screenshot is taken on a computer', async () => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await openWeek(draftWeek);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Add Shift for ${longNames[3] ?? ''}`) })
+      .first()
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
+    await page.screenshot({ fullPage: true });
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.setViewportSize(phone390);
+  });
+
+  test('keeps Remove from this Rota reachable on a row with no Shifts', async () => {
+    await openWeek(draftWeek);
+    await expect(grid().getByRole('button', { name: `Remove ${longNames[3] ?? ''} from the Rota` })).toBeVisible();
+  });
+
+  test('has no serious colour or other accessibility violations at 360 px', async () => {
+    await page.setViewportSize(phone360);
+    await openWeek(draftWeek);
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(
+      violations
+        .filter(({ impact }) => impact === 'serious' || impact === 'critical')
+        .map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' | ')}`),
+    ).toEqual([]);
+    await openWeek(publishedWeek);
+    const published = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(
+      published.violations
+        .filter(({ impact }) => impact === 'serious' || impact === 'critical')
+        .map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' | ')}`),
+    ).toEqual([]);
+  });
+
+  test('keeps an open Remove from this Rota confirmation when the window crosses 1024 px', async () => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await openWeek(draftWeek);
+    await grid()
+      .getByRole('button', { name: `Remove ${longNames[2] ?? ''} from the Rota` })
+      .click();
+    const confirmation = page.getByRole('alertdialog');
+    await expect(confirmation).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.waitForTimeout(800);
+    await expect(confirmation).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('tablist', { name: 'Departments' })).toBeVisible();
+    await page.setViewportSize(phone390);
+    await expect(page.getByRole('combobox', { name: 'Departments' })).toBeVisible();
+  });
+
+  test('wraps the hours under a long name at 360 px, with quarter-hour limits and no sideways scroll', async () => {
+    await page.setViewportSize(phone360);
+    await openWeek(draftWeek);
+    const name = grid().getByText(longNames[5] ?? '', { exact: true });
+    const hours = grid().getByText(/of 37.*30.*max 47.*30/);
+    await expect(hours).toBeVisible();
+    const nameBox = await name.boundingBox();
+    const hoursBox = await hours.boundingBox();
+    expect(nameBox?.width).toBeGreaterThan(150);
+    expect((hoursBox?.x ?? 0) + (hoursBox?.width ?? 0)).toBeLessThanOrEqual(phone360.width);
+    expect(hoursBox?.y).toBeGreaterThanOrEqual((nameBox?.y ?? 0) + (nameBox?.height ?? 0) - 1);
+    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+  });
+
+  test('puts focus on the new Shift after a Shift is added to an empty day', async () => {
+    await page.setViewportSize(phone390);
+    await openWeek(draftWeek);
+    const wednesday = formatLocalDate(day(draftWeek, 2));
+    const fifth = longNames[4] ?? '';
+    await grid()
+      .getByRole('button', { name: `Add Shift for ${fifth}, ${wednesday}` })
+      .click();
+    const add = page.getByRole('dialog', { name: 'Add a Shift' });
+    await add.getByLabel('Start').selectOption('10:00');
+    await add.getByLabel('End').selectOption('14:00');
+    await add.getByRole('button', { name: 'Add Shift' }).click();
+    const added = grid().getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${wednesday}, 10:00–14:00`) });
+    await expect(added).toBeFocused();
+  });
+
+  test('puts focus on the Shift of the day after Add another is saved', async () => {
+    await openWeek(draftWeek);
+    const fifth = longNames[4] ?? '';
+    const wednesday = formatLocalDate(day(draftWeek, 2));
+    await grid()
+      .getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${wednesday}, 10:00–14:00`) })
+      .click();
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Add another Shift' }).click();
+    const another = page.getByRole('dialog', { name: 'Add a Shift' });
+    await another.getByLabel('Start').selectOption('16:00');
+    await another.getByLabel('End').selectOption('20:00');
+    await another.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(
+      grid().getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${wednesday}, 10:00–14:00`) }),
+    ).toBeFocused();
+  });
+
+  test('says in Edit Shift what Changed means, in words, on a phone', async () => {
+    await openWeek(publishedWeek);
+    const second = longNames[1] ?? '';
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${second}'s Shift on`) })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(edit.getByText('Changed', { exact: true })).toHaveCount(0);
+    await edit.getByLabel('End').selectOption('17:00');
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${second}'s Shift on`) })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Changed', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+  });
+
+  test('shows the Response in words in Edit Shift on a phone', async () => {
+    await openWeek(publishedWeek);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${longNames[0] ?? ''}'s Shift on`) })
+      .click();
+    await expect(
+      page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Confirmed', { exact: true }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${longNames[1] ?? ''}'s Shift on`) })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Pending', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+  });
+
+  test('shows No reply in words in Edit Shift for a Shift that has started', async () => {
+    await openWeek(pastWeek);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${longNames[1] ?? ''}'s Shift on`) })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByText('No reply', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+  });
+
+  test('shows one Unavailable notice, not two, for a clash in Add a Shift', async () => {
+    await openWeek(draftWeek);
+    const fourth = longNames[3] ?? '';
+    const thursday = formatLocalDate(day(draftWeek, 3));
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Add Shift for ${fourth}, ${thursday}`) })
+      .click();
+    const add = page.getByRole('dialog', { name: 'Add a Shift' });
+    await expect(add).toContainText(`${fourth} is Unavailable`);
+    await expect(add).not.toContainText(`Unavailable: ${fourth}`);
+    await add.getByLabel('Start').selectOption('09:00');
+    await add.getByLabel('End').selectOption('12:00');
+    await expect(add).toContainText(`${fourth} is Unavailable`);
+    await expect(add).not.toContainText(`Unavailable: ${fourth}`);
+    await page.keyboard.press('Escape');
+  });
+
+  test('keeps the Unavailable note visible when a clash notice is showing', async () => {
+    await openWeek(draftWeek);
+    await grid()
+      .getByRole('button', {
+        name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on ${formatLocalDate(day(draftWeek, 5))}`),
+      })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(edit).toContainText('is Unavailable');
+    await expect(edit).not.toContainText('Unavailable: ');
+    await expect(edit).toContainText('Wedding');
+    await page.keyboard.press('Escape');
+  });
+
+  test('does not open Add a Shift when Cancel is clicked and the save returns while the dialog closes', async () => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await openWeek(roleWeek);
+    let release: () => void = () => undefined;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/shifts/*', async (route) => {
+      if (route.request().method() === 'PATCH') await released;
+      await route.continue();
+    });
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on`) })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Notes (optional)').fill('Returns while closing');
+    const saved = page.waitForResponse((response) => response.request().method() === 'PATCH');
+    await edit.getByRole('button', { name: 'Add another Shift' }).click();
+    await edit.getByRole('button', { name: 'Cancel' }).click();
+    release();
+    await saved;
+    await page.waitForTimeout(700);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.unroute('**/shifts/*');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  test('says Declined in Edit Shift when there is no reason', async () => {
+    await openWeek(publishedWeek);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${longNames[4] ?? ''}'s Shift on .*\\. Declined`) })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(edit.getByText('Declined', { exact: true })).toBeVisible();
+    await expect(edit).not.toContainText('Declined:');
+    await page.keyboard.press('Escape');
+  });
+
+  test('says No close time in Edit Shift for a Shift until close on a day that has no close', async ({
+    browser,
+    baseURL,
+  }) => {
+    const barOwner = await signUpOwner(baseURL);
+    const lateBar = await createVenue(barOwner, { name: 'The Late Bar', timeZone });
+    const lateRole = await addRole(barOwner, { venueId: lateBar.id, name: 'Bar' });
+    const barStaff = await addStaffMember(barOwner, lateBar.id, { name: 'Late Larry', roleId: lateRole.id });
+    await setOpeningHours(barOwner, lateBar.id, { weekdays: [2], periods: [{ opensAt: '12:00', closesAt: '23:00' }] });
+    await addShift(
+      barOwner,
+      { id: lateBar.id, timeZone },
+      { staffMemberId: barStaff.id, date: day(roleWeek, 1), startTime: '17:00', endTime: '', untilClose: true },
+    );
+    await addClosedSpecialDay(barOwner, { venueId: lateBar.id, date: day(roleWeek, 1) });
+    const barContext = await browser.newContext({ viewport: phone390, hasTouch: true, isMobile: true });
+    const barPage = await barContext.newPage();
+    await logIn(barPage, barOwner, 'The Late Bar');
+    await barPage.goto(`/venues/${lateBar.id}/rota/${roleWeek}`);
+    await barPage.getByRole('button', { name: /^Edit Late Larry's Shift on .*No close time/ }).click();
+    await expect(
+      barPage.getByRole('dialog', { name: 'Edit Shift' }).getByText('No close time', { exact: true }),
+    ).toBeVisible();
+    await barContext.close();
+    await barOwner.api.dispose();
+  });
+
+  test('keeps Add a Shift and what was typed when a refresh brings in a Shift for that day', async () => {
+    const other = await context.newPage();
+    await other.clock.install();
+    await other.goto(`/venues/${venueId}/rota/${publishedWeek}`);
+    await other.setViewportSize(phone390);
+    const fifth = longNames[4] ?? '';
+    const saturday = formatLocalDate(day(publishedWeek, 5));
+    await other.getByRole('button', { name: `Add Shift for ${fifth}, ${saturday}` }).click();
+    const add = other.getByRole('dialog', { name: 'Add a Shift' });
+    await add.getByLabel('Notes (optional)').fill('Typed before the refresh');
+    await addShift(
+      owner,
+      { id: venueId, timeZone },
+      { staffMemberId: staffIds[4] ?? '', date: day(publishedWeek, 5), startTime: '13:00', endTime: '17:00' },
+    );
+    const refetched = other.waitForResponse(
+      (response) => response.url().includes('/rotas/') && response.request().method() === 'GET',
+    );
+    await other.clock.fastForward(31_000);
+    await refetched;
+    await other.waitForTimeout(500);
+    await expect(add).toBeVisible();
+    await expect(add.getByLabel('Notes (optional)')).toHaveValue('Typed before the refresh');
+    await other.keyboard.press('Escape');
+    await expect(
+      other.getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${saturday}, 13:00–17:00`) }),
+    ).toBeVisible();
+    await expect(other.getByRole('button', { name: `Add Shift for ${fifth}, ${saturday}` })).toHaveCount(0);
+    await other.close();
+  });
+
+  test('keeps the computer grid, with its tabs, on a computer and a tablet held sideways, and the phone grid on a tablet held upright', async () => {
+    for (const [size, computer] of [
+      [{ width: 1280, height: 720 }, true],
+      [{ width: 1194, height: 834 }, true],
+      [{ width: 1024, height: 768 }, true],
+      [{ width: 834, height: 1194 }, false],
+    ] as const) {
+      await page.setViewportSize(size);
+      await openWeek(draftWeek);
+      await expect(page.getByRole('tablist', { name: 'Departments' })).toHaveCount(computer ? 1 : 0);
+      await expect(grid().getByRole('columnheader')).toHaveCount(computer ? 8 : 7);
+      expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+      if (computer) {
+        const tableScrolls = await grid().evaluate((table) => {
+          const container = table.parentElement;
+          return container ? container.scrollWidth > container.clientWidth : false;
+        });
+        expect(tableScrolls).toBe(false);
+      }
+    }
+  });
+});

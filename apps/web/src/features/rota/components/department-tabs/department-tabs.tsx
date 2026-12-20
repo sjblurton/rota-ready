@@ -1,8 +1,10 @@
 import { rotaStatus } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shadcn/components/ui/tabs';
 import {
   departmentsQuery,
@@ -23,7 +25,10 @@ interface DepartmentTabsProps {
 
 export function DepartmentTabs({ rotaRef, refreshing = false, children }: DepartmentTabsProps) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const phone = usePhoneLayout();
   const { venueId, departmentId, weekStart } = rotaRef;
+  const requestedDepartment = useRouterState({ select: ({ location }) => location.search.department });
   const { data: departments } = useSuspenseQuery(
     refreshing ? refreshingDepartmentsQuery(venueId) : departmentsQuery(venueId),
   );
@@ -32,26 +37,54 @@ export function DepartmentTabs({ rotaRef, refreshing = false, children }: Depart
   );
 
   if (departments.length < 2) return children;
+  const chosenId = departments.some(({ id }) => id === requestedDepartment)
+    ? String(requestedDepartment)
+    : departmentId;
+  const statusOf = (id: string) => statuses.find((each) => each.departmentId === id)?.status ?? rotaStatus.draft;
 
   return (
     <Tabs value={departmentId} activationMode="manual">
-      <TabsList aria-label={t('rota.departmentTabs')} className="h-auto flex-wrap">
-        {departments.map((department) => {
-          const status = statuses.find((each) => each.departmentId === department.id)?.status ?? rotaStatus.draft;
-          return (
-            <TabsTrigger key={department.id} value={department.id} asChild>
-              <Link
-                to="/venues/$venueId/rota/$weekStart"
-                params={{ venueId, weekStart }}
-                search={{ department: department.id }}
-              >
-                {department.name}
-                <RotaStatusBadge status={status} />
-              </Link>
-            </TabsTrigger>
-          );
-        })}
-      </TabsList>
+      {phone ? (
+        <NativeSelect
+          className="w-full"
+          aria-label={t('rota.departmentTabs')}
+          value={chosenId}
+          onChange={(event) =>
+            void navigate({
+              to: '/venues/$venueId/rota/$weekStart',
+              params: { venueId, weekStart },
+              search: { department: event.target.value },
+            })
+          }
+        >
+          {departments.map((department) => (
+            <NativeSelectOption key={department.id} value={department.id}>
+              {t('rota.phone.departmentOption', {
+                name: department.name,
+                status: t(`rota.status.${statusOf(department.id)}`),
+              })}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      ) : (
+        <TabsList aria-label={t('rota.departmentTabs')} className="h-auto flex-wrap">
+          {departments.map((department) => {
+            const status = statusOf(department.id);
+            return (
+              <TabsTrigger key={department.id} value={department.id} asChild>
+                <Link
+                  to="/venues/$venueId/rota/$weekStart"
+                  params={{ venueId, weekStart }}
+                  search={{ department: department.id }}
+                >
+                  {department.name}
+                  <RotaStatusBadge status={status} />
+                </Link>
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+      )}
       <TabsContent value={departmentId} className="flex flex-col gap-4">
         {children}
       </TabsContent>

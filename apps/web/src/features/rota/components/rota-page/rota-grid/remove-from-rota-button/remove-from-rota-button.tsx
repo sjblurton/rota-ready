@@ -19,9 +19,10 @@ import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/
 interface RemoveFromRotaButtonProps {
   rotaRef: RotaRef;
   staffMember: StaffMember;
+  layout?: 'computer' | 'phone';
 }
 
-export function RemoveFromRotaButton({ rotaRef, staffMember }: RemoveFromRotaButtonProps) {
+export function RemoveFromRotaButton({ rotaRef, staffMember, layout = 'computer' }: RemoveFromRotaButtonProps) {
   const { t } = useTranslation();
   const { status, shifts } = useRotaWeek(rotaRef);
   const remove = useRemoveRow(rotaRef, staffMember.id);
@@ -31,7 +32,7 @@ export function RemoveFromRotaButton({ rotaRef, staffMember }: RemoveFromRotaBut
       type="button"
       variant="ghost"
       size="xs"
-      className="-ml-2"
+      className={layout === 'phone' ? 'min-h-11 px-3' : '-ml-2'}
       aria-label={t('rota.removeRow.label', { name: staffMember.name })}
       {...props}
     >

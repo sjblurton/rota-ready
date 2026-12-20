@@ -1,8 +1,7 @@
 import { CalendarX, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shadcn/components/ui/tooltip';
-import { useUnavailableDateText } from '@/features/unavailable-dates/hooks/unavailable-date-text/unavailable-date-text';
-import { useUnavailableEveryWeekText } from '@/features/unavailable-every-week/hooks/unavailable-every-week-text/unavailable-every-week-text';
+import { UnavailableDayLines } from '@/features/rota/components/rota-page/rota-grid/unavailable-day-lines/unavailable-day-lines';
 import { usePartDayTimes } from '@/features/rota/components/rota-page/use-part-day-times/use-part-day-times';
 import type { UnavailableDay } from '@/features/rota/components/rota-page/rota-grid/unavailable-on-rota/unavailable-on-rota';
 
@@ -10,16 +9,9 @@ type UnavailableDayCueProps = { venueId: string; unavailable: UnavailableDay };
 
 export function UnavailableDayCue({ venueId, unavailable }: UnavailableDayCueProps) {
   const { t } = useTranslation();
-  const { withNoteOf } = useUnavailableDateText(venueId);
-  const { summaryOf } = useUnavailableEveryWeekText();
   const partDayTimes = usePartDayTimes();
   const times = partDayTimes(unavailable.everyWeek);
   const Icon = unavailable.allDay ? CalendarX : Clock;
-  const lines = [
-    ...unavailable.dates.map((entry) => ({ key: entry.id, text: withNoteOf(entry) })),
-    ...unavailable.everyWeek.map((entry) => ({ key: entry.id, text: summaryOf(entry) })),
-  ];
-
   return (
     <TooltipProvider>
       <Tooltip>
@@ -34,11 +26,7 @@ export function UnavailableDayCue({ venueId, unavailable }: UnavailableDayCuePro
           </button>
         </TooltipTrigger>
         <TooltipContent>
-          <ul>
-            {lines.map(({ key, text }) => (
-              <li key={key}>{text}</li>
-            ))}
-          </ul>
+          <UnavailableDayLines venueId={venueId} unavailable={unavailable} />
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

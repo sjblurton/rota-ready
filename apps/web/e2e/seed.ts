@@ -34,6 +34,7 @@ interface ShiftDetails {
   endTime: string;
   roleId?: string;
   notes?: string;
+  untilClose?: boolean;
 }
 
 function requiredEnv(name: string) {
@@ -296,7 +297,13 @@ type AddShiftArgs = { id: string; timeZone: string };
 
 export async function addShift(owner: Owner, venue: AddShiftArgs, details: ShiftDetails) {
   const weekStart = weekStartOf(new Date(`${details.date}T12:00:00Z`), 'UTC');
-  const shift = shiftFormSchema(() => ({ timeZone: venue.timeZone, closeDownMinutes: 0, days: [] })).parse({
+  const shift = shiftFormSchema(() => ({
+    timeZone: venue.timeZone,
+    closeDownMinutes: 0,
+    days: details.untilClose
+      ? [{ date: details.date, closedDay: null, closesAt: [`${details.date}T23:00:00.000Z`] }]
+      : [],
+  })).parse({
     roleId: '',
     notes: '',
     ...details,
@@ -326,7 +333,7 @@ export async function staffLinkOf(owner: Owner, { venueId, staffMemberId }: Staf
 type RespondAsStaffMemberArgs = {
   staffLink: string;
   shiftId: string;
-  response: { response: 'confirmed' } | { response: 'declined'; declineReason: string };
+  response: { response: 'confirmed' } | { response: 'declined'; declineReason?: string };
 };
 
 export async function respondAsStaffMember(owner: Owner, { staffLink, shiftId, response }: RespondAsStaffMemberArgs) {

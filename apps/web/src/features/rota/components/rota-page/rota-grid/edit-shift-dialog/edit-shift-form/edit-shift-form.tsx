@@ -28,9 +28,11 @@ interface EditShiftFormProps {
   shift: Shift;
   summary: ShiftSummary;
   onDone: () => void;
+  onAddAnother: ((saved: Shift) => void) | undefined;
+  showUnavailable: boolean;
 }
 
-export function EditShiftForm({ rotaRef, shift, summary, onDone }: EditShiftFormProps) {
+export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, showUnavailable }: EditShiftFormProps) {
   const { t } = useTranslation();
   const { shifts, timeZone } = useRotaWeek(rotaRef);
   const closeOfShiftDepartment = useCloseOfRotaDepartment(rotaRef);
@@ -51,8 +53,19 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone }: EditShiftForm
     },
   });
 
+  const { isDirty } = form.formState;
+
   function onSubmit(request: ShiftRequest) {
     edit.mutate(request);
+  }
+
+  function addAnother() {
+    if (!onAddAnother) return;
+    if (!isDirty) {
+      onAddAnother(shift);
+      return;
+    }
+    void form.handleSubmit((request) => edit.mutate(request, { onSuccess: onAddAnother }))();
   }
 
   return (
@@ -64,10 +77,16 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone }: EditShiftForm
             rotaRef={rotaRef}
             closeOfShiftDepartment={closeOfShiftDepartment}
             currentRole={{ id: shift.roleId, name: shift.role }}
+            showUnavailableDay={showUnavailable}
           />
           <FieldError errors={[form.formState.errors.root]} />
         </FieldGroup>
-        <DialogFooter>
+        <DialogFooter className="sm:flex-wrap">
+          {onAddAnother && (
+            <Button type="button" variant="outline" disabled={edit.isPending} onClick={addAnother}>
+              {t('rota.editShift.addAnother')}
+            </Button>
+          )}
           <DeleteShiftDialog rotaRef={rotaRef} shiftId={shift.id} summary={summary} />
           <DialogClose asChild>
             <Button type="button" variant="outline">

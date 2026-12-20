@@ -1,7 +1,7 @@
 import type { ShiftResponse } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shadcn/components/ui/badge';
-import { shownResponse, type ShownResponse } from './shown-response/shown-response';
+import { shownResponse, type ShownResponse } from '@/features/staff-links/utils/shown-response/shown-response';
 
 const variants = {
   pending: 'outline',
