@@ -47,7 +47,7 @@ All UI text through `t()`; dates through the shared format helpers in `packages/
 
 ## Environment variables
 
-Every new env var goes into `.env.example` with a comment: what it does, its default, and whether it is required. Comment it out when it is optional. `apps/api/src/env-example/env-example.test.ts` fails, naming the variable, when source reads one that `.env.example` doesn't list. It finds `process.env.NAME`, `process.env['NAME']`, `import.meta.env.NAME`, destructuring, `loadEnv(...).NAME` and names passed to `requiredEnv` or `wholeNumberAboveZero`; use one of those forms.
+Every new env var goes into `.env.example` with a comment: what it does, its default, and whether it is required. Comment it out when it is optional. `apps/api/src/env-example/__test__/env-example.test.ts` fails, naming the variable, when source reads one that `.env.example` doesn't list. It finds `process.env.NAME`, `process.env['NAME']`, `import.meta.env.NAME`, destructuring, `loadEnv(...).NAME` and names passed to `requiredEnv` or `wholeNumberAboveZero`; use one of those forms.
 
 ## Help pages
 

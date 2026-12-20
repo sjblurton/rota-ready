@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-const repositoryRoot = fileURLToPath(new URL('../../../..', import.meta.url));
+const repositoryRoot = fileURLToPath(new URL('../../../../..', import.meta.url));
 const thisFile = fileURLToPath(import.meta.url);
 const sourceExtensions = ['.ts', '.tsx', '.mts', '.mjs', '.js'];
 const skippedFolders = new Set(['node_modules', 'dist', 'generated', 'coverage', 'test-results', 'playwright-report']);

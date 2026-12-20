@@ -67,9 +67,12 @@ export const apiLayers = defineConfig([
     rules: {
       'code-style/area-root-holds-only-router': 'error',
       'code-style/endpoint-folder-holds-only-layers': 'error',
-      'code-style/test-placement': 'error',
       'code-style/no-other-layer-utils': 'error',
     },
+  },
+  {
+    files: ['apps/api/src/**/*.ts'],
+    rules: { 'code-style/test-placement': 'error' },
   },
   {
     files: ['apps/api/src/modules/**/*.ts'],

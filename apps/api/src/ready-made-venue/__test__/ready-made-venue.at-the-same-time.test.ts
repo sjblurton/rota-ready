@@ -2,8 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { allowSlowHooks } from '#test/slow-hooks.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
-import { buildReadyMadeVenue } from './build-ready-made-venue.js';
-import type { Seeder, SeedOwner } from './seeder.js';
+import { buildReadyMadeVenue } from '#src/ready-made-venue/build-ready-made-venue.js';
+import type { Seeder, SeedOwner } from '#src/ready-made-venue/seeder.js';
 
 const FIRST_OWNER = { id: '5c1d9e7a-2b3f-4a60-9d8e-7f6a5b4c3d2e', email: 'first@example.com' };
 const SECOND_OWNER = { id: '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b', email: 'second@example.com' };
