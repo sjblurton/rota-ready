@@ -102,7 +102,7 @@ async function failureOf(response: Response, method: Method, path: string) {
   if (response.status >= 500) reportApiServerError({ method, path }, response.status);
   const body = await errorBodyOf(response);
   if (body?.code === apiErrorCode.unauthorized) return endSessionAndReloadAtLogin();
-  if (GATEWAY_FAILURES.has(response.status) && !body) return outageFound(apiOutage.unreachable);
+  if (!body && GATEWAY_FAILURES.has(response.status)) return outageFound(apiOutage.unreachable);
   const outage = response.status === 500 ? await outageBehindServerError() : undefined;
   if (outage) return outageFound(outage);
   throw new ApiError(response.status, body?.code, body?.otherDepartmentShift);

@@ -50,8 +50,10 @@ const shiftNeedFieldsSchema = z
       { path: 'startTime', time: startTime, followsHours: fromOpening },
       { path: 'endTime', time: endTime, followsHours: untilClose },
     ];
-    for (const { path, time } of timesToCheck.filter(({ followsHours }) => !followsHours)) {
-      for (const issue of wallClockTimeSchema.safeParse(time).error?.issues ?? []) {
+    for (const { path, time, followsHours } of timesToCheck) {
+      if (followsHours) continue;
+      const issues = wallClockTimeSchema.safeParse(time).error?.issues ?? [];
+      for (const issue of issues) {
         context.addIssue({ code: 'custom', path: [path], message: issue.message });
       }
     }
@@ -84,7 +86,7 @@ export function newShiftNeedFieldValues(roleId: string): ShiftNeedFieldValues {
 export function shiftNeedFormSchema(weekday: Weekday) {
   return z
     .object({ shiftNeeds: z.tuple([shiftNeedFieldsSchema]) })
-    .transform(({ shiftNeeds: [shiftNeed] }): ShiftNeedRequest => ({ weekday, ...shiftNeed }));
+    .transform(({ shiftNeeds }): ShiftNeedRequest => ({ weekday, ...shiftNeeds[0] }));
 }
 
 export type ShiftNeedForm = z.input<ReturnType<typeof shiftNeedFormSchema>>;

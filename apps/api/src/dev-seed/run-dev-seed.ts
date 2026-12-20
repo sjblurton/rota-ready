@@ -69,7 +69,7 @@ async function signInOrSignUp({ supabaseUrl, publishableKey, email }: SignInOrSi
 }
 
 async function ticketSeedOf(ticket: string): Promise<VenueSeed> {
-  const file = new URL(`./tickets/${ticket}.ts`, import.meta.url);
+  const file = new URL(`tickets/${ticket}.ts`, import.meta.url);
   if (!/^\d+$/.test(ticket) || !existsSync(file)) {
     stop(`No ticket seed for "${ticket}": add apps/api/src/dev-seed/tickets/${ticket}.ts exporting seedVenue.`);
   }
@@ -97,11 +97,10 @@ try {
     const owner = await signInOrSignUp({ supabaseUrl, publishableKey, email });
     await reseedVenueOf({ db, staffLinkKey }, { owner, seedVenue, today });
     console.log(`Seeded ${email} (password: ${PASSWORD})`);
-    if (email === DEV_EMAIL) {
-      const manager = await signInOrSignUp({ supabaseUrl, publishableKey, email: MANAGER_EMAIL });
-      await seedManagerOfVenueOwnedBy({ db, staffLinkKey }, owner, manager);
-      console.log(`Seeded ${MANAGER_EMAIL}, a Manager of ${DEV_EMAIL}'s Venue (password: ${PASSWORD})`);
-    }
+    if (email !== DEV_EMAIL) continue;
+    const manager = await signInOrSignUp({ supabaseUrl, publishableKey, email: MANAGER_EMAIL });
+    await seedManagerOfVenueOwnedBy({ db, staffLinkKey }, owner, manager);
+    console.log(`Seeded ${MANAGER_EMAIL}, a Manager of ${DEV_EMAIL}'s Venue (password: ${PASSWORD})`);
   }
 } catch (error) {
   failure = error;

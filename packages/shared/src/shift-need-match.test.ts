@@ -94,12 +94,12 @@ describe('matchShiftNeeds', () => {
         endsAt: '2026-07-17T22:00:00.000Z',
         roleId: FLOOR,
       },
-    ])('when the only Shift $case', ({ startsAt, endsAt, roleId }) => {
+    ])('when the only Shift $case', ({ startsAt, endsAt, roleId = BAR }) => {
       beforeEach(() => {
         matched = matchShiftNeeds({
           dates: [FRIDAY_DATE, SATURDAY_DATE],
           shiftNeeds: [evening],
-          shifts: [shift({ id: 'a', startsAt, endsAt, roleId: roleId ?? BAR })],
+          shifts: [shift({ id: 'a', startsAt, endsAt, roleId })],
           departmentClose: fridayOpenUntil23,
         });
       });

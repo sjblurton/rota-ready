@@ -111,10 +111,7 @@ test.describe.serial('Publishing and Staff Links', () => {
 
   test('keeps Publish disabled until the Rota asked for on opening has answered', async () => {
     await openRota(plannedWeek);
-    let release = () => {};
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { promise: gate, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     const rotaGet = `**/rotas/${plannedWeek}`;
     await page.route(rotaGet, async (route) => {
       if (route.request().method() === 'GET') await gate;

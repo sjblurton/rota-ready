@@ -155,7 +155,7 @@ function isConfigRead(configArguments) {
   const operands = [];
   for (let index = 0; index < configArguments.length; index += 1) {
     const [option, inlineValue] = configArguments[index].split(/=(.*)/s, 2);
-    if (configOptionsWithValue.has(option) && inlineValue === undefined) index += 1;
+    if (inlineValue === undefined && configOptionsWithValue.has(option)) index += 1;
     else if (!configArguments[index].startsWith('-')) operands.push(configArguments[index]);
   }
   if (configReadSubcommands.has(operands[0])) return true;
@@ -176,7 +176,7 @@ function parseGitInvocation(words, directory, variables, assignments) {
     if (option === '-C') {
       runsIn = resolvePath(runsIn, value, variables);
       index += 2;
-    } else if (option in gitRepositoryOptions) {
+    } else if (Object.hasOwn(gitRepositoryOptions, option)) {
       repositoryEnv[gitRepositoryOptions[option]] = resolvePath(runsIn, value, variables);
       index += step;
     } else if (gitOptionsWithValue.has(option)) {
@@ -214,16 +214,17 @@ function findBlockedGitCommand(shellCommand, startDirectory) {
   let directory = startDirectory;
   let stopsOnError = false;
   const directoriesOutsideSubshells = [];
-  for (const { words: rawWords, after } of splitIntoSimpleCommands(tokenize(shellCommand))) {
+  const simpleCommands = splitIntoSimpleCommands(tokenize(shellCommand));
+  for (const { words: rawWords, after } of simpleCommands) {
     if (after === '(') directoriesOutsideSubshells.push(directory);
-    if (after === ')') directory = directoriesOutsideSubshells.pop() ?? directory;
+    else if (after === ')') directory = directoriesOutsideSubshells.pop() ?? directory;
     const { command: words, assignments } = takeAssignmentsAndPrefixes(rawWords, variables);
     const program = path.basename(words[0] ?? '');
     if (program === 'set' && words.some((word) => /^-\w*e/.test(word))) stopsOnError = true;
     if (program === 'cd' || program === 'pushd') {
       const target = words.find((word, position) => position > 0 && !word.startsWith('-')) ?? homedir();
       const next = resolvePath(directory, target, variables);
-      if (next === unresolvable || existsSync(next) || after === '&&' || stopsOnError) directory = next;
+      if (next === unresolvable || after === '&&' || stopsOnError || existsSync(next)) directory = next;
       continue;
     }
     if (shells.has(program) && words.includes('-c')) {

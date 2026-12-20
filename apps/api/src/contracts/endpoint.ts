@@ -247,7 +247,8 @@ interface Dependencies {
 
 export function endpointRouter(groups: readonly EndpointGroup[], dependencies: Dependencies): Router {
   const router = Router();
-  for (const mounted of groups.flatMap(({ endpoints }) => endpoints)) {
+  const mountedEndpoints = groups.flatMap(({ endpoints }) => endpoints);
+  for (const mounted of mountedEndpoints) {
     router[mounted.contract.method](expressPath(mounted.contract.path), (req: Request, res: Response) =>
       handle({ endpoint: mounted, dependencies, req, res }),
     );

@@ -7,12 +7,10 @@ import { onApiRecovered, watchBrowserConnection } from '@/lib/api-status/api-sta
 
 function reloadEveryQuery(queryClient: QueryClient) {
   queryClient.removeQueries({ type: 'inactive' });
-  queryClient
-    .getQueryCache()
-    .findAll({ type: 'active' })
-    .forEach((query) => {
-      void query.fetch().catch(() => undefined);
-    });
+  const activeQueries = queryClient.getQueryCache().findAll({ type: 'active' });
+  for (const query of activeQueries) {
+    void query.fetch().catch(() => undefined);
+  }
 }
 
 export function useReloadOnRecovery() {

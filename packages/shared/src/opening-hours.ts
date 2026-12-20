@@ -51,7 +51,7 @@ export const openingPeriodsSchema = z
     const inOrder = periods
       .map((period, index) => ({ index, ...openingPeriodMinutes(period) }))
       .sort((a, b) => a.opens - b.opens);
-    inOrder.forEach((period, position) => {
+    for (const [position, period] of inOrder.entries()) {
       const earlier = inOrder[position - 1];
       if (earlier && period.opens < earlier.closes) {
         context.addIssue({
@@ -60,7 +60,7 @@ export const openingPeriodsSchema = z
           message: validationMessage.openingPeriodsOverlap,
         });
       }
-    });
+    }
   });
 
 export const openingHoursRequestSchema = z.object({

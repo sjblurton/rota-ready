@@ -53,9 +53,9 @@ export function nextRepeatDate(specialDay: SpecialDayRule, fromDate: string, ove
   );
 }
 
-export function lastDateOf({ date, repeatsEveryYear, repeatsUntil }: SpecialDayRule): string | null {
+export function lastDateOf({ date, repeatsEveryYear, repeatsUntil = null }: SpecialDayRule): string | null {
   if (!repeatsEveryYear) return date;
-  return repeatsUntil ?? null;
+  return repeatsUntil;
 }
 
 function fallsOn(localDate: string, specialDay: SpecialDayRule): boolean {

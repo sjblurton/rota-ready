@@ -68,9 +68,9 @@ describe('the Claude log proxy', () => {
   beforeEach(async () => {
     folder = await mkdtemp(join(tmpdir(), 'claude-log-'));
     logFile = join(folder, 'calls.jsonl');
-    secondHalfReleased = new Promise((resolve) => {
-      releaseSecondHalf = resolve;
-    });
+    const secondHalf: PromiseWithResolvers<void> = Promise.withResolvers();
+    secondHalfReleased = secondHalf.promise;
+    releaseSecondHalf = secondHalf.resolve;
     upstream = createServer((req, res) => {
       upstreamHeaders = req.headers;
       req.resume();

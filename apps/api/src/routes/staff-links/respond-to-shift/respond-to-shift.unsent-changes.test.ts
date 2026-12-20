@@ -14,6 +14,7 @@ const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@exampl
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
 const WEEK_START = '2026-11-16';
 const WEDNESDAY_NOON = '2026-11-18T12:00:00.000Z';
+const confirmed = { response: 'confirmed' };
 const NINE_TO_FIVE = {
   startsAt: '2026-11-19T09:00:00.000Z',
   endsAt: '2026-11-19T17:00:00.000Z',
@@ -36,7 +37,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
     return `${await firstDepartmentPath(app.db, venue.id)}/rotas/${WEEK_START}`;
   }
 
-  function answer(shown: object, body: object = { response: 'confirmed' }) {
+  function answer(shown: object, body: object = confirmed) {
     return app.request('PUT', `/api/staff-links/${token}/shifts/${thursday.id}/response`, {
       body: { ...body, shown },
     });
@@ -257,7 +258,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
   });
 
   describe('when an old Staff Link page answers without saying what it showed', () => {
-    function answerWithoutShown(body: object = { response: 'confirmed' }) {
+    function answerWithoutShown(body: object = confirmed) {
       return app.request('PUT', `/api/staff-links/${token}/shifts/${thursday.id}/response`, { body });
     }
 

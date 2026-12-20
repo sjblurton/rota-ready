@@ -36,7 +36,7 @@ function importGraphOfTheWebApp(): ImportGraph {
     files.map((file) => {
       const source = fs.readFileSync(path.join(webSource, file), 'utf8');
       const imported = [...source.matchAll(importSpecifier)].flatMap(
-        ([, specifier]) => resolveFrom({ importer: file, specifier: specifier ?? '' }) ?? [],
+        ([, specifier = '']) => resolveFrom({ importer: file, specifier }) ?? [],
       );
       return [file, imported];
     }),
@@ -52,6 +52,16 @@ function topLevelItemOf(file: string) {
   return null;
 }
 
+type TopLevelItem = NonNullable<ReturnType<typeof topLevelItemOf>>;
+
+type UserOfArguments = { importer: string; importerItem: TopLevelItem | null; targetItem: TopLevelItem };
+
+function userOf({ importer, importerItem, targetItem }: UserOfArguments) {
+  if (importer === 'main.tsx' || importer.startsWith('routes/')) return entryUser;
+  if (importerItem && importerItem.scope !== targetItem.scope) return otherScopeUser;
+  return importerItem?.item;
+}
+
 function itemsInTheWrongPlace(graph: ImportGraph) {
   const users = new Map<string, Set<string>>();
   for (const [importer, imported] of Object.entries(graph)) {
@@ -59,12 +69,7 @@ function itemsInTheWrongPlace(graph: ImportGraph) {
     for (const target of imported) {
       const targetItem = topLevelItemOf(target);
       if (!targetItem || importerItem?.item === targetItem.item) continue;
-      const isEntry = importer.startsWith('routes/') || importer === 'main.tsx';
-      const user = isEntry
-        ? entryUser
-        : importerItem && importerItem.scope !== targetItem.scope
-          ? otherScopeUser
-          : importerItem?.item;
+      const user = userOf({ importer, importerItem, targetItem });
       if (user) users.set(targetItem.item, (users.get(targetItem.item) ?? new Set()).add(user));
     }
   }

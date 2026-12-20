@@ -106,7 +106,8 @@ async function main() {
     if (shot.phone && !shot.loggedOut) await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(baseUrl + shot.path);
     await page.waitForLoadState('networkidle');
-    for (const step of shot.steps ?? []) await runStep(page, step);
+    const steps = shot.steps ?? [];
+    for (const step of steps) await runStep(page, step);
     const file = path.join(plan.out, shot.file);
     await capture(page, shot, file);
     process.stdout.write(`saved ${file}\n`);
@@ -115,7 +116,9 @@ async function main() {
   await browser.close();
 }
 
-main().catch((error) => {
+try {
+  await main();
+} catch (error) {
   process.stderr.write(`${error.message}\n`);
   process.exit(1);
-});
+}

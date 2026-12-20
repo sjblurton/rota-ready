@@ -155,10 +155,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
       describe('when the Owner sends updates from two tabs at once', () => {
         beforeEach(async () => {
-          await Promise.all([
-            app.request('POST', await sendUpdatesPath(app.db, { venueId: ownVenue.id }), { as: OWNER }),
-            app.request('POST', await sendUpdatesPath(app.db, { venueId: ownVenue.id }), { as: OWNER }),
-          ]);
+          const path = await sendUpdatesPath(app.db, { venueId: ownVenue.id });
+          await Promise.all([app.request('POST', path, { as: OWNER }), app.request('POST', path, { as: OWNER })]);
         });
 
         it('emails each affected Staff Member once', () => {

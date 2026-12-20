@@ -42,11 +42,11 @@ export function replaceRoleEverywhere(
   queryClient: QueryClient,
   { venueId, replacedId, replacement }: ReplaceRoleEverywhereArguments,
 ) {
-  queryClient.setQueryData(rolesQuery(venueId).queryKey, (current) =>
-    current
-      ?.filter((role) => role.id !== replacedId && role.id !== replacement.id)
-      .concat(replacement)
-      .sort(byRoleName),
+  queryClient.setQueryData(
+    rolesQuery(venueId).queryKey,
+    (current) =>
+      current &&
+      [...current.filter((role) => role.id !== replacedId && role.id !== replacement.id), replacement].sort(byRoleName),
   );
   queryClient.setQueryData(staffMembersQuery(venueId).queryKey, (current) =>
     current?.map((staffMember) => {
@@ -55,10 +55,10 @@ export function replaceRoleEverywhere(
         ...staffMember,
         usualRole: staffMember.usualRole.id === replacedId ? replacement : staffMember.usualRole,
         roles: worksReplaced
-          ? staffMember.roles
-              .filter((role) => role.id !== replacedId && role.id !== replacement.id)
-              .concat(replacement)
-              .sort(byRoleName)
+          ? [
+              ...staffMember.roles.filter((role) => role.id !== replacedId && role.id !== replacement.id),
+              replacement,
+            ].sort(byRoleName)
           : staffMember.roles,
       };
     }),

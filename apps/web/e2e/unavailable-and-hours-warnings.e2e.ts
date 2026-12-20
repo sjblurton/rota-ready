@@ -284,10 +284,7 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     const rotaGet = `**/rotas/${plannedWeek}`;
     const hours = susansRow().getByRole('rowheader').or(susansRow().getByRole('cell').first());
     await expect(hours).toContainText('21h');
-    let release = () => {};
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { promise: gate, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     await page.route(rotaGet, async (route) => {
       if (route.request().method() === 'GET') await gate;
       await route.continue();

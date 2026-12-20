@@ -98,10 +98,8 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart', 
     let responses: Response[];
 
     beforeEach(async () => {
-      responses = await Promise.all([
-        app.request('GET', await rotaPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START }), { as: OWNER }),
-        app.request('GET', await rotaPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START }), { as: OWNER }),
-      ]);
+      const path = await rotaPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START });
+      responses = await Promise.all([app.request('GET', path, { as: OWNER }), app.request('GET', path, { as: OWNER })]);
     });
 
     it('responds with 200 to both', () => {

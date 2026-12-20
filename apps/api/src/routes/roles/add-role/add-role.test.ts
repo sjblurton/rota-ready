@@ -161,7 +161,7 @@ describe('/api/venues/:venueId/roles', () => {
     });
 
     describe.each([
-      { scenario: 'the name is blank', name: '   ' },
+      { scenario: 'the name is blank', name: ' '.repeat(3) },
       { scenario: 'the name is over 50 characters', name: 'x'.repeat(51) },
     ])('when $scenario', ({ name }) => {
       beforeEach(async () => {

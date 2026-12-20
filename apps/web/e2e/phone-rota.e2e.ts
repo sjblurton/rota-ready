@@ -74,10 +74,10 @@ test.describe.serial('The phone Rota', () => {
 
   async function resizeAcrossTheBreakpoint(size: { width: number; height: number }) {
     await page.evaluate(() => {
-      document.documentElement.removeAttribute('data-breakpoint-crossed');
+      delete document.documentElement.dataset.breakpointCrossed;
       matchMedia('(min-width: 1024px)').addEventListener(
         'change',
-        () => document.documentElement.setAttribute('data-breakpoint-crossed', ''),
+        () => (document.documentElement.dataset.breakpointCrossed = ''),
         { once: true },
       );
     });
@@ -89,7 +89,7 @@ test.describe.serial('The phone Rota', () => {
   async function tableScrollsSideways() {
     return grid().evaluate((table) => {
       const container = table.parentElement;
-      return container ? container.scrollWidth > container.clientWidth : false;
+      return container !== null && container.scrollWidth > container.clientWidth;
     });
   }
 
@@ -123,46 +123,46 @@ test.describe.serial('The phone Rota', () => {
     publishedWeek = addDays(draftWeek, 7);
     roleWeek = addDays(draftWeek, 14);
     pastWeek = addDays(draftWeek, -14);
-    const [first, second, third, fourth, fifth, sixth] = staffIds;
+    const [first = '', second = '', third = '', fourth = '', fifth = '', sixth = ''] = staffIds;
     const venue2 = { id: venueId, timeZone };
     for (const offset of [0, 1, 2, 3, 4, 5, 6]) {
       await addShift(owner, venue2, {
-        staffMemberId: first ?? '',
+        staffMemberId: first,
         date: day(draftWeek, offset),
         startTime: '11:00',
         endTime: '19:00',
       });
     }
     await addShift(owner, venue2, {
-      staffMemberId: second ?? '',
+      staffMemberId: second,
       date: day(draftWeek, 2),
       startTime: '08:00',
       endTime: '14:00',
     });
     await addShift(owner, venue2, {
-      staffMemberId: second ?? '',
+      staffMemberId: second,
       date: day(draftWeek, 2),
       startTime: '16:00',
       endTime: '23:00',
     });
     await setStaffMemberHours(owner, {
       venueId,
-      staffMemberId: first ?? '',
+      staffMemberId: first,
       hours: { targetHours: 40, maximumHours: 60 },
     });
     await setStaffMemberHours(owner, {
       venueId,
-      staffMemberId: sixth ?? '',
+      staffMemberId: sixth,
       hours: { targetHours: 37.5, maximumHours: 47.5 },
     });
     const waiter = await addRole(owner, { venueId, name: 'Waiter' });
     await setStaffMemberRoles(owner, {
       venueId,
-      staffMemberId: sixth ?? '',
+      staffMemberId: sixth,
       roles: { roleIds: [chef.id, waiter.id], usualRoleId: chef.id },
     });
     await addShift(owner, venue2, {
-      staffMemberId: sixth ?? '',
+      staffMemberId: sixth,
       date: day(roleWeek, 0),
       startTime: '10:00',
       endTime: '15:00',
@@ -170,60 +170,60 @@ test.describe.serial('The phone Rota', () => {
     });
     await setStaffMemberHours(owner, {
       venueId,
-      staffMemberId: third ?? '',
+      staffMemberId: third,
       hours: { targetHours: 8, maximumHours: 10 },
     });
     await addShift(owner, venue2, {
-      staffMemberId: third ?? '',
+      staffMemberId: third,
       date: day(draftWeek, 1),
       startTime: '09:00',
       endTime: '22:00',
       notes: 'Deliveries',
     });
-    await addUnavailableDate(owner, { venueId, staffMemberId: fourth ?? '', dates: { firstDate: day(draftWeek, 3) } });
+    await addUnavailableDate(owner, { venueId, staffMemberId: fourth, dates: { firstDate: day(draftWeek, 3) } });
     await addUnavailableEveryWeek(owner, {
       venueId,
-      staffMemberId: fifth ?? '',
+      staffMemberId: fifth,
       entry: { days: 'friday', time: 'before', endsAt: '12:00' },
     });
     await addClosedSpecialDay(owner, { venueId, date: day(draftWeek, 6) });
     const confirmedShift = await addShift(owner, venue2, {
-      staffMemberId: first ?? '',
+      staffMemberId: first,
       date: day(publishedWeek, 0),
       startTime: '11:00',
       endTime: '19:00',
     });
     const declinedShift = await addShift(owner, venue2, {
-      staffMemberId: sixth ?? '',
+      staffMemberId: sixth,
       date: day(publishedWeek, 1),
       startTime: '10:00',
       endTime: '16:00',
     });
     await addShift(owner, venue2, {
-      staffMemberId: second ?? '',
+      staffMemberId: second,
       date: day(publishedWeek, 2),
       startTime: '12:00',
       endTime: '18:00',
     });
     await addUnavailableDate(owner, {
       venueId,
-      staffMemberId: sixth ?? '',
+      staffMemberId: sixth,
       dates: { firstDate: day(draftWeek, 5), note: 'Wedding' },
     });
     await addShift(owner, venue2, {
-      staffMemberId: sixth ?? '',
+      staffMemberId: sixth,
       date: day(draftWeek, 5),
       startTime: '12:00',
       endTime: '18:00',
     });
     await addShift(owner, venue2, {
-      staffMemberId: second ?? '',
+      staffMemberId: second,
       date: day(pastWeek, 0),
       startTime: '10:00',
       endTime: '12:00',
     });
     const declinedWithoutReason = await addShift(owner, venue2, {
-      staffMemberId: fifth ?? '',
+      staffMemberId: fifth,
       date: day(publishedWeek, 3),
       startTime: '11:00',
       endTime: '15:00',
@@ -231,17 +231,17 @@ test.describe.serial('The phone Rota', () => {
     await publishWeek(owner, { venueId, weekStart: pastWeek });
     await publishWeek(owner, { venueId, weekStart: publishedWeek });
     await respondAsStaffMember(owner, {
-      staffLink: await staffLinkOf(owner, { venueId, staffMemberId: first ?? '' }),
+      staffLink: await staffLinkOf(owner, { venueId, staffMemberId: first }),
       shiftId: confirmedShift.id,
       response: { response: 'confirmed' },
     });
     await respondAsStaffMember(owner, {
-      staffLink: await staffLinkOf(owner, { venueId, staffMemberId: fifth ?? '' }),
+      staffLink: await staffLinkOf(owner, { venueId, staffMemberId: fifth }),
       shiftId: declinedWithoutReason.id,
       response: { response: 'declined' },
     });
     await respondAsStaffMember(owner, {
-      staffLink: await staffLinkOf(owner, { venueId, staffMemberId: sixth ?? '' }),
+      staffLink: await staffLinkOf(owner, { venueId, staffMemberId: sixth }),
       shiftId: declinedShift.id,
       response: { response: 'declined', declineReason: 'Away' },
     });
@@ -286,10 +286,7 @@ test.describe.serial('The phone Rota', () => {
     await openWeek(draftWeek);
     const departments = page.getByRole('combobox', { name: 'Departments' });
     const third = await departments.locator('option').nth(2).getAttribute('value');
-    let release: () => void = () => undefined;
-    const released = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { promise: released, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     await page.route(/\/departments\/[^/]+\/rotas\/[^/]+$/, async (route) => {
       await released;
       await route.continue();
@@ -675,7 +672,9 @@ test.describe.serial('The phone Rota', () => {
   test('keeps the page, not just the grid, when the window crosses 1024 px with several Departments', async () => {
     await page.setViewportSize(phone390);
     await openWeek(draftWeek);
-    await page.getByRole('button', { name: 'Publish' }).evaluate((button) => button.setAttribute('data-kept', 'yes'));
+    await page.getByRole('button', { name: 'Publish' }).evaluate((button) => {
+      button.dataset.kept = 'yes';
+    });
     await page.setViewportSize({ width: 1280, height: 720 });
     await expect(page.getByRole('tablist', { name: 'Departments' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Publish' })).toHaveAttribute('data-kept', 'yes');
@@ -882,10 +881,7 @@ test.describe.serial('The phone Rota', () => {
   test('does not open Add a Shift when Cancel is clicked and the save returns while the dialog closes', async () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await openWeek(roleWeek);
-    let release: () => void = () => undefined;
-    const released = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { promise: released, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     await page.route('**/shifts/*', async (route) => {
       if (route.request().method() === 'PATCH') await released;
       await route.continue();

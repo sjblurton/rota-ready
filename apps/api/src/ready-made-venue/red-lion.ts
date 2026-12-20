@@ -297,12 +297,8 @@ type ShiftRequestForArguments = {
   planned: PlannedShift;
 };
 
-function shiftRequestFor({
-  staffMember,
-  roleIdOf,
-  weekStart,
-  planned: [day, startTime, endTime, role],
-}: ShiftRequestForArguments): ShiftRequest {
+function shiftRequestFor({ staffMember, roleIdOf, weekStart, planned }: ShiftRequestForArguments): ShiftRequest {
+  const [day, startTime, endTime, role] = planned;
   const date = addDays(weekStart, day);
   const times =
     endTime === UNTIL_CLOSE
@@ -343,7 +339,9 @@ async function addShiftsOfWeek({
   const shiftsByStaffMember = await inParallel(
     staff.map(({ staffMember, plan }) => async () => {
       const shifts: Shift[] = [];
-      for (const planned of shiftsOf(plan).filter(([day]) => !isChristmasDay(addDays(weekStart, day)))) {
+      for (const planned of shiftsOf(plan)) {
+        const [day] = planned;
+        if (isChristmasDay(addDays(weekStart, day))) continue;
         shifts.push(
           await seeder.addShift(venue, weekStart, shiftRequestFor({ staffMember, roleIdOf, weekStart, planned })),
         );

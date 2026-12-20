@@ -29,9 +29,10 @@ export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
   const published = useRotaWeek(rotaRef).status === rotaStatus.published;
   const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(usePublishRota, rotaRef);
   const { refreshOnOpen, rotaIsFresh } = useRotaRefreshOnOpen(rotaRef);
-  const date = formatLocalDate(rotaRef.weekStart, { withYear: true });
 
   if (published && !open) return null;
+
+  const date = formatLocalDate(rotaRef.weekStart, { withYear: true });
 
   return (
     <AlertDialog

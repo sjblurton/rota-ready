@@ -11,13 +11,12 @@ test.describe.serial("When the app's code is still downloading", () => {
 
   test.beforeAll(async ({ browser }) => {
     page = await openJourneyPage(browser);
-    const scriptsReleased = new Promise<void>((resolve) => {
-      releaseScripts = resolve;
-    });
+    const scriptsReleased: PromiseWithResolvers<void> = Promise.withResolvers();
+    releaseScripts = scriptsReleased.resolve;
     await page.route(
       (url) => url.pathname.endsWith('.js') || url.pathname.endsWith('.tsx') || url.pathname.endsWith('.ts'),
       async (route) => {
-        await scriptsReleased;
+        await scriptsReleased.promise;
         await route.continue();
       },
     );

@@ -208,7 +208,7 @@ describe('/api/venues', () => {
       beforeEach(async () => {
         response = await app.request('POST', '/api/venues', {
           as: OWNER,
-          body: { name: '   ', timeZone: 'Europe/London' },
+          body: { name: ' '.repeat(3), timeZone: 'Europe/London' },
         });
       });
 
