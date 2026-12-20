@@ -16,7 +16,7 @@ export default function PopoverSample() {
           Open the popover
         </Button>
       </PopoverTrigger>
-      <PopoverContent>
+      <PopoverContent align="start">
         <PopoverHeader>
           <PopoverTitle>A popover</PopoverTitle>
           <PopoverDescription>With a description.</PopoverDescription>
