@@ -14,6 +14,7 @@ import { DepartmentTabs } from '@/features/rota/components/department-tabs/depar
 import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
 import { PublishRotaDialog } from './publish-rota-dialog/publish-rota-dialog';
 import { SendUpdatesDialog } from './send-updates-dialog/send-updates-dialog';
+import { SwipeWeeks } from '@/features/rota/components/swipe-weeks/swipe-weeks';
 import { WeekLink } from '@/features/rota/components/week-link/week-link';
 import { hasGridRows, refreshingRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
@@ -33,7 +34,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
   const rotaKey = `${rotaRef.departmentId}-${weekStart}`;
 
   return (
-    <div className="flex flex-col gap-4">
+    <SwipeWeeks rotaRef={rotaRef}>
       <PageHelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">
@@ -77,6 +78,6 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
           </CardContent>
         </Card>
       </DepartmentTabs>
-    </div>
+    </SwipeWeeks>
   );
 }
