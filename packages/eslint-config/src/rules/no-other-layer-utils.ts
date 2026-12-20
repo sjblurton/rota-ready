@@ -3,7 +3,7 @@ import {
   endpointPlacement,
   layerOfFile,
   layerOfUtilitiesFolder,
-  repositoryLayout as repositoryLayout,
+  repositoryLayout,
   resolveApiImport,
 } from './repo-layout.ts';
 
@@ -37,7 +37,7 @@ export function noOtherLayerUtilities(root: string): Rule.RuleModule {
       schema: [],
       messages: {
         otherLayerUtils:
-          "A {{importerLayer}} cannot import '{{source}}': {{folder}}/ belongs to the {{ownerLayer}} layer. Import only a type from it, or move the code to {{importerLayer}}-utils/ (ADR-0024).",
+          "The {{importerLayer}} layer cannot import '{{source}}': {{folder}}/ belongs to the {{ownerLayer}} layer. Import only a type from it, or move the code to {{importerLayer}}-utils/ (ADR-0024).",
       },
     },
     create(context) {

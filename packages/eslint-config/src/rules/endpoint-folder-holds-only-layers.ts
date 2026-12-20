@@ -3,7 +3,7 @@ import type { Rule } from 'eslint';
 import {
   endpointMainFileKinds,
   endpointPlacement,
-  repositoryLayout as repositoryLayout,
+  repositoryLayout,
   TEST_FOLDER,
   utilitiesFolderNames,
 } from './repo-layout.ts';

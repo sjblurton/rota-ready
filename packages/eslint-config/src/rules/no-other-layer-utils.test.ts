@@ -10,7 +10,7 @@ const SERVICE_UTILS_FILE = '#src/routes/rota/get-rota/service-utils/get-rota-shi
 const CONTROLLER_UTILS_FILE = '#src/routes/rota/get-rota/controller-utils/get-rota-response.js';
 
 function message({ importerLayer, source, ownerLayer }: { importerLayer: string; source: string; ownerLayer: string }) {
-  return `A ${importerLayer} cannot import '${source}': ${ownerLayer}-utils/ belongs to the ${ownerLayer} layer. Import only a type from it, or move the code to ${importerLayer}-utils/ (ADR-0024).`;
+  return `The ${importerLayer} layer cannot import '${source}': ${ownerLayer}-utils/ belongs to the ${ownerLayer} layer. Import only a type from it, or move the code to ${importerLayer}-utils/ (ADR-0024).`;
 }
 
 function inRepository(file: string) {

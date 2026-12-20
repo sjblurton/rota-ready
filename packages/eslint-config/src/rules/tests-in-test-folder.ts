@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { Rule } from 'eslint';
-import { foldersBetween, repositoryLayout as repositoryLayout, TEST_FOLDER } from './repo-layout.ts';
+import { foldersBetween, repositoryLayout, TEST_FOLDER } from './repo-layout.ts';
 
 export function testsInTestFolder(root: string): Rule.RuleModule {
   const { apiRoutes } = repositoryLayout(root);

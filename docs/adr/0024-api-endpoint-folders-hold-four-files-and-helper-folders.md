@@ -1,6 +1,6 @@
 # An API endpoint folder holds four files and three helper folders, and every test sits in a __test__ folder
 
-Replaces ADR-0019's rule 2 where it puts tests beside their code, and ADR-0021's rule 6 (a module's tests sit beside its files). Everything else in both stands. Decided in the #769 grilling on 2026-12-20.
+Replaces ADR-0019's rule 2 where it puts tests beside their code, and ADR-0021's rule 6 (a module's tests sit beside its files). Everything else in both stands. Decided with the Owner in #769 on 2026-12-20.
 
 On 20 December 2026, 14 of the 23 files in `routes/rota/draft/` were tests and five more were helpers for the service. Opening the folder did not show the contract, controller, service and data files first. There were 183 tests beside the code across 74 endpoint folders.
 
@@ -20,7 +20,7 @@ routes/<area>/<endpoint>/
 
 1. **An endpoint folder's top level holds only its contract, controller, service and data files.** Each is optional, as before. `code-style/endpoint-folder-holds-only-layers` reports any other file there, and any other subfolder, and the message names the folders to use.
 2. **Every API test sits in a `__test__/` folder** beside the code it covers. `code-style/tests-in-test-folder` reports a test anywhere else under `routes/` and names the `__test__/` path it belongs in. The test files keep their names.
-3. **A helper goes in the utils folder of the layer that uses it.** A service moved out of its file to keep it short is a helper too, so it goes in `service-utils/`. Files keep their names when they move. A helper that two layers use needs its own decision: until then, the layer that owns it keeps it and the other imports only its types.
+3. **A helper goes in the utils folder of the layer that uses it.** Part of a service moved to its own file, to keep the service short, also goes in `service-utils/`. Files keep their names when they move. A helper that two layers use needs its own decision: until then, the layer that owns it keeps it and the other imports only its types.
 4. **A layer imports runtime code only from its own utils folder.** `code-style/no-other-layer-utils` reports a controller importing from `service-utils/`, and the other pairs. Importing a type is allowed, because `get-rota-response.ts` uses a type from `get-rota-shift-warnings.ts`.
 5. **A utils folder follows its layer's import rules from ADR-0010.** `controller-utils/` cannot import the data layer, `service-utils/` cannot import Express or a controller, and `data-utils/` cannot import a service or a controller. `code-style/no-try-in-services` stays on `*-service.ts` files only.
 6. **The whole endpoint folder stays private (ADR-0019 rule 6),** including `__test__/` and the utils folders. Files in one endpoint folder may import each other, and no other endpoint may import any of them.
@@ -39,5 +39,5 @@ The rules check only the areas already moved. `areasNotYetMoved` in `packages/es
 
 - **Keep tests beside the code and sort them by name:** no move. But the main files stay buried, and the editor sorts `draft-prompt.ts` between them. Rejected.
 - **One `utils/` folder per endpoint:** fewer folders. But a reader cannot tell which layer a helper is for, and nothing can lint that a controller does not reach a service's helper. Rejected.
-- **Helpers beside the four files, named for their layer:** nothing to create. But the folder's top level grows back to 23 files. Rejected.
+- **Helpers beside the four files, named for their layer:** no new folders. But `draft` would still have nine files at its top level. Rejected.
 - **Shared utils folders per area:** helpers two endpoints use. That is what `modules/` is for (ADR-0021). Rejected.
