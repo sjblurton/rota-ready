@@ -114,11 +114,11 @@ export function useConfirmShownShifts(token: string) {
         },
         confirmedShiftsSchema,
       );
-      markStaffLinkShiftsConfirmed(queryClient, token, confirmedShiftIds);
       const refreshed = await refetchStaffLinkPage(queryClient, token, { failWhenOffline: true }).then(
         () => true,
         () => false,
       );
+      if (!refreshed) markStaffLinkShiftsConfirmed(queryClient, token, confirmedShiftIds);
       return { confirmedShiftIds, refreshed };
     },
     onError: (error) => {

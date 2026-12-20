@@ -1,5 +1,5 @@
 import { shiftResponse, type StaffLinkShift } from '@rota-ready/shared';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
   useConfirmShownShifts,
@@ -33,6 +33,7 @@ export type ConfirmAllOutcome = {
   confirmedCount: number;
   newTimesCount: number;
   refreshed: boolean;
+  dataUpdatedAt: number;
 };
 
 type ConfirmWeekArgs = { weekStart: string; weekShifts: StaffLinkShift[] };
@@ -41,11 +42,13 @@ export function useConfirmWeeks(token: string) {
   const queryClient = useQueryClient();
   const confirmShifts = useConfirmShownShifts(token);
   const isAnswering = useIsAnsweringShift(token);
+  const { dataUpdatedAt } = useSuspenseQuery(staffLinkPageQuery(token));
   const [outcome, setOutcome] = useState<ConfirmAllOutcome | null>(null);
   const isBusy = confirmShifts.isPending || isAnswering;
 
   function confirmWeek({ weekStart, weekShifts }: ConfirmWeekArgs) {
     if (isBusy) return;
+    setOutcome(null);
     confirmShifts.mutate(shiftsToConfirm(weekShifts), {
       onSuccess: ({ confirmedShiftIds, refreshed }, sent) => {
         const now = queryClient.getQueryData(staffLinkPageQuery(token).queryKey)?.shifts ?? [];
@@ -55,6 +58,7 @@ export function useConfirmWeeks(token: string) {
           confirmedCount: refreshed ? countSentShiftsNowConfirmed({ sent, now }) : confirmedShiftIds.length,
           newTimesCount: refreshed ? countShiftsWithNewTimes({ sent, confirmedShiftIds, now }) : 0,
           refreshed,
+          dataUpdatedAt: queryClient.getQueryState(staffLinkPageQuery(token).queryKey)?.dataUpdatedAt ?? 0,
         }));
       },
     });
@@ -62,5 +66,11 @@ export function useConfirmWeeks(token: string) {
 
   const confirmingShiftIds = confirmShifts.isPending ? confirmShifts.variables.map(({ id }) => id) : [];
 
-  return { confirmWeek, isBusy, isConfirming: confirmShifts.isPending, confirmingShiftIds, outcome };
+  return {
+    confirmWeek,
+    isBusy,
+    isConfirming: confirmShifts.isPending,
+    confirmingShiftIds,
+    outcome: outcome?.dataUpdatedAt === dataUpdatedAt ? outcome : null,
+  };
 }

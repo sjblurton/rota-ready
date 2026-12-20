@@ -236,6 +236,15 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
   });
 
+  test('clears the message when Sam then confirms the remaining Shift on its own', async () => {
+    await expect(answeredMessage()).toBeVisible();
+    await staffLinkPage
+      .getByRole('button', { name: `Confirm your Shift on ${formatLocalDate(addDays(plannedWeek, 1))}` })
+      .click();
+    await expect(staffLinkShift(addDays(plannedWeek, 1))).toContainText('Confirmed');
+    await expect(answeredMessage()).toHaveCount(0);
+  });
+
   test("leaves the other Week's Shifts Pending, and counts a Shift the Owner added since the page loaded", async ({
     browserName,
   }, testInfo) => {
@@ -276,13 +285,35 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     await expect(staffLinkShift(addDays(nextWeek, 4))).toContainText('Confirmed');
   });
 
-  test('keeps the answers after a reload, and still lets Sam confirm Tuesday on its own', async () => {
+  test('keeps the answers after a reload', async () => {
     await staffLinkPage.reload();
     await expect(staffLinkShift(addDays(plannedWeek, 2))).toContainText('Confirmed');
-    await staffLinkPage
-      .getByRole('button', { name: `Confirm your Shift on ${formatLocalDate(addDays(plannedWeek, 1))}` })
-      .click();
     await expect(staffLinkShift(addDays(plannedWeek, 1))).toContainText('Confirmed');
+  });
+
+  test('keeps the tapped button, busy and focused, while the page is refreshed after Confirm all saved', async () => {
+    await ownerAddsEveningShiftsAndSendsUpdates(nextWeek, [addDays(nextWeek, 5), addDays(nextWeek, 6)]);
+    await staffLinkPage.reload();
+    await expect(confirmAll(2)).toBeVisible();
+    let finish!: () => void;
+    const held = new Promise<void>((resolve) => (finish = resolve));
+    const pageRequest = /\/api\/staff-links\/[^/]+$/;
+    await staffLinkPage.route(pageRequest, async (route) => {
+      await held;
+      await route.continue();
+    });
+
+    await confirmAll(2).click();
+
+    const tappedButton = staffLinkPage.getByRole('button', { name: 'Confirming your Shifts…' });
+    await expect(tappedButton).toBeVisible();
+    await expect(tappedButton).toBeFocused();
+    await expect(tappedButton).toHaveAttribute('aria-disabled', 'true');
+    await expect(answeredMessage()).toHaveCount(0);
+    finish();
+    await expect(answeredMessage()).toHaveText(`${weekPrefix(nextWeek)} 2 Shifts confirmed.`);
+    await expect(answeredMessage()).toBeFocused();
+    await staffLinkPage.unroute(pageRequest);
   });
 
   test('keeps its message, with focus, after the Owner removed every Shift of the Week from the page', async () => {
