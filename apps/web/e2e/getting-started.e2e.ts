@@ -48,7 +48,7 @@ const buildAWeekSteps = [
   'The Shift shows on the Rota. Click it to change or delete it.',
 ];
 const publishSteps = [
-  'Click Publish above the Rota, once the Week looks right.',
+  'Click Publish, once the Week looks right.',
   'Click Publish again to confirm.',
   'Click Copy link next to a Staff Member, then send it to them, for example on WhatsApp. Do this for each one.',
   'To find a link again, click Staff Link on their row on the Staff tab.',
@@ -57,7 +57,7 @@ const changeSteps = [
   'Click a Shift on a Published Week.',
   'Change its day, times or Staff Member, then click Save changes.',
   'The Shift shows Changed and Pending on your Rota. Staff still see the old Shift.',
-  'Click Send Updates above the Rota.',
+  'Click Send Updates.',
   'Click Send Updates again to confirm.',
   'Click Copy link next to each Staff Member listed, then tell them what changed.',
 ];

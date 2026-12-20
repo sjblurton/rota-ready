@@ -470,6 +470,7 @@
     },
     "phone": {
       "actionsBar": "Rota actions",
+      "noRows": "Nobody is on this Rota yet. Select More, then Add a row, then select the + in a day to give them a Shift.",
       "more": "More",
       "addRowDescription": "Choose a Staff Member to put on this Rota.",
       "hoursOf": "{{worked}} of {{limit}}",
@@ -1256,7 +1257,7 @@
     "publishAndSendStaffLinks": {
       "title": "Publish and send Staff Links",
       "steps": {
-        "publish": "Click **Publish** above the Rota, once the Week looks right.",
+        "publish": "Click **Publish**, once the Week looks right.",
         "confirm": "Click **Publish** again to confirm.",
         "copy": "Click **Copy link** next to a Staff Member, then send it to them, for example on WhatsApp. Do this for each one.",
         "later": "To find a link again, click **Staff Link** on their row on the Staff tab."
@@ -1289,7 +1290,7 @@
         "open": "Click a Shift on a **Published** Week.",
         "edit": "Change its day, times or Staff Member, then click **Save changes**.",
         "changed": "The Shift shows **Changed** and **Pending** on your Rota. Staff still see the old Shift.",
-        "sendUpdates": "Click **Send Updates** above the Rota.",
+        "sendUpdates": "Click **Send Updates**.",
         "confirm": "Click **Send Updates** again to confirm.",
         "tell": "Click **Copy link** next to each Staff Member listed, then tell them what changed."
       },

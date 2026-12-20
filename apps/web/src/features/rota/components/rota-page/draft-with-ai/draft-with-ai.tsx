@@ -5,7 +5,7 @@ import { Button } from '@/shadcn/components/ui/button';
 import { rotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { canDraftWithAi } from '@/features/rota/components/rota-page/can-draft-with-ai/can-draft-with-ai';
-import { DraftWithAiPanel } from '@/features/rota/components/rota-page/draft-with-ai-panel/draft-with-ai-panel';
+import { ComputerDraftPanel } from './computer-draft-panel/computer-draft-panel';
 
 interface DraftWithAiProps {
   rotaRef: RotaRef;
@@ -29,7 +29,7 @@ export function DraftWithAi({ rotaRef, weekStarted }: DraftWithAiProps) {
       </Button>
       {open && (
         <div className="basis-full">
-          <DraftWithAiPanel rotaRef={rotaRef} />
+          <ComputerDraftPanel rotaRef={rotaRef} />
         </div>
       )}
     </>

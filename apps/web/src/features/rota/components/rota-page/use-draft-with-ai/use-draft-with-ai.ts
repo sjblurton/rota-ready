@@ -107,9 +107,20 @@ async function streamDraft({ rotaRef, request, signal, onAction }: StreamDraftAr
   onAction(failedWith(undefined));
 }
 
-export function useDraftWithAi(rotaRef: RotaRef) {
+const idleDraft: DraftState = { status: draftStatus.idle, shiftsAdded: 0, skipped: [] };
+
+function isDraftEnd(action: DraftAction) {
+  return (
+    action.event === draftEventName.error ||
+    action.event === draftEventName.done ||
+    action.event === draftEventName.stopped_early
+  );
+}
+
+export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) => void) {
   const queryClient = useQueryClient();
-  const [state, dispatch] = useReducer(draftReducer, { status: draftStatus.idle, shiftsAdded: 0, skipped: [] });
+  const [state, dispatch] = useReducer(draftReducer, idleDraft);
+  const latestState = useRef<DraftState>(idleDraft);
   const inFlight = useRef<AbortController | null>(null);
   const lastRequest = useRef<DraftBody>({ instructions: null });
 
@@ -125,16 +136,17 @@ export function useDraftWithAi(rotaRef: RotaRef) {
     [queryClient, venueId, departmentId, weekStart],
   );
 
+  function send(action: DraftAction) {
+    latestState.current = draftReducer(latestState.current, action);
+    dispatch(action);
+  }
+
   function onAction(action: DraftAction) {
     if (action.event === draftEventName.shift) {
       addShiftToRota(queryClient, rotaRef, action.data);
       forgetOtherRotas(queryClient, rotaRef);
     }
-    if (
-      action.event === draftEventName.error ||
-      action.event === draftEventName.done ||
-      action.event === draftEventName.stopped_early
-    ) {
+    if (isDraftEnd(action)) {
       inFlight.current = null;
       refetchRotaAfterShiftsChange(queryClient, rotaRef);
     }
@@ -144,7 +156,10 @@ export function useDraftWithAi(rotaRef: RotaRef) {
     if (action.event === draftEventName.done) {
       recordUsageEvent(usageEventName.draft_finished, rotaRef.venueId);
     }
-    dispatch(action);
+    send(action);
+    if (isDraftEnd(action)) {
+      onEnded?.(latestState.current);
+    }
   }
 
   function draft(request: DraftBody) {
@@ -153,7 +168,7 @@ export function useDraftWithAi(rotaRef: RotaRef) {
     inFlight.current = controller;
     lastRequest.current = request;
     recordUsageEvent(usageEventName.draft_started, rotaRef.venueId);
-    dispatch({ event: draftActionName.started });
+    send({ event: draftActionName.started });
     streamDraft({ rotaRef, request, signal: controller.signal, onAction }).catch((error: unknown) => {
       if (controller.signal.aborted) {
         return;
@@ -170,7 +185,7 @@ export function useDraftWithAi(rotaRef: RotaRef) {
     inFlight.current = null;
     refetchRotaAfterShiftsChange(queryClient, rotaRef);
     refetchDraftAllowance(queryClient, rotaRef);
-    dispatch({ event: draftActionName.stopped });
+    send({ event: draftActionName.stopped });
   }
 
   function retry() {
@@ -179,3 +194,5 @@ export function useDraftWithAi(rotaRef: RotaRef) {
 
   return { state, draft, stop, retry };
 }
+
+export type DraftWithAiControls = ReturnType<typeof useDraftWithAi>;

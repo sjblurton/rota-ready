@@ -14,6 +14,8 @@ import { DepartmentTabs } from '@/features/rota/components/department-tabs/depar
 import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
 import { PublishRotaDialog } from './publish-rota-dialog/publish-rota-dialog';
 import { SendUpdatesDialog } from './send-updates-dialog/send-updates-dialog';
+import { PhoneDraft } from './phone-draft/phone-draft';
+import { PhoneDraftButton } from './phone-draft-button/phone-draft-button';
 import { PhoneRotaBar } from './phone-rota-bar/phone-rota-bar';
 import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
 import { WeekLink } from '@/features/rota/components/week-link/week-link';
@@ -34,10 +36,38 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
   const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(venueId));
   const isPhone = usePhoneLayout();
   const isWeekEmpty = rota.shifts.length === 0;
+  const hasWeekStarted = weekStart <= thisWeekStart;
   const rotaKey = `${rotaRef.departmentId}-${weekStart}`;
 
+  const body = (
+    <>
+      <div key={rotaKey} className="flex flex-wrap items-center gap-2">
+        <RotaStatusBadge status={rota.status} />
+        {!isPhone && <PublishRotaDialog rotaRef={rotaRef} />}
+        {!isPhone && <SendUpdatesDialog rotaRef={rotaRef} />}
+        {(!isPhone || isWeekEmpty) && <CopyLastWeekButton rotaRef={rotaRef} />}
+        {!isPhone && <DraftWithAi rotaRef={rotaRef} weekStarted={hasWeekStarted} />}
+        {isPhone && isWeekEmpty && <PhoneDraftButton rotaRef={rotaRef} weekStarted={hasWeekStarted} />}
+      </div>
+      <Card className="overflow-visible lg:overflow-hidden">
+        <CardContent className="flex flex-col gap-4">
+          <BankHolidaysThisWeekAlert rotaRef={rotaRef} today={today} />
+          {staffMembers.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.noStaff')}</p>}
+          {staffMembers.length > 0 && !hasGridRows(rota) && (
+            <p className="text-sm text-muted-foreground">{t(isPhone ? 'rota.phone.noRows' : 'rota.noRows')}</p>
+          )}
+          {hasGridRows(rota) && <RotaDayKey shouldShowUnavailable />}
+          {hasGridRows(rota) && <WarningsSummary rotaRef={rotaRef} />}
+          {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} />}
+          {!isPhone && <AddRowForm key={rotaKey} rotaRef={rotaRef} />}
+        </CardContent>
+      </Card>
+      {isPhone && <PhoneRotaBar rotaRef={rotaRef} weekStarted={hasWeekStarted} />}
+    </>
+  );
+
   return (
-    <div className={`flex flex-col gap-4 ${isPhone ? 'pb-(--bottom-bar-height)' : ''}`}>
+    <div className="flex flex-col gap-4">
       <PageHelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">
@@ -60,27 +90,12 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
         </div>
       </div>
       <DepartmentTabs rotaRef={rotaRef}>
-        <div key={rotaKey} className="flex flex-wrap items-center gap-2">
-          <RotaStatusBadge status={rota.status} />
-          {!isPhone && <PublishRotaDialog rotaRef={rotaRef} />}
-          {!isPhone && <SendUpdatesDialog rotaRef={rotaRef} />}
-          {(!isPhone || isWeekEmpty) && <CopyLastWeekButton rotaRef={rotaRef} />}
-          {(!isPhone || isWeekEmpty) && <DraftWithAi rotaRef={rotaRef} weekStarted={weekStart <= thisWeekStart} />}
-        </div>
-        <Card className="overflow-visible lg:overflow-hidden">
-          <CardContent className="flex flex-col gap-4">
-            <BankHolidaysThisWeekAlert rotaRef={rotaRef} today={today} />
-            {staffMembers.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.noStaff')}</p>}
-            {staffMembers.length > 0 && !hasGridRows(rota) && (
-              <p className="text-sm text-muted-foreground">{t('rota.noRows')}</p>
-            )}
-            {hasGridRows(rota) && <RotaDayKey shouldShowUnavailable />}
-            {hasGridRows(rota) && <WarningsSummary rotaRef={rotaRef} />}
-            {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} />}
-            {!isPhone && <AddRowForm key={rotaKey} rotaRef={rotaRef} />}
-          </CardContent>
-        </Card>
-        {isPhone && <PhoneRotaBar key={rotaKey} rotaRef={rotaRef} weekStarted={weekStart <= thisWeekStart} />}
+        {isPhone && (
+          <PhoneDraft key={rotaKey} rotaRef={rotaRef}>
+            {body}
+          </PhoneDraft>
+        )}
+        {!isPhone && body}
       </DepartmentTabs>
     </div>
   );

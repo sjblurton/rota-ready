@@ -8,6 +8,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { TFunction } from 'i18next';
 import { useQuery } from '@tanstack/react-query';
+import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
@@ -18,8 +19,12 @@ import { Field, FieldDescription, FieldLabel } from '@/shadcn/components/ui/fiel
 import { Textarea } from '@/shadcn/components/ui/textarea';
 import { draftAllowanceQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { apiErrorCodeMessage } from '@/i18n/api-error-message';
+import { draftProgress, draftSpoken } from '@/features/rota/components/rota-page/draft-announcement/draft-announcement';
 import { SkippedShifts } from './skipped-shifts/skipped-shifts';
-import { draftStatus, useDraftWithAi, type DraftState } from './use-draft-with-ai/use-draft-with-ai';
+import {
+  draftStatus,
+  type DraftWithAiControls,
+} from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
 
 function retryCanFix(code: ApiErrorCode | undefined) {
   return code === undefined || code === apiErrorCode.draft_failed || code === apiErrorCode.internal_error;
@@ -38,29 +43,6 @@ function keepFocusWhenStopGoes(stopButton: HTMLButtonElement) {
   };
 }
 
-function progress(t: TFunction, state: DraftState): string {
-  switch (state.status) {
-    case draftStatus.idle: {
-      return '';
-    }
-    case draftStatus.drafting: {
-      return state.shiftsAdded === 0 ? t('rota.draft.reading') : t('rota.draft.added', { count: state.shiftsAdded });
-    }
-    case draftStatus.finished: {
-      return t('rota.draft.finished', { count: state.shiftsAdded });
-    }
-    case draftStatus.stopped: {
-      return t('rota.draft.stopped', { count: state.shiftsAdded });
-    }
-    case draftStatus.stoppedEarly: {
-      return t('rota.draft.stoppedEarly', { count: state.shiftsAdded });
-    }
-    case draftStatus.failed: {
-      return state.shiftsAdded === 0 ? '' : t('rota.draft.added', { count: state.shiftsAdded });
-    }
-  }
-}
-
 function draftsLeft(t: TFunction, allowance: DraftAllowance) {
   if (allowance.draftsLeft === 0) {
     return t('rota.draft.noDraftsLeft');
@@ -68,41 +50,20 @@ function draftsLeft(t: TFunction, allowance: DraftAllowance) {
   return t('rota.draft.draftsLeft', { count: allowance.draftsLeft, total: allowance.draftsPerMonth });
 }
 
-function announcement(t: TFunction, state: DraftState): string {
-  switch (state.status) {
-    case draftStatus.idle: {
-      return '';
-    }
-    case draftStatus.drafting: {
-      return t('rota.draft.reading');
-    }
-    case draftStatus.finished:
-    case draftStatus.stopped:
-    case draftStatus.stoppedEarly: {
-      return progress(t, state);
-    }
-    case draftStatus.failed: {
-      return [apiErrorCodeMessage(t, state.code), progress(t, state)].filter(Boolean).join(' ');
-    }
-  }
-}
-
-function spoken(t: TFunction, state: DraftState): string {
-  const skipped = state.skipped.length > 0 ? t('rota.draft.skipped', { count: state.skipped.length }) : '';
-  return [announcement(t, state), state.status === draftStatus.drafting ? '' : skipped].filter(Boolean).join(', ');
-}
-
 interface DraftWithAiPanelProps {
   rotaRef: RotaRef;
+  controls: DraftWithAiControls;
+  isInDialog: boolean;
 }
 
-export function DraftWithAiPanel({ rotaRef }: DraftWithAiPanelProps) {
+export function DraftWithAiPanel({ rotaRef, controls, isInDialog }: DraftWithAiPanelProps) {
   const { t } = useTranslation();
-  const { state, draft, stop, retry } = useDraftWithAi(rotaRef);
+  const titleId = useId();
+  const { state, draft, stop, retry } = controls;
   const form = useForm({ resolver: zodResolver(draftRequestSchema), defaultValues: { instructions: '' } });
   const error = form.formState.errors.instructions;
   const isDrafting = state.status === draftStatus.drafting;
-  const shown = progress(t, state);
+  const shown = draftProgress(t, state);
   const { data: allowance } = useQuery(draftAllowanceQuery(rotaRef));
   const doesNeedCover = allowance?.needsCover === true;
   const hasNoDraftsLeft = allowance?.draftsLeft === 0;
@@ -123,12 +84,16 @@ export function DraftWithAiPanel({ rotaRef }: DraftWithAiPanelProps) {
   }
 
   return (
-    <Card role="region" aria-labelledby="draft-title">
+    <Card {...(!isInDialog && { role: 'region', 'aria-labelledby': titleId })}>
       <CardHeader>
-        <CardTitle>
-          <h3 id="draft-title">{t('rota.draft.title')}</h3>
-        </CardTitle>
-        <CardDescription>{t('rota.draft.description')}</CardDescription>
+        {!isInDialog && (
+          <>
+            <CardTitle>
+              <h3 id={titleId}>{t('rota.draft.title')}</h3>
+            </CardTitle>
+            <CardDescription>{t('rota.draft.description')}</CardDescription>
+          </>
+        )}
         <div className="pt-1">
           <HelpLink task="draft-a-week-with-ai" />
         </div>
@@ -181,7 +146,7 @@ export function DraftWithAiPanel({ rotaRef }: DraftWithAiPanelProps) {
           </div>
         )}
         <div aria-live="polite" aria-atomic="true" className="sr-only">
-          {spoken(t, state)}
+          {draftSpoken(t, state)}
         </div>
       </CardContent>
     </Card>

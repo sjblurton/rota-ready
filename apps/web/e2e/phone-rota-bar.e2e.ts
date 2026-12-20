@@ -17,6 +17,10 @@ const venueName = 'The Bell';
 const phone360 = { width: 360, height: 740 };
 const minimumTapHeight = 44;
 
+async function expectTapTarget(button: Locator) {
+  await expect.poll(async () => (await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(minimumTapHeight);
+}
+
 test.describe.serial('The phone Rota bar', () => {
   let context: BrowserContext;
   let page: Page;
@@ -39,10 +43,6 @@ test.describe.serial('The phone Rota bar', () => {
     await expect(
       page.getByRole('heading', { name: `Week of ${formatLocalDate(week, { withYear: true })}` }),
     ).toBeVisible();
-  }
-
-  async function expectTapTarget(button: Locator) {
-    await expect.poll(async () => (await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(minimumTapHeight);
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
