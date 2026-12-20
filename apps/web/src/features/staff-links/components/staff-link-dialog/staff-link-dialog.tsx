@@ -54,7 +54,7 @@ export function StaffLinkDialog({ venueId, staffMember }: StaffLinkDialogProps) 
           <FieldLabel htmlFor={`${id}-url`}>{t('staffLink.url')}</FieldLabel>
           <Input
             id={`${id}-url`}
-            aria-label={t('staffLink.url')}
+
             readOnly
             value={url}
             onFocus={(event) => event.currentTarget.select()}

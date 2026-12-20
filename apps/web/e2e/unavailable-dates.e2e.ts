@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import {
   calendarOf,
@@ -23,6 +23,30 @@ import {
 const venueName = 'The Wheatsheaf';
 const timeZone = 'Europe/London';
 const note = 'Two weeks in Spain';
+
+async function addAriaInvalidCopyOf(picker: Locator) {
+  const reference = picker.page().locator('[data-reference-picker]');
+  await picker.evaluate((element) => {
+    const copy = document.createElement('button');
+    const classNames = (element.getAttribute('class') ?? '').split(' ');
+    copy.setAttribute(
+      'class',
+      classNames.filter((name) => !/^(dark:)?(focus-visible:)?(border|ring)-destructive/.test(name)).join(' '),
+    );
+    copy.setAttribute('aria-invalid', 'true');
+    copy.dataset.referencePicker = '';
+    element.after(copy);
+  });
+  return reference;
+}
+
+function settledLookOf(element: Locator) {
+  return element.evaluate(async (node) => {
+    await Promise.all(node.getAnimations().map((animation) => animation.finished));
+    const style = getComputedStyle(node);
+    return `${style.borderColor} | ${style.boxShadow}`;
+  });
+}
 
 test.describe.serial("A Staff Member's Unavailable dates", () => {
   let page: Page;
@@ -92,6 +116,32 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
     await samsUnavailableCell().click();
     await expect(samsSection().getByLabel('First date')).toBeFocused();
   });
+
+  for (const colourScheme of ['light', 'dark'] as const) {
+    test(`keeps the red border and ring on the focused First date after adding no date, in ${colourScheme} mode`, async () => {
+      await page.evaluate(
+        (isDark) => document.documentElement.classList.toggle('dark', isDark),
+        colourScheme === 'dark',
+      );
+      const firstDate = samsSection().getByLabel('First date');
+      await firstDate.focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(firstDate).toBeFocused();
+      await expect(samsSection().getByText('Pick a date', { exact: true }).first()).toBeVisible();
+
+      const reference = await addAriaInvalidCopyOf(firstDate);
+      await reference.focus();
+      const expected = await settledLookOf(reference);
+      await reference.evaluate((node) => node.remove());
+      await firstDate.blur();
+      await firstDate.focus();
+      expect(await settledLookOf(firstDate)).toBe(expected);
+      await page.evaluate(() => document.documentElement.classList.remove('dark'));
+    });
+  }
 
   test('shows the chosen first date in the local format', async () => {
     await pickDate(samsSection().getByLabel('First date'), holidayStart);
