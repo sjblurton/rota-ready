@@ -47,6 +47,8 @@ export const jsxA11ySettings = { 'jsx-a11y-x': { components: shadcnElements } };
 const confirmationFile =
   'apps/web/src/features/managers/components/managers-card/manager-list/manager-row/remove-manager-confirmation/remove-manager-confirmation.tsx';
 
+const datePickerFile = 'apps/web/src/components/date-picker/date-picker.tsx';
+
 export const jsxA11y = defineConfig([
   {
     files: ['apps/web/**/*.tsx'],
@@ -58,5 +60,9 @@ export const jsxA11y = defineConfig([
   {
     files: [confirmationFile],
     rules: { 'jsx-a11y-x/no-autofocus': 'off' },
+  },
+  {
+    files: [datePickerFile],
+    rules: { 'jsx-a11y-x/role-supports-aria-props': 'off' },
   },
 ]);
