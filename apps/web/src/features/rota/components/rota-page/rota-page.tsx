@@ -70,7 +70,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
             {staffMembers.length > 0 && !hasGridRows(rota) && (
               <p className="text-sm text-muted-foreground">{t('rota.noRows')}</p>
             )}
-            {hasGridRows(rota) && <RotaDayKey />}
+            {hasGridRows(rota) && <RotaDayKey shouldShowUnavailable />}
             {hasGridRows(rota) && <WarningsSummary rotaRef={rotaRef} />}
             {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} />}
             <AddRowForm key={rotaKey} rotaRef={rotaRef} />

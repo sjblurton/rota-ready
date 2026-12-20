@@ -461,7 +461,11 @@
     "viewer": {
       "notPublished": "Not published yet",
       "nothingThisDay": "Nobody is working",
-      "shiftOf": "{{name}}, {{times}}"
+      "shiftOf": "{{name}}, {{times}}",
+      "shiftLabel": "View {{name}}'s Shift on {{day}}, {{times}}",
+      "shiftTitle": "Shift",
+      "role": "Role",
+      "reply": "Reply"
     },
     "phone": {
       "hoursOf": "{{worked}} of {{limit}}",

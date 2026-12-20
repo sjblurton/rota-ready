@@ -1,13 +1,14 @@
 import { shiftFormValues, type Shift } from '@rota-ready/shared';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { PhoneGridTable, type PhoneGridRow } from '@/features/rota/components/phone-grid-table/phone-grid-table';
 import { canRemoveFromRota } from '../can-remove-from-rota/can-remove-from-rota';
+import { unavailableDayCellClassName } from '../unavailable-on-rota/unavailable-on-rota';
 import { useRotaGridData } from '../use-rota-grid-data/use-rota-grid-data';
 import { PhoneAddAnotherDialog, type AnotherShiftTarget } from './phone-add-another-dialog/phone-add-another-dialog';
 import { PhoneDayCell } from './phone-day-cell/phone-day-cell';
-import { PhoneDayHead } from './phone-day-head/phone-day-head';
-import { PhoneStaffHeading } from './phone-staff-heading/phone-staff-heading';
+import { PhoneHours } from './phone-hours/phone-hours';
+import { PhoneStaffBadges } from './phone-staff-badges/phone-staff-badges';
 
 interface PhoneRotaGridProps {
   rotaRef: RotaRef;
@@ -15,7 +16,6 @@ interface PhoneRotaGridProps {
 }
 
 export function PhoneRotaGrid({ rotaRef, today }: PhoneRotaGridProps) {
-  const { t } = useTranslation();
   const [anotherOpened, setAnotherOpened] = useState<{ target: AnotherShiftTarget; rotaKey: string } | null>(null);
   const rotaKey = `${rotaRef.departmentId}-${rotaRef.weekStart}`;
   if (anotherOpened && anotherOpened.rotaKey !== rotaKey) {
@@ -35,46 +35,46 @@ export function PhoneRotaGrid({ rotaRef, today }: PhoneRotaGridProps) {
     });
   }
 
+  const gridRows = rows.map((staffMember): PhoneGridRow => {
+    const isRemoved = removedFromRota.has(staffMember.id);
+    return {
+      staffMember,
+      isRemoved,
+      hours: <PhoneHours hours={data.hours.find(({ staffMemberId }) => staffMemberId === staffMember.id)} />,
+      badges: (
+        <PhoneStaffBadges
+          rotaRef={rotaRef}
+          staffMember={staffMember}
+          restWarnings={data.restWarnings}
+          isRemoved={isRemoved}
+          canRemove={canRemoveFromRota(staffMember, { removedFromRota, weekEnded, shifts })}
+        />
+      ),
+      cell: (day) => {
+        const shiftsOfDay = data.shiftsIn({ staffMemberId: staffMember.id, day: day.date });
+        const unavailable = data.unavailableOn({ staffMemberId: staffMember.id, localDate: day.date });
+        return {
+          unavailableTint: unavailableDayCellClassName(shiftsOfDay.length === 0 ? unavailable : null),
+          content: (
+            <PhoneDayCell
+              rotaRef={rotaRef}
+              staffMember={staffMember}
+              day={day}
+              shifts={shiftsOfDay}
+              removedShifts={data.removedShiftsIn({ staffMemberId: staffMember.id, day: day.date })}
+              unavailable={unavailable}
+              canAdd={!isRemoved}
+              onAddAnother={addAnotherAfter}
+            />
+          ),
+        };
+      },
+    };
+  });
+
   return (
     <>
-      <table aria-label={t('rota.title')} className="w-full table-fixed border-collapse text-sm">
-        <thead className="sticky top-0 z-10 bg-card">
-          <tr>
-            {days.map((day) => (
-              <PhoneDayHead key={day.date} day={day} />
-            ))}
-          </tr>
-        </thead>
-        {rows.map((staffMember) => (
-          <tbody key={staffMember.id}>
-            <tr>
-              <PhoneStaffHeading
-                rotaRef={rotaRef}
-                staffMember={staffMember}
-                hours={data.hours.find(({ staffMemberId }) => staffMemberId === staffMember.id)}
-                restWarnings={data.restWarnings}
-                removed={removedFromRota.has(staffMember.id)}
-                canRemove={canRemoveFromRota(staffMember, { removedFromRota, weekEnded, shifts })}
-              />
-            </tr>
-            <tr>
-              {days.map((day) => (
-                <PhoneDayCell
-                  key={day.date}
-                  rotaRef={rotaRef}
-                  staffMember={staffMember}
-                  day={day}
-                  shifts={data.shiftsIn({ staffMemberId: staffMember.id, day: day.date })}
-                  removedShifts={data.removedShiftsIn({ staffMemberId: staffMember.id, day: day.date })}
-                  unavailable={data.unavailableOn({ staffMemberId: staffMember.id, localDate: day.date })}
-                  canAdd={!removedFromRota.has(staffMember.id)}
-                  onAddAnother={addAnotherAfter}
-                />
-              ))}
-            </tr>
-          </tbody>
-        ))}
-      </table>
+      <PhoneGridTable days={days} rows={gridRows} />
       <PhoneAddAnotherDialog rotaRef={rotaRef} target={another} onClose={() => setAnotherOpened(null)} />
     </>
   );

@@ -5,7 +5,7 @@ import { markerIcon, todayClassName } from '@/features/rota/components/rota-page
 import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
 import { KeySwatch } from './key-swatch/key-swatch';
 
-export function DayKeyList() {
+export function DayKeyList({ shouldShowUnavailable }: { shouldShowUnavailable: boolean }) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
   return (
@@ -26,14 +26,18 @@ export function DayKeyList() {
         <KeySwatch className="border-border" icon={Flag} />
         {t('rota.dayKey.bankHoliday')}
       </li>
-      <li className="flex items-center gap-2">
-        <KeySwatch className="day-unavailable border-unavailable-border" icon={CalendarX} />
-        {t('rota.dayKey.unavailableAllDay')}
-      </li>
-      <li className="flex items-center gap-2">
-        <KeySwatch className="day-unavailable-part border-unavailable-part-border" icon={Clock} />
-        {t(isPhone ? 'rota.dayKey.unavailablePartDayPhone' : 'rota.dayKey.unavailablePartDay')}
-      </li>
+      {shouldShowUnavailable && (
+        <>
+          <li className="flex items-center gap-2">
+            <KeySwatch className="day-unavailable border-unavailable-border" icon={CalendarX} />
+            {t('rota.dayKey.unavailableAllDay')}
+          </li>
+          <li className="flex items-center gap-2">
+            <KeySwatch className="day-unavailable-part border-unavailable-part-border" icon={Clock} />
+            {t(isPhone ? 'rota.dayKey.unavailablePartDayPhone' : 'rota.dayKey.unavailablePartDay')}
+          </li>
+        </>
+      )}
     </ul>
   );
 }
