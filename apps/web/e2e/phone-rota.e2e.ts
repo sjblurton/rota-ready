@@ -344,9 +344,63 @@ test.describe.serial('The phone Rota', () => {
 
   test('explains part-day Unavailable in the key with the phone words', async () => {
     await openWeek(draftWeek);
+    await page.getByRole('button', { name: 'Key', exact: true }).click();
     await expect(page.getByRole('list', { name: 'Key' })).toContainText(
       'Unavailable part of the day: tap the day to see the times',
     );
+  });
+
+  test('shows every line of an open key and warnings list when the screen gets narrower', async () => {
+    await page.setViewportSize({ width: 800, height: phone360.height });
+    await openWeek(draftWeek);
+    await page.getByRole('button', { name: 'Key', exact: true }).click();
+    await page
+      .getByRole('status')
+      .getByRole('button', { name: /^\d+ warnings?$/ })
+      .click();
+    await expect(page.getByRole('list', { name: 'Other warnings' })).toBeVisible();
+
+    await page.setViewportSize(phone360);
+
+    for (const name of [/^Key$/, /^\d+ warnings?$/]) {
+      const region = page.getByRole('region', { name });
+      await expect
+        .poll(async () => {
+          const opened = await region.boundingBox();
+          const lastLine = await region.getByRole('listitem').last().boundingBox();
+          if (!opened || !lastLine) return false;
+          return lastLine.y + lastLine.height <= opened.y + opened.height;
+        })
+        .toBe(true);
+    }
+    await page.setViewportSize(phone390);
+  });
+
+  test('keeps the key and the warnings to one line each until they are tapped', async ({ browserName }, testInfo) => {
+    await openWeek(draftWeek);
+    const key = page.getByRole('button', { name: 'Key', exact: true });
+    const warnings = page.getByRole('status').getByRole('button', { name: /^\d+ warnings?$/ });
+    const warningList = page.getByRole('list', { name: /warnings/i });
+    for (const line of [key, warnings]) {
+      await expect(line).toHaveAttribute('aria-expanded', 'false');
+      const height = (await line.boundingBox())?.height;
+      expect(height).toBeGreaterThanOrEqual(minimumTapHeight);
+      expect(height).toBeLessThan(minimumTapHeight * 1.5);
+    }
+    await expect(page.getByRole('list', { name: 'Key' })).toHaveCount(0);
+    await expect(warningList).toHaveCount(0);
+    await screenshotStep(page, { browserName, testInfo, name: 'key-and-warnings-closed' });
+
+    await warnings.click();
+
+    await expect(page.getByText('You can still save and Publish.')).toBeVisible();
+    await expect(warningList.first()).toBeVisible();
+    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+    await screenshotStep(page, { browserName, testInfo, name: 'warnings-open' });
+
+    await warnings.click();
+
+    await expect(warningList).toHaveCount(0);
   });
 
   test('keeps the days in view while scrolling down', async () => {

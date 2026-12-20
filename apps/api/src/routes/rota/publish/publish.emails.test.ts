@@ -176,7 +176,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
       });
 
       it('accepts one and responds to the other with 409', () => {
-        expect(responses.map((each) => each.status).sort()).toEqual([200, 409]);
+        expect(responses.map((each) => each.status).sort((a, b) => a - b)).toEqual([200, 409]);
       });
 
       it('emails Sam once', () => {

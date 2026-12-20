@@ -1,4 +1,4 @@
-import { useQueryClient, type QueryFunction } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { rotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -23,7 +23,8 @@ export function useRotaRefreshOnOpen(rotaRef: RotaRef) {
     }
     setState(refreshState.loading);
     const { queryKey, queryFn } = rotaQuery(rotaRef);
-    const options = { queryKey: [...queryKey], queryFn: queryFn as QueryFunction };
+    if (typeof queryFn !== 'function') return;
+    const options = { queryKey, queryFn };
     queryClient
       .getQueryCache()
       .build(queryClient, options)

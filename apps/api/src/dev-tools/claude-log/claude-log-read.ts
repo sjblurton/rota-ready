@@ -1,17 +1,22 @@
-import type { LoggedCall } from './claude-log-proxy.js';
+import { z } from 'zod';
+import { loggedCallOf, type LoggedCall } from './claude-log-proxy.js';
 
 const PROPOSE_SHIFT = 'propose_shift';
 
-interface ContentBlock {
-  type: string;
-  id?: string;
-  name?: string;
-  text?: string;
-  input?: unknown;
-  tool_use_id?: string;
-  content?: unknown;
-  is_error?: boolean;
-}
+const contentBlockSchema = z.looseObject({
+  type: z.string(),
+  id: z.string().optional(),
+  name: z.string().optional(),
+  text: z.string().optional(),
+  input: z.unknown().optional(),
+  tool_use_id: z.string().optional(),
+  content: z.unknown().optional(),
+  is_error: z.boolean().optional(),
+});
+
+type ContentBlock = z.infer<typeof contentBlockSchema>;
+
+const recordSchema = z.record(z.string(), z.unknown());
 
 interface Message {
   role: string;
@@ -47,7 +52,8 @@ interface ProposedShift {
 const NO_USAGE: Usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
 function asRecord(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+  const parsed = recordSchema.safeParse(value);
+  return parsed.success ? parsed.data : {};
 }
 
 function numberOf(value: unknown): number {
@@ -94,7 +100,8 @@ function answerFromStream(response: string): Answer {
     } else if (event.type === 'message_delta') {
       usage = { ...usage, outputTokens: numberOf(asRecord(event.usage).output_tokens) };
     } else if (event.type === 'content_block_start') {
-      blocks[index] = { ...(asRecord(event.content_block) as unknown as ContentBlock) };
+      const started = contentBlockSchema.safeParse(event.content_block);
+      if (started.success) blocks[index] = { ...started.data };
     } else if (event.type === 'content_block_delta') {
       const delta = asRecord(event.delta);
       const block = blocks[index];
@@ -113,7 +120,8 @@ function answerFromStream(response: string): Answer {
 
 function answerOf({ response }: LoggedCall): Answer {
   const whole = asRecord(parseJson(response));
-  if (Array.isArray(whole.content)) return { blocks: whole.content as ContentBlock[], usage: usageOf(whole.usage) };
+  const wholeBlocks = z.array(contentBlockSchema).safeParse(whole.content);
+  if (wholeBlocks.success) return { blocks: wholeBlocks.data, usage: usageOf(whole.usage) };
   return answerFromStream(response);
 }
 
@@ -269,8 +277,8 @@ export function parseLog(text: string): LoggedCall[] {
     .split('\n')
     .filter((line) => line.trim() !== '')
     .flatMap((line) => {
-      const call = parseJson(line);
-      return call === null ? [] : [call as LoggedCall];
+      const call = loggedCallOf(parseJson(line));
+      return call === null ? [] : [call];
     });
 }
 
