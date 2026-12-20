@@ -15,6 +15,7 @@
     "@tanstack/eslint-plugin-query": "^5.108.9",
     "@typescript-eslint/utils": "^8.76.0",
     "eslint-plugin-i18next": "^6.1.5",
+    "eslint-plugin-jsx-a11y-x": "0.2.1",
     "eslint-plugin-playwright": "2.12.3",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-you-might-not-need-an-effect": "^1.4.0",
