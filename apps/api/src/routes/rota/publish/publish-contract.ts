@@ -11,5 +11,5 @@ export const publishContract = contract({
   params: departmentWeekPathSchema,
   records: ['activeDepartmentInPath'],
   response: { status: 200, schema: publishResultSchema },
-  errors: { not_found: 404, rota_already_published: 409 },
+  errors: { not_found: 404, rota_already_published: 409, rota_has_no_shifts: 409 },
 });

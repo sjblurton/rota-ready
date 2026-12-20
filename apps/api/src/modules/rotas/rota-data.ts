@@ -102,6 +102,10 @@ export function deleteRotaRow(db: DbClient, { rotaId, staffMemberId }: DeleteRot
   return db.rotaRow.delete({ where: { rotaId_staffMemberId: { rotaId, staffMemberId } } });
 }
 
+export function findRota(db: DbClient, rotaId: string) {
+  return db.rota.findUniqueOrThrow({ where: { id: rotaId } });
+}
+
 type FindRotaOfWeekArguments = { departmentId: string; weekStart: string };
 
 export function findRotaOfWeek(db: DbClient, { departmentId, weekStart }: FindRotaOfWeekArguments) {

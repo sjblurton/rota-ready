@@ -29,6 +29,7 @@ test.describe.serial('The phone Rota bar', () => {
   let emptyWeek: string;
   let draftWeek: string;
   let publishedWeek: string;
+  let oneShiftWeek: string;
 
   function bar() {
     return page.getByRole('region', { name: 'Rota actions' });
@@ -58,7 +59,8 @@ test.describe.serial('The phone Rota bar', () => {
     emptyWeek = addDays(await thisWeekShownTo(page, venueId), 7);
     draftWeek = addDays(emptyWeek, 7);
     publishedWeek = addDays(emptyWeek, 14);
-    for (const week of [draftWeek, publishedWeek]) {
+    oneShiftWeek = addDays(emptyWeek, 21);
+    for (const week of [draftWeek, publishedWeek, oneShiftWeek]) {
       await addShift(
         owner,
         { id: venueId, timeZone: 'Europe/London' },
@@ -140,6 +142,31 @@ test.describe.serial('The phone Rota bar', () => {
     await expect(page.getByRole('menuitem', { name: 'Copy Last Week' })).toHaveCount(0);
     await expect(page.getByRole('menuitem', { name: 'Add a row' })).toBeVisible();
     await page.keyboard.press('Escape');
+  });
+
+  test('keeps Publish disabled in an empty Week, with the reason as text it is described by', async ({
+    browserName,
+  }, testInfo) => {
+    await openWeek(emptyWeek);
+    const publish = bar().getByRole('button', { name: 'Publish' });
+    await expect(publish).toBeDisabled();
+    await expect(publish).toHaveAccessibleDescription('Add a Shift before you Publish.');
+    await expect(page.getByRole('main').getByText('Add a Shift before you Publish.')).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test('disables Publish again once the last Shift of the Week is deleted', async () => {
+    await openWeek(oneShiftWeek);
+    const publish = bar().getByRole('button', { name: 'Publish' });
+    await expect(publish).toBeEnabled();
+    await page
+      .getByRole('table', { name: 'Rota' })
+      .getByRole('button', { name: /Ana Ash's Shift on .*09:00–13:00/ })
+      .click();
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Delete Shift' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(publish).toBeDisabled();
+    await expect(publish).toHaveAccessibleDescription('Add a Shift before you Publish.');
   });
 
   test('swaps Publish for Send Updates once a Published Shift changes, and has no main button before', async ({
