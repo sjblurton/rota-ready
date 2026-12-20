@@ -5,11 +5,11 @@ import { localDateOf } from '@rota-ready/shared';
 import { createClient } from '@supabase/supabase-js';
 import { parseStaffLinkKey } from '#src/modules/staff-links/staff-link-token.js';
 import { createDb } from '#src/lib/db.js';
-import { seedBusyVenue } from './busy-venue.js';
+import { seedBusyVenue } from './seed-busy-venue.js';
 import { isLocalUrl } from './local-only.js';
 import { reseedVenueOf } from './reseed.js';
 import { seedManagerOfVenueOwnedBy } from './seed-manager.js';
-import type { SeedOwner, VenueSeed } from './seeder.js';
+import type { SeedOwner, VenueSeed } from './dev-seeder.js';
 
 const PASSWORD = 'seeded';
 const DEV_EMAIL = 'dev@seeded.com';
