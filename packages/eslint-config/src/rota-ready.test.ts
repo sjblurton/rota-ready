@@ -417,3 +417,22 @@ describe('the files rotaReady skips', () => {
     });
   });
 });
+
+describe('the console rule rotaReady sets', () => {
+  describe.each([
+    { kind: 'an API script', file: 'apps/api/scripts/claude-log.ts' },
+    { kind: 'an API service', file: 'apps/api/src/routes/roles/add-role/add-role-service.ts' },
+    { kind: 'a web component', file: noteDialog },
+    { kind: 'a CI script', file: '.github/scripts/ci-report.mjs' },
+  ])('when it lints $kind', ({ file }) => {
+    let noConsole: unknown[] | undefined;
+
+    beforeEach(async () => {
+      noConsole = (await rulesFor(file))['no-console'];
+    });
+
+    it('fails every console method', () => {
+      expect(noConsole).toEqual([2]);
+    });
+  });
+});

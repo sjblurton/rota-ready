@@ -14,7 +14,7 @@
     "db:migrate": "pnpm --filter @rota-ready/api db:migrate",
     "db:check-migrations": "pnpm --filter @rota-ready/api db:check-migrations",
     "db:seed": "pnpm --filter @rota-ready/api db:seed",
-    "dev:seed": "sh -c 'pnpm db:seed \"$@\" && pnpm dev' dev:seed",
+    "dev:seed": "pnpm --filter @rota-ready/api dev:seed",
     "dev:claude-log": "pnpm --filter @rota-ready/api claude-log",
     "wt": ".github/scripts/worktree.sh",
     "wt:done": ".github/scripts/worktree.sh --done",
