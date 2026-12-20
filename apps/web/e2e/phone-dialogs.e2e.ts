@@ -375,16 +375,25 @@ for (const width of [360, 390]) {
         await page.unrouteAll({ behavior: 'ignoreErrors' });
       });
 
-      test('shows the message at the top, clear of the buttons', async () => {
+      test('shows the message wholly on screen, clear of the Close button, the title and the buttons', async () => {
         const toast = page.locator('[data-sonner-toast][data-type="error"]');
         await expect(toast).toBeVisible();
         const toastBox = await settledBox(toast);
         expect(toastBox.y).toBeGreaterThanOrEqual(0);
+        expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(phoneHeight);
+        const closeBox = await dialog().getByRole('button', { name: 'Close' }).boundingBox();
+        const titleBox = await dialog().getByRole('heading', { name: 'Add a Shift' }).boundingBox();
         const submitBox = await dialog().getByRole('button', { name: 'Add Shift' }).boundingBox();
         const cancelBox = await footer().getByRole('button', { name: 'Cancel' }).boundingBox();
+        expect(closeBox).not.toBeNull();
+        expect(titleBox).not.toBeNull();
         expect(submitBox).not.toBeNull();
         expect(cancelBox).not.toBeNull();
-        expect(toastBox.y + toastBox.height).toBeLessThan(Math.min(submitBox?.y ?? 0, cancelBox?.y ?? 0));
+        const toastTop = toastBox.y;
+        const toastBottom = toastBox.y + toastBox.height;
+        expect(toastTop).toBeGreaterThanOrEqual((closeBox?.y ?? 0) + (closeBox?.height ?? 0));
+        expect(toastTop).toBeGreaterThanOrEqual((titleBox?.y ?? 0) + (titleBox?.height ?? 0));
+        expect(toastBottom).toBeLessThanOrEqual(Math.min(submitBox?.y ?? 0, cancelBox?.y ?? 0));
       });
 
       test('lets the person tap the button again straight away', async () => {
