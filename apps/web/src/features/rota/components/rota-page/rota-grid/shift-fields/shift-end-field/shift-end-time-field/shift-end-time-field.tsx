@@ -3,8 +3,9 @@ import { useId, type ChangeEvent } from 'react';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
+import { FieldError } from '@/components/field-error/field-error';
 import { EndTimeOptions } from '@/components/end-time-options/end-time-options';
-import { Field, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
+import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 
 export function ShiftEndTimeField() {

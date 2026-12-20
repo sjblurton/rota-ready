@@ -4,9 +4,10 @@ import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
+import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
+import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { useRespondToShift } from '@/features/staff-links/queries/staff-link-mutations/staff-link-mutations';
 

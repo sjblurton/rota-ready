@@ -52,7 +52,7 @@ apps/web/src/
 └── shadcn/                everything the shadcn CLI writes: components/ui/ and lib/utils.ts (cn)
 ```
 
-- **shadcn components** live in `shadcn/components/ui/`. They are the basic pieces, such as a button, an input or a field. Add them with the shadcn CLI (`pnpm dlx shadcn@latest add <name>` from `apps/web`), never by hand. `components.json` points every CLI alias into `src/shadcn/`, so whatever the CLI writes lands there. `src/shadcn/` belongs to the CLI. Nobody edits it by hand, and our layout rules (ADR-0018) and lint rules for our own code don't apply to it. `apps/web/tsconfig.ui.json` typechecks the shadcn components and turns off `exactOptionalPropertyTypes`, so they compile as the CLI writes them. App code sees them through that project's declarations and stays strict.
+- **shadcn components** live in `shadcn/components/ui/`. They are the basic pieces, such as a button, an input or a field. Add them with the shadcn CLI (`pnpm dlx shadcn@latest add <name>` from `apps/web`), never by hand. `components.json` points every CLI alias into `src/shadcn/`, so whatever the CLI writes lands there. `src/shadcn/` belongs to the CLI. Nobody edits it by hand. When a shadcn component needs to behave differently, build a product component (below) that composes it, as `components/field-error/field-error.tsx` does. Our layout rules (ADR-0018) don't apply to the folder, and ESLint skips it. `apps/web/tsconfig.ui.json` typechecks the shadcn components and turns off `exactOptionalPropertyTypes`, so they compile as the CLI writes them. App code sees them through that project's declarations and stays strict.
 - **shadcn recipes.** A shadcn docs page that shows a composition with nothing to install, such as Date Picker, Combobox or Data Table, is a recipe. Build a recipe as a product component (below) from components the CLI added, and leave `src/shadcn/` as the CLI wrote it. `components/date-picker/date-picker.tsx` is the example. It composes `Popover`, `Button` and `Calendar`.
 - **Product components** compose shadcn components into a product concept, such as a delete dialog or the application header. Name each one for what it does. If it names a glossary concept, it goes in that feature's folder, however many features use it. If it doesn't, it goes in `components/`.
 - **Queries and mutations** go in the `queries/` folder of the feature they belong to, such as `queries/venue-queries/venue-queries.ts` and `queries/venue-mutations/venue-mutations.ts`. See [Reading and changing data](#reading-and-changing-data).
@@ -272,10 +272,9 @@ Use the first option that works. Each one costs more at upgrade time than the on
 1. **The theme.** Colours, radius, fonts and spacing are design tokens in `apps/web/src/index.css`. Changing a token changes every component, and costs nothing at upgrade time.
 2. **`className` where it is used.** Every component merges `className` with its own classes using `cn` (tailwind-merge), so a conflicting class wins. Use this for anything contextual, such as a width in one layout.
 3. **Composition.** Build the behaviour from the component's parts where it is needed, for example `Field`, `FieldLabel`, `Input` and `FieldError` for a form field. See [Composing instead of wrapping](#composing-instead-of-wrapping).
-4. **Add to the component file.** For example, a new `cva` variant or size.
-5. **Change the component's existing code.** Avoid this.
+4. **Our own component.** When the first three aren't enough, build a product component in `components/` that uses the shadcn one. `components/field-error/field-error.tsx` is the example: it translates each message, then hands it to shadcn's `FieldError`.
 
-Options 4 and 5 change generated shadcn code, which the CLI overwrites when a component is re-added or upgraded. CI fails a pull request that edits an existing file in `src/shadcn/`, so take option 4 or 5 only with the user's agreement. A pull request that upgrades components with the CLI carries the `shadcn-upgrade` label, which skips that check.
+Never edit a file in `src/shadcn/`. The CLI overwrites it when a component is added again or upgraded, and CI fails a pull request that changes one. A pull request that upgrades components with the CLI carries the `shadcn-upgrade` label, which skips that check.
 
 ## Colour
 
