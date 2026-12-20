@@ -74,7 +74,7 @@ export function PhoneRotaGrid({ rotaRef, today }: PhoneRotaGridProps) {
 
   return (
     <>
-      <PhoneGridTable days={days} rows={gridRows} />
+      <PhoneGridTable rotaRef={rotaRef} days={days} rows={gridRows} />
       <PhoneAddAnotherDialog rotaRef={rotaRef} target={another} onClose={() => setAnotherOpened(null)} />
     </>
   );

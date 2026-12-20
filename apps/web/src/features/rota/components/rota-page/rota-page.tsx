@@ -1,4 +1,4 @@
-import { addDays, formatLocalDate, rotaStatus } from '@rota-ready/shared';
+import { addDays, rotaStatus } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { BankHolidaysThisWeekAlert } from '@/features/bank-holidays/components/bank-holidays-this-week-alert/bank-holidays-this-week-alert';
@@ -14,6 +14,7 @@ import { DepartmentTabs } from '@/features/rota/components/department-tabs/depar
 import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
 import { PublishRotaDialog } from './publish-rota-dialog/publish-rota-dialog';
 import { SendUpdatesDialog } from './send-updates-dialog/send-updates-dialog';
+import { WeekHeading } from '@/features/rota/components/week-heading/week-heading';
 import { WeekLink } from '@/features/rota/components/week-link/week-link';
 import { hasGridRows, refreshingRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
@@ -36,11 +37,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
     <div className="flex flex-col gap-4">
       <PageHelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">
-          {t('rota.weekOf', {
-            date: formatLocalDate(rota.weekStart, { withYear: true }),
-          })}
-        </h2>
+        <WeekHeading weekStart={rota.weekStart} />
         <div className="flex flex-wrap gap-2">
           <WeekLink venueId={venueId} weekStart={addDays(weekStart, -7)} department={department}>
             {t('rota.previousWeek')}
