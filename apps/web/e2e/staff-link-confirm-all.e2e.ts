@@ -374,13 +374,13 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     await confirmAllIn(weekFour, 2).click();
 
     await expect(answeredMessage()).toHaveText(
-      `${weekPrefix(weekFour)} No Shifts were confirmed. Reload the page to see the latest Shifts.`,
+      `${weekPrefix(weekFour)} We couldn't check your Shifts. Reload the page to see the latest.`,
     );
     await staffLinkPage.unroute(pageRequest);
   });
 
   type Colleague = { staffLink: string; shifts: Shift[] };
-  const colleagues = {} as Record<'pat' | 'lee' | 'kim' | 'dee' | 'eve', Colleague>;
+  const colleagues = {} as Record<'pat' | 'lee' | 'kim' | 'dee' | 'eve' | 'ray' | 'zoe', Colleague>;
 
   function laterWeek() {
     return addDays(nextWeek, 21);
@@ -397,13 +397,15 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     return `Week of ${formatLocalDate(laterWeek(), { withYear })}:`;
   }
 
-  test('sets up five more Staff Members with two Shifts each in a later Week', async () => {
+  test('sets up seven more Staff Members with two Shifts each in a later Week', async () => {
     for (const [key, name] of [
       ['pat', 'Pat Smith'],
       ['lee', 'Lee Brown'],
       ['kim', 'Kim Jones'],
       ['dee', 'Dee Owens'],
       ['eve', 'Eve Hart'],
+      ['ray', 'Ray Cole'],
+      ['zoe', 'Zoe Lane'],
     ] as const) {
       const member = await addStaffMember(owner, venueId, {
         name,
@@ -475,6 +477,49 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     );
     await expect(colleaguePage.getByRole('status').filter({ hasText: 'Confirming' })).toBeHidden();
     await context.setOffline(false);
+    await context.close();
+  });
+
+  test("doesn't say no Shifts were confirmed when an earlier try saved them and the page can't be refreshed", async ({
+    browser,
+  }) => {
+    const { context, colleaguePage } = await openColleague(browser, colleagues.ray);
+    const confirmAllButton = colleaguePage.getByRole('button', { name: 'Confirm all 2 Shifts' });
+    await expect(confirmAllButton).toBeVisible();
+    for (const { id } of colleagues.ray.shifts) {
+      await respondAsStaffMember(owner, {
+        staffLink: colleagues.ray.staffLink,
+        shiftId: id,
+        response: { response: 'confirmed' },
+      });
+    }
+    await colleaguePage.route(/\/api\/staff-links\/[^/]+$/, (route) => route.abort());
+
+    await confirmAllButton.click();
+
+    await expect(colleaguePage.getByRole('status').filter({ hasText: 'Reload' })).toHaveText(
+      `${colleaguePrefix({ withYear: false })} We couldn't check your Shifts. Reload the page to see the latest.`,
+    );
+    await context.close();
+  });
+
+  test('shows the saved answers after 10 seconds when refreshing the page stalls', async ({ browser }) => {
+    const { context, colleaguePage } = await openColleague(browser, colleagues.zoe);
+    await expect(colleaguePage.getByRole('button', { name: 'Confirm all 2 Shifts' })).toBeVisible();
+    await colleaguePage.clock.install();
+    const pageRequest = /\/api\/staff-links\/[^/]+$/;
+    await colleaguePage.route(pageRequest, () => undefined);
+    const stalledRequest = colleaguePage.waitForRequest(pageRequest);
+
+    await colleaguePage.getByRole('button', { name: 'Confirm all 2 Shifts' }).click();
+    await stalledRequest;
+    await colleaguePage.clock.fastForward(10_000);
+
+    await expect(colleaguePage.getByRole('status').filter({ hasText: 'Reload' })).toHaveText(
+      `${colleaguePrefix({ withYear: false })} 2 Shifts confirmed. Reload the page to see the latest Shifts.`,
+    );
+    await expect(colleaguePage.getByRole('button', { name: /^Decline your Shift/ }).first()).toBeEnabled();
+    await expect(colleaguePage.getByRole('button', { name: /^Confirm/ })).toHaveCount(0);
     await context.close();
   });
 

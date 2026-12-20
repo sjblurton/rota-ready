@@ -14,6 +14,7 @@ import {
   replaceStaffLinkShift,
   setStaffLink,
   refetchStaffLinkPage,
+  refetchStaffLinkPageInTime,
   resetStaffLinkPage,
   shiftResponsePath,
   staffLinkPath,
@@ -114,10 +115,7 @@ export function useConfirmShownShifts(token: string) {
         },
         confirmedShiftsSchema,
       );
-      const refreshed = await refetchStaffLinkPage(queryClient, token, { failWhenOffline: true }).then(
-        () => true,
-        () => false,
-      );
+      const refreshed = await refetchStaffLinkPageInTime(queryClient, token);
       if (!refreshed) markStaffLinkShiftsConfirmed(queryClient, token, confirmedShiftIds);
       return { confirmedShiftIds, refreshed };
     },

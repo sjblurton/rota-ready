@@ -7,24 +7,12 @@ import {
 } from '@/features/staff-links/queries/staff-link-mutations/staff-link-mutations';
 import { staffLinkPageQuery } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 import { shiftsToConfirm } from '../shifts-to-confirm/shifts-to-confirm';
-
-function sameTimes(a: StaffLinkShift, b: StaffLinkShift) {
-  return a.startsAt === b.startsAt && a.endsAt === b.endsAt && a.untilClose === b.untilClose;
-}
+import { countShiftsWithNewTimes } from './count-shifts-with-new-times/count-shifts-with-new-times';
 
 type CountConfirmedArgs = { sent: StaffLinkShift[]; now: StaffLinkShift[] };
 
 function countSentShiftsNowConfirmed({ sent, now }: CountConfirmedArgs) {
   return sent.filter(({ id }) => now.find((current) => current.id === id)?.response === shiftResponse.confirmed).length;
-}
-
-type CountShiftsWithNewTimesArgs = { sent: StaffLinkShift[]; confirmedShiftIds: string[]; now: StaffLinkShift[] };
-
-function countShiftsWithNewTimes({ sent, confirmedShiftIds, now }: CountShiftsWithNewTimesArgs) {
-  return sent.filter((shift) => {
-    const current = now.find(({ id }) => id === shift.id);
-    return !confirmedShiftIds.includes(shift.id) && current && !sameTimes(shift, current);
-  }).length;
 }
 
 export type ConfirmAllOutcome = {

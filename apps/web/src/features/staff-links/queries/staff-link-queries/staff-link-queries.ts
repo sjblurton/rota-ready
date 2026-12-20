@@ -14,6 +14,7 @@ import {
 import { apiGet, hasErrorCode, isApiDown } from '@/lib/api/api';
 
 const MAX_RETRIES = 3;
+const REFRESH_AFTER_SAVING_LIMIT_MS = 10_000;
 
 export function staffLinkPath({ venueId, staffMemberId }: StaffMemberRef) {
   return `${staffMemberPath({ venueId, staffMemberId })}/staff-link`;
@@ -102,6 +103,21 @@ export function refetchStaffLinkPage(
     ...(failWhenOffline && { networkMode: 'always' as const }),
   };
   return queryClient.getQueryCache().build(queryClient, options).fetch(options, { cancelRefetch: true });
+}
+
+export async function refetchStaffLinkPageInTime(queryClient: QueryClient, token: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const ranOutOfTime = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), REFRESH_AFTER_SAVING_LIMIT_MS);
+  });
+  const refetched = refetchStaffLinkPage(queryClient, token, { failWhenOffline: true }).then(
+    () => true,
+    () => false,
+  );
+  const refreshed = await Promise.race([refetched, ranOutOfTime]);
+  clearTimeout(timer);
+  if (!refreshed) await queryClient.cancelQueries({ queryKey: staffLinkPageQuery(token).queryKey });
+  return refreshed;
 }
 
 export function resetStaffLinkPage(queryClient: QueryClient, token: string) {

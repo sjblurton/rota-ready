@@ -920,7 +920,7 @@
       "confirmedNone": "No Shifts were confirmed.",
       "confirmedReload_one": "{{count}} Shift confirmed. Reload the page to see the latest Shifts.",
       "confirmedReload_other": "{{count}} Shifts confirmed. Reload the page to see the latest Shifts.",
-      "confirmedNoneReload": "No Shifts were confirmed. Reload the page to see the latest Shifts.",
+      "confirmedNoneReload": "We couldn't check your Shifts. Reload the page to see the latest.",
       "confirmingAll": "Confirming your Shifts…"
     }
   },
