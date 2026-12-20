@@ -33,9 +33,13 @@ const WEEKDAYS: readonly UnavailableDays[] = [
 ];
 
 export function unavailableDaysInclude(days: UnavailableDays, localDate: string): boolean {
-  if (days === unavailableDays.every_day) return true;
+  if (days === unavailableDays.every_day) {
+    return true;
+  }
   const isoWeekday = Temporal.PlainDate.from(localDate).dayOfWeek;
-  if (days === unavailableDays.monday_to_friday) return isoWeekday <= FRIDAY;
+  if (days === unavailableDays.monday_to_friday) {
+    return isoWeekday <= FRIDAY;
+  }
   return WEEKDAYS.indexOf(days) + 1 === isoWeekday;
 }
 
@@ -68,7 +72,9 @@ export function unavailableOn<
 >(localDate: string, unavailable: UnavailableOnArguments<Dated, Weekly>): UnavailableOnDay<Dated, Weekly> | null {
   const dates = unavailable.dates.filter(({ firstDate, lastDate }) => firstDate <= localDate && localDate <= lastDate);
   const everyWeek = unavailable.everyWeek.filter(({ days }) => unavailableDaysInclude(days, localDate));
-  if (dates.length === 0 && everyWeek.length === 0) return null;
+  if (dates.length === 0 && everyWeek.length === 0) {
+    return null;
+  }
   const isAllDay = dates.length > 0 || everyWeek.some(({ startsAt, endsAt }) => startsAt === null && endsAt === null);
   return { allDay: isAllDay, dates, everyWeek };
 }
@@ -80,7 +86,9 @@ function overlap(a: Interval, b: Interval): boolean {
 function localDatesOf({ startsAt, endsAt }: Interval, timeZone: string): string[] {
   const lastDate = localDateOf(new Date(endsAt.getTime() - 1), timeZone);
   const dates: string[] = [];
-  for (let date = localDateOf(startsAt, timeZone); date <= lastDate; date = addDays(date, 1)) dates.push(date);
+  for (let date = localDateOf(startsAt, timeZone); date <= lastDate; date = addDays(date, 1)) {
+    dates.push(date);
+  }
   return dates;
 }
 
@@ -128,7 +136,9 @@ function clashOn({ date, shift, unavailable, timeZone }: ClashOnArguments): Unav
     ),
   );
   const isOnDate = dates.length > 0;
-  if (!isOnDate && clashingEveryWeek.length === 0) return null;
+  if (!isOnDate && clashingEveryWeek.length === 0) {
+    return null;
+  }
   const isAllDay = isOnDate || clashingEveryWeek.some(({ startsAt, endsAt }) => startsAt === null && endsAt === null);
   return {
     date,

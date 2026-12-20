@@ -14,13 +14,17 @@ import {
 
 function operatorEmail() {
   const email = process.env.E2E_OPERATOR_EMAIL;
-  if (!email) throw new Error('E2E_OPERATOR_EMAIL is not set by playwright.config.ts');
+  if (!email) {
+    throw new Error('E2E_OPERATOR_EMAIL is not set by playwright.config.ts');
+  }
   return email;
 }
 
 async function theOperator(baseURL: string | undefined, isRetry: boolean) {
   const email = operatorEmail();
-  if (isRetry) return signInOwner(baseURL, { email, password: OWNER_PASSWORD });
+  if (isRetry) {
+    return signInOwner(baseURL, { email, password: OWNER_PASSWORD });
+  }
   return signUpOwner(baseURL, { email });
 }
 

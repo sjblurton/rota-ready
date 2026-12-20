@@ -16,11 +16,15 @@ function readIncompleteNotes(directory: string) {
 }
 
 function writeIncompleteNotes(directory: string, notes: string[]) {
-  if (notes.length > 0) writeFileSync(path.join(directory, INCOMPLETE_FILE), `${notes.join('\n')}\n`);
+  if (notes.length > 0) {
+    writeFileSync(path.join(directory, INCOMPLETE_FILE), `${notes.join('\n')}\n`);
+  }
 }
 
 function builtChunksWithNothingRun() {
-  if (!existsSync(builtAssetsDirectory)) return [];
+  if (!existsSync(builtAssetsDirectory)) {
+    return [];
+  }
   return readdirSync(builtAssetsDirectory)
     .filter((name) => name.endsWith('.js'))
     .map((name) => {
@@ -33,7 +37,9 @@ function builtChunksWithNothingRun() {
 async function writeShardReport(outputDirectory: string) {
   const report = new CoverageReport(journeyCoverageOptions(outputDirectory));
   const chunks = builtChunksWithNothingRun();
-  if (chunks.length === 0) recordCoverageFailure(outputDirectory, 'the built chunks are missing on disk');
+  if (chunks.length === 0) {
+    recordCoverageFailure(outputDirectory, 'the built chunks are missing on disk');
+  }
   await report.add(chunks);
   await report.generate();
   writeIncompleteNotes(path.join(outputDirectory, 'raw'), readCoverageFailures(outputDirectory));
@@ -54,14 +60,21 @@ async function writeMergedReport(outputDirectory: string, inputDirectories: stri
 
 const [outputDirectory, ...inputDirectories] = process.argv.slice(2);
 async function writeReport(directory: string | undefined) {
-  if (!directory) throw new Error('no output directory given');
-  if (inputDirectories.length > 0) await writeMergedReport(directory, inputDirectories);
-  else await writeShardReport(directory);
+  if (!directory) {
+    throw new Error('no output directory given');
+  }
+  if (inputDirectories.length > 0) {
+    await writeMergedReport(directory, inputDirectories);
+  } else {
+    await writeShardReport(directory);
+  }
 }
 
 try {
   await writeReport(outputDirectory);
 } catch (error: unknown) {
-  if (outputDirectory) rmSync(path.join(outputDirectory, 'coverage-summary.json'), { force: true });
+  if (outputDirectory) {
+    rmSync(path.join(outputDirectory, 'coverage-summary.json'), { force: true });
+  }
   console.warn(`Journey coverage report skipped: ${error instanceof Error ? error.message : String(error)}`);
 }

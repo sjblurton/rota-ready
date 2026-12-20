@@ -128,7 +128,9 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await expect(restBadges()).toHaveCount(0);
     await expect(warningsStatus()).toHaveCount(0);
     await page.locator('[role="status"]').evaluateAll((statuses) => {
-      for (const status of statuses) status.dataset.mountedBeforeWarning = 'true';
+      for (const status of statuses) {
+        status.dataset.mountedBeforeWarning = 'true';
+      }
     });
   });
 

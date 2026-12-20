@@ -14,7 +14,9 @@ async function rulesFor(file: string): Promise<Record<string, unknown[]>> {
     baseConfig: rotaReady({ root: repositoryRoot }),
   });
   const config = await eslint.calculateConfigForFile(path.join(repositoryRoot, file));
-  if (!config?.rules) throw new Error(`ESLint has no config for ${file}`);
+  if (!config?.rules) {
+    throw new Error(`ESLint has no config for ${file}`);
+  }
   return config.rules;
 }
 
@@ -331,6 +333,24 @@ describe('the boolean names that rotaReady checks', () => {
         2,
         expect.objectContaining({ checkFunctions: 'never', checkVariables: 'always', checkArguments: 'always' }),
       ]);
+    });
+  });
+});
+
+describe('the braces rotaReady asks for', () => {
+  describe.each([
+    { kind: 'an API service', file: 'apps/api/src/routes/roles/add-role/add-role-service.ts' },
+    { kind: 'a web component', file: noteDialog },
+    { kind: 'a script', file: '.github/scripts/ci-report.mjs' },
+  ])('when it lints $kind', ({ file }) => {
+    let curly: unknown[] | undefined;
+
+    beforeEach(async () => {
+      curly = (await rulesFor(file)).curly;
+    });
+
+    it('fails every if, else and loop without braces', () => {
+      expect(curly).toEqual([2, 'all']);
     });
   });
 });

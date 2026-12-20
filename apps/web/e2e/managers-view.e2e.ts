@@ -47,7 +47,9 @@ test.describe.serial('A Manager who can view a Department', () => {
       await (await owner.api.get(`/api/venues/${venueId}/departments`)).json(),
     );
     const kitchen = departments.find(({ name }) => name === 'Kitchen');
-    if (!kitchen) throw new Error('No Kitchen');
+    if (!kitchen) {
+      throw new Error('No Kitchen');
+    }
     kitchenId = kitchen.id;
     const cook = await addRole(owner, { venueId, name: 'Cook' });
     const sam = await addStaffMember(owner, venueId, {
@@ -136,7 +138,9 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
     const managersRequests: string[] = [];
     page.on('request', (request) => {
-      if (request.url().endsWith(`/api/venues/${venueId}/managers`)) managersRequests.push(request.url());
+      if (request.url().endsWith(`/api/venues/${venueId}/managers`)) {
+        managersRequests.push(request.url());
+      }
     });
     await page.goto(`/venues/${venueId}`);
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();

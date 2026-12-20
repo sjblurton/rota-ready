@@ -41,7 +41,9 @@ login is optional. Staff Link shots set "loggedOut": true. The password is read 
 
 function readPassword(login) {
   const match = fs.readFileSync(login.passwordFile, 'utf8').match(new RegExp(login.passwordPattern));
-  if (!match) throw new Error(`passwordPattern matched nothing in ${login.passwordFile}`);
+  if (!match) {
+    throw new Error(`passwordPattern matched nothing in ${login.passwordFile}`);
+  }
   return match[1];
 }
 
@@ -60,11 +62,21 @@ function scope(page) {
 async function runStep(page, step) {
   const isDialogOpen = (await scope(page).count()) > 0;
   const within = isDialogOpen ? scope(page) : page;
-  if (step.click) await within.getByRole('button', { name: step.click, exact: true }).first().click();
-  if (step.select) await within.getByLabel(step.select[0], { exact: true }).selectOption(step.select[1]);
-  if (step.check) await within.getByRole('checkbox', { name: step.check }).click();
-  if (step.fill) await within.getByLabel(step.fill[0], { exact: true }).fill(step.fill[1]);
-  if (step.waitForText) await page.getByText(step.waitForText).first().waitFor({ timeout: 20_000 });
+  if (step.click) {
+    await within.getByRole('button', { name: step.click, exact: true }).first().click();
+  }
+  if (step.select) {
+    await within.getByLabel(step.select[0], { exact: true }).selectOption(step.select[1]);
+  }
+  if (step.check) {
+    await within.getByRole('checkbox', { name: step.check }).click();
+  }
+  if (step.fill) {
+    await within.getByLabel(step.fill[0], { exact: true }).fill(step.fill[1]);
+  }
+  if (step.waitForText) {
+    await page.getByText(step.waitForText).first().waitFor({ timeout: 20_000 });
+  }
   if (step.scrollToText) {
     await page
       .getByText(step.scrollToText)
@@ -76,8 +88,12 @@ async function runStep(page, step) {
 
 async function capture(page, shot, file) {
   const kind = shot.capture ?? 'page';
-  if (kind === 'dialog') return scope(page).screenshot({ path: file });
-  if (kind === 'full') return page.screenshot({ path: file, fullPage: true });
+  if (kind === 'dialog') {
+    return scope(page).screenshot({ path: file });
+  }
+  if (kind === 'full') {
+    return page.screenshot({ path: file, fullPage: true });
+  }
   if (kind.startsWith('row:')) {
     const row = page.getByRole('row', { name: new RegExp(kind.slice(4)) }).first();
     await row.scrollIntoViewIfNeeded();
@@ -97,17 +113,23 @@ async function main() {
   fs.mkdirSync(plan.out, { recursive: true });
   const browser = await chromium.launch();
   const owner = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  if (plan.login) await logIn(await owner.newPage(), baseUrl, plan.login);
+  if (plan.login) {
+    await logIn(await owner.newPage(), baseUrl, plan.login);
+  }
   for (const shot of plan.shots) {
     const context = shot.loggedOut
       ? await browser.newContext({ viewport: shot.phone ? { width: 390, height: 844 } : { width: 1440, height: 900 } })
       : owner;
     const page = await context.newPage();
-    if (shot.phone && !shot.loggedOut) await page.setViewportSize({ width: 390, height: 844 });
+    if (shot.phone && !shot.loggedOut) {
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
     await page.goto(baseUrl + shot.path);
     await page.waitForLoadState('networkidle');
     const steps = shot.steps ?? [];
-    for (const step of steps) await runStep(page, step);
+    for (const step of steps) {
+      await runStep(page, step);
+    }
     const file = path.join(plan.out, shot.file);
     await capture(page, shot, file);
     process.stdout.write(`saved ${file}\n`);

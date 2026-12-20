@@ -14,8 +14,12 @@ type ResolveLocalImportArguments = { importer: string; source: string };
 export function noRoutesInModules(root: string): Rule.RuleModule {
   const { apiRoutes, apiSrc } = repositoryLayout(root);
   const resolveLocalImport = ({ importer, source }: ResolveLocalImportArguments) => {
-    if (source.startsWith(SRC_ALIAS)) return path.join(apiSrc, source.slice(SRC_ALIAS.length));
-    if (source.startsWith('./') || source.startsWith('../')) return path.resolve(path.dirname(importer), source);
+    if (source.startsWith(SRC_ALIAS)) {
+      return path.join(apiSrc, source.slice(SRC_ALIAS.length));
+    }
+    if (source.startsWith('./') || source.startsWith('../')) {
+      return path.resolve(path.dirname(importer), source);
+    }
     return null;
   };
   return {
@@ -29,7 +33,9 @@ export function noRoutesInModules(root: string): Rule.RuleModule {
     },
     create(context) {
       function check(sourceNode: ImportSource | null | undefined) {
-        if (sourceNode?.type !== 'Literal' || typeof sourceNode.value !== 'string') return;
+        if (sourceNode?.type !== 'Literal' || typeof sourceNode.value !== 'string') {
+          return;
+        }
         const source = sourceNode.value;
         const resolved = resolveLocalImport({ importer: context.filename, source });
         if (resolved?.startsWith(apiRoutes + path.sep)) {

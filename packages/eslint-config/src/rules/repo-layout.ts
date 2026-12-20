@@ -42,10 +42,14 @@ export const moduleName = (file: string) => path.basename(file).replace(/\.tsx?$
 
 export function webPlacement(layout: RepositoryLayout, file: string): WebPlacement | null {
   const scope = layout.webItemScopes.find(({ root }) => file.startsWith(root + path.sep));
-  if (!scope) return null;
+  if (!scope) {
+    return null;
+  }
   const folders = foldersBetween({ root: scope.root, file });
   const [feature, kindFolder, ...itemFolders] = folders;
-  if (!scope.hasKindFolders) return { itemFolders: folders };
+  if (!scope.hasKindFolders) {
+    return { itemFolders: folders };
+  }
   return { feature, kindFolder, itemFolders };
 }
 

@@ -5,7 +5,9 @@ import { createVenue, logIn, signUpOwner, type Owner } from './seed';
 
 async function scrollEveryImageIntoView(images: Locator) {
   const all = await images.all();
-  for (const image of all) await image.scrollIntoViewIfNeeded();
+  for (const image of all) {
+    await image.scrollIntoViewIfNeeded();
+  }
 }
 
 const venueName = 'The Rose & Crown';
@@ -83,7 +85,9 @@ async function textLeftInPlainEnglish(root: Locator): Promise<string[]> {
     const texts: string[] = [];
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = node.textContent?.trim();
-      if (text) texts.push(text);
+      if (text) {
+        texts.push(text);
+      }
     }
     return texts.filter((text) => !/^\[.*\]$/s.test(text));
   });

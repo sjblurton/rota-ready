@@ -25,7 +25,9 @@ export function recordCoverageFailure(outputDirectory: string, what: string) {
 
 export function readCoverageFailures(outputDirectory: string) {
   const directory = failuresDirectory(outputDirectory);
-  if (!existsSync(directory)) return [];
+  if (!existsSync(directory)) {
+    return [];
+  }
   return readdirSync(directory).map((name) => readFileSync(path.join(directory, name), 'utf8'));
 }
 
@@ -45,7 +47,9 @@ export function journeyCoverageOptions(outputDirectory: string): CoverageReportO
     sourcePath: (sourcePath) => sourcePath.replace(/tsr-split=.*$/, ''),
     sourceMapResolver: (url) => {
       const file = path.join(builtAssetsDirectory, path.basename(new URL(url).pathname));
-      if (existsSync(file)) return Promise.resolve(JSON.parse(readFileSync(file, 'utf8')) as unknown);
+      if (existsSync(file)) {
+        return Promise.resolve(JSON.parse(readFileSync(file, 'utf8')) as unknown);
+      }
       recordCoverageFailure(outputDirectory, `source map missing on disk: ${path.basename(file)}`);
       return Promise.resolve(undefined);
     },
@@ -76,7 +80,9 @@ const sourceCache = new Map<string, string>();
 
 function builtChunkSource(name: string) {
   const cached = sourceCache.get(name);
-  if (cached !== undefined) return cached;
+  if (cached !== undefined) {
+    return cached;
+  }
   const source = readFileSync(path.join(builtAssetsDirectory, name), 'utf8');
   sourceCache.set(name, source);
   return source;
@@ -84,14 +90,18 @@ function builtChunkSource(name: string) {
 
 async function take(recording: Recording) {
   const { page, report, outputDir, cdp } = recording;
-  if (recording.stopped || page.isClosed() || page.url() === 'about:blank') return;
+  if (recording.stopped || page.isClosed() || page.url() === 'about:blank') {
+    return;
+  }
   const taken = await withinTime(outputDir, 'take coverage', async () => {
     const { result } = await cdp.send('Profiler.takePreciseCoverage');
     const entries = result.flatMap(({ url, functions }) => {
       const name = builtChunkName(url);
       return name ? [{ url, source: builtChunkSource(name), functions }] : [];
     });
-    if (entries.length > 0) await report.add(entries);
+    if (entries.length > 0) {
+      await report.add(entries);
+    }
     return true;
   });
   recording.stopped = !taken;
@@ -99,7 +109,9 @@ async function take(recording: Recording) {
 
 export async function startJourneyCoverage(page: Page) {
   const outputDirectory = journeyCoverageDirectory();
-  if (!outputDirectory || page.context().browser()?.browserType().name() !== 'chromium') return;
+  if (!outputDirectory || page.context().browser()?.browserType().name() !== 'chromium') {
+    return;
+  }
   const context = page.context();
   const cdp = await withinTime(outputDirectory, 'start coverage', async () => {
     const session = await context.newCDPSession(page);
@@ -107,7 +119,9 @@ export async function startJourneyCoverage(page: Page) {
     await session.send('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
     return session;
   });
-  if (!cdp) return;
+  if (!cdp) {
+    return;
+  }
   const recording = {
     page,
     outputDir: outputDirectory,

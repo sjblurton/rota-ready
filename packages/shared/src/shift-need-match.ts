@@ -33,14 +33,18 @@ export function shiftNeedsOn(
   shiftNeeds: ShiftNeed[],
   departmentClose: DepartmentClose,
 ): ShiftNeedOnDate[] {
-  if (closedDayOn(localDate, departmentClose)?.closedBy === closedBy.specialDay) return [];
+  if (closedDayOn(localDate, departmentClose)?.closedBy === closedBy.specialDay) {
+    return [];
+  }
   const { timeZone } = departmentClose;
   const weekday = Temporal.PlainDate.from(localDate).dayOfWeek;
   return shiftNeeds
     .filter((shiftNeed) => shiftNeed.weekday === weekday)
     .flatMap((shiftNeed) => {
       const startTime = shiftNeed.startTime ?? firstOpeningTimeOn(localDate, departmentClose);
-      if (startTime === null) return [];
+      if (startTime === null) {
+        return [];
+      }
       const startsAt = zonedTimeToUtc({ localDate, time: startTime, timeZone });
       const endsAt =
         shiftNeed.endTime === null
@@ -55,7 +59,9 @@ function msApart(a: Date, b: Date): number {
 }
 
 function endsMatch(need: ShiftNeedOnDate, shift: ShiftForShiftNeeds): boolean {
-  if (need.shiftNeed.endTime === null && shift.untilClose) return true;
+  if (need.shiftNeed.endTime === null && shift.untilClose) {
+    return true;
+  }
   return need.endsAt !== null && msApart(need.endsAt, new Date(shift.endsAt)) <= MATCH_WINDOW_MS;
 }
 
@@ -109,7 +115,9 @@ export function matchShiftNeeds({
   function countShiftAsPersonWanted(shiftIndex: number, tried: Set<number>): boolean {
     const personsWanted = peopleEachShiftCanBe[shiftIndex] ?? [];
     for (const personWanted of personsWanted) {
-      if (tried.has(personWanted)) continue;
+      if (tried.has(personWanted)) {
+        continue;
+      }
       tried.add(personWanted);
       const countedShift = shiftCountedAsPersonWanted.get(personWanted);
       if (countedShift === undefined || countShiftAsPersonWanted(countedShift, tried)) {
@@ -120,7 +128,9 @@ export function matchShiftNeeds({
     return false;
   }
 
-  for (const shiftIndex of shifts.keys()) countShiftAsPersonWanted(shiftIndex, new Set());
+  for (const shiftIndex of shifts.keys()) {
+    countShiftAsPersonWanted(shiftIndex, new Set());
+  }
 
   const needOfShift = new Map(
     [...shiftCountedAsPersonWanted].map(([personWanted, shiftIndex]) => [

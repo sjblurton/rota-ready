@@ -57,7 +57,9 @@ test.describe.serial('A Rota for each Department', () => {
 
   async function openSamsStaffLink() {
     const browser = page.context().browser();
-    if (!browser) throw new Error('No browser to open the Staff Link in');
+    if (!browser) {
+      throw new Error('No browser to open the Staff Link in');
+    }
     const linkPage = await browser.newPage(phoneOptions(browser));
     await startJourneyCoverage(linkPage);
     await linkPage.goto(await staffLinkOf(owner, { venueId, staffMemberId: samId }));

@@ -13,7 +13,9 @@ async function textLeftInPlainEnglish(root: Locator): Promise<string[]> {
     const texts: string[] = [];
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = node.textContent?.trim();
-      if (text) texts.push(text);
+      if (text) {
+        texts.push(text);
+      }
     }
     return texts.filter((text) => !/^\[.*\]$/s.test(text));
   });
@@ -43,7 +45,9 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   async function invalidateSessionToken() {
     await page.evaluate(() => {
       const key = Object.keys(localStorage).find((name) => /^sb-.+-auth-token$/.test(name));
-      if (!key) throw new Error('No Supabase session in localStorage');
+      if (!key) {
+        throw new Error('No Supabase session in localStorage');
+      }
       const session = JSON.parse(localStorage.getItem(key) ?? '') as { access_token: string };
       const [header, payload] = session.access_token.split('.', 2);
       session.access_token = `${String(header)}.${String(payload)}.not-the-signature`;

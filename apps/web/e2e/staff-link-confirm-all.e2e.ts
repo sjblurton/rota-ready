@@ -90,7 +90,9 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     const [first] = departmentListSchema.parse(
       await (await owner.api.get(`/api/venues/${venueId}/departments`)).json(),
     );
-    if (!first) throw new Error('The Venue has no Department');
+    if (!first) {
+      throw new Error('The Venue has no Department');
+    }
     return `/api/venues/${venueId}/departments/${first.id}`;
   }
 

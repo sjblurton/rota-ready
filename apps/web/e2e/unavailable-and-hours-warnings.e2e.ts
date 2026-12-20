@@ -289,7 +289,9 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await expect(hours).toContainText('21h');
     const { promise: gate, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     await page.route(rotaGet, async (route) => {
-      if (route.request().method() === 'GET') await gate;
+      if (route.request().method() === 'GET') {
+        await gate;
+      }
       await route.continue();
     });
     await susansShift(THURSDAY, '09:00–17:00').click();

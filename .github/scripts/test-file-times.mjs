@@ -16,7 +16,9 @@ const journeyDirectory = 'apps/web/e2e';
 
 export function readTestFileTimes(repositoryRoot, reportFile) {
   const reportPath = path.resolve(repositoryRoot, reportFile);
-  if (!existsSync(reportPath)) return;
+  if (!existsSync(reportPath)) {
+    return;
+  }
   return JSON.parse(readFileSync(reportPath, 'utf8')).testResults.map(({ name, startTime, endTime }) => ({
     file: path.relative(repositoryRoot, name),
     seconds: (endTime - startTime) / 1000,
@@ -33,7 +35,9 @@ function suiteSeconds(suite) {
 
 export function readJourneyFileTimes(repositoryRoot) {
   const reportPath = path.resolve(repositoryRoot, journeyReportFile);
-  if (!existsSync(reportPath)) return;
+  if (!existsSync(reportPath)) {
+    return;
+  }
   return JSON.parse(readFileSync(reportPath, 'utf8')).suites.map((suite) => ({
     file: `${journeyDirectory}/${suite.file}`,
     seconds: suiteSeconds(suite),
@@ -51,8 +55,12 @@ export function isOverWarnMultiple({ multiple }) {
 }
 
 function verdictFor({ seconds, multiple }) {
-  if (multiple > FAIL_MULTIPLE || seconds > FAIL_SECONDS) return verdict.fail;
-  if (isOverWarnMultiple({ multiple })) return verdict.warn;
+  if (multiple > FAIL_MULTIPLE || seconds > FAIL_SECONDS) {
+    return verdict.fail;
+  }
+  if (isOverWarnMultiple({ multiple })) {
+    return verdict.warn;
+  }
   return verdict.pass;
 }
 

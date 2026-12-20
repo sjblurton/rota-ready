@@ -22,7 +22,9 @@ const releases = new Map<string, { promise: Promise<void>; release: () => void }
 
 function releaseFor(token: string) {
   const known = releases.get(token);
-  if (known) return known;
+  if (known) {
+    return known;
+  }
   const { promise, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
   const created = { promise, release };
   releases.set(token, created);
@@ -78,7 +80,9 @@ async function streamText(res: ServerResponse, model: string, chunks: string[]) 
   send(res, 'content_block_start', { index: 0, content_block: { type: 'text', text: '' } });
   for (const text of chunks) {
     await pause();
-    if (res.destroyed) return;
+    if (res.destroyed) {
+      return;
+    }
     send(res, 'content_block_delta', { index: 0, delta: { type: 'text_delta', text } });
   }
   send(res, 'content_block_stop', { index: 0 });
@@ -87,7 +91,9 @@ async function streamText(res: ServerResponse, model: string, chunks: string[]) 
 
 function shiftsToPropose(prompt: string) {
   const [, staffKey, role] = /^- (s\d+): [^;]+; can work: ([^,;\n]+)/m.exec(prompt) ?? [];
-  if (!staffKey || !role) return [];
+  if (!staffKey || !role) {
+    return [];
+  }
   const days = [...prompt.matchAll(/^- \w+ \d+ \w+ \((\d{4}-\d{2}-\d{2})\): open/gm)].map(([, date]) => date);
   const proposals = days.slice(0, STUB_DRAFT_SHIFT.days).map((date) => ({
     staff_member: staffKey,
@@ -102,7 +108,9 @@ function shiftsToPropose(prompt: string) {
 
 function failsAfterOneShift(prompt: string) {
   const [instructions = ''] = /<instructions>[\s\S]*<\/instructions>/.exec(prompt) ?? [];
-  if (!instructions.includes(STUB_FAIL_ONCE_AFTER_ONE_SHIFT) || promptsAlreadyFailed.has(instructions)) return false;
+  if (!instructions.includes(STUB_FAIL_ONCE_AFTER_ONE_SHIFT) || promptsAlreadyFailed.has(instructions)) {
+    return false;
+  }
   promptsAlreadyFailed.add(instructions);
   return true;
 }
@@ -145,7 +153,9 @@ async function streamShiftProposals({ res, model, toolName, prompt }: StreamShif
       await Promise.race([releaseFor(holdToken).promise, new Promise((resolve) => res.once('close', resolve))]);
     }
     await pause();
-    if (res.destroyed) return;
+    if (res.destroyed) {
+      return;
+    }
     send(res, 'content_block_start', {
       index,
       content_block: { type: 'tool_use', id: `toolu_stub_${index}`, name: toolName, input: {} },
@@ -171,14 +181,18 @@ function respond(res: ServerResponse, body: StubRequest) {
     res.writeHead(400).end();
     return;
   }
-  if (isReplyToToolCalls(body)) return streamText(res, model, ['Drafted the Week.']);
+  if (isReplyToToolCalls(body)) {
+    return streamText(res, model, ['Drafted the Week.']);
+  }
   const prompt = body.messages[0]?.content;
   return streamShiftProposals({ res, model, toolName: tool.name, prompt: typeof prompt === 'string' ? prompt : '' });
 }
 
 if (import.meta.main) {
   createServer((req, res) => {
-    if (req.method === 'GET' && req.url === '/health') return res.end('ok');
+    if (req.method === 'GET' && req.url === '/health') {
+      return res.end('ok');
+    }
     const [, releaseToken] = /^\/release\/(\S+)$/.exec(req.url ?? '') ?? [];
     if (releaseToken && req.method === 'POST') {
       releaseFor(releaseToken).release();

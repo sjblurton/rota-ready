@@ -24,6 +24,7 @@ export function base(root: string, codeStyle: ESLint.Plugin) {
       rules: {
         'code-style/no-comments': 'error',
         'no-duplicate-imports': 'error',
+        curly: ['error', 'all'],
         '@typescript-eslint/switch-exhaustiveness-check': 'error',
         '@typescript-eslint/require-array-sort-compare': 'error',
         '@typescript-eslint/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],

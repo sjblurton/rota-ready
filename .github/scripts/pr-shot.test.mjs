@@ -8,7 +8,9 @@ const script = path.join(import.meta.dirname, 'pr-shot.sh');
 
 function git(cwd, ...gitArguments) {
   const result = spawnSync('git', gitArguments, { cwd, encoding: 'utf8' });
-  if (result.status !== 0) throw new Error(result.stderr);
+  if (result.status !== 0) {
+    throw new Error(result.stderr);
+  }
   return result.stdout.trim();
 }
 

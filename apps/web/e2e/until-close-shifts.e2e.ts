@@ -301,7 +301,9 @@ test.describe.serial('The Rota follows Special Days', () => {
   const closeQueries: string[] = [];
 
   function recordCloseQueries(request: Request) {
-    if (/\/(opening-hours|special-days)$/.test(new URL(request.url()).pathname)) closeQueries.push(request.url());
+    if (/\/(opening-hours|special-days)$/.test(new URL(request.url()).pathname)) {
+      closeQueries.push(request.url());
+    }
   }
 
   function mondayCell() {

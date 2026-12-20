@@ -116,7 +116,9 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
     const sent: string[] = [];
     await page.route('**/access/*', async (route) => {
       sent.push(route.request().postData() ?? '');
-      if (sent.length === 1) await held;
+      if (sent.length === 1) {
+        await held;
+      }
       await route.continue();
     });
     await kitchen.focus();
@@ -143,7 +145,9 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
     await expect.poll(accessInManagersApi).toEqual([[manager.email, ['edit', 'edit']]]);
     let lists = 0;
     page.on('request', (request) => {
-      if (request.method() === 'GET' && request.url().endsWith(`/api/venues/${venueId}/managers`)) lists += 1;
+      if (request.method() === 'GET' && request.url().endsWith(`/api/venues/${venueId}/managers`)) {
+        lists += 1;
+      }
     });
     await page.getByRole('tab', { name: 'Rota' }).click();
     await page.getByRole('tab', { name: 'Settings' }).click();
@@ -557,7 +561,9 @@ test.describe.serial('A saved change stays on screen when the list cannot be ref
     });
     let puts = 0;
     page.on('request', (request) => {
-      if (request.method() === 'PUT' && request.url().includes('/access/')) puts += 1;
+      if (request.method() === 'PUT' && request.url().includes('/access/')) {
+        puts += 1;
+      }
     });
     await row(manager).getByLabel('Kitchen').selectOption('edit');
     await expect.poll(() => lists).toBe(1);

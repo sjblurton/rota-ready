@@ -13,8 +13,9 @@ export type Padding = { x: number; y: number };
 
 function fixedNow() {
   const now = new Date(process.env.FIXED_NOW ?? '');
-  if (Number.isNaN(now.getTime()))
+  if (Number.isNaN(now.getTime())) {
     throw new TypeError('Run this from playwright.screens.config.ts, which sets FIXED_NOW');
+  }
   return now;
 }
 
@@ -30,7 +31,9 @@ export async function openSeededVenue(browser: Browser) {
   await page.getByRole('button', { name: 'Log in' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(SEEDED_VENUE, { timeout: 15_000 });
   const venueId = /\/venues\/([^/]+)/.exec(new URL(page.url()).pathname)?.[1];
-  if (!venueId) throw new Error(`Expected a Venue's page, not ${page.url()}`);
+  if (!venueId) {
+    throw new Error(`Expected a Venue's page, not ${page.url()}`);
+  }
   return { page, venueId };
 }
 
@@ -39,7 +42,9 @@ async function boxAround(targets: Locator[]) {
   await first?.scrollIntoViewIfNeeded();
   const boxes = await Promise.all(targets.map((target) => target.boundingBox()));
   const found = boxes.flatMap((box) => box ?? []);
-  if (found.length !== targets.length) throw new Error('A help screenshot target is not on the screen');
+  if (found.length !== targets.length) {
+    throw new Error('A help screenshot target is not on the screen');
+  }
   const left = Math.min(...found.map((box) => box.x));
   const top = Math.min(...found.map((box) => box.y));
   const right = Math.max(...found.map((box) => box.x + box.width));
@@ -118,7 +123,9 @@ async function drawRing(page: Page, { box, stepNumber, position = 'fixed', badge
 
 function clipAround(page: Page, box: Box, padding: Padding) {
   const viewport = page.viewportSize();
-  if (!viewport) throw new Error('The page has no viewport');
+  if (!viewport) {
+    throw new Error('The page has no viewport');
+  }
   const x = Math.max(0, box.x - padding.x);
   const y = Math.max(0, box.y - padding.y);
   return {

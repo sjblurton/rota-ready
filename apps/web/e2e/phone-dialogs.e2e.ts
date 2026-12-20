@@ -27,7 +27,9 @@ async function settledBox(locator: Locator) {
   await expect
     .poll(async () => {
       const next = await locator.boundingBox();
-      if (!next) return false;
+      if (!next) {
+        return false;
+      }
       const isSettled = JSON.stringify(next) === previous;
       previous = JSON.stringify(next);
       box = next;
@@ -42,7 +44,9 @@ async function expectAbove(upper: Locator, lower: Locator) {
     .poll(async () => {
       const upperBox = await upper.boundingBox();
       const lowerBox = await lower.boundingBox();
-      if (!upperBox || !lowerBox) return false;
+      if (!upperBox || !lowerBox) {
+        return false;
+      }
       return upperBox.y + upperBox.height <= lowerBox.y;
     })
     .toBe(true);
@@ -88,7 +92,9 @@ for (const width of [360, 390]) {
       await expect
         .poll(async () => {
           const box = await locator.boundingBox();
-          if (!box) return false;
+          if (!box) {
+            return false;
+          }
           return box.y >= 0 && box.y + box.height <= height && box.x + box.width <= width;
         })
         .toBe(true);
@@ -292,7 +298,9 @@ for (const width of [360, 390]) {
           .poll(async () => {
             await dialog().evaluate((element) => {
               for (const child of element.querySelectorAll('div')) {
-                if (getComputedStyle(child).overflowY === 'auto') child.scrollTop = child.scrollHeight;
+                if (getComputedStyle(child).overflowY === 'auto') {
+                  child.scrollTop = child.scrollHeight;
+                }
               }
             });
             const last = await dialog().getByText('1 of 50 Roles').boundingBox();

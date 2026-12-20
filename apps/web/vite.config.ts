@@ -12,7 +12,9 @@ const envDirectory = fileURLToPath(new URL('../..', import.meta.url));
 
 function appVersion() {
   const fromBuild = process.env.RENDER_GIT_COMMIT ?? process.env.GITHUB_SHA;
-  if (fromBuild) return fromBuild.slice(0, 7);
+  if (fromBuild) {
+    return fromBuild.slice(0, 7);
+  }
   try {
     return execSync('git rev-parse --short=7 HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch {

@@ -18,7 +18,9 @@ export function maximumHoursBreach(
   maximumMinutes: number | null,
   shiftsInWeekOfOneStaffMember: WorkedTime[],
 ): { workedMinutes: number; maximumMinutes: number } | null {
-  if (maximumMinutes === null) return null;
+  if (maximumMinutes === null) {
+    return null;
+  }
   const workedMinutes = minutesWorked(shiftsInWeekOfOneStaffMember);
   return workedMinutes > maximumMinutes ? { workedMinutes, maximumMinutes } : null;
 }

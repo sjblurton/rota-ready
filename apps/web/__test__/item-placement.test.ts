@@ -13,7 +13,9 @@ const otherScopeUser = 'another feature';
 function codeFilesIn(folder: string): string[] {
   return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(folder, entry.name);
-    if (entry.isDirectory()) return codeFilesIn(full);
+    if (entry.isDirectory()) {
+      return codeFilesIn(full);
+    }
     return /\.tsx?$/.test(entry.name) ? [path.relative(webSource, full)] : [];
   });
 }
@@ -21,7 +23,9 @@ function codeFilesIn(folder: string): string[] {
 type ImportReference = { importer: string; specifier: string };
 
 function resolveFrom({ importer, specifier }: ImportReference) {
-  if (!specifier.startsWith('@/') && !specifier.startsWith('.')) return null;
+  if (!specifier.startsWith('@/') && !specifier.startsWith('.')) {
+    return null;
+  }
   const base = specifier.startsWith('@/') ? specifier.slice(2) : path.join(path.dirname(importer), specifier);
   return (
     [base, `${base}.ts`, `${base}.tsx`].find((file) =>
@@ -45,10 +49,13 @@ function importGraphOfTheWebApp(): ImportGraph {
 
 function topLevelItemOf(file: string) {
   const [top, second, third, item, ...rest] = file.split('/');
-  if (top === 'features' && rest.length > 0)
+  if (top === 'features' && rest.length > 0) {
     return { scope: `features/${String(second)}`, item: [top, second, third, item].join('/') };
+  }
   const isAppWide = top === 'components' || top === 'lib';
-  if (isAppWide && third !== undefined) return { scope: 'app', item: `${top}/${String(second)}` };
+  if (isAppWide && third !== undefined) {
+    return { scope: 'app', item: `${top}/${String(second)}` };
+  }
   return null;
 }
 
@@ -57,8 +64,12 @@ type TopLevelItem = NonNullable<ReturnType<typeof topLevelItemOf>>;
 type UserOfArguments = { importer: string; importerItem: TopLevelItem | null; targetItem: TopLevelItem };
 
 function userOf({ importer, importerItem, targetItem }: UserOfArguments) {
-  if (importer === 'main.tsx' || importer.startsWith('routes/')) return entryUser;
-  if (importerItem && importerItem.scope !== targetItem.scope) return otherScopeUser;
+  if (importer === 'main.tsx' || importer.startsWith('routes/')) {
+    return entryUser;
+  }
+  if (importerItem && importerItem.scope !== targetItem.scope) {
+    return otherScopeUser;
+  }
   return importerItem?.item;
 }
 
@@ -68,9 +79,13 @@ function itemsInTheWrongPlace(graph: ImportGraph) {
     const importerItem = topLevelItemOf(importer);
     for (const target of imported) {
       const targetItem = topLevelItemOf(target);
-      if (!targetItem || importerItem?.item === targetItem.item) continue;
+      if (!targetItem || importerItem?.item === targetItem.item) {
+        continue;
+      }
       const user = userOf({ importer, importerItem, targetItem });
-      if (user) users.set(targetItem.item, (users.get(targetItem.item) ?? new Set()).add(user));
+      if (user) {
+        users.set(targetItem.item, (users.get(targetItem.item) ?? new Set()).add(user));
+      }
     }
   }
   const items = new Set(Object.keys(graph).flatMap((file) => topLevelItemOf(file)?.item ?? []));

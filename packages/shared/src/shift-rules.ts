@@ -89,9 +89,13 @@ function dailyRestRule({ shift, otherShifts }: ShiftRuleInput): ShiftSkip[] {
 
 function venueClosedRule({ shift, timeZone, departmentClose }: ShiftRuleInput): ShiftSkip[] {
   const date = localDateOf(shift.startsAt, timeZone);
-  if (closedDayOn(date, departmentClose)) return [{ code: shiftRuleCode.venue_closed, date }];
+  if (closedDayOn(date, departmentClose)) {
+    return [{ code: shiftRuleCode.venue_closed, date }];
+  }
   const lastClose = closesOn(date, departmentClose).at(-1);
-  if (!lastClose) return [];
+  if (!lastClose) {
+    return [];
+  }
   const latestEnd = lastClose.getTime() + departmentClose.closeDownMinutes * MINUTE_MS;
   const minutesPast = Math.ceil((shift.endsAt.getTime() - latestEnd) / MINUTE_MS);
   return minutesPast > 0 ? [{ code: shiftRuleCode.venue_closed, date, minutes: minutesPast }] : [];

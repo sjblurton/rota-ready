@@ -148,7 +148,9 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await fastForwardOnceApiIsIdle(page, 5000);
     const rotaRequests: string[] = [];
     page.on('request', (request) => {
-      if (isRotaRequest(new URL(request.url()))) rotaRequests.push(request.url());
+      if (isRotaRequest(new URL(request.url()))) {
+        rotaRequests.push(request.url());
+      }
     });
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(addDays(week, 4))}` }).click();
     const shiftDialog = page.getByRole('dialog', { name: 'Add a Shift' });

@@ -5,7 +5,9 @@ import { defineConfig, devices } from '@playwright/test';
 import { newRunDatabaseName } from './e2e/run-database';
 
 const envFile = new URL('../../.env', import.meta.url);
-if (existsSync(envFile)) process.loadEnvFile(envFile);
+if (existsSync(envFile)) {
+  process.loadEnvFile(envFile);
+}
 
 const isIsolated = process.env.E2E_ISOLATED === 'true';
 const isAgainstBuilds = process.env.E2E_BUILDS === 'true';
@@ -21,7 +23,9 @@ function listenOnFreePort() {
 
 function portOf(server: Server) {
   const address = server.address();
-  if (address === null || typeof address === 'string') throw new Error('The test server is not listening on a port');
+  if (address === null || typeof address === 'string') {
+    throw new Error('The test server is not listening on a port');
+  }
   return String(address.port);
 }
 
@@ -39,7 +43,9 @@ async function pickFreePorts() {
 
 function runDatabaseEnv() {
   const developmentDatabaseUrl = process.env.DATABASE_URL;
-  if (!developmentDatabaseUrl) throw new Error('DATABASE_URL is not set (copy .env.example to .env)');
+  if (!developmentDatabaseUrl) {
+    throw new Error('DATABASE_URL is not set (copy .env.example to .env)');
+  }
   const runDatabaseUrl = new URL(developmentDatabaseUrl);
   runDatabaseUrl.pathname = `/${newRunDatabaseName(Math.floor(Date.now() / 1000))}`;
   return { DATABASE_URL: runDatabaseUrl.href, E2E_ADMIN_DATABASE_URL: developmentDatabaseUrl };

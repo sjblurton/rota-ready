@@ -20,7 +20,9 @@ function sumMetric(files, metric) {
 
 function readIncompleteNotes(repositoryRoot) {
   const file = path.resolve(repositoryRoot, journeyCoverageDirectory, 'incomplete.txt');
-  if (!existsSync(file)) return [];
+  if (!existsSync(file)) {
+    return [];
+  }
   return readFileSync(file, 'utf8').split('\n').filter(Boolean);
 }
 
@@ -28,12 +30,16 @@ function coverageOf(repositoryRoot, file) {
   const summary = JSON.parse(readFileSync(file, 'utf8'));
   const files = new Map();
   for (const [path, metrics] of Object.entries(summary)) {
-    if (!/^(apps\/web\/)?src\//.test(path)) continue;
+    if (!/^(apps\/web\/)?src\//.test(path)) {
+      continue;
+    }
     const repositoryPath = toRepositoryPath(path);
     const earlier = files.get(repositoryPath);
     files.set(repositoryPath, earlier ? biggerFile(earlier, metrics) : metrics);
   }
-  if (files.size === 0) return;
+  if (files.size === 0) {
+    return;
+  }
   const all = [...files.values()];
   return {
     files,
@@ -45,7 +51,9 @@ function coverageOf(repositoryRoot, file) {
 
 export function readJourneyCoverage(repositoryRoot) {
   const file = path.resolve(repositoryRoot, journeyCoverageDirectory, 'coverage-summary.json');
-  if (!existsSync(file)) return;
+  if (!existsSync(file)) {
+    return;
+  }
   try {
     return coverageOf(repositoryRoot, file);
   } catch {

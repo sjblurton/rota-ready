@@ -27,9 +27,13 @@ function hasMainFile({ folder, file }: HasMainFileArguments) {
 
 function itemFolderProblem(layout: RepositoryLayout, file: string): Problem | null {
   const placement = webPlacement(layout, file);
-  if (!placement) return null;
+  if (!placement) {
+    return null;
+  }
   const { feature, kindFolder = '', itemFolders } = placement;
-  if (feature && !featureKinds.has(path.basename(kindFolder))) return { messageId: 'notInKindFolder' };
+  if (feature && !featureKinds.has(path.basename(kindFolder))) {
+    return { messageId: 'notInKindFolder' };
+  }
   if (itemFolders.length === 0) {
     const item = itemNameOf(file);
     const suggested = path.join(path.basename(path.dirname(file)), item, path.basename(file));
@@ -57,7 +61,9 @@ export function itemFolders(root: string): Rule.RuleModule {
       return {
         Program(node) {
           const problem = itemFolderProblem(layout, context.filename);
-          if (problem) context.report({ node, loc: { line: 1, column: 0 }, ...problem });
+          if (problem) {
+            context.report({ node, loc: { line: 1, column: 0 }, ...problem });
+          }
         },
       };
     },

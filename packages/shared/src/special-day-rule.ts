@@ -29,7 +29,9 @@ export function yearlyDatesFrom({ localDate, fromDate, count }: YearlyDatesFromA
   const dates: string[] = [];
   for (let year = Temporal.PlainDate.from(fromDate).year; dates.length < count; year += 1) {
     const date = yearlyDateIn(localDate, year);
-    if (date && date >= fromDate && date >= localDate) dates.push(date);
+    if (date && date >= fromDate && date >= localDate) {
+      dates.push(date);
+    }
   }
   return dates;
 }
@@ -42,7 +44,9 @@ function bankHolidayDatesFrom({ date, followsBankHoliday }: SpecialDayRule, from
 }
 
 export function repeatDatesFrom(specialDay: SpecialDayRule, fromDate: string, count: number): string[] {
-  if (!specialDay.followsBankHoliday) return yearlyDatesFrom({ localDate: specialDay.date, fromDate, count });
+  if (!specialDay.followsBankHoliday) {
+    return yearlyDatesFrom({ localDate: specialDay.date, fromDate, count });
+  }
   return bankHolidayDatesFrom(specialDay, fromDate).slice(0, count);
 }
 
@@ -54,7 +58,9 @@ export function nextRepeatDate(specialDay: SpecialDayRule, fromDate: string, ove
 }
 
 export function lastDateOf({ date, repeatsEveryYear, repeatsUntil = null }: SpecialDayRule): string | null {
-  if (!repeatsEveryYear) return date;
+  if (!repeatsEveryYear) {
+    return date;
+  }
   return repeatsUntil;
 }
 
@@ -88,8 +94,12 @@ function isOnOrBeforeLastDate(localDate: string, specialDay: SpecialDayRule): bo
 }
 
 function fallOnSameDay(a: SpecialDayRule, b: SpecialDayRule): boolean {
-  if (a.followsBankHoliday && b.followsBankHoliday) return a.followsBankHoliday.title === b.followsBankHoliday.title;
-  if (a.followsBankHoliday || b.followsBankHoliday) return false;
+  if (a.followsBankHoliday && b.followsBankHoliday) {
+    return a.followsBankHoliday.title === b.followsBankHoliday.title;
+  }
+  if (a.followsBankHoliday || b.followsBankHoliday) {
+    return false;
+  }
   return monthDayOf(a.date) === monthDayOf(b.date);
 }
 

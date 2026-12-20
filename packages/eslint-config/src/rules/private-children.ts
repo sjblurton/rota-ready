@@ -22,14 +22,22 @@ interface EndpointFolder {
 type ResolveImportArguments = { layout: RepositoryLayout; importer: string; source: string };
 
 function resolveImport({ layout, importer, source }: ResolveImportArguments) {
-  if (source.startsWith('./') || source.startsWith('../')) return path.resolve(path.dirname(importer), source);
-  if (source.startsWith('@/')) return path.join(layout.webSrc, source.slice(2));
-  if (source.startsWith('#src/')) return path.join(layout.apiSrc, source.slice(5));
+  if (source.startsWith('./') || source.startsWith('../')) {
+    return path.resolve(path.dirname(importer), source);
+  }
+  if (source.startsWith('@/')) {
+    return path.join(layout.webSrc, source.slice(2));
+  }
+  if (source.startsWith('#src/')) {
+    return path.join(layout.apiSrc, source.slice(5));
+  }
   return null;
 }
 
 function endpointFolderHolding(layout: RepositoryLayout, file: string): EndpointFolder | null {
-  if (!file.startsWith(layout.apiRoutes + path.sep)) return null;
+  if (!file.startsWith(layout.apiRoutes + path.sep)) {
+    return null;
+  }
   const [feature, endpoint] = foldersBetween({ root: layout.apiRoutes, file });
   return feature && endpoint ? { feature, endpoint } : null;
 }
@@ -52,7 +60,9 @@ function mayImportEndpoint(layout: RepositoryLayout, importer: string, { feature
 function closedItemFolder(layout: RepositoryLayout, target: string) {
   const folders = webPlacement(layout, target)?.itemFolders ?? [];
   const innermost = folders.at(-1);
-  if (!innermost) return null;
+  if (!innermost) {
+    return null;
+  }
   return isMainFileOf({ file: target, folder: innermost }) ? (folders.at(-2) ?? null) : innermost;
 }
 
@@ -70,10 +80,14 @@ export function privateChildren(root: string): Rule.RuleModule {
     },
     create(context) {
       function check(sourceNode: ImportSource | null | undefined) {
-        if (sourceNode?.type !== 'Literal' || typeof sourceNode.value !== 'string') return;
+        if (sourceNode?.type !== 'Literal' || typeof sourceNode.value !== 'string') {
+          return;
+        }
         const source = sourceNode.value;
         const target = resolveImport({ layout, importer: context.filename, source });
-        if (!target) return;
+        if (!target) {
+          return;
+        }
         if (target.startsWith(layout.webSrc + path.sep)) {
           const closedItem = closedItemFolder(layout, target);
           if (closedItem && !context.filename.startsWith(closedItem + path.sep)) {

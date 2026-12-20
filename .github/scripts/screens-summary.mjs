@@ -28,7 +28,9 @@ const sinceBase = changesSince(mergeBase);
 
 mkdirSync(changedDirectory, { recursive: true });
 for (const { path: screenFile } of thisRun) {
-  if (existsSync(screenFile)) copyFileSync(screenFile, path.join(changedDirectory, path.basename(screenFile)));
+  if (existsSync(screenFile)) {
+    copyFileSync(screenFile, path.join(changedDirectory, path.basename(screenFile)));
+  }
 }
 
 const isHeadCiScreensCommit = git('log', '-1', '--format=%ae', headSha).trim() === CI_BOT_EMAIL;

@@ -115,7 +115,9 @@ test.describe.serial('Publishing and Staff Links', () => {
     const { promise: gate, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     const rotaGet = `**/rotas/${plannedWeek}`;
     await page.route(rotaGet, async (route) => {
-      if (route.request().method() === 'GET') await gate;
+      if (route.request().method() === 'GET') {
+        await gate;
+      }
       await route.continue();
     });
     await page.getByRole('button', { name: 'Publish' }).click();

@@ -90,13 +90,19 @@ function reasonToBlock(shellCommand, transcriptPath) {
   for (const [position, match] of matches.entries()) {
     const rest = command.slice(match.index + match[0].length, matches[position + 1]?.index);
     if (match[1] !== 'ready') {
-      if (!draftFlag.test(rest)) return 'a PR opens as a draft, so add `--draft`';
+      if (!draftFlag.test(rest)) {
+        return 'a PR opens as a draft, so add `--draft`';
+      }
       continue;
     }
     const readyArguments = rest.split(/[\n;|&)]/, 1)[0];
-    if (/\s--undo\b/.test(readyArguments)) continue;
+    if (/\s--undo\b/.test(readyArguments)) {
+      continue;
+    }
     const pullRequest = /(?:^|[\s#'"]|\/pull\/)(\d+)(?=['"\s]|$)/.exec(readyArguments)?.[1];
-    if (!pullRequest) return 'name the PR by its number';
+    if (!pullRequest) {
+      return 'name the PR by its number';
+    }
     if (!hasFinishedReview(transcriptPath, pullRequest)) {
       return `this session has no finished code-review run on #${pullRequest}`;
     }
@@ -105,7 +111,9 @@ function reasonToBlock(shellCommand, transcriptPath) {
 }
 
 let stdin = '';
-for await (const chunk of process.stdin) stdin += chunk;
+for await (const chunk of process.stdin) {
+  stdin += chunk;
+}
 const input = JSON.parse(stdin);
 const reason = reasonToBlock(input.tool_input?.command ?? '', input.transcript_path ?? '');
 

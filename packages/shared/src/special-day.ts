@@ -72,9 +72,12 @@ type DepartmentFormOutput = z.output<typeof departmentFormSchema>;
 
 function departmentRequestOf(department: DepartmentFormOutput): SpecialDayDepartment | null {
   const { departmentId } = department;
-  if (department.hours === departmentFormHours.open)
+  if (department.hours === departmentFormHours.open) {
     return { departmentId, hours: department.hours, periods: department.periods };
-  if (department.hours === departmentFormHours.sameAsEveryDepartment) return null;
+  }
+  if (department.hours === departmentFormHours.sameAsEveryDepartment) {
+    return null;
+  }
   return { departmentId, hours: department.hours };
 }
 
@@ -134,8 +137,12 @@ export function specialDayRulesOfDepartment<Rule extends SpecialDayRule & { depa
 ): (Rule & DepartmentSpecialDayRule)[] {
   return specialDays.map((specialDay) => {
     const choice = specialDay.departments.find((department) => department.departmentId === departmentId);
-    if (!choice) return specialDay;
-    if (choice.hours === departmentHours.usual) return { ...specialDay, periods: [], keepsUsualHours: true };
+    if (!choice) {
+      return specialDay;
+    }
+    if (choice.hours === departmentHours.usual) {
+      return { ...specialDay, periods: [], keepsUsualHours: true };
+    }
     return { ...specialDay, periods: choice.hours === departmentHours.open ? choice.periods : [] };
   });
 }

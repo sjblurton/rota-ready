@@ -33,7 +33,9 @@ test.describe.serial('A Manager who can view two Departments', () => {
       await (await owner.api.get(`/api/venues/${venueId}/departments`)).json(),
     );
     const found = departments.find(({ name }) => name === 'Kitchen');
-    if (!found) throw new Error('No Kitchen');
+    if (!found) {
+      throw new Error('No Kitchen');
+    }
     kitchen = found;
     manager = await signUpManager({ baseURL, venueId });
     await giveManagerAccess(manager, kitchen.id, 'view');
@@ -150,7 +152,9 @@ test.describe.serial('A Manager who can view two Departments', () => {
       await otherPage.getByLabel('Password').fill(other.password);
       await otherPage.getByRole('button', { name: 'Log in' }).click();
       await expect(otherPage.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible({ timeout: 15_000 });
-      if (tab) await otherPage.getByRole('tab', { name: tab }).click();
+      if (tab) {
+        await otherPage.getByRole('tab', { name: tab }).click();
+      }
     }
 
     test('reaches the waiting page when access to their only Department is gone', async () => {

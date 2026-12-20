@@ -51,7 +51,9 @@ const shiftNeedFieldsSchema = z
       { path: 'endTime', time: endTime, followsHours: untilClose },
     ];
     for (const { path, time, followsHours } of timesToCheck) {
-      if (followsHours) continue;
+      if (followsHours) {
+        continue;
+      }
       const issues = wallClockTimeSchema.safeParse(time).error?.issues ?? [];
       for (const issue of issues) {
         context.addIssue({ code: 'custom', path: [path], message: issue.message });
