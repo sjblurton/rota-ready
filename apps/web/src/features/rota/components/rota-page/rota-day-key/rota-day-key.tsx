@@ -11,7 +11,7 @@ export function RotaDayKey() {
     <Accordion type="single" collapsible>
       <AccordionItem value="key" className="rounded-sm border px-3 not-last:border-b">
         <AccordionTrigger className="min-h-11 items-center">{t('rota.dayKey.label')}</AccordionTrigger>
-        <AccordionContent>
+        <AccordionContent className="h-auto">
           <DayKeyList />
         </AccordionContent>
       </AccordionItem>

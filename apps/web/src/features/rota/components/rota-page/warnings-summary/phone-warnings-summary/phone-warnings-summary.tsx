@@ -28,7 +28,7 @@ export function PhoneWarningsSummary({ rotaRef }: { rotaRef: RotaRef }) {
           )}
         </div>
         {hasWarnings && (
-          <AccordionContent className="flex flex-col gap-2 [&_p:not(:last-child)]:mb-0">
+          <AccordionContent className="flex h-auto flex-col gap-2 [&_p:not(:last-child)]:mb-0">
             <p className="pl-6">{t('rota.warnings.canStillPublish')}</p>
             <WarningLines warnings={warnings} />
           </AccordionContent>
