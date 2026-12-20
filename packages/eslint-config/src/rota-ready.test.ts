@@ -73,6 +73,7 @@ describe('the code-style rules rotaReady turns on', () => {
       'a feature component',
       noteDialog,
       [
+        'code-style/icon-button-has-name',
         'code-style/item-folders',
         'code-style/no-comments',
         'code-style/no-hooks-in-tsx',
@@ -85,6 +86,7 @@ describe('the code-style rules rotaReady turns on', () => {
       'an app-wide component',
       'apps/web/src/components/date-picker/date-picker.tsx',
       [
+        'code-style/icon-button-has-name',
         'code-style/item-folders',
         'code-style/no-comments',
         'code-style/no-hooks-in-tsx',
@@ -97,6 +99,7 @@ describe('the code-style rules rotaReady turns on', () => {
       'a feature component test',
       'apps/web/src/features/special-days/components/note-dialog/note-dialog.test.tsx',
       [
+        'code-style/icon-button-has-name',
         'code-style/item-folders',
         'code-style/no-comments',
         'code-style/no-native-date-input',
@@ -111,7 +114,12 @@ describe('the code-style rules rotaReady turns on', () => {
     [
       'a route',
       'apps/web/src/routes/special-days.tsx',
-      ['code-style/no-comments', 'code-style/no-native-date-input', 'code-style/private-children'],
+      [
+        'code-style/icon-button-has-name',
+        'code-style/no-comments',
+        'code-style/no-native-date-input',
+        'code-style/private-children',
+      ],
     ],
     ['a journey file', 'apps/web/e2e/journey-page.ts', ['code-style/no-comments', 'code-style/private-children']],
     [

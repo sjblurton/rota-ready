@@ -25,7 +25,7 @@ export const webItems = defineConfig([
   },
   {
     files: ['apps/web/src/**/*.tsx'],
-    rules: { 'code-style/no-native-date-input': 'error' },
+    rules: { 'code-style/icon-button-has-name': 'error', 'code-style/no-native-date-input': 'error' },
   },
   {
     files: ['apps/web/src/{features,components,lib}/**/*.{ts,tsx}'],

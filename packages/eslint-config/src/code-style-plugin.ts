@@ -2,6 +2,7 @@ import type { ESLint } from 'eslint';
 import { areaRootHoldsOnlyRouter } from './rules/area-root-holds-only-router.ts';
 import { controllerInEndpointFolder } from './rules/controller-in-endpoint-folder.ts';
 import { endpointFolderHoldsOnlyLayers } from './rules/endpoint-folder-holds-only-layers.ts';
+import { iconButtonHasName } from './rules/icon-button-has-name.ts';
 import { itemFolders } from './rules/item-folders.ts';
 import { noComments } from './rules/no-comments.ts';
 import { noDirectRoute } from './rules/no-direct-route.ts';
@@ -18,6 +19,7 @@ export function codeStylePlugin(root: string): ESLint.Plugin {
   return {
     rules: {
       'no-comments': noComments,
+      'icon-button-has-name': iconButtonHasName,
       'no-native-date-input': noNativeDateInput,
       'private-children': privateChildren(root),
       'item-folders': itemFolders(root),
