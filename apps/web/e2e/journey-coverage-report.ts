@@ -76,5 +76,5 @@ try {
   if (outputDirectory) {
     rmSync(path.join(outputDirectory, 'coverage-summary.json'), { force: true });
   }
-  console.warn(`Journey coverage report skipped: ${error instanceof Error ? error.message : String(error)}`);
+  process.stderr.write(`Journey coverage report skipped: ${error instanceof Error ? error.message : String(error)}\n`);
 }

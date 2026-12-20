@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { scriptLog } from '#src/dev-tools/script-logger/script-logger.js';
 import { databaseUrlOnServer, withClient, withSecurityBaselineLock } from '#test/fresh-database.js';
 
 const NO_DIFFERENCE = 0;
@@ -89,25 +90,25 @@ if (!serverUrl) {
 const { drift, waitingToBeDropped } = await compareMigrationsWithSchema(serverUrl);
 
 if (waitingToBeDropped.length > 0) {
-  console.log(
+  scriptLog.info(
     'The migrations still create these, but schema.prisma no longer declares them. Drop them in a later PR, once the API without them is deployed (ADR-0006):',
   );
   for (const statement of waitingToBeDropped) {
-    console.log(`  ${statement};`);
+    scriptLog.info(`  ${statement};`);
   }
 }
 
 if (drift.length > 0) {
-  console.log(
+  scriptLog.info(
     '::error::The migrations do not produce schema.prisma. This SQL would bring them in line; add it as a migration, or change schema.prisma to match:',
   );
   for (const statement of drift) {
-    console.log(`${statement};`);
+    scriptLog.info(`${statement};`);
   }
   process.exit(1);
 }
 
-console.log(
+scriptLog.info(
   waitingToBeDropped.length > 0
     ? 'Apart from those, the migrations produce schema.prisma.'
     : 'The migrations produce schema.prisma.',

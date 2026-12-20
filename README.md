@@ -184,7 +184,7 @@ The Supabase CLI is a dev dependency, so `pnpm install` installs it.
    pnpm dev:seed
    ```
 
-   The seed prints `Seeded dev@seeded.com (password: seeded)`, then starts the web app and the API. The web app is on http://localhost:5173 and the API is on http://localhost:3000. To start the app without seeding, run `pnpm dev`. Plain `pnpm dev` never changes data.
+   The seed prints `Seeded dev@seeded.com (password: seeded)`, then starts the web app and the API. Once both answer, a block with each seeded email, the password and the web address is the last thing printed. It refuses to start if something is already running at the web address or the API's port (`WEB_URL`, `PORT`); `pnpm db:seed` still works while the app runs. The web app is on http://localhost:5173 and the API is on http://localhost:3000. To start the app without seeding, run `pnpm dev`. Plain `pnpm dev` never changes data.
 
 The API docs are at http://localhost:5173/api/docs (Scalar, through the web app's proxy, as in production) and the OpenAPI document at http://localhost:5173/api/openapi.json.
 
@@ -240,7 +240,7 @@ The seeded Owners (`pnpm dev:seed`) and the journey's Owners are created already
 
 ### Reseed the busy Venue
 
-`pnpm dev:seed` rebuilds The Red Lion for `dev@seeded.com`, then starts `pnpm dev`. To rebuild it without starting the app, run `pnpm db:seed`.
+`pnpm dev:seed` rebuilds The Red Lion for `dev@seeded.com`, then starts `pnpm dev` and prints the login block once the API and the web app answer. Plain `pnpm dev` prints no login. To rebuild it without starting the app, run `pnpm db:seed`.
 
 The seed also makes `manager@seeded.com` (password `seeded`) a Manager of The Red Lion. A Manager can read Published Rotas and change nothing. They have Can view on the first Department only. The Venue is on Preview, which includes Managers, so logging in as them shows that Department's Published Rotas with no plan change. To see the page that says Managers are part of Pro, [put it on Free](#put-a-venue-on-pro-or-preview) and log in again.
 

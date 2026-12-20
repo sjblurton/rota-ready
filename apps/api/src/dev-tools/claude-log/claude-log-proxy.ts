@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import path from 'node:path';
 import { buffer } from 'node:stream/consumers';
 import { z } from 'zod';
+import { scriptLog } from '#src/dev-tools/script-logger/script-logger.js';
 
 export const CLAUDE_API_URL = 'https://api.anthropic.com';
 
@@ -138,7 +139,7 @@ async function relay(
     response: relayed.response,
   };
   await appendFile(logFile, `${JSON.stringify(call)}\n`).catch((error: unknown) => {
-    console.error(`Could not write the Claude log: ${error instanceof Error ? error.message : String(error)}`);
+    scriptLog.error(`Could not write the Claude log: ${error instanceof Error ? error.message : String(error)}`);
   });
   res.end();
 }
