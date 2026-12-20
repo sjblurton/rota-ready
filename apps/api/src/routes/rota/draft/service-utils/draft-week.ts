@@ -11,7 +11,7 @@ import {
   findRecentPublishedWeeksOfDepartment,
   findShiftNeedsOfDepartment,
   findStaffWorkingDepartment,
-} from './draft-data.js';
+} from '#src/routes/rota/draft/draft-data.js';
 import { draftPrompt, DRAFT_PAST_WEEKS, type StaffMemberToDraft } from './draft-prompt.js';
 
 export interface DraftDepartment extends RotaDepartment {

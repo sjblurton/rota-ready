@@ -21,7 +21,7 @@ import {
   untilCloseIssueKind,
   weekClosesOf,
 } from '#src/modules/until-close/until-close.js';
-import { findShiftWarnings } from './get-rota-shift-warnings.js';
+import { findShiftWarnings } from '#src/routes/rota/get-rota/service-utils/get-rota-shift-warnings.js';
 
 interface GetRotaServiceDependencies {
   db: Db;

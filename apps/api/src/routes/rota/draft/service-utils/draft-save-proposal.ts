@@ -30,7 +30,11 @@ import { findLiveShiftsOfStaffBetween, type ShiftWithRole } from '#src/modules/s
 import { closesOf, untilCloseEnd } from '#src/modules/until-close/until-close.js';
 import { lockActiveStaffMemberUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
 import { shareVenueUntilCommit } from '#src/modules/venues/venue-data.js';
-import { createDraftedShift, findActiveRoleOfDepartment, findStaffMemberForRules } from './draft-data.js';
+import {
+  createDraftedShift,
+  findActiveRoleOfDepartment,
+  findStaffMemberForRules,
+} from '#src/routes/rota/draft/draft-data.js';
 import { skipReplies } from './draft-skip-reply.js';
 
 export type SavedProposal =

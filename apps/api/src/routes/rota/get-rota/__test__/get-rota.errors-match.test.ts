@@ -2,18 +2,18 @@ import type { ApiErrorCode } from '@rota-ready/shared';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ErrorsMismatch } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { copyLastWeekContract } from './copy-last-week-contract.js';
-import type { copyLastWeekController } from './copy-last-week-controller.js';
+import type { getRotaContract } from '#src/routes/rota/get-rota/get-rota-contract.js';
+import type { getRotaController } from '#src/routes/rota/get-rota/get-rota-controller.js';
 
-type Contract = typeof copyLastWeekContract;
-type Handler = ReturnType<typeof copyLastWeekController>['inDepartment'];
+type Contract = typeof getRotaContract;
+type Handler = ReturnType<typeof getRotaController>['inDepartment'];
 type HandlerAlsoReturning<Code extends ApiErrorCode> = (
   ...input: Parameters<Handler>
 ) => Promise<Awaited<ReturnType<Handler>> | Refused<Code>>;
 type ContractWithErrors<Errors> = Omit<Contract, 'errors'> & { readonly errors: Errors };
 
-describe("the copy last week contract's errors", () => {
-  it('match the codes the copy last week handler returns', () => {
+describe("the get Rota contract's errors", () => {
+  it('match the codes the get Rota handler returns', () => {
     expectTypeOf<ErrorsMismatch<Contract, Handler>>().toEqualTypeOf<[]>();
   });
 
@@ -25,15 +25,7 @@ describe("the copy last week contract's errors", () => {
 
   it('must not list a code the handler never returns', () => {
     expectTypeOf<
-      ErrorsMismatch<
-        ContractWithErrors<{
-          not_found: 404;
-          rota_already_published: 409;
-          rota_has_shifts: 409;
-          staff_member_email_taken: 409;
-        }>,
-        Handler
-      >
+      ErrorsMismatch<ContractWithErrors<{ not_found: 404; staff_member_email_taken: 409 }>, Handler>
     >().toEqualTypeOf<['the contract lists codes the handler never returns: staff_member_email_taken']>();
   });
 });

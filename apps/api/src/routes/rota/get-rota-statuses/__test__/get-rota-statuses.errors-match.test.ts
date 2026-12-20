@@ -2,18 +2,18 @@ import type { ApiErrorCode } from '@rota-ready/shared';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ErrorsMismatch } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { editShiftContract } from './edit-shift-contract.js';
-import type { editShiftController } from './edit-shift-controller.js';
+import type { getRotaStatusesContract } from '#src/routes/rota/get-rota-statuses/get-rota-statuses-contract.js';
+import type { getRotaStatusesController } from '#src/routes/rota/get-rota-statuses/get-rota-statuses-controller.js';
 
-type Contract = typeof editShiftContract;
-type Handler = ReturnType<typeof editShiftController>['inDepartment'];
+type Contract = typeof getRotaStatusesContract;
+type Handler = ReturnType<typeof getRotaStatusesController>;
 type HandlerAlsoReturning<Code extends ApiErrorCode> = (
   ...input: Parameters<Handler>
 ) => Promise<Awaited<ReturnType<Handler>> | Refused<Code>>;
 type ContractWithErrors<Errors> = Omit<Contract, 'errors'> & { readonly errors: Errors };
 
-describe("the edit Shift contract's errors", () => {
-  it('match the codes the edit Shift handler returns', () => {
+describe("the get Rota statuses contract's errors", () => {
+  it('match the codes the get Rota statuses handler returns', () => {
     expectTypeOf<ErrorsMismatch<Contract, Handler>>().toEqualTypeOf<[]>();
   });
 
@@ -24,18 +24,8 @@ describe("the edit Shift contract's errors", () => {
   });
 
   it('must not list a code the handler never returns', () => {
-    expectTypeOf<
-      ErrorsMismatch<
-        ContractWithErrors<{
-          not_found: 404;
-          invalid_request: 400;
-          shift_overlaps: 409;
-          shift_overlaps_other_department: 409;
-          shift_no_close: 409;
-          staff_member_email_taken: 409;
-        }>,
-        Handler
-      >
-    >().toEqualTypeOf<['the contract lists codes the handler never returns: staff_member_email_taken']>();
+    expectTypeOf<ErrorsMismatch<ContractWithErrors<{ staff_member_email_taken: 409 }>, Handler>>().toEqualTypeOf<
+      ['the contract lists codes the handler never returns: staff_member_email_taken']
+    >();
   });
 });
