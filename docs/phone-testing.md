@@ -18,7 +18,7 @@ Send the Owner all three, in this order:
 
 Give the sign-in once more if the PR needs the Manager (`manager@seeded.com`, same password). A ticket seed's sign-in (`<issue>@seeded.com`) is not in the copy: the command seeds the busy Venue only.
 
-The copy reaches no outside service. Draft with AI is off, email goes to the local mail inbox and Bank Holidays don't load, so a test step that needs one of them can't be done this way. Tell the Owner, and don't turn them on.
+The copy reaches no outside service except gov.uk's public Bank Holiday list. Draft with AI is off and email goes to the local mail inbox, so a test step that needs a real Claude call or a real email can't be done this way. Tell the Owner, and don't turn them on.
 
 ## While the Owner tests
 

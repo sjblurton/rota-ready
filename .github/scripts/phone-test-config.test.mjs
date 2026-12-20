@@ -80,7 +80,7 @@ describe('OUTSIDE_SERVICES_OFF', () => {
     expect(OUTSIDE_SERVICES_OFF.SMTP_URL).toBe('smtp://127.0.0.1:54325');
   });
 
-  it('points the bank holiday source at nothing outside this machine', () => {
-    expect(new URL(OUTSIDE_SERVICES_OFF.BANK_HOLIDAYS_URL).hostname).toBe('127.0.0.1');
+  it('leaves the public gov.uk Bank Holiday list alone', () => {
+    expect(OUTSIDE_SERVICES_OFF).not.toHaveProperty('BANK_HOLIDAYS_URL');
   });
 });

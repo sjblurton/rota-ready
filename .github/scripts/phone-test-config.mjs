@@ -13,7 +13,6 @@ export const OUTSIDE_SERVICES_OFF = {
   ANTHROPIC_API_KEY: '',
   ANTHROPIC_BASE_URL: '',
   SMTP_URL: 'smtp://127.0.0.1:54325',
-  BANK_HOLIDAYS_URL: 'http://127.0.0.1:1/bank-holidays.json',
 };
 
 export function problemWithLocalServices(env) {
