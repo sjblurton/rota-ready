@@ -64,6 +64,7 @@ export function RolePicker({
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-controls={`${id}-options`}
           aria-invalid={invalid}
           aria-describedby={describedBy}
           className="w-full justify-between font-normal"
@@ -74,7 +75,7 @@ export function RolePicker({
           <ChevronsUpDown aria-hidden="true" className="opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
+      <PopoverContent id={`${id}-options`} className="w-(--radix-popover-trigger-width) p-0" align="start">
         <Command shouldFilter={false}>
           <CommandInput
             placeholder={t('staff.rolePicker.search')}

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { Calendar } from '@/shadcn/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shadcn/components/ui/popover';
+import { cn } from '@/shadcn/lib/utils';
 
 interface DatePickerProps {
   id: string;
@@ -42,9 +43,12 @@ export function DatePicker({ id, labelId, ref, value, onChange, notBefore, inval
           ref={ref}
           variant="outline"
           aria-labelledby={`${labelId} ${id}`}
-          aria-invalid={invalid}
           aria-describedby={describedBy}
-          className="w-full justify-start font-normal"
+          className={cn(
+            'w-full justify-start font-normal',
+            invalid &&
+              'border-destructive ring-3 ring-destructive/20 dark:border-destructive/50 dark:ring-destructive/40',
+          )}
         >
           <CalendarIcon aria-hidden />
           {value ? (
