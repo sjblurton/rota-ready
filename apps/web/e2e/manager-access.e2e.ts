@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import {
+  fastForwardOnceApiIsIdle,
+  openJourneyPage,
+  screenshotCloseUp,
+  screenshotStep,
+  toastsShownNow,
+} from './journey-page';
 import { addDepartment, createVenue, logIn, putVenueOnPlan, signUpManager, signUpOwner, type Owner } from './seed';
+import { required } from './required';
 
 const venueName = 'The Rose & Crown';
 
@@ -38,14 +45,14 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
     await logIn(page, owner, venueName);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
     await manager.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('is told Managers are part of Pro while the Venue is on Free', async () => {
@@ -255,8 +262,10 @@ test.describe.serial('A Manager or Department that changed somewhere else while 
       id: string;
       name: string;
     }[];
-    const bar = departments.find(({ name }) => name === 'Bar');
-    if (!bar) throw new Error('The Venue has no Bar Department');
+    const bar = required(
+      departments.find(({ name }) => name === 'Bar'),
+      'The Venue has no Bar Department',
+    );
     await owner.api.post(`/api/venues/${venueId}/departments/${bar.id}/archive`);
     await row(first).getByLabel('Bar').selectOption('view');
     await expect(page.locator('[data-sonner-toast]').first()).toContainText('was changed somewhere else');
@@ -523,10 +532,8 @@ test.describe.serial('A saved change stays on screen when the list cannot be ref
     await expect.poll(saved).toEqual([['edit']]);
     await refused;
     await fastForwardOnceApiIsIdle(page, 100);
-    for (let sample = 0; sample < 20; sample += 1) {
-      expect(await page.locator('[data-sonner-toast]').count()).toBe(0);
-      await page.waitForTimeout(100);
-    }
+    await page.clock.fastForward(2_000);
+    expect(await toastsShownNow(page)).toBe(0);
     await expect(row(manager).getByLabel('Bar')).toHaveValue('none');
     await expect(row(manager).getByLabel('Kitchen')).toHaveValue('edit');
   });

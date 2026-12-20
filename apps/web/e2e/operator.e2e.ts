@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page, type Request } from '@playwright/test';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
   addStaffMember,
@@ -34,6 +34,14 @@ async function logInAs(page: Page, owner: Owner) {
 
 type RecordedResponse = { url(): string; status(): number };
 
+function recordedAt(endsWith: string) {
+  return (response: RecordedResponse) => response.url().endsWith(endsWith) && response.status() === 204;
+}
+
+function browserErrorBodies(request: Request) {
+  return request.url().endsWith('/api/browser-errors') ? [request.postData() ?? ''] : [];
+}
+
 test.describe.serial('The Operator page', () => {
   let page: Page;
   let venueId: string;
@@ -50,12 +58,12 @@ test.describe.serial('The Operator page', () => {
     page = await openJourneyPage(browser);
   });
 
-  test.afterAll(async () => {
-    await page.close();
-  });
-
   test.afterEach(async ({ browserName }, testInfo) => {
     await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
   });
 
   test('shows an Owner the not-found screen at /operator', async ({ baseURL }) => {
@@ -66,7 +74,7 @@ test.describe.serial('The Operator page', () => {
     staffLinkUrl = await staffLinkOf(owner, { venueId, staffMemberId: sam.id });
     const recordedErrors: string[] = [];
     const noteRecording = (request: Request) => {
-      if (request.url().endsWith('/api/browser-errors')) recordedErrors.push(request.postData() ?? '');
+      recordedErrors.push(...browserErrorBodies(request));
     };
     page.on('request', noteRecording);
     const operatorAsked = page.waitForResponse((response) => response.url().endsWith('/api/operator'));
@@ -74,7 +82,7 @@ test.describe.serial('The Operator page', () => {
     expect((await operatorAsked).status()).toBe(404);
     await expect(page.getByRole('link', { name: 'Help' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Operator' })).toHaveCount(0);
-    await page.waitForTimeout(1000);
+    await fastForwardOnceApiIsIdle(page, 1_000);
     expect(recordedErrors).toEqual([]);
     page.off('request', noteRecording);
     await page.goto('/operator');
@@ -85,9 +93,7 @@ test.describe.serial('The Operator page', () => {
   test('records an error thrown on a Venue page', async () => {
     await page.goto(`/venues/${venueId}`);
     await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
-    const recorded = page.waitForResponse(
-      (response) => response.url().endsWith('/api/browser-errors') && response.status() === 204,
-    );
+    const recorded = page.waitForResponse(recordedAt('/api/browser-errors'));
     await page.evaluate((message) => {
       void Promise.reject(new Error(message));
     }, errorMessage);
@@ -96,13 +102,12 @@ test.describe.serial('The Operator page', () => {
 
   test('records a network failure and a server error from the API', async () => {
     const departmentsPath = '**/api/venues/*/departments';
-    const isRecorded = (response: RecordedResponse) =>
-      response.url().endsWith('/api/browser-errors') && response.status() === 204;
+    const isRecorded = recordedAt('/api/browser-errors');
 
     await page.route(departmentsPath, (route) => route.abort());
     const networkFailureRecorded = page.waitForResponse(isRecorded);
     await page.goto(`/venues/${venueId}`);
-    await networkFailureRecorded;
+    expect((await networkFailureRecorded).ok()).toBe(true);
     await page.unroute(departmentsPath);
 
     await page.route(departmentsPath, (route) =>
@@ -133,13 +138,11 @@ test.describe.serial('The Operator page', () => {
   });
 
   test('records a page view and an error from a Staff Link page', async () => {
-    const isRecorded = (endsWith: string) => (response: RecordedResponse) =>
-      response.url().endsWith(endsWith) && response.status() === 204;
-    const pageViewRecorded = page.waitForResponse(isRecorded('/page-views'));
+    const pageViewRecorded = page.waitForResponse(recordedAt('/page-views'));
     await page.goto(staffLinkUrl);
     await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
     await pageViewRecorded;
-    const errorRecorded = page.waitForResponse(isRecorded('/errors'));
+    const errorRecorded = page.waitForResponse(recordedAt('/errors'));
     await page.evaluate((message) => {
       void Promise.reject(new Error(message));
     }, staffLinkErrorMessage);

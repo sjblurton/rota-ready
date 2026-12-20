@@ -73,13 +73,13 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await logIn(page, owner, venueName);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('lands on Settings after logging in while the Venue has no Staff Members', async () => {

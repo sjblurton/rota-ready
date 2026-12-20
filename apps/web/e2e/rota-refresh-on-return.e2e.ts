@@ -68,13 +68,13 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await expect(rotaCell(addDays(week, 1))).toContainText('10:00–16:00');
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows an answer given while the tab was hidden as soon as the Owner returns, without the 30-second timer', async () => {

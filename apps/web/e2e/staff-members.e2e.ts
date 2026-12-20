@@ -1,6 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate, type Venue } from '@rota-ready/shared';
-import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import {
+  fastForwardOnceApiIsIdle,
+  openJourneyPage,
+  screenshotCloseUp,
+  screenshotStep,
+  toastsShownNow,
+} from './journey-page';
 import {
   addShift,
   addStaffMember,
@@ -137,13 +143,13 @@ test.describe.serial('Staff Members', () => {
     await page.goto(`/venues/${venue.id}`);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('opens the Staff page with no Staff Members yet', async () => {
@@ -153,7 +159,7 @@ test.describe.serial('Staff Members', () => {
 
   test('opens the Rota before there are any Staff Members, then returns to the Staff page', async () => {
     await page.getByRole('tab', { name: 'Rota' }).click();
-    await page.waitForURL(rotaWeekUrl);
+    await expect(page).toHaveURL(rotaWeekUrl);
     await page.getByRole('tab', { name: 'Staff' }).click();
   });
 
@@ -330,8 +336,8 @@ test.describe.serial('Staff Members', () => {
     expect(await downBanner.evaluate((element) => element.closest('[aria-hidden="true"], [inert]') === null)).toBe(
       true,
     );
-    await page.waitForTimeout(1_000);
-    expect(await toast().count()).toBe(0);
+    await page.clock.fastForward(1_000);
+    expect(await toastsShownNow(page)).toBe(0);
     await page.unroute('**/archive');
     await page.clock.fastForward(5_000);
     await expect(toast().filter({ hasText: 'Back online' })).toBeVisible({ timeout: 15_000 });

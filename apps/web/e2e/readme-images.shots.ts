@@ -4,6 +4,7 @@ import { expect, test, type Browser, type Locator, type Page } from '@playwright
 import { addDays } from '@rota-ready/shared';
 import { encodeGif, type RgbaFrame } from './gif';
 import { answerGovUkWith } from './gov-uk-stub';
+import { required } from './required';
 import { logIn, signInOwner, staffLinkOf, staffMemberNamed, thisWeekShownTo, type Owner } from './seed';
 
 const IMAGES = new URL('../../../docs/images/', import.meta.url);
@@ -209,6 +210,7 @@ test.describe.serial('README and landing page images', () => {
     await saveAsWebp(browser, await visitor.screenshot({ fullPage: true }), 'landing-page');
     await visitor.close();
   });
+
   test('Draft with AI filling a Draft Week, answered by the e2e stub', async () => {
     const draftWeek = addDays(await thisWeekShownTo(page, venueId), 21);
     const filming = await browser.newPage({
@@ -222,8 +224,7 @@ test.describe.serial('README and landing page images', () => {
     await filming.getByRole('button', { name: 'Draft with AI' }).click();
     const panel = filming.getByRole('region', { name: 'Draft with AI' });
     await expect(panel).toBeVisible();
-    const panelBox = await panel.boundingBox();
-    if (!panelBox) throw new Error('The Draft with AI panel is not on screen');
+    const panelBox = required(await panel.boundingBox(), 'The Draft with AI panel is not on screen');
     const clip = { x: panelBox.x - 8, y: panelBox.y - 8, width: Math.round(panelBox.width) + 16, height: GIF_HEIGHT };
     await filming.mouse.move(0, 0);
     await panel.getByRole('button', { name: 'Draft', exact: true }).click();

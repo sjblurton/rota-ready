@@ -58,13 +58,13 @@ test.describe.serial('Remove from Rota', () => {
     await shiftOn({ staffMemberId: kim.id, date: addDays(plannedWeek, 1) });
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('removes Sam, who has no Shifts this Week, straight away', async () => {

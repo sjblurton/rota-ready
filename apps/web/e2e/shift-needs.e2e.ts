@@ -46,13 +46,13 @@ test.describe.serial('Shift Needs on the usual week', () => {
     await openSettings(page);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows no Shift Needs in A usual week on Free', async () => {

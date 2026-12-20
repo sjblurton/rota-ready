@@ -3,8 +3,15 @@ import { randomBytes } from 'node:crypto';
 import { createServer, type AddressInfo } from 'node:net';
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 import pg from 'pg';
-import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import {
+  fastForwardOnceApiIsIdle,
+  openJourneyPage,
+  screenshotCloseUp,
+  screenshotStep,
+  toastsShownNow,
+} from './journey-page';
 import { addRole, addStaffMember, createVenue, logIn, signUpOwner, staffLinkOf, type Owner } from './seed';
+import { required } from './required';
 
 const venueName = 'The Bell';
 const timeZone = 'Europe/London';
@@ -152,8 +159,8 @@ function toast() {
 }
 
 async function expectNoToastForASecond() {
-  await page.waitForTimeout(1_000);
-  expect(await toast().count()).toBe(0);
+  await page.clock.fastForward(1_000);
+  expect(await toastsShownNow(page)).toBe(0);
 }
 
 function staffTable() {
@@ -264,16 +271,16 @@ test.describe.serial('When the API is down', () => {
     await logIn(page, owner, venueName);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
     apiWithDatabaseDown.process.kill();
     apiWithNoTables.process.kill();
     await dropDatabase(emptyDatabase.name);
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('makes no health checks, not even after 15 quiet minutes, while the API is fine', async () => {
@@ -287,12 +294,10 @@ test.describe.serial('When the API is down', () => {
   test('keeps Log out where it is, and clickable, while the banner shows and goes, on a phone and a desktop', async ({
     browserName,
   }, testInfo) => {
-    const desktop = page.viewportSize();
-    if (!desktop) throw new Error('The journey page has no viewport size');
+    const desktop = required(page.viewportSize(), 'The journey page has no viewport size');
     for (const viewport of [{ width: 390, height: 844 }, desktop]) {
       await page.setViewportSize(viewport);
-      const before = await logOutButton().boundingBox();
-      if (!before) throw new Error('Log out is not on the page');
+      const before = required(await logOutButton().boundingBox(), 'Log out is not on the page');
       await failToSave();
       await expectLogOutAt(before);
       await screenshotCloseUp(page.locator('body'), { name: `banner-${viewport.width}px`, browserName, testInfo });

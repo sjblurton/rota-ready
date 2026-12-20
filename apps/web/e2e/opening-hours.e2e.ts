@@ -44,13 +44,13 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     await openSettings(page);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows every day as closed every week before any Opening Hours are set', async () => {

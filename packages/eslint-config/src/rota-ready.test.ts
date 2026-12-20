@@ -210,3 +210,27 @@ describe('the parameter limit rotaReady sets', () => {
     });
   });
 });
+
+describe('the Playwright rules rotaReady sets', () => {
+  describe.each([
+    { kind: 'a web end-to-end test', file: 'apps/web/e2e/rota-days.e2e.ts', on: true },
+    { kind: 'a web end-to-end helper', file: 'apps/web/e2e/journey-page.ts', on: true },
+    { kind: 'an end-to-end Vitest file', file: 'apps/web/e2e/journey-coverage.test.ts', on: false },
+    {
+      kind: 'a web component test',
+      file: 'apps/web/src/features/special-days/components/note-dialog/note-dialog.test.tsx',
+      on: false,
+    },
+    { kind: 'an API test', file: 'apps/api/src/routes/roles/add-role/add-role.test.ts', on: false },
+  ])('when it lints $kind', ({ file, on }) => {
+    let waitForTimeout: unknown[];
+
+    beforeEach(async () => {
+      waitForTimeout = (await rulesFor(file))['playwright/no-wait-for-timeout'] ?? [];
+    });
+
+    it(on ? 'fails a fixed wait' : 'leaves the Playwright rules off', () => {
+      expect(waitForTimeout[0]).toBe(on ? 2 : undefined);
+    });
+  });
+});

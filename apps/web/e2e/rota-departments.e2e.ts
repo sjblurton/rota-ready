@@ -76,13 +76,13 @@ test.describe.serial('A Rota for each Department', () => {
     nextWeek = addDays(await thisWeekShownTo(page, venueId), 7);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows no Department tabs while the Venue has one Department', async () => {

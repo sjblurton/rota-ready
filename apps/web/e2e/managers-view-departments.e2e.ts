@@ -41,14 +41,14 @@ test.describe.serial('A Manager who can view two Departments', () => {
     page = await openJourneyPage(browser);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
     await manager.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('lands on the Rota with a tab for each Department they can view', async () => {

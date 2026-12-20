@@ -138,13 +138,13 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await openRota(plannedWeek);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('keeps a Confirmed Shift Confirmed and unmarked when only its notes change', async () => {

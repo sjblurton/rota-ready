@@ -42,6 +42,10 @@ function isApiQuiet(page: Page) {
   return traffic.inFlight.size === 0 && performance.now() - traffic.lastActivityAt >= API_QUIET_FOR_MS;
 }
 
+export async function toastsShownNow(page: Page) {
+  return page.locator('[data-sonner-toast]').evaluateAll((toasts) => toasts.length);
+}
+
 export async function fastForwardOnceApiIsIdle(page: Page, ms: number) {
   await expect.poll(() => isApiQuiet(page)).toBe(true);
   await page.clock.fastForward(ms);

@@ -25,14 +25,14 @@ test.describe.serial('Confirming an email address', () => {
     shown = page;
   });
 
-  test.afterAll(async () => {
-    await Promise.all(openedPages.map((opened) => opened.close()));
-    await page.close();
-  });
-
   test.afterEach(async ({ browserName }, testInfo) => {
     await screenshotStep(shown, { browserName, testInfo });
     shown = page;
+  });
+
+  test.afterAll(async () => {
+    await Promise.all(openedPages.map((opened) => opened.close()));
+    await page.close();
   });
 
   test('asks a new Owner to check their email, naming the address', async () => {

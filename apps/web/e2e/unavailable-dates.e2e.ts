@@ -72,14 +72,14 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
     holiday = `${formatLocalDate(holidayStart)} – ${formatLocalDate(holidayEnd)}`;
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await privateWindow.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows no Unavailable dates for Sam yet', async () => {
