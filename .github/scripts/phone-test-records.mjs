@@ -1,0 +1,35 @@
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
+import process from 'node:process';
+
+export function stateDirectory() {
+  const directory =
+    process.env.PHONE_TEST_STATE_DIR ?? path.join(homedir(), '.local', 'state', 'rota-ready-phone-test');
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  return directory;
+}
+
+function recordFile({ stateDir, pr }) {
+  return path.join(stateDir, `pr-${pr}.json`);
+}
+
+export function logFile({ stateDir, pr, name }) {
+  return path.join(stateDir, `pr-${pr}-${name}.log`);
+}
+
+export function readRecord({ stateDir, pr }) {
+  const file = recordFile({ stateDir, pr });
+  if (!existsSync(file)) {
+    return;
+  }
+  return JSON.parse(readFileSync(file, 'utf8'));
+}
+
+export function saveRecord({ stateDir, pr }, record) {
+  writeFileSync(recordFile({ stateDir, pr }), JSON.stringify(record), { mode: 0o600 });
+}
+
+export function removeRecord({ stateDir, pr }) {
+  rmSync(recordFile({ stateDir, pr }), { force: true });
+}

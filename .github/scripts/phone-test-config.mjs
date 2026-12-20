@@ -1,0 +1,28 @@
+import { networkInterfaces } from 'node:os';
+import { isLocalUrl } from '../../apps/api/src/dev-seed/local-only.ts';
+
+const PRIVATE_ADDRESS = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
+
+function isLocalValue(value) {
+  return typeof value === 'string' && isLocalUrl(value);
+}
+
+export function problemWithLocalServices(env) {
+  const names = ['DATABASE_URL', 'SUPABASE_URL'];
+  const notLocal = names.filter((name) => !isLocalValue(env[name]));
+  if (notLocal.length === 0) {
+    return;
+  }
+  return `${notLocal.join(' and ')} must point at this machine. The phone test never uses the live database or sign-in service.`;
+}
+
+export function wifiAddress({ env, interfaces = networkInterfaces() }) {
+  if (env.PHONE_TEST_WIFI_ADDRESS) {
+    return env.PHONE_TEST_WIFI_ADDRESS;
+  }
+  const addresses = Object.values(interfaces)
+    .flat()
+    .filter((entry) => entry && entry.family === 'IPv4' && !entry.internal)
+    .map((entry) => entry.address);
+  return addresses.find((address) => PRIVATE_ADDRESS.test(address));
+}

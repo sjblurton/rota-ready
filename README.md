@@ -391,6 +391,20 @@ To see what Draft with AI sent to Claude and what came back, put a logging proxy
 
 5. Comment out `ANTHROPIC_BASE_URL` again and stop the proxy. The log holds Staff Member names, so use it with dev seed data only, and delete `.claude-log/` when you're done.
 
+### Test a PR on your phone
+
+`pnpm phone-test <pr> --wifi` puts a PR's dev app on a link your phone can open on the home Wi-Fi. It makes a copy of the PR's branch beside this checkout, a database of its own (`rota_ready_phone_<pr>`, seeded like `pnpm db:seed`), and the API and web app on free ports, so it runs beside your own copy of the app and never touches your dev Venue. It prints the link and the seeded sign-in.
+
+One address serves everything. A small proxy sends `/auth/v1` to the local Supabase sign-in service and everything else to the web app, so a phone needs nothing from your computer but that address. It works for any PR, because it doesn't depend on the PR's own `vite.config.ts`.
+
+It only runs against the local database and the local sign-in service. If `DATABASE_URL` or `SUPABASE_URL` points anywhere else, it stops.
+
+There is no tunnel and no sign-in in front of the Wi-Fi link, so anyone on your network can open it. Use it only at home. `PHONE_TEST_WIFI_ADDRESS` picks the address when the command finds the wrong one. A link that works away from home, through a Cloudflare Tunnel behind Cloudflare Access, is a later part of #744.
+
+`pnpm phone-test:stop <pr>` stops the processes the start command recorded, removes the PR's copy and drops its database. It stops a process only when its id still belongs to the process that was recorded. The record and logs are in `~/.local/state/rota-ready-phone-test/`, outside the repo. The computer has to stay on and awake while you test.
+
+`docs/phone-testing.md` is the page an agent follows to send you the link.
+
 ### Skip the Prettier reformat in `git blame`
 
 The one-off Prettier reformat is listed in `.git-blame-ignore-revs`, which GitHub's blame view already skips. To make local `git blame` skip it too, run this once in your clone:
@@ -436,6 +450,8 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm in-turn <command>` | Runs a heavy test command, such as the journey, once no other checkout on this computer is running one, and leaves two processor threads free. |
 | `pnpm wt <dir> [<branch>]` | Adds a worktree at `<dir>`, detached on `origin/<branch>` (default `main`), copies `.env` into it and installs. |
 | `pnpm wt:done <dir>` | Removes the worktree once everything in it is committed and pushed. |
+| `pnpm phone-test <pr> --wifi` | Opens a PR's dev app on a link for your phone on the home Wi-Fi. See [Test a PR on your phone](#test-a-pr-on-your-phone). |
+| `pnpm phone-test:stop <pr>` | Stops what `pnpm phone-test` started for the PR, removes its copy and drops its database. |
 | `pnpm ci:wait <pr>` | Waits for CI on a PR's head commit (or `--main` for `main`), then prints every check and fails if any failed. |
 | `pnpm pr:shot <pr> <png>...` | Commits screenshots to the permanent `pr-screenshots` branch and prints an image line for each, for a PR body. |
 | `pnpm pr:wait [<pr>]` | Waits until a PR is merged, or any open PR when none is named, then lists the PRs still open. |
