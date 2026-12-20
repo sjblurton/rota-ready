@@ -43,7 +43,7 @@ function isApiQuiet(page: Page) {
   return traffic.inFlight.size === 0 && performance.now() - traffic.lastActivityAt >= API_QUIET_FOR_MS;
 }
 
-export async function toastsShownNow(page: Page) {
+async function toastsShownNow(page: Page) {
   return page.locator('[data-sonner-toast]').evaluateAll((toasts) => toasts.length);
 }
 
