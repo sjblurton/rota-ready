@@ -317,8 +317,12 @@ describe('the files rotaReady skips', () => {
     let wasSkipped: boolean;
 
     beforeEach(async () => {
-      const eslint = new ESLint({ cwd: repoRoot, overrideConfigFile: true, baseConfig: rotaReady({ root: repoRoot }) });
-      wasSkipped = await eslint.isPathIgnored(path.join(repoRoot, file));
+      const eslint = new ESLint({
+        cwd: repositoryRoot,
+        overrideConfigFile: true,
+        baseConfig: rotaReady({ root: repositoryRoot }),
+      });
+      wasSkipped = await eslint.isPathIgnored(path.join(repositoryRoot, file));
     });
 
     it(isSkipped ? 'skips it' : 'lints it', () => {
