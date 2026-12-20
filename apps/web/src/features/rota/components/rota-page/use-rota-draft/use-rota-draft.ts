@@ -1,0 +1,18 @@
+import { createContext, useContext } from 'react';
+import type { DraftWithAiControls } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
+
+interface RotaDraft {
+  controls: DraftWithAiControls;
+  open: (returnFocusTo: HTMLElement | null) => void;
+  tellWhetherShown: (isShown: boolean) => void;
+}
+
+export const RotaDraftContext = createContext<RotaDraft | null>(null);
+
+export function useRotaDraft() {
+  const rotaDraft = useContext(RotaDraftContext);
+  if (!rotaDraft) {
+    throw new Error('useRotaDraft needs a RotaDraftContext');
+  }
+  return rotaDraft;
+}

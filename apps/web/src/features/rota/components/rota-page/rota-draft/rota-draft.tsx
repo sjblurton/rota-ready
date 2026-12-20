@@ -4,32 +4,38 @@ import { toast } from 'sonner';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { draftAnnouncement } from '@/features/rota/components/rota-page/draft-announcement/draft-announcement';
 import { DraftWithAiPanel } from '@/features/rota/components/rota-page/draft-with-ai-panel/draft-with-ai-panel';
-import { PhoneDraftContext } from '@/features/rota/components/rota-page/use-phone-draft/use-phone-draft';
+import { RotaDraftContext } from '@/features/rota/components/rota-page/use-rota-draft/use-rota-draft';
 import {
   draftStatus,
   useDraftWithAi,
   type DraftState,
 } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
+import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 
-interface PhoneDraftProps {
+interface RotaDraftProps {
   rotaRef: RotaRef;
   children: ReactNode;
 }
 
-export function PhoneDraft({ rotaRef, children }: PhoneDraftProps) {
+export function RotaDraft({ rotaRef, children }: RotaDraftProps) {
   const { t } = useTranslation();
+  const isPhone = usePhoneLayout();
   const [isOpen, setIsOpen] = useState(false);
-  const openState = useRef(false);
+  const shownState = useRef(false);
   const returnFocusTo = useRef<HTMLElement | null>(null);
 
+  function tellWhetherShown(isShown: boolean) {
+    shownState.current = isShown;
+  }
+
   function changeOpen(isNextOpen: boolean) {
-    openState.current = isNextOpen;
+    tellWhetherShown(isNextOpen);
     setIsOpen(isNextOpen);
   }
 
   function tellWhenItEndsOutOfSight(ended: DraftState) {
-    if (openState.current) {
+    if (shownState.current) {
       return;
     }
     const message = draftAnnouncement(t, ended);
@@ -49,21 +55,27 @@ export function PhoneDraft({ rotaRef, children }: PhoneDraftProps) {
 
   function giveFocusBack(event: Event) {
     event.preventDefault();
-    returnFocusTo.current?.focus();
+    if (returnFocusTo.current?.isConnected) {
+      returnFocusTo.current.focus();
+      return;
+    }
+    document.querySelector<HTMLElement>('[data-phone-more]')?.focus();
   }
 
   return (
-    <PhoneDraftContext value={{ state: controls.state, open }}>
+    <RotaDraftContext value={{ controls, open, tellWhetherShown }}>
       {children}
-      <FormDialog
-        open={isOpen}
-        onOpenChange={changeOpen}
-        onCloseAutoFocus={giveFocusBack}
-        title={t('rota.draft.title')}
-        description={t('rota.draft.description')}
-      >
-        <DraftWithAiPanel rotaRef={rotaRef} controls={controls} isInDialog />
-      </FormDialog>
-    </PhoneDraftContext>
+      {isPhone && (
+        <FormDialog
+          open={isOpen}
+          onOpenChange={changeOpen}
+          onCloseAutoFocus={giveFocusBack}
+          title={t('rota.draft.title')}
+          description={t('rota.draft.description')}
+        >
+          <DraftWithAiPanel rotaRef={rotaRef} controls={controls} isInDialog />
+        </FormDialog>
+      )}
+    </RotaDraftContext>
   );
 }

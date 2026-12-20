@@ -14,7 +14,7 @@ import { DepartmentTabs } from '@/features/rota/components/department-tabs/depar
 import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
 import { PublishRotaDialog } from './publish-rota-dialog/publish-rota-dialog';
 import { SendUpdatesDialog } from './send-updates-dialog/send-updates-dialog';
-import { PhoneDraft } from './phone-draft/phone-draft';
+import { RotaDraft } from './rota-draft/rota-draft';
 import { PhoneDraftButton } from './phone-draft-button/phone-draft-button';
 import { PhoneRotaBar } from './phone-rota-bar/phone-rota-bar';
 import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
@@ -41,7 +41,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
 
   const body = (
     <>
-      <div key={rotaKey} className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <RotaStatusBadge status={rota.status} />
         {!isPhone && <PublishRotaDialog rotaRef={rotaRef} />}
         {!isPhone && <SendUpdatesDialog rotaRef={rotaRef} />}
@@ -59,7 +59,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
           {hasGridRows(rota) && <RotaDayKey shouldShowUnavailable />}
           {hasGridRows(rota) && <WarningsSummary rotaRef={rotaRef} />}
           {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} />}
-          {!isPhone && <AddRowForm key={rotaKey} rotaRef={rotaRef} />}
+          {!isPhone && <AddRowForm rotaRef={rotaRef} />}
         </CardContent>
       </Card>
       {isPhone && <PhoneRotaBar rotaRef={rotaRef} weekStarted={hasWeekStarted} />}
@@ -90,12 +90,9 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
         </div>
       </div>
       <DepartmentTabs rotaRef={rotaRef}>
-        {isPhone && (
-          <PhoneDraft key={rotaKey} rotaRef={rotaRef}>
-            {body}
-          </PhoneDraft>
-        )}
-        {!isPhone && body}
+        <RotaDraft key={rotaKey} rotaRef={rotaRef}>
+          {body}
+        </RotaDraft>
       </DepartmentTabs>
     </div>
   );

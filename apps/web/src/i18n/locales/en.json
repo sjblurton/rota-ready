@@ -654,6 +654,7 @@
     },
     "publish": {
       "button": "Publish",
+      "waitForDraft": "Publish is off while the AI is drafting this Week.",
       "title": "Publish the Week of {{date}}?",
       "description": "You can still change Shifts afterwards, but you can't unpublish a Rota.",
       "warnings_one": "{{count}} warning is open. You can still Publish.",

@@ -25,6 +25,8 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
   let emptyWeek: string;
   let otherWeek: string;
   let thirdWeek: string;
+  let fourthWeek: string;
+  let fifthWeek: string;
 
   function bar() {
     return page.getByRole('region', { name: 'Rota actions' });
@@ -69,6 +71,8 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     emptyWeek = addDays(await thisWeekShownTo(page, venueId), 14);
     otherWeek = addDays(emptyWeek, 7);
     thirdWeek = addDays(emptyWeek, 14);
+    fourthWeek = addDays(emptyWeek, 28);
+    fifthWeek = addDays(emptyWeek, 35);
   });
 
   test.afterAll(async () => {
@@ -94,11 +98,17 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await expect(draftDialog().getByText('1 Shift added')).toBeVisible();
     await draftDialog().getByRole('button', { name: 'Close' }).click();
     await expect(draftDialog()).toBeHidden();
+    await expect(moreButton()).toBeFocused();
+    await expect(bar().getByRole('button', { name: 'Publish' })).toBeDisabled();
+    await expect(bar().getByRole('button', { name: 'Publish' })).toHaveAccessibleDescription(
+      'Publish is off while the AI is drafting this Week.',
+    );
     await expect(samsShifts()).toHaveCount(1);
     await screenshotStep(page, { browserName, testInfo, name: 'closed-mid-draft' });
     await releaseHeldStub(release);
     await expect(page.locator('[data-sonner-toast]')).toContainText('Finished: 3 Shifts added');
     await expect(samsShifts()).toHaveCount(3);
+    await expect(bar().getByRole('button', { name: 'Publish' })).toBeEnabled();
   });
 
   test('offers Draft with AI in More and shows how the draft ended', async () => {
@@ -107,6 +117,16 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await expect(draftDialog().locator('p', { hasText: 'Finished: 3 Shifts added' })).toBeVisible();
     await draftDialog().getByRole('button', { name: 'Close' }).click();
     await expect(moreButton()).toBeFocused();
+  });
+
+  test('does not offer Draft with AI in More once the Week is Published, even after a draft ran there', async () => {
+    await bar().getByRole('button', { name: 'Publish' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
+    await moreButton().click();
+    await expect(page.getByRole('menuitem', { name: 'Add a row' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Draft with AI' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
   });
 
   test('shows one status badge, and at most one Copy Last Week and Draft with AI, after changing Week forward and back', async () => {
@@ -167,5 +187,42 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     releaseRow();
     await expect(page.getByRole('table', { name: 'Rota', includeHidden: true })).toContainText('Sam Jones');
     await expect(rowDialog).toBeVisible();
+  });
+
+  test('carries a running draft across the 1024 px breakpoint and back', async () => {
+    await openWeek(fourthWeek);
+    await page.getByRole('main').getByRole('button', { name: 'Draft with AI' }).click();
+    const release = crypto.randomUUID();
+    await draftDialog()
+      .getByLabel('Instructions for this Week (optional)')
+      .fill(`${STUB_HOLD_UNTIL_RELEASED} ${release}`);
+    await draftDialog().getByRole('button', { name: 'Draft', exact: true }).click();
+    await expect(draftDialog().getByText('1 Shift added')).toBeVisible();
+    await draftDialog().getByRole('button', { name: 'Close' }).click();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(bar()).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Draft with AI' }).click();
+    const panel = page.getByRole('region', { name: 'Draft with AI' });
+    await expect(panel.getByText('1 Shift added')).toBeVisible();
+    await releaseHeldStub(release);
+    await expect(panel.locator('p', { hasText: 'Finished: 3 Shifts added' })).toBeVisible();
+    await page.setViewportSize(phone360);
+    await expect(bar()).toBeVisible();
+    await moreButton().click();
+    await page.getByRole('menuitem', { name: 'Draft with AI' }).click();
+    await expect(draftDialog().locator('p', { hasText: 'Finished: 3 Shifts added' })).toBeVisible();
+    await draftDialog().getByRole('button', { name: 'Close' }).click();
+  });
+
+  test('puts toasts at the top while the phone layout is on, between 640 and 1023 px', async () => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await openWeek(fifthWeek);
+    await page.getByRole('main').getByRole('button', { name: 'Draft with AI' }).click();
+    await draftDialog().getByRole('button', { name: 'Draft', exact: true }).click();
+    await draftDialog().getByRole('button', { name: 'Close' }).click();
+    await expect(page.locator('[data-sonner-toast]')).toContainText('Finished', { timeout: 20_000 });
+    await expect(page.locator('[data-sonner-toaster]')).toHaveAttribute('data-y-position', 'top');
+    await page.setViewportSize(phone360);
   });
 });
