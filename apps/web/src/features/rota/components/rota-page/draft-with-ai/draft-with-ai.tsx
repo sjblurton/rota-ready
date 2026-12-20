@@ -1,7 +1,8 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
+import { CardDescription, CardTitle } from '@/shadcn/components/ui/card';
 import { rotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { canDraftWithAi } from '@/features/rota/components/rota-page/can-draft-with-ai/can-draft-with-ai';
@@ -18,6 +19,7 @@ export function DraftWithAi({ rotaRef, weekStarted }: DraftWithAiProps) {
   const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
   const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
   const { controls, panel } = useRotaDraft();
+  const titleId = useId();
   const [open, setOpen] = useState(false);
 
   if (!canDraftWithAi({ weekStarted, planAllowsDraft: venue.canDraftRota, status: rota.status })) {
@@ -30,9 +32,14 @@ export function DraftWithAi({ rotaRef, weekStarted }: DraftWithAiProps) {
         {t('rota.draft.button')}
       </Button>
       {open && (
-        <div className="basis-full" data-swipe="off">
-          <DraftWithAiPanel ref={panel} rotaRef={rotaRef} controls={controls} isInDialog={false} />
-        </div>
+        <section aria-labelledby={titleId} className="basis-full" data-swipe="off">
+          <DraftWithAiPanel ref={panel} rotaRef={rotaRef} controls={controls}>
+            <CardTitle>
+              <h3 id={titleId}>{t('rota.draft.title')}</h3>
+            </CardTitle>
+            <CardDescription>{t('rota.draft.description')}</CardDescription>
+          </DraftWithAiPanel>
+        </section>
       )}
     </>
   );

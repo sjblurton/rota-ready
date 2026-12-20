@@ -8,13 +8,13 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { TFunction } from 'i18next';
 import { useQuery } from '@tanstack/react-query';
-import { useId, type Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { HelpLink } from '@/features/help/components/help-link/help-link';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/shadcn/components/ui/card';
 import { Field, FieldDescription, FieldLabel } from '@/shadcn/components/ui/field';
 import { Textarea } from '@/shadcn/components/ui/textarea';
 import { draftAllowanceQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -54,12 +54,11 @@ interface DraftWithAiPanelProps {
   ref: Ref<HTMLDivElement>;
   rotaRef: RotaRef;
   controls: DraftWithAiControls;
-  isInDialog: boolean;
+  children?: ReactNode;
 }
 
-export function DraftWithAiPanel({ ref, rotaRef, controls, isInDialog }: DraftWithAiPanelProps) {
+export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWithAiPanelProps) {
   const { t } = useTranslation();
-  const titleId = useId();
   const { state, draft, stop, retry } = controls;
   const form = useForm({ resolver: zodResolver(draftRequestSchema), defaultValues: { instructions: '' } });
   const error = form.formState.errors.instructions;
@@ -85,16 +84,9 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, isInDialog }: DraftWi
   }
 
   return (
-    <Card ref={ref} {...(!isInDialog && { role: 'region', 'aria-labelledby': titleId })}>
+    <Card ref={ref}>
       <CardHeader>
-        {!isInDialog && (
-          <>
-            <CardTitle>
-              <h3 id={titleId}>{t('rota.draft.title')}</h3>
-            </CardTitle>
-            <CardDescription>{t('rota.draft.description')}</CardDescription>
-          </>
-        )}
+        {children}
         <div className="pt-1">
           <HelpLink task="draft-a-week-with-ai" />
         </div>

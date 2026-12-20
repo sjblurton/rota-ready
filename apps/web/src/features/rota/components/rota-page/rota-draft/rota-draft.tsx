@@ -64,7 +64,7 @@ export function RotaDraft({ rotaRef, children }: RotaDraftProps) {
           title={t('rota.draft.title')}
           description={t('rota.draft.description')}
         >
-          <DraftWithAiPanel ref={panel} rotaRef={rotaRef} controls={controls} isInDialog />
+          <DraftWithAiPanel ref={panel} rotaRef={rotaRef} controls={controls} />
         </FormDialog>
       )}
     </RotaDraftContext>
