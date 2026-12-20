@@ -19,7 +19,9 @@ export function LoginPage({ sessionEnded }: { sessionEnded: boolean }) {
       setEmailToConfirm(credentials.email);
       return null;
     }
-    if (error) return formMessageOrToast(t, error.code);
+    if (error) {
+      return formMessageOrToast(t, error.code);
+    }
     forgetViewedWeeks();
     await navigate({ to: '/' });
     return null;

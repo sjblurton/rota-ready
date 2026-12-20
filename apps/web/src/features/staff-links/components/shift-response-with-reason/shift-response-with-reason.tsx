@@ -12,7 +12,9 @@ interface ShiftResponseWithReasonProps {
 
 export function ShiftResponseWithReason({ response, started, declineReason }: ShiftResponseWithReasonProps) {
   const { t } = useTranslation();
-  if (!declineReason) return <ShiftResponseBadge response={response} started={started} />;
+  if (!declineReason) {
+    return <ShiftResponseBadge response={response} started={started} />;
+  }
 
   return (
     <Popover>

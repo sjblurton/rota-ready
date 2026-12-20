@@ -6,7 +6,9 @@ export function ApiStatusAlert() {
   const { outage, slow, loadingPageShown } = useApiStatus();
   useReloadOnRecovery();
 
-  if (!outage && (!slow || loadingPageShown)) return null;
+  if (!outage && (!slow || loadingPageShown)) {
+    return null;
+  }
 
   return (
     <>

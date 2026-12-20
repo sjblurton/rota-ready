@@ -29,7 +29,9 @@ export function ApiStatusMessage() {
       </Alert>
     );
   }
-  if (!slow || loadingPageShown) return null;
+  if (!slow || loadingPageShown) {
+    return null;
+  }
   return (
     <Alert role="status" className="pointer-events-auto shadow-lg sm:max-w-md">
       <LoaderCircleIcon aria-hidden className="animate-spin" />

@@ -3,8 +3,12 @@ import { cn } from '@/shadcn/lib/utils';
 import { type GlanceTick } from '../week-glance-layout/week-glance-layout';
 
 function alignment(leftPercent: number) {
-  if (leftPercent <= 0) return 'translate-x-0';
-  if (leftPercent >= 100) return '-translate-x-full';
+  if (leftPercent <= 0) {
+    return 'translate-x-0';
+  }
+  if (leftPercent >= 100) {
+    return '-translate-x-full';
+  }
   return '-translate-x-1/2';
 }
 

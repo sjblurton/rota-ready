@@ -44,7 +44,9 @@ export function AuthForm({ mode, authenticate, sessionEnded = false }: AuthFormP
 
   async function onSubmit(credentials: Credentials) {
     const message = await authenticate(credentials);
-    if (message) form.setError('root', { message });
+    if (message) {
+      form.setError('root', { message });
+    }
   }
 
   return (

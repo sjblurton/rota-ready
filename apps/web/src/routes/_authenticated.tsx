@@ -6,7 +6,9 @@ import { accessToken } from '@/lib/supabase/supabase';
 
 export const Route = createFileRoute('/_authenticated')({
   beforeLoad: async ({ context }) => {
-    if (!(await accessToken())) throw redirect({ to: '/login' });
+    if (!(await accessToken())) {
+      throw redirect({ to: '/login' });
+    }
     const currentUser = await context.queryClient.query(bootstrapCurrentUserQuery);
     return { currentUser };
   },

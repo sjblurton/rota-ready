@@ -22,7 +22,9 @@ export function StaffLinkEmailResults({ timeZone, emails }: StaffLinkEmailResult
   const { t } = useTranslation();
   const copyStaffLink = useCopyStaffLink();
 
-  if (emails.length === 0) return null;
+  if (emails.length === 0) {
+    return null;
+  }
 
   return (
     <>

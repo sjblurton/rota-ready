@@ -3,7 +3,9 @@ import type { StaffLinkShift } from '@rota-ready/shared';
 type ShownShift = Pick<StaffLinkShift, 'id' | 'startsAt' | 'endsAt' | 'untilClose'>;
 
 function showsSameTimes(a: ShownShift, b: ShownShift) {
-  if (a.startsAt !== b.startsAt || a.untilClose !== b.untilClose) return false;
+  if (a.startsAt !== b.startsAt || a.untilClose !== b.untilClose) {
+    return false;
+  }
   return a.untilClose || a.endsAt === b.endsAt;
 }
 

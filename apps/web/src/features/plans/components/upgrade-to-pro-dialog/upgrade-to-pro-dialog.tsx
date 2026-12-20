@@ -18,7 +18,9 @@ export function UpgradeToProDialog({ loggedIn }: { loggedIn: boolean }) {
   const { t } = useTranslation();
   const isManager = useIsManager(loggedIn);
 
-  if (isManager) return null;
+  if (isManager) {
+    return null;
+  }
 
   return (
     <Dialog>

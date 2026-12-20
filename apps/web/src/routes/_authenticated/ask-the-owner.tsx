@@ -7,9 +7,13 @@ import { myVenuesQuery } from '@/features/venues/queries/venue-queries/venue-que
 export const Route = createFileRoute('/_authenticated/ask-the-owner')({
   beforeLoad: async ({ context }) => {
     const [venue] = await context.queryClient.query({ ...myVenuesQuery, staleTime: 0 });
-    if (venue?.memberRole !== 'manager') throw redirect({ to: '/onboarding' });
+    if (venue?.memberRole !== 'manager') {
+      throw redirect({ to: '/onboarding' });
+    }
     const landing = await landingForVenue(context.queryClient, venue);
-    if (landing.to !== '/ask-the-owner') throw redirect(landing);
+    if (landing.to !== '/ask-the-owner') {
+      throw redirect(landing);
+    }
     return { venue };
   },
   errorComponent: FullPageLoadError,

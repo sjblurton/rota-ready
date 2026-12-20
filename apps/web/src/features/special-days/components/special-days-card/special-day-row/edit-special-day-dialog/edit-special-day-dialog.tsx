@@ -9,7 +9,9 @@ import { EditSpecialDayForm } from './edit-special-day-form/edit-special-day-for
 const repetition = { oneOff: 'oneOff', repeating: 'repeating', bankHoliday: 'bankHoliday' } as const;
 
 function repetitionOf(specialDay: SpecialDay) {
-  if (specialDay.followsBankHoliday) return repetition.bankHoliday;
+  if (specialDay.followsBankHoliday) {
+    return repetition.bankHoliday;
+  }
   return specialDay.repeatsEveryYear ? repetition.repeating : repetition.oneOff;
 }
 

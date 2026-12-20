@@ -15,7 +15,9 @@ export function ShiftUpdateLines({ timeZone, updates }: ShiftUpdateLinesProps) {
   function describe(update: ShiftUpdate) {
     const day = formatDate(new Date(update.startsAt), { timeZone });
     const times = shiftTimes.times(update);
-    if (update.kind !== shiftUpdateKind.changed) return t(`rota.notify.update.${update.kind}`, { day, times });
+    if (update.kind !== shiftUpdateKind.changed) {
+      return t(`rota.notify.update.${update.kind}`, { day, times });
+    }
     const previousTimes = shiftTimes.previousTimes(update.previous, update.startsAt);
     return t('rota.notify.update.changed', { day, times, previousTimes });
   }

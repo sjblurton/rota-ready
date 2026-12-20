@@ -99,12 +99,20 @@ function outageFound(outage: ApiOutage): never {
 }
 
 async function failureOf(response: Response, method: Method, path: string) {
-  if (response.status >= 500) reportApiServerError({ method, path }, response.status);
+  if (response.status >= 500) {
+    reportApiServerError({ method, path }, response.status);
+  }
   const body = await errorBodyOf(response);
-  if (body?.code === apiErrorCode.unauthorized) return endSessionAndReloadAtLogin();
-  if (!body && GATEWAY_FAILURES.has(response.status)) return outageFound(apiOutage.unreachable);
+  if (body?.code === apiErrorCode.unauthorized) {
+    return endSessionAndReloadAtLogin();
+  }
+  if (!body && GATEWAY_FAILURES.has(response.status)) {
+    return outageFound(apiOutage.unreachable);
+  }
   const outage = response.status === 500 ? await outageBehindServerError() : undefined;
-  if (outage) return outageFound(outage);
+  if (outage) {
+    return outageFound(outage);
+  }
   throw new ApiError(response.status, body?.code, body?.otherDepartmentShift);
 }
 
@@ -118,7 +126,9 @@ type ApiFetchArguments = {
 async function apiFetch({ method, path, signal, body }: ApiFetchArguments) {
   const token = await accessToken();
   const headers: Record<string, string> = {};
-  if (token) headers.authorization = `Bearer ${token}`;
+  if (token) {
+    headers.authorization = `Bearer ${token}`;
+  }
   const init: RequestInit = { method, headers, signal };
   if (body !== undefined) {
     headers['content-type'] = 'application/json';
@@ -126,19 +136,27 @@ async function apiFetch({ method, path, signal, body }: ApiFetchArguments) {
   }
   noteApiCalled();
   const response = await fetch(`${apiBaseUrl}${path}`, init).catch((error: unknown) => {
-    if (cancelledByCaller(signal)) throw error;
+    if (cancelledByCaller(signal)) {
+      throw error;
+    }
     reportApiNetworkFailure({ method, path });
     return outageFound(unreachableOutage());
   });
-  if (!response.ok) return failureOf(response, method, path);
+  if (!response.ok) {
+    return failureOf(response, method, path);
+  }
   noteApiAnswered();
   return response;
 }
 
 async function answerOf(response: Response, signal: AbortSignal): Promise<unknown> {
-  if (response.status === 204) return undefined;
+  if (response.status === 204) {
+    return undefined;
+  }
   return response.json().catch((error: unknown) => {
-    if (!signal.aborted) throw error;
+    if (!signal.aborted) {
+      throw error;
+    }
     return outageFound(unreachableOutage());
   });
 }
@@ -172,7 +190,9 @@ async function apiRequest<Schema extends z.ZodType>({
 
 export async function apiPostStream(path: string, body: unknown, signal: AbortSignal) {
   const response = await whileTrackingSlowRequest(apiFetch({ method: 'POST', path, signal, body }));
-  if (!response.body) throw new ApiError(response.status, undefined);
+  if (!response.body) {
+    throw new ApiError(response.status, undefined);
+  }
   return response.body.pipeThrough(new TextDecoderStream());
 }
 

@@ -50,8 +50,12 @@ function ceilHour(minutes: number) {
 }
 
 function tickStep(length: number) {
-  if (length <= 12 * MINUTES_PER_HOUR) return 3 * MINUTES_PER_HOUR;
-  if (length <= 30 * MINUTES_PER_HOUR) return 6 * MINUTES_PER_HOUR;
+  if (length <= 12 * MINUTES_PER_HOUR) {
+    return 3 * MINUTES_PER_HOUR;
+  }
+  if (length <= 30 * MINUTES_PER_HOUR) {
+    return 6 * MINUTES_PER_HOUR;
+  }
   return 12 * MINUTES_PER_HOUR;
 }
 
@@ -61,7 +65,9 @@ function clockTime(minutes: number) {
 }
 
 function scaleOf(spans: Span[]): Span {
-  if (spans.length === 0) return { starts: EMPTY_WEEK_STARTS, ends: EMPTY_WEEK_ENDS };
+  if (spans.length === 0) {
+    return { starts: EMPTY_WEEK_STARTS, ends: EMPTY_WEEK_ENDS };
+  }
   const starts = floorHour(Math.min(...spans.map((span) => span.starts)));
   const ends = ceilHour(Math.max(...spans.map((span) => span.ends)));
   return { starts, ends: Math.max(ends, starts + SHORTEST_SCALE) };

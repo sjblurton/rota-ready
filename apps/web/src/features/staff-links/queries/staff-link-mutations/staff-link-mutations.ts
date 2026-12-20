@@ -80,7 +80,9 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
           toast(t('errors.shiftChanged'));
         } catch (refetchError) {
           void resetStaffLinkPage(queryClient, token);
-          if (!isApiDown(refetchError)) toast.error(t('errors.shiftChangedReload'));
+          if (!isApiDown(refetchError)) {
+            toast.error(t('errors.shiftChangedReload'));
+          }
         }
         onSuccess?.();
         return;
@@ -118,7 +120,9 @@ export function useConfirmShownShifts(token: string) {
         confirmedShiftsSchema,
       );
       const refreshed = await refetchStaffLinkPageInTime(queryClient, token);
-      if (!refreshed) markStaffLinkShiftsConfirmed(queryClient, token, confirmedShiftIds);
+      if (!refreshed) {
+        markStaffLinkShiftsConfirmed(queryClient, token, confirmedShiftIds);
+      }
       return { confirmedShiftIds, refreshed };
     },
     onError: (error) => {

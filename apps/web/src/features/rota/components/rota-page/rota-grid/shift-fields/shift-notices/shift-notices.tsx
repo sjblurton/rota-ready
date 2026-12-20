@@ -10,7 +10,9 @@ type ShiftNoticesProps = {
 
 export function ShiftNotices({ rotaRef, closeOfShiftDepartment }: ShiftNoticesProps) {
   const notices = useShiftNotices(rotaRef, closeOfShiftDepartment);
-  if (notices.length === 0) return null;
+  if (notices.length === 0) {
+    return null;
+  }
 
   return (
     <ul className="flex flex-col gap-2 sm:col-span-2">

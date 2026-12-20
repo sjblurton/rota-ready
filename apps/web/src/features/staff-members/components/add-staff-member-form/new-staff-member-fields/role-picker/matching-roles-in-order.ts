@@ -27,7 +27,9 @@ export function matchingRolesInOrder({
 
   function listOrder(role: StaffMemberRole) {
     const afterDepartmentInView = isInDepartmentInView(role) ? 0 : 3;
-    if (role.id === usualRole?.id) return afterDepartmentInView;
+    if (role.id === usualRole?.id) {
+      return afterDepartmentInView;
+    }
     return afterDepartmentInView + (staffMember?.roles.some(({ id }) => id === role.id) ? 1 : 2);
   }
 

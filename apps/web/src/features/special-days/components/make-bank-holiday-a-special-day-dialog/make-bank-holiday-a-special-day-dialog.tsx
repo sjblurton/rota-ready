@@ -17,7 +17,9 @@ export function MakeBankHolidayASpecialDayDialog({ venueId, bankHoliday }: MakeB
   const [open, setOpen] = useState(false);
   const { data: specialDays } = useSuspenseQuery(specialDaysQuery(venueId));
   const date = formatLocalDate(bankHoliday.date, { withYear: true });
-  if (specialDayOn(bankHoliday.date, specialDays)) return null;
+  if (specialDayOn(bankHoliday.date, specialDays)) {
+    return null;
+  }
 
   return (
     <FormDialog

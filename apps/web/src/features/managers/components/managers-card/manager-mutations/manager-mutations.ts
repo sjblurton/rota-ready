@@ -33,14 +33,18 @@ function useSettle(venueId: string) {
   return async (error: Error | null, saved: SavedChange) => {
     await queryClient.cancelQueries(managersQuery(venueId));
     if (!error) {
-      if (saved) queryClient.setQueryData(managersQuery(venueId).queryKey, (current) => current && saved(current));
+      if (saved) {
+        queryClient.setQueryData(managersQuery(venueId).queryKey, (current) => current && saved(current));
+      }
       refetchLists(queryClient, venueId, { alsoDepartments: false }).catch(noop);
       return;
     }
     try {
       await refetchLists(queryClient, venueId, { alsoDepartments: hasErrorCode(error, apiErrorCode.not_found) });
     } catch (refetchError) {
-      if (!(refetchError instanceof CancelledError)) toastApiError(t, refetchError);
+      if (!(refetchError instanceof CancelledError)) {
+        toastApiError(t, refetchError);
+      }
     }
   };
 }
@@ -55,8 +59,11 @@ export function useSetManagerAccess({ venueId, managerId, departmentId }: Manage
       apiPut(`${managerPath({ venueId, managerId })}/access/${departmentId}`, { level }, z.undefined()),
     scope: { id: `manager-access-${managerId}-${departmentId}` },
     onError: (error) => {
-      if (hasErrorCode(error, apiErrorCode.not_found)) toast.error(t('managers.access.changedElsewhere'));
-      else toastApiError(t, error);
+      if (hasErrorCode(error, apiErrorCode.not_found)) {
+        toast.error(t('managers.access.changedElsewhere'));
+      } else {
+        toastApiError(t, error);
+      }
     },
     onSettled: (_saved, error, change) =>
       settle(error, (managers) => withAccess(managers, managerId, { departmentId, level: change.level })),
@@ -70,8 +77,11 @@ export function useRemoveManager({ venueId, managerId }: ManagerRef, { onSuccess
     mutationFn: () => apiDelete(managerPath({ venueId, managerId }), z.undefined()),
     onSuccess,
     onError: (error) => {
-      if (hasErrorCode(error, apiErrorCode.not_found)) onSuccess();
-      else toastApiError(t, error);
+      if (hasErrorCode(error, apiErrorCode.not_found)) {
+        onSuccess();
+      } else {
+        toastApiError(t, error);
+      }
     },
     onSettled: (_removed, error) =>
       settle(hasErrorCode(error, apiErrorCode.not_found) ? null : error, (managers) =>

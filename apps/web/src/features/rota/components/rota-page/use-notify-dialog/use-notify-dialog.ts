@@ -25,7 +25,9 @@ export function useNotifyDialog<Result extends PublishResult | SendUpdatesResult
 
   function changeOpen(isNextOpen: boolean) {
     setOpen(isNextOpen);
-    if (isNextOpen) mutation.reset();
+    if (isNextOpen) {
+      mutation.reset();
+    }
   }
 
   return { open, changeOpen, confirm, isPending: mutation.isPending, result, notified };

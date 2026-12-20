@@ -7,7 +7,11 @@ export function useStaffMemberHoursText(staffMember: StaffMember): { text: strin
   if (target !== null && maximum !== null) {
     return { text: t('staff.hours.targetAndMaximum', { target, maximum }), isSet: true };
   }
-  if (target !== null) return { text: t('staff.hours.targetOnly', { target }), isSet: true };
-  if (maximum !== null) return { text: t('staff.hours.maximumOnly', { maximum }), isSet: true };
+  if (target !== null) {
+    return { text: t('staff.hours.targetOnly', { target }), isSet: true };
+  }
+  if (maximum !== null) {
+    return { text: t('staff.hours.maximumOnly', { maximum }), isSet: true };
+  }
   return { text: t('staff.hours.none'), isSet: false };
 }

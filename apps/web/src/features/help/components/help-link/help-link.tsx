@@ -7,7 +7,9 @@ import { Button } from '@/shadcn/components/ui/button';
 export function HelpLink({ task }: { task: HelpTaskSlug }) {
   const { t } = useTranslation();
   const helpTask = helpTaskBySlug(task);
-  if (!helpTask) return null;
+  if (!helpTask) {
+    return null;
+  }
 
   return (
     <Button asChild variant="link" size="sm" className="h-auto w-fit p-0 text-xs text-muted-foreground">

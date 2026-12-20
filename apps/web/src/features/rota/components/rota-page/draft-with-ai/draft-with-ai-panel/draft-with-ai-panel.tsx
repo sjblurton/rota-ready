@@ -28,9 +28,13 @@ function retryCanFix(code: ApiErrorCode | undefined) {
 function keepFocusWhenStopGoes(stopButton: HTMLButtonElement) {
   const form = stopButton.form;
   return () => {
-    if (document.activeElement !== stopButton) return;
+    if (document.activeElement !== stopButton) {
+      return;
+    }
     const instructions = form?.elements.namedItem('instructions');
-    if (instructions instanceof HTMLTextAreaElement) instructions.focus();
+    if (instructions instanceof HTMLTextAreaElement) {
+      instructions.focus();
+    }
   };
 }
 
@@ -58,7 +62,9 @@ function progress(t: TFunction, state: DraftState): string {
 }
 
 function draftsLeft(t: TFunction, allowance: DraftAllowance) {
-  if (allowance.draftsLeft === 0) return t('rota.draft.noDraftsLeft');
+  if (allowance.draftsLeft === 0) {
+    return t('rota.draft.noDraftsLeft');
+  }
   return t('rota.draft.draftsLeft', { count: allowance.draftsLeft, total: allowance.draftsPerMonth });
 }
 

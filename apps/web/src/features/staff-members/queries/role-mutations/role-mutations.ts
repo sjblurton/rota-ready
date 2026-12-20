@@ -117,8 +117,11 @@ export function useArchiveRole({ venueId, roleId }: RoleRef, { onSuccess, onUsua
       forgetRotas(queryClient, venueId);
     },
     onError: (error) => {
-      if (hasErrorCode(error, apiErrorCode.role_is_usual_role)) onUsualRole();
-      else toastApiError(t, error);
+      if (hasErrorCode(error, apiErrorCode.role_is_usual_role)) {
+        onUsualRole();
+      } else {
+        toastApiError(t, error);
+      }
     },
   });
 }

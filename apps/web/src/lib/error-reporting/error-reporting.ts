@@ -32,7 +32,9 @@ export function browserOf(userAgent: string) {
   ] as const;
   for (const [name, token] of family) {
     const version = versionOf(token);
-    if (version) return `${name} ${version}`;
+    if (version) {
+      return `${name} ${version}`;
+    }
   }
   return 'Other';
 }
@@ -41,8 +43,12 @@ export function apiPathPattern(path: string) {
   const segments = (path.split('?', 1)[0] ?? '').split('/');
   return segments
     .map((segment, index) => {
-      if (segments[index - 1] === 'staff-links') return ':token';
-      if (segment === '' || PLAIN_WORDS.test(segment)) return segment;
+      if (segments[index - 1] === 'staff-links') {
+        return ':token';
+      }
+      if (segment === '' || PLAIN_WORDS.test(segment)) {
+        return segment;
+      }
       return /^\d{4}-\d{2}-\d{2}$/.test(segment) ? ':date' : ':id';
     })
     .join('/');
@@ -58,12 +64,16 @@ export function venueIdOrNull(value: unknown) {
 }
 
 function recordError(kind: ErrorKind, error: unknown) {
-  if (isAlreadyHandled(error)) return;
+  if (isAlreadyHandled(error)) {
+    return;
+  }
   record(kind, textOfError(error));
 }
 
 function textOfError(error: unknown) {
-  if (!(error instanceof Error)) return { message: 'A value that is not an Error was thrown', stack: '' };
+  if (!(error instanceof Error)) {
+    return { message: 'A value that is not an Error was thrown', stack: '' };
+  }
   const message = error.name === 'Error' ? error.message : `${error.name}: ${error.message}`;
   return { message, stack: error.stack ?? '' };
 }
@@ -79,9 +89,13 @@ async function sendFromStaffLink(token: string, report: ReportBrowserErrorReques
 }
 
 async function send(report: ReportBrowserErrorRequest, staffLinkToken: string | null) {
-  if (staffLinkToken) return sendFromStaffLink(staffLinkToken, report);
+  if (staffLinkToken) {
+    return sendFromStaffLink(staffLinkToken, report);
+  }
   const token = await accessToken();
-  if (!token) return;
+  if (!token) {
+    return;
+  }
   await fetch(`${apiBaseUrl}/api/browser-errors`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
@@ -93,7 +107,9 @@ async function send(report: ReportBrowserErrorRequest, staffLinkToken: string | 
 type TextWithToken = { text: string; token: string | null };
 
 export function withoutToken({ text, token }: TextWithToken) {
-  if (!token) return text;
+  if (!token) {
+    return text;
+  }
   return text.replaceAll(encodeURIComponent(token), ':token').replaceAll(token, ':token');
 }
 
@@ -107,7 +123,9 @@ function record(kind: ErrorKind, rawText: RecordArguments) {
   };
   const message = text.message.slice(0, ERROR_MESSAGE_MAX_LENGTH);
   const key = `${kind}|${message}|${screen}`;
-  if (reported.has(key) || reported.size >= REPORTS_PER_PAGE_LOAD) return;
+  if (reported.has(key) || reported.size >= REPORTS_PER_PAGE_LOAD) {
+    return;
+  }
   reported.add(key);
   void send(
     {

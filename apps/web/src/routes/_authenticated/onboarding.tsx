@@ -7,7 +7,9 @@ import { myVenuesQuery } from '@/features/venues/queries/venue-queries/venue-que
 export const Route = createFileRoute('/_authenticated/onboarding')({
   beforeLoad: async ({ context }) => {
     const [venue] = await context.queryClient.query(myVenuesQuery);
-    if (venue) throw redirect(await landingForVenue(context.queryClient, venue));
+    if (venue) {
+      throw redirect(await landingForVenue(context.queryClient, venue));
+    }
   },
   errorComponent: FullPageLoadError,
   component: OnboardingPage,

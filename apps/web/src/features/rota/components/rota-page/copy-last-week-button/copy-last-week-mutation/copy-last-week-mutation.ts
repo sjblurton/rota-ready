@@ -20,8 +20,11 @@ export function useCopyLastWeek(rotaRef: RotaRef) {
     onSuccess: ({ rota, skippedShifts }) => {
       queryClient.setQueryData(rotaQuery(rotaRef).queryKey, rota);
       forgetOtherRotas(queryClient, rotaRef);
-      if (skippedShifts > 0) toast(t('rota.copyLastWeek.skipped', { count: skippedShifts }));
-      else if (rota.shifts.length === 0) toast(t('rota.copyLastWeek.nothingToCopy'));
+      if (skippedShifts > 0) {
+        toast(t('rota.copyLastWeek.skipped', { count: skippedShifts }));
+      } else if (rota.shifts.length === 0) {
+        toast(t('rota.copyLastWeek.nothingToCopy'));
+      }
     },
     onError: (error) => {
       refetchRota(queryClient, rotaRef);

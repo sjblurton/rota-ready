@@ -12,17 +12,25 @@ async function landingForManager(queryClient: QueryClient, venueId: string) {
   const departments = await queryClient
     .query({ ...departmentsQuery(venueId), staleTime: 0 })
     .catch((error: unknown) => {
-      if (hasErrorCode(error, apiErrorCode.not_found)) return [];
+      if (hasErrorCode(error, apiErrorCode.not_found)) {
+        return [];
+      }
       throw error;
     });
   queryClient.setQueryData(departmentsQuery(venueId).queryKey, departments);
-  if (departments.length === 0) return { to: '/ask-the-owner' } as const;
+  if (departments.length === 0) {
+    return { to: '/ask-the-owner' } as const;
+  }
   return { to: '/venues/$venueId/rota', params: { venueId } } as const;
 }
 
 export async function landingForVenue(queryClient: QueryClient, venue: Pick<Venue, 'id' | 'memberRole'>) {
-  if (venue.memberRole === 'manager') return landingForManager(queryClient, venue.id);
+  if (venue.memberRole === 'manager') {
+    return landingForManager(queryClient, venue.id);
+  }
   const staffMembers = await queryClient.query(staffMembersQuery(venue.id)).catch(() => []);
-  if (staffMembers.length === 0) return landingAfterCreatingVenue(venue.id);
+  if (staffMembers.length === 0) {
+    return landingAfterCreatingVenue(venue.id);
+  }
   return { to: '/venues/$venueId/rota', params: { venueId: venue.id } } as const;
 }

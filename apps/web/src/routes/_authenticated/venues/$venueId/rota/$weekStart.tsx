@@ -28,14 +28,18 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
     const departmentId = deps.department ?? departments[0]?.id ?? '';
     const rotaRef = { venueId, departmentId, weekStart };
     const isManager = venue.memberRole === memberRole.manager;
-    if (isManager && !deps.department && departments.length === 0) throw redirect({ to: '/ask-the-owner' });
+    if (isManager && !deps.department && departments.length === 0) {
+      throw redirect({ to: '/ask-the-owner' });
+    }
     if (isManager) {
       await Promise.all([
         context.queryClient.query({ ...publishedRotaQuery(rotaRef), retry: false }),
         context.queryClient.query(rotaStatusesQuery({ venueId, weekStart })),
       ]).catch((error: unknown) => {
         const canHaveLostIt = departments.length === 0 || departments.some(({ id }) => id === departmentId);
-        if (canHaveLostIt && hasErrorCode(error, apiErrorCode.not_found)) throw redirect({ to: '/ask-the-owner' });
+        if (canHaveLostIt && hasErrorCode(error, apiErrorCode.not_found)) {
+          throw redirect({ to: '/ask-the-owner' });
+        }
         throw error;
       });
     } else {

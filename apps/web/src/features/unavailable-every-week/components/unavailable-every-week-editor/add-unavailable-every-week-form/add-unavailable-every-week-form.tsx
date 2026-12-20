@@ -46,7 +46,9 @@ export function AddUnavailableEveryWeekForm({ venueId, staffMember }: AddUnavail
 
   function clearEndsAtNotAfter(event: ChangeEvent<HTMLSelectElement>) {
     const endsAt = form.getValues('endsAt');
-    if (endsAt && endsAt <= event.target.value) form.setValue('endsAt', '');
+    if (endsAt && endsAt <= event.target.value) {
+      form.setValue('endsAt', '');
+    }
   }
 
   return (

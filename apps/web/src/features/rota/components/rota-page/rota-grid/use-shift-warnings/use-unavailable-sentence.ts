@@ -8,7 +8,9 @@ export function useUnavailableSentence(rotaRef: RotaRef, shift: Shift): string |
   const { staffMembers, unavailableWarnings } = useRotaWeek(rotaRef);
   const clashText = useUnavailableClashText();
   const warning = unavailableWarnings.find(({ shiftId }) => shiftId === shift.id);
-  if (!warning) return null;
+  if (!warning) {
+    return null;
+  }
   return t('rota.unavailableWarning.shift', {
     name: staffMembers.find(({ id }) => id === shift.staffMemberId)?.name ?? '',
     when: clashText(warning.clashes),

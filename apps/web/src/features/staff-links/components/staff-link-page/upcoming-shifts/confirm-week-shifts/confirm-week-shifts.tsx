@@ -20,7 +20,9 @@ export function ConfirmWeekShifts({
 }: ConfirmWeekShiftsProps) {
   const { t } = useTranslation();
 
-  if (!canConfirmAll(weekShifts)) return null;
+  if (!canConfirmAll(weekShifts)) {
+    return null;
+  }
 
   const isConfirming = weekShifts.some(({ id }) => confirmingShiftIds.includes(id));
 

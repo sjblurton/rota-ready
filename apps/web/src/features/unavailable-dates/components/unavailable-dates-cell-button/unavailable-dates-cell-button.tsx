@@ -30,7 +30,9 @@ export function UnavailableDatesCellButton({ venueId, staffMember, onEdit }: Una
     </Button>
   );
 
-  if (lines.length === 0) return button;
+  if (lines.length === 0) {
+    return button;
+  }
   return (
     <TooltipProvider>
       <Tooltip>

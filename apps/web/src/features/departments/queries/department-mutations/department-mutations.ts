@@ -115,8 +115,11 @@ export function useArchiveDepartment(
       forgetRotas(queryClient, venueId);
     },
     onError: (error) => {
-      if (isArchiveRefusal(error)) onRefused(error);
-      else toastApiError(t, error);
+      if (isArchiveRefusal(error)) {
+        onRefused(error);
+      } else {
+        toastApiError(t, error);
+      }
     },
   });
 }
