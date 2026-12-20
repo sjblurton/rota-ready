@@ -41,9 +41,9 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
     return `/api/venues/${venueId}/special-days`;
   }
 
-  type SpecialDayPathArgs = { venueId: string; specialDayId: string };
+  type SpecialDayPathArguments = { venueId: string; specialDayId: string };
 
-  function specialDayPath({ venueId, specialDayId }: SpecialDayPathArgs) {
+  function specialDayPath({ venueId, specialDayId }: SpecialDayPathArguments) {
     return `${specialDaysPath(venueId)}/${specialDayId}`;
   }
 
@@ -51,9 +51,9 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
     return (await app.request('POST', specialDaysPath(venueId), { as, body })).json() as Promise<SpecialDay>;
   }
 
-  type EditSpecialDayArgs = { venueId: string; specialDayId: string; body: object; as?: typeof OWNER };
+  type EditSpecialDayArguments = { venueId: string; specialDayId: string; body: object; as?: typeof OWNER };
 
-  function editSpecialDay({ venueId, specialDayId, body, as = OWNER }: EditSpecialDayArgs) {
+  function editSpecialDay({ venueId, specialDayId, body, as = OWNER }: EditSpecialDayArguments) {
     return app.request('PUT', specialDayPath({ venueId, specialDayId }), { as, body });
   }
 

@@ -31,9 +31,9 @@ describe('/api/venues/:venueId/departments/:departmentId/opening-hours', () => {
 
   afterEach(() => app.close());
 
-  type DepartmentHoursPathArgs = { venueId: string; departmentId: string };
+  type DepartmentHoursPathArguments = { venueId: string; departmentId: string };
 
-  function departmentHoursPath({ venueId, departmentId }: DepartmentHoursPathArgs) {
+  function departmentHoursPath({ venueId, departmentId }: DepartmentHoursPathArguments) {
     return `/api/venues/${venueId}/departments/${departmentId}/opening-hours`;
   }
 

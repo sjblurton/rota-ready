@@ -31,15 +31,15 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-eve
 
   afterEach(() => app.close());
 
-  type EveryWeekPathArgs = { venueId: string; staffMemberId: string };
+  type EveryWeekPathArguments = { venueId: string; staffMemberId: string };
 
-  function everyWeekPath({ venueId, staffMemberId }: EveryWeekPathArgs) {
+  function everyWeekPath({ venueId, staffMemberId }: EveryWeekPathArguments) {
     return `/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-every-week`;
   }
 
-  type AddEveryWeekArgs = { venueId: string; staffMemberId: string; body: object; as?: typeof OWNER };
+  type AddEveryWeekArguments = { venueId: string; staffMemberId: string; body: object; as?: typeof OWNER };
 
-  function addEveryWeek({ venueId, staffMemberId, body, as = OWNER }: AddEveryWeekArgs) {
+  function addEveryWeek({ venueId, staffMemberId, body, as = OWNER }: AddEveryWeekArguments) {
     return app.request('POST', everyWeekPath({ venueId, staffMemberId }), { as, body });
   }
 

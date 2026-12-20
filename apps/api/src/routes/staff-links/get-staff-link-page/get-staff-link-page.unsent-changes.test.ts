@@ -48,9 +48,9 @@ describe('GET /api/staff-links/:token while changes wait for Send Updates', () =
     return ((await link.json()) as { token: string }).token;
   }
 
-  type PageOfArgs = { staffMemberId: string; token?: string };
+  type PageOfArguments = { staffMemberId: string; token?: string };
 
-  async function pageOf({ staffMemberId, token }: PageOfArgs) {
+  async function pageOf({ staffMemberId, token }: PageOfArguments) {
     const page = await app.request('GET', `/api/staff-links/${token ?? (await tokenOf(staffMemberId))}`);
     return { status: page.status, body: (await page.json()) as StaffLinkPage };
   }
@@ -63,9 +63,9 @@ describe('GET /api/staff-links/:token while changes wait for Send Updates', () =
     return app.request('POST', `${await rotaPath()}/send-updates`, { as: OWNER });
   }
 
-  type AddShiftArgs = { startsAt: string; endsAt: string };
+  type AddShiftArguments = { startsAt: string; endsAt: string };
 
-  async function addShift(staffMemberId: string, times: AddShiftArgs) {
+  async function addShift(staffMemberId: string, times: AddShiftArguments) {
     const added = await app.request('POST', `${await rotaPath()}/shifts`, {
       as: OWNER,
       body: { staffMemberId, ...times, untilClose: false },
@@ -73,9 +73,9 @@ describe('GET /api/staff-links/:token while changes wait for Send Updates', () =
     return (await added.json()) as { id: string };
   }
 
-  type EditShiftArgs = { shiftId: string; staffMemberId: string; body: object };
+  type EditShiftArguments = { shiftId: string; staffMemberId: string; body: object };
 
-  async function editShift({ shiftId, staffMemberId, body }: EditShiftArgs) {
+  async function editShift({ shiftId, staffMemberId, body }: EditShiftArguments) {
     await app.request('PATCH', `${await rotaPath()}/shifts/${shiftId}`, {
       as: OWNER,
       body: { staffMemberId, ...MONDAY, ...body },

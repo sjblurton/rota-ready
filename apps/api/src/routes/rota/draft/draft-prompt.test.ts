@@ -46,7 +46,7 @@ const TOM: StaffMemberToDraft = {
 };
 const CHRISTMAS_WEEK = '2026-12-21';
 
-type ShiftOfArgs = {
+type ShiftOfArguments = {
   staffMember: { id: string; name: string };
   startsAt: string;
   endsAt: string;
@@ -64,7 +64,7 @@ function shiftOf({
   role = 'Chef',
   archivedAt = null,
   untilClose = false,
-}: ShiftOfArgs): ShiftToDraftAround {
+}: ShiftOfArguments): ShiftToDraftAround {
   return {
     staffMemberId: staffMember.id,
     staffMember: { name: staffMember.name, archivedAt },
@@ -103,9 +103,9 @@ function pastWeek(weekStart: string, shifts: ShiftToDraftAround[]): PastWeek {
   return { weekStart, shifts };
 }
 
-type BlockOfArgs = { prompt: string; tag: string };
+type BlockOfArguments = { prompt: string; tag: string };
 
-function blockOf({ prompt, tag }: BlockOfArgs) {
+function blockOf({ prompt, tag }: BlockOfArguments) {
   return new RegExp(String.raw`<${tag}>\n([\s\S]*?)\n</${tag}>`).exec(prompt)?.[1] ?? '';
 }
 

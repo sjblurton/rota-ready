@@ -36,9 +36,9 @@ describe('POST /api/venues/:venueId/roles/:roleId/move', () => {
   let runner: { id: string };
   let sam: { id: string };
 
-  type MovePathArgs = { ownerVenueId: string; roleId: string };
+  type MovePathArguments = { ownerVenueId: string; roleId: string };
 
-  function movePath({ ownerVenueId, roleId }: MovePathArgs) {
+  function movePath({ ownerVenueId, roleId }: MovePathArguments) {
     return `/api/venues/${ownerVenueId}/roles/${roleId}/move`;
   }
 

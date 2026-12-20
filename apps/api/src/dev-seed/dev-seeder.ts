@@ -11,9 +11,9 @@ import { operatorRecordsFor } from './operator-records.js';
 
 export type { SeedDepartment, SeedOwner };
 
-type CreateSeederArgs = { db: Db; staffLinkKey: Buffer };
+type CreateSeederArguments = { db: Db; staffLinkKey: Buffer };
 
-export function createSeeder({ db, staffLinkKey }: CreateSeederArgs) {
+export function createSeeder({ db, staffLinkKey }: CreateSeederArguments) {
   const recordSignInService = createRecordSignInService({ db });
 
   return {

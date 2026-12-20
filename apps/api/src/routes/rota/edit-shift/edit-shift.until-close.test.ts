@@ -23,9 +23,9 @@ function venuePath(venueId: string) {
   return `/api/venues/${venueId}`;
 }
 
-type ShiftPathArgs = { venueId: string; shiftId: string };
+type ShiftPathArguments = { venueId: string; shiftId: string };
 
-async function shiftPath(db: Db, { venueId, shiftId }: ShiftPathArgs) {
+async function shiftPath(db: Db, { venueId, shiftId }: ShiftPathArguments) {
   return `${await firstDepartmentPath(db, venueId)}/rotas/${WEEK_START}/shifts/${shiftId}`;
 }
 

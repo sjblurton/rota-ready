@@ -8,9 +8,9 @@ import { isEmailTaken } from '#src/modules/staff-members/staff-member-data.js';
 import { newStaffLinkColumns, type StaffMemberResult } from '#src/modules/staff-members/staff-member-service.js';
 import { countActiveStaffMembers, createStaffMember } from './add-staff-member-data.js';
 
-type CreateAddStaffMemberServiceArgs = { db: Db; staffLinkKey: Buffer };
+type CreateAddStaffMemberServiceArguments = { db: Db; staffLinkKey: Buffer };
 
-export function createAddStaffMemberService({ db, staffLinkKey }: CreateAddStaffMemberServiceArgs) {
+export function createAddStaffMemberService({ db, staffLinkKey }: CreateAddStaffMemberServiceArguments) {
   return async function addStaffMember(
     venue: Pick<Venue, 'id' | 'plan'>,
     details: StaffMemberDetails,

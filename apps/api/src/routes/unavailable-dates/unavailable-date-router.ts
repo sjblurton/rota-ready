@@ -11,9 +11,9 @@ import { removeUnavailableDateContract } from '#src/routes/unavailable-dates/rem
 import { removeUnavailableDateController } from '#src/routes/unavailable-dates/remove-unavailable-date/remove-unavailable-date-controller.js';
 import { createRemoveUnavailableDateService } from '#src/routes/unavailable-dates/remove-unavailable-date/remove-unavailable-date-service.js';
 
-type UnavailableDateEndpointsArgs = { db: Db; clock: Clock };
+type UnavailableDateEndpointsArguments = { db: Db; clock: Clock };
 
-export function unavailableDateEndpoints({ db, clock }: UnavailableDateEndpointsArgs): EndpointGroup {
+export function unavailableDateEndpoints({ db, clock }: UnavailableDateEndpointsArguments): EndpointGroup {
   return {
     tag: 'Unavailable Dates',
     endpoints: [

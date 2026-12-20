@@ -284,13 +284,13 @@ function isoWeekdays(days: number[]) {
   return days.map((day) => weekdaySchema.parse(day + 1));
 }
 
-type InstantAtArgs = { date: string; time: string };
+type InstantAtArguments = { date: string; time: string };
 
-function instantAt({ date, time }: InstantAtArgs) {
+function instantAt({ date, time }: InstantAtArguments) {
   return zonedTimeToUtc({ localDate: date, time, timeZone: TIME_ZONE });
 }
 
-type ShiftRequestForArgs = {
+type ShiftRequestForArguments = {
   staffMember: StaffMember;
   roleIdOf: (name: string) => string;
   weekStart: string;
@@ -302,7 +302,7 @@ function shiftRequestFor({
   roleIdOf,
   weekStart,
   planned: [day, startTime, endTime, role],
-}: ShiftRequestForArgs): ShiftRequest {
+}: ShiftRequestForArguments): ShiftRequest {
   const date = addDays(weekStart, day);
   const times =
     endTime === UNTIL_CLOSE
@@ -425,9 +425,9 @@ function christmasCover(plan: PlannedStaffMember, day: number): PlannedShift[] {
   return [[day, ...cover]];
 }
 
-type WithChristmasArgs = { weekStart: string; christmasDay: string };
+type WithChristmasArguments = { weekStart: string; christmasDay: string };
 
-function withChristmas(shiftsOf: ShiftsOfWeek, { weekStart, christmasDay }: WithChristmasArgs): ShiftsOfWeek {
+function withChristmas(shiftsOf: ShiftsOfWeek, { weekStart, christmasDay }: WithChristmasArguments): ShiftsOfWeek {
   const dayOf = (date: string) => weekDays(weekStart).indexOf(date);
   const busyDays = [addDays(christmasDay, -1), addDays(christmasDay, 1)].map(dayOf).filter((day) => day >= 0);
   return (plan) => {
@@ -468,9 +468,9 @@ interface RotaHistory {
   firstWeek: string;
 }
 
-type RotaHistoryBeforeArgs = { lastWeek: string; lastChristmasDay: string };
+type RotaHistoryBeforeArguments = { lastWeek: string; lastChristmasDay: string };
 
-function rotaHistoryBefore({ lastWeek, lastChristmasDay }: RotaHistoryBeforeArgs): RotaHistory {
+function rotaHistoryBefore({ lastWeek, lastChristmasDay }: RotaHistoryBeforeArguments): RotaHistory {
   const varied = ROTA_HISTORY.map((changes, index) => ({
     weekStart: addDays(lastWeek, -7 * (ROTA_HISTORY.length - index)),
     shiftsOf: historyShifts(changes),
@@ -608,9 +608,9 @@ async function seedRoleMovedAwayFromBar(seeder: Seeder, { venue, departments }: 
   await seeder.moveRole(role, kitchen);
 }
 
-type FirstWeekNotStartedArgs = { weekStart: string; firstDay: number; today: string };
+type FirstWeekNotStartedArguments = { weekStart: string; firstDay: number; today: string };
 
-function firstWeekNotStarted({ weekStart, firstDay, today }: FirstWeekNotStartedArgs) {
+function firstWeekNotStarted({ weekStart, firstDay, today }: FirstWeekNotStartedArguments) {
   return addDays(weekStart, firstDay) < today ? addDays(weekStart, 7) : weekStart;
 }
 
@@ -620,9 +620,9 @@ function staffMemberNamed(world: World, name: string) {
   return found.staffMember;
 }
 
-type SeedRedLionArgs = { owner: SeedOwner; today: string };
+type SeedRedLionArguments = { owner: SeedOwner; today: string };
 
-export async function seedRedLion(seeder: Seeder, { owner, today }: SeedRedLionArgs): Promise<Venue> {
+export async function seedRedLion(seeder: Seeder, { owner, today }: SeedRedLionArguments): Promise<Venue> {
   const thisWeek = weekOf(today);
   const lastWeek = addDays(thisWeek, -7);
   const nextWeek = addDays(thisWeek, 7);

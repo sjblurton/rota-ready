@@ -45,9 +45,9 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
 
   afterEach(() => app.close());
 
-  type DepartmentPathArgs = { venueId: string; departmentId: string };
+  type DepartmentPathArguments = { venueId: string; departmentId: string };
 
-  function departmentPath({ venueId, departmentId }: DepartmentPathArgs) {
+  function departmentPath({ venueId, departmentId }: DepartmentPathArguments) {
     return `/api/venues/${venueId}/departments/${departmentId}`;
   }
 
@@ -85,9 +85,9 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/opening-hours with 
     return days.find((day) => day.weekday === weekday)?.periods;
   }
 
-  type BarFromArgs = { startTime: string | null; endTime: string | null; headcount?: number };
+  type BarFromArguments = { startTime: string | null; endTime: string | null; headcount?: number };
 
-  function barFrom({ startTime, endTime, headcount = 2 }: BarFromArgs) {
+  function barFrom({ startTime, endTime, headcount = 2 }: BarFromArguments) {
     return { roleId: bar.id, startTime, endTime, headcount };
   }
 

@@ -18,9 +18,9 @@ export interface DraftDepartment extends RotaDepartment {
   name: string;
 }
 
-type StaffToDraftArgs = { venue: Venue; department: DraftDepartment; weekStart: string };
+type StaffToDraftArguments = { venue: Venue; department: DraftDepartment; weekStart: string };
 
-async function staffToDraft(db: Db, { venue, department, weekStart }: StaffToDraftArgs) {
+async function staffToDraft(db: Db, { venue, department, weekStart }: StaffToDraftArguments) {
   const [staff, unavailable] = await Promise.all([
     findStaffWorkingDepartment(db, { venueId: venue.id, departmentId: department.id }),
     findUnavailableOfVenueInWeek(db, { venueId: venue.id, weekStart }),
@@ -37,9 +37,14 @@ async function staffToDraft(db: Db, { venue, department, weekStart }: StaffToDra
   }));
 }
 
-type PromptForWeekArgs = { venue: Venue; department: DraftDepartment; weekStart: string; instructions: string | null };
+type PromptForWeekArguments = {
+  venue: Venue;
+  department: DraftDepartment;
+  weekStart: string;
+  instructions: string | null;
+};
 
-export async function promptForWeek(db: Db, { venue, department, weekStart, instructions }: PromptForWeekArgs) {
+export async function promptForWeek(db: Db, { venue, department, weekStart, instructions }: PromptForWeekArguments) {
   const [staff, roles, shiftNeeds, departmentClose, specialDays, pastWeeks] = await Promise.all([
     staffToDraft(db, { venue, department, weekStart }),
     findActiveRolesOfDepartment(db, department.id),
@@ -73,8 +78,8 @@ export async function promptForWeek(db: Db, { venue, department, weekStart, inst
   });
 }
 
-type StartOfDayArgs = { localDate: string; timeZone: string };
+type StartOfDayArguments = { localDate: string; timeZone: string };
 
-function startOfDay({ localDate, timeZone }: StartOfDayArgs) {
+function startOfDay({ localDate, timeZone }: StartOfDayArguments) {
   return zonedTimeToUtc({ localDate, time: '00:00', timeZone });
 }

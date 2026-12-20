@@ -16,9 +16,9 @@ export function calendarMonthOf(now: Date, timeZone: string) {
   };
 }
 
-type CountDraftsOfVenueBetweenArgs = { venueId: string; from: Date; to: Date };
+type CountDraftsOfVenueBetweenArguments = { venueId: string; from: Date; to: Date };
 
-export function countDraftsOfVenueBetween(db: DbClient, { venueId, from, to }: CountDraftsOfVenueBetweenArgs) {
+export function countDraftsOfVenueBetween(db: DbClient, { venueId, from, to }: CountDraftsOfVenueBetweenArguments) {
   return db.draftRun.count({ where: { venueId, retryOfId: null, startedAt: { gte: from, lt: to } } });
 }
 

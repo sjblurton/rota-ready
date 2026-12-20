@@ -37,9 +37,9 @@ describe('DELETE /api/venues/:venueId/special-days/:specialDayId', () => {
     return `/api/venues/${venueId}/special-days`;
   }
 
-  type SpecialDayPathArgs = { venueId: string; specialDayId: string };
+  type SpecialDayPathArguments = { venueId: string; specialDayId: string };
 
-  function specialDayPath({ venueId, specialDayId }: SpecialDayPathArgs) {
+  function specialDayPath({ venueId, specialDayId }: SpecialDayPathArguments) {
     return `${specialDaysPath(venueId)}/${specialDayId}`;
   }
 
@@ -47,9 +47,9 @@ describe('DELETE /api/venues/:venueId/special-days/:specialDayId', () => {
     return (await app.request('POST', specialDaysPath(venueId), { as, body })).json() as Promise<SpecialDay>;
   }
 
-  type RemoveSpecialDayArgs = { venueId: string; specialDayId: string; as?: { id: string; email: string } };
+  type RemoveSpecialDayArguments = { venueId: string; specialDayId: string; as?: { id: string; email: string } };
 
-  function removeSpecialDay({ venueId, specialDayId, as = OWNER }: RemoveSpecialDayArgs) {
+  function removeSpecialDay({ venueId, specialDayId, as = OWNER }: RemoveSpecialDayArguments) {
     return app.request('DELETE', specialDayPath({ venueId, specialDayId }), { as });
   }
 

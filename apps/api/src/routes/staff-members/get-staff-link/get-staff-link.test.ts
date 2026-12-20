@@ -7,9 +7,9 @@ const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@exampl
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
 const JO = { name: 'Jo Bloggs', role: 'Kitchen', email: 'jo@example.com', phone: null };
 
-type StaffLinkPathArgs = { venueId: string; staffMemberId: string };
+type StaffLinkPathArguments = { venueId: string; staffMemberId: string };
 
-function staffLinkPath({ venueId, staffMemberId }: StaffLinkPathArgs) {
+function staffLinkPath({ venueId, staffMemberId }: StaffLinkPathArguments) {
   return `/api/venues/${venueId}/staff-members/${staffMemberId}/staff-link`;
 }
 
@@ -222,9 +222,9 @@ describe('/api/venues/:venueId/staff-members', () => {
         otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue.id, SAM)).id;
       });
 
-      type SendArgs = { venueId: string; staffMemberId: string; as?: typeof OWNER };
+      type SendArguments = { venueId: string; staffMemberId: string; as?: typeof OWNER };
 
-      function send({ venueId, staffMemberId, as }: SendArgs) {
+      function send({ venueId, staffMemberId, as }: SendArguments) {
         const path = `/api/venues/${venueId}${route.replace(':staffMemberId', staffMemberId)}`;
         return app.request(method, path, { ...(as && { as }) });
       }

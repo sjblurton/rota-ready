@@ -48,13 +48,13 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
 
   afterEach(() => app.close());
 
-  type ShiftNeedsPathArgs = { venueId: string; departmentId: string };
+  type ShiftNeedsPathArguments = { venueId: string; departmentId: string };
 
-  function shiftNeedsPath({ venueId, departmentId }: ShiftNeedsPathArgs) {
+  function shiftNeedsPath({ venueId, departmentId }: ShiftNeedsPathArguments) {
     return `/api/venues/${venueId}/departments/${departmentId}/shift-needs`;
   }
 
-  type EditShiftNeedArgs = {
+  type EditShiftNeedArguments = {
     venueId: string;
     departmentId: string;
     shiftNeedId: string;
@@ -62,7 +62,7 @@ describe('PUT /api/venues/:venueId/departments/:departmentId/shift-needs/:shiftN
     as?: typeof OWNER;
   };
 
-  function editShiftNeed({ venueId, departmentId, shiftNeedId, body, as = OWNER }: EditShiftNeedArgs) {
+  function editShiftNeed({ venueId, departmentId, shiftNeedId, body, as = OWNER }: EditShiftNeedArguments) {
     return app.request('PUT', `${shiftNeedsPath({ venueId, departmentId })}/${shiftNeedId}`, {
       as,
       body,

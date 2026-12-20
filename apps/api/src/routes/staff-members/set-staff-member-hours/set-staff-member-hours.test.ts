@@ -28,15 +28,15 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/hours', () => {
 
   afterEach(() => app.close());
 
-  type HoursPathArgs = { venueId: string; staffMemberId: string };
+  type HoursPathArguments = { venueId: string; staffMemberId: string };
 
-  function hoursPath({ venueId, staffMemberId }: HoursPathArgs) {
+  function hoursPath({ venueId, staffMemberId }: HoursPathArguments) {
     return `/api/venues/${venueId}/staff-members/${staffMemberId}/hours`;
   }
 
-  type HoursAsListedArgs = { id: string; email: string };
+  type HoursAsListedArguments = { id: string; email: string };
 
-  async function hoursAsListed(venueId: string, as: HoursAsListedArgs) {
+  async function hoursAsListed(venueId: string, as: HoursAsListedArguments) {
     const list = await app.request('GET', `/api/venues/${venueId}/staff-members`, { as });
     return ((await list.json()) as StaffMember[]).map(({ targetHours, maximumHours }) => ({
       targetHours,

@@ -33,9 +33,9 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId with a Close-down
 
   afterEach(() => app.close());
 
-  type DepartmentPathArgs = { venueId: string; departmentId: string };
+  type DepartmentPathArguments = { venueId: string; departmentId: string };
 
-  function departmentPath({ venueId, departmentId }: DepartmentPathArgs) {
+  function departmentPath({ venueId, departmentId }: DepartmentPathArguments) {
     return `/api/venues/${venueId}/departments/${departmentId}`;
   }
 

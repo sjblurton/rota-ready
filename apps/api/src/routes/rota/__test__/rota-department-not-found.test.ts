@@ -32,9 +32,9 @@ const routes: [string, Method, (shift: ShiftOnRota) => string][] = [
   ['POST copy-last-week', 'POST', () => '/copy-last-week'],
 ];
 
-type RotaPathArgs = { venueId: string; departmentId: string; weekStart?: string };
+type RotaPathArguments = { venueId: string; departmentId: string; weekStart?: string };
 
-function rotaPath({ venueId, departmentId, weekStart = WEEK_START }: RotaPathArgs) {
+function rotaPath({ venueId, departmentId, weekStart = WEEK_START }: RotaPathArguments) {
   return `/api/venues/${venueId}/departments/${departmentId}/rotas/${weekStart}`;
 }
 

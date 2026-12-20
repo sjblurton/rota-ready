@@ -20,22 +20,22 @@ interface HoursSource {
 
 type AddRefusal = 'not_found' | 'invalid_request' | 'department_name_taken' | 'department_limit_reached';
 
-type CreateWithHoursOfArgs = { venueId: string; name: string; source: HoursSource };
+type CreateWithHoursOfArguments = { venueId: string; name: string; source: HoursSource };
 
 async function createWithHoursOf(
   tx: Prisma.TransactionClient,
-  { venueId, name, source }: CreateWithHoursOfArgs,
+  { venueId, name, source }: CreateWithHoursOfArguments,
 ): Promise<SavedDepartment> {
   const department = await createDepartment(tx, { venueId, name, closeDownMinutes: source.closeDownMinutes });
   await copyOpeningPeriods(tx, source.id, { id: department.id, venueId });
   return { ok: true, department };
 }
 
-type AddNamedArgs = { venueId: string; name: string; source: HoursSource };
+type AddNamedArguments = { venueId: string; name: string; source: HoursSource };
 
 async function addNamed(
   tx: Prisma.TransactionClient,
-  { venueId, name, source }: AddNamedArgs,
+  { venueId, name, source }: AddNamedArguments,
 ): Promise<SavedDepartment | Refused<'department_name_taken'>> {
   if (await isDepartmentNameTaken(tx, { venueId, name })) {
     return refuse(apiErrorCode.department_name_taken);
@@ -43,12 +43,12 @@ async function addNamed(
   return createWithHoursOf(tx, { venueId, name, source });
 }
 
-type SplitTheOnlyDepartmentArgs = { name: string; currentDepartmentName: string };
+type SplitTheOnlyDepartmentArguments = { name: string; currentDepartmentName: string };
 
 async function splitTheOnlyDepartment(
   tx: Prisma.TransactionClient,
   only: DepartmentKey & HoursSource,
-  { name, currentDepartmentName }: SplitTheOnlyDepartmentArgs,
+  { name, currentDepartmentName }: SplitTheOnlyDepartmentArguments,
 ): Promise<SavedDepartment | Refused<'department_name_taken'>> {
   const namesClash = departmentNameKey(name) === departmentNameKey(currentDepartmentName);
   if (
@@ -62,11 +62,11 @@ async function splitTheOnlyDepartment(
   return createWithHoursOf(tx, { venueId: only.venueId, name, source: only });
 }
 
-type HoursSourceArgs = { venueId: string; departments: HoursSource[]; copyHoursFrom: string | undefined };
+type HoursSourceArguments = { venueId: string; departments: HoursSource[]; copyHoursFrom: string | undefined };
 
 async function hoursSource(
   tx: Prisma.TransactionClient,
-  { venueId, departments, copyHoursFrom }: HoursSourceArgs,
+  { venueId, departments, copyHoursFrom }: HoursSourceArguments,
 ): Promise<HoursSource | undefined> {
   if (copyHoursFrom === undefined) return departments[0];
   return (await findActiveDepartment(tx, { venueId, id: copyHoursFrom })) ?? undefined;

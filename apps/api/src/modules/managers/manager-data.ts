@@ -18,17 +18,17 @@ export async function findManagersWithAccess(db: DbClient, venueId: string) {
   }));
 }
 
-type IsManagerOfVenueArgs = { venueId: string; userId: string };
+type IsManagerOfVenueArguments = { venueId: string; userId: string };
 
-export async function isManagerOfVenue(db: DbClient, { venueId, userId }: IsManagerOfVenueArgs) {
+export async function isManagerOfVenue(db: DbClient, { venueId, userId }: IsManagerOfVenueArguments) {
   return (await db.venueMember.count({ where: { venueId, userId, role: MemberRole.manager } })) > 0;
 }
 
-type SaveDepartmentAccessArgs = { userId: string; departmentId: string };
+type SaveDepartmentAccessArguments = { userId: string; departmentId: string };
 
 export async function saveDepartmentAccess(
   db: DbClient,
-  { userId, departmentId }: SaveDepartmentAccessArgs,
+  { userId, departmentId }: SaveDepartmentAccessArguments,
   level: DepartmentAccessLevel,
 ) {
   await db.departmentAccess.upsert({
@@ -38,15 +38,15 @@ export async function saveDepartmentAccess(
   });
 }
 
-type DeleteDepartmentAccessArgs = { userId: string; departmentId: string };
+type DeleteDepartmentAccessArguments = { userId: string; departmentId: string };
 
-export async function deleteDepartmentAccess(db: DbClient, { userId, departmentId }: DeleteDepartmentAccessArgs) {
+export async function deleteDepartmentAccess(db: DbClient, { userId, departmentId }: DeleteDepartmentAccessArguments) {
   await db.departmentAccess.deleteMany({ where: { userId, departmentId } });
 }
 
-type RemoveManagerFromVenueArgs = { venueId: string; userId: string };
+type RemoveManagerFromVenueArguments = { venueId: string; userId: string };
 
-export async function removeManagerFromVenue(db: DbClient, { venueId, userId }: RemoveManagerFromVenueArgs) {
+export async function removeManagerFromVenue(db: DbClient, { venueId, userId }: RemoveManagerFromVenueArguments) {
   await db.departmentAccess.deleteMany({ where: { userId, department: { venueId } } });
   await db.venueMember.deleteMany({ where: { venueId, userId, role: MemberRole.manager } });
 }

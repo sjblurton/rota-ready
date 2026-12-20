@@ -17,7 +17,7 @@ import { findLiveShiftsOfStaffMemberOnRota } from '#src/modules/shifts/shift-dat
 import { deleteShift } from '#src/modules/shifts/shift-deletion.js';
 import { lockActiveStaffMemberUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
 
-type RotaToRemoveFromArgs = {
+type RotaToRemoveFromArguments = {
   venue: Venue;
   department: RotaDepartment;
   weekStart: string;
@@ -25,7 +25,10 @@ type RotaToRemoveFromArgs = {
   now: Date;
 };
 
-async function rotaToRemoveFrom(db: Db, { venue, department, weekStart, staffMemberId, now }: RotaToRemoveFromArgs) {
+async function rotaToRemoveFrom(
+  db: Db,
+  { venue, department, weekStart, staffMemberId, now }: RotaToRemoveFromArguments,
+) {
   const saved = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
   if (saved) return saved;
   if (!(await startingStaffOf(db, department, weekStart)).includes(staffMemberId)) {
@@ -35,9 +38,9 @@ async function rotaToRemoveFrom(db: Db, { venue, department, weekStart, staffMem
   return findOrStartRota(db, department, weekStart);
 }
 
-type CreateRemoveRowServiceArgs = { db: Db; clock: Clock };
+type CreateRemoveRowServiceArguments = { db: Db; clock: Clock };
 
-type RemoveRowArgs = {
+type RemoveRowArguments = {
   venue: Venue;
   userId: string;
   department: RotaDepartment;
@@ -45,14 +48,14 @@ type RemoveRowArgs = {
   staffMemberId: string;
 };
 
-export function createRemoveRowService({ db, clock }: CreateRemoveRowServiceArgs) {
+export function createRemoveRowService({ db, clock }: CreateRemoveRowServiceArguments) {
   return async function removeRow({
     venue,
     userId,
     department,
     weekStart,
     staffMemberId,
-  }: RemoveRowArgs): Promise<Refused<'not_found' | 'rota_week_ended' | 'rota_row_shift_started'> | { ok: true }> {
+  }: RemoveRowArguments): Promise<Refused<'not_found' | 'rota_week_ended' | 'rota_row_shift_started'> | { ok: true }> {
     const rota = await rotaToRemoveFrom(db, { venue, department, weekStart, staffMemberId, now: clock.now() });
     if ('code' in rota) return rota;
     return db.$transaction(async (tx) => {

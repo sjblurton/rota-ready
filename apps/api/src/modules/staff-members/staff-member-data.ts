@@ -23,9 +23,9 @@ export function findStaffMember(db: DbClient, id: string) {
   return db.staffMember.findUniqueOrThrow({ where: { id } });
 }
 
-type IsEmailTakenArgs = { venueId: string; email: string; exceptId?: string | undefined };
+type IsEmailTakenArguments = { venueId: string; email: string; exceptId?: string | undefined };
 
-export async function isEmailTaken(db: DbClient, { venueId, email, exceptId }: IsEmailTakenArgs) {
+export async function isEmailTaken(db: DbClient, { venueId, email, exceptId }: IsEmailTakenArguments) {
   const holder = await db.staffMember.findFirst({
     where: { venueId, email, NOT: exceptId ? { id: exceptId } : {} },
     select: { id: true },
@@ -37,9 +37,9 @@ export function updateActiveStaffMember(db: DbClient, key: StaffMemberKey, data:
   return db.staffMember.update({ where: activeStaffMember(key), data, include: withRoles });
 }
 
-type SetStaffLinkIfMissingArgs = { staffLinkTokenHash: string; staffLinkTokenCiphertext: string };
+type SetStaffLinkIfMissingArguments = { staffLinkTokenHash: string; staffLinkTokenCiphertext: string };
 
-export async function setStaffLinkIfMissing(db: DbClient, id: string, columns: SetStaffLinkIfMissingArgs) {
+export async function setStaffLinkIfMissing(db: DbClient, id: string, columns: SetStaffLinkIfMissingArguments) {
   const { count } = await db.staffMember.updateMany({
     where: { id, staffLinkTokenHash: null },
     data: columns,
@@ -47,9 +47,9 @@ export async function setStaffLinkIfMissing(db: DbClient, id: string, columns: S
   return count === 1;
 }
 
-type AddStaffMemberRoleArgs = { staffMemberId: string; roleId: string };
+type AddStaffMemberRoleArguments = { staffMemberId: string; roleId: string };
 
-export function addStaffMemberRole(db: DbClient, { staffMemberId, roleId }: AddStaffMemberRoleArgs) {
+export function addStaffMemberRole(db: DbClient, { staffMemberId, roleId }: AddStaffMemberRoleArguments) {
   return db.staffMemberRole.createMany({ data: [{ staffMemberId, roleId }], skipDuplicates: true });
 }
 

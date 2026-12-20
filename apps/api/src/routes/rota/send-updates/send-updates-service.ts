@@ -92,7 +92,7 @@ function updatesFor(staffMember: StaffMember, updates: ShiftUpdate[]) {
     .sort((a, b) => a.times.startsAt.getTime() - b.times.startsAt.getTime());
 }
 
-type SendUpdatesArgs = {
+type SendUpdatesArguments = {
   venue: Venue;
   userId: string;
   department: RotaDepartment;
@@ -114,7 +114,9 @@ export function createSendUpdatesService({
     userId,
     department,
     weekStart,
-  }: SendUpdatesArgs): Promise<({ ok: true } & NotifyResult<StaffMemberToUpdate>) | Refused<'rota_not_published'>> {
+  }: SendUpdatesArguments): Promise<
+    ({ ok: true } & NotifyResult<StaffMemberToUpdate>) | Refused<'rota_not_published'>
+  > {
     const rota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
     if (rota?.status !== RotaStatus.published) return refuse(apiErrorCode.rota_not_published);
     const unsent = await db.$transaction(async (tx) => {

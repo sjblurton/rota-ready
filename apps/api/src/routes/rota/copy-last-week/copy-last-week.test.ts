@@ -42,9 +42,9 @@ interface CopyResult {
   skippedShifts: number;
 }
 
-type CopyPathArgs = { venueId: string; weekStart?: string };
+type CopyPathArguments = { venueId: string; weekStart?: string };
 
-async function copyPath(db: Db, { venueId, weekStart = THIS_WEEK }: CopyPathArgs) {
+async function copyPath(db: Db, { venueId, weekStart = THIS_WEEK }: CopyPathArguments) {
   return `${await firstDepartmentPath(db, venueId)}/rotas/${weekStart}/copy-last-week`;
 }
 

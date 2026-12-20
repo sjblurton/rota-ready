@@ -11,7 +11,6 @@ const rulesStillToTurnOn = [
   'unicorn/dom-node-dataset',
   'unicorn/import-style',
   'unicorn/max-nested-calls',
-  'unicorn/name-replacements',
   'unicorn/no-array-reduce',
   'unicorn/no-array-sort',
   'unicorn/no-await-expression-member',
@@ -71,7 +70,14 @@ export const unicorn = defineConfig([
       'no-nested-ternary': 'error',
       'unicorn/name-replacements': [
         'error',
-        { replacements: Object.fromEntries(shortNamesWeKeep.map((name) => [name, false])) },
+        {
+          checkFilenames: false,
+          replacements: {
+            ...Object.fromEntries(shortNamesWeKeep.map((name) => [name, false])),
+            dir: { direction: false },
+            docs: { documents: false },
+          },
+        },
       ],
       'unicorn/no-barrel-files': 'error',
       'unicorn/prefer-export-from': ['error', { checkUsedVariables: false }],
@@ -100,6 +106,10 @@ export const unicorn = defineConfig([
   {
     files: ['**/*.{test,e2e,shots}.{ts,tsx}', '**/__test__/**', 'apps/web/e2e/**'],
     rules: off(['unicorn/no-await-expression-member', 'unicorn/no-unnecessary-parameters']),
+  },
+  {
+    ignores: ['apps/api/**'],
+    rules: off(['unicorn/name-replacements']),
   },
   { rules: off(rulesStillToTurnOn) },
 ]);

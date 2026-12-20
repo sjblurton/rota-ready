@@ -43,9 +43,9 @@ describe('GET /api/venues/:venueId/departments/:departmentId/shift-needs', () =>
 
   afterEach(() => app.close());
 
-  type ShiftNeedsPathArgs = { venueId: string; departmentId: string };
+  type ShiftNeedsPathArguments = { venueId: string; departmentId: string };
 
-  function shiftNeedsPath({ venueId, departmentId }: ShiftNeedsPathArgs) {
+  function shiftNeedsPath({ venueId, departmentId }: ShiftNeedsPathArguments) {
     return `/api/venues/${venueId}/departments/${departmentId}/shift-needs`;
   }
 

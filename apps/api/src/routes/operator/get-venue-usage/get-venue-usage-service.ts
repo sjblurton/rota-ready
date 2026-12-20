@@ -5,9 +5,9 @@ import { found, refuse, type Found, type Refused } from '#src/lib/service-result
 import { summariseUsage } from '#src/modules/usage-records/usage-summary.js';
 import { venueExists } from '#src/modules/venues/venue-data.js';
 
-type CreateGetVenueUsageServiceArgs = { db: Db; clock: Clock };
+type CreateGetVenueUsageServiceArguments = { db: Db; clock: Clock };
 
-export function createGetVenueUsageService({ db, clock }: CreateGetVenueUsageServiceArgs) {
+export function createGetVenueUsageService({ db, clock }: CreateGetVenueUsageServiceArguments) {
   return async function getVenueUsage(
     venueId: string,
   ): Promise<Found<{ summary: UsageSummary }> | Refused<'not_found'>> {

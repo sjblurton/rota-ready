@@ -87,12 +87,12 @@ function departmentOf(shift: Shift) {
   return { id: shift.departmentId, venueId: shift.venueId };
 }
 
-type CreateSeederArgs = { db: Db; staffLinkKey: Buffer };
+type CreateSeederArguments = { db: Db; staffLinkKey: Buffer };
 type RoleToMove = { id: string; name: string };
-type EditShiftArgs = { venue: Venue; weekStart: string; shift: Shift; request: ShiftRequest };
-type AddRowArgs = { venue: Venue; department: SeedDepartment; weekStart: string; row: NewRotaRow };
+type EditShiftArguments = { venue: Venue; weekStart: string; shift: Shift; request: ShiftRequest };
+type AddRowArguments = { venue: Venue; department: SeedDepartment; weekStart: string; row: NewRotaRow };
 
-export function createSeeder({ db, staffLinkKey }: CreateSeederArgs) {
+export function createSeeder({ db, staffLinkKey }: CreateSeederArguments) {
   let now = new Date(0);
   let actingUserId = '';
   let builtVenueId: string | null = null;
@@ -243,7 +243,7 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArgs) {
       ).shift;
     },
 
-    async editShift({ venue, weekStart, shift, request }: EditShiftArgs) {
+    async editShift({ venue, weekStart, shift, request }: EditShiftArguments) {
       succeeded(
         `edit the Shift ${shift.id}`,
         await editShiftService({
@@ -277,7 +277,7 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArgs) {
       );
     },
 
-    async addRow({ venue, department, weekStart, row }: AddRowArgs) {
+    async addRow({ venue, department, weekStart, row }: AddRowArguments) {
       succeeded(
         `add a row to ${department.name}'s Week of ${weekStart}`,
         await addRow({ venue, userId: actingUserId, department, weekStart, row }),

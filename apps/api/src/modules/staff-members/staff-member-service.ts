@@ -52,9 +52,9 @@ export async function saveStaffMember(
   return { ok: true, staffMember: await updateActiveStaffMember(tx, key, columns) };
 }
 
-type CreateStaffMemberServiceArgs = { db: Db; staffLinkKey: Buffer };
+type CreateStaffMemberServiceArguments = { db: Db; staffLinkKey: Buffer };
 
-export function createStaffMemberService({ db, staffLinkKey }: CreateStaffMemberServiceArgs) {
+export function createStaffMemberService({ db, staffLinkKey }: CreateStaffMemberServiceArguments) {
   async function staffLinkTokenOf(staffMember: StaffMember): Promise<string> {
     if (staffMember.staffLinkTokenCiphertext) {
       return decryptStaffLinkToken(staffMember.staffLinkTokenCiphertext, staffLinkKey);

@@ -48,9 +48,9 @@ describe('PUT /api/venues/:venueId/opening-hours with Until Close Shifts on the 
     return app.request('PUT', `${await firstDepartmentPath(app.db, venue.id)}/opening-hours`, { as, body });
   }
 
-  type ShiftOnRotaArgs = { weekStart: string; shiftId: string };
+  type ShiftOnRotaArguments = { weekStart: string; shiftId: string };
 
-  async function shiftOnRota({ weekStart, shiftId }: ShiftOnRotaArgs) {
+  async function shiftOnRota({ weekStart, shiftId }: ShiftOnRotaArguments) {
     const rota = (await (
       await app.request('GET', `${await firstDepartmentPath(app.db, venue.id)}/rotas/${weekStart}`, { as: OWNER })
     ).json()) as {

@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-const repoRoot = fileURLToPath(new URL('../../../..', import.meta.url));
+const repositoryRoot = fileURLToPath(new URL('../../../..', import.meta.url));
 const thisFile = fileURLToPath(import.meta.url);
 const sourceExtensions = ['.ts', '.tsx', '.mts', '.mjs', '.js'];
 const skippedFolders = new Set(['node_modules', 'dist', 'generated', 'coverage', 'test-results', 'playwright-report']);
@@ -97,12 +97,12 @@ describe('envNamesListed', () => {
 });
 
 describe('.env.example', () => {
-  const listed = envNamesListed(readFileSync(join(repoRoot, '.env.example'), 'utf8'));
+  const listed = envNamesListed(readFileSync(join(repositoryRoot, '.env.example'), 'utf8'));
   const read = new Map<string, Set<string>>();
   for (const folder of ['apps', 'packages']) {
-    for (const file of sourceFilesUnder(join(repoRoot, folder))) {
+    for (const file of sourceFilesUnder(join(repositoryRoot, folder))) {
       for (const name of envNamesRead(readFileSync(file, 'utf8'))) {
-        read.set(name, new Set([...(read.get(name) ?? []), relative(repoRoot, file)]));
+        read.set(name, new Set([...(read.get(name) ?? []), relative(repositoryRoot, file)]));
       }
     }
   }

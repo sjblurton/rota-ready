@@ -35,15 +35,15 @@ describe('POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dat
 
   afterEach(() => app.close());
 
-  type UnavailableDatesPathArgs = { venueId: string; staffMemberId: string };
+  type UnavailableDatesPathArguments = { venueId: string; staffMemberId: string };
 
-  function unavailableDatesPath({ venueId, staffMemberId }: UnavailableDatesPathArgs) {
+  function unavailableDatesPath({ venueId, staffMemberId }: UnavailableDatesPathArguments) {
     return `/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-dates`;
   }
 
-  type AddUnavailableDateArgs = { venueId: string; staffMemberId: string; body: object; as?: typeof OWNER };
+  type AddUnavailableDateArguments = { venueId: string; staffMemberId: string; body: object; as?: typeof OWNER };
 
-  function addUnavailableDate({ venueId, staffMemberId, body, as = OWNER }: AddUnavailableDateArgs) {
+  function addUnavailableDate({ venueId, staffMemberId, body, as = OWNER }: AddUnavailableDateArguments) {
     return app.request('POST', unavailableDatesPath({ venueId, staffMemberId }), {
       as,
       body,

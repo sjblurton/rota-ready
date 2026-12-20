@@ -6,9 +6,9 @@ const OPERATOR = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'operator@
 const OWNER = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'owner@example.com' };
 const OWNER_2 = { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d', email: 'owner2@example.com' };
 
-type OccurrenceArgs = { groupId: string; venueId: string | null; occurredAt: string };
+type OccurrenceArguments = { groupId: string; venueId: string | null; occurredAt: string };
 
-function occurrence({ groupId, venueId, occurredAt }: OccurrenceArgs) {
+function occurrence({ groupId, venueId, occurredAt }: OccurrenceArguments) {
   return {
     groupId,
     kind: 'crash' as const,

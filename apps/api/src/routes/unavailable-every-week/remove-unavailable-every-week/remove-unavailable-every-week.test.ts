@@ -33,15 +33,15 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-e
 
   afterEach(() => app.close());
 
-  type EveryWeekEntryPathArgs = { venueId: string; staffMemberId: string; entryId: string };
+  type EveryWeekEntryPathArguments = { venueId: string; staffMemberId: string; entryId: string };
 
-  function everyWeekEntryPath({ venueId, staffMemberId, entryId }: EveryWeekEntryPathArgs) {
+  function everyWeekEntryPath({ venueId, staffMemberId, entryId }: EveryWeekEntryPathArguments) {
     return `/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-every-week/${entryId}`;
   }
 
-  type AddEveryWeekArgs = { venueId: string; staffMemberId: string; body: object; as?: typeof OWNER };
+  type AddEveryWeekArguments = { venueId: string; staffMemberId: string; body: object; as?: typeof OWNER };
 
-  async function addEveryWeek({ venueId, staffMemberId, body, as = OWNER }: AddEveryWeekArgs): Promise<EveryWeek> {
+  async function addEveryWeek({ venueId, staffMemberId, body, as = OWNER }: AddEveryWeekArguments): Promise<EveryWeek> {
     const added = await app.request(
       'POST',
       `/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-every-week`,
@@ -50,9 +50,9 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-e
     return added.json() as Promise<EveryWeek>;
   }
 
-  type RemoveEveryWeekArgs = { venueId: string; staffMemberId: string; entryId: string; as?: typeof OWNER };
+  type RemoveEveryWeekArguments = { venueId: string; staffMemberId: string; entryId: string; as?: typeof OWNER };
 
-  function removeEveryWeek({ venueId, staffMemberId, entryId, as = OWNER }: RemoveEveryWeekArgs) {
+  function removeEveryWeek({ venueId, staffMemberId, entryId, as = OWNER }: RemoveEveryWeekArguments) {
     return app.request('DELETE', everyWeekEntryPath({ venueId, staffMemberId, entryId }), { as });
   }
 

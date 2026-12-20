@@ -8,9 +8,9 @@ import { recordRotaHistory } from '#src/modules/rota-history/rota-history.js';
 import { addRotaRows, findOrStartRota, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { addStaffMemberRole, lockActiveStaffMemberUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
 
-type CreateAddRowServiceArgs = { db: Db; clock: Clock };
+type CreateAddRowServiceArguments = { db: Db; clock: Clock };
 
-type AddRowArgs = {
+type AddRowArguments = {
   venue: Venue;
   userId: string;
   department: RotaDepartment;
@@ -18,14 +18,14 @@ type AddRowArgs = {
   row: NewRotaRow;
 };
 
-export function createAddRowService({ db, clock }: CreateAddRowServiceArgs) {
+export function createAddRowService({ db, clock }: CreateAddRowServiceArguments) {
   return async function addRow({
     venue,
     userId,
     department,
     weekStart,
     row: { staffMemberId, roleId },
-  }: AddRowArgs): Promise<Refused<'not_found'> | { ok: true }> {
+  }: AddRowArguments): Promise<Refused<'not_found'> | { ok: true }> {
     return db.$transaction(async (tx) => {
       if (!(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
         return refuse(apiErrorCode.not_found);

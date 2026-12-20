@@ -27,9 +27,9 @@ interface RotaBody {
   }[];
 }
 
-type RotaPathArgs = { venueId: string; departmentId: string; weekStart: string };
+type RotaPathArguments = { venueId: string; departmentId: string; weekStart: string };
 
-function rotaPath({ venueId, departmentId, weekStart }: RotaPathArgs) {
+function rotaPath({ venueId, departmentId, weekStart }: RotaPathArguments) {
   return `/api/venues/${venueId}/departments/${departmentId}/rotas/${weekStart}`;
 }
 

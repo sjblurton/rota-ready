@@ -6,9 +6,9 @@ import { lockActiveStaffMemberUntilCommit, type StaffMemberKey } from '#src/modu
 import { findClashingShifts } from '#src/modules/unavailable-dates/clashing-shift-data.js';
 import { createUnavailableDate } from './add-unavailable-date-data.js';
 
-type CreateAddUnavailableDateServiceArgs = { db: Db; clock: Clock };
+type CreateAddUnavailableDateServiceArguments = { db: Db; clock: Clock };
 
-export function createAddUnavailableDateService({ db, clock }: CreateAddUnavailableDateServiceArgs) {
+export function createAddUnavailableDateService({ db, clock }: CreateAddUnavailableDateServiceArguments) {
   return async function addUnavailableDate(
     staffMemberKey: StaffMemberKey,
     request: UnavailableDateRequest,

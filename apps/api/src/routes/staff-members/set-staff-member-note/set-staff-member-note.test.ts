@@ -30,15 +30,15 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/note', () => {
 
   afterEach(() => app.close());
 
-  type NotePathArgs = { venueId: string; staffMemberId: string };
+  type NotePathArguments = { venueId: string; staffMemberId: string };
 
-  function notePath({ venueId, staffMemberId }: NotePathArgs) {
+  function notePath({ venueId, staffMemberId }: NotePathArguments) {
     return `/api/venues/${venueId}/staff-members/${staffMemberId}/note`;
   }
 
-  type NotesAsListedArgs = { id: string; email: string };
+  type NotesAsListedArguments = { id: string; email: string };
 
-  async function notesAsListed(venueId: string, as: NotesAsListedArgs) {
+  async function notesAsListed(venueId: string, as: NotesAsListedArguments) {
     const list = await app.request('GET', `/api/venues/${venueId}/staff-members`, { as });
     return ((await list.json()) as StaffMember[]).map(({ note }) => note);
   }

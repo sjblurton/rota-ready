@@ -8,9 +8,9 @@ import { addUsageRecord, deleteUsageRecordsOlderThan } from '#src/modules/usage-
 const OLD_RECORDS_DELETED_PER_SAVE = 50;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
-type CreateRecordUsageServiceArgs = { db: Db; clock: Clock };
+type CreateRecordUsageServiceArguments = { db: Db; clock: Clock };
 
-export function createRecordUsageService({ db, clock }: CreateRecordUsageServiceArgs) {
+export function createRecordUsageService({ db, clock }: CreateRecordUsageServiceArguments) {
   return function recordUsage(userId: string, usage: RecordUsage): Promise<Refused<'not_found'> | { ok: true }> {
     return db.$transaction(async (tx) => {
       const membership =

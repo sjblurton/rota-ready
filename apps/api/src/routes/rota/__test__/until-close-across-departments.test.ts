@@ -59,9 +59,9 @@ describe('Until Close Shifts in a Venue whose Departments close at different tim
     return (await (await app.request('GET', rotaPath({ departmentId, weekStart }), { as: OWNER })).json()) as Rota;
   }
 
-  type EndOfArgs = { departmentId: string; shiftId: string };
+  type EndOfArguments = { departmentId: string; shiftId: string };
 
-  async function endOf({ departmentId, shiftId }: EndOfArgs) {
+  async function endOf({ departmentId, shiftId }: EndOfArguments) {
     return (await rotaOf({ departmentId })).shifts.find(({ id }) => id === shiftId)?.endsAt;
   }
 
@@ -73,9 +73,9 @@ describe('Until Close Shifts in a Venue whose Departments close at different tim
     return (await response.json()) as RotaShift;
   }
 
-  type SetMondayHoursArgs = { departmentId: string; closesAt: string };
+  type SetMondayHoursArguments = { departmentId: string; closesAt: string };
 
-  function setMondayHours({ departmentId, closesAt }: SetMondayHoursArgs) {
+  function setMondayHours({ departmentId, closesAt }: SetMondayHoursArguments) {
     return app.request('PUT', `${departmentPath(departmentId)}/opening-hours`, {
       as: OWNER,
       body: { weekdays: [MONDAY], periods: [{ opensAt: '12:00', closesAt }] },

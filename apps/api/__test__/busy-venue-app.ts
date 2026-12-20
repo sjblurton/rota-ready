@@ -43,15 +43,15 @@ async function dropDatabase(admin: pg.Client, database: string) {
   await admin.query(`DROP DATABASE IF EXISTS ${admin.escapeIdentifier(database)} WITH (FORCE)`);
 }
 
-type CloneArgs = { template: string; database: string };
+type CloneArguments = { template: string; database: string };
 
-async function clone(admin: pg.Client, { template, database }: CloneArgs) {
+async function clone(admin: pg.Client, { template, database }: CloneArguments) {
   await admin.query(`CREATE DATABASE ${admin.escapeIdentifier(database)} TEMPLATE ${admin.escapeIdentifier(template)}`);
 }
 
-type SeedTemplateArgs = { template: string; building: string; today: string };
+type SeedTemplateArguments = { template: string; building: string; today: string };
 
-async function seedTemplate(admin: pg.Client, { template, building, today }: SeedTemplateArgs) {
+async function seedTemplate(admin: pg.Client, { template, building, today }: SeedTemplateArguments) {
   await dropDatabase(admin, building);
   await clone(admin, { template: `${inject('runName')}_pristine`, database: building });
   const db = createDb(databaseUrlOnServer({ serverUrl: serverUrl(), database: building }));

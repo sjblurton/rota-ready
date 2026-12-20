@@ -74,16 +74,16 @@ describe('when the app is running, every route open to a Manager who can view a 
   let kitchen: { id: string };
   let routes: ViewerRoute[];
 
-  type ConcretePathArgs = { route: string; departmentId: string };
+  type ConcretePathArguments = { route: string; departmentId: string };
 
-  function concretePath({ route, departmentId }: ConcretePathArgs) {
+  function concretePath({ route, departmentId }: ConcretePathArguments) {
     const known: Record<string, string> = { venueId, departmentId, weekStart: WEEK_START };
     return route.replaceAll(/:(\w+)/g, (_, name: string) => known[name] ?? randomUUID());
   }
 
-  type AnswerToArgs = { id: string; email: string };
+  type AnswerToArguments = { id: string; email: string };
 
-  async function answerTo(as: AnswerToArgs, { method, route }: ViewerRoute, departmentId: string) {
+  async function answerTo(as: AnswerToArguments, { method, route }: ViewerRoute, departmentId: string) {
     const response = await app.request(method, concretePath({ route, departmentId }), { as });
     return { status: response.status, body: await response.text() };
   }

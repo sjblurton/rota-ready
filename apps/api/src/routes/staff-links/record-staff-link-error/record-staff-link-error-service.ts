@@ -7,7 +7,7 @@ import type { StaffLinkReportLimit } from '#src/modules/staff-link-reports/staff
 import { withoutStaffLinkToken } from '#src/modules/staff-link-reports/without-staff-link-token.js';
 import type { LinkedStaffMember } from '#src/modules/staff-links/staff-link-service.js';
 
-type CreateRecordStaffLinkErrorServiceArgs = {
+type CreateRecordStaffLinkErrorServiceArguments = {
   db: Db;
   clock: Clock;
   mapBrowserStack: MapBrowserStack;
@@ -19,7 +19,7 @@ export function createRecordStaffLinkErrorService({
   clock,
   mapBrowserStack,
   reportLimit,
-}: CreateRecordStaffLinkErrorServiceArgs) {
+}: CreateRecordStaffLinkErrorServiceArguments) {
   return async function recordStaffLinkError(
     staffMember: LinkedStaffMember,
     token: string,
