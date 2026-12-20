@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignore": ["**/src/shadcn/**"],
-  "ignoreDependencies": ["pino-pretty", "squawk-cli"],
+  "ignoreDependencies": ["squawk-cli"],
   "workspaces": {
     ".": { "entry": [".github/scripts/*.{mjs,ts}", ".claude/hooks/*.mjs", ".claude/skills/*/*.mjs"] },
     "apps/api": { "entry": ["scripts/*.ts"] },

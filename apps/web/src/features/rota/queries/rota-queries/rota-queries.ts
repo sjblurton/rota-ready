@@ -307,10 +307,10 @@ export function draftPath(rotaRef: RotaRef) {
   return `${rotaPath(rotaRef)}/draft`;
 }
 
-export function draftAllowanceQuery(rotaRef: RotaRef) {
+export function draftAllowanceQuery({ venueId, departmentId, weekStart }: RotaRef) {
   return queryOptions({
-    queryKey: ['venues', rotaRef.venueId, 'draft-allowance', rotaRef.departmentId, rotaRef.weekStart],
-    queryFn: () => apiGet(draftPath(rotaRef), draftAllowanceSchema),
+    queryKey: ['venues', venueId, 'draft-allowance', departmentId, weekStart],
+    queryFn: () => apiGet(draftPath({ venueId, departmentId, weekStart }), draftAllowanceSchema),
     staleTime: 'static',
   });
 }

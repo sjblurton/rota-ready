@@ -61,9 +61,9 @@ describe('when one server never answers well', () => {
 
   beforeEach(async () => {
     const urls = [await listen(200), await listen(503)];
-    const start = Date.now();
+    const start = performance.now();
     wasReady = await waitForServers({ urls, timeoutMs: 300, intervalMs: 20 });
-    waitedMs = Date.now() - start;
+    waitedMs = performance.now() - start;
   });
 
   it('gives up', () => {

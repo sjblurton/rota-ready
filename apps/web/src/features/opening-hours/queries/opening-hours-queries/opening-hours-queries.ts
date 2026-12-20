@@ -10,10 +10,10 @@ export function openingHoursPath({ venueId, departmentId }: DepartmentRef) {
   return `${departmentPath({ venueId, departmentId })}/opening-hours`;
 }
 
-export function openingHoursQuery(department: DepartmentRef) {
+export function openingHoursQuery({ venueId, departmentId }: DepartmentRef) {
   return queryOptions({
-    queryKey: ['venues', department.venueId, 'departments', department.departmentId, 'opening-hours'],
-    queryFn: () => apiGet(openingHoursPath(department), openingHoursSchema),
+    queryKey: ['venues', venueId, 'departments', departmentId, 'opening-hours'],
+    queryFn: () => apiGet(openingHoursPath({ venueId, departmentId }), openingHoursSchema),
     staleTime: 'static',
   });
 }
