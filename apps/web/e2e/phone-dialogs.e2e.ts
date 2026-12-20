@@ -27,7 +27,8 @@ for (const width of [360, 390]) {
     let thisWeek: string;
     let plannedWeek: string;
     let rotaUrl: string;
-    const day = () => addDays(plannedWeek, 3);
+    let savedShifts = 0;
+    const day = () => addDays(plannedWeek, 3 + savedShifts);
     const shiftDay = () => addDays(plannedWeek, 1);
 
     function addShiftButton() {
@@ -335,7 +336,6 @@ for (const width of [360, 390]) {
       });
     });
 
-    let savedShifts = 0;
     const waysToClose = [
       { way: 'the Back button', close: () => page.goBack() },
       { way: 'Escape', close: () => page.keyboard.press('Escape') },

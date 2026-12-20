@@ -427,7 +427,7 @@ test.describe.serial('The phone Rota', () => {
       .click();
     await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Add another Shift' }).click();
     await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
-    await page.getByRole('link', { name: 'Next Week' }).dispatchEvent('click');
+    await page.getByRole('link', { name: 'Next Week', includeHidden: true }).dispatchEvent('click');
     await expect(page).toHaveURL(new RegExp(publishedWeek));
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.goBack();
@@ -474,7 +474,9 @@ test.describe.serial('The phone Rota', () => {
   });
 
   for (const size of [phone360, { width: 834, height: 1112 }]) {
-    test(`keeps Edit Shift with an Unavailable notice on the screen at ${size.width} px`, async () => {
+    test(`keeps Edit Shift with an Unavailable notice on the screen at ${size.width} px`, async ({
+      browserName,
+    }, testInfo) => {
       await page.setViewportSize(size.width === 360 ? { width: 360, height: 740 } : size);
       await openWeek(draftWeek);
       await grid()
@@ -484,6 +486,7 @@ test.describe.serial('The phone Rota', () => {
         .click();
       const edit = page.getByRole('dialog', { name: 'Edit Shift' });
       await expect(edit).toContainText('Unavailable:');
+      await screenshotStep(page, { browserName, testInfo, name: `edit-shift-${size.width}` });
       const viewport = page.viewportSize();
       const box = await edit.boundingBox();
       expect(box?.y).toBeGreaterThanOrEqual(0);
