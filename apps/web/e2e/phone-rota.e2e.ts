@@ -682,15 +682,15 @@ test.describe.serial('The phone Rota', () => {
   test('keeps the page, not just the grid, when the window crosses 1024 px with several Departments', async () => {
     await page.setViewportSize(phone390);
     await openWeek(draftWeek);
-    await page.getByRole('button', { name: 'Publish' }).evaluate((button) => {
-      button.dataset.kept = 'yes';
+    await page.getByRole('heading', { name: /^Week of/ }).evaluate((heading) => {
+      heading.dataset.kept = 'yes';
     });
     await page.setViewportSize({ width: 1280, height: 720 });
     await expect(page.getByRole('tablist', { name: 'Departments' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Publish' })).toHaveAttribute('data-kept', 'yes');
+    await expect(page.getByRole('heading', { name: /^Week of/ })).toHaveAttribute('data-kept', 'yes');
     await page.setViewportSize(phone390);
     await expect(page.getByRole('combobox', { name: 'Departments' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Publish' })).toHaveAttribute('data-kept', 'yes');
+    await expect(page.getByRole('heading', { name: /^Week of/ })).toHaveAttribute('data-kept', 'yes');
   });
 
   test('opens Add a Shift for the new person when Add another Shift follows moving the Shift to them', async () => {

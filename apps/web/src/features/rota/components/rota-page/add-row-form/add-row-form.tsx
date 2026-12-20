@@ -9,9 +9,10 @@ import { SHOW_EVERYONE, useAddRowForm } from './use-add-row-form';
 
 interface AddRowFormProps {
   rotaRef: RotaRef;
+  onAdded?: (() => void) | undefined;
 }
 
-export function AddRowForm({ rotaRef }: AddRowFormProps) {
+export function AddRowForm({ rotaRef, onAdded }: AddRowFormProps) {
   const { t } = useTranslation();
   const {
     form,
@@ -27,7 +28,7 @@ export function AddRowForm({ rotaRef }: AddRowFormProps) {
     showEveryone,
     chosenFromElsewhere,
     asksForRole,
-  } = useAddRowForm(rotaRef);
+  } = useAddRowForm(rotaRef, onAdded);
 
   return (
     <div className="flex flex-col gap-3">
@@ -95,7 +96,7 @@ export function AddRowForm({ rotaRef }: AddRowFormProps) {
           )}
         </form>
       )}
-      <NewStaffMemberRowDialog rotaRef={rotaRef} />
+      <NewStaffMemberRowDialog rotaRef={rotaRef} onAdded={onAdded} />
     </div>
   );
 }

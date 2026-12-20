@@ -469,6 +469,9 @@
       "reply": "Reply"
     },
     "phone": {
+      "actionsBar": "Rota actions",
+      "more": "More",
+      "addRowDescription": "Choose a Staff Member to put on this Rota.",
       "hoursOf": "{{worked}} of {{limit}}",
       "hoursOfMaximum": "{{worked}}, max {{limit}}",
       "hoursOfTargetAndMaximum": "{{worked}} of {{target}}, max {{maximum}}",

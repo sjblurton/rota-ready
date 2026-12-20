@@ -415,6 +415,8 @@ for (const width of [360, 390]) {
 
     test('the new Staff Member dialog on the Rota keeps its button pinned at the bottom', async () => {
       await page.goto(rotaUrl);
+      await page.getByRole('button', { name: 'More' }).click();
+      await page.getByRole('menuitem', { name: 'Add a row' }).click();
       await page.getByRole('button', { name: 'Add a new Staff Member' }).click();
       await expect(dialog()).toBeVisible();
       await expectFillsTheScreen();

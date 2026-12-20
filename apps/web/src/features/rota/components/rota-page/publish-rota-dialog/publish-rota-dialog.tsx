@@ -22,9 +22,10 @@ import { NotifyResultList } from '@/features/rota/components/rota-page/notify-re
 
 interface PublishRotaDialogProps {
   rotaRef: RotaRef;
+  isInBar?: boolean;
 }
 
-export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
+export function PublishRotaDialog({ rotaRef, isInBar = false }: PublishRotaDialogProps) {
   const { t } = useTranslation();
   const isPublished = useRotaWeek(rotaRef).status === rotaStatus.published;
   const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(usePublishRota, rotaRef);
@@ -46,7 +47,9 @@ export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
     >
       {!isPublished && (
         <AlertDialogTrigger asChild>
-          <Button size="sm">{t('rota.publish.button')}</Button>
+          <Button size={isInBar ? 'lg' : 'sm'} className={isInBar ? 'h-11 flex-1 text-base' : undefined}>
+            {t('rota.publish.button')}
+          </Button>
         </AlertDialogTrigger>
       )}
       <AlertDialogContent className="data-[size=default]:sm:max-w-md">

@@ -20,9 +20,10 @@ import { NotifyResultList } from '@/features/rota/components/rota-page/notify-re
 
 interface SendUpdatesDialogProps {
   rotaRef: RotaRef;
+  isInBar?: boolean;
 }
 
-export function SendUpdatesDialog({ rotaRef }: SendUpdatesDialogProps) {
+export function SendUpdatesDialog({ rotaRef, isInBar = false }: SendUpdatesDialogProps) {
   const { t } = useTranslation();
   const hasUnsentChanges = useHasUnsentChanges(rotaRef);
   const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(useSendUpdates, rotaRef);
@@ -37,7 +38,9 @@ export function SendUpdatesDialog({ rotaRef }: SendUpdatesDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={changeOpen}>
       <AlertDialogTrigger asChild>
-        <Button size="sm">{t('rota.sendUpdates.button')}</Button>
+        <Button size={isInBar ? 'lg' : 'sm'} className={isInBar ? 'h-11 flex-1 text-base' : undefined}>
+          {t('rota.sendUpdates.button')}
+        </Button>
       </AlertDialogTrigger>
       <AlertDialogContent className="data-[size=default]:sm:max-w-md">
         {result && notified ? (
