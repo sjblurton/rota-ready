@@ -161,12 +161,12 @@ export function createDraftService({
         signal,
         onToolCall: saveEachProposal,
       });
-      const stoppedEarly = proposals > draftSettings.proposalsPerDraft;
-      const outcome = draftOutcomeOf({ aborted: signal.aborted, finished: ending.ok, stoppedEarly });
+      const wasStoppedEarly = proposals > draftSettings.proposalsPerDraft;
+      const outcome = draftOutcomeOf({ aborted: signal.aborted, finished: ending.ok, stoppedEarly: wasStoppedEarly });
       await finishDraftRun(db, { id: run.id, tokensUsed: ending.usage, data: { ...tally, outcome } });
       if (signal.aborted) return;
       if (ending.ok) {
-        send({ event: stoppedEarly ? 'stopped_early' : 'done', data: {} });
+        send({ event: wasStoppedEarly ? 'stopped_early' : 'done', data: {} });
         return;
       }
       logger.error({ err: ending.error }, 'Draft with AI failed');

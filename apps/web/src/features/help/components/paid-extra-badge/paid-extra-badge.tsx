@@ -7,7 +7,7 @@ type PaidExtraBadgeProps = { loggedIn: boolean; feature: Feature };
 
 export function PaidExtraBadge({ loggedIn, feature }: PaidExtraBadgeProps) {
   const { t } = useTranslation();
-  const shown = useShowsPaidExtra(loggedIn, feature);
-  if (!shown) return null;
+  const isShown = useShowsPaidExtra(loggedIn, feature);
+  if (!isShown) return null;
   return <Badge variant="secondary">{t('help.paidExtra')}</Badge>;
 }

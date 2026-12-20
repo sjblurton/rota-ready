@@ -11,10 +11,10 @@ export function useExpandedShiftNeeds(rows: ShiftNeedRow[]) {
   const [expanded, setExpanded] = useState<string[]>([]);
   const [seen, setSeen] = useState(() => ({ rowIds: rows.map(({ id }) => id), submitCount }));
   const added = rows.filter(({ id }) => !seen.rowIds.includes(id)).map(({ id }) => id);
-  const submitted = submitCount !== seen.submitCount;
+  const wasSubmitted = submitCount !== seen.submitCount;
 
-  if (submitted || added.length > 0) {
-    const withErrors = submitted ? rows.filter((_, index) => errors.shiftNeeds?.[index]).map(({ id }) => id) : [];
+  if (wasSubmitted || added.length > 0) {
+    const withErrors = wasSubmitted ? rows.filter((_, index) => errors.shiftNeeds?.[index]).map(({ id }) => id) : [];
     setSeen({ rowIds: rows.map(({ id }) => id), submitCount });
     setExpanded([...new Set([...expanded, ...added, ...withErrors])]);
   }

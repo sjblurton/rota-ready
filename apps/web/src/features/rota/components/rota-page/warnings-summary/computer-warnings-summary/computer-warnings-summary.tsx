@@ -14,7 +14,7 @@ export function ComputerWarningsSummary({ rotaRef }: { rotaRef: RotaRef }) {
   const warnings = useWarningLines(rotaRef);
   const count = warnings.all.length;
   const hasWarnings = count > 0;
-  const collapsible = count > LINES_SHOWN_WHEN_COLLAPSED;
+  const isCollapsible = count > LINES_SHOWN_WHEN_COLLAPSED;
   return (
     <div
       className={
@@ -34,7 +34,7 @@ export function ComputerWarningsSummary({ rotaRef }: { rotaRef: RotaRef }) {
       {hasWarnings && (
         <>
           <WarningLines warnings={warnings} limit={showAll ? count : LINES_SHOWN_WHEN_COLLAPSED} />
-          {collapsible && (
+          {isCollapsible && (
             <Button
               type="button"
               variant="outline"

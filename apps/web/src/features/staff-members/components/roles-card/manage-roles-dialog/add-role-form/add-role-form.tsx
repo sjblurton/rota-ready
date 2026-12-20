@@ -19,14 +19,15 @@ export function AddRoleForm({ venueId }: { venueId: string }) {
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const [firstDepartment] = departments;
-  const picksDepartment = departments.length > 1;
+  const doesPickDepartment = departments.length > 1;
   const form = useForm({
     resolver: zodResolver(newRoleSchema),
-    defaultValues: picksDepartment && firstDepartment ? { name: '', departmentId: firstDepartment.id } : { name: '' },
+    defaultValues:
+      doesPickDepartment && firstDepartment ? { name: '', departmentId: firstDepartment.id } : { name: '' },
   });
   const add = useAddRole(venueId, { form, onSuccess: () => form.resetField('name') });
   const error = form.formState.errors.name;
-  const full = roles.length >= ROLE_LIMIT;
+  const isFull = roles.length >= ROLE_LIMIT;
 
   return (
     <form
@@ -35,10 +36,15 @@ export function AddRoleForm({ venueId }: { venueId: string }) {
       onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request))(event)}
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-        {picksDepartment && (
+        {doesPickDepartment && (
           <Field className="sm:w-48 sm:flex-none">
             <FieldLabel htmlFor={`${id}-department`}>{t('roles.manage.department')}</FieldLabel>
-            <NativeSelect id={`${id}-department`} className="w-full" disabled={full} {...form.register('departmentId')}>
+            <NativeSelect
+              id={`${id}-department`}
+              className="w-full"
+              disabled={isFull}
+              {...form.register('departmentId')}
+            >
               {departments.map((department) => (
                 <NativeSelectOption key={department.id} value={department.id}>
                   {department.name}
@@ -55,10 +61,10 @@ export function AddRoleForm({ venueId }: { venueId: string }) {
               placeholder={t('roles.manage.addPlaceholder')}
               aria-invalid={!!error}
               aria-describedby={`${id}-error`}
-              disabled={full}
+              disabled={isFull}
               {...form.register('name')}
             />
-            <Button type="submit" variant="outline" disabled={full || add.isPending}>
+            <Button type="submit" variant="outline" disabled={isFull || add.isPending}>
               {t('roles.manage.addSubmit')}
             </Button>
           </div>

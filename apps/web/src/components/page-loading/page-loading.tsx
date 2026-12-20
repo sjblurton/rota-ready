@@ -4,7 +4,7 @@ import { useSlowLoadingPage } from './use-slow-loading-page';
 
 export function PageLoading() {
   const { t } = useTranslation();
-  const slow = useSlowLoadingPage();
+  const isSlow = useSlowLoadingPage();
 
   return (
     <div
@@ -13,7 +13,7 @@ export function PageLoading() {
     >
       <LoaderCircleIcon aria-hidden className="size-6 animate-spin text-muted-foreground" />
       <p className="font-medium">{t('loading.title')}</p>
-      {slow && <p className="text-sm text-muted-foreground">{t('apiStatus.slow')}</p>}
+      {isSlow && <p className="text-sm text-muted-foreground">{t('apiStatus.slow')}</p>}
     </div>
   );
 }

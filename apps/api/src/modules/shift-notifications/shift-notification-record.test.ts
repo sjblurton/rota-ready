@@ -53,14 +53,14 @@ describe('the Shift notification record', () => {
     ['the Removed Shift table', 'DELETE FROM shift_removals'],
     ['the Removed Shift relation', 'include: { removals: true }'],
   ])('when code mentions %s', (_mention, code) => {
-    let mentions: boolean;
+    let doesMention: boolean;
 
     beforeEach(() => {
-      mentions = mentionsTheRecord(code);
+      doesMention = mentionsTheRecord(code);
     });
 
     it('counts it as a mention of the record', () => {
-      expect(mentions).toBe(true);
+      expect(doesMention).toBe(true);
     });
   });
 
@@ -69,14 +69,14 @@ describe('the Shift notification record', () => {
     ['the previous times a Staff Link shows', 'const { changed, previous } = notification;'],
     ['a Removed Shift in the API response', 'removedShifts: removed.map(toRemovedShift)'],
   ])('when code mentions %s', (_mention, code) => {
-    let mentions: boolean;
+    let doesMention: boolean;
 
     beforeEach(() => {
-      mentions = mentionsTheRecord(code);
+      doesMention = mentionsTheRecord(code);
     });
 
     it("doesn't count it as a mention of the record", () => {
-      expect(mentions).toBe(false);
+      expect(doesMention).toBe(false);
     });
   });
 });

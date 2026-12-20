@@ -26,11 +26,11 @@ interface PublishRotaDialogProps {
 
 export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
   const { t } = useTranslation();
-  const published = useRotaWeek(rotaRef).status === rotaStatus.published;
+  const isPublished = useRotaWeek(rotaRef).status === rotaStatus.published;
   const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(usePublishRota, rotaRef);
   const { refreshOnOpen, rotaIsFresh } = useRotaRefreshOnOpen(rotaRef);
 
-  if (published && !open) return null;
+  if (isPublished && !open) return null;
 
   const date = formatLocalDate(rotaRef.weekStart, { withYear: true });
 
@@ -42,7 +42,7 @@ export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
         refreshOnOpen(nextOpen);
       }}
     >
-      {!published && (
+      {!isPublished && (
         <AlertDialogTrigger asChild>
           <Button size="sm">{t('rota.publish.button')}</Button>
         </AlertDialogTrigger>

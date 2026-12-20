@@ -20,7 +20,7 @@ describe('seeding the busy Venue for the dev User: a Staff Member with no Role i
   afterEach(() => app.close());
 
   describe('when it is seeded', () => {
-    let onBarDraft: boolean;
+    let isOnBarDraft: boolean;
     let rolesByDepartment: { name: string; department: string | undefined }[] | undefined;
 
     beforeEach(async () => {
@@ -43,12 +43,12 @@ describe('seeding the busy Venue for the dev User: a Staff Member with no Role i
       const nia = staffMembers.find(({ name }) => name === 'Nia Evans');
       const departmentNameOf = (roleName: string) =>
         departments.find(({ id }) => id === roles.find(({ name }) => name === roleName)?.departmentId)?.name;
-      onBarDraft = barDraft.rows.some(({ staffMemberId }) => staffMemberId === nia?.id);
+      isOnBarDraft = barDraft.rows.some(({ staffMemberId }) => staffMemberId === nia?.id);
       rolesByDepartment = nia?.roles.map(({ name }) => ({ name, department: departmentNameOf(name) }));
     });
 
     it("puts Nia on the Bar's Draft with no Role in the Bar, as her one Role moved to the Kitchen", () => {
-      expect({ onBarDraft, rolesByDepartment }).toEqual({
+      expect({ onBarDraft: isOnBarDraft, rolesByDepartment }).toEqual({
         onBarDraft: true,
         rolesByDepartment: [{ name: 'Food Runner', department: 'Kitchen' }],
       });

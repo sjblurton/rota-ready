@@ -172,19 +172,21 @@ function whoWorks({ staffMemberId, staffMember }: ShiftToDraftAround, { keyOf }:
   return staffMember.archivedAt ? `${staffMember.name} (left)` : `${staffMember.name} (not in <staff>)`;
 }
 
-function shiftLine(shift: ShiftToDraftAround, context: Context, withIsoDate: boolean) {
+function shiftLine(shift: ShiftToDraftAround, context: Context, shouldIncludeIsoDate: boolean) {
   const { timeZone, departmentId } = context;
   const { startsAt, endsAt, untilClose, role, department } = shift;
   const date = localDateOf(startsAt, timeZone);
-  const day = withIsoDate ? `${formatDate(startsAt, { timeZone })} (${date})` : formatDate(startsAt, { timeZone });
+  const day = shouldIncludeIsoDate
+    ? `${formatDate(startsAt, { timeZone })} (${date})`
+    : formatDate(startsAt, { timeZone });
   const times = `${formatShiftTimes(startsAt, endsAt, { timeZone })}${untilClose ? ' (until close)' : ''}`;
   const where = shift.departmentId === departmentId ? role.name : `${role.name}, ${department.name} Department`;
   return `- ${day}, ${times}: ${whoWorks(shift, context)}, ${where}`;
 }
 
-function shiftLines(shifts: ShiftToDraftAround[], context: Context, withIsoDate: boolean) {
+function shiftLines(shifts: ShiftToDraftAround[], context: Context, shouldIncludeIsoDate: boolean) {
   return linesOr(
-    shifts.map((shift) => shiftLine(shift, context, withIsoDate)),
+    shifts.map((shift) => shiftLine(shift, context, shouldIncludeIsoDate)),
     '(none)',
   );
 }

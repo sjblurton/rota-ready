@@ -285,9 +285,9 @@ function groupsOf(calls: LoggedCall[]): Group[] {
   const groups: Group[] = [];
   for (const call of calls) {
     const previous = groups.at(-1);
-    const sameDraft =
+    const isSameDraft =
       previous !== undefined && isDraft(call) && isDraft(previous[0]) && promptOf(previous[0]) === promptOf(call);
-    if (sameDraft) previous.push(call);
+    if (isSameDraft) previous.push(call);
     else groups.push([call]);
   }
   return groups;

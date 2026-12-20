@@ -13,10 +13,10 @@ export function staffMembersByDepartment<T extends StaffMemberOfRoles>({
 }: StaffMembersByDepartmentInput<T>) {
   const onRota = new Set(staffMembersOnRotaIds);
   const notOnRota = staffMembers.filter(({ id }) => !onRota.has(id));
-  const worksHere = ({ roles }: T) => roles.some((role) => departmentRoleIds.includes(role.id));
+  const doesWorkHere = ({ roles }: T) => roles.some((role) => departmentRoleIds.includes(role.id));
   return {
     notOnRota,
-    inDepartment: notOnRota.filter(worksHere),
-    elsewhere: notOnRota.filter((staffMember) => !worksHere(staffMember)),
+    inDepartment: notOnRota.filter(doesWorkHere),
+    elsewhere: notOnRota.filter((staffMember) => !doesWorkHere(staffMember)),
   };
 }

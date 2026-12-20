@@ -26,8 +26,8 @@ export function useRoleChoice(venueId: string, staffMember: StaffMember) {
     return roleIds.field.value.includes(roleId);
   }
 
-  function tick(roleId: string, checked: boolean) {
-    const next = checked
+  function tick(roleId: string, isChecked: boolean) {
+    const next = isChecked
       ? [...roleIds.field.value, roleId]
       : roleIds.field.value.filter((tickedId) => tickedId !== roleId);
     roleIds.field.onChange(next);

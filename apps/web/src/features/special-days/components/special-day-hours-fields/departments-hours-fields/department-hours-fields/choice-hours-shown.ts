@@ -14,6 +14,6 @@ export function choiceHoursShown(
   hoursOfEachChoice: Record<DepartmentHoursChoice, string>,
 ): ChoiceHoursShown {
   const hours = hoursOfEachChoice[choice];
-  const onlyHours = style === 'summary' && choice === departmentFormHours.open && hours !== '';
-  return { onlyHours, hours };
+  const isOnlyHours = style === 'summary' && choice === departmentFormHours.open && hours !== '';
+  return { onlyHours: isOnlyHours, hours };
 }

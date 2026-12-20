@@ -232,10 +232,10 @@ test.describe.serial('Draft with AI', () => {
   test('loads the Week again on return after leaving it mid-draft, even if an answer sent as the Owner left was too old', async () => {
     const farWeek = addDays(plannedWeek, 28);
     const rotaGet = `**/rotas/${farWeek}`;
-    let tooOld = false;
+    let isTooOld = false;
     await page.goto(`/venues/${venueId}/rota/${farWeek}`);
     await page.route(rotaGet, async (route) => {
-      if (!tooOld || route.request().method() !== 'GET') return route.continue();
+      if (!isTooOld || route.request().method() !== 'GET') return route.continue();
       const response = await route.fetch();
       const rota = (await response.json()) as { shifts: unknown[]; hours: { workedMinutes: number }[] };
       return route.fulfill({
@@ -247,13 +247,13 @@ test.describe.serial('Draft with AI', () => {
     await instructionsBox().fill(STUB_HOLD_AFTER_ONE_SHIFT);
     await panel().getByRole('button', { name: 'Draft', exact: true }).click();
     await expect(samsShift({ day: farWeek })).toBeVisible();
-    tooOld = true;
+    isTooOld = true;
     await page.getByRole('link', { name: 'Next Week' }).click();
     const weekAfterFarWeek = addDays(farWeek, 7);
     await expect(
       page.getByRole('heading', { name: `Week of ${formatLocalDate(weekAfterFarWeek, { withYear: true })}` }),
     ).toBeVisible();
-    tooOld = false;
+    isTooOld = false;
     await page.getByRole('link', { name: 'Previous Week' }).click();
     await expect(
       page.getByRole('heading', { name: `Week of ${formatLocalDate(farWeek, { withYear: true })}` }),

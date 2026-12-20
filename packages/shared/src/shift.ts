@@ -80,8 +80,8 @@ export function closedDayOn(localDate: string, departmentClose: DepartmentClose)
   if (specialDayPeriods) return specialDayPeriods.length === 0 ? { closedBy: closedBy.specialDay } : null;
   const hasOpeningHours = departmentClose.periods.length > 0;
   const weekday = isoWeekdayOf(localDate);
-  const opensThatWeekday = departmentClose.periods.some((period) => period.weekday === weekday);
-  return hasOpeningHours && !opensThatWeekday ? { closedBy: closedBy.usualWeek, weekday } : null;
+  const doesOpenThatWeekday = departmentClose.periods.some((period) => period.weekday === weekday);
+  return hasOpeningHours && !doesOpenThatWeekday ? { closedBy: closedBy.usualWeek, weekday } : null;
 }
 
 type HasShiftStartedArguments = { date: string; startTime: string };
@@ -317,10 +317,10 @@ export function shiftFormSchema(
     })
     .superRefine((shift, context) => {
       refineShiftTimes(shift.untilClose ? 'untilClose' : 'endTime')(shift, context);
-      const overlaps = existingShifts.some(
+      const doesOverlap = existingShifts.some(
         (existing) => existing.staffMemberId === shift.staffMemberId && shiftsOverlap(existing, shift),
       );
-      if (overlaps) {
+      if (doesOverlap) {
         context.addIssue({
           code: 'custom',
           path: ['root'],

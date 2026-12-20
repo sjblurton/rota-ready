@@ -69,8 +69,8 @@ export function unavailableOn<
   const dates = unavailable.dates.filter(({ firstDate, lastDate }) => firstDate <= localDate && localDate <= lastDate);
   const everyWeek = unavailable.everyWeek.filter(({ days }) => unavailableDaysInclude(days, localDate));
   if (dates.length === 0 && everyWeek.length === 0) return null;
-  const allDay = dates.length > 0 || everyWeek.some(({ startsAt, endsAt }) => startsAt === null && endsAt === null);
-  return { allDay, dates, everyWeek };
+  const isAllDay = dates.length > 0 || everyWeek.some(({ startsAt, endsAt }) => startsAt === null && endsAt === null);
+  return { allDay: isAllDay, dates, everyWeek };
 }
 
 function overlap(a: Interval, b: Interval): boolean {
@@ -127,10 +127,14 @@ function clashOn({ date, shift, unavailable, timeZone }: ClashOnArguments): Unav
       shift,
     ),
   );
-  const onDate = dates.length > 0;
-  if (!onDate && clashingEveryWeek.length === 0) return null;
-  const allDay = onDate || clashingEveryWeek.some(({ startsAt, endsAt }) => startsAt === null && endsAt === null);
-  return { date, allDay, times: allDay ? [] : clashingEveryWeek.map(({ startsAt, endsAt }) => ({ startsAt, endsAt })) };
+  const isOnDate = dates.length > 0;
+  if (!isOnDate && clashingEveryWeek.length === 0) return null;
+  const isAllDay = isOnDate || clashingEveryWeek.some(({ startsAt, endsAt }) => startsAt === null && endsAt === null);
+  return {
+    date,
+    allDay: isAllDay,
+    times: isAllDay ? [] : clashingEveryWeek.map(({ startsAt, endsAt }) => ({ startsAt, endsAt })),
+  };
 }
 
 export function unavailableClashesOf(

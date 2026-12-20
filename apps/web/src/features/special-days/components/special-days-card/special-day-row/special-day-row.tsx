@@ -27,7 +27,7 @@ interface SpecialDayRowProps {
 
 export function SpecialDayRow({ venueId, specialDay, departments }: SpecialDayRowProps) {
   const { t } = useTranslation();
-  const closed = specialDay.periods.length === 0;
+  const isClosed = specialDay.periods.length === 0;
   const periods = periodsText(t, specialDay.periods);
   const differingDepartments = departmentsThatDiffer(t, specialDay, departments);
 
@@ -48,8 +48,8 @@ export function SpecialDayRow({ venueId, specialDay, departments }: SpecialDayRo
         )}
       </span>
       <span className="flex items-center gap-2">
-        <Badge variant={closed ? 'destructive' : 'secondary'}>
-          {closed ? t('specialDays.closed') : t('specialDays.openFor', { periods })}
+        <Badge variant={isClosed ? 'destructive' : 'secondary'}>
+          {isClosed ? t('specialDays.closed') : t('specialDays.openFor', { periods })}
         </Badge>
         <EditSpecialDayDialog venueId={venueId} specialDay={specialDay} />
       </span>

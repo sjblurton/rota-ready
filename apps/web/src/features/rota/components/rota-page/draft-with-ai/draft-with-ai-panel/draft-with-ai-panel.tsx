@@ -95,11 +95,11 @@ export function DraftWithAiPanel({ rotaRef }: DraftWithAiPanelProps) {
   const { state, draft, stop, retry } = useDraftWithAi(rotaRef);
   const form = useForm({ resolver: zodResolver(draftRequestSchema), defaultValues: { instructions: '' } });
   const error = form.formState.errors.instructions;
-  const drafting = state.status === draftStatus.drafting;
+  const isDrafting = state.status === draftStatus.drafting;
   const shown = progress(t, state);
   const { data: allowance } = useQuery(draftAllowanceQuery(rotaRef));
-  const needsCover = allowance?.needsCover === true;
-  const noDraftsLeft = allowance?.draftsLeft === 0;
+  const doesNeedCover = allowance?.needsCover === true;
+  const hasNoDraftsLeft = allowance?.draftsLeft === 0;
 
   function onSubmit(request: DraftRequest) {
     draft(request);
@@ -141,10 +141,10 @@ export function DraftWithAiPanel({ rotaRef }: DraftWithAiPanelProps) {
             <FieldError id="draft-instructions-error" errors={[error]} />
           </Field>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={drafting || needsCover || noDraftsLeft}>
+            <Button type="submit" disabled={isDrafting || doesNeedCover || hasNoDraftsLeft}>
               {t('rota.draft.submit')}
             </Button>
-            {drafting && (
+            {isDrafting && (
               <Button ref={keepFocusWhenStopGoes} type="button" variant="outline" onClick={onStop}>
                 {t('rota.draft.stop')}
               </Button>
@@ -153,11 +153,11 @@ export function DraftWithAiPanel({ rotaRef }: DraftWithAiPanelProps) {
         </form>
         {allowance && (
           <p className="text-sm text-muted-foreground" id="draft-allowance">
-            {needsCover ? t('errors.draftNeedsCover') : draftsLeft(t, allowance)}
+            {doesNeedCover ? t('errors.draftNeedsCover') : draftsLeft(t, allowance)}
           </p>
         )}
         {shown && (
-          <p className="text-sm" aria-busy={drafting}>
+          <p className="text-sm" aria-busy={isDrafting}>
             {shown}
           </p>
         )}

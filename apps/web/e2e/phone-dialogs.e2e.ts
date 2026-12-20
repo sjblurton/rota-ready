@@ -28,10 +28,10 @@ async function settledBox(locator: Locator) {
     .poll(async () => {
       const next = await locator.boundingBox();
       if (!next) return false;
-      const settled = JSON.stringify(next) === previous;
+      const isSettled = JSON.stringify(next) === previous;
       previous = JSON.stringify(next);
       box = next;
-      return settled;
+      return isSettled;
     })
     .toBe(true);
   return box;

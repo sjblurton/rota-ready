@@ -18,12 +18,12 @@ export function StartFields({ name }: { name: ShiftNeedName }) {
   const id = useId();
   const { register } = useFormContext<FormWithShiftNeeds>();
   const error = useShiftNeedFieldError(`${name}.startTime`);
-  const fromOpening = useFollowsOpeningHours(name, 'start');
+  const isFromOpening = useFollowsOpeningHours(name, 'start');
   const clearEndTimeMatchingStart = useClearEndTimeMatchingStart(name);
 
   return (
     <div className="flex flex-col gap-3">
-      {!fromOpening && (
+      {!isFromOpening && (
         <Field data-invalid={!!error}>
           <FieldLabel htmlFor={id}>{t('shiftNeeds.form.startTime')}</FieldLabel>
           <NativeSelect

@@ -5,25 +5,25 @@ const SAM = { id: 'sam' };
 
 describe('canRemoveFromRota', () => {
   let removedFromRota: Set<string>;
-  let weekEnded: boolean;
+  let hasWeekEnded: boolean;
   let shifts: { staffMemberId: string; started: boolean }[];
-  let result: boolean;
+  let canRemove: boolean;
 
   beforeEach(() => {
     removedFromRota = new Set();
-    weekEnded = false;
+    hasWeekEnded = false;
     shifts = [{ staffMemberId: 'sam', started: false }];
   });
 
   function compute() {
-    result = canRemoveFromRota(SAM, { removedFromRota, weekEnded, shifts });
+    canRemove = canRemoveFromRota(SAM, { removedFromRota, weekEnded: hasWeekEnded, shifts });
   }
 
   describe('when the week is still to come and no Shift has started', () => {
     beforeEach(compute);
 
     it('can remove them', () => {
-      expect(result).toBe(true);
+      expect(canRemove).toBe(true);
     });
   });
 
@@ -34,18 +34,18 @@ describe('canRemoveFromRota', () => {
     });
 
     it('cannot remove them again', () => {
-      expect(result).toBe(false);
+      expect(canRemove).toBe(false);
     });
   });
 
   describe('when the week has ended', () => {
     beforeEach(() => {
-      weekEnded = true;
+      hasWeekEnded = true;
       compute();
     });
 
     it('cannot remove them', () => {
-      expect(result).toBe(false);
+      expect(canRemove).toBe(false);
     });
   });
 
@@ -56,7 +56,7 @@ describe('canRemoveFromRota', () => {
     });
 
     it('cannot remove them', () => {
-      expect(result).toBe(false);
+      expect(canRemove).toBe(false);
     });
   });
 
@@ -67,7 +67,7 @@ describe('canRemoveFromRota', () => {
     });
 
     it('can remove them', () => {
-      expect(result).toBe(true);
+      expect(canRemove).toBe(true);
     });
   });
 });

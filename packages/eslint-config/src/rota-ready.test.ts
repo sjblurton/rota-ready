@@ -315,6 +315,26 @@ describe('the names that may start with a verb without being a function', () => 
   });
 });
 
+describe('the boolean names that rotaReady checks', () => {
+  describe.each([
+    { kind: 'an API service', file: 'apps/api/src/routes/roles/add-role/add-role-service.ts' },
+    { kind: 'a web component', file: noteDialog },
+  ])('when it lints $kind', ({ file }) => {
+    let booleanName: unknown[] | undefined;
+
+    beforeEach(async () => {
+      booleanName = (await rulesFor(file))['unicorn/consistent-boolean-name'];
+    });
+
+    it('checks variables and arguments but not functions that already read as questions', () => {
+      expect(booleanName).toEqual([
+        2,
+        expect.objectContaining({ checkFunctions: 'never', checkVariables: 'always', checkArguments: 'always' }),
+      ]);
+    });
+  });
+});
+
 describe('the extra typescript-eslint rules rotaReady turns on', () => {
   const missedCase = '@typescript-eslint/switch-exhaustiveness-check';
   const unsafeAssertion = '@typescript-eslint/no-unsafe-type-assertion';

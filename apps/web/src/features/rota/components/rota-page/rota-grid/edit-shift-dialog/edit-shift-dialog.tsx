@@ -25,9 +25,9 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
   const [open, setOpen] = useState(false);
   const openNow = useRef(false);
 
-  function changeOpen(next: boolean) {
-    openNow.current = next;
-    setOpen(next);
+  function changeOpen(isNextOpen: boolean) {
+    openNow.current = isNextOpen;
+    setOpen(isNextOpen);
   }
 
   const { staffMembers, timeZone } = useRotaWeek(rotaRef);

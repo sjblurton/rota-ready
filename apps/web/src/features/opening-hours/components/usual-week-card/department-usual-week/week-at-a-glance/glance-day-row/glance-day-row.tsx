@@ -13,23 +13,23 @@ interface GlanceDayRowProps {
 
 export function GlanceDayRow({ day, ticks, closeDownMinutes }: GlanceDayRowProps) {
   const { t } = useTranslation();
-  const closed = day.periods.length === 0;
-  const pastMidnight = day.periods.some(({ closesNextDay }) => closesNextDay);
+  const isClosed = day.periods.length === 0;
+  const isPastMidnight = day.periods.some(({ closesNextDay }) => closesNextDay);
 
   return (
     <li className="grid grid-cols-[3rem_1fr] items-center gap-2">
       <span className="sr-only">{t(`openingHours.weekday.${day.weekday}`)}</span>
       <span aria-hidden className="flex items-center gap-1 text-sm font-medium">
         {t(`openingHours.weekdayShort.${day.weekday}`)}
-        {pastMidnight && <Moon className="size-3.5" />}
+        {isPastMidnight && <Moon className="size-3.5" />}
       </span>
       <div
         className={cn(
           'relative h-6 overflow-hidden rounded-sm border',
-          closed && 'day-closed flex items-center justify-center gap-1 border-closed-border text-xs font-medium',
+          isClosed && 'day-closed flex items-center justify-center gap-1 border-closed-border text-xs font-medium',
         )}
       >
-        {!closed &&
+        {!isClosed &&
           ticks.map(({ leftPercent, isMidnight }) => (
             <span
               key={leftPercent}
@@ -46,7 +46,7 @@ export function GlanceDayRow({ day, ticks, closeDownMinutes }: GlanceDayRowProps
             style={{ left: `${leftPercent}%`, width: `${widthPercent}%` }}
           />
         ))}
-        {closed && (
+        {isClosed && (
           <>
             <Lock aria-hidden className="relative size-3.5" />
             <span className="relative">{t('openingHours.glance.closed')}</span>
@@ -62,7 +62,7 @@ export function GlanceDayRow({ day, ticks, closeDownMinutes }: GlanceDayRowProps
           })}
         </span>
       ))}
-      {!closed && closeDownMinutes > 0 && (
+      {!isClosed && closeDownMinutes > 0 && (
         <span className="sr-only">
           {t('openingHours.glance.closeDown', { length: lengthLabel(t, closeDownMinutes) })}
         </span>

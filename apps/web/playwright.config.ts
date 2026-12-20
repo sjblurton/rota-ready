@@ -7,9 +7,9 @@ import { newRunDatabaseName } from './e2e/run-database';
 const envFile = new URL('../../.env', import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
-const isolated = process.env.E2E_ISOLATED === 'true';
-const againstBuilds = process.env.E2E_BUILDS === 'true';
-const reuseExistingServer = !process.env.CI && !isolated;
+const isIsolated = process.env.E2E_ISOLATED === 'true';
+const isAgainstBuilds = process.env.E2E_BUILDS === 'true';
+const shouldReuseExistingServer = !process.env.CI && !isIsolated;
 
 function listenOnFreePort() {
   return new Promise<Server>((resolve, reject) => {
@@ -47,35 +47,35 @@ function runDatabaseEnv() {
 
 const isWorkerInheritingRunnerEnv = process.env.E2E_RUN_CONFIGURED === 'true';
 if (!isWorkerInheritingRunnerEnv) {
-  Object.assign(process.env, isolated ? await pickFreePorts() : {});
-  Object.assign(process.env, reuseExistingServer ? {} : runDatabaseEnv());
+  Object.assign(process.env, isIsolated ? await pickFreePorts() : {});
+  Object.assign(process.env, shouldReuseExistingServer ? {} : runDatabaseEnv());
   process.env.E2E_OPERATOR_EMAIL = `e2e-operator-${randomUUID()}@example.com`;
   process.env.E2E_RUN_CONFIGURED = 'true';
 }
 
-const apiPort = isolated ? Number(process.env.E2E_API_PORT) : 3000;
-const webPort = isolated ? Number(process.env.E2E_WEB_PORT) : 5173;
-const anthropicStubPort = isolated ? Number(process.env.E2E_ANTHROPIC_STUB_PORT) : 3001;
-const govUkStubPort = isolated ? Number(process.env.E2E_GOV_UK_STUB_PORT) : 3002;
+const apiPort = isIsolated ? Number(process.env.E2E_API_PORT) : 3000;
+const webPort = isIsolated ? Number(process.env.E2E_WEB_PORT) : 5173;
+const anthropicStubPort = isIsolated ? Number(process.env.E2E_ANTHROPIC_STUB_PORT) : 3001;
+const govUkStubPort = isIsolated ? Number(process.env.E2E_GOV_UK_STUB_PORT) : 3002;
 
-const apiCommand = againstBuilds ? 'pnpm --filter @rota-ready/api start' : 'pnpm --filter @rota-ready/api dev';
-const webCommand = againstBuilds ? 'vite preview' : 'vite';
+const apiCommand = isAgainstBuilds ? 'pnpm --filter @rota-ready/api start' : 'pnpm --filter @rota-ready/api dev';
+const webCommand = isAgainstBuilds ? 'vite preview' : 'vite';
 export function stackServers(apiCommand: string) {
   return [
     {
       command: 'node e2e/anthropic-stub.ts',
       url: `http://localhost:${anthropicStubPort}/health`,
       env: { ANTHROPIC_STUB_PORT: String(anthropicStubPort) },
-      reuseExistingServer,
+      reuseExistingServer: shouldReuseExistingServer,
     },
     {
       command: 'node e2e/gov-uk-stub.ts',
       url: `http://localhost:${govUkStubPort}/health`,
       env: { GOV_UK_STUB_PORT: String(govUkStubPort) },
-      reuseExistingServer,
+      reuseExistingServer: shouldReuseExistingServer,
     },
     {
-      command: reuseExistingServer ? apiCommand : `node e2e/run-database.ts && ${apiCommand}`,
+      command: shouldReuseExistingServer ? apiCommand : `node e2e/run-database.ts && ${apiCommand}`,
       url: `http://localhost:${apiPort}/api/health`,
       env: {
         PORT: String(apiPort),
@@ -88,13 +88,13 @@ export function stackServers(apiCommand: string) {
         ANTHROPIC_BASE_URL: `http://localhost:${anthropicStubPort}`,
         BANK_HOLIDAYS_URL: `http://localhost:${govUkStubPort}/bank-holidays.json`,
       },
-      reuseExistingServer,
+      reuseExistingServer: shouldReuseExistingServer,
     },
     {
       command: `pnpm --filter @rota-ready/web exec ${webCommand} --port ${webPort} --strictPort`,
       url: `http://localhost:${webPort}`,
       env: { API_PROXY_TARGET: `http://localhost:${apiPort}` },
-      reuseExistingServer,
+      reuseExistingServer: shouldReuseExistingServer,
     },
   ];
 }
@@ -102,7 +102,7 @@ export function stackServers(apiCommand: string) {
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.e2e.ts',
-  ...(!reuseExistingServer && { globalTeardown: './e2e/global-teardown.ts' }),
+  ...(!shouldReuseExistingServer && { globalTeardown: './e2e/global-teardown.ts' }),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   failOnFlakyTests: !!process.env.CI,

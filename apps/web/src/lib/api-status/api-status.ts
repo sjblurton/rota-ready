@@ -29,7 +29,7 @@ const recoveryListeners = new Set<() => void>();
 let requestsInFlight = 0;
 let loadingPages = 0;
 let slowHides: ReturnType<typeof setTimeout> | undefined;
-let apiCalled = false;
+let wasApiCalled = false;
 let nextGap = 0;
 let nextCheck: ReturnType<typeof setTimeout> | undefined;
 let checkInFlight: Promise<void> | undefined;
@@ -58,7 +58,7 @@ export function onApiRecovered(listener: () => void) {
 }
 
 export function noteApiCalled() {
-  apiCalled = true;
+  wasApiCalled = true;
 }
 
 export function unreachableOutage(): ApiOutage {
@@ -149,7 +149,7 @@ function checkWhenBackOnline() {
 }
 
 function reportOffline() {
-  if (apiCalled) reportApiOutage(apiOutage.offline);
+  if (wasApiCalled) reportApiOutage(apiOutage.offline);
 }
 
 export function watchBrowserConnection() {

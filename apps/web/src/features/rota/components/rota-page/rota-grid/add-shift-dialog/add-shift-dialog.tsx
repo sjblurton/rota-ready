@@ -15,7 +15,7 @@ interface AddShiftDialogProps {
   phone?: {
     unavailable: UnavailableDay | null;
     open: boolean;
-    onOpenChange: (open: boolean) => void;
+    onOpenChange: (isOpen: boolean) => void;
     triggerHidden: boolean;
   };
 }

@@ -39,12 +39,12 @@ async function loadSettings(queryClient: QueryClient, venueId: string) {
       queryClient.query(specialDaysQuery(venueId)),
       queryClient.query(bankHolidaysQuery(venueId)),
     ]);
-    const withShiftNeeds = planHasShiftNeeds(venue.plan);
+    const hasShiftNeeds = planHasShiftNeeds(venue.plan);
     await Promise.all(
       departments.flatMap(({ id }) => {
         const department = { venueId, departmentId: id };
         const openingHours = queryClient.query(openingHoursQuery(department));
-        return withShiftNeeds ? [openingHours, queryClient.query(shiftNeedsQuery(department))] : [openingHours];
+        return hasShiftNeeds ? [openingHours, queryClient.query(shiftNeedsQuery(department))] : [openingHours];
       }),
     );
   }

@@ -67,13 +67,13 @@ async function rgbaOf(converter: Page, png: Buffer) {
 
 type RecordUntilArguments = { x: number; y: number; width: number; height: number };
 
-async function recordUntil(page: Page, clip: RecordUntilArguments, done: () => Promise<boolean>) {
+async function recordUntil(page: Page, clip: RecordUntilArguments, isDone: () => Promise<boolean>) {
   const shots: { png: Buffer; at: number }[] = [];
   do {
     const png = await page.screenshot({ clip });
     const previous = shots.at(-1);
     if (!previous || !previous.png.equals(png)) shots.push({ png, at: performance.now() });
-  } while (!(await done()));
+  } while (!(await isDone()));
   shots.push({ png: await page.screenshot({ clip }), at: performance.now() + GIF_LAST_FRAME_HOLD_MS });
   return shots;
 }

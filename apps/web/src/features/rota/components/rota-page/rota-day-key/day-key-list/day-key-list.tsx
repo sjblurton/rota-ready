@@ -7,7 +7,7 @@ import { KeySwatch } from './key-swatch/key-swatch';
 
 export function DayKeyList() {
   const { t } = useTranslation();
-  const phone = usePhoneLayout();
+  const isPhone = usePhoneLayout();
   return (
     <ul aria-label={t('rota.dayKey.label')} className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
       <li className="flex items-center gap-2">
@@ -32,7 +32,7 @@ export function DayKeyList() {
       </li>
       <li className="flex items-center gap-2">
         <KeySwatch className="day-unavailable-part border-unavailable-part-border" icon={Clock} />
-        {t(phone ? 'rota.dayKey.unavailablePartDayPhone' : 'rota.dayKey.unavailablePartDay')}
+        {t(isPhone ? 'rota.dayKey.unavailablePartDayPhone' : 'rota.dayKey.unavailablePartDay')}
       </li>
     </ul>
   );

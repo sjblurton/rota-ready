@@ -111,7 +111,7 @@ describe('addDays', () => {
 });
 
 describe('isWeekStart', () => {
-  let result: boolean;
+  let isWeekStartResult: boolean;
 
   describe.each([
     { scenario: 'a Monday', value: '2026-11-16', expected: true },
@@ -120,11 +120,11 @@ describe('isWeekStart', () => {
     { scenario: 'a date in another format', value: '16/11/2026', expected: false },
   ])('when given $scenario', ({ value, expected }) => {
     beforeEach(() => {
-      result = isWeekStart(value);
+      isWeekStartResult = isWeekStart(value);
     });
 
     it(`returns ${String(expected)}`, () => {
-      expect(result).toBe(expected);
+      expect(isWeekStartResult).toBe(expected);
     });
   });
 });

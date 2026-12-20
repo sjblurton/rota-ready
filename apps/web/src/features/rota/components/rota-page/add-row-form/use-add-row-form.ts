@@ -30,14 +30,14 @@ export function useAddRowForm(rotaRef: RotaRef) {
     departmentRoleIds: departmentRoles.map(({ id }) => id),
   });
 
-  const asksForRoleFor = (staffMemberId: string) =>
+  const isAsksForRoleFor = (staffMemberId: string) =>
     departmentRoles.length > 1 && elsewhere.some(({ id }) => id === staffMemberId);
   const resolver: Resolver<AddRowValues> = (values, context, options) =>
-    (asksForRoleFor(values.staffMemberId) ? withRoleResolver : withoutRoleResolver)(values, context, options);
+    (isAsksForRoleFor(values.staffMemberId) ? withRoleResolver : withoutRoleResolver)(values, context, options);
   const form = useForm<AddRowValues>({ resolver, defaultValues: emptyRow });
   const chosenId = useWatch({ control: form.control, name: 'staffMemberId' });
   const chosenFromElsewhere = elsewhere.find(({ id }) => id === chosenId);
-  const asksForRole = asksForRoleFor(chosenId);
+  const doesAskForRole = isAsksForRoleFor(chosenId);
   const add = useAddRow(rotaRef, { onSuccess: () => form.reset(emptyRow, { keepFieldsRef: true }) });
 
   const staffMemberField = form.register('staffMemberId', {
@@ -68,6 +68,6 @@ export function useAddRowForm(rotaRef: RotaRef) {
     elsewhere,
     showEveryone,
     chosenFromElsewhere,
-    asksForRole,
+    asksForRole: doesAskForRole,
   };
 }

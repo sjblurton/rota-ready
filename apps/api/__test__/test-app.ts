@@ -106,7 +106,7 @@ function createScriptedAnswerModel() {
     async callTool(request) {
       toolCallRequests.push(request);
       for (const turn of toolCallTurns.slice(0, request.maxTurns)) {
-        let stopping = false;
+        let isStopping = false;
         for (const input of turn) {
           if (isOwnerAction(input)) {
             await input();
@@ -114,9 +114,9 @@ function createScriptedAnswerModel() {
           }
           const reply = await request.onToolCall(input);
           toolCallReplies.push(reply);
-          stopping ||= reply.stop === true;
+          isStopping ||= reply.stop === true;
         }
-        if (stopping) break;
+        if (isStopping) break;
       }
       if (toolCallEnding === 'done') return { ok: true, usage: SCRIPTED_TOKENS };
       if (toolCallEnding === 'wait-for-abort') await untilAborted(request.signal);
@@ -313,9 +313,9 @@ export async function startTestApp({
       return queued >= count;
     }
 
-    async function waitUntil(condition: () => Promise<boolean>, failure: string) {
+    async function waitUntil(isConditionMet: () => Promise<boolean>, failure: string) {
       const deadline = performance.now() + BLOCKED_REQUEST_TIMEOUT_MS;
-      while (!(await condition())) {
+      while (!(await isConditionMet())) {
         if (performance.now() > deadline) throw new Error(`${failure} on the ${row} row lock in time`);
         await new Promise((resolve) => setTimeout(resolve, 10));
       }
