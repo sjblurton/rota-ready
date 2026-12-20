@@ -272,7 +272,7 @@ The seed also builds that Venue for `<issue>@seeded.com`, password `seeded`. It 
    pnpm test
    ```
 
-To see V8 coverage as well, run `pnpm test:coverage`.
+To see V8 coverage as well, run `pnpm test:coverage`. It covers the API and the packages; the web app's coverage comes from the journey in CI.
 
 ### Run the journey
 
@@ -421,7 +421,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm lint:migrations` | Checks that each new migration runs in a transaction, and lints it with squawk. |
 | `pnpm test:migrations` | Runs `main`'s API tests against this branch's migrations. |
 | `pnpm test` | Unit and integration tests (Vitest) in every package. Needs `.env` and the local Supabase stack running. |
-| `pnpm test:coverage` | The same tests with V8 coverage, written to each package's `coverage/`. It counts every source file, including ones no test loads. |
+| `pnpm test:coverage` | The same tests with V8 coverage, written to each package's `coverage/`, except the web app, which has no Vitest coverage: the journey measures it (see `docs/testing-and-ci.md`, **Journey coverage**). The figures count every source file, including ones no test loads. |
 | `pnpm --filter @rota-ready/web e2e` | The Playwright journey against the real stack, on the dev ports. Starts the API and web dev servers, or reuses running ones. With `E2E_BUILDS=true`, it starts the production builds instead, as CI does. Needs the local Supabase stack. |
 | `pnpm --filter @rota-ready/web e2e:isolated` | The same journey on its own servers and its own database. |
 | `pnpm --filter @rota-ready/web screens` | Takes the key screens on their own servers and database, as `e2e:isolated` does, and compares each with its committed PNG in `apps/web/e2e/__screens__/`. Never rewrites a PNG unless you add `--update-snapshots=changed`. |

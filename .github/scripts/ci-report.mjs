@@ -14,6 +14,7 @@ import {
   testReportFiles,
   verdict,
 } from './test-file-times.mjs';
+import { filesWithNoLineRun, readJourneyCoverage } from './journey-coverage.mjs';
 
 const [baseRef, outputFile] = process.argv.slice(2);
 const { SCREENSHOTS_URL, CHANGED_SCREENS_URL, HEAD_SHA, RUN_URL, REPO_URL } = process.env;
@@ -21,7 +22,6 @@ const repoRoot = process.cwd();
 
 const packages = [
   { name: 'API', dir: 'apps/api' },
-  { name: 'Web', dir: 'apps/web' },
   { name: 'Shared', dir: 'packages/shared' },
   { name: 'ESLint config', dir: 'packages/eslint-config' },
 ];
@@ -193,38 +193,97 @@ lines.push(
   '',
 );
 
-if (summaries.every(({ summary }) => !summary)) {
-  lines.push("Coverage didn't run on this run (the tests may have failed earlier), so there are no figures.");
-} else {
-  lines.push('| Package | Lines | Branches |', '|---|---|---|');
-  for (const { name, summary } of summaries) {
-    lines.push(
-      summary
-        ? `| ${name} | ${formatRatio(summary.total.lines)} | ${formatRatio(summary.total.branches)} |`
-        : `| ${name} | didn't run | didn't run |`,
-    );
-  }
-  lines.push(
-    '',
-    'Counts every source file, including ones no test loads. Web components and pages are covered by the Playwright journey, not by Vitest.',
-    '',
-    '### Files this PR changed',
-    '',
-  );
+const journey = readJourneyCoverage(repoRoot);
+const journeyIsWhole = journey?.incomplete.length === 0;
+const never = journeyIsWhole ? filesWithNoLineRun(journey.files) : [];
+for (const [file, metrics] of journeyIsWhole ? journey.files : []) fileCoverage.set(file, metrics);
 
-  const changed = changedFiles();
-  const changedWithCoverage = (changed ?? []).filter((file) => fileCoverage.has(file));
-  if (!changed) {
-    lines.push(`Couldn't diff against \`${baseRef}\`.`);
-  } else if (changedWithCoverage.length === 0) {
-    lines.push('No source files with coverage changed.');
-  } else {
-    lines.push('| File | Lines | Branches |', '|---|---|---|');
-    for (const file of changedWithCoverage) {
-      const metrics = fileCoverage.get(file);
-      lines.push(`| \`${file}\` | ${formatRatio(metrics.lines)} | ${formatRatio(metrics.branches)} |`);
-    }
-  }
+function journeyRow() {
+  if (!journey) return '| Web (journey) | no journey coverage on this run | no journey coverage on this run |';
+  if (journey.incomplete.length > 0) return '| Web (journey) | incomplete, not a total | incomplete, not a total |';
+  return `| Web (journey) | ${formatRatio(journey.lines)} | ${formatRatio(journey.branches)} |`;
+}
+
+function vitestRow({ name, summary }) {
+  if (!summary) return `| ${name} | didn't run | didn't run |`;
+  return `| ${name} | ${formatRatio(summary.total.lines)} | ${formatRatio(summary.total.branches)} |`;
+}
+
+function incompleteLines() {
+  const reasons = [...new Set(journey.incomplete)].sort();
+  return [
+    `Journey coverage is incomplete: ${journey.incomplete.length} coverage ${journey.incomplete.length === 1 ? 'call' : 'calls'} failed, timed out or found no source map, so the figures are left out. A slow runner can cause this. Run the CI again; the journey itself passed.`,
+    '',
+    ...reasons.slice(0, 10).map((reason) => `- ${reason}`),
+  ];
+}
+
+function neverLoadedLines() {
+  if (!journey) return [];
+  if (journey.incomplete.length > 0) return incompleteLines();
+  if (never.length === 0) return ["The journey's coverage saw a line run in every web source file."];
+  return [
+    `<details><summary>${never.length} web source files with no line run in the journey's coverage</summary>`,
+    '',
+    "The journey's coverage doesn't see tabs a page opens itself, Firefox, or navigations the app starts itself, so a file can be listed here although a step ran it. Each is counted in the Web (journey) row at 0%. Check the journey's own tests before writing a unit test for one.",
+    '',
+    ...never.map((file) => `- \`${file}\``),
+    '',
+    '</details>',
+  ];
+}
+
+lines.push(
+  '| Package | Lines | Branches |',
+  '|---|---|---|',
+  vitestRow(summaries[0]),
+  journeyRow(),
+  ...summaries.slice(1).map(vitestRow),
+  '',
+  "The API and the packages are measured by their Vitest runs, which count every source file, including ones no test loads. The web app is measured by the Playwright journey (Chromium's V8 coverage, mapped back to `apps/web/src` through source maps), and counts every web source file in the production build: one the journey never loaded counts at 0%. A web file that no built chunk includes isn't counted, and a changed one is marked `not in the production build`. A file the journey never loaded is measured on the same production build, with nothing run, so its total doesn't depend on whether the journey loaded it. Web components and pages aren't measured by Vitest.",
+  '',
+  ...neverLoadedLines(),
+  '',
+  '### Files this PR changed',
+  '',
+);
+
+const changed = changedFiles();
+const sourceFile = /^(apps\/(api|web)|packages\/[^/]+)\/src\/.+\.tsx?$/;
+const notCounted = /(^|\/)(shadcn\/|routeTree\.gen\.ts$|generated\/|[^/]+\.d\.ts$|[^/]+\.test\.tsx?$)/;
+
+function coverageIsMissingFor(file) {
+  if (file.startsWith('apps/web/')) return !journey || journey.incomplete.length > 0;
+  const owner = packages.findIndex(({ dir }) => file.startsWith(`${dir}/`));
+  return owner === -1 || !summaries[owner].summary;
+}
+
+const runtimeExport =
+  /^export\s+(?:async\s+)?(?:const|let|var|function|class|enum|default)\b|^export\s+\*|^export\s+\{(?!\s*type\b)/m;
+
+function holdsRuntimeCode(file) {
+  return existsSync(resolve(repoRoot, file)) && runtimeExport.test(readFileSync(resolve(repoRoot, file), 'utf8'));
+}
+
+function changedFileRow(file) {
+  const metrics = fileCoverage.get(file);
+  if (metrics) return `| \`${file}\` | ${formatRatio(metrics.lines)} | ${formatRatio(metrics.branches)} |`;
+  if (coverageIsMissingFor(file))
+    return `| \`${file}\` | coverage unavailable on this run | coverage unavailable on this run |`;
+  if (file.startsWith('apps/web/') && holdsRuntimeCode(file))
+    return `| \`${file}\` | not in the production build | not in the production build |`;
+  return undefined;
+}
+
+if (!changed) {
+  lines.push(`Couldn't diff against \`${baseRef}\`.`);
+} else {
+  const rows = changed
+    .filter((file) => sourceFile.test(file) && !notCounted.test(file))
+    .map(changedFileRow)
+    .filter(Boolean);
+  if (rows.length === 0) lines.push('No source files with coverage changed.');
+  else lines.push('| File | Lines | Branches |', '|---|---|---|', ...rows);
 }
 
 const footer = [HEAD_SHA && `commit ${HEAD_SHA.slice(0, 7)}`, RUN_URL && `[run](${RUN_URL})`]

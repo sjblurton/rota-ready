@@ -1,6 +1,7 @@
 node_modules
 dist
 coverage
+journey-coverage
 test-report.json
 journey-report.json
 .env

@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
-import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep, phoneOptions } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, openPageIn, screenshotStep, phoneOptions } from './journey-page';
 import {
   addRole,
   addShift,
@@ -169,7 +169,7 @@ test.describe.serial('Publishing and Staff Links', () => {
     samsPublishedLink = await page.evaluate(() => navigator.clipboard.readText());
     await dismissToasts();
     const linkWindow = await browser.newContext(phoneOptions(browser));
-    const linkPage = await linkWindow.newPage();
+    const linkPage = await openPageIn(linkWindow);
     await linkPage.goto(samsPublishedLink);
     await expect(linkPage.getByRole('heading', { level: 1 })).toHaveText('Hi Sam');
     await linkWindow.close();
@@ -222,7 +222,7 @@ test.describe.serial('Publishing and Staff Links', () => {
     browserName,
   }, testInfo) => {
     privateWindow = await browser.newContext(phoneOptions(browser));
-    const privatePage = await privateWindow.newPage();
+    const privatePage = await openPageIn(privateWindow);
     await privatePage.goto(samsLink);
     await expect(privatePage.getByRole('heading', { level: 1 })).toHaveText('Hi Sam');
     await expect(privatePage.getByText('This is your Staff Link for The Rose & Crown.')).toBeVisible();
@@ -243,7 +243,7 @@ test.describe.serial('Publishing and Staff Links', () => {
   });
 
   test("says the old Staff Link isn't valid once it's regenerated", async () => {
-    const privatePage = await privateWindow.newPage();
+    const privatePage = await openPageIn(privateWindow);
     await privatePage.goto(samsLink);
     await expect(privatePage.getByRole('heading', { level: 1 })).toHaveText("This link isn't valid");
     await expect(privatePage.getByText('Ask your manager for a new link.')).toBeVisible();
@@ -251,7 +251,7 @@ test.describe.serial('Publishing and Staff Links', () => {
 
   test("opens Sam's page from the new Staff Link", async () => {
     samsNewLink = await page.getByRole('dialog').getByLabel('Link').inputValue();
-    staffLinkPage = await privateWindow.newPage();
+    staffLinkPage = await openPageIn(privateWindow);
     await staffLinkPage.goto(samsNewLink);
     await expect(staffLinkPage.getByRole('heading', { level: 1 })).toHaveText('Hi Sam');
   });
