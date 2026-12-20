@@ -2,8 +2,8 @@ import type { ApiErrorCode } from '@rota-ready/shared';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ErrorsMismatch } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { addStaffMemberContract } from './add-staff-member-contract.js';
-import type { addStaffMemberController } from './add-staff-member-controller.js';
+import type { addStaffMemberContract } from '#src/routes/staff-members/add-staff-member/add-staff-member-contract.js';
+import type { addStaffMemberController } from '#src/routes/staff-members/add-staff-member/add-staff-member-controller.js';
 
 type Contract = typeof addStaffMemberContract;
 type Handler = ReturnType<typeof addStaffMemberController>;

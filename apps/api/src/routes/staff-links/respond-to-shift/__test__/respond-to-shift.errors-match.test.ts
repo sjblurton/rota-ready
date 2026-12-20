@@ -2,8 +2,8 @@ import type { ApiErrorCode } from '@rota-ready/shared';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ErrorsMismatch } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { respondToShiftContract } from './respond-to-shift-contract.js';
-import type { respondToShiftController } from './respond-to-shift-controller.js';
+import type { respondToShiftContract } from '#src/routes/staff-links/respond-to-shift/respond-to-shift-contract.js';
+import type { respondToShiftController } from '#src/routes/staff-links/respond-to-shift/respond-to-shift-controller.js';
 
 type Contract = typeof respondToShiftContract;
 type Handler = ReturnType<typeof respondToShiftController>;

@@ -2,18 +2,18 @@ import type { ApiErrorCode } from '@rota-ready/shared';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ErrorsMismatch } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { addUnavailableEveryWeekContract } from './add-unavailable-every-week-contract.js';
-import type { addUnavailableEveryWeekController } from './add-unavailable-every-week-controller.js';
+import type { addUnavailableDateContract } from '#src/routes/unavailable-dates/add-unavailable-date/add-unavailable-date-contract.js';
+import type { addUnavailableDateController } from '#src/routes/unavailable-dates/add-unavailable-date/add-unavailable-date-controller.js';
 
-type Contract = typeof addUnavailableEveryWeekContract;
-type Handler = ReturnType<typeof addUnavailableEveryWeekController>;
+type Contract = typeof addUnavailableDateContract;
+type Handler = ReturnType<typeof addUnavailableDateController>;
 type HandlerAlsoReturning<Code extends ApiErrorCode> = (
   ...input: Parameters<Handler>
 ) => Promise<Awaited<ReturnType<Handler>> | Refused<Code>>;
 type ContractWithErrors<Errors> = Omit<Contract, 'errors'> & { readonly errors: Errors };
 
-describe("the add Unavailable Every Week contract's errors", () => {
-  it('match the codes the add Unavailable Every Week handler returns', () => {
+describe("the add Unavailable Date contract's errors", () => {
+  it('match the codes the add Unavailable Date handler returns', () => {
     expectTypeOf<ErrorsMismatch<Contract, Handler>>().toEqualTypeOf<[]>();
   });
 
