@@ -51,8 +51,9 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
   }
 
   async function ownerAddsEveningShiftsAndSendsUpdates(week: string, dates: string[]) {
-    await ownerAddsEveningShifts(dates);
+    const added = await ownerAddsEveningShifts(dates);
     await ownerSendsUpdates(week);
+    return added;
   }
 
   async function ownerRemovesShiftsAndSendsUpdates(week: string, removed: Shift[]) {
@@ -264,9 +265,25 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
   });
 
   test('says the answers were saved when the page cannot be refreshed after Confirm all', async () => {
-    await ownerAddsEveningShiftsAndSendsUpdates(nextWeek, [addDays(nextWeek, 3), addDays(nextWeek, 4)]);
+    const [movedLater] = await ownerAddsEveningShiftsAndSendsUpdates(nextWeek, [
+      addDays(nextWeek, 3),
+      addDays(nextWeek, 4),
+    ]);
+    const moved = {
+      staffMemberId: movedLater.staffMemberId,
+      roleId: movedLater.roleId,
+      notes: '',
+      startsAt: new Date(Date.parse(movedLater.startsAt) + HOUR_IN_MS).toISOString(),
+      endsAt: new Date(Date.parse(movedLater.endsAt) + HOUR_IN_MS).toISOString(),
+    };
+    const path = await departmentPath();
+    expect((await owner.api.patch(`${path}/rotas/${nextWeek}/shifts/${movedLater.id}`, { data: moved })).ok()).toBe(
+      true,
+    );
+    await ownerSendsUpdates(nextWeek);
     await staffLinkPage.reload();
     await expect(confirmAll(3)).toBeVisible();
+    await expect(staffLinkShift(addDays(nextWeek, 3))).toContainText('was ');
     const pageRequest = /\/api\/staff-links\/[^/]+$/;
     await staffLinkPage.route(pageRequest, (route) => route.abort());
 
@@ -279,6 +296,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     for (const offset of [2, 3, 4]) {
       await expect(staffLinkShift(addDays(nextWeek, offset))).toContainText('Confirmed');
     }
+    await expect(staffLinkShift(addDays(nextWeek, 3))).not.toContainText('was ');
     await expect(staffLinkPage.getByRole('button', { name: /^Confirm all/ })).toHaveCount(0);
     await staffLinkPage.unroute(pageRequest);
     await staffLinkPage.reload();

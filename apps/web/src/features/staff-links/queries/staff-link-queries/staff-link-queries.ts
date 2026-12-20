@@ -79,7 +79,9 @@ export function markStaffLinkShiftsConfirmed(queryClient: QueryClient, token: st
       page && {
         ...page,
         shifts: page.shifts.map((shift) =>
-          shiftIds.includes(shift.id) ? { ...shift, response: shiftResponse.confirmed, declineReason: null } : shift,
+          shiftIds.includes(shift.id)
+            ? { ...shift, response: shiftResponse.confirmed, declineReason: null, previous: null }
+            : shift,
         ),
       },
   );
