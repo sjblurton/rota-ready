@@ -23,11 +23,11 @@ function shift(overrides: Partial<RotaView['shifts'][number]> & Pick<RotaView['s
   };
 }
 
-async function render(shifts: RotaView['shifts']) {
+async function render({ shifts, staff }: Pick<RotaView, 'shifts' | 'staff'>) {
   const rota: RotaView = {
     weekStart: WEEK_START,
     status: 'published',
-    staff: [SAM, PAT],
+    staff,
     shifts,
     closedDates: [],
     bankHolidays: [],
@@ -47,7 +47,7 @@ describe('when a Manager with Can view reads a Week with a split shift, a confir
   let html = '';
 
   beforeAll(async () => {
-    html = await render([
+    const shifts = [
       shift({ id: 'a1a1a1a1-6a3c-4d39-9a4e-0c8f3b1d2e5a', response: shiftResponse.confirmed }),
       shift({
         id: 'b1b1b1b1-6a3c-4d39-9a4e-0c8f3b1d2e5a',
@@ -60,7 +60,8 @@ describe('when a Manager with Can view reads a Week with a split shift, a confir
         started: true,
         response: shiftResponse.pending,
       }),
-    ]);
+    ];
+    html = await render({ shifts, staff: [SAM, PAT] });
   });
 
   it('shows each name once above its row', () => {
@@ -83,5 +84,21 @@ describe('when a Manager with Can view reads a Week with a split shift, a confir
 
   it('shows no hours or warnings', () => {
     expect(html).not.toMatch(/warning|hours|\bmax\b|Unavailable|rest/i);
+  });
+});
+
+describe('when a Manager with Can view reads a Published Week with no Shifts', () => {
+  let html = '';
+
+  beforeAll(async () => {
+    html = await render({ shifts: [], staff: [] });
+  });
+
+  it('says nobody is working', () => {
+    expect(html).toContain('Nobody is working this Week');
+  });
+
+  it('shows no empty table', () => {
+    expect(html).not.toContain('<table');
   });
 });

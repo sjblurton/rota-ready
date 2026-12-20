@@ -1,4 +1,5 @@
 import { localDateOf, type RotaView } from '@rota-ready/shared';
+import { useTranslation } from 'react-i18next';
 import { PhoneGridTable, type PhoneGridRow } from '@/features/rota/components/phone-grid-table/phone-grid-table';
 import type { RotaDay } from '@/features/rota/components/rota-days/rota-days';
 import { ViewerPhoneShift } from './viewer-phone-shift/viewer-phone-shift';
@@ -10,6 +11,11 @@ interface ViewerPhoneGridProps {
 }
 
 export function ViewerPhoneGrid({ rota, days, timeZone }: ViewerPhoneGridProps) {
+  const { t } = useTranslation();
+  if (rota.staff.length === 0) {
+    return <p>{t('rota.viewer.nothingThisWeek')}</p>;
+  }
+
   const rows = rota.staff.map((staffMember): PhoneGridRow => ({
     staffMember,
     isRemoved: false,

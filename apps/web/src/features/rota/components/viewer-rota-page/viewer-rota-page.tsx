@@ -63,7 +63,7 @@ export function ViewerRotaPage({ rotaRef, thisWeekStart, today }: ViewerRotaPage
         {rota.status === rotaStatus.draft && <p>{t('rota.viewer.notPublished')}</p>}
         {rota.status === rotaStatus.published && isPhone && (
           <div className="flex flex-col gap-4">
-            <RotaDayKey shouldShowUnavailable={false} />
+            {rota.staff.length > 0 && <RotaDayKey shouldShowUnavailable={false} />}
             <ViewerPhoneGrid rota={rota} days={days} timeZone={venue.timeZone} />
           </div>
         )}

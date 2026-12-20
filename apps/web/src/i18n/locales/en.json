@@ -461,6 +461,7 @@
     "viewer": {
       "notPublished": "Not published yet",
       "nothingThisDay": "Nobody is working",
+      "nothingThisWeek": "Nobody is working this Week",
       "shiftOf": "{{name}}, {{times}}",
       "shiftLabel": "View {{name}}'s Shift on {{day}}, {{times}}",
       "shiftTitle": "Shift",
