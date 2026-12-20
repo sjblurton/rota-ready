@@ -51,13 +51,6 @@ export function UpcomingShifts({ token }: { token: string }) {
           <h3 id={`week-${weekStart}`} className="text-sm font-semibold text-muted-foreground">
             {t('staffLink.page.weekOf', { date: weekLabel(weekStart) })}
           </h3>
-          <ConfirmWeekShifts
-            weekShifts={weekShifts}
-            weekHeadingId={`week-${weekStart}`}
-            isBusy={isBusy}
-            confirmingShiftIds={confirmingShiftIds}
-            onConfirm={() => confirmWeek({ weekStart, weekShifts })}
-          />
           <ul aria-labelledby={`week-${weekStart}`} className="flex flex-col gap-2">
             {weekShifts.map((shift) => {
               const day = formatDate(new Date(shift.startsAt), { timeZone });
@@ -94,6 +87,13 @@ export function UpcomingShifts({ token }: { token: string }) {
               );
             })}
           </ul>
+          <ConfirmWeekShifts
+            weekShifts={weekShifts}
+            weekHeadingId={`week-${weekStart}`}
+            isBusy={isBusy}
+            confirmingShiftIds={confirmingShiftIds}
+            onConfirm={() => confirmWeek({ weekStart, weekShifts })}
+          />
         </section>
       ))}
     </div>

@@ -132,6 +132,18 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
   });
 
+  test("puts each Week's button under its last Shift, where a thumb reaches it", async () => {
+    for (const { week, lastShift, count } of [
+      { week: plannedWeek, lastShift: addDays(plannedWeek, 3), count: 4 },
+      { week: nextWeek, lastShift: addDays(nextWeek, 1), count: 2 },
+    ]) {
+      const shiftBox = await staffLinkShift(lastShift).boundingBox();
+      const buttonBox = await confirmAllIn(week, count).boundingBox();
+      if (!shiftBox || !buttonBox) throw new Error('The Shift or its button is not on the page');
+      expect(buttonBox.y).toBeGreaterThanOrEqual(shiftBox.y + shiftBox.height);
+    }
+  });
+
   test('declines Monday, which leaves three Pending Shifts in that Week', async () => {
     await staffLinkPage.getByRole('button', { name: `Decline your Shift on ${formatLocalDate(plannedWeek)}` }).click();
     await staffLinkPage.getByRole('dialog').getByLabel('Reason (optional)').fill('Dentist appointment');
