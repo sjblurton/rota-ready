@@ -1,0 +1,72 @@
+import { z } from 'zod';
+import { bankHolidaySchema } from '../venue/bank-holiday.js';
+import { departmentPathSchema } from '../venue/department.js';
+import { venuePathSchema } from '../venue/venue.js';
+import { isWeekStart } from '../time/week.js';
+import { validationMessage } from '../system/validation.js';
+import { maximumHoursWarningSchema, staffMemberWeekHoursSchema } from './maximum-hours.js';
+import { restWarningSchema } from './rest.js';
+import { unavailableWarningSchema, weekUnavailableSchema } from '../staff/unavailable-clash.js';
+import { departmentClosesSchema } from './department-closes.js';
+import { shiftSchema } from './shift.js';
+
+const weekStartSchema = z.string().refine(isWeekStart);
+
+export const weekPathSchema = venuePathSchema.extend({ weekStart: weekStartSchema });
+
+export const departmentWeekPathSchema = departmentPathSchema.extend({ weekStart: weekStartSchema });
+
+export const departmentWeekShiftPathSchema = departmentWeekPathSchema.extend({ shiftId: z.uuid() });
+
+export const departmentWeekRowPathSchema = departmentWeekPathSchema.extend({ staffMemberId: z.uuid() });
+
+export const rotaRemovedShiftSchema = shiftSchema.pick({
+  id: true,
+  staffMemberId: true,
+  startsAt: true,
+  endsAt: true,
+  untilClose: true,
+});
+
+export type RotaRemovedShift = z.infer<typeof rotaRemovedShiftSchema>;
+
+export const rotaStatusSchema = z.enum(['draft', 'published']);
+
+export const rotaStatus = rotaStatusSchema.enum;
+
+export const rotaRowSchema = z.object({ staffMemberId: z.uuid(validationMessage.required) });
+
+export type RotaRow = z.infer<typeof rotaRowSchema>;
+
+export const newRotaRowSchema = rotaRowSchema.extend({ roleId: z.uuid(validationMessage.required).optional() });
+
+export type NewRotaRow = z.infer<typeof newRotaRowSchema>;
+
+export const rotaSchema = z.object({
+  weekStart: z.string().refine(isWeekStart),
+  status: rotaStatusSchema,
+  rows: z.array(rotaRowSchema),
+  shifts: z.array(shiftSchema),
+  removedShifts: z.array(rotaRemovedShiftSchema),
+  closedDates: z.array(z.string()),
+  bankHolidays: z.array(bankHolidaySchema),
+  restWarnings: z.array(restWarningSchema),
+  maximumHoursWarnings: z.array(maximumHoursWarningSchema),
+  hours: z.array(staffMemberWeekHoursSchema).default([]),
+  unavailableWarnings: z.array(unavailableWarningSchema),
+  unavailable: weekUnavailableSchema,
+  closes: z.array(departmentClosesSchema),
+});
+
+export type Rota = z.infer<typeof rotaSchema>;
+
+export const rotaStatusesSchema = z.array(z.object({ departmentId: z.uuid(), status: rotaStatusSchema }));
+
+export type RotaStatuses = z.infer<typeof rotaStatusesSchema>;
+
+export const copyLastWeekResultSchema = z.object({
+  rota: rotaSchema,
+  skippedShifts: z.number().int().nonnegative(),
+});
+
+export type CopyLastWeekResult = z.infer<typeof copyLastWeekResultSchema>;

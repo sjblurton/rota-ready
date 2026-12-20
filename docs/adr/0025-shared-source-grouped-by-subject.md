@@ -28,7 +28,18 @@ Nothing in ADR-0004's description of the package. ADR-0024's `code-style/test-pl
 
 ## Rollout
 
-The first pull request moved the files. `until-close.test.ts` tests code that is still in `shift.ts`, so it became `shift.until-close.test.ts` beside `shift.ts` to pass the rule. A second pull request splits `shift.ts` into `shift.ts`, `shift-times.ts`, `shift-form.ts`, `rota.ts` and `notify-staff.ts`, and renames that test to follow the code it covers.
+The first pull request moved the files. `until-close.test.ts` tested code that was still in `shift.ts`, so it became `shift.until-close.test.ts` for the time being. The second pull request split `shift.ts`, which held 541 lines and the Rota schema where nobody would look for it, into files in `rota/`:
+
+| File | Holds |
+| --- | --- |
+| `shift.ts` | what a Shift is, and the times a response carries |
+| `shift-times.ts` | start and end times, closing times and Until Close |
+| `shift-form.ts` | the checks on the Shift form and the Shift request |
+| `rota.ts` | the Rota, its rows, its status and its week paths |
+| `notify-staff.ts` | the results of Publish and Send Updates |
+| `department-closes.ts` | the shape of a Department's closing times in a Rota |
+
+`department-closes.ts` is not re-exported by `index.ts`: `shift-times.ts` and `rota.ts` share it, and the package exports the same names as before. The tests split to match, and `shift.until-close.test.ts` is now `shift-times.until-close.test.ts` and `shift-form.until-close.test.ts`.
 
 ## Considered Options
 

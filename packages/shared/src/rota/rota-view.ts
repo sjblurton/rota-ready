@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { bankHolidaySchema } from '../venue/bank-holiday.js';
-import { rotaStatusSchema, shiftResponseSchema, shiftSchema } from './shift.js';
+import { rotaStatusSchema } from './rota.js';
+import { shiftResponseSchema, shiftSchema } from './shift.js';
 import { isWeekStart } from '../time/week.js';
 
 export const viewedShiftSchema = shiftSchema
