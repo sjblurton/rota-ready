@@ -39,6 +39,7 @@ export function NewStaffMemberRowDialog({ rotaRef }: { rotaRef: RotaRef }) {
         size="wide"
       >
         <AddStaffMemberForm
+          inDialog
           venueId={rotaRef.venueId}
           departmentId={rotaRef.departmentId}
           onAdded={(added) => addRow.mutate({ staffMemberId: added.id })}

@@ -1,12 +1,14 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { addDays, formatLocalDate, type Venue } from '@rota-ready/shared';
+import { addDays, formatLocalDate, plan, type Venue } from '@rota-ready/shared';
 import { openJourneyPage, screenshotStep } from './journey-page';
 import {
+  addDepartment,
   addRole,
   addShift,
   addStaffMember,
   createVenue,
   logIn,
+  putVenueOnPlan,
   setOpeningHours,
   signUpOwner,
   thisWeekShownTo,
@@ -76,6 +78,22 @@ for (const width of [360, 390]) {
       return pageBefore;
     }
 
+    async function settledBox(locator: Locator) {
+      let previous = '';
+      let box = { x: 0, y: 0, width: 0, height: 0 };
+      await expect
+        .poll(async () => {
+          const next = await locator.boundingBox();
+          if (!next) return false;
+          const settled = JSON.stringify(next) === previous;
+          previous = JSON.stringify(next);
+          box = next;
+          return settled;
+        })
+        .toBe(true);
+      return box;
+    }
+
     async function expectAbove(upper: Locator, lower: Locator) {
       await expect
         .poll(async () => {
@@ -110,6 +128,8 @@ for (const width of [360, 390]) {
         roleId: floor.id,
         email: 'sam@example.com',
       });
+      await putVenueOnPlan(venue.id, plan.preview);
+      await addDepartment(owner, venue.id, { name: 'Kitchen', currentDepartmentName: 'Bar' });
       page = await openJourneyPage(browser);
       await logIn(page, owner, venueName);
       thisWeek = await thisWeekShownTo(page, venue.id);
@@ -325,6 +345,7 @@ for (const width of [360, 390]) {
         test('shows the Back online toast above the dialog', async () => {
           const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Back online' });
           await expect(toast).toBeVisible();
+          expect((await settledBox(toast)).y).toBeGreaterThanOrEqual(0);
           const zIndexOf = (locator: Locator) =>
             locator.evaluate((element) => Number(getComputedStyle(element).zIndex));
           const layers = {
@@ -333,6 +354,117 @@ for (const width of [360, 390]) {
           };
           expect(layers.toast).toBeGreaterThan(layers.dialog);
         });
+      });
+    });
+
+    test.describe('when a save fails with a message', () => {
+      test.beforeEach(async () => {
+        await openAddShift();
+        await dialog().getByLabel('Start').selectOption('09:00');
+        await dialog().getByLabel('End').selectOption('12:00');
+        await page.route(
+          (url) => url.pathname.includes('/shifts'),
+          (route) =>
+            route.request().method() === 'POST'
+              ? route.fulfill({ status: 500, json: { code: 'internal' } })
+              : route.fallback(),
+        );
+        await dialog().getByRole('button', { name: 'Add Shift' }).click();
+      });
+
+      test.afterEach(async () => {
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
+      });
+
+      test('shows the message wholly on screen, clear of the Close button, the title and the buttons', async () => {
+        const toast = page.locator('[data-sonner-toast][data-type="error"]');
+        await expect(toast).toBeVisible();
+        const toastBox = await settledBox(toast);
+        expect(toastBox.y).toBeGreaterThanOrEqual(0);
+        expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(phoneHeight);
+        const closeBox = await dialog().getByRole('button', { name: 'Close' }).boundingBox();
+        const titleBox = await dialog().getByRole('heading', { name: 'Add a Shift' }).boundingBox();
+        const submitBox = await dialog().getByRole('button', { name: 'Add Shift' }).boundingBox();
+        const cancelBox = await footer().getByRole('button', { name: 'Cancel' }).boundingBox();
+        expect(closeBox).not.toBeNull();
+        expect(titleBox).not.toBeNull();
+        expect(submitBox).not.toBeNull();
+        expect(cancelBox).not.toBeNull();
+        const toastTop = toastBox.y;
+        const toastBottom = toastBox.y + toastBox.height;
+        expect(toastTop).toBeGreaterThanOrEqual((closeBox?.y ?? 0) + (closeBox?.height ?? 0));
+        expect(toastTop).toBeGreaterThanOrEqual((titleBox?.y ?? 0) + (titleBox?.height ?? 0));
+        expect(toastBottom).toBeLessThanOrEqual(Math.min(submitBox?.y ?? 0, cancelBox?.y ?? 0));
+      });
+
+      test('lets the person tap the button again straight away', async () => {
+        await expect(page.locator('[data-sonner-toast][data-type="error"]')).toBeVisible();
+        await dialog().getByRole('button', { name: 'Add Shift' }).click({ timeout: 2000 });
+        await expect(page.locator('[data-sonner-toast][data-type="error"]')).toHaveCount(2);
+      });
+    });
+
+    test('the new Staff Member dialog on the Rota keeps its button pinned at the bottom', async () => {
+      await page.goto(rotaUrl);
+      await page.getByRole('button', { name: 'Add a new Staff Member' }).click();
+      await expect(dialog()).toBeVisible();
+      await expectFillsTheScreen();
+      await expectAbove(dialog().getByLabel('Name'), footer().getByRole('button', { name: 'Add staff member' }));
+      await expect
+        .poll(async () => {
+          const box = await footer().getByRole('button', { name: 'Add staff member' }).boundingBox();
+          return (box?.y ?? 0) + (box?.height ?? 0);
+        })
+        .toBeGreaterThan(phoneHeight - 60);
+    });
+
+    test('a dialog whose buttons are not directly in a form still pins them at the bottom', async () => {
+      await page.goto(`/venues/${venue.id}`);
+      await page.getByRole('tab', { name: 'Settings' }).click();
+      await page.getByRole('tab', { name: 'Kitchen' }).click();
+      await page.getByRole('button', { name: 'Add a Shift Need on Friday' }).click();
+      await expect(dialog()).toContainText('This Department has no Roles yet');
+      await expect
+        .poll(async () => {
+          const box = await dialog().getByRole('button', { name: 'Cancel' }).boundingBox();
+          return (box?.y ?? 0) + (box?.height ?? 0);
+        })
+        .toBeGreaterThan(phoneHeight - 60);
+    });
+
+    test.describe('when the page is scrolled down and a dialog is closed with the Back button', () => {
+      let scrolledTo: number;
+
+      test.beforeEach(async () => {
+        await reachTheRotaByLinks();
+        await expect(addShiftButton()).toBeVisible();
+        await page.evaluate(() => window.scrollTo(0, 300));
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+        await addShiftButton().click();
+        await expect(dialog()).toBeVisible();
+        scrolledTo = await page.evaluate(() => window.scrollY);
+        await page.evaluate(() => {
+          const seen: { popstates: number } = { popstates: 0 };
+          Object.assign(window, { seenAfterBack: seen });
+          window.addEventListener('popstate', () => (seen.popstates += 1));
+        });
+        await page.goBack();
+        await expect(dialog()).toBeHidden();
+        await expect
+          .poll(() =>
+            page.evaluate(
+              () => (window as unknown as { seenAfterBack: { popstates: number } }).seenAfterBack.popstates,
+            ),
+          )
+          .toBeGreaterThanOrEqual(2);
+        await page.evaluate(
+          () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        );
+      });
+
+      test('keeps the page where it was', async () => {
+        expect(scrolledTo).toBeGreaterThan(0);
+        expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
       });
     });
 
@@ -365,6 +497,12 @@ for (const width of [360, 390]) {
           await expect(dialog()).toBeVisible();
           await dialog().getByLabel('Start').selectOption('09:00');
           await dialog().getByLabel('End').selectOption('12:00');
+          await page.evaluate(() => {
+            Object.assign(window, { popstates: 0 });
+            window.addEventListener('popstate', () =>
+              Object.assign(window, { popstates: (window as unknown as { popstates: number }).popstates + 1 }),
+            );
+          });
           await close();
         });
 
@@ -374,6 +512,9 @@ for (const width of [360, 390]) {
         });
 
         test('sends the next Back to the page before the Rota', async () => {
+          await expect
+            .poll(() => page.evaluate(() => (window as unknown as { popstates: number }).popstates))
+            .toBeGreaterThanOrEqual(way === 'the Back button' ? 2 : 0);
           await page.goBack();
           await expect(page).toHaveURL(pageBefore);
         });
