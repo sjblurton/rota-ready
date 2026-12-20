@@ -12,12 +12,12 @@ import { addToRoles, rolesPath } from '@/features/staff-members/queries/role-que
 import { addRoleToStaffMember } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { apiPost } from '@/lib/api/api';
 
-type UseAddNewShiftRoleArgs = { form: RoleNameForm; onSuccess: (role: Role) => void };
+type UseAddNewShiftRoleArguments = { form: RoleNameForm; onSuccess: (role: Role) => void };
 
 export function useAddNewShiftRole(
   rotaRef: RotaRef,
   staffMemberId: string,
-  { form, onSuccess }: UseAddNewShiftRoleArgs,
+  { form, onSuccess }: UseAddNewShiftRoleArguments,
 ) {
   const queryClient = useQueryClient();
   const showError = useShowRoleError(form);

@@ -47,9 +47,9 @@ export function dailyRestBreaches<Worked extends WorkedTime>(
   return breaches;
 }
 
-type LongestRestInWeekMinutesArgs = { weekStart: string; shiftsOfOneStaffMember: WorkedTime[]; timeZone: string };
+type LongestRestInWeekMinutesArguments = { weekStart: string; shiftsOfOneStaffMember: WorkedTime[]; timeZone: string };
 
-function longestRestInWeekMinutes({ weekStart, shiftsOfOneStaffMember, timeZone }: LongestRestInWeekMinutesArgs) {
+function longestRestInWeekMinutes({ weekStart, shiftsOfOneStaffMember, timeZone }: LongestRestInWeekMinutesArguments) {
   const weekBegins = zonedTimeToUtc({ localDate: weekStart, time: '00:00', timeZone });
   const weekEnds = zonedTimeToUtc({ localDate: addDays(weekStart, 7), time: '00:00', timeZone });
   const inWeek = shiftsOfOneStaffMember
@@ -65,13 +65,13 @@ function longestRestInWeekMinutes({ weekStart, shiftsOfOneStaffMember, timeZone 
   return longest;
 }
 
-type WeeklyRestBreachArgs = { weekStart: string; shiftsOfOneStaffMember: WorkedTime[]; timeZone: string };
+type WeeklyRestBreachArguments = { weekStart: string; shiftsOfOneStaffMember: WorkedTime[]; timeZone: string };
 
 export function weeklyRestBreach({
   weekStart,
   shiftsOfOneStaffMember,
   timeZone,
-}: WeeklyRestBreachArgs): { longestRestMinutes: number } | null {
+}: WeeklyRestBreachArguments): { longestRestMinutes: number } | null {
   const longestRestMinutes = longestRestInWeekMinutes({ weekStart, shiftsOfOneStaffMember, timeZone });
   return longestRestMinutes < WEEKLY_REST_HOURS * MINUTES_PER_HOUR ? { longestRestMinutes } : null;
 }

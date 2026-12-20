@@ -7,7 +7,7 @@ const JO = 'a1b2c3d4-0000-4000-8000-000000000002';
 const LONDON = 'Europe/London';
 const format = { timeZone: LONDON, formatUntilClose: (start: string) => `${start}–close` };
 
-type ShiftArgs = {
+type ShiftArguments = {
   id: string;
   staffMemberId: string;
   startsAt: string;
@@ -15,7 +15,7 @@ type ShiftArgs = {
   untilClose?: boolean;
 };
 
-function shift({ id, staffMemberId, startsAt, endsAt, untilClose = false }: ShiftArgs): Shift {
+function shift({ id, staffMemberId, startsAt, endsAt, untilClose = false }: ShiftArguments): Shift {
   return {
     id,
     staffMemberId,

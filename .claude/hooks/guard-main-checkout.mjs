@@ -111,8 +111,8 @@ function resolvePath(base, target, variables) {
   return path.resolve(base, expanded);
 }
 
-function git(directory, repositoryEnv, ...args) {
-  return execFileSync('git', ['-C', directory, ...args], {
+function git(directory, repositoryEnv, ...gitArguments) {
+  return execFileSync('git', ['-C', directory, ...gitArguments], {
     encoding: 'utf8',
     env: { ...process.env, ...repositoryEnv },
     stdio: ['ignore', 'pipe', 'ignore'],
@@ -141,22 +141,22 @@ function isAllowedInMainCheckout({ subcommand, args, runsIn, repositoryEnv }) {
   if (
     subcommand !== 'pull' ||
     !args.includes('--ff-only') ||
-    args.some((arg) => arg === '-r' || arg.startsWith('--rebase'))
+    args.some((argument) => argument === '-r' || argument.startsWith('--rebase'))
   )
     return false;
-  const refs = args.filter((arg) => !arg.startsWith('-'));
-  const onlyPullsMain = refs.every((ref, position) => ref === ['origin', 'main'][position]);
+  const references = args.filter((argument) => !argument.startsWith('-'));
+  const onlyPullsMain = references.every((ref, position) => ref === ['origin', 'main'][position]);
   return onlyPullsMain && currentBranch(runsIn, repositoryEnv) === 'main';
 }
 
-function isConfigRead(args) {
-  if (args.some((arg) => configWriteOptions.has(arg))) return false;
-  if (args.some((arg) => configReadOptions.has(arg))) return true;
+function isConfigRead(configArguments) {
+  if (configArguments.some((argument) => configWriteOptions.has(argument))) return false;
+  if (configArguments.some((argument) => configReadOptions.has(argument))) return true;
   const operands = [];
-  for (let index = 0; index < args.length; index += 1) {
-    const [option, inlineValue] = args[index].split(/=(.*)/s, 2);
+  for (let index = 0; index < configArguments.length; index += 1) {
+    const [option, inlineValue] = configArguments[index].split(/=(.*)/s, 2);
     if (configOptionsWithValue.has(option) && inlineValue === undefined) index += 1;
-    else if (!args[index].startsWith('-')) operands.push(args[index]);
+    else if (!configArguments[index].startsWith('-')) operands.push(configArguments[index]);
   }
   if (configReadSubcommands.has(operands[0])) return true;
   return operands.length === 1 && !configWriteSubcommands.has(operands[0]);

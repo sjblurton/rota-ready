@@ -8,17 +8,17 @@ export const FAIL_SECONDS = 30;
 export const verdict = { pass: 'pass', warn: 'warn', fail: 'fail' };
 
 export const testReportFiles = ['apps/api', 'apps/web', 'packages/shared', 'packages/eslint-config'].map(
-  (dir) => `${dir}/test-report.json`,
+  (directory) => `${directory}/test-report.json`,
 );
 
 const journeyReportFile = 'apps/web/journey-report.json';
-const journeyDir = 'apps/web/e2e';
+const journeyDirectory = 'apps/web/e2e';
 
-export function readTestFileTimes(repoRoot, reportFile) {
-  const path = resolve(repoRoot, reportFile);
+export function readTestFileTimes(repositoryRoot, reportFile) {
+  const path = resolve(repositoryRoot, reportFile);
   if (!existsSync(path)) return;
   return JSON.parse(readFileSync(path, 'utf8')).testResults.map(({ name, startTime, endTime }) => ({
-    file: relative(repoRoot, name),
+    file: relative(repositoryRoot, name),
     seconds: (endTime - startTime) / 1000,
   }));
 }
@@ -31,11 +31,11 @@ function suiteSeconds(suite) {
   return (suite.suites ?? []).reduce((total, child) => total + suiteSeconds(child), ownSeconds);
 }
 
-export function readJourneyFileTimes(repoRoot) {
-  const path = resolve(repoRoot, journeyReportFile);
+export function readJourneyFileTimes(repositoryRoot) {
+  const path = resolve(repositoryRoot, journeyReportFile);
   if (!existsSync(path)) return;
   return JSON.parse(readFileSync(path, 'utf8')).suites.map((suite) => ({
-    file: `${journeyDir}/${suite.file}`,
+    file: `${journeyDirectory}/${suite.file}`,
     seconds: suiteSeconds(suite),
   }));
 }

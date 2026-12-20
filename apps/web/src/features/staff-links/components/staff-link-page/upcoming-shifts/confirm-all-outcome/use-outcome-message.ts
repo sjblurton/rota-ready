@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import type { ConfirmAllOutcome } from '../use-confirm-weeks/use-confirm-weeks';
 
-type UseOutcomeMessageArgs = { outcome: ConfirmAllOutcome | null; stillPendingCount: number };
+type UseOutcomeMessageArguments = { outcome: ConfirmAllOutcome | null; stillPendingCount: number };
 
-export function useOutcomeMessage({ outcome, stillPendingCount }: UseOutcomeMessageArgs) {
+export function useOutcomeMessage({ outcome, stillPendingCount }: UseOutcomeMessageArguments) {
   const { t } = useTranslation();
   if (!outcome) return null;
   const { confirmedCount, newTimesCount, refreshed } = outcome;

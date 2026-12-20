@@ -7,7 +7,7 @@ import { rotaRowNameId, shiftButtonId } from '@/features/rota/components/rota-pa
 
 import type { WarningLine } from './warning-line';
 
-type ShiftOnArgs = { startsAt: string; endsAt: string; untilClose: boolean; department: string | null };
+type ShiftOnArguments = { startsAt: string; endsAt: string; untilClose: boolean; department: string | null };
 
 export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
   const { t } = useTranslation();
@@ -18,7 +18,7 @@ export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
   const shiftTimes = useShiftTimesFormat(timeZone);
   const nameOf = (staffMemberId: string) => staffMembers.find(({ id }) => id === staffMemberId)?.name ?? '';
   const rowOrder = (staffMemberId: string) => staffMembersOnRota.findIndex(({ id }) => id === staffMemberId);
-  const shiftOn = (shift: ShiftOnArgs) => {
+  const shiftOn = (shift: ShiftOnArguments) => {
     const values = { day: formatDate(new Date(shift.startsAt), { timeZone }), times: shiftTimes.times(shift) };
     return shift.department === null
       ? t('rota.restWarning.lineShift', values)

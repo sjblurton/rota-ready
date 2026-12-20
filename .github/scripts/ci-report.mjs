@@ -18,7 +18,7 @@ import { filesWithNoLineRun, readJourneyCoverage } from './journey-coverage.mjs'
 
 const [baseRef, outputFile] = process.argv.slice(2);
 const { SCREENSHOTS_URL, CHANGED_SCREENS_URL, HEAD_SHA, RUN_URL, REPO_URL } = process.env;
-const repoRoot = process.cwd();
+const repositoryRoot = process.cwd();
 
 const packages = [
   { name: 'API', dir: 'apps/api' },
@@ -26,8 +26,8 @@ const packages = [
   { name: 'ESLint config', dir: 'packages/eslint-config' },
 ];
 
-function readSummary(dir) {
-  const file = resolve(repoRoot, dir, 'coverage/coverage-summary.json');
+function readSummary(directory) {
+  const file = resolve(repositoryRoot, directory, 'coverage/coverage-summary.json');
   if (!existsSync(file)) return;
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
@@ -51,11 +51,14 @@ function changedFiles() {
   }
 }
 
-const summaries = packages.map((pkg) => ({ ...pkg, summary: readSummary(pkg.dir) }));
+const summaries = packages.map((measuredPackage) => ({
+  ...measuredPackage,
+  summary: readSummary(measuredPackage.dir),
+}));
 const fileCoverage = new Map();
 for (const { summary } of summaries) {
   for (const [file, metrics] of Object.entries(summary ?? {})) {
-    if (file !== 'total') fileCoverage.set(relative(repoRoot, file), metrics);
+    if (file !== 'total') fileCoverage.set(relative(repositoryRoot, file), metrics);
   }
 }
 
@@ -71,7 +74,7 @@ function slowFileTable(fileHeading, slow) {
 }
 
 function slowTestFileLines() {
-  const reports = testReportFiles.map((reportFile) => readTestFileTimes(repoRoot, reportFile));
+  const reports = testReportFiles.map((reportFile) => readTestFileTimes(repositoryRoot, reportFile));
   if (reports.every((times) => !times)) {
     return ["The tests didn't report their times on this run, so slow files can't be listed."];
   }
@@ -90,7 +93,7 @@ function slowTestFileLines() {
 }
 
 function slowJourneyFileLines() {
-  const times = readJourneyFileTimes(repoRoot);
+  const times = readJourneyFileTimes(repositoryRoot);
   if (!times?.length)
     return ["The journey didn't report its times on this run, so slow journey files can't be listed."];
   const { medianSeconds, files } = multiplesOfMedian(times);
@@ -106,7 +109,7 @@ function slowJourneyFileLines() {
 }
 
 function readScreensSummary() {
-  const file = resolve(repoRoot, 'screens-summary.json');
+  const file = resolve(repositoryRoot, 'screens-summary.json');
   if (!existsSync(file)) return;
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
@@ -202,7 +205,7 @@ const lines = [
   '',
 ];
 
-const journey = readJourneyCoverage(repoRoot);
+const journey = readJourneyCoverage(repositoryRoot);
 const journeyIsWhole = journey?.incomplete.length === 0;
 const never = journeyIsWhole ? filesWithNoLineRun(journey.files) : [];
 for (const [file, metrics] of journeyIsWhole ? journey.files : []) fileCoverage.set(file, metrics);
@@ -271,7 +274,9 @@ const runtimeExport =
   /^export\s+(?:async\s+)?(?:const|let|var|function|class|enum|default)\b|^export\s+\*|^export\s+\{(?!\s*type\b)/m;
 
 function holdsRuntimeCode(file) {
-  return existsSync(resolve(repoRoot, file)) && runtimeExport.test(readFileSync(resolve(repoRoot, file), 'utf8'));
+  return (
+    existsSync(resolve(repositoryRoot, file)) && runtimeExport.test(readFileSync(resolve(repositoryRoot, file), 'utf8'))
+  );
 }
 
 function changedFileRow(file) {

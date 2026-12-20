@@ -16,8 +16,8 @@ function isFunction(node: object | null | undefined): node is FunctionValue {
 
 type MaybeNamedFunctionDeclaration = Omit<FunctionDeclarationNode, 'id'> & { id: FunctionDeclarationNode['id'] | null };
 
-function namedUnlessAnUnnamedDefaultExport(fn: MaybeNamedFunctionDeclaration) {
-  return fn.id && { name: fn.id.name, fn };
+function namedUnlessAnUnnamedDefaultExport(declaration: MaybeNamedFunctionDeclaration) {
+  return declaration.id && { name: declaration.id.name, fn: declaration };
 }
 
 export function namedFunctionOf(node: FunctionOrVariable): { name: string; fn: object } | null {

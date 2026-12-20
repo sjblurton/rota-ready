@@ -6,19 +6,19 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const script = path.join(import.meta.dirname, 'pr-shot.sh');
 
-function git(cwd, ...args) {
-  const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
+function git(cwd, ...gitArguments) {
+  const result = spawnSync('git', gitArguments, { cwd, encoding: 'utf8' });
   if (result.status !== 0) throw new Error(result.stderr);
   return result.stdout.trim();
 }
 
-function prShot(cwd, args) {
-  return spawnSync(script, args, { cwd, encoding: 'utf8' });
+function prShot(cwd, scriptArguments) {
+  return spawnSync(script, scriptArguments, { cwd, encoding: 'utf8' });
 }
 
-function prShotAsync(cwd, args) {
+function prShotAsync(cwd, scriptArguments) {
   return new Promise((resolve) => {
-    const child = spawn(script, args, { cwd });
+    const child = spawn(script, scriptArguments, { cwd });
     let stdout = '';
     child.stdout.on('data', (chunk) => (stdout += chunk));
     child.on('close', (status) => resolve({ status, stdout }));
@@ -31,15 +31,15 @@ describe('pr-shot', () => {
   let clones;
 
   function clone(name) {
-    const dir = path.join(root, name);
-    git(root, 'clone', '-q', origin, dir);
-    git(dir, 'config', 'user.email', 'agent@example.com');
-    git(dir, 'config', 'user.name', 'Agent');
-    return dir;
+    const directory = path.join(root, name);
+    git(root, 'clone', '-q', origin, directory);
+    git(directory, 'config', 'user.email', 'agent@example.com');
+    git(directory, 'config', 'user.name', 'Agent');
+    return directory;
   }
 
-  function png(dir, name, content) {
-    const file = path.join(dir, name);
+  function png(directory, name, content) {
+    const file = path.join(directory, name);
     writeFileSync(file, content);
     return file;
   }

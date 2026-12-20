@@ -97,9 +97,9 @@ export function withoutToken({ text, token }: TextWithToken) {
   return text.replaceAll(encodeURIComponent(token), ':token').replaceAll(token, ':token');
 }
 
-type RecordArgs = { message: string; stack: string };
+type RecordArguments = { message: string; stack: string };
 
-function record(kind: ErrorKind, rawText: RecordArgs) {
+function record(kind: ErrorKind, rawText: RecordArguments) {
   const { screen, venueId, staffLinkToken } = siteOfError();
   const text = {
     message: withoutToken({ text: rawText.message, token: staffLinkToken }),
@@ -141,12 +141,12 @@ export function reportApiResponseMismatch({ method, path }: ApiCall) {
   record('crash', { message: `${method} ${apiPathPattern(path)} answered with an unexpected shape`, stack: '' });
 }
 
-type StartErrorReportingArgs = {
+type StartErrorReportingArguments = {
   site: () => ErrorSite;
   isAlreadyHandled: (error: unknown) => boolean;
 };
 
-export function startErrorReporting({ site, isAlreadyHandled: handled }: StartErrorReportingArgs) {
+export function startErrorReporting({ site, isAlreadyHandled: handled }: StartErrorReportingArguments) {
   siteOfError = site;
   isAlreadyHandled = handled;
   addEventListener('error', (event) => recordError('uncaught', event.error));

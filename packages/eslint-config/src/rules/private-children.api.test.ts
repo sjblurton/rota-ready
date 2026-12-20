@@ -4,7 +4,7 @@ import { RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { privateChildren } from './private-children.ts';
 
-const repoRoot = fileURLToPath(new URL('../../../..', import.meta.url));
+const repositoryRoot = fileURLToPath(new URL('../../../..', import.meta.url));
 const rota = 'apps/api/src/routes/rota';
 const ENDPOINT_FILE = '#src/routes/rota/publish-rota/publish-rota-service.js';
 const PRIVATE_TO_PUBLISH_ROTA = `'${ENDPOINT_FILE}' is private to the publish-rota endpoint. Only the files in publish-rota/, the rota router, dev-seed/ and ready-made-venue/ can import it (ADR-0019).`;
@@ -16,13 +16,13 @@ export const publishers = [publish];
 `;
 }
 
-function inRepo(file: string) {
-  return path.join(repoRoot, file);
+function inRepository(file: string) {
+  return path.join(repositoryRoot, file);
 }
 
 new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
   'private-children in the API',
-  privateChildren(repoRoot),
+  privateChildren(repositoryRoot),
   {
     valid: (
       [
@@ -47,7 +47,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
           'apps/api/src/routes/staff-links/respond-to-shift/respond-to-shift-service.ts',
         ],
       ] as const
-    ).map(([name, code, file]) => ({ name, filename: inRepo(file), code })),
+    ).map(([name, code, file]) => ({ name, filename: inRepository(file), code })),
     invalid: [
       ...(
         [
@@ -63,7 +63,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
         ] as const
       ).map(([name, file]) => ({
         name: `${name} imports a file in an endpoint's folder`,
-        filename: inRepo(file),
+        filename: inRepository(file),
         code: importing(ENDPOINT_FILE),
         errors: [{ message: PRIVATE_TO_PUBLISH_ROTA, line: 1 }],
       })),
@@ -74,7 +74,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
         ] as const
       ).map(([name, code]) => ({
         name: `another endpoint ${name} a file in an endpoint's folder`,
-        filename: inRepo(`${rota}/add-shift/add-shift-service.ts`),
+        filename: inRepository(`${rota}/add-shift/add-shift-service.ts`),
         code,
         errors: [{ message: PRIVATE_TO_PUBLISH_ROTA }],
       })),

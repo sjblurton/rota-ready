@@ -99,11 +99,11 @@ function isArchiveRefusal(error: Error) {
   return archiveRefusals.some((refusal) => hasErrorCode(error, refusal));
 }
 
-type UseArchiveDepartmentArgs = { onSuccess: () => void; onRefused: (refusal: Error) => void };
+type UseArchiveDepartmentArguments = { onSuccess: () => void; onRefused: (refusal: Error) => void };
 
 export function useArchiveDepartment(
   { venueId, departmentId }: DepartmentRef,
-  { onSuccess, onRefused }: UseArchiveDepartmentArgs,
+  { onSuccess, onRefused }: UseArchiveDepartmentArguments,
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();

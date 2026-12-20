@@ -78,7 +78,7 @@ function peopleWantedBy(needs: ShiftNeedOnDate[]): number[] {
   return needs.flatMap((need, needIndex) => Array.from({ length: need.shiftNeed.headcount }, () => needIndex));
 }
 
-type MatchShiftNeedsArgs = {
+type MatchShiftNeedsArguments = {
   dates: string[];
   shiftNeeds: ShiftNeed[];
   shifts: ShiftForShiftNeeds[];
@@ -90,7 +90,7 @@ export function matchShiftNeeds({
   shiftNeeds,
   shifts,
   departmentClose,
-}: MatchShiftNeedsArgs): MatchedShiftNeed[] {
+}: MatchShiftNeedsArguments): MatchedShiftNeed[] {
   const needs = dates.flatMap((date) => shiftNeedsOn(date, shiftNeeds, departmentClose));
   const needIndexOfPersonWanted = peopleWantedBy(needs);
   const peopleEachShiftCanBe = shifts.map((shift) =>

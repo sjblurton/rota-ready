@@ -4,13 +4,13 @@ import { RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { itemFolders } from './item-folders.ts';
 
-const repoRoot = fileURLToPath(new URL('../../../..', import.meta.url));
+const repositoryRoot = fileURLToPath(new URL('../../../..', import.meta.url));
 const AN_EXPORT = 'export const answer = 42;\n';
 const IN_KIND_FOLDER =
   "A feature's files sit in its components/, hooks/, queries/, utils/ or schemas/ folder, each in its item's folder (ADR-0018).";
 
-function inRepo(file: string) {
-  return path.join(repoRoot, file);
+function inRepository(file: string) {
+  return path.join(repositoryRoot, file);
 }
 
 function itemFolder(file: string) {
@@ -21,7 +21,7 @@ function noMainFile(folder: string) {
   return `The item folder ${folder}/ needs a main file named after it, ${folder}.ts or ${folder}.tsx (ADR-0018).`;
 }
 
-new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('item-folders', itemFolders(repoRoot), {
+new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('item-folders', itemFolders(repositoryRoot), {
   valid: (
     [
       ['a main file', 'apps/web/src/features/rota/utils/last-viewed-week/last-viewed-week.ts'],
@@ -35,7 +35,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('item-folde
       ['a route', 'apps/web/src/routes/help.tsx'],
       ['an API file', 'apps/api/src/routes/rota/rota-router.ts'],
     ] as const
-  ).map(([name, file]) => ({ name, filename: inRepo(file), code: AN_EXPORT })),
+  ).map(([name, file]) => ({ name, filename: inRepository(file), code: AN_EXPORT })),
   invalid: (
     [
       [
@@ -78,7 +78,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('item-folde
     ] as const
   ).map(([name, file, message]) => ({
     name,
-    filename: inRepo(file),
+    filename: inRepository(file),
     code: AN_EXPORT,
     errors: [{ message, line: 1, column: 1 }],
   })),

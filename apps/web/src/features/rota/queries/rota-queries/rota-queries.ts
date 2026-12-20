@@ -27,9 +27,9 @@ export function allRotasKey(venueId: string) {
   return ['venues', venueId, 'rotas'] as const;
 }
 
-type RefreshOrForgetArgs = { venueId: string; keep?: string };
+type RefreshOrForgetArguments = { venueId: string; keep?: string };
 
-function refreshOrForget(queryClient: QueryClient, { venueId, keep }: RefreshOrForgetArgs) {
+function refreshOrForget(queryClient: QueryClient, { venueId, keep }: RefreshOrForgetArguments) {
   const cache = queryClient.getQueryCache();
   for (const query of cache.findAll({ queryKey: allRotasKey(venueId) })) {
     if (query.queryHash === keep) continue;

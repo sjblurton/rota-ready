@@ -4,9 +4,9 @@ import path from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
-const repoRoot = path.resolve(import.meta.dirname, '../../..');
+const repositoryRoot = path.resolve(import.meta.dirname, '../../..');
 const playwrightPath = createRequire(import.meta.url).resolve('@playwright/test', {
-  paths: [path.join(repoRoot, 'apps/web')],
+  paths: [path.join(repositoryRoot, 'apps/web')],
 });
 const playwright = await import(pathToFileURL(playwrightPath).href);
 const { chromium } = playwright.default ?? playwright;

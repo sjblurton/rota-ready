@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const script = path.join(import.meta.dirname, 'prove-red.sh');
 const original = 'export const limit = 5;\nexport const label = "five";\n\n';
 
-function proveRed(args) {
-  return spawnSync(script, args, { encoding: 'utf8' });
+function proveRed(scriptArguments) {
+  return spawnSync(script, scriptArguments, { encoding: 'utf8' });
 }
 
 describe('prove-red', () => {

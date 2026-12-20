@@ -4,7 +4,7 @@ import { RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { noRoutesInModules } from './no-routes-in-modules.ts';
 
-const repoRoot = fileURLToPath(new URL('../../../..', import.meta.url));
+const repositoryRoot = fileURLToPath(new URL('../../../..', import.meta.url));
 const moduleFile = 'apps/api/src/modules/roles/role-data.ts';
 
 function importing(source: string) {
@@ -15,13 +15,13 @@ function moduleImportsRoute(source: string) {
   return `A module cannot import '${source}': modules hold code routes share, so they never import routes/ (ADR-0021).`;
 }
 
-function inRepo(file: string) {
-  return path.join(repoRoot, file);
+function inRepository(file: string) {
+  return path.join(repositoryRoot, file);
 }
 
 new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
   'no-routes-in-modules',
-  noRoutesInModules(repoRoot),
+  noRoutesInModules(repositoryRoot),
   {
     valid: [
       ['another module', importing('#src/modules/shifts/shift-data.js')],
@@ -30,7 +30,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
       ['a folder whose name starts with routes', importing('#src/routes-extra/x.js')],
       ['a re-export of another module', `export { thing } from '#src/modules/shifts/shift-data.js';\n`],
       ['a package', importing('@rota-ready/shared')],
-    ].map(([name = '', code = '']) => ({ name, filename: inRepo(moduleFile), code })),
+    ].map(([name = '', code = '']) => ({ name, filename: inRepository(moduleFile), code })),
     invalid: [
       [
         'a route through #src',
@@ -50,7 +50,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
       ],
     ].map(([name = '', code = '', source = '']) => ({
       name: `a module imports ${name}`,
-      filename: inRepo(moduleFile),
+      filename: inRepository(moduleFile),
       code,
       errors: [{ message: moduleImportsRoute(source), line: 1 }],
     })),
