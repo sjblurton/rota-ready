@@ -27,6 +27,7 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
   let thirdWeek: string;
   let fourthWeek: string;
   let fifthWeek: string;
+  let sixthWeek: string;
 
   function bar() {
     return page.getByRole('region', { name: 'Rota actions' });
@@ -73,6 +74,7 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     thirdWeek = addDays(emptyWeek, 14);
     fourthWeek = addDays(emptyWeek, 28);
     fifthWeek = addDays(emptyWeek, 35);
+    sixthWeek = addDays(emptyWeek, 42);
   });
 
   test.afterAll(async () => {
@@ -224,5 +226,21 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await expect(page.locator('[data-sonner-toast]')).toContainText('Finished', { timeout: 20_000 });
     await expect(page.locator('[data-sonner-toaster]')).toHaveAttribute('data-y-position', 'top');
     await page.setViewportSize(phone360);
+  });
+
+  test('tells the Owner the draft finished when the window got narrower with the computer panel open', async () => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openWeek(sixthWeek);
+    await expect(bar()).toHaveCount(0);
+    await page.getByRole('button', { name: 'Draft with AI' }).click();
+    const panel = page.getByRole('region', { name: 'Draft with AI' });
+    const release = crypto.randomUUID();
+    await panel.getByLabel('Instructions for this Week (optional)').fill(`${STUB_HOLD_UNTIL_RELEASED} ${release}`);
+    await panel.getByRole('button', { name: 'Draft', exact: true }).click();
+    await expect(panel.getByText('1 Shift added')).toBeVisible();
+    await page.setViewportSize(phone360);
+    await expect(bar()).toBeVisible();
+    await releaseHeldStub(release);
+    await expect(page.locator('[data-sonner-toast]')).toContainText('Finished', { timeout: 20_000 });
   });
 });

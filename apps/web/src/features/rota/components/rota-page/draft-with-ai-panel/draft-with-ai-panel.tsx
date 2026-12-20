@@ -8,7 +8,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { TFunction } from 'i18next';
 import { useQuery } from '@tanstack/react-query';
-import { useId } from 'react';
+import { useId, type Ref } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
@@ -51,12 +51,13 @@ function draftsLeft(t: TFunction, allowance: DraftAllowance) {
 }
 
 interface DraftWithAiPanelProps {
+  ref: Ref<HTMLDivElement>;
   rotaRef: RotaRef;
   controls: DraftWithAiControls;
   isInDialog: boolean;
 }
 
-export function DraftWithAiPanel({ rotaRef, controls, isInDialog }: DraftWithAiPanelProps) {
+export function DraftWithAiPanel({ ref, rotaRef, controls, isInDialog }: DraftWithAiPanelProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const { state, draft, stop, retry } = controls;
@@ -84,7 +85,7 @@ export function DraftWithAiPanel({ rotaRef, controls, isInDialog }: DraftWithAiP
   }
 
   return (
-    <Card {...(!isInDialog && { role: 'region', 'aria-labelledby': titleId })}>
+    <Card ref={ref} {...(!isInDialog && { role: 'region', 'aria-labelledby': titleId })}>
       <CardHeader>
         {!isInDialog && (
           <>

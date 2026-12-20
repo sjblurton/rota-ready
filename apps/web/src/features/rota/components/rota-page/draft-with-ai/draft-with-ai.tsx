@@ -17,13 +17,8 @@ export function DraftWithAi({ rotaRef, weekStarted }: DraftWithAiProps) {
   const { t } = useTranslation();
   const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
   const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
-  const { controls, tellWhetherShown } = useRotaDraft();
+  const { controls, panel } = useRotaDraft();
   const [open, setOpen] = useState(false);
-
-  function toggle() {
-    tellWhetherShown(!open);
-    setOpen(!open);
-  }
 
   if (!canDraftWithAi({ weekStarted, planAllowsDraft: venue.canDraftRota, status: rota.status })) {
     return null;
@@ -31,12 +26,12 @@ export function DraftWithAi({ rotaRef, weekStarted }: DraftWithAiProps) {
 
   return (
     <>
-      <Button size="sm" variant="outline" aria-expanded={open} onClick={toggle}>
+      <Button size="sm" variant="outline" aria-expanded={open} onClick={() => setOpen((wasOpen) => !wasOpen)}>
         {t('rota.draft.button')}
       </Button>
       {open && (
         <div className="basis-full" data-swipe="off">
-          <DraftWithAiPanel rotaRef={rotaRef} controls={controls} isInDialog={false} />
+          <DraftWithAiPanel ref={panel} rotaRef={rotaRef} controls={controls} isInDialog={false} />
         </div>
       )}
     </>

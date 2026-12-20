@@ -12,7 +12,7 @@ import {
   AlertDialogTrigger,
 } from '@/shadcn/components/ui/alert-dialog';
 import { HelpLink } from '@/features/help/components/help-link/help-link';
-import { Button } from '@/shadcn/components/ui/button';
+import { RotaActionButton } from '@/features/rota/components/rota-page/rota-action-button/rota-action-button';
 import { useHasUnsentChanges, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useNotifyDialog } from '@/features/rota/components/rota-page/use-notify-dialog/use-notify-dialog';
 import { useSendUpdates } from '@/features/rota/components/rota-page/notify-staff-mutations/notify-staff-mutations';
@@ -20,10 +20,9 @@ import { NotifyResultList } from '@/features/rota/components/rota-page/notify-re
 
 interface SendUpdatesDialogProps {
   rotaRef: RotaRef;
-  isInBar?: boolean;
 }
 
-export function SendUpdatesDialog({ rotaRef, isInBar = false }: SendUpdatesDialogProps) {
+export function SendUpdatesDialog({ rotaRef }: SendUpdatesDialogProps) {
   const { t } = useTranslation();
   const hasUnsentChanges = useHasUnsentChanges(rotaRef);
   const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(useSendUpdates, rotaRef);
@@ -38,9 +37,7 @@ export function SendUpdatesDialog({ rotaRef, isInBar = false }: SendUpdatesDialo
   return (
     <AlertDialog open={open} onOpenChange={changeOpen}>
       <AlertDialogTrigger asChild>
-        <Button size={isInBar ? 'lg' : 'sm'} className={isInBar ? 'h-11 flex-1 text-base' : undefined}>
-          {t('rota.sendUpdates.button')}
-        </Button>
+        <RotaActionButton>{t('rota.sendUpdates.button')}</RotaActionButton>
       </AlertDialogTrigger>
       <AlertDialogContent className="data-[size=default]:sm:max-w-md">
         {result && notified ? (

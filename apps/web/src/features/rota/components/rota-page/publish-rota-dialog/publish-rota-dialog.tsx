@@ -13,7 +13,7 @@ import {
   AlertDialogTrigger,
 } from '@/shadcn/components/ui/alert-dialog';
 import { HelpLink } from '@/features/help/components/help-link/help-link';
-import { Button } from '@/shadcn/components/ui/button';
+import { RotaActionButton } from '@/features/rota/components/rota-page/rota-action-button/rota-action-button';
 import { draftStatus } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
 import { useRotaDraft } from '@/features/rota/components/rota-page/use-rota-draft/use-rota-draft';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -25,10 +25,9 @@ import { NotifyResultList } from '@/features/rota/components/rota-page/notify-re
 
 interface PublishRotaDialogProps {
   rotaRef: RotaRef;
-  isInBar?: boolean;
 }
 
-export function PublishRotaDialog({ rotaRef, isInBar = false }: PublishRotaDialogProps) {
+export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
   const { t } = useTranslation();
   const draftingNoticeId = useId();
   const isDrafting = useRotaDraft().controls.state.status === draftStatus.drafting;
@@ -57,14 +56,9 @@ export function PublishRotaDialog({ rotaRef, isInBar = false }: PublishRotaDialo
       )}
       {!isPublished && (
         <AlertDialogTrigger asChild>
-          <Button
-            size={isInBar ? 'lg' : 'sm'}
-            className={isInBar ? 'h-11 flex-1 text-base' : undefined}
-            disabled={isDrafting}
-            aria-describedby={isDrafting ? draftingNoticeId : undefined}
-          >
+          <RotaActionButton disabled={isDrafting} aria-describedby={isDrafting ? draftingNoticeId : undefined}>
             {t('rota.publish.button')}
-          </Button>
+          </RotaActionButton>
         </AlertDialogTrigger>
       )}
       <AlertDialogContent className="data-[size=default]:sm:max-w-md">

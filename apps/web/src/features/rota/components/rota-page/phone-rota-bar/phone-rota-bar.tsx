@@ -26,8 +26,8 @@ export function PhoneRotaBar({ rotaRef, weekStarted }: PhoneRotaBarProps) {
       className="fixed inset-x-0 bottom-0 z-40 box-border flex h-(--bottom-bar-height) items-start gap-2 border-t bg-background px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
       <PhoneMoreMenu rotaRef={rotaRef} weekStarted={weekStarted} />
-      <PublishRotaDialog rotaRef={rotaRef} isInBar />
-      <SendUpdatesDialog rotaRef={rotaRef} isInBar />
+      <PublishRotaDialog rotaRef={rotaRef} />
+      <SendUpdatesDialog rotaRef={rotaRef} />
     </section>
   );
 }

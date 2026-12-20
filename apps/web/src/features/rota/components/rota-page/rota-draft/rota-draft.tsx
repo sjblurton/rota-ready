@@ -22,20 +22,11 @@ export function RotaDraft({ rotaRef, children }: RotaDraftProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
   const [isOpen, setIsOpen] = useState(false);
-  const shownState = useRef(false);
+  const panel = useRef<HTMLDivElement>(null);
   const returnFocusTo = useRef<HTMLElement | null>(null);
 
-  function tellWhetherShown(isShown: boolean) {
-    shownState.current = isShown;
-  }
-
-  function changeOpen(isNextOpen: boolean) {
-    tellWhetherShown(isNextOpen);
-    setIsOpen(isNextOpen);
-  }
-
   function tellWhenItEndsOutOfSight(ended: DraftState) {
-    if (shownState.current) {
+    if (panel.current) {
       return;
     }
     const message = draftAnnouncement(t, ended);
@@ -50,7 +41,7 @@ export function RotaDraft({ rotaRef, children }: RotaDraftProps) {
 
   function open(focusAfterClose: HTMLElement | null) {
     returnFocusTo.current = focusAfterClose;
-    changeOpen(true);
+    setIsOpen(true);
   }
 
   function giveFocusBack(event: Event) {
@@ -63,17 +54,17 @@ export function RotaDraft({ rotaRef, children }: RotaDraftProps) {
   }
 
   return (
-    <RotaDraftContext value={{ controls, open, tellWhetherShown }}>
+    <RotaDraftContext value={{ controls, open, panel }}>
       {children}
       {isPhone && (
         <FormDialog
           open={isOpen}
-          onOpenChange={changeOpen}
+          onOpenChange={setIsOpen}
           onCloseAutoFocus={giveFocusBack}
           title={t('rota.draft.title')}
           description={t('rota.draft.description')}
         >
-          <DraftWithAiPanel rotaRef={rotaRef} controls={controls} isInDialog />
+          <DraftWithAiPanel ref={panel} rotaRef={rotaRef} controls={controls} isInDialog />
         </FormDialog>
       )}
     </RotaDraftContext>
