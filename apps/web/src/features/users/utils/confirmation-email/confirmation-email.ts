@@ -2,7 +2,7 @@ import type { Credentials } from '@rota-ready/shared';
 import { supabase } from '@/lib/supabase/supabase';
 
 function confirmationLinkLandsOn() {
-  return `${window.location.origin}/confirm-email`;
+  return `${location.origin}/confirm-email`;
 }
 
 export function signUpWithConfirmation(credentials: Credentials) {

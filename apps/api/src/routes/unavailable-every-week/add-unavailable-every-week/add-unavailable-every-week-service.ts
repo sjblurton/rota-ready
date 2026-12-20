@@ -13,7 +13,7 @@ export function createAddUnavailableEveryWeekService({ db, clock }: CreateAddUna
     staffMemberKey: StaffMemberKey,
     request: UnavailableEveryWeekRequest,
     timeZone: string,
-  ): Promise<{ ok: true; unavailableEveryWeek: AddedUnavailableEveryWeek } | Refused<'not_found'>> {
+  ): Promise<Refused<'not_found'> | { ok: true; unavailableEveryWeek: AddedUnavailableEveryWeek }> {
     return db.$transaction(async (tx) => {
       if (!(await lockActiveStaffMemberUntilCommit(tx, staffMemberKey))) return refuse(apiErrorCode.not_found);
       const unavailableEveryWeek = await createUnavailableEveryWeek(tx, staffMemberKey.id, request);

@@ -16,7 +16,7 @@ export function createSetOpeningHoursService({ db, clock }: CreateSetOpeningHour
   return function setOpeningHours(
     department: DepartmentKey,
     { weekdays, periods, shiftNeeds }: UsualDayRequest,
-  ): Promise<{ ok: true; openingHours: OpeningHours } | Refused<'not_found' | 'invalid_request'>> {
+  ): Promise<Refused<'not_found' | 'invalid_request'> | { ok: true; openingHours: OpeningHours }> {
     const now = clock.now();
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, department.venueId);

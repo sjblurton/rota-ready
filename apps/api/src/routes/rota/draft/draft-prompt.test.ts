@@ -106,7 +106,7 @@ function pastWeek(weekStart: string, shifts: ShiftToDraftAround[]): PastWeek {
 type BlockOfArgs = { prompt: string; tag: string };
 
 function blockOf({ prompt, tag }: BlockOfArgs) {
-  return new RegExp(`<${tag}>\\n([\\s\\S]*?)\\n</${tag}>`).exec(prompt)?.[1] ?? '';
+  return new RegExp(String.raw`<${tag}>\n([\s\S]*?)\n</${tag}>`).exec(prompt)?.[1] ?? '';
 }
 
 describe('the system prompt', () => {
@@ -340,7 +340,9 @@ describe('draftPrompt', () => {
     });
 
     it('starts with the most recent', () => {
-      expect(blockOf({ prompt: drafted.prompt, tag: 'past_weeks' }).split('\n')[0]).toBe('Week of Sat, 12 Sept 2026:');
+      expect(blockOf({ prompt: drafted.prompt, tag: 'past_weeks' }).split('\n', 1)[0]).toBe(
+        'Week of Sat, 12 Sept 2026:',
+      );
     });
 
     it('leaves out the Week with no Shifts', () => {

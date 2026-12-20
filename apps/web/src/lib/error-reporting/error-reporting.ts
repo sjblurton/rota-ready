@@ -22,7 +22,7 @@ let isAlreadyHandled: (error: unknown) => boolean = () => false;
 const reported = new Set<string>();
 
 export function browserOf(userAgent: string) {
-  const versionOf = (name: string) => new RegExp(`${name}/(\\d+)`).exec(userAgent)?.[1];
+  const versionOf = (name: string) => new RegExp(String.raw`${name}/(\d+)`).exec(userAgent)?.[1];
   const family = [
     ['Edge', 'Edg'],
     ['Opera', 'OPR'],
@@ -38,7 +38,7 @@ export function browserOf(userAgent: string) {
 }
 
 export function apiPathPattern(path: string) {
-  const segments = (path.split('?')[0] ?? '').split('/');
+  const segments = (path.split('?', 1)[0] ?? '').split('/');
   return segments
     .map((segment, index) => {
       if (segments[index - 1] === 'staff-links') return ':token';
@@ -49,7 +49,7 @@ export function apiPathPattern(path: string) {
 }
 
 export function screenPattern(routePath: string) {
-  const withNames = routePath.replace(/\$([A-Za-z]+)/g, ':$1');
+  const withNames = routePath.replaceAll(/\$([A-Za-z]+)/g, ':$1');
   return withNames.length > 1 ? withNames.replace(/\/$/, '') : withNames;
 }
 
@@ -149,6 +149,6 @@ type StartErrorReportingArgs = {
 export function startErrorReporting({ site, isAlreadyHandled: handled }: StartErrorReportingArgs) {
   siteOfError = site;
   isAlreadyHandled = handled;
-  window.addEventListener('error', (event) => recordError('uncaught', event.error));
-  window.addEventListener('unhandledrejection', (event) => recordError('rejection', event.reason));
+  addEventListener('error', (event) => recordError('uncaught', event.error));
+  addEventListener('unhandledrejection', (event) => recordError('rejection', event.reason));
 }

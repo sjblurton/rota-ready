@@ -102,11 +102,11 @@ export function stackServers(apiCommand: string) {
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.e2e.ts',
-  ...(reuseExistingServer ? {} : { globalTeardown: './e2e/global-teardown.ts' }),
+  ...(!reuseExistingServer && { globalTeardown: './e2e/global-teardown.ts' }),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   failOnFlakyTests: !!process.env.CI,
-  ...(process.env.CI ? { workers: 4 } : {}),
+  ...(process.env.CI && { workers: 4 }),
   reporter: process.env.CI ? [['github'], ['blob']] : 'list',
   use: {
     baseURL: `http://localhost:${webPort}`,

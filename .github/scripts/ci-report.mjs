@@ -28,11 +28,11 @@ const packages = [
 
 function readSummary(dir) {
   const file = resolve(repoRoot, dir, 'coverage/coverage-summary.json');
-  if (!existsSync(file)) return undefined;
+  if (!existsSync(file)) return;
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
   } catch {
-    return undefined;
+    return;
   }
 }
 
@@ -47,7 +47,7 @@ function changedFiles() {
       .split('\n')
       .filter(Boolean);
   } catch {
-    return undefined;
+    return;
   }
 }
 
@@ -107,11 +107,11 @@ function slowJourneyFileLines() {
 
 function readScreensSummary() {
   const file = resolve(repoRoot, 'screens-summary.json');
-  if (!existsSync(file)) return undefined;
+  if (!existsSync(file)) return;
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
   } catch {
-    return undefined;
+    return;
   }
 }
 
@@ -128,22 +128,30 @@ function screensOutcomeLine({ outcome, commit, thisRun }) {
   const count = `${thisRun.length} ${thisRun.length === 1 ? 'screen' : 'screens'}`;
   const commitLink = commit && REPO_URL ? `[${commit.slice(0, 7)}](${REPO_URL}/commit/${commit})` : commit?.slice(0, 7);
   switch (outcome) {
-    case 'pushed':
+    case 'pushed': {
       return `CI committed ${count} that changed in ${commitLink}, so **Files changed** shows each one before and after. That commit's own run checks them again.`;
-    case 'confirmed':
+    }
+    case 'confirmed': {
       return `This commit, ${commitLink}, is CI's screens commit, and this run took the same screens again.`;
-    case 'no-token':
+    }
+    case 'no-token': {
       return `${count} changed, but CI didn't commit them, because the \`SCREENS_PUSH_TOKEN\` secret isn't set (\`bash .github/scripts/screens-token-wizard.sh\` sets it up). They're in ${changedScreensArtifact()}.`;
-    case 'main':
+    }
+    case 'main': {
       return `${count} changed. CI never commits to \`main\`, so they're in ${changedScreensArtifact()}.`;
-    case 'fork':
+    }
+    case 'fork': {
       return `${count} changed. CI never pushes to a fork's branch, so they're in ${changedScreensArtifact()}.`;
-    case 'repeat':
+    }
+    case 'repeat': {
       return `${count} changed again on CI's own screens commit, so a screen isn't the same from run to run. CI didn't push them, to avoid a loop, and the Key screens job fails until that screen is the same every run. They're in ${changedScreensArtifact()}.`;
-    case 'push-failed':
+    }
+    case 'push-failed': {
       return `${count} changed, but CI couldn't push them: either the branch moved on, and the newer commit's run takes them again, or \`SCREENS_PUSH_TOKEN\` has expired, so the Key screens job fails. They're in ${changedScreensArtifact()}.`;
-    default:
+    }
+    default: {
       return 'No key screen changed on this run.';
+    }
   }
 }
 
@@ -170,9 +178,10 @@ function keyScreenLines() {
   ];
 }
 
-const lines = ['<!-- ci-report -->', '## CI report', ''];
-
-lines.push(
+const lines = [
+  '<!-- ci-report -->',
+  '## CI report',
+  '',
   SCREENSHOTS_URL
     ? `**Journey screenshots:** [journey-screenshots](${SCREENSHOTS_URL})`
     : '**Journey screenshots:** none were uploaded on this run.',
@@ -191,7 +200,7 @@ lines.push(
   '',
   '### Coverage',
   '',
-);
+];
 
 const journey = readJourneyCoverage(repoRoot);
 const journeyIsWhole = journey?.incomplete.length === 0;
@@ -272,18 +281,18 @@ function changedFileRow(file) {
     return `| \`${file}\` | coverage unavailable on this run | coverage unavailable on this run |`;
   if (file.startsWith('apps/web/') && holdsRuntimeCode(file))
     return `| \`${file}\` | not in the production build | not in the production build |`;
-  return undefined;
+  return;
 }
 
-if (!changed) {
-  lines.push(`Couldn't diff against \`${baseRef}\`.`);
-} else {
+if (changed) {
   const rows = changed
     .filter((file) => sourceFile.test(file) && !notCounted.test(file))
     .map(changedFileRow)
     .filter(Boolean);
   if (rows.length === 0) lines.push('No source files with coverage changed.');
   else lines.push('| File | Lines | Branches |', '|---|---|---|', ...rows);
+} else {
+  lines.push(`Couldn't diff against \`${baseRef}\`.`);
 }
 
 const footer = [HEAD_SHA && `commit ${HEAD_SHA.slice(0, 7)}`, RUN_URL && `[run](${RUN_URL})`]

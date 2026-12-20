@@ -1,6 +1,6 @@
 import type { Logger } from 'pino';
 
-const FETCH_TIMEOUT_MS = 5_000;
+const FETCH_TIMEOUT_MS = 5000;
 const SOURCE_MAP_MAX_BYTES = 30 * 1024 * 1024;
 
 type SourceMapFetch = { ok: true; body: string } | { ok: false };

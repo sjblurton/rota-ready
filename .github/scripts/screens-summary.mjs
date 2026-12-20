@@ -16,7 +16,7 @@ function changesSince(ref) {
     .split('\n')
     .filter(Boolean)
     .map((line) => {
-      const [status, path] = line.split('\t');
+      const [status, path] = line.split('\t', 2);
       return { status, path, screen: basename(path, '.png') };
     });
 }

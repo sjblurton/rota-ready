@@ -22,7 +22,7 @@ const noCrossFolderRelativeImport = {
 
 function noApiLayerImport(layer: string) {
   return {
-    regex: `-${layer}(\\.js)?$`,
+    regex: String.raw`-${layer}(\.js)?$`,
     allowTypeImports: true,
     message: `This layer cannot import a ${layer} file (ADR-0010).`,
   };

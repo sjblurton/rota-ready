@@ -161,9 +161,9 @@ describe('when the app is running, every route open to a Manager who can view a 
     });
 
     it('gets an empty list from each route that lists Departments', async () => {
-      const lists = ['/api/venues/:venueId/departments', '/api/venues/:venueId/rotas/:weekStart/statuses'];
+      const lists = new Set(['/api/venues/:venueId/departments', '/api/venues/:venueId/rotas/:weekStart/statuses']);
       const answered = await Promise.all(
-        routes.filter(({ route }) => lists.includes(route)).map((route) => answerTo(MANAGER, route, floor.id)),
+        routes.filter(({ route }) => lists.has(route)).map((route) => answerTo(MANAGER, route, floor.id)),
       );
       expect(answered).toEqual([
         { status: 200, body: '[]' },

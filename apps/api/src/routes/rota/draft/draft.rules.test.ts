@@ -34,7 +34,7 @@ function skippedIn(body: string) {
   return body
     .split('\n\n')
     .filter((frame) => frame.startsWith('event: skipped'))
-    .map((frame) => JSON.parse(frame.split('\ndata: ')[1] ?? '{}') as SkippedData);
+    .map((frame) => JSON.parse(frame.split('\ndata: ', 2)[1] ?? '{}') as SkippedData);
 }
 
 describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/draft hard rules', () => {

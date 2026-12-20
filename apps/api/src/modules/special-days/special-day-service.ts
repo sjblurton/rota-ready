@@ -87,7 +87,7 @@ export async function toSaveOrRefuse(
   tx: DbClient,
   venue: SpecialDayVenue,
   { followsBankHoliday, ...request }: SpecialDayRequest,
-): Promise<{ ok: true; toSave: SpecialDayToSave } | Refused<'not_found' | 'special_day_not_bank_holiday'>> {
+): Promise<Refused<'not_found' | 'special_day_not_bank_holiday'> | { ok: true; toSave: SpecialDayToSave }> {
   const departmentIds = request.departments.map(({ departmentId }) => departmentId);
   if ((await countActiveDepartmentsOf(tx, venue.id, departmentIds)) !== departmentIds.length) {
     return refuse(apiErrorCode.not_found);

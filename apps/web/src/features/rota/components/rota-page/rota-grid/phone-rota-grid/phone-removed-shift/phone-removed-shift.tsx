@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 export function PhoneRemovedShift({ times }: { times: string }) {
   const { t } = useTranslation();
-  const [start, end] = times.split('–');
+  const [start, end] = times.split('–', 2);
   return (
     <div
       role="img"

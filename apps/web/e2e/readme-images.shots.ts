@@ -56,8 +56,8 @@ async function rgbaOf(converter: Page, png: Buffer) {
     context?.drawImage(image, 0, 0);
     const pixels = context?.getImageData(0, 0, canvas.width, canvas.height).data ?? new Uint8ClampedArray();
     let binary = '';
-    for (let start = 0; start < pixels.length; start += 0x8000) {
-      binary += String.fromCharCode(...pixels.subarray(start, start + 0x8000));
+    for (let start = 0; start < pixels.length; start += 0x80_00) {
+      binary += String.fromCharCode(...pixels.subarray(start, start + 0x80_00));
     }
     return { width: canvas.width, height: canvas.height, base64: btoa(binary) };
   }, png.toString('base64'));

@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { Rule } from 'eslint';
 import { isMainFileOf, moduleName, type RepoLayout, repoLayout, webPlacement } from './repo-layout.ts';
 
-const featureKinds = ['components', 'hooks', 'queries', 'utils', 'schemas'];
+const featureKinds = new Set(['components', 'hooks', 'queries', 'utils', 'schemas']);
 
 const itemNameOf = (file: string) => moduleName(file).replace(/\.test$/, '');
 
@@ -23,7 +23,7 @@ function itemFolderProblem(layout: RepoLayout, file: string): Problem | null {
   const placement = webPlacement(layout, file);
   if (!placement) return null;
   const { feature, kindFolder, itemFolders } = placement;
-  if (feature && !featureKinds.includes(path.basename(kindFolder ?? ''))) return { messageId: 'notInKindFolder' };
+  if (feature && !featureKinds.has(path.basename(kindFolder ?? ''))) return { messageId: 'notInKindFolder' };
   if (itemFolders.length === 0) {
     const item = itemNameOf(file);
     const suggested = path.join(path.basename(path.dirname(file)), item, path.basename(file));

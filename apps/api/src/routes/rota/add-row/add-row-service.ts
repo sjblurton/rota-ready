@@ -25,7 +25,7 @@ export function createAddRowService({ db, clock }: CreateAddRowServiceArgs) {
     department,
     weekStart,
     row: { staffMemberId, roleId },
-  }: AddRowArgs): Promise<{ ok: true } | Refused<'not_found'>> {
+  }: AddRowArgs): Promise<Refused<'not_found'> | { ok: true }> {
     return db.$transaction(async (tx) => {
       if (!(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
         return refuse(apiErrorCode.not_found);

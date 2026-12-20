@@ -54,27 +54,34 @@ function failedWith(code: ApiErrorCode | undefined): DraftAction {
 
 function draftReducer(state: DraftState, action: DraftAction): DraftState {
   switch (action.event) {
-    case draftActionName.started:
+    case draftActionName.started: {
       return { status: draftStatus.drafting, shiftsAdded: 0, skipped: [] };
-    case draftActionName.stopped:
+    }
+    case draftActionName.stopped: {
       return state.status === draftStatus.drafting
         ? { status: draftStatus.stopped, shiftsAdded: state.shiftsAdded, skipped: state.skipped }
         : state;
-    case draftEventName.shift:
+    }
+    case draftEventName.shift: {
       return { status: draftStatus.drafting, shiftsAdded: state.shiftsAdded + 1, skipped: state.skipped };
-    case draftEventName.skipped:
+    }
+    case draftEventName.skipped: {
       return { status: draftStatus.drafting, shiftsAdded: state.shiftsAdded, skipped: [...state.skipped, action.data] };
-    case draftEventName.done:
+    }
+    case draftEventName.done: {
       return { status: draftStatus.finished, shiftsAdded: state.shiftsAdded, skipped: state.skipped };
-    case draftEventName.stopped_early:
+    }
+    case draftEventName.stopped_early: {
       return { status: draftStatus.stoppedEarly, shiftsAdded: state.shiftsAdded, skipped: state.skipped };
-    case draftEventName.error:
+    }
+    case draftEventName.error: {
       return {
         status: draftStatus.failed,
         shiftsAdded: state.shiftsAdded,
         skipped: state.skipped,
         code: action.data.code,
       };
+    }
   }
 }
 

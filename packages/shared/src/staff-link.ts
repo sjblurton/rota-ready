@@ -82,5 +82,5 @@ export type ConfirmShownShiftsRequest = z.output<typeof confirmShownShiftsReques
 export const confirmedShiftsSchema = z.object({ confirmedShiftIds: z.array(z.uuid()) });
 
 export function firstNameOf(name: string): string {
-  return name.trim().split(/\s+/)[0] ?? name;
+  return name.trim().split(/\s+/, 1)[0] ?? name;
 }

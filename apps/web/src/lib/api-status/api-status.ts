@@ -17,10 +17,10 @@ type ApiStatus = {
 };
 
 export const API_GIVE_UP_AFTER_MS = 90_000;
-const SLOW_AFTER_MS = 5_000;
-const SLOW_HIDES_AFTER_QUIET_MS = 2_000;
+const SLOW_AFTER_MS = 5000;
+const SLOW_HIDES_AFTER_QUIET_MS = 2000;
 const LONGEST_HEALTH_CHECK_GAP_MS = 30_000;
-const HEALTH_CHECK_GAPS_MS = [5_000, 10_000, 20_000, LONGEST_HEALTH_CHECK_GAP_MS] as const;
+const HEALTH_CHECK_GAPS_MS = [5000, 10_000, 20_000, LONGEST_HEALTH_CHECK_GAP_MS] as const;
 const dbOk = healthResponseSchema.shape.db.enum.ok;
 
 let status: ApiStatus = { outage: undefined, slow: false, loadingPageShown: false };
@@ -154,12 +154,12 @@ function reportOffline() {
 
 export function watchBrowserConnection() {
   document.addEventListener('visibilitychange', checkWhenBackOnTab);
-  window.addEventListener('online', checkWhenBackOnline);
-  window.addEventListener('offline', reportOffline);
+  addEventListener('online', checkWhenBackOnline);
+  addEventListener('offline', reportOffline);
   return () => {
     document.removeEventListener('visibilitychange', checkWhenBackOnTab);
-    window.removeEventListener('online', checkWhenBackOnline);
-    window.removeEventListener('offline', reportOffline);
+    removeEventListener('online', checkWhenBackOnline);
+    removeEventListener('offline', reportOffline);
   };
 }
 

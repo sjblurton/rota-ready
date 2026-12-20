@@ -2,7 +2,7 @@ import type { HealthResponse } from '@rota-ready/shared';
 import type { Db } from '#src/lib/db.js';
 import { pingDatabase } from './check-health-data.js';
 
-const DB_HEALTH_TIMEOUT_MS = 1_000;
+const DB_HEALTH_TIMEOUT_MS = 1000;
 
 function checkDb(db: Db): Promise<'ok' | 'down'> {
   const timeout = new Promise<'down'>((resolve) => setTimeout(() => resolve('down'), DB_HEALTH_TIMEOUT_MS).unref());

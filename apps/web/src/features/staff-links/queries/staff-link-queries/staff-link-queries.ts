@@ -35,7 +35,7 @@ export function setStaffLink(queryClient: QueryClient, { venueId, staffMemberId,
 }
 
 export function staffLinkUrl(token: string) {
-  return new URL(`/s/${token}`, window.location.origin).href;
+  return new URL(`/s/${token}`, location.origin).href;
 }
 
 function staffLinkPagePath(token: string) {

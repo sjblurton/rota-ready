@@ -206,7 +206,7 @@ test.describe.serial('Sign-up and the Venue', () => {
     await page.getByRole('button', { name: 'Save name' }).click();
     await expect(page.getByRole('alert').filter({ hasText: "Can't reach Rota Ready. Trying again…" })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Save name' })).toBeEnabled();
-    await page.waitForTimeout(1_000);
+    await page.waitForTimeout(1000);
     expect(await toast().count()).toBe(0);
     await expect(page.locator('form').getByRole('alert')).toHaveCount(0);
     await expect(page.getByLabel('Venue name')).toHaveValue('The Bell and Anchor');

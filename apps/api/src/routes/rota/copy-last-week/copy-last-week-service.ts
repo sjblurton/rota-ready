@@ -86,7 +86,7 @@ async function withoutClashes(tx: Prisma.TransactionClient, venueId: string, cop
     from: earliestStart,
     to: latestEnd,
   });
-  return forActiveStaff.filter((copy) => !existing.some((shift) => overlaps(copy, shift)));
+  return forActiveStaff.filter((copy) => existing.every((shift) => !overlaps(copy, shift)));
 }
 
 type CreateCopyLastWeekServiceArgs = { db: Db; clock: Clock };
@@ -105,7 +105,7 @@ export function createCopyLastWeekService({ db, clock }: CreateCopyLastWeekServi
     department,
     weekStart,
   }: CopyLastWeekArgs): Promise<
-    { ok: true; skippedShifts: number } | Refused<'rota_already_published' | 'rota_has_shifts'>
+    Refused<'rota_already_published' | 'rota_has_shifts'> | { ok: true; skippedShifts: number }
   > {
     const rota = await findOrStartRota(db, department, weekStart);
     return db.$transaction(async (tx) => {

@@ -69,16 +69,16 @@ class SeedRefusedError extends Error {
 
 type Failed = { ok: false; code: ApiErrorCode };
 
-function didSucceed<Result extends { ok: true } | Failed>(result: Result): result is Extract<Result, { ok: true }> {
+function didSucceed<Result extends Failed | { ok: true }>(result: Result): result is Extract<Result, { ok: true }> {
   return result.ok;
 }
 
-function refusalCodeOf(result: { ok: true } | Failed) {
+function refusalCodeOf(result: Failed | { ok: true }) {
   if (result.ok) throw new Error('A result that succeeded has no refusal code');
   return result.code;
 }
 
-function succeeded<Result extends { ok: true } | Failed>(step: string, result: Result) {
+function succeeded<Result extends Failed | { ok: true }>(step: string, result: Result) {
   if (didSucceed(result)) return result;
   throw new SeedRefusedError(step, refusalCodeOf(result));
 }

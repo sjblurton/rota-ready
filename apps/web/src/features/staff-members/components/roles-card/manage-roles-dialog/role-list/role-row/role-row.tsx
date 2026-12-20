@@ -60,7 +60,7 @@ export function RoleRow({ venueId, role, roles, departments, action, onEdit, onD
           type="button"
           size="sm"
           variant="ghost"
-          disabled={!roles.some((other) => other.id !== role.id && other.departmentId === role.departmentId)}
+          disabled={roles.every((other) => other.id === role.id || other.departmentId !== role.departmentId)}
           aria-label={t('roles.manage.mergeLabel', { name: role.name })}
           onClick={() => onEdit('merge')}
         >

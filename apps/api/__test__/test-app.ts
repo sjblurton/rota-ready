@@ -22,7 +22,7 @@ const ISSUER = 'http://auth.test/auth/v1';
 const KEY_ID = 'test-key';
 const WEB_URL = 'http://web.test';
 const DEFAULT_NOW = '2026-01-05T12:00:00.000Z';
-const BLOCKED_REQUEST_TIMEOUT_MS = 2_000;
+const BLOCKED_REQUEST_TIMEOUT_MS = 2000;
 const PING_INTERVAL_MS = 50;
 
 interface TokenSubject {
@@ -90,7 +90,7 @@ type ScriptedEnding = 'done' | 'fail' | 'wait-for-abort';
 
 const SCRIPTED_DRAFT_MODEL = 'scripted-draft-model';
 const SCRIPTED_TOKENS: TokensUsed = {
-  inputTokens: 1_200,
+  inputTokens: 1200,
   outputTokens: 300,
   cacheReadTokens: 800,
   cacheWriteTokens: 400,
