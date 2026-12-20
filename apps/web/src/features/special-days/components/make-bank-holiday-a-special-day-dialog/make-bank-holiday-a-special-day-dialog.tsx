@@ -3,14 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/shadcn/components/ui/dialog';
+import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { AddSpecialDayForm } from '@/features/special-days/components/add-special-day-form/add-special-day-form';
 import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 
@@ -27,8 +20,10 @@ export function MakeBankHolidayASpecialDayDialog({ venueId, bankHoliday }: MakeB
   if (specialDayOn(bankHoliday.date, specialDays)) return null;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
+    <FormDialog
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
         <Button
           variant="ghost"
           size="sm"
@@ -36,14 +31,13 @@ export function MakeBankHolidayASpecialDayDialog({ venueId, bankHoliday }: MakeB
         >
           {t('specialDays.fromBankHoliday.button')}
         </Button>
-      </DialogTrigger>
-      <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>{t('specialDays.fromBankHoliday.title', { title: bankHoliday.title })}</DialogTitle>
-          <DialogDescription>{t('specialDays.form.description')}</DialogDescription>
-        </DialogHeader>
-        <AddSpecialDayForm venueId={venueId} bankHoliday={bankHoliday} onDone={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
+      }
+      title={t('specialDays.fromBankHoliday.title', { title: bankHoliday.title })}
+      description={t('specialDays.form.description')}
+      size="wide"
+      closeButtonOnComputer={false}
+    >
+      <AddSpecialDayForm venueId={venueId} bankHoliday={bankHoliday} onDone={() => setOpen(false)} />
+    </FormDialog>
   );
 }

@@ -19,10 +19,11 @@ import type {
   UpdateDepartment,
 } from '@rota-ready/shared';
 import { pino } from 'pino';
-import type { DepartmentAccessLevel, Shift, StaffMember, Venue } from '#src/generated/prisma/client.js';
+import type { Shift, StaffMember, Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import type { Refused } from '#src/lib/service-result.js';
-import { createBankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
+import { createSpecialDay } from '#src/modules/special-days/special-day-data.js';
+import { changeHoursOf, freeDateOrRefuse, shown } from '#src/modules/special-days/special-day-service.js';
 import { createAddDepartmentService } from '#src/routes/departments/add-department/add-department-service.js';
 import { createDepartmentService } from '#src/modules/departments/department-service.js';
 import { createUpdateDepartmentService } from '#src/routes/departments/update-department/update-department-service.js';
@@ -49,9 +50,6 @@ import { createAddUnavailableDateService } from '#src/routes/unavailable-dates/a
 import { createAddUnavailableEveryWeekService } from '#src/routes/unavailable-every-week/add-unavailable-every-week/add-unavailable-every-week-service.js';
 import { createRecordSignInService } from '#src/routes/users/record-sign-in/record-sign-in-service.js';
 import { createCreateVenueService } from '#src/routes/venues/create-venue/create-venue-service.js';
-import { addVenueManager } from '#src/modules/venues/venue-data.js';
-
-import { operatorRecordsFor } from './operator-records.js';
 
 export interface SeedOwner {
   id: string;
@@ -90,15 +88,9 @@ type AddRowArgs = { venue: Venue; department: SeedDepartment; weekStart: string;
 export function createSeeder({ db, staffLinkKey }: CreateSeederArgs) {
   let now = new Date(0);
   let actingUserId = '';
+  let builtVenueId: string | null = null;
   const clock = { now: () => now };
   const logger = pino({ enabled: false });
-  let govUkAnswer: unknown = null;
-  const bankHolidays = createBankHolidayService({
-    db,
-    clock,
-    source: { fetchBankHolidays: () => Promise.resolve(govUkAnswer ? { ok: true, body: govUkAnswer } : { ok: false }) },
-    logger,
-  });
   const createVenueService = createCreateVenueService({ db });
   const recordSignInService = createRecordSignInService({ db });
   const departments = createDepartmentService({ db });
@@ -134,6 +126,10 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArgs) {
   const copyLastWeekService = createCopyLastWeekService({ db, clock });
 
   return {
+    venueBuilt() {
+      return builtVenueId;
+    },
+
     setClock(instant: Date) {
       now = instant;
     },
@@ -141,16 +137,9 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArgs) {
     async createVenue(owner: SeedOwner, details: CreateVenueRequest) {
       actingUserId = owner.id;
       await recordSignInService({ userId: owner.id, email: owner.email });
-      return succeeded('create the Venue', await createVenueService(owner.id, details)).venue;
-    },
-
-    async addManager(venue: Venue, manager: SeedOwner) {
-      await recordSignInService({ userId: manager.id, email: manager.email });
-      await addVenueManager(db, { userId: manager.id, venueId: venue.id });
-    },
-
-    async giveDepartmentAccess(manager: SeedOwner, department: SeedDepartment, level: DepartmentAccessLevel) {
-      await db.departmentAccess.create({ data: { userId: manager.id, departmentId: department.id, level } });
+      const { venue } = succeeded('create the Venue', await createVenueService(owner.id, details));
+      builtVenueId = venue.id;
+      return venue;
     },
 
     putOnPlan(venue: Venue, plan: Plan): Promise<Venue> {
@@ -225,12 +214,18 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArgs) {
     },
 
     async addSpecialDayOnBankHoliday(venue: Venue, request: SpecialDayRequest, bankHoliday: BankHoliday) {
-      const division = { events: [bankHoliday] };
-      govUkAnswer = { 'england-and-wales': division, scotland: division, 'northern-ireland': division };
-      await bankHolidays.shownTo(venue);
-      govUkAnswer = null;
-      const added = await addSpecialDayService(venue, request);
-      await db.bankHolidayCopy.deleteMany();
+      const { date, note, periods, departments, repeatsEveryYear } = request;
+      const toSave = { date, note, periods, departments, repeatsEveryYear, followsBankHoliday: bankHoliday.title };
+      const added = await changeHoursOf(db, {
+        clock,
+        venue,
+        change: async (tx) => {
+          const taken = await freeDateOrRefuse(tx, { venue, toSave });
+          if (taken) return taken;
+          const specialDay = await createSpecialDay(tx, { venue, toSave });
+          return { ok: true as const, specialDay: await shown(tx, { clock, venue, specialDay }) };
+        },
+      });
       succeeded(`add the Special Day on ${request.date}, the ${bankHoliday.title} Bank Holiday`, added);
     },
 
@@ -289,18 +284,6 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArgs) {
       );
     },
 
-    async addOperatorRecords(venue: Venue, owner: SeedOwner, now: Date) {
-      const { usageRecords, errorGroups } = operatorRecordsFor(venue, owner.id, now);
-      await db.usageRecord.deleteMany({ where: { userId: owner.id } });
-      await db.errorGroup.deleteMany({
-        where: { OR: errorGroups.map(({ group: { source, message, screen } }) => ({ source, message, screen })) },
-      });
-      await db.usageRecord.createMany({ data: usageRecords });
-      for (const { group, occurrences } of errorGroups) {
-        await db.errorGroup.create({ data: { ...group, occurrences: { create: occurrences } } });
-      }
-    },
-
     async respond(shift: Shift, answer: ShiftAnswer) {
       const key = { id: shift.staffMemberId, venueId: shift.venueId };
       const { token } = succeeded('find the Staff Link', await getStaffLinkService(key));
@@ -321,5 +304,3 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArgs) {
 }
 
 export type Seeder = ReturnType<typeof createSeeder>;
-
-export type VenueSeed = (seeder: Seeder, owner: SeedOwner, today: string) => Promise<void>;

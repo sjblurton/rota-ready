@@ -30,6 +30,7 @@
     "test:migrations": ".github/scripts/test-migrations.sh",
     "test:file-times": "node .github/scripts/check-test-file-times.mjs",
     "test:scripts": "vitest run --dir .github/scripts",
+    "in-turn": ".github/scripts/in-turn.sh",
     "prove-red": ".github/scripts/prove-red.sh",
     "pr:shot": ".github/scripts/pr-shot.sh",
     "pr:wait": ".github/scripts/pr-wait-merge.sh",

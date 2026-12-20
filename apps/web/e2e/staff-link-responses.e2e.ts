@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
-import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep, phoneOptions } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, openPageIn, screenshotStep, phoneOptions } from './journey-page';
 import {
   addRole,
   addShift,
@@ -118,7 +118,7 @@ test.describe.serial('Staff Link responses', () => {
   test("Confirms Sunday's Shift from Sam's Staff Link page", async ({ browser, browserName }, testInfo) => {
     const sunday = addDays(plannedWeek, 6);
     privateWindow = await browser.newContext(phoneOptions(browser));
-    staffLinkPage = await privateWindow.newPage();
+    staffLinkPage = await openPageIn(privateWindow);
     await staffLinkPage.goto(samsNewLink);
     await staffLinkPage.getByRole('button', { name: `Confirm your Shift on ${formatLocalDate(sunday)}` }).click();
     await expect(staffLinkShift(sunday)).toContainText('Confirmed');

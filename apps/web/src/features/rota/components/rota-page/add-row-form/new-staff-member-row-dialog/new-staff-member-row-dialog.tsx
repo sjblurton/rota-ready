@@ -3,14 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/shadcn/components/ui/dialog';
+import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { useAddRow } from '@/features/rota/components/rota-page/add-row-mutation/add-row-mutation';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { AddStaffMemberForm } from '@/features/staff-members/components/add-staff-member-form/add-staff-member-form';
@@ -27,8 +20,10 @@ export function NewStaffMemberRowDialog({ rotaRef }: { rotaRef: RotaRef }) {
 
   return (
     <div className="flex flex-col gap-1">
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild>
+      <FormDialog
+        open={open}
+        onOpenChange={setOpen}
+        trigger={
           <Button
             type="button"
             variant="outline"
@@ -38,19 +33,18 @@ export function NewStaffMemberRowDialog({ rotaRef }: { rotaRef: RotaRef }) {
           >
             {t('rota.addRow.newStaffMember')}
           </Button>
-        </DialogTrigger>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
-          <DialogHeader>
-            <DialogTitle>{t('rota.addRow.newStaffMemberTitle')}</DialogTitle>
-            <DialogDescription>{t('rota.addRow.newStaffMemberDescription')}</DialogDescription>
-          </DialogHeader>
-          <AddStaffMemberForm
-            venueId={rotaRef.venueId}
-            departmentId={rotaRef.departmentId}
-            onAdded={(added) => addRow.mutate({ staffMemberId: added.id })}
-          />
-        </DialogContent>
-      </Dialog>
+        }
+        title={t('rota.addRow.newStaffMemberTitle')}
+        description={t('rota.addRow.newStaffMemberDescription')}
+        size="wide"
+      >
+        <AddStaffMemberForm
+          inDialog
+          venueId={rotaRef.venueId}
+          departmentId={rotaRef.departmentId}
+          onAdded={(added) => addRow.mutate({ staffMemberId: added.id })}
+        />
+      </FormDialog>
       {atLimit && (
         <p id={limitId} className="text-sm text-muted-foreground">
           {t('errors.staffMemberLimitReached')}

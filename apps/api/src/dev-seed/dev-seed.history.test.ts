@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { addDays, weekDays } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { startTestApp, type TestApp } from '#test/test-app.js';
-import { seedBusyVenue } from './busy-venue.js';
+import { seedBusyVenue } from './seed-busy-venue.js';
 import { reseedVenueOf } from './reseed.js';
 import { allowSlowHooks } from '#test/slow-hooks.js';
 

@@ -3,14 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/shadcn/components/ui/dialog';
+import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { AddDepartmentForm } from './add-department-form/add-department-form';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 
@@ -20,19 +13,18 @@ export function AddDepartmentDialog({ venueId }: { venueId: string }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
+    <FormDialog
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
         <Button size="sm" variant="outline" disabled={departments.length >= DEPARTMENT_LIMIT}>
           {t('departments.add.button')}
         </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('departments.add.title')}</DialogTitle>
-          <DialogDescription>{t('departments.add.description')}</DialogDescription>
-        </DialogHeader>
-        <AddDepartmentForm venueId={venueId} departments={departments} onDone={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
+      }
+      title={t('departments.add.title')}
+      description={t('departments.add.description')}
+    >
+      <AddDepartmentForm venueId={venueId} departments={departments} onDone={() => setOpen(false)} />
+    </FormDialog>
   );
 }
