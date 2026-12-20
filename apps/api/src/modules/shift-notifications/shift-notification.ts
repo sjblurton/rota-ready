@@ -41,7 +41,9 @@ function liveTimesOf({ staffMemberId, startsAt, endsAt, untilClose }: Shift): No
 }
 
 function shownEndDiffers(notified: NotifiedShiftTimes, live: NotifiedShiftTimes) {
-  if (notified.untilClose || live.untilClose) return notified.untilClose !== live.untilClose;
+  if (notified.untilClose || live.untilClose) {
+    return notified.untilClose !== live.untilClose;
+  }
   return notified.endsAt.getTime() !== live.endsAt.getTime();
 }
 
@@ -56,7 +58,9 @@ function differsFromNotified(notified: NotifiedShiftTimes, live: NotifiedShiftTi
 export function previousShownToStaff(shift: Shift): ShownShiftTimes | null {
   const { notifiedStaffMemberId, previousStaffMemberId, previousStartsAt, previousEndsAt, previousUntilClose } = shift;
   const wasSentToTheSameStaffMember = notifiedStaffMemberId !== null && previousStaffMemberId === notifiedStaffMemberId;
-  if (!wasSentToTheSameStaffMember || !previousStartsAt || !previousEndsAt) return null;
+  if (!wasSentToTheSameStaffMember || !previousStartsAt || !previousEndsAt) {
+    return null;
+  }
   return { startsAt: previousStartsAt, endsAt: previousEndsAt, untilClose: previousUntilClose };
 }
 
@@ -70,7 +74,9 @@ function shownEndOf(shift: Shift, notified: NotifiedShiftTimes) {
 
 export function shownToStaff<S extends Shift>(shift: S): ShownToStaff<S> | null {
   const notified = notifiedOf(shift);
-  if (!notified) return null;
+  if (!notified) {
+    return null;
+  }
   return {
     ...shift,
     startsAt: notified.startsAt,
@@ -82,7 +88,9 @@ export function shownToStaff<S extends Shift>(shift: S): ShownToStaff<S> | null 
 
 export function lastSentVersionOf<S extends Shift>(shift: S): ShownToStaff<S> | null {
   const shown = shownToStaff(shift);
-  if (!shown) return null;
+  if (!shown) {
+    return null;
+  }
   return { ...shown, staffMemberId: shift.notifiedStaffMemberId ?? shown.staffMemberId };
 }
 
@@ -92,7 +100,9 @@ export function roleShownWith<S extends Shift & { role: { name: string } }>(show
 
 export function liveMatchesNotified(shift: Shift): ShownShiftTimes | null {
   const notified = notifiedOf(shift);
-  if (!notified || shift.deletedAt !== null || differsFromNotified(notified, liveTimesOf(shift))) return null;
+  if (!notified || shift.deletedAt !== null || differsFromNotified(notified, liveTimesOf(shift))) {
+    return null;
+  }
   return { startsAt: notified.startsAt, endsAt: notified.endsAt, untilClose: notified.untilClose };
 }
 
@@ -110,7 +120,9 @@ export function notificationOf(shift: Shift, rotaStatus: RotaStatus): ShiftNotif
 
 export function sentUpdateOf(shift: Shift, rotaStatus: RotaStatus): SentUpdate | null {
   const { notified, changed, removedFrom } = notificationOf(shift, rotaStatus);
-  if (!changed && !removedFrom) return null;
+  if (!changed && !removedFrom) {
+    return null;
+  }
   return {
     nowNotified: shift.deletedAt === null ? liveTimesOf(shift) : null,
     notifiedBefore: notified,

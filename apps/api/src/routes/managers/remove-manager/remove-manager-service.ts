@@ -12,7 +12,9 @@ export function createRemoveManagerService({ db }: { db: Db }) {
     managerId,
   }: RemoveManagerArguments): Promise<Refused<'not_found'> | { ok: true }> {
     return withVenueLocked(db, venueId, async (tx) => {
-      if (!(await isManagerOfVenue(tx, { venueId, userId: managerId }))) return refuse(apiErrorCode.not_found);
+      if (!(await isManagerOfVenue(tx, { venueId, userId: managerId }))) {
+        return refuse(apiErrorCode.not_found);
+      }
       await removeManagerFromVenue(tx, { venueId, userId: managerId });
       return { ok: true };
     });

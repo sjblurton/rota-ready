@@ -17,7 +17,9 @@ export function createArchiveStaffMemberService({ db, clock }: CreateArchiveStaf
   ): Promise<Refused<'not_found' | 'staff_member_has_upcoming_shifts'> | { ok: true }> {
     const now = clock.now();
     return db.$transaction(async (tx) => {
-      if (!(await lockActiveStaffMemberUntilCommit(tx, key))) return refuse(apiErrorCode.not_found);
+      if (!(await lockActiveStaffMemberUntilCommit(tx, key))) {
+        return refuse(apiErrorCode.not_found);
+      }
       if (await hasShiftEndingAfter(tx, key.id, now)) {
         return refuse(apiErrorCode.staff_member_has_upcoming_shifts);
       }

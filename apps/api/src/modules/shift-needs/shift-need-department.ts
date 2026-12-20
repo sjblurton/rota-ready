@@ -11,6 +11,8 @@ export function departmentIfPlanHasShiftNeeds(
   { venue, departmentId }: DepartmentIfPlanHasShiftNeedsArguments,
   { archived }: { archived: ArchivedDepartment },
 ) {
-  if (!planIncludes(venue.plan, feature.shift_needs)) return Promise.resolve(refuse(apiErrorCode.not_in_plan));
+  if (!planIncludes(venue.plan, feature.shift_needs)) {
+    return Promise.resolve(refuse(apiErrorCode.not_in_plan));
+  }
   return departmentOfVenue(departments, { venueId: venue.id, departmentId }, { archived });
 }

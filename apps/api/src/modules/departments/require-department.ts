@@ -12,8 +12,12 @@ export async function departmentOfVenue(
   { archived }: { archived: ArchivedDepartment },
 ) {
   const department = await departments.departmentOf({ venueId, id: departmentId });
-  if (!department) return refuse(apiErrorCode.not_found);
+  if (!department) {
+    return refuse(apiErrorCode.not_found);
+  }
   const { archivedAt, ...readable } = department;
-  if (archivedAt && archived === 'refused') return refuse(apiErrorCode.not_found);
+  if (archivedAt && archived === 'refused') {
+    return refuse(apiErrorCode.not_found);
+  }
   return found({ department: readable });
 }

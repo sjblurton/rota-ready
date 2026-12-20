@@ -16,7 +16,9 @@ export function createMoveRoleService({ db }: { db: Db }) {
       await lockVenueUntilCommit(tx, venueId);
       const role = await findActiveRole(tx, { venueId, id });
       const department = await findActiveDepartment(tx, { venueId, id: departmentId });
-      if (!role || !department) return refuse(apiErrorCode.not_found);
+      if (!role || !department) {
+        return refuse(apiErrorCode.not_found);
+      }
       return { ok: true, role: await moveRoleToDepartment(tx, { id: role.id, departmentId: department.id }) };
     });
   };

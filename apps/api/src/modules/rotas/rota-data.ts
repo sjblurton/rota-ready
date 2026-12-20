@@ -115,7 +115,9 @@ export async function lockRotaUntilCommit(tx: Prisma.TransactionClient, rotaId: 
 }
 
 export async function lockRotasUntilCommit(tx: Prisma.TransactionClient, rotaIds: string[]) {
-  if (rotaIds.length === 0) return;
+  if (rotaIds.length === 0) {
+    return;
+  }
   await tx.$queryRaw`
     SELECT id FROM rotas WHERE id IN (${Prisma.join(rotaIds.map((id) => Prisma.sql`${id}::uuid`))})
     ORDER BY id FOR NO KEY UPDATE

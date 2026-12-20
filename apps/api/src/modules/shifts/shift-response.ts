@@ -85,7 +85,9 @@ type ShiftRefusal = Exclude<SavedShiftResult, { ok: true }>;
 export function shiftRefusal(
   refused: ShiftRefusal,
 ): Refused<ShiftRefusal['code']> & Pick<RefusedWithDetails, 'details'> {
-  if (!('otherDepartmentShift' in refused)) return refused;
+  if (!('otherDepartmentShift' in refused)) {
+    return refused;
+  }
   const { department, startsAt, endsAt, untilClose } = refused.otherDepartmentShift;
   return {
     ok: false,

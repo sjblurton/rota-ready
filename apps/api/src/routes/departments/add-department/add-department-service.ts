@@ -68,7 +68,9 @@ async function hoursSource(
   tx: Prisma.TransactionClient,
   { venueId, departments, copyHoursFrom }: HoursSourceArguments,
 ): Promise<HoursSource | undefined> {
-  if (copyHoursFrom === undefined) return departments[0];
+  if (copyHoursFrom === undefined) {
+    return departments[0];
+  }
   return (await findActiveDepartment(tx, { venueId, id: copyHoursFrom })) ?? undefined;
 }
 
@@ -83,7 +85,9 @@ export function createAddDepartmentService({ db }: { db: Db }) {
         return refuse(apiErrorCode.department_limit_reached);
       }
       const source = await hoursSource(tx, { venueId, departments, copyHoursFrom });
-      if (!source) return refuse(apiErrorCode.not_found);
+      if (!source) {
+        return refuse(apiErrorCode.not_found);
+      }
       if (currentDepartmentName === undefined) {
         return addNamed(tx, { venueId, name, source });
       }

@@ -51,7 +51,9 @@ export function createNotifyStaff({ db, staffLinkKey, emailSender, webUrl, logge
   ): Promise<StaffLinkEmailResult<Recipient>> {
     const { staffMember } = recipient;
     const token = await staffLinkTokenOf(staffMember);
-    if (!staffMember.email) return { ...recipient, status: emailStatusSchema.enum.no_email, staffLinkToken: token };
+    if (!staffMember.email) {
+      return { ...recipient, status: emailStatusSchema.enum.no_email, staffLinkToken: token };
+    }
     const email = message(recipient, new URL(`/s/${token}`, webUrl).href);
     const sent = await emailSender.send({ to: staffMember.email, ...email });
     if (!sent.ok) {

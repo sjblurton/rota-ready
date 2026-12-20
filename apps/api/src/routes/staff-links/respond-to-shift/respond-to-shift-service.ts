@@ -27,7 +27,9 @@ export function createRespondToShiftService({ db, clock }: CreateRespondToShiftS
   async function shownBeforeDeploy({ staffMemberId, shiftId }: ShownBeforeDeployArguments) {
     const stored = await findPublishedShiftShownTo(db, { staffMemberId, shiftId });
     const times = stored && liveMatchesNotified(stored);
-    if (!times) return null;
+    if (!times) {
+      return null;
+    }
     return { startsAt: times.startsAt.toISOString(), endsAt: times.endsAt.toISOString(), untilClose: times.untilClose };
   }
 
@@ -50,14 +52,18 @@ export function createRespondToShiftService({ db, clock }: CreateRespondToShiftS
           respondedAt: now,
         },
       );
-      if (!updated) return null;
+      if (!updated) {
+        return null;
+      }
       await clearPreviousTimesShownTo(tx, { staffMemberId: staffMember.id, shiftId });
       return findPublishedShiftShownToWithDetails(tx, { staffMemberId: staffMember.id, shiftId });
     });
     if (!answered) {
       const stored = await findPublishedShiftShownTo(db, { staffMemberId: staffMember.id, shiftId });
       const shownNow = stored && shownToStaff(stored);
-      if (!shownNow) return refuse(apiErrorCode.not_found);
+      if (!shownNow) {
+        return refuse(apiErrorCode.not_found);
+      }
       return refuse(shownNow.startsAt <= now ? apiErrorCode.shift_started : apiErrorCode.shift_changed);
     }
     const shift = shownToStaff(answered);

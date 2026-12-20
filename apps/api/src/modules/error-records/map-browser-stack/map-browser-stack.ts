@@ -42,9 +42,13 @@ export function createBrowserStackMapper({
   function frameOf(line: string): Frame | null {
     const found = FRAME_LOCATION.exec(line);
     const [location, scriptHref, lineNumber, columnNumber] = found ?? [];
-    if (!location || !scriptHref || !lineNumber || !columnNumber) return null;
+    if (!location || !scriptHref || !lineNumber || !columnNumber) {
+      return null;
+    }
     const script = new URL(scriptHref);
-    if (script.origin !== webOrigin || !script.pathname.endsWith('.js')) return null;
+    if (script.origin !== webOrigin || !script.pathname.endsWith('.js')) {
+      return null;
+    }
     return {
       location,
       mapUrl: new URL(`${script.pathname}.map`, webOrigin),
@@ -56,9 +60,13 @@ export function createBrowserStackMapper({
   function rememberMissing(key: string) {
     missingSince.delete(key);
     missingSince.set(key, clock.now().getTime());
-    if (missingSince.size <= MISSING_MAPS_REMEMBERED) return;
+    if (missingSince.size <= MISSING_MAPS_REMEMBERED) {
+      return;
+    }
     const oldest = missingSince.keys().next();
-    if (!oldest.done) missingSince.delete(oldest.value);
+    if (!oldest.done) {
+      missingSince.delete(oldest.value);
+    }
   }
 
   function isRecentlyMissing(key: string) {
@@ -68,7 +76,9 @@ export function createBrowserStackMapper({
 
   async function loadMap(mapUrl: URL) {
     const fetched = await source.fetchSourceMap(mapUrl);
-    if (!fetched.ok) return null;
+    if (!fetched.ok) {
+      return null;
+    }
     try {
       return new TraceMap(fetched.body);
     } catch {
@@ -79,8 +89,12 @@ export function createBrowserStackMapper({
   function mapFor(mapUrl: URL) {
     const key = mapUrl.href;
     const cached = maps.get(key);
-    if (cached) return cached;
-    if (isRecentlyMissing(key)) return Promise.resolve(null);
+    if (cached) {
+      return cached;
+    }
+    if (isRecentlyMissing(key)) {
+      return Promise.resolve(null);
+    }
     const pending = loadMap(mapUrl).then((map) => {
       if (!map) {
         maps.delete(key);
@@ -91,14 +105,18 @@ export function createBrowserStackMapper({
     maps.set(key, pending);
     if (maps.size > MAPS_KEPT) {
       const oldest = maps.keys().next();
-      if (!oldest.done) maps.delete(oldest.value);
+      if (!oldest.done) {
+        maps.delete(oldest.value);
+      }
     }
     return pending;
   }
 
   function readable(line: string, frame: Frame, map: TraceMap) {
     const original = originalPositionFor(map, { line: frame.line, column: frame.column });
-    if (original.source === null) return null;
+    if (original.source === null) {
+      return null;
+    }
     const file = original.source.replace(LEADING_PARENT_SEGMENTS, '');
     return line.replace(frame.location, () => `${file}:${original.line}:${original.column + 1}`);
   }
@@ -121,7 +139,9 @@ export function createBrowserStackMapper({
       const frame = frames[index];
       const map = frame && loaded.get(frame.mapUrl.href);
       const mappedLine = frame && map ? readable(line, frame, map) : null;
-      if (mappedLine !== null) isMapped = true;
+      if (mappedLine !== null) {
+        isMapped = true;
+      }
       return mappedLine ?? line;
     });
     return { stack: result.join('\n').slice(0, ERROR_STACK_MAX_LENGTH), mapped: isMapped };

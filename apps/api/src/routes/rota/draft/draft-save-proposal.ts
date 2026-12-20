@@ -47,7 +47,9 @@ type EndOfArguments = {
 };
 
 function endOf({ proposal, startsAt, venue, closes }: EndOfArguments) {
-  if (proposal.end === UNTIL_CLOSE_END) return untilCloseEnd(startsAt, closes);
+  if (proposal.end === UNTIL_CLOSE_END) {
+    return untilCloseEnd(startsAt, closes);
+  }
   return shiftEndsAt({
     localDate: proposal.date,
     startTime: proposal.start,
@@ -140,8 +142,12 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
     const { venue, userId, department, weekStart, draftRunId } = context;
     const refuse = (...reasons: ShiftSkip[]) => skippedProposal(context, proposal, reasons);
     const existingRota = await findRotaOfWeek(tx, { departmentId: department.id, weekStart });
-    if (existingRota) await lockRotaUntilCommit(tx, existingRota.id);
-    if (existingRota && existingRota.status !== RotaStatus.draft) return refuse({ code: shiftSkipCode.rota_published });
+    if (existingRota) {
+      await lockRotaUntilCommit(tx, existingRota.id);
+    }
+    if (existingRota && existingRota.status !== RotaStatus.draft) {
+      return refuse({ code: shiftSkipCode.rota_published });
+    }
     if (!(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
       return refuse({ code: shiftSkipCode.staff_member_left });
     }
@@ -149,17 +155,27 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
       departmentId: department.id,
       nameKey: roleNameKey(proposal.role),
     });
-    if (!role) return refuse({ code: shiftSkipCode.role_not_in_department });
+    if (!role) {
+      return refuse({ code: shiftSkipCode.role_not_in_department });
+    }
     await shareVenueUntilCommit(tx, venue.id);
     const endsAt = endOf({ proposal, startsAt, venue, closes: await closesOf(tx, venue, department.id) });
-    if (!endsAt) return refuse({ code: shiftSkipCode.no_close });
-    if (shiftTimesIssue(startsAt, endsAt)) return refuse({ code: shiftSkipCode.bad_times });
+    if (!endsAt) {
+      return refuse({ code: shiftSkipCode.no_close });
+    }
+    if (shiftTimesIssue(startsAt, endsAt)) {
+      return refuse({ code: shiftSkipCode.bad_times });
+    }
     const times = { staffMemberId, startsAt, endsAt };
     const broken = await brokenRulesOf(tx, { context, times, roleId: role.id });
-    if (broken.length > 0) return refuse(...broken);
+    if (broken.length > 0) {
+      return refuse(...broken);
+    }
     const rota = await findOrStartRota(tx, department, weekStart);
     await lockRotaUntilCommit(tx, rota.id);
-    if (rota.status !== RotaStatus.draft) return refuse({ code: shiftSkipCode.rota_published });
+    if (rota.status !== RotaStatus.draft) {
+      return refuse({ code: shiftSkipCode.rota_published });
+    }
     const addedRow = await addRotaRows(tx, rota.id, [staffMemberId]);
     const shift = await createDraftedShift(tx, {
       ...times,
@@ -198,16 +214,22 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
 
   return async function saveProposal(context: ProposalContext, input: unknown): Promise<SavedProposal> {
     const parsed = shiftProposalSchema.safeParse(input);
-    if (!parsed.success) return skippedProposal(context, null, [{ code: shiftSkipCode.bad_proposal }]);
+    if (!parsed.success) {
+      return skippedProposal(context, null, [{ code: shiftSkipCode.bad_proposal }]);
+    }
     const proposal = parsed.data;
     const staffMemberId = context.staffIdOf.get(proposal.staff_member);
-    if (!staffMemberId) return skippedProposal(context, proposal, [{ code: shiftSkipCode.unknown_staff_member }]);
+    if (!staffMemberId) {
+      return skippedProposal(context, proposal, [{ code: shiftSkipCode.unknown_staff_member }]);
+    }
     const { venue, weekStart } = context;
     const startsAt = zonedTimeToUtc({ localDate: proposal.date, time: proposal.start, timeZone: venue.timeZone });
     if (weekStartOf(startsAt, venue.timeZone) !== weekStart) {
       return skippedProposal(context, proposal, [{ code: shiftSkipCode.outside_week }]);
     }
-    if (startsAt <= clock.now()) return skippedProposal(context, proposal, [{ code: shiftSkipCode.already_started }]);
+    if (startsAt <= clock.now()) {
+      return skippedProposal(context, proposal, [{ code: shiftSkipCode.already_started }]);
+    }
     return db.$transaction((tx) => saveChecked(tx, { context, proposal, staffMemberId, startsAt }));
   };
 }

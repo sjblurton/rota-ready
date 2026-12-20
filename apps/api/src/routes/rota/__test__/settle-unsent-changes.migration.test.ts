@@ -209,7 +209,9 @@ describe('the migration that settles unsent changes of archived Departments', ()
           { staff: JO, deleted: true, notified: told, removedBefore: { staff: SAM, startsAt: TEN, endsAt: SIX } },
           { startsAt: TEN, endsAt: SIX, notified: told, response: 'confirmed' },
         ];
-        for (const shift of shifts) await seedShift(client, shift);
+        for (const shift of shifts) {
+          await seedShift(client, shift);
+        }
         await client.query('UPDATE departments SET archived_at = $2 WHERE id = $1', [
           department,
           '2026-11-22T09:00:00Z',

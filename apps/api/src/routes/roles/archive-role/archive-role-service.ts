@@ -17,8 +17,12 @@ export function createArchiveRoleService({ db, clock }: CreateArchiveRoleService
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, venueId);
       const role = await findActiveRole(tx, { venueId, id });
-      if (!role) return refuse(apiErrorCode.not_found);
-      if (await isUsualRoleOfActiveStaff(tx, role.id)) return refuse(apiErrorCode.role_is_usual_role);
+      if (!role) {
+        return refuse(apiErrorCode.not_found);
+      }
+      if (await isUsualRoleOfActiveStaff(tx, role.id)) {
+        return refuse(apiErrorCode.role_is_usual_role);
+      }
       await archiveRole(tx, role.id, clock.now());
       return { ok: true };
     });

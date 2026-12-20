@@ -14,7 +14,9 @@ async function renameUnlessTaken(
 ): Promise<Refused<'role_name_taken'> | { ok: true; role: Role }> {
   const nameKey = roleNameKey(name);
   const holder = await findRoleNamed(db, { venueId, nameKey });
-  if (holder && holder.id !== id) return refuse(apiErrorCode.role_name_taken);
+  if (holder && holder.id !== id) {
+    return refuse(apiErrorCode.role_name_taken);
+  }
   return { ok: true, role: await renameRole(db, { id, name, nameKey }) };
 }
 
@@ -26,7 +28,9 @@ export function createRenameRoleService({ db }: { db: Db }) {
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, venueId);
       const role = await findActiveRole(tx, { venueId, id });
-      if (!role) return refuse(apiErrorCode.not_found);
+      if (!role) {
+        return refuse(apiErrorCode.not_found);
+      }
       return renameUnlessTaken(tx, { venueId, id: role.id, name });
     });
   };

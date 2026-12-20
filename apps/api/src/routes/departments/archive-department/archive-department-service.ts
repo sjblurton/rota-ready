@@ -20,10 +20,18 @@ async function archiveRefusal(
   { id, venueId }: DepartmentKey,
   now: Date,
 ): Promise<Refused<ArchiveRefusal> | null> {
-  if (!(await findActiveDepartment(tx, { venueId, id }))) return refuse(apiErrorCode.not_found);
-  if (!(await hasSeveralActiveDepartments(tx, venueId))) return refuse(apiErrorCode.department_is_last);
-  if (await hasActiveRoles(tx, id)) return refuse(apiErrorCode.department_has_roles);
-  if (await hasShiftEndingAfter(tx, id, now)) return refuse(apiErrorCode.department_has_upcoming_shifts);
+  if (!(await findActiveDepartment(tx, { venueId, id }))) {
+    return refuse(apiErrorCode.not_found);
+  }
+  if (!(await hasSeveralActiveDepartments(tx, venueId))) {
+    return refuse(apiErrorCode.department_is_last);
+  }
+  if (await hasActiveRoles(tx, id)) {
+    return refuse(apiErrorCode.department_has_roles);
+  }
+  if (await hasShiftEndingAfter(tx, id, now)) {
+    return refuse(apiErrorCode.department_has_upcoming_shifts);
+  }
   return null;
 }
 
@@ -36,7 +44,9 @@ export function createArchiveDepartmentService({ db, clock }: CreateArchiveDepar
       await lockPublishedRotasOfDepartmentUntilCommit(tx, key.id);
       await lockVenueUntilCommit(tx, key.venueId);
       const refused = await archiveRefusal(tx, key, now);
-      if (refused) return refused;
+      if (refused) {
+        return refused;
+      }
       await settleUnsentChangesOfDepartment(tx, key.id);
       await archiveDepartment(tx, key.id, now);
       return { ok: true };

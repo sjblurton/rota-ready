@@ -19,7 +19,9 @@ const TIME_ZONE = 'Europe/London';
 
 function requiredEnv(name: string) {
   const value = process.env[name];
-  if (!value) throw new Error(`${name} is not set (copy .env.example to .env)`);
+  if (!value) {
+    throw new Error(`${name} is not set (copy .env.example to .env)`);
+  }
   return value;
 }
 
@@ -53,7 +55,9 @@ async function createConfirmedUser({ supabaseUrl, email }: CreateConfirmedUserAr
   const { data, error } = await createClient(supabaseUrl, localServiceRoleKey(), {
     auth: { persistSession: false, autoRefreshToken: false },
   }).auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
-  if (error) stop(`Could not create ${email}: ${error.message}. If it already exists, run \`pnpm db:reset\`.`);
+  if (error) {
+    stop(`Could not create ${email}: ${error.message}. If it already exists, run \`pnpm db:reset\`.`);
+  }
   return data.user;
 }
 
@@ -84,7 +88,9 @@ const publishableKey = requiredEnv('VITE_SUPABASE_PUBLISHABLE_KEY');
 const staffLinkKey = parseStaffLinkKey(requiredEnv('STAFF_LINK_KEY'));
 const [ticket] = process.argv.slice(2);
 const seeds: [string, VenueSeed][] = [[DEV_EMAIL, seedBusyVenue]];
-if (ticket) seeds.push([`${ticket}@seeded.com`, await ticketSeedOf(ticket)]);
+if (ticket) {
+  seeds.push([`${ticket}@seeded.com`, await ticketSeedOf(ticket)]);
+}
 
 const db = createDb(databaseUrl);
 const today = localDateOf(process.env.FIXED_NOW ? new Date(process.env.FIXED_NOW) : new Date(), TIME_ZONE);
@@ -95,7 +101,9 @@ async function migrateAndSeed() {
     const owner = await signInOrSignUp(email);
     await reseedVenueOf({ db, staffLinkKey }, { owner, seedVenue, today });
     console.log(`Seeded ${email} (password: ${PASSWORD})`);
-    if (email !== DEV_EMAIL) continue;
+    if (email !== DEV_EMAIL) {
+      continue;
+    }
     const manager = await signInOrSignUp(MANAGER_EMAIL);
     await seedManagerOfVenueOwnedBy({ db, staffLinkKey }, owner, manager);
     console.log(`Seeded ${MANAGER_EMAIL}, a Manager of ${DEV_EMAIL}'s Venue (password: ${PASSWORD})`);

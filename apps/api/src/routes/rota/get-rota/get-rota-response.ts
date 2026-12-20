@@ -4,7 +4,9 @@ import type { RotaCloses, GetRotaService } from './get-rota-service.js';
 import type { RestWarning } from './get-rota-shift-warnings.js';
 
 function toRestWarning(warning: RestWarning, departmentId: string) {
-  if (warning.rule === restRule.weekly_rest) return warning;
+  if (warning.rule === restRule.weekly_rest) {
+    return warning;
+  }
   const { otherShift, ...daily } = warning;
   return {
     ...daily,

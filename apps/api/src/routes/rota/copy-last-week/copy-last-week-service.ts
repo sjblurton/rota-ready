@@ -44,16 +44,22 @@ async function refuseUnlessEmptyDraft(tx: Prisma.TransactionClient, rotaId: stri
   if (rota.status !== RotaStatus.draft) {
     return refuse(apiErrorCode.rota_already_published);
   }
-  if (await hasLiveShifts(tx, rotaId)) return refuse(apiErrorCode.rota_has_shifts);
+  if (await hasLiveShifts(tx, rotaId)) {
+    return refuse(apiErrorCode.rota_has_shifts);
+  }
   return null;
 }
 
 function copyOneWeekLater(shift: ShiftToCopy, rota: Rota, departmentClose: DepartmentClose): ShiftCopy | null {
   const role = shift.role.archivedAt ? shift.staffMember.usualRole : shift.role;
-  if (role.departmentId !== rota.departmentId) return null;
+  if (role.departmentId !== rota.departmentId) {
+    return null;
+  }
   const times = shiftTimesOneWeekLater(shift, departmentClose.timeZone);
   const endsAt = shift.untilClose ? untilCloseEnd(times.startsAt, departmentClose) : times.endsAt;
-  if (!endsAt) return null;
+  if (!endsAt) {
+    return null;
+  }
   return {
     staffMemberId: shift.staffMemberId,
     startsAt: times.startsAt,
@@ -79,7 +85,9 @@ async function withoutClashes(tx: Prisma.TransactionClient, venueId: string, cop
   const staffMemberIds = [...new Set(copies.map(({ staffMemberId }) => staffMemberId))];
   const active = await lockActiveStaffMembersUntilCommit(tx, venueId, staffMemberIds);
   const forActiveStaff = copies.filter(({ staffMemberId }) => active.has(staffMemberId));
-  if (forActiveStaff.length === 0) return [];
+  if (forActiveStaff.length === 0) {
+    return [];
+  }
   const earliestStart = new Date(Math.min(...forActiveStaff.map(({ startsAt }) => startsAt.getTime())));
   const latestEnd = new Date(Math.max(...forActiveStaff.map(({ endsAt }) => endsAt.getTime())));
   const existing = await findLiveShiftsOfStaffBetween(tx, {
@@ -112,7 +120,9 @@ export function createCopyLastWeekService({ db, clock }: CreateCopyLastWeekServi
     return db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);
       const refused = await refuseUnlessEmptyDraft(tx, rota.id);
-      if (refused) return refused;
+      if (refused) {
+        return refused;
+      }
 
       const lastWeekStart = addDays(weekStart, -7);
       const lastWeek = await findLiveShiftsOfActiveStaffInWeek(tx, {

@@ -11,9 +11,13 @@ export function createEditShiftNeedService({ db }: { db: Db }) {
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, key.department.venueId);
       const refused = await roleRefusal(tx, key.department, request.roleId);
-      if (refused) return refused;
+      if (refused) {
+        return refused;
+      }
       const shiftNeed = await updateShiftNeed(tx, key, request);
-      if (!shiftNeed) return refuse(apiErrorCode.not_found);
+      if (!shiftNeed) {
+        return refuse(apiErrorCode.not_found);
+      }
       return { ok: true as const, shiftNeed };
     });
   };

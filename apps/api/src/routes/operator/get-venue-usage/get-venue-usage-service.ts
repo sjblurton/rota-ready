@@ -11,7 +11,9 @@ export function createGetVenueUsageService({ db, clock }: CreateGetVenueUsageSer
   return async function getVenueUsage(
     venueId: string,
   ): Promise<Found<{ summary: UsageSummary }> | Refused<'not_found'>> {
-    if (!(await venueExists(db, venueId))) return refuse(apiErrorCode.not_found);
+    if (!(await venueExists(db, venueId))) {
+      return refuse(apiErrorCode.not_found);
+    }
     return found({ summary: await summariseUsage(db, clock.now(), venueId) });
   };
 }

@@ -51,7 +51,9 @@ function envNamesListed(envExample: string) {
 function sourceFilesUnder(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const entryPath = path.join(folder, entry.name);
-    if (entry.isDirectory()) return skippedFolders.has(entry.name) ? [] : sourceFilesUnder(entryPath);
+    if (entry.isDirectory()) {
+      return skippedFolders.has(entry.name) ? [] : sourceFilesUnder(entryPath);
+    }
     return entryPath !== thisFile && sourceExtensions.some((extension) => entry.name.endsWith(extension))
       ? [entryPath]
       : [];

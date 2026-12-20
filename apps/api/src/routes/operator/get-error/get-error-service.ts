@@ -9,7 +9,9 @@ export function createGetErrorService({ db }: { db: Db }) {
     groupId: string,
   ): Promise<Refused<'not_found'> | { ok: true; group: ErrorGroup; occurrences: ErrorOccurrence[] }> {
     const group = await findErrorGroup(db, groupId);
-    if (!group) return refuse(apiErrorCode.not_found);
+    if (!group) {
+      return refuse(apiErrorCode.not_found);
+    }
     return { ok: true, group, occurrences: await findLatestOccurrences(db, groupId) };
   };
 }

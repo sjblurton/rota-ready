@@ -74,7 +74,9 @@ describe('reseeding a Venue for the dev User', () => {
     beforeEach(async () => {
       await seed();
       const [venue] = venues;
-      if (!venue) throw new Error('The dev User has no Venue');
+      if (!venue) {
+        throw new Error('The dev User has no Venue');
+      }
       firstVenueId = venue.id;
       const sam = await app.db.staffMember.findFirstOrThrow({ where: { venueId: venue.id } });
       const kitchen = await app.db.department.findFirstOrThrow({ where: { venueId: venue.id } });

@@ -11,9 +11,13 @@ export interface SourceMapSource {
 
 async function fetchFromWebApp(url: URL): Promise<SourceMapFetch> {
   const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), redirect: 'error' });
-  if (!response.ok) return { ok: false };
+  if (!response.ok) {
+    return { ok: false };
+  }
   const body = await response.text();
-  if (body.length > SOURCE_MAP_MAX_BYTES) return { ok: false };
+  if (body.length > SOURCE_MAP_MAX_BYTES) {
+    return { ok: false };
+  }
   return { ok: true, body };
 }
 

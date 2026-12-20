@@ -16,7 +16,9 @@ export function createRegenerateStaffLinkService({ db, staffLinkKey }: CreateReg
   ): Promise<Refused<'not_found'> | { ok: true; token: string }> {
     const { token, columns } = newStaffLinkColumns(staffLinkKey);
     return db.$transaction(async (tx) => {
-      if (!(await lockActiveStaffMemberUntilCommit(tx, key))) return refuse(apiErrorCode.not_found);
+      if (!(await lockActiveStaffMemberUntilCommit(tx, key))) {
+        return refuse(apiErrorCode.not_found);
+      }
       await updateActiveStaffMember(tx, key, columns);
       return { ok: true, token };
     });

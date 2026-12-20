@@ -103,14 +103,18 @@ function updateMessage(event: StreamEvent, stream: StreamState) {
 
 function startContentBlock(event: StreamEvent, stream: StreamState) {
   const started = contentBlockSchema.safeParse(event.content_block);
-  if (started.success) stream.blocks[numberOf(event.index)] = { ...started.data };
+  if (started.success) {
+    stream.blocks[numberOf(event.index)] = { ...started.data };
+  }
 }
 
 function addToContentBlock(event: StreamEvent, stream: StreamState) {
   const index = numberOf(event.index);
   const delta = asRecord(event.delta);
   const block = stream.blocks[index];
-  if (block && delta.type === 'text_delta') block.text = `${block.text ?? ''}${String(delta.text)}`;
+  if (block && delta.type === 'text_delta') {
+    block.text = `${block.text ?? ''}${String(delta.text)}`;
+  }
   if (block && delta.type === 'input_json_delta') {
     stream.partialInputs.set(index, `${stream.partialInputs.get(index) ?? ''}${String(delta.partial_json)}`);
   }
@@ -127,12 +131,16 @@ function answerFromStream(response: string): Answer {
   const stream: StreamState = { blocks: [], partialInputs: new Map(), usage: NO_USAGE };
   for (const event of eventsOf(response)) {
     const type = String(event.type);
-    if (Object.hasOwn(streamEventHandlers, type)) streamEventHandlers[type]?.(event, stream);
+    if (Object.hasOwn(streamEventHandlers, type)) {
+      streamEventHandlers[type]?.(event, stream);
+    }
   }
   const { blocks, partialInputs, usage } = stream;
   for (const [index, json] of partialInputs) {
     const block = blocks[index];
-    if (block) block.input = parseJson(json);
+    if (block) {
+      block.input = parseJson(json);
+    }
   }
   return { blocks, usage };
 }
@@ -140,7 +148,9 @@ function answerFromStream(response: string): Answer {
 function answerOf({ response }: LoggedCall): Answer {
   const whole = asRecord(parseJson(response));
   const wholeBlocks = z.array(contentBlockSchema).safeParse(whole.content);
-  if (wholeBlocks.success) return { blocks: wholeBlocks.data, usage: usageOf(whole.usage) };
+  if (wholeBlocks.success) {
+    return { blocks: wholeBlocks.data, usage: usageOf(whole.usage) };
+  }
   return answerFromStream(response);
 }
 
@@ -191,8 +201,12 @@ function textOf(value: unknown): string {
 }
 
 function resultText(content: unknown): string {
-  if (typeof content === 'string') return content;
-  if (Array.isArray(content)) return content.map((part) => textOf(asRecord(part).text)).join('');
+  if (typeof content === 'string') {
+    return content;
+  }
+  if (Array.isArray(content)) {
+    return content.map((part) => textOf(asRecord(part).text)).join('');
+  }
   return '';
 }
 
@@ -263,7 +277,9 @@ function formatDraft(calls: Group): string {
   const reply = replyOf(finalAnswer);
   const proposals = proposalLines(conversationOf(final, finalAnswer), names);
   let usage = NO_USAGE;
-  for (const answer of answers) usage = addUsage(usage, answer.usage);
+  for (const answer of answers) {
+    usage = addUsage(usage, answer.usage);
+  }
   return [
     `Draft with AI, ${first.at}, ${bodyOf(first).model ?? 'unknown model'}`,
     `Venue: ${lineValue({ text: week, label: 'Venue' })}`,
@@ -287,8 +303,11 @@ function groupsOf(calls: LoggedCall[]): Group[] {
     const previous = groups.at(-1);
     const isSameDraft =
       previous !== undefined && isDraft(call) && isDraft(previous[0]) && promptOf(previous[0]) === promptOf(call);
-    if (isSameDraft) previous.push(call);
-    else groups.push([call]);
+    if (isSameDraft) {
+      previous.push(call);
+    } else {
+      groups.push([call]);
+    }
   }
   return groups;
 }
@@ -306,6 +325,8 @@ export function parseLog(text: string): LoggedCall[] {
 export function formatLog(calls: LoggedCall[], last?: number): string {
   const groups = groupsOf(calls);
   const shown = last === undefined ? groups : groups.slice(-last);
-  if (shown.length === 0) return 'No calls logged yet.';
+  if (shown.length === 0) {
+    return 'No calls logged yet.';
+  }
   return shown.map((group) => (isDraft(group[0]) ? formatDraft(group) : formatOther(group[0]))).join('\n\n');
 }

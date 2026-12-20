@@ -9,17 +9,23 @@ export function createStaffLinkReportLimit(clock: Clock) {
 
   function sweep(now: number) {
     for (const [reportKey, reportedAt] of reportedAtByKey) {
-      if (reportedAt.every((at) => now - at >= WINDOW_MS)) reportedAtByKey.delete(reportKey);
+      if (reportedAt.every((at) => now - at >= WINDOW_MS)) {
+        reportedAtByKey.delete(reportKey);
+      }
     }
   }
 
   return {
     tryToReport(reportKey: string): boolean {
       const now = clock.now().getTime();
-      if (reportedAtByKey.size > SWEEP_ABOVE_KEYS) sweep(now);
+      if (reportedAtByKey.size > SWEEP_ABOVE_KEYS) {
+        sweep(now);
+      }
       const recent = (reportedAtByKey.get(reportKey) ?? []).filter((at) => now - at < WINDOW_MS);
       const isWithinLimit = recent.length < REPORTS_PER_WINDOW;
-      if (isWithinLimit) recent.push(now);
+      if (isWithinLimit) {
+        recent.push(now);
+      }
       reportedAtByKey.set(reportKey, recent);
       return isWithinLimit;
     },

@@ -30,13 +30,19 @@ export function createEditShiftService({ db, clock }: CreateEditShiftServiceArgu
     request,
   }: EditShiftArguments): Promise<SavedShiftResult> {
     const rota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
-    if (!rota) return refuse(apiErrorCode.not_found);
+    if (!rota) {
+      return refuse(apiErrorCode.not_found);
+    }
     return db.$transaction(async (tx): Promise<SavedShiftResult> => {
       await lockRotaUntilCommit(tx, rota.id);
       const existing = await findShiftInWeek(tx, { id: shiftId, departmentId: department.id, weekStart });
-      if (!existing) return refuse(apiErrorCode.not_found);
+      if (!existing) {
+        return refuse(apiErrorCode.not_found);
+      }
       const checked = await checkShift(tx, { venue, weekStart, request, existing });
-      if (!checked.ok) return checked;
+      if (!checked.ok) {
+        return checked;
+      }
       const { role, times } = checked;
       const addedRow = await addRotaRows(tx, existing.rotaId, [times.staffMemberId]);
       const shift = await updateLiveShift(tx, existing.id, {

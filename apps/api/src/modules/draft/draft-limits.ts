@@ -24,7 +24,9 @@ export function countDraftsOfVenueBetween(db: DbClient, { venueId, from, to }: C
 
 export async function hasDraftCover(db: DbClient, department: DepartmentKey, weekStart: string) {
   const shiftNeed = await db.shiftNeed.findFirst({ where: ofActiveRoleIn(department), select: { id: true } });
-  if (shiftNeed) return true;
+  if (shiftNeed) {
+    return true;
+  }
   const publishedWeek = await db.rota.findFirst({
     where: {
       departmentId: department.id,

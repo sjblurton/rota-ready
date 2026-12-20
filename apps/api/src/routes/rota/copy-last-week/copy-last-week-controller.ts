@@ -11,7 +11,9 @@ export function copyLastWeekController(copyLastWeek: CopyLastWeekService, rotaOf
   return {
     inDepartment: handlerFor(copyLastWeekContract, async ({ venue, userId, department, params: { weekStart } }) => {
       const result = await copyLastWeek({ venue, userId, department, weekStart });
-      if (!result.ok) return result;
+      if (!result.ok) {
+        return result;
+      }
       return reply({
         rota: await rotaOf(venue, department, weekStart),
         skippedShifts: result.skippedShifts,

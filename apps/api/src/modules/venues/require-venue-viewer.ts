@@ -37,16 +37,24 @@ export function onlyOpenTo<T>(viewer: VenueViewerLocals, items: T[], departmentI
 
 async function viewerOf({ req, config, db, venues, access }: ViewerSources) {
   const signedIn = await signedInUserOf(req, config, db);
-  if (!signedIn.ok) return signedIn;
+  if (!signedIn.ok) {
+    return signedIn;
+  }
   const venueId = venueIdSchema.safeParse(req.params.venueId);
   const membership = venueId.success
     ? await venues.membershipOf({ userId: signedIn.user.id, venueId: venueId.data })
     : null;
-  if (!membership) return refuse(apiErrorCode.not_found);
+  if (!membership) {
+    return refuse(apiErrorCode.not_found);
+  }
   const { venue, role } = membership;
   const base = { venue, userId: signedIn.user.id, role };
-  if (role === memberRole.owner) return found({ viewer: { ...base, openDepartmentIds: 'all' as const } });
-  if (!planAllows[venue.plan].managersAllowed) return refuse(apiErrorCode.not_found);
+  if (role === memberRole.owner) {
+    return found({ viewer: { ...base, openDepartmentIds: 'all' as const } });
+  }
+  if (!planAllows[venue.plan].managersAllowed) {
+    return refuse(apiErrorCode.not_found);
+  }
   const openDepartmentIds = await access.departmentIdsOf({ userId: signedIn.user.id, venueId: venue.id });
   return found({ viewer: { ...base, openDepartmentIds } });
 }
@@ -58,7 +66,9 @@ export async function venueViewerOf({ req, config, db, venues, access }: ViewerS
 
 export async function departmentViewerOf({ req, config, db, venues, access }: ViewerSources) {
   const viewed = await viewerOf({ req, config, db, venues, access });
-  if (!viewed.ok) return viewed;
+  if (!viewed.ok) {
+    return viewed;
+  }
   const departmentId = departmentIdSchema.safeParse(req.params.departmentId);
   if (!departmentId.success || !canOpenDepartment(viewed.viewer, departmentId.data)) {
     return refuse(apiErrorCode.not_found);

@@ -17,7 +17,9 @@ async function updateRefusal(
   { id, venueId }: DepartmentKey,
   { name }: UpdateDepartment,
 ): Promise<Refused<'not_found' | 'department_name_taken'> | null> {
-  if (!(await findActiveDepartment(tx, { venueId, id }))) return refuse(apiErrorCode.not_found);
+  if (!(await findActiveDepartment(tx, { venueId, id }))) {
+    return refuse(apiErrorCode.not_found);
+  }
   if (name !== undefined && (await isDepartmentNameTaken(tx, { venueId, name, exceptId: id }))) {
     return refuse(apiErrorCode.department_name_taken);
   }
@@ -34,7 +36,9 @@ export function createUpdateDepartmentService({ db, clock }: CreateUpdateDepartm
     const now = clock.now();
     return withVenueLocked(db, key.venueId, async (tx) => {
       const refused = await updateRefusal(tx, key, changes);
-      if (refused) return refused;
+      if (refused) {
+        return refused;
+      }
       const department = await updateDepartment(tx, key.id, changes);
       if (changes.closeDownMinutes !== undefined) {
         await afterHoursChange(tx, { venueId: key.venueId, departmentId: key.id }, now);

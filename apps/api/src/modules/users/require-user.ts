@@ -7,8 +7,12 @@ import { createUserService } from './user-service.js';
 
 export async function signedInUserOf(req: Request, config: AuthConfig, db: Db) {
   const identity = await identify(req, config);
-  if (!identity) return refuse(apiErrorCode.unauthorized);
+  if (!identity) {
+    return refuse(apiErrorCode.unauthorized);
+  }
   const user = await createUserService({ db }).find(identity.userId);
-  if (!user) return refuse(apiErrorCode.forbidden);
+  if (!user) {
+    return refuse(apiErrorCode.forbidden);
+  }
   return found({ user });
 }

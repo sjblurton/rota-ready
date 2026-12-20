@@ -15,7 +15,9 @@ type BuildReadyMadeVenueArguments = {
 };
 
 async function removeHalfBuiltVenue(db: Db, venueId: string | null) {
-  if (!venueId) return;
+  if (!venueId) {
+    return;
+  }
   await db.$transaction(async (tx) => {
     await deleteRemovedShiftsOfVenues(tx, { id: venueId });
     await tx.venue.delete({ where: { id: venueId } });
@@ -36,10 +38,11 @@ export async function buildReadyMadeVenue({
     const cleanedUp = await removeHalfBuiltVenue(db, seeder.venueBuilt())
       .then(() => null)
       .catch((cleanUpError: unknown) => cleanUpError);
-    if (cleanedUp)
+    if (cleanedUp) {
       throw new AggregateError([error, cleanedUp], 'Building the Venue failed, and so did removing it', {
         cause: error,
       });
+    }
     throw error;
   }
 }

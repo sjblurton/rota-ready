@@ -14,8 +14,12 @@ async function createOrRestoreRole(
 ): Promise<Refused<'role_name_taken'> | { ok: true; role: Role }> {
   const nameKey = roleNameKey(name);
   const existing = await findRoleNamed(db, { venueId, nameKey });
-  if (!existing) return { ok: true, role: await createRole(db, { venueId, departmentId, name, nameKey }) };
-  if (!existing.archivedAt) return refuse(apiErrorCode.role_name_taken);
+  if (!existing) {
+    return { ok: true, role: await createRole(db, { venueId, departmentId, name, nameKey }) };
+  }
+  if (!existing.archivedAt) {
+    return refuse(apiErrorCode.role_name_taken);
+  }
   return { ok: true, role: await restoreRole(db, { id: existing.id, departmentId, name }) };
 }
 
@@ -35,8 +39,12 @@ export function createAddRoleService({ db }: { db: Db }) {
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, venueId);
       const department = await findDepartmentForNewRole(tx, { venueId, departmentId });
-      if (!department) return refuse(apiErrorCode.not_found);
-      if ((await countActiveRoles(tx, venueId)) >= ROLE_LIMIT) return refuse(apiErrorCode.role_limit_reached);
+      if (!department) {
+        return refuse(apiErrorCode.not_found);
+      }
+      if ((await countActiveRoles(tx, venueId)) >= ROLE_LIMIT) {
+        return refuse(apiErrorCode.role_limit_reached);
+      }
       return createOrRestoreRole(tx, { venueId, departmentId: department.id, name });
     });
   };

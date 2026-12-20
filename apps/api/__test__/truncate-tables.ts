@@ -12,7 +12,9 @@ beforeEach(async () => {
     `SELECT tablename FROM pg_tables
      WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`,
   );
-  if (rows.length === 0) return;
+  if (rows.length === 0) {
+    return;
+  }
   const tables = rows.map(({ tablename }) => `public.${client.escapeIdentifier(tablename)}`).join(', ');
   await client.query(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`);
 });

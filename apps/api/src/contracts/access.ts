@@ -52,7 +52,9 @@ export function accessGuards({ db, authConfig, operatorEmails }: AccessGuardsArg
     },
     staffLink: async (req: Request) => {
       const { token } = req.params;
-      if (typeof token !== 'string') return refuse(apiErrorCode.not_found);
+      if (typeof token !== 'string') {
+        return refuse(apiErrorCode.not_found);
+      }
       const linked = await staffLinks.staffMemberFor(token);
       return linked.ok ? found({ context: { staffMember: linked.staffMember } }) : linked;
     },

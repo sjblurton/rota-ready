@@ -27,7 +27,9 @@ describe('seeding the busy Venue for the dev User: its Special Days', () => {
 
   function departmentNamed(name: string) {
     const found = departments.find((department) => department.name === name);
-    if (!found) throw new Error(`The seed has no ${name}`);
+    if (!found) {
+      throw new Error(`The seed has no ${name}`);
+    }
     return found;
   }
 

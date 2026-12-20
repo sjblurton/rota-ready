@@ -28,9 +28,13 @@ function afterEveryCommit(db: Db, action: () => Promise<void>): Db {
   return new Proxy(db, {
     get(target, property) {
       const value: unknown = Reflect.get(target, property, target);
-      if (typeof value !== 'function') return value;
+      if (typeof value !== 'function') {
+        return value;
+      }
       const method = value as AnyFunction;
-      if (property !== '$transaction') return method.bind(target);
+      if (property !== '$transaction') {
+        return method.bind(target);
+      }
       return async (...callArguments: unknown[]) => {
         const result = await method.apply(target, callArguments);
         await action();
@@ -74,7 +78,9 @@ describe('answering a Shift while the Owner reassigns it to a colleague and send
       await app.request('POST', `${rotaPath}/send-updates`, { as: OWNER });
     };
     const linked = await findStaffMemberByTokenHash(app.db, hashStaffLinkToken(token));
-    if (!linked) throw new Error('the Staff Link did not resolve');
+    if (!linked) {
+      throw new Error('the Staff Link did not resolve');
+    }
     const service = createRespondToShiftService({
       db: afterEveryCommit(app.db, reassignToJoAndSend),
       clock: { now: () => new Date(WEDNESDAY_NOON) },

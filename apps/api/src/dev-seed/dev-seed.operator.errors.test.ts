@@ -50,7 +50,9 @@ describe('seeding the busy Venue for the dev User: what the Operator sees in err
 
       beforeEach(async () => {
         const [first] = errors;
-        if (!first) throw new Error('The seed has no error groups');
+        if (!first) {
+          throw new Error('The seed has no error groups');
+        }
         detail = (await asTheOperator(`/api/operator/errors/${first.id}`)) as ErrorGroupDetail;
       });
 

@@ -135,7 +135,9 @@ async function findRecords(names: readonly RecordName[], finders: RecordFinders,
   let context: object = {};
   for (const name of names) {
     const located = await (finders[name] as FindRecord)({ ...input, ...context });
-    if (!located.ok) return located;
+    if (!located.ok) {
+      return located;
+    }
     context = { ...context, ...located.context };
   }
   return { ok: true as const, context };
@@ -158,7 +160,9 @@ type SendEventsArguments = {
 async function sendEvents({ res, schema, run, pingIntervalMs }: SendEventsArguments) {
   const disconnected = new AbortController();
   res.on('close', () => {
-    if (!res.writableFinished) disconnected.abort();
+    if (!res.writableFinished) {
+      disconnected.abort();
+    }
   });
   res.writeHead(200, EVENT_STREAM_HEADERS);
   res.flushHeaders();

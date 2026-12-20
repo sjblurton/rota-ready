@@ -18,8 +18,12 @@ function routedVia(baseUrl: string | undefined) {
 }
 
 function draftLine(isDraftEnabled: boolean, answerModel: AnswerModel | null, baseUrl: string | undefined) {
-  if (!isDraftEnabled) return `Draft with AI: off (DRAFT_ENABLED isn't "true")`;
-  if (!answerModel) return `Draft with AI: off (ANTHROPIC_API_KEY isn't set)`;
+  if (!isDraftEnabled) {
+    return `Draft with AI: off (DRAFT_ENABLED isn't "true")`;
+  }
+  if (!answerModel) {
+    return `Draft with AI: off (ANTHROPIC_API_KEY isn't set)`;
+  }
   return `Draft with AI: on for Preview Venues (model ${answerModel.draftModel}${routedVia(baseUrl)})`;
 }
 

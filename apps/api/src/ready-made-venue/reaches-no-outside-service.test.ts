@@ -17,8 +17,12 @@ function importedFilesAndPackages(file: string) {
 }
 
 function resolved(importer: string, source: string) {
-  if (source.startsWith('#src/')) return path.join(SRC, source.slice('#src/'.length).replace(/\.js$/, '.ts'));
-  if (source.startsWith('./')) return path.resolve(path.dirname(importer), source.replace(/\.js$/, '.ts'));
+  if (source.startsWith('#src/')) {
+    return path.join(SRC, source.slice('#src/'.length).replace(/\.js$/, '.ts'));
+  }
+  if (source.startsWith('./')) {
+    return path.resolve(path.dirname(importer), source.replace(/\.js$/, '.ts'));
+  }
   return null;
 }
 
@@ -27,12 +31,16 @@ function everythingTheEntryRunsOn() {
   const sources: string[] = [];
   const queue = [ENTRY];
   for (let file = queue.pop(); file; file = queue.pop()) {
-    if (seen.has(file)) continue;
+    if (seen.has(file)) {
+      continue;
+    }
     seen.add(file);
     for (const source of importedFilesAndPackages(file)) {
       sources.push(source);
       const next = resolved(file, source);
-      if (next && existsSync(next)) queue.push(next);
+      if (next && existsSync(next)) {
+        queue.push(next);
+      }
     }
   }
   return { files: seen, sources };

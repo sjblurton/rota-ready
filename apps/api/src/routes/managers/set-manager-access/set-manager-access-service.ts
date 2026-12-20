@@ -21,12 +21,18 @@ export function createSetManagerAccessService({ db }: { db: Db }) {
       if (
         !(await isManagerOfVenue(tx, { venueId: venue.id, userId: managerId })) ||
         !(await findActiveDepartment(tx, { venueId: venue.id, id: departmentId }))
-      )
+      ) {
         return refuse(apiErrorCode.not_found);
-      if (!planAllows[venue.plan].managersAllowed) return refuse(apiErrorCode.not_in_plan);
+      }
+      if (!planAllows[venue.plan].managersAllowed) {
+        return refuse(apiErrorCode.not_in_plan);
+      }
       const access = { userId: managerId, departmentId };
-      if (level === departmentAccessChoice.none) await deleteDepartmentAccess(tx, access);
-      else await saveDepartmentAccess(tx, access, level);
+      if (level === departmentAccessChoice.none) {
+        await deleteDepartmentAccess(tx, access);
+      } else {
+        await saveDepartmentAccess(tx, access, level);
+      }
       return { ok: true };
     });
   };

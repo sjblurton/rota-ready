@@ -36,7 +36,9 @@ async function verifiedPayload(token: string, config: AuthConfig) {
 
 export async function identify(req: Request, config: AuthConfig): Promise<Identity | undefined> {
   const token = bearerToken(req);
-  if (!token) return undefined;
+  if (!token) {
+    return undefined;
+  }
   let payload;
   try {
     payload = await verifiedPayload(token, config);
@@ -46,6 +48,8 @@ export async function identify(req: Request, config: AuthConfig): Promise<Identi
     }
     throw error;
   }
-  if (!payload.sub || typeof payload.email !== 'string') return undefined;
+  if (!payload.sub || typeof payload.email !== 'string') {
+    return undefined;
+  }
   return { userId: payload.sub, email: payload.email };
 }

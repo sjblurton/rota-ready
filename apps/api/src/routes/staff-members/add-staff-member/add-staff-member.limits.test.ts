@@ -34,15 +34,18 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
       timeZone: 'Europe/London',
     });
     roles = new Map();
-    for (const name of ['Bar', 'Floor', 'Kitchen'])
+    for (const name of ['Bar', 'Floor', 'Kitchen']) {
       roles.set(name, await createRole(app.db, { venueId: ownVenue.id, name }));
+    }
   });
 
   afterEach(() => app.close());
 
   function roleNamed(name: string) {
     const role = roles.get(name);
-    if (!role) throw new Error(`No Role named ${name} in the test venue`);
+    if (!role) {
+      throw new Error(`No Role named ${name} in the test venue`);
+    }
     return role;
   }
 

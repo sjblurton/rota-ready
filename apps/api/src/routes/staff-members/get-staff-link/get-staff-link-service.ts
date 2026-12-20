@@ -10,7 +10,9 @@ type CreateGetStaffLinkServiceArguments = { db: Db; staffMembers: StaffMemberSer
 export function createGetStaffLinkService({ db, staffMembers }: CreateGetStaffLinkServiceArguments) {
   return async function getStaffLink(key: StaffMemberKey): Promise<Refused<'not_found'> | { ok: true; token: string }> {
     const staffMember = await findActiveStaffMember(db, key);
-    if (!staffMember) return refuse(apiErrorCode.not_found);
+    if (!staffMember) {
+      return refuse(apiErrorCode.not_found);
+    }
     return { ok: true, token: await staffMembers.staffLinkTokenOf(staffMember) };
   };
 }

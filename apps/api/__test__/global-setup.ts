@@ -14,7 +14,9 @@ function newRunName(startedAtSeconds: number) {
 
 function parseRunDatabase(database: string) {
   const match = new RegExp(`^(${RUN_PREFIX}(\\d+)_[0-9a-f]{8})_`).exec(database);
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
   return { run: match[1], startedAtSeconds: Number(match[2]) };
 }
 
@@ -43,7 +45,9 @@ async function dropDatabases(admin: pg.Client, databases: string[]) {
     ),
   );
   const failure = results.find((result) => result.status === 'rejected');
-  if (failure) throw failure.reason;
+  if (failure) {
+    throw failure.reason;
+  }
 }
 
 async function dropAbandonedRuns(admin: pg.Client, nowSeconds: number) {
@@ -102,7 +106,9 @@ async function cloneWorkerDatabases({ adminUrl, template, workers }: CloneWorker
 
 export default async function setup(project: TestProject) {
   const configuredUrl = project.config.env.DATABASE_URL;
-  if (!configuredUrl) throw new Error('DATABASE_URL is not set (copy .env.example to .env)');
+  if (!configuredUrl) {
+    throw new Error('DATABASE_URL is not set (copy .env.example to .env)');
+  }
   const adminUrl: string = configuredUrl;
   const nowSeconds = Math.floor(Date.now() / 1000);
   const run = newRunName(nowSeconds);

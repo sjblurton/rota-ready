@@ -38,8 +38,12 @@ export interface DraftServiceDependencies {
 type DraftOutcomeOfArguments = { aborted: boolean; finished: boolean; stoppedEarly: boolean };
 
 function draftOutcomeOf({ aborted, finished, stoppedEarly }: DraftOutcomeOfArguments) {
-  if (aborted) return DraftOutcome.stopped;
-  if (!finished) return DraftOutcome.failed;
+  if (aborted) {
+    return DraftOutcome.stopped;
+  }
+  if (!finished) {
+    return DraftOutcome.failed;
+  }
   return stoppedEarly ? DraftOutcome.stopped_early : DraftOutcome.done;
 }
 
@@ -84,8 +88,9 @@ export function createDraftService({
         : null;
       const { from, to } = calendarMonthOf(now, venue.timeZone);
       const monthlyDraftsUsed = interrupted ? 0 : await countDraftsOfVenueBetween(tx, { venueId: venue.id, from, to });
-      if (monthlyDraftsUsed >= draftSettings.draftsPerMonth || !burstLimit.tryToDraft(userId))
+      if (monthlyDraftsUsed >= draftSettings.draftsPerMonth || !burstLimit.tryToDraft(userId)) {
         return refuse(apiErrorCode.draft_rate_limited);
+      }
       const run = await startDraftRun(tx, {
         venueId: venue.id,
         departmentId: department.id,
@@ -106,14 +111,20 @@ export function createDraftService({
     weekStart,
     request: { instructions, retry },
   }: DraftArguments) {
-    if (!answerModel || !isAvailableFor(venue)) return refuse(apiErrorCode.draft_unavailable);
+    if (!answerModel || !isAvailableFor(venue)) {
+      return refuse(apiErrorCode.draft_unavailable);
+    }
     const existingRota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
     if (existingRota?.status === RotaStatus.published) {
       return refuse(apiErrorCode.rota_already_published);
     }
     const now = clock.now();
-    if (weekStart <= weekStartOf(now, venue.timeZone)) return refuse(apiErrorCode.shift_started);
-    if (!(await hasDraftCover(db, department, weekStart))) return refuse(apiErrorCode.draft_needs_cover);
+    if (weekStart <= weekStartOf(now, venue.timeZone)) {
+      return refuse(apiErrorCode.shift_started);
+    }
+    if (!(await hasDraftCover(db, department, weekStart))) {
+      return refuse(apiErrorCode.draft_needs_cover);
+    }
     const { staffIdOf, staffNameOf, ...prompt } = await promptForWeek(db, {
       venue,
       department,
@@ -128,7 +139,9 @@ export function createDraftService({
       retry: retry === true,
       model: answerModel.draftModel,
     });
-    if (!started.ok) return started;
+    if (!started.ok) {
+      return started;
+    }
     const { run } = started;
 
     const streamDraft: EventRun<DraftEvent> = async (send, signal) => {
@@ -164,7 +177,9 @@ export function createDraftService({
       const wasStoppedEarly = proposals > draftSettings.proposalsPerDraft;
       const outcome = draftOutcomeOf({ aborted: signal.aborted, finished: ending.ok, stoppedEarly: wasStoppedEarly });
       await finishDraftRun(db, { id: run.id, tokensUsed: ending.usage, data: { ...tally, outcome } });
-      if (signal.aborted) return;
+      if (signal.aborted) {
+        return;
+      }
       if (ending.ok) {
         send({ event: wasStoppedEarly ? 'stopped_early' : 'done', data: {} });
         return;

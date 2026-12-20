@@ -22,7 +22,9 @@ export function createRemoveSpecialDayService({ db, clock }: CreateRemoveSpecial
       venue: key.venue,
       change: async (tx) => {
         const upcoming = await findUpcoming(tx, clock, key);
-        if (!upcoming.ok) return upcoming;
+        if (!upcoming.ok) {
+          return upcoming;
+        }
         if (hasRepeatedBefore(clock, upcoming.specialDay, key.venue)) {
           await stopRepeatingAfter(tx, { id: key.id, lastDate: addDays(todayAt(clock, key.venue), -1) });
         } else {

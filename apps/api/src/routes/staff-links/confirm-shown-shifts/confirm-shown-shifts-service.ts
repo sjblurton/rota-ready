@@ -41,7 +41,9 @@ export function createConfirmShownShiftsService({ db, clock }: CreateConfirmShow
           { staffMemberId, shiftId, shown, instant: now, onlyPending: true },
           { response: ShiftResponse.confirmed, declineReason: null, respondedAt: now },
         );
-        if (!confirmed) continue;
+        if (!confirmed) {
+          continue;
+        }
         await clearPreviousTimesShownTo(tx, { staffMemberId, shiftId });
         confirmedShiftIds.push(shiftId);
       }

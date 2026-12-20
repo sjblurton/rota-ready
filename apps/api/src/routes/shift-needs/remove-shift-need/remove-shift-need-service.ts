@@ -6,7 +6,9 @@ import { deleteShiftNeed } from './remove-shift-need-data.js';
 
 export function createRemoveShiftNeedService({ db }: { db: Db }) {
   return async function removeShiftNeed(key: ShiftNeedKey): Promise<Refused<'not_found'> | { ok: true }> {
-    if (!(await deleteShiftNeed(db, key))) return refuse(apiErrorCode.not_found);
+    if (!(await deleteShiftNeed(db, key))) {
+      return refuse(apiErrorCode.not_found);
+    }
     return { ok: true };
   };
 }

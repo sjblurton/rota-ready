@@ -20,7 +20,9 @@ export function createRecordStaffLinkPageViewService({
   reportLimit,
 }: CreateRecordStaffLinkPageViewServiceArguments) {
   return async function recordStaffLinkPageView(staffMember: LinkedStaffMember): Promise<{ ok: true }> {
-    if (!reportLimit.tryToReport(`page-view:${staffMember.id}`)) return { ok: true };
+    if (!reportLimit.tryToReport(`page-view:${staffMember.id}`)) {
+      return { ok: true };
+    }
     const now = clock.now();
     const cutoff = new Date(now.getTime() - DATA_RETENTION_DAYS * MILLISECONDS_PER_DAY);
     await db.$transaction(async (tx) => {

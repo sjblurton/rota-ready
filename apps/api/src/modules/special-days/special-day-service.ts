@@ -97,7 +97,9 @@ export async function toSaveOrRefuse(
   }
   const bankHolidays = await findCopiedBankHolidaysIn(tx, venue.bankHolidayArea);
   const bankHoliday = bankHolidays.find(({ date }) => date === request.date);
-  if (!bankHoliday) return refuse(apiErrorCode.special_day_not_bank_holiday);
+  if (!bankHoliday) {
+    return refuse(apiErrorCode.special_day_not_bank_holiday);
+  }
   return { ok: true, toSave: { ...request, followsBankHoliday: bankHoliday.title } };
 }
 
@@ -115,16 +117,22 @@ export function changeHoursOf<Changed extends { ok: boolean }>(
   return db.$transaction(async (tx) => {
     await lockVenueUntilCommit(tx, venue.id);
     const changed = await change(tx);
-    if (changed.ok) await afterHoursChange(tx, { venueId: venue.id }, now);
+    if (changed.ok) {
+      await afterHoursChange(tx, { venueId: venue.id }, now);
+    }
     return changed;
   });
 }
 
 export async function findUpcoming(tx: Prisma.TransactionClient, clock: Clock, { id, venue }: SpecialDayKey) {
   const specialDay = await findSpecialDay(tx, venue, id);
-  if (!specialDay) return refuse(apiErrorCode.not_found);
+  if (!specialDay) {
+    return refuse(apiErrorCode.not_found);
+  }
   const lastDate = lastDateOf(specialDay);
-  if (lastDate && hasPassed(clock, lastDate, venue)) return refuse(apiErrorCode.special_day_past);
+  if (lastDate && hasPassed(clock, lastDate, venue)) {
+    return refuse(apiErrorCode.special_day_past);
+  }
   return { ok: true as const, specialDay };
 }
 
@@ -135,7 +143,9 @@ async function laterFreeDate(
 ): Promise<string | null> {
   const laterDates = repeatDatesFrom(repeating, addDays(repeating.date, 1), YEARS_TO_LOOK_AHEAD_FOR_A_FREE_DATE);
   for (const date of laterDates) {
-    if (!(await findSpecialDayOnDate(tx, { venue, date }))) return date;
+    if (!(await findSpecialDayOnDate(tx, { venue, date }))) {
+      return date;
+    }
   }
   return null;
 }
@@ -148,15 +158,23 @@ export async function freeDateOrRefuse(
 ): Promise<Refused<'special_day_taken'> | null> {
   const onDate = await findSpecialDayOnDate(tx, { venue, date: toSave.date, exceptId });
   const doesOneOffWinThatYear = !!onDate?.repeatsEveryYear && !toSave.repeatsEveryYear;
-  if (onDate && !doesOneOffWinThatYear) return refuse(apiErrorCode.special_day_taken);
+  if (onDate && !doesOneOffWinThatYear) {
+    return refuse(apiErrorCode.special_day_taken);
+  }
   if (toSave.repeatsEveryYear) {
     const repeating = await findRepeatingSpecialDaysFrom(tx, venue, toSave.date);
     const doesClash = repeating.some((other) => other.id !== exceptId && repeatsOnSameDay(ruleOf(toSave), other));
-    if (doesClash) return refuse(apiErrorCode.special_day_taken);
+    if (doesClash) {
+      return refuse(apiErrorCode.special_day_taken);
+    }
   }
-  if (!onDate) return null;
+  if (!onDate) {
+    return null;
+  }
   const laterDate = await laterFreeDate(tx, venue, onDate);
-  if (!laterDate) return refuse(apiErrorCode.special_day_taken);
+  if (!laterDate) {
+    return refuse(apiErrorCode.special_day_taken);
+  }
   await moveSpecialDayTo(tx, { id: onDate.id, date: laterDate });
   return null;
 }

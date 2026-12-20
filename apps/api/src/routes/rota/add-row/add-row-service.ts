@@ -32,7 +32,9 @@ export function createAddRowService({ db, clock }: CreateAddRowServiceArguments)
       }
       if (roleId) {
         const role = await findActiveRole(tx, { venueId: venue.id, id: roleId });
-        if (role?.departmentId !== department.id) return refuse(apiErrorCode.not_found);
+        if (role?.departmentId !== department.id) {
+          return refuse(apiErrorCode.not_found);
+        }
       }
       const rota = await findOrStartRota(tx, department, weekStart);
       const added = await addRotaRows(tx, rota.id, [staffMemberId]);
@@ -45,7 +47,9 @@ export function createAddRowService({ db, clock }: CreateAddRowServiceArguments)
           staffMemberId,
         });
       }
-      if (roleId) await addStaffMemberRole(tx, { staffMemberId, roleId });
+      if (roleId) {
+        await addStaffMemberRole(tx, { staffMemberId, roleId });
+      }
       return { ok: true as const };
     });
   };

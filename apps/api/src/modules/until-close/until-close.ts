@@ -71,9 +71,13 @@ function endsAtClose(shift: UntilCloseShift, closeEnd: Date) {
 }
 
 export function untilCloseIssue(shift: UntilCloseShift, close: DepartmentClose, now: Date): UntilCloseIssue | null {
-  if (!shift.untilClose || shift.startsAt <= now) return null;
+  if (!shift.untilClose || shift.startsAt <= now) {
+    return null;
+  }
   const endsAt = closeToFollow(shift.startsAt, close);
-  if (!endsAt) return untilCloseIssueKind.no_close;
+  if (!endsAt) {
+    return untilCloseIssueKind.no_close;
+  }
   return endsAtClose(shift, endsAt) ? null : untilCloseIssueKind.not_following_close;
 }
 
@@ -92,7 +96,9 @@ export async function afterHoursChange(tx: Prisma.TransactionClient, hoursOwner:
     const close = closes.get(shift.departmentId) ?? (await closesOf(tx, venue, shift.departmentId));
     closes.set(shift.departmentId, close);
     const endsAt = closeToFollow(shift.startsAt, close);
-    if (!endsAt || endsAtClose(shift, endsAt) || (await overlapsAnotherShift(tx, shift, endsAt))) continue;
+    if (!endsAt || endsAtClose(shift, endsAt) || (await overlapsAnotherShift(tx, shift, endsAt))) {
+      continue;
+    }
     await moveShiftEnd(tx, shift.id, endsAt);
   }
 }
