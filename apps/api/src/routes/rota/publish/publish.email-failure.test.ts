@@ -39,7 +39,7 @@ async function publishPath(db: Db, { venueId, weekStart }: VenueWeek) {
 }
 
 function recipients(app: TestApp) {
-  return app.outbox.sent.map((email) => email.to).sort();
+  return app.outbox.sent.map((email) => email.to).toSorted();
 }
 
 describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/publish', () => {

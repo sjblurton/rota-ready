@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -50,9 +50,11 @@ function envNamesListed(envExample: string) {
 
 function sourceFilesUnder(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(folder, entry.name);
-    if (entry.isDirectory()) return skippedFolders.has(entry.name) ? [] : sourceFilesUnder(path);
-    return path !== thisFile && sourceExtensions.some((extension) => entry.name.endsWith(extension)) ? [path] : [];
+    const entryPath = path.join(folder, entry.name);
+    if (entry.isDirectory()) return skippedFolders.has(entry.name) ? [] : sourceFilesUnder(entryPath);
+    return entryPath !== thisFile && sourceExtensions.some((extension) => entry.name.endsWith(extension))
+      ? [entryPath]
+      : [];
   });
 }
 
@@ -97,14 +99,14 @@ describe('envNamesListed', () => {
 });
 
 describe('.env.example', () => {
-  const listed = envNamesListed(readFileSync(join(repositoryRoot, '.env.example'), 'utf8'));
+  const listed = envNamesListed(readFileSync(path.join(repositoryRoot, '.env.example'), 'utf8'));
   const read = new Map<string, Set<string>>();
   for (const folder of ['apps', 'packages']) {
-    const files = sourceFilesUnder(join(repositoryRoot, folder));
+    const files = sourceFilesUnder(path.join(repositoryRoot, folder));
     for (const file of files) {
       const names = envNamesRead(readFileSync(file, 'utf8'));
       for (const name of names) {
-        read.set(name, new Set([...(read.get(name) ?? []), relative(repositoryRoot, file)]));
+        read.set(name, new Set([...(read.get(name) ?? []), path.relative(repositoryRoot, file)]));
       }
     }
   }

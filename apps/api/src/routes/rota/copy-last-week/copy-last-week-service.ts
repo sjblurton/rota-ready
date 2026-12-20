@@ -40,7 +40,8 @@ type ShiftCopy = ShiftTimes & {
 };
 
 async function refuseUnlessEmptyDraft(tx: Prisma.TransactionClient, rotaId: string) {
-  if ((await findRota(tx, rotaId)).status !== RotaStatus.draft) {
+  const rota = await findRota(tx, rotaId);
+  if (rota.status !== RotaStatus.draft) {
     return refuse(apiErrorCode.rota_already_published);
   }
   if (await hasLiveShifts(tx, rotaId)) return refuse(apiErrorCode.rota_has_shifts);

@@ -70,7 +70,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive when chang
 
     it('shows Sam the Shift as Removed, since Send Updates can no longer run for the Department', async () => {
       const page = await staffLinkPageOf(sam.id);
-      expect([page.shifts, page.removedShifts.map(({ id }) => id).sort()]).toEqual([[], [deleted.id]]);
+      expect([page.shifts, page.removedShifts.map(({ id }) => id).toSorted()]).toEqual([[], [deleted.id]]);
     });
 
     it('sends no email', () => {

@@ -57,9 +57,7 @@ async function createConfirmedUser({ supabaseUrl, email }: CreateConfirmedUserAr
   return data.user;
 }
 
-type SignInOrSignUpArguments = { supabaseUrl: string; publishableKey: string; email: string };
-
-async function signInOrSignUp({ supabaseUrl, publishableKey, email }: SignInOrSignUpArguments): Promise<SeedOwner> {
+async function signInOrSignUp(email: string): Promise<SeedOwner> {
   const auth = createClient(supabaseUrl, publishableKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   }).auth;
@@ -91,17 +89,21 @@ if (ticket) seeds.push([`${ticket}@seeded.com`, await ticketSeedOf(ticket)]);
 const db = createDb(databaseUrl);
 const today = localDateOf(process.env.FIXED_NOW ? new Date(process.env.FIXED_NOW) : new Date(), TIME_ZONE);
 let failure: unknown = null;
-try {
+async function migrateAndSeed() {
   execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], { stdio: 'inherit' });
   for (const [email, seedVenue] of seeds) {
-    const owner = await signInOrSignUp({ supabaseUrl, publishableKey, email });
+    const owner = await signInOrSignUp(email);
     await reseedVenueOf({ db, staffLinkKey }, { owner, seedVenue, today });
     console.log(`Seeded ${email} (password: ${PASSWORD})`);
     if (email !== DEV_EMAIL) continue;
-    const manager = await signInOrSignUp({ supabaseUrl, publishableKey, email: MANAGER_EMAIL });
+    const manager = await signInOrSignUp(MANAGER_EMAIL);
     await seedManagerOfVenueOwnedBy({ db, staffLinkKey }, owner, manager);
     console.log(`Seeded ${MANAGER_EMAIL}, a Manager of ${DEV_EMAIL}'s Venue (password: ${PASSWORD})`);
   }
+}
+
+try {
+  await migrateAndSeed();
 } catch (error) {
   failure = error;
 }

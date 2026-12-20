@@ -24,13 +24,18 @@ function readTranscript(transcriptPath) {
   }
 }
 
+function messageContentOf(line) {
+  return JSON.parse(line).message?.content;
+}
+
 function contentOf(line) {
+  let content;
   try {
-    const content = JSON.parse(line).message?.content;
-    return Array.isArray(content) ? content : [];
+    content = messageContentOf(line);
   } catch {
     return [];
   }
+  return Array.isArray(content) ? content : [];
 }
 
 function targetsOf(reviewArguments) {

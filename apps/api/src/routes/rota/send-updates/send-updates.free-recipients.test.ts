@@ -136,7 +136,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
         });
 
         it('lists each affected Staff Member to notify once, across both tabs', () => {
-          expect(results.flatMap(namesIn).sort()).toEqual(['Alex Smith', 'Jo Bloggs', 'Sam Jones']);
+          expect(results.flatMap(namesIn).toSorted()).toEqual(['Alex Smith', 'Jo Bloggs', 'Sam Jones']);
         });
       });
     });

@@ -225,7 +225,7 @@ describe('/api/venues/:venueId/staff-members', () => {
       type SendArguments = { venueId: string; staffMemberId: string; as?: typeof OWNER };
 
       function send({ venueId, staffMemberId, as }: SendArguments) {
-        const path = `/api/venues/${venueId}${route.replace(':staffMemberId', staffMemberId)}`;
+        const path = `/api/venues/${venueId}${route.replace(':staffMemberId', () => staffMemberId)}`;
         return app.request(method, path, { ...(as && { as }) });
       }
 
@@ -268,7 +268,7 @@ describe('/api/venues/:venueId/staff-members', () => {
     '$method $route',
     ({ method, route }) => {
       function send(staffMemberId: string) {
-        const path = `/api/venues/${ownVenue.id}${route.replace(':staffMemberId', staffMemberId)}`;
+        const path = `/api/venues/${ownVenue.id}${route.replace(':staffMemberId', () => staffMemberId)}`;
         return app.request(method, path, { as: OWNER });
       }
 

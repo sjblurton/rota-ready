@@ -23,6 +23,9 @@ function eventNamesIn(body: string) {
   return body.split('\n\n').flatMap((frame) => /^event: (.*)$/m.exec(frame)?.[1] ?? []);
 }
 
+type StartAppArguments = { draftLimits?: Partial<DraftSettings>; withCover?: boolean };
+type DraftArguments = { weekStart?: string; body?: object };
+
 describe('Draft with AI limits, caps', () => {
   let app: TestApp;
   let response: Response;
@@ -30,7 +33,7 @@ describe('Draft with AI limits, caps', () => {
   let venue: { id: string };
   let path: string;
 
-  async function startApp(draftLimits: Partial<DraftSettings> = {}, { withCover = true } = {}) {
+  async function startApp({ draftLimits, withCover = true }: StartAppArguments = {}) {
     app = await startTestApp({ draftLimits: { draftsPerTenMinutes: 100, ...draftLimits } });
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
@@ -46,7 +49,7 @@ describe('Draft with AI limits, caps', () => {
     app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
   }
 
-  function draft(weekStart = NEXT_WEEK, body: object = {}) {
+  function draft({ weekStart = NEXT_WEEK, body = {} }: DraftArguments = {}) {
     return app.request('POST', `${path}/rotas/${weekStart}/draft`, { as: OWNER, body });
   }
 
@@ -54,7 +57,7 @@ describe('Draft with AI limits, caps', () => {
 
   describe('when the AI proposes more Shifts than the limit', () => {
     beforeEach(async () => {
-      await startApp({ proposalsPerDraft: 2 });
+      await startApp({ draftLimits: { proposalsPerDraft: 2 } });
       app.answerModel.callToolWith([[TUESDAY_9_TO_5, WEDNESDAY_9_TO_5, THURSDAY_9_TO_5, FRIDAY_9_TO_5]]);
       response = await draft();
       body = await response.text();
@@ -79,7 +82,7 @@ describe('Draft with AI limits, caps', () => {
 
   describe('when the AI proposes exactly as many Shifts as the limit', () => {
     beforeEach(async () => {
-      await startApp({ proposalsPerDraft: 2 });
+      await startApp({ draftLimits: { proposalsPerDraft: 2 } });
       app.answerModel.callToolWith([[TUESDAY_9_TO_5, WEDNESDAY_9_TO_5]]);
       response = await draft();
       body = await response.text();

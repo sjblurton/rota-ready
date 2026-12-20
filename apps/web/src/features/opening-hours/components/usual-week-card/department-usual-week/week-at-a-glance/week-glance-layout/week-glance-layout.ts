@@ -72,7 +72,7 @@ type SegmentSpan = { starts: number; ends: number };
 export function weekGlance(openingHours: OpeningHours, closeDownMinutes: number): WeekGlance {
   const days = WEEKDAYS.map((weekday) => {
     const periods = openingHours.days.find((day) => day.weekday === weekday)?.periods ?? [];
-    const inOrder = [...periods].sort(byOpeningTime).map((period) => ({ period, ...openingPeriodMinutes(period) }));
+    const inOrder = [...periods].toSorted(byOpeningTime).map((period) => ({ period, ...openingPeriodMinutes(period) }));
     const spans = inOrder.map(({ opens, closes }, index) => {
       const nextOpens = inOrder[index + 1]?.opens ?? Infinity;
       return { opens, closes, closeDownEnds: Math.min(closes + closeDownMinutes, nextOpens) };

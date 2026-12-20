@@ -51,7 +51,7 @@ function rotaPattern({ weekStart, shifts }: Week) {
   const days = weekDays(weekStart);
   return shifts
     .map(({ staffMemberId, startsAt }) => `${staffMemberId} on day ${days.indexOf(startsAt.slice(0, 10))}`)
-    .sort()
+    .toSorted()
     .join(',');
 }
 

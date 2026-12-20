@@ -7,13 +7,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 const script = path.join(import.meta.dirname, 'journey-coverage-shards.sh');
 
 describe('journey-coverage-shards', () => {
+  const TOTAL_SHARDS = 2;
   let root;
   let result;
 
-  function writeShard({ dir, shard, total }) {
+  function writeShard({ dir, shard }) {
     const shardDirectory = path.join(root, dir);
     mkdirSync(shardDirectory, { recursive: true });
-    writeFileSync(path.join(shardDirectory, 'shard.txt'), `${shard} ${total}\n`);
+    writeFileSync(path.join(shardDirectory, 'shard.txt'), `${shard} ${TOTAL_SHARDS}\n`);
   }
 
   beforeEach(() => {
@@ -26,8 +27,8 @@ describe('journey-coverage-shards', () => {
 
   describe('when every shard wrote coverage', () => {
     beforeEach(() => {
-      writeShard({ dir: 'journey-coverage-raw-1', shard: 1, total: 2 });
-      writeShard({ dir: 'journey-coverage-raw-2', shard: 2, total: 2 });
+      writeShard({ dir: 'journey-coverage-raw-1', shard: 1 });
+      writeShard({ dir: 'journey-coverage-raw-2', shard: 2 });
       result = spawnSync(script, [root], { encoding: 'utf8' });
     });
 
@@ -45,7 +46,7 @@ describe('journey-coverage-shards', () => {
 
   describe('when one shard has no coverage', () => {
     beforeEach(() => {
-      writeShard({ dir: 'journey-coverage-raw-2', shard: 2, total: 2 });
+      writeShard({ dir: 'journey-coverage-raw-2', shard: 2 });
       result = spawnSync(script, [root], { encoding: 'utf8' });
     });
 

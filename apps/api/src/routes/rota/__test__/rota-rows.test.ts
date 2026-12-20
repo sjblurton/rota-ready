@@ -77,16 +77,16 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
       });
 
       it('lists Sam once', async () => {
-        expect((await rowsOf({ departmentId: kitchen.id, weekStart: THIS_WEEK })).sort()).toEqual(
-          [sam.id, jo.id].sort(),
+        expect((await rowsOf({ departmentId: kitchen.id, weekStart: THIS_WEEK })).toSorted()).toEqual(
+          [sam.id, jo.id].toSorted(),
         );
       });
     });
 
     describe("when the Kitchen's first Week is opened", () => {
       it("starts with everyone who works one of the Kitchen's Roles and hasn't left", async () => {
-        expect((await rowsOf({ departmentId: kitchen.id, weekStart: THIS_WEEK })).sort()).toEqual(
-          [sam.id, jo.id].sort(),
+        expect((await rowsOf({ departmentId: kitchen.id, weekStart: THIS_WEEK })).toSorted()).toEqual(
+          [sam.id, jo.id].toSorted(),
         );
       });
     });
@@ -118,7 +118,7 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
       });
 
       it('starts with the same rows', () => {
-        expect(body.rows.map(({ staffMemberId }) => staffMemberId).sort()).toEqual([sam.id, jo.id].sort());
+        expect(body.rows.map(({ staffMemberId }) => staffMemberId).toSorted()).toEqual([sam.id, jo.id].toSorted());
       });
 
       it('starts with no Shifts', () => {
@@ -147,8 +147,8 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
       });
 
       it("starts with last Week's rows, the latest Week there is", async () => {
-        expect((await rowsOf({ departmentId: kitchen.id, weekStart: NEXT_WEEK })).sort()).toEqual(
-          [sam.id, jo.id].sort(),
+        expect((await rowsOf({ departmentId: kitchen.id, weekStart: NEXT_WEEK })).toSorted()).toEqual(
+          [sam.id, jo.id].toSorted(),
         );
       });
     });
@@ -207,8 +207,8 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
     });
 
     it('lists all three', async () => {
-      expect((await rowsOf({ departmentId: kitchen.id, weekStart: THIS_WEEK })).sort()).toEqual(
-        [sam.id, jo.id, alex.id].sort(),
+      expect((await rowsOf({ departmentId: kitchen.id, weekStart: THIS_WEEK })).toSorted()).toEqual(
+        [sam.id, jo.id, alex.id].toSorted(),
       );
     });
 
@@ -221,8 +221,8 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
       });
 
       it('keeps the saved list', async () => {
-        expect((await rowsOf({ departmentId: kitchen.id, weekStart: THIS_WEEK })).sort()).toEqual(
-          [sam.id, alex.id].sort(),
+        expect((await rowsOf({ departmentId: kitchen.id, weekStart: THIS_WEEK })).toSorted()).toEqual(
+          [sam.id, alex.id].toSorted(),
         );
       });
     });
@@ -283,8 +283,8 @@ describe('Rota Rows of /api/venues/:venueId/departments/:departmentId/rotas/:wee
       });
 
       it('lists Alex as well, and keeps Sam', async () => {
-        expect((await rowsOf({ departmentId: kitchen.id, weekStart: THIS_WEEK })).sort()).toEqual(
-          [sam.id, alex.id].sort(),
+        expect((await rowsOf({ departmentId: kitchen.id, weekStart: THIS_WEEK })).toSorted()).toEqual(
+          [sam.id, alex.id].toSorted(),
         );
       });
     });

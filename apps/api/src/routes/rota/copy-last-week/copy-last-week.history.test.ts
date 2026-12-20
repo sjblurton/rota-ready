@@ -96,7 +96,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
 
     it('lists only Jo, as Pat and Sam were already on the Week', async () => {
       const entry = await app.db.rotaHistoryEntry.findFirstOrThrow({ where: { kind: 'copied_last_week' } });
-      expect((entry.after as { rowStaffMemberIds: string[] }).rowStaffMemberIds.sort()).toEqual([jo.id]);
+      expect((entry.after as { rowStaffMemberIds: string[] }).rowStaffMemberIds.toSorted()).toEqual([jo.id]);
     });
   });
 

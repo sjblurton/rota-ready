@@ -21,7 +21,7 @@ export function staffMemberUnavailableDatesPath({ venueId, staffMemberId }: Staf
 
 export function putInUnavailableDates(queryClient: QueryClient, venueId: string, added: UnavailableDate) {
   queryClient.setQueryData(unavailableDatesQuery(venueId).queryKey, (current = []) =>
-    [...current, added].sort(byFirstDate),
+    [...current, added].toSorted(byFirstDate),
   );
 }
 

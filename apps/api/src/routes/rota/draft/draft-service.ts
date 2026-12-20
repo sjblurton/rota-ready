@@ -107,7 +107,8 @@ export function createDraftService({
     request: { instructions, retry },
   }: DraftArguments) {
     if (!answerModel || !isAvailableFor(venue)) return refuse(apiErrorCode.draft_unavailable);
-    if ((await findRotaOfWeek(db, { departmentId: department.id, weekStart }))?.status === RotaStatus.published) {
+    const existingRota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
+    if (existingRota?.status === RotaStatus.published) {
       return refuse(apiErrorCode.rota_already_published);
     }
     const now = clock.now();

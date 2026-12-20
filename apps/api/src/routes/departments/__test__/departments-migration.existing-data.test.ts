@@ -19,7 +19,7 @@ const ROTA = '77777777-7777-4777-8777-777777777777';
 const migrationNames = readdirSync(MIGRATIONS, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map(({ name }) => name)
-  .sort();
+  .toSorted();
 const migrationsBefore = migrationNames.filter((name) => name < FIRST_DEPARTMENTS_MIGRATION);
 const departmentMigrations = migrationNames.filter((name) => name >= FIRST_DEPARTMENTS_MIGRATION);
 

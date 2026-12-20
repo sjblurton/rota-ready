@@ -20,7 +20,7 @@ const BAR_SHIFT = '99999999-9999-4999-8999-999999999999';
 const migrationNames = readdirSync(MIGRATIONS, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map(({ name }) => name)
-  .sort();
+  .toSorted();
 
 function databaseUrl(database: string) {
   const url = new URL(process.env.DATABASE_URL ?? '');

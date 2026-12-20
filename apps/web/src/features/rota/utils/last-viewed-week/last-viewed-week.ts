@@ -18,12 +18,16 @@ function storageKey(venueId: string) {
   return `${KEY_PREFIX}${venueId}`;
 }
 
+function removeStoredViewedWeeks() {
+  for (let index = sessionStorage.length - 1; index >= 0; index -= 1) {
+    const key = sessionStorage.key(index);
+    if (key?.startsWith(KEY_PREFIX)) sessionStorage.removeItem(key);
+  }
+}
+
 export function forgetViewedWeeks() {
   try {
-    for (let index = sessionStorage.length - 1; index >= 0; index -= 1) {
-      const key = sessionStorage.key(index);
-      if (key?.startsWith(KEY_PREFIX)) sessionStorage.removeItem(key);
-    }
+    removeStoredViewedWeeks();
   } catch {
     return;
   }
@@ -39,15 +43,19 @@ export function rememberViewedWeek(venueId: string, viewed: ViewedWeek, now: Dat
 
 type LastViewedWeekArguments = { now: Date; timeZone: string };
 
-export function lastViewedWeek(venueId: string, { now, timeZone }: LastViewedWeekArguments) {
+function readStoredViewedWeek(venueId: string, { now, timeZone }: LastViewedWeekArguments) {
+  const stored = sessionStorage.getItem(storageKey(venueId));
+  if (stored === null) return undefined;
+  const parsed = viewedWeekSchema.safeParse(JSON.parse(stored));
+  if (!parsed.success) return undefined;
+  const { weekStart, departmentId, rememberedAt } = parsed.data;
+  const rememberedThisWeek = weekStartOf(new Date(rememberedAt), timeZone) === weekStartOf(now, timeZone);
+  return rememberedThisWeek ? { weekStart, departmentId } : undefined;
+}
+
+export function lastViewedWeek(venueId: string, viewing: LastViewedWeekArguments) {
   try {
-    const stored = sessionStorage.getItem(storageKey(venueId));
-    if (stored === null) return undefined;
-    const parsed = viewedWeekSchema.safeParse(JSON.parse(stored));
-    if (!parsed.success) return undefined;
-    const { weekStart, departmentId, rememberedAt } = parsed.data;
-    const rememberedThisWeek = weekStartOf(new Date(rememberedAt), timeZone) === weekStartOf(now, timeZone);
-    return rememberedThisWeek ? { weekStart, departmentId } : undefined;
+    return readStoredViewedWeek(venueId, viewing);
   } catch {
     return undefined;
   }

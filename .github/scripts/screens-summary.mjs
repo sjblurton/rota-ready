@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import path from 'node:path';
 import process from 'node:process';
 
 const [screensDirectory, baseRef, headSha, outputFile, changedDirectory] = process.argv.slice(2);
@@ -16,8 +16,8 @@ function changesSince(ref) {
     .split('\n')
     .filter(Boolean)
     .map((line) => {
-      const [status, path] = line.split('\t', 2);
-      return { status, path, screen: basename(path, '.png') };
+      const [status, screenFile] = line.split('\t', 2);
+      return { status, path: screenFile, screen: path.basename(screenFile, '.png') };
     });
 }
 
@@ -27,8 +27,8 @@ const thisRun = changesSince(headSha);
 const sinceBase = changesSince(mergeBase);
 
 mkdirSync(changedDirectory, { recursive: true });
-for (const { path } of thisRun) {
-  if (existsSync(path)) copyFileSync(path, join(changedDirectory, basename(path)));
+for (const { path: screenFile } of thisRun) {
+  if (existsSync(screenFile)) copyFileSync(screenFile, path.join(changedDirectory, path.basename(screenFile)));
 }
 
 const headIsCiScreensCommit = git('log', '-1', '--format=%ae', headSha).trim() === CI_BOT_EMAIL;

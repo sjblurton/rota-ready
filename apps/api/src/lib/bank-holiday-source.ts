@@ -12,16 +12,20 @@ export interface BankHolidaySource {
 
 type GovUkBankHolidaySourceArguments = { url: string; logger: Logger };
 
+async function fetchFromGovUk({ url, logger }: GovUkBankHolidaySourceArguments): Promise<BankHolidayFetch> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (!response.ok) {
+    logger.warn({ status: response.status }, 'Bank Holidays fetch failed');
+    return { ok: false };
+  }
+  return { ok: true, body: await response.json() };
+}
+
 export function govUkBankHolidaySource({ url, logger }: GovUkBankHolidaySourceArguments): BankHolidaySource {
   return {
     async fetchBankHolidays() {
       try {
-        const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-        if (!response.ok) {
-          logger.warn({ status: response.status }, 'Bank Holidays fetch failed');
-          return { ok: false };
-        }
-        return { ok: true, body: await response.json() };
+        return await fetchFromGovUk({ url, logger });
       } catch (error) {
         logger.warn({ err: error }, 'Bank Holidays fetch failed');
         return { ok: false };

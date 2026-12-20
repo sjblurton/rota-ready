@@ -56,7 +56,7 @@ function byWeekdayAndStart(a: ShiftNeed, b: ShiftNeed): number {
 
 export function putInShiftNeeds(queryClient: QueryClient, department: DepartmentRef, saved: ShiftNeed) {
   queryClient.setQueryData(shiftNeedsQuery(department).queryKey, (current = []) =>
-    [...current.filter((shiftNeed) => shiftNeed.id !== saved.id), saved].sort(byWeekdayAndStart),
+    [...current.filter((shiftNeed) => shiftNeed.id !== saved.id), saved].toSorted(byWeekdayAndStart),
   );
 }
 

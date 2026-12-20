@@ -38,7 +38,7 @@ export const oneComponentPerFile: Rule.RuleModule = {
       JSXElement: markEnclosingComponents,
       JSXFragment: markEnclosingComponents,
       'Program:exit'() {
-        const inSourceOrder = [...components].sort((a, b) => startOf(a) - startOf(b));
+        const inSourceOrder = [...components].toSorted((a, b) => startOf(a) - startOf(b));
         for (const { name, node } of inSourceOrder.slice(1)) {
           context.report({ node, messageId: 'secondComponent', data: { name } });
         }

@@ -1,4 +1,4 @@
-import { basename } from 'node:path';
+import path from 'node:path';
 import {
   errors,
   expect,
@@ -90,7 +90,7 @@ export function phoneOptions(browser: Browser): BrowserContextOptions {
 function screenshotStem(browserName: string, testInfo: TestInfo) {
   const directory = process.env.E2E_SCREENSHOTS;
   if (!directory) return undefined;
-  const journey = basename(testInfo.file, '.e2e.ts');
+  const journey = path.basename(testInfo.file, '.e2e.ts');
   const step = String(testInfo.line).padStart(4, '0');
   const slug = testInfo.title
     .toLowerCase()

@@ -73,7 +73,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
       expect(
         entries
           .map(({ kind, staffMemberId }) => [kind, staffMemberId])
-          .sort(([a], [b]) => String(a).localeCompare(String(b))),
+          .toSorted(([a], [b]) => String(a).localeCompare(String(b))),
       ).toEqual([
         ['row_added', jo.id],
         ['shift_added', null],

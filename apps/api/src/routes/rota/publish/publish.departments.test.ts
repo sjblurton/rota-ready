@@ -26,7 +26,7 @@ function rotaPath({ venueId, departmentId }: RotaPathArguments) {
 }
 
 function recipients(app: TestApp) {
-  return app.outbox.sent.map(({ to }) => to).sort();
+  return app.outbox.sent.map(({ to }) => to).toSorted();
 }
 
 describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/publish', () => {

@@ -75,7 +75,7 @@ function followed(title: string | null, bankHolidays: BankHoliday[]): FollowedBa
 function shownPeriods(periods: PeriodRow[]) {
   return periods
     .map(({ opensAt, closesAt }) => ({ opensAt: wallClockTime(opensAt), closesAt: wallClockTime(closesAt) }))
-    .sort(byOpeningTime);
+    .toSorted(byOpeningTime);
 }
 
 function specialDayDepartmentOf({ departmentId, usualHours, periods }: SpecialDayDepartmentRow): SpecialDayDepartment {

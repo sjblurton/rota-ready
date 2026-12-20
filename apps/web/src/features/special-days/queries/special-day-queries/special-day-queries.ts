@@ -26,7 +26,7 @@ export function specialDaysQuery(venueId: string) {
 
 export function putInSpecialDays(queryClient: QueryClient, venueId: string, saved: SpecialDay) {
   queryClient.setQueryData(specialDaysQuery(venueId).queryKey, (current = []) =>
-    [...current.filter((specialDay) => specialDay.id !== saved.id), saved].sort(bySpecialDayDate),
+    [...current.filter((specialDay) => specialDay.id !== saved.id), saved].toSorted(bySpecialDayDate),
   );
 }
 

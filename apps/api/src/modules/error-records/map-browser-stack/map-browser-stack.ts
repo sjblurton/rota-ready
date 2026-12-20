@@ -100,7 +100,7 @@ export function createBrowserStackMapper({
     const original = originalPositionFor(map, { line: frame.line, column: frame.column });
     if (original.source === null) return null;
     const file = original.source.replace(LEADING_PARENT_SEGMENTS, '');
-    return line.replace(frame.location, `${file}:${original.line}:${original.column + 1}`);
+    return line.replace(frame.location, () => `${file}:${original.line}:${original.column + 1}`);
   }
 
   return async (stack) => {

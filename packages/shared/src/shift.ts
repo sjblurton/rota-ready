@@ -67,7 +67,7 @@ export function openingPeriodsOn(localDate: string, departmentClose: DepartmentC
 
 export function firstOpeningTimeOn(localDate: string, departmentClose: DepartmentClose): string | null {
   const opensAt = openingPeriodsOn(localDate, departmentClose).map((period) => period.opensAt);
-  return opensAt.sort()[0] ?? null;
+  return opensAt.toSorted()[0] ?? null;
 }
 
 export const closedBy = { specialDay: 'specialDay', usualWeek: 'usualWeek' } as const;
@@ -101,7 +101,7 @@ export function closesOn(localDate: string, departmentClose: DepartmentClose): D
       ),
     )
     .filter((closesAt) => closesAt > dayStarts)
-    .sort((a, b) => a.getTime() - b.getTime());
+    .toSorted((a, b) => a.getTime() - b.getTime());
 }
 
 function endAfterFirstClose(startsAt: Date, closesAt: Date[], closeDownMinutes: number): Date | null {
