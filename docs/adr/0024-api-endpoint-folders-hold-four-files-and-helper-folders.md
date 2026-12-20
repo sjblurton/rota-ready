@@ -34,7 +34,7 @@ routes/<area>/<endpoint>/
 
 ## Rollout
 
-The rules check only the areas already moved. `areasNotYetMoved` in `packages/eslint-config/src/configs/api-layers.ts` lists the others. Each later pull request moves some areas with `git mv` and deletes their names from the list, and the last one deletes the list. `roles` and `departments` moved first, then `rota`, `staff-links`, `staff-members`, `unavailable-dates`, `unavailable-every-week`, `operator`, `venues`, `shift-needs`, `managers` and `users`. The rule against importing another layer's utils folder is on everywhere. Tests of a whole module or folder in `modules/`, `contracts/`, `dev-seed/`, `ready-made-venue/`, `dev-tools/` and `lib/` move in a later pull request, and their rule turns on then. 14 tests under `apps/api/src` are already named for a file beside them and stay where they are.
+The layout rules were turned on area by area, with a list of areas not yet moved in `packages/eslint-config/src/configs/api-layers.ts`. `roles` and `departments` moved first, then every other area under `routes/`, and the list is gone. The rule against importing another layer's utils folder is on everywhere. Tests of a whole module or folder in `modules/`, `contracts/`, `dev-seed/`, `ready-made-venue/`, `dev-tools/` and `lib/` move in a later pull request, and their rule turns on then. 14 tests under `apps/api/src` are already named for a file beside them and stay where they are.
 
 ## Considered Options
 
