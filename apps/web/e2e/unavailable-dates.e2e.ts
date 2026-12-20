@@ -1,6 +1,14 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { calendarOf, dayLabelOf, openJourneyPage, pickDate, screenshotStep, phoneOptions } from './journey-page';
+import {
+  calendarOf,
+  dayLabelOf,
+  openJourneyPage,
+  openPageIn,
+  pickDate,
+  screenshotStep,
+  phoneOptions,
+} from './journey-page';
 import {
   addRole,
   addStaffMember,
@@ -165,7 +173,7 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
   });
 
   test('never shows Sam the note on his Staff Link', async () => {
-    const staffLinkPage = await privateWindow.newPage();
+    const staffLinkPage = await openPageIn(privateWindow);
     await staffLinkPage.goto(samsStaffLink);
     await expect(staffLinkPage.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
     await expect(staffLinkPage.getByText(note)).toHaveCount(0);

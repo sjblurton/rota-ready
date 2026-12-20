@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, formatLocalDate, type Venue } from '@rota-ready/shared';
-import { screenshotStep } from './journey-page';
+import { openPageIn, screenshotStep } from './journey-page';
 import {
   addRole,
   addShift,
@@ -60,7 +60,7 @@ test.describe.serial('Accessibility of the main screens', () => {
     owner = await signUpOwner(baseURL);
     venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     context = await browser.newContext({ reducedMotion: 'reduce' });
-    page = await context.newPage();
+    page = await openPageIn(context);
     await logIn(page, owner, venueName);
     thisWeek = await thisWeekShownTo(page, venue.id);
     lastWeek = addDays(thisWeek, -7);

@@ -1,7 +1,7 @@
 import { MemberRole } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { deleteRemovedShiftsOfVenues } from '#src/modules/shift-notifications/shift-notification-data.js';
-import { createSeeder, type SeedOwner, type VenueSeed } from './seeder.js';
+import { createSeeder, type SeedOwner, type VenueSeed } from './dev-seeder.js';
 
 type ReseedVenueOfArgs1 = { owner: SeedOwner; seedVenue: VenueSeed; today: string };
 

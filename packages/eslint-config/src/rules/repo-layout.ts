@@ -24,6 +24,7 @@ export function repoLayout(root: string) {
     apiSrc,
     apiRoutes: path.join(apiSrc, 'routes'),
     apiDevSeed: path.join(apiSrc, 'dev-seed'),
+    apiReadyMadeVenue: path.join(apiSrc, 'ready-made-venue'),
     webItemScopes,
   };
 }

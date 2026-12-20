@@ -1,6 +1,6 @@
 import { DepartmentAccessLevel, MemberRole } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
-import { createSeeder, type SeedOwner } from './seeder.js';
+import { createSeeder, type SeedOwner } from './dev-seeder.js';
 
 type SeedManagerOfVenueOwnedByArgs = { db: Db; staffLinkKey: Buffer };
 

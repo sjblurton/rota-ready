@@ -42,9 +42,9 @@ routes/roles/
 3. **ADR-0010's layers stay as separate files** inside an endpoint folder, with its import rules unchanged. **Every endpoint has a service,** so controllers never import data.
 4. **One service factory per endpoint,** taking only the dependencies it uses: `create<Endpoint>Service({ … })`. The router builds the ones it mounts, and the dev seed builds the ones it calls.
 5. **Every file in an endpoint folder starts with the endpoint's name,** tests included, so editor tabs, stack traces and Vitest output say what a file is.
-6. **Endpoint folders are private.** Only their own feature's router and `dev-seed/` may import from one. No endpoint imports another endpoint's folder, in the same feature or another one.
+6. **Endpoint folders are private.** Only their own feature's router, `dev-seed/` and `ready-made-venue/` may import from one. No endpoint imports another endpoint's folder, in the same feature or another one.
 
-`code-style/private-children` checks rule 6 for `./` and `#src/` imports, re-exports and `import()` anywhere in `apps/api`: a file inside `routes/<feature>/<endpoint>/` may be imported only by the files in that folder, by a `*-router.ts` file at `routes/<feature>/`, and by files in `dev-seed/`. `code-style/controller-in-endpoint-folder` reports a `*-controller.ts` file anywhere in `apps/api/src/routes` that isn't at `routes/<feature>/<endpoint>/` (#447), so the flat layout can't come back. The rules don't check names (rule 5) or that every endpoint has a service (rule 3); review does.
+`code-style/private-children` checks rule 6 for `./` and `#src/` imports, re-exports and `import()` anywhere in `apps/api`: a file inside `routes/<feature>/<endpoint>/` may be imported only by the files in that folder, by a `*-router.ts` file at `routes/<feature>/`, and by files in `dev-seed/` and `ready-made-venue/`. `code-style/controller-in-endpoint-folder` reports a `*-controller.ts` file anywhere in `apps/api/src/routes` that isn't at `routes/<feature>/<endpoint>/` (#447), so the flat layout can't come back. The rules don't check names (rule 5) or that every endpoint has a service (rule 3); review does.
 
 A service factory returns the endpoint's one function, so a controller takes that function and the router reads `addRoleController(createAddRoleService({ db }))`.
 

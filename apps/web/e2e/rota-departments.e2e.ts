@@ -1,6 +1,7 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
 import { phoneOptions, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { startJourneyCoverage } from './journey-coverage';
 import {
   addRole,
   addRoleToDepartment,
@@ -58,6 +59,7 @@ test.describe.serial('A Rota for each Department', () => {
     const browser = page.context().browser();
     if (!browser) throw new Error('No browser to open the Staff Link in');
     const linkPage = await browser.newPage(phoneOptions(browser));
+    await startJourneyCoverage(linkPage);
     await linkPage.goto(await staffLinkOf(owner, { venueId, staffMemberId: samId }));
     await expect(linkPage.getByRole('heading', { level: 1 })).toHaveText('Hi Sam');
     return linkPage;

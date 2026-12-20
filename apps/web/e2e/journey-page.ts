@@ -3,12 +3,14 @@ import {
   errors,
   expect,
   type Browser,
+  type BrowserContext,
   type BrowserContextOptions,
   type Locator,
   type Page,
   type Request,
   type TestInfo,
 } from '@playwright/test';
+import { startJourneyCoverage } from './journey-coverage';
 
 const API_QUIET_FOR_MS = 500;
 const SCREENSHOT_TIMEOUT_MS = 5_000;
@@ -45,9 +47,16 @@ export async function fastForwardOnceApiIsIdle(page: Page, ms: number) {
   await page.clock.fastForward(ms);
 }
 
+export async function openPageIn(context: BrowserContext) {
+  const page = await context.newPage();
+  await startJourneyCoverage(page);
+  return page;
+}
+
 export async function openJourneyPage(browser: Browser, options?: BrowserContextOptions) {
   const page = await browser.newPage(options);
   trackApiRequests(page);
+  await startJourneyCoverage(page);
   if (browser.browserType().name() === 'chromium') {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   }
