@@ -4,8 +4,8 @@ Most people will use Rota Ready on a phone, so the Owner tests each PR on one. W
 
 ## Make the link
 
-1. Run `pnpm phone-test <pr> --wifi` from the main checkout. It only gives a home Wi-Fi link so far, so tell the Owner that the link works only at home. The link for use away from home is a later part of #744.
-2. If it exits with an error, send the Owner its message and stop. Never work around it. The seeded password is public and Draft with AI can spend money, so never open the app to the internet by hand.
+1. Run `pnpm phone-test <pr>` from the main checkout, or `pnpm phone-test <pr> --wifi` when the Owner is on the home Wi-Fi and asks for it.
+2. If it exits with an error, send the Owner its message and stop. Never work around it. In particular, when it says Cloudflare Access is not protecting the address, do not open the tunnel by hand and do not send the link: the seeded password is public and Draft with AI can spend money.
 3. Run only one phone test per PR. Another PR can run beside it. Run `pnpm phone-test:stop <pr>` first for a PR that is already running.
 
 ## What to reply
@@ -13,7 +13,7 @@ Most people will use Rota Ready on a phone, so the Owner tests each PR on one. W
 Send the Owner all three, in this order:
 
 1. **The link**, as the command printed it.
-2. **The sign-in**, as the command printed it. It is the seeded Owner, `dev@seeded.com` with the password `seeded`.
+2. **The sign-in**, as the command printed it. It is the seeded Owner, `dev@seeded.com` with the password `seeded`. The Owner also meets the Cloudflare Access login first, with their own email.
 3. **Numbered test steps** for the PR, written for a phone. Take them from the PR's *Test it yourself* section, then change each one to what the phone shows: the screen name, the button to tap and what to see. Start at the sign-in. End with the step that proves the change, and say which seeded values trigger any rule.
 
 Give the sign-in once more if the PR needs the Manager (`manager@seeded.com`, same password). A ticket seed's sign-in (`<issue>@seeded.com`) is not in the copy: the command seeds the busy Venue only.
