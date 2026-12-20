@@ -1,4 +1,5 @@
 import { formatLocalDate, rotaStatus } from '@rota-ready/shared';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertDialog,
@@ -30,7 +31,8 @@ interface PublishRotaDialogProps {
 
 export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
   const { t } = useTranslation();
-  const { isBlocked } = usePublishBlock(rotaRef);
+  const confirmNoteId = useId();
+  const { isBlocked, noteKey } = usePublishBlock(rotaRef);
   const isPublished = useRotaWeek(rotaRef).status === rotaStatus.published;
   const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(usePublishRota, rotaRef);
   const { refreshOnOpen, rotaIsFresh } = useRotaRefreshOnOpen(rotaRef);
@@ -80,10 +82,19 @@ export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
               <AlertDialogDescription>{t('rota.publish.description')}</AlertDialogDescription>
             </AlertDialogHeader>
             <PublishWarnings rotaRef={rotaRef} />
+            {noteKey && (
+              <p id={confirmNoteId} className="text-sm">
+                {t(noteKey)}
+              </p>
+            )}
             <HelpLink task="publish-and-send-staff-links" />
             <AlertDialogFooter>
               <AlertDialogCancel>{t('rota.publish.cancel')}</AlertDialogCancel>
-              <AlertDialogAction disabled={isPending || !rotaIsFresh} onClick={confirm}>
+              <AlertDialogAction
+                disabled={isPending || !rotaIsFresh || isBlocked}
+                aria-describedby={isBlocked ? confirmNoteId : undefined}
+                onClick={confirm}
+              >
                 {t('rota.publish.confirm')}
               </AlertDialogAction>
             </AlertDialogFooter>

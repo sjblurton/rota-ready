@@ -6,6 +6,7 @@ import {
   addShift,
   addStaffMember,
   createVenue,
+  firstDepartmentPath,
   logIn,
   publishWeek,
   signUpOwner,
@@ -30,6 +31,9 @@ test.describe.serial('The phone Rota bar', () => {
   let draftWeek: string;
   let publishedWeek: string;
   let oneShiftWeek: string;
+  let emptiedBeforeOpeningWeek: string;
+  let emptiedWhileOpenWeek: string;
+  const shiftPaths = new Map<string, string>();
 
   function bar() {
     return page.getByRole('region', { name: 'Rota actions' });
@@ -46,6 +50,11 @@ test.describe.serial('The phone Rota bar', () => {
     ).toBeVisible();
   }
 
+  async function deleteAsAnotherManager(week: string) {
+    const response = await owner.api.delete(shiftPaths.get(week) ?? '');
+    expect(response.ok()).toBe(true);
+  }
+
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
@@ -60,8 +69,12 @@ test.describe.serial('The phone Rota bar', () => {
     draftWeek = addDays(emptyWeek, 7);
     publishedWeek = addDays(emptyWeek, 14);
     oneShiftWeek = addDays(emptyWeek, 21);
-    for (const week of [draftWeek, publishedWeek, oneShiftWeek]) {
-      await addShift(
+    emptiedBeforeOpeningWeek = addDays(emptyWeek, 28);
+    emptiedWhileOpenWeek = addDays(emptyWeek, 35);
+    const departmentPath = await firstDepartmentPath(owner, venueId);
+    const weeksWithAShift = [draftWeek, publishedWeek, oneShiftWeek, emptiedBeforeOpeningWeek, emptiedWhileOpenWeek];
+    for (const week of weeksWithAShift) {
+      const shift = await addShift(
         owner,
         { id: venueId, timeZone: 'Europe/London' },
         {
@@ -71,6 +84,7 @@ test.describe.serial('The phone Rota bar', () => {
           endTime: '13:00',
         },
       );
+      shiftPaths.set(week, `${departmentPath}/rotas/${week}/shifts/${shift.id}`);
     }
     await publishWeek(owner, { venueId, weekStart: publishedWeek });
   });
@@ -167,6 +181,32 @@ test.describe.serial('The phone Rota bar', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
     await expect(publish).toBeDisabled();
     await expect(publish).toHaveAccessibleDescription('Add a Shift before you Publish.');
+  });
+
+  test('stops the confirm, and says why, when another Manager emptied the Week before Publish was opened', async () => {
+    await openWeek(emptiedBeforeOpeningWeek);
+    await expect(bar().getByRole('button', { name: 'Publish' })).toBeEnabled();
+    await deleteAsAnotherManager(emptiedBeforeOpeningWeek);
+    await bar().getByRole('button', { name: 'Publish' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog.getByText('Add a Shift before you Publish.')).toBeVisible();
+    const confirm = dialog.getByRole('button', { name: 'Publish' });
+    await expect(confirm).toBeDisabled();
+    await expect(confirm).toHaveAccessibleDescription('Add a Shift before you Publish.');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  test('closes Publish and shows the empty Week when another Manager empties it while Publish is open', async () => {
+    await openWeek(emptiedWhileOpenWeek);
+    await bar().getByRole('button', { name: 'Publish' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog.getByRole('button', { name: 'Publish' })).toBeEnabled();
+    await deleteAsAnotherManager(emptiedWhileOpenWeek);
+    await dialog.getByRole('button', { name: 'Publish' }).click();
+    await expect(page.getByText('This Week has no Shifts. Add a Shift before you Publish.')).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await expect(bar().getByRole('button', { name: 'Publish' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: /Ana Ash's Shift on / })).toHaveCount(0);
   });
 
   test('swaps Publish for Send Updates once a Published Shift changes, and has no main button before', async ({
