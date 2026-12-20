@@ -41,7 +41,7 @@ export function ComputerWarningsSummary({ rotaRef }: { rotaRef: RotaRef }) {
               size="sm"
               className="self-start"
               aria-expanded={showAll}
-              onClick={() => setShowAll((wasShowingAll) => !wasShowingAll)}
+              onClick={() => setShowAll(!showAll)}
             >
               {showAll ? t('rota.warnings.showFewer') : t('rota.warnings.showAll', { count })}
             </Button>

@@ -24,7 +24,7 @@ export function DraftWithAi({ rotaRef, weekStarted }: DraftWithAiProps) {
 
   return (
     <>
-      <Button size="sm" variant="outline" aria-expanded={open} onClick={() => setOpen((wasOpen) => !wasOpen)}>
+      <Button size="sm" variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
         {t('rota.draft.button')}
       </Button>
       {open && (
