@@ -14,7 +14,9 @@ document.title = i18n.t('app.name');
 
 const STAFF_LINK_ROUTE = '/s/$token';
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { networkMode: 'always' }, mutations: { networkMode: 'always' } },
+});
 const router = createRouter({
   routeTree,
   context: { queryClient },
