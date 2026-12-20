@@ -41,7 +41,7 @@ The tests check tokens against a key pair generated in the test, through the sam
 
 The web app has no Vitest coverage figure. The journey is its main test, so the CI report's **Coverage** table has a **Web (journey)** row in place of one, and API and the packages keep their Vitest rows. `pnpm test:coverage` skips coverage for the web app on purpose.
 
-How it is measured, on PRs only:
+How it is measured, on PRs (and on `main`, see **Comparison with `main`**):
 
 - `openJourneyPage` and `openPageIn` (`e2e/journey-page.ts`) start V8's precise coverage on their page when `E2E_COVERAGE_DIR` is set, and take it before that page's `goto`, `reload` and `close`, and before its context closes, because Chromium drops a document's counts when a full navigation replaces it. Each take is the change since the last one, and the coverage is never stopped and restarted: a restart loses the block ranges of every function that already ran, which counts its unrun branches as run. The scripts' sources come from `apps/web/dist/assets`, so they aren't copied out of the browser on every take. Use `openPageIn(context)` for a page in a context the test opened itself, such as a Staff Link in a private window. Without the variable, local runs and `main` do nothing extra. The journey's coverage doesn't see extra tabs, Firefox, or a full navigation the app starts itself (such as the redirect that ends a session), so a file or line can show no run although a step ran it.
 - A coverage take is limited to 2 s. When one fails or times out, the page stops recording, or a source map can't be read from `apps/web/dist/assets`, the failure is written down and the journey still passes: coverage never fails a test. The report then says the figure is incomplete and gives no total, so a slow runner can't lower the number without saying so.
@@ -55,6 +55,23 @@ How to read it:
 - **Not seen by the journey's coverage** lists the web source files with no line run, which is where the holes are. Before writing a unit test because of this list, check the journey's own tests (`apps/web/e2e/`) for a step that already shows the file.
 - **Files this PR changed** shows the journey's coverage for each changed web file, at 0% when the journey never loaded it. A changed web file that no built chunk includes (so nothing can run it) shows "not in the production build"; a file with only types gets no row.
 - The figures are for information only and fail no build. Check them before adding a web unit test (`.claude/skills/scenario-tests/SKILL.md`).
+
+### Comparison with `main`
+
+Each web figure in the **Coverage** table says how it moved from `main`, such as "87.2% (3817/4378), up 0.4 from `main`", or "same as `main`" when it moved by no more than the noise. Coverage is still for information only: a drop fails nothing.
+
+Where the `main` figure comes from:
+
+- On every push to `main` that isn't docs only, three jobs record journey coverage beside the deploy: `main-journey-coverage-shard` (one per shard, the same journey as `e2e`, with `E2E_COVERAGE_DIR` set) and `main-journey-coverage`, which merges the shards and keeps a small summary of each web file's covered and total lines and branches as the `journey-coverage-main` artifact (30 days). The `e2e` job, which the deploy waits for, never records coverage on `main`, and nothing waits for these jobs. A failed shard, merge or upload fails nothing and saves no summary.
+- A PR's `report` job takes the newest unexpired `journey-coverage-main` artifact through the GitHub API with the workflow's own token (`.github/scripts/fetch-main-journey-coverage.sh`, which needs `actions: read`).
+- With no such artifact (none saved yet, or the last one expired), the report says "Nothing to compare the web row with" and shows the figures as before.
+- The report names the commit it compared against. When that isn't the PR's base commit, it says the artifact is older than the base, or not in it, and that changes which came in between can show as moves.
+
+How to read it:
+
+- **A move** is a change in a figure beyond the noise between two runs of the same code (`NOISE` in `.github/scripts/journey-coverage-comparison.mjs`). Lines didn't differ at all between two runs of the same code, so any change in lines counts. Branches differed by up to 4 in total and up to 3 in one file, so a branch change of that size with the same number of branches is noise. When the number of lines or branches changed, the code changed, so any change in the ratio counts.
+- When a web figure drops, **The files behind it** lists the web files whose figure moved, worst first (15 at most), with what moved: `N new lines not run` (new code the journey doesn't reach, in a new or a changed file), `N lines no longer run` (code it used to reach), or `N more lines run`. Branches are named the same way.
+- A move can also come from a change to the journey's own steps, or from `main` moving on since the figure was saved.
 
 ## Key screens
 

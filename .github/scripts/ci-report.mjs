@@ -14,10 +14,12 @@ import {
   testReportFiles,
   verdict,
 } from './test-file-times.mjs';
-import { filesWithNoLineRun, readJourneyCoverage } from './journey-coverage.mjs';
+import { filesWithNoLineRun, readJourneyCoverage, sumMetric } from './journey-coverage.mjs';
+import { MOVED_FILES_SHOWN, compareMetric, describeChange, movedFiles } from './journey-coverage-comparison.mjs';
+import { describeMainCommit, readMainJourneyCoverage } from './journey-coverage-main.mjs';
 
 const [baseRef, outputFile] = process.argv.slice(2);
-const { SCREENSHOTS_URL, CHANGED_SCREENS_URL, HEAD_SHA, RUN_URL, REPO_URL } = process.env;
+const { SCREENSHOTS_URL, CHANGED_SCREENS_URL, HEAD_SHA, BASE_SHA, RUN_URL, REPO_URL } = process.env;
 const repositoryRoot = process.cwd();
 
 const packages = [
@@ -228,6 +230,21 @@ for (const [file, metrics] of journeyFiles) {
   fileCoverage.set(file, metrics);
 }
 
+const main = isJourneyWhole ? readMainJourneyCoverage(repositoryRoot) : undefined;
+const mainFiles = main?.files ?? new Map();
+const mainTotals = {
+  lines: sumMetric([...mainFiles.values()], 'lines'),
+  branches: sumMetric([...mainFiles.values()], 'branches'),
+};
+
+function journeyCell(metric) {
+  if (!main) {
+    return formatRatio(journey[metric]);
+  }
+  const change = compareMetric({ now: journey[metric], before: mainTotals[metric], metric, scope: 'total' });
+  return `${formatRatio(journey[metric])}, ${describeChange(change)}`;
+}
+
 function journeyRow() {
   if (!journey) {
     return '| Web (journey) | no journey coverage on this run | no journey coverage on this run |';
@@ -235,7 +252,46 @@ function journeyRow() {
   if (journey.incomplete.length > 0) {
     return '| Web (journey) | incomplete, not a total | incomplete, not a total |';
   }
-  return `| Web (journey) | ${formatRatio(journey.lines)} | ${formatRatio(journey.branches)} |`;
+  return `| Web (journey) | ${journeyCell('lines')} | ${journeyCell('branches')} |`;
+}
+
+function movedFileRow({ file, now, reason }) {
+  return `| \`${file}\` | ${formatRatio(now.lines)} | ${formatRatio(now.branches)} | ${reason} |`;
+}
+
+function movedFilesLines() {
+  const moved = movedFiles({ files: journey.files, mainFiles });
+  if (moved.length === 0) {
+    return ["No web file's coverage moved from `main` by more than the noise between two runs of the same code."];
+  }
+  const hasDrop = ['lines', 'branches'].some(
+    (metric) => compareMetric({ now: journey[metric], before: mainTotals[metric], metric, scope: 'total' }).isDrop,
+  );
+  const intro = hasDrop
+    ? 'Web coverage dropped from `main`. The files behind it come first:'
+    : 'Web files whose coverage moved from `main`:';
+  const shown = moved.slice(0, MOVED_FILES_SHOWN);
+  const left = moved.length - shown.length;
+  return [
+    intro,
+    '',
+    '| File | Lines | Branches | What moved |',
+    '|---|---|---|---|',
+    ...shown.map(movedFileRow),
+    ...(left > 0 ? ['', `and ${left} more.`] : []),
+  ];
+}
+
+function comparisonLines() {
+  if (!isJourneyWhole) {
+    return [];
+  }
+  if (!main) {
+    return [
+      'Nothing to compare the web row with: no journey coverage from `main` was found, because `main` has not saved one yet or the last one has expired.',
+    ];
+  }
+  return [describeMainCommit({ commit: main.commit, baseSha: BASE_SHA }), '', ...movedFilesLines()];
 }
 
 function vitestRow({ name, summary }) {
@@ -282,6 +338,8 @@ lines.push(
   journeyRow(),
   ...summaries.slice(1).map(vitestRow),
   '',
+  ...comparisonLines(),
+  ...(isJourneyWhole ? [''] : []),
   "The API and the packages are measured by their Vitest runs, which count every source file, including ones no test loads. The web app is measured by the Playwright journey (Chromium's V8 coverage, mapped back to `apps/web/src` through source maps), and counts every web source file in the production build: one the journey never loaded counts at 0%. A web file that no built chunk includes isn't counted, and a changed one is marked `not in the production build`. A file the journey never loaded is measured on the same production build, with nothing run, so its total doesn't depend on whether the journey loaded it. Web components and pages aren't measured by Vitest.",
   '',
   ...neverLoadedLines(),

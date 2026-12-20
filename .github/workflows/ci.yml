@@ -320,6 +320,112 @@ jobs:
           path: apps/web/playwright-report/
           retention-days: 7
 
+  main-journey-coverage-shard:
+    name: Journey coverage on main (shard ${{ matrix.shard }} of ${{ strategy.job-total }})
+    needs: changes
+    if: github.event_name == 'push' && needs.changes.outputs.docs_only != 'true'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/install-and-start-supabase
+
+      - name: Read the Playwright version
+        id: playwright
+        run: |
+          version=$(pnpm --filter @rota-ready/web exec playwright --version | sed -n 's/^Version \([0-9][0-9.]*\)$/\1/p')
+          if [ -z "$version" ]; then
+            echo "::error::Could not read the Playwright version, so Chromium's cache key would be wrong"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Playwright's Chromium and Firefox from the cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-firefox-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Playwright's Chromium and Firefox and their system libraries
+        run: pnpm --filter @rota-ready/web exec playwright install --with-deps chromium firefox
+
+      - name: Build the API and web app as production does, pointed at this shard's local Supabase
+        run: pnpm build
+        env:
+          VITE_PSEUDO_LOCALE: 'true'
+
+      - name: Run this shard of the journey with coverage, beside the deploy and never before it
+        id: journey
+        run: pnpm --filter @rota-ready/web e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        env:
+          E2E_BUILDS: 'true'
+          E2E_COVERAGE_DIR: ${{ github.workspace }}/journey-coverage
+
+      - name: Write this shard's journey coverage
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: pnpm --filter @rota-ready/web exec node e2e/journey-coverage-report.ts "$E2E_COVERAGE_DIR"
+        env:
+          E2E_COVERAGE_DIR: ${{ github.workspace }}/journey-coverage
+
+      - name: Mark this shard's coverage as whole, because its journey finished
+        if: ${{ steps.journey.outcome == 'success' }}
+        continue-on-error: true
+        run: echo "${{ matrix.shard }} ${{ strategy.job-total }}" > journey-coverage/raw/shard.txt
+
+      - name: Hand this shard's journey coverage to the job that merges it
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: journey-coverage-raw-${{ matrix.shard }}
+          path: journey-coverage/raw/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  main-journey-coverage:
+    name: Save main's journey coverage for PRs to compare with
+    needs: [changes, main-journey-coverage-shard]
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: jdx/mise-action@v4
+
+      - run: pnpm install --frozen-lockfile
+
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: journey-coverage-raw-*
+          path: apps/web/journey-coverage-raw
+
+      - name: Merge the shards' journey coverage into one report
+        continue-on-error: true
+        if: ${{ hashFiles('apps/web/journey-coverage-raw/**') != '' }}
+        working-directory: apps/web
+        run: |
+          shards=$(../../.github/scripts/journey-coverage-shards.sh journey-coverage-raw)
+          node e2e/journey-coverage-report.ts "$PWD/journey-coverage" $shards
+
+      - name: Keep a small summary of each web file's coverage
+        continue-on-error: true
+        run: node .github/scripts/journey-coverage-summary.mjs journey-coverage-main.json "$GITHUB_SHA"
+
+      - name: Save the summary where PRs can fetch it
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: journey-coverage-main
+          path: journey-coverage-main.json
+          if-no-files-found: ignore
+          retention-days: 30
+
   screens:
     name: Key screens
     needs: changes
@@ -425,6 +531,7 @@ jobs:
     if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
       pull-requests: write
     steps:
@@ -455,6 +562,12 @@ jobs:
         with:
           name: screens-summary
 
+      - name: Fetch the journey coverage that main saved last
+        continue-on-error: true
+        run: .github/scripts/fetch-main-journey-coverage.sh "$GITHUB_REPOSITORY" main-journey-coverage
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - name: Write the CI report
         continue-on-error: true
         run: node .github/scripts/ci-report.mjs "origin/${{ github.base_ref }}" ci-report.md
@@ -463,6 +576,7 @@ jobs:
           CHANGED_SCREENS_URL: ${{ needs.screens.outputs.changed-screens-url }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
       - name: Create the CI report comment, or update it in place

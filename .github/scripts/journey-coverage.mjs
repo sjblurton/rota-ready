@@ -12,7 +12,7 @@ function biggerFile(first, second) {
   return second.lines.total > first.lines.total ? second : first;
 }
 
-function sumMetric(files, metric) {
+export function sumMetric(files, metric) {
   const covered = files.reduce((sum, file) => sum + file[metric].covered, 0);
   const total = files.reduce((sum, file) => sum + file[metric].total, 0);
   return { covered, total };
