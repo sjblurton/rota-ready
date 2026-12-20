@@ -1,6 +1,6 @@
 # apps/api splits into routes, for what the API serves, and modules, for the domain code routes share
 
-Superseded in part by ADR-0024: rule 6 (a module's tests sit beside its files) changes to a `__test__/` folder.
+Superseded in part by ADR-0024: rule 6 (a module's tests sit beside its files) now covers only unit tests of one file. Tests of a whole module go in a `__test__/` folder.
 
 Supersedes ADR-0019's layout of a feature (its root of shared files and tests). Its endpoint folders, their rules 1, 3, 4, 5 and 6, and its lint for controllers stand. ADR-0010's layers, import rules and lock → check → write stand. Decided in the #511 grilling on 2026-12-13.
 

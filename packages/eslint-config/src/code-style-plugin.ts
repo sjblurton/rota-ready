@@ -12,7 +12,7 @@ import { noRoutesInModules } from './rules/no-routes-in-modules.ts';
 import { noTryInServices } from './rules/no-try-in-services.ts';
 import { oneComponentPerFile } from './rules/one-component-per-file.ts';
 import { privateChildren } from './rules/private-children.ts';
-import { testsInTestFolder } from './rules/tests-in-test-folder.ts';
+import { testPlacement } from './rules/test-placement.ts';
 
 export function codeStylePlugin(root: string): ESLint.Plugin {
   return {
@@ -24,7 +24,7 @@ export function codeStylePlugin(root: string): ESLint.Plugin {
       'controller-in-endpoint-folder': controllerInEndpointFolder(root),
       'area-root-holds-only-router': areaRootHoldsOnlyRouter(root),
       'endpoint-folder-holds-only-layers': endpointFolderHoldsOnlyLayers(root),
-      'tests-in-test-folder': testsInTestFolder(root),
+      'test-placement': testPlacement(root),
       'no-other-layer-utils': noOtherLayerUtilities(root),
       'no-routes-in-modules': noRoutesInModules(root),
       'one-component-per-file': oneComponentPerFile,

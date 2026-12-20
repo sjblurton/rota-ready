@@ -1,0 +1,67 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Rule } from 'eslint';
+import { repositoryLayout, TEST_FOLDER, utilitiesFolderNames } from './repo-layout.ts';
+
+const TEST_SUFFIX = '.test.ts';
+
+type CodeFileBesideArguments = { codeFolder: string; name: string };
+
+function findCodeFile({ codeFolder, name }: CodeFileBesideArguments) {
+  const candidates = [codeFolder, ...utilitiesFolderNames.map((folder) => path.join(codeFolder, folder))];
+  return candidates.map((folder) => path.join(folder, `${name}.ts`)).find((file) => fs.existsSync(file)) ?? null;
+}
+
+export function testPlacement(root: string): Rule.RuleModule {
+  const { apiRoutes, apiSrc } = repositoryLayout(root);
+  const inRoutes = (file: string) => path.relative(apiSrc, file);
+  return {
+    meta: {
+      type: 'problem',
+      schema: [],
+      messages: {
+        notBesideItsFile:
+          'A test of a whole endpoint or area lives in a __test__/ folder, and only a unit test sits beside the file it is named for. No file here has this name. Move this test to {{destination}} (ADR-0024).',
+        notInTestFolder:
+          'This test is named for {{codeFile}}, so it is a unit test and sits beside that file. Move it to {{destination}} (ADR-0024).',
+      },
+    },
+    create(context) {
+      return {
+        Program(node) {
+          const file = context.filename;
+          const isUnderRoutes = file.startsWith(apiRoutes + path.sep);
+          if (!isUnderRoutes || !file.endsWith(TEST_SUFFIX)) {
+            return;
+          }
+          const folder = path.dirname(file);
+          const name = path.basename(file, TEST_SUFFIX);
+          const isInTestFolder = path.basename(folder) === TEST_FOLDER;
+          if (isInTestFolder) {
+            const codeFile = findCodeFile({ codeFolder: path.dirname(folder), name });
+            if (codeFile) {
+              const destination = inRoutes(path.join(path.dirname(codeFile), path.basename(file)));
+              context.report({
+                node,
+                messageId: 'notInTestFolder',
+                data: { codeFile: path.basename(codeFile), destination },
+              });
+            }
+            return;
+          }
+          if (fs.existsSync(path.join(folder, `${name}.ts`))) {
+            return;
+          }
+          const isInUtilitiesFolder = utilitiesFolderNames.includes(path.basename(folder));
+          const codeFolder = isInUtilitiesFolder ? path.dirname(folder) : folder;
+          const hasTestFolderAbove = path.relative(apiRoutes, file).split(path.sep).includes(TEST_FOLDER);
+          if (hasTestFolderAbove) {
+            return;
+          }
+          const destination = inRoutes(path.join(codeFolder, TEST_FOLDER, path.basename(file)));
+          context.report({ node, messageId: 'notBesideItsFile', data: { destination } });
+        },
+      };
+    },
+  };
+}

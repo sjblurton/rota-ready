@@ -125,7 +125,7 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/no-other-layer-utils',
         'code-style/no-try-in-services',
         'code-style/private-children',
-        'code-style/tests-in-test-folder',
+        'code-style/test-placement',
       ],
     ],
     [
@@ -149,7 +149,7 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/no-comments',
         'code-style/no-other-layer-utils',
         'code-style/private-children',
-        'code-style/tests-in-test-folder',
+        'code-style/test-placement',
       ],
     ],
     [
@@ -162,7 +162,7 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/no-direct-route',
         'code-style/no-other-layer-utils',
         'code-style/private-children',
-        'code-style/tests-in-test-folder',
+        'code-style/test-placement',
       ],
     ],
     [

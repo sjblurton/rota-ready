@@ -29,6 +29,8 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
       ['the data file', `${roles}/add-role/add-role-data.ts`],
       ['a test in __test__', `${roles}/add-role/__test__/add-role.test.ts`],
       ['a test helper in __test__', `${roles}/add-role/__test__/add-role-seed.ts`],
+      ['a unit test beside its service', `${roles}/add-role/add-role-service.test.ts`],
+      ['a unit test beside its helper', `${roles}/add-role/service-utils/add-role-limit.test.ts`],
       ['a service helper', `${roles}/add-role/service-utils/add-role-limit.ts`],
       ['a controller helper', `${roles}/add-role/controller-utils/add-role-response.ts`],
       ['a data helper', `${roles}/add-role/data-utils/add-role-query.ts`],

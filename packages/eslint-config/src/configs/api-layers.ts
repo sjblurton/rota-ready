@@ -124,7 +124,7 @@ export const apiLayers = defineConfig([
     ignores: areasNotYetMoved.map((area) => `apps/api/src/routes/${area}/**`),
     rules: {
       'code-style/endpoint-folder-holds-only-layers': 'error',
-      'code-style/tests-in-test-folder': 'error',
+      'code-style/test-placement': 'error',
     },
   },
   {
