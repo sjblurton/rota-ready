@@ -39,6 +39,8 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('test-place
     ['an area test in __test__', 'apps/api/src/routes/draftarea/__test__/draftarea-rules.test.ts'],
     ['a test in a folder inside __test__', `${endpoint}/__test__/cases/draft-service.test.ts`],
     ['a unit test beside its service', `${endpoint}/draft-service.test.ts`],
+    ['a unit test split by situation beside its service', `${endpoint}/draft-service.until-close.test.ts`],
+    ['a unit test split by situation beside its helper', `${endpoint}/service-utils/draft-prompt.caps.test.ts`],
     ['a unit test beside its service helper', `${endpoint}/service-utils/draft-prompt.test.ts`],
     ['a unit test beside its controller helper', `${endpoint}/controller-utils/draft-response.test.ts`],
     ['a unit test beside the area router', 'apps/api/src/routes/draftarea/draftarea-router.test.ts'],
@@ -68,6 +70,19 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('test-place
         codeFile: 'draft-service.ts',
         destination: 'routes/draftarea/draft/draft-service.test.ts',
       }),
+    ],
+    [
+      '__test__, named for a service beside it and split by situation',
+      `${endpoint}/__test__/draft-service.until-close.test.ts`,
+      NOT_IN_TEST_FOLDER({
+        codeFile: 'draft-service.ts',
+        destination: 'routes/draftarea/draft/draft-service.until-close.test.ts',
+      }),
+    ],
+    [
+      'an endpoint folder, split by situation and named for no file',
+      `${endpoint}/draft.errors-match.test.ts`,
+      NOT_BESIDE_ITS_FILE('routes/draftarea/draft/__test__/draft.errors-match.test.ts'),
     ],
     [
       '__test__, named for a service helper',

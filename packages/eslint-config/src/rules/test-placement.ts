@@ -35,7 +35,7 @@ export function testPlacement(root: string): Rule.RuleModule {
             return;
           }
           const folder = path.dirname(file);
-          const name = path.basename(file, TEST_SUFFIX);
+          const name = path.basename(file).split('.', 1)[0] ?? '';
           const isInTestFolder = path.basename(folder) === TEST_FOLDER;
           if (isInTestFolder) {
             const codeFile = findCodeFile({ codeFolder: path.dirname(folder), name });
