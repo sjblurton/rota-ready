@@ -19,9 +19,9 @@ const MONDAY_9_TO_5 = { startsAt: '2026-11-16T09:00:00.000Z', endsAt: '2026-11-1
 const TUESDAY_9_TO_5 = { startsAt: '2026-11-17T09:00:00.000Z', endsAt: '2026-11-17T17:00:00.000Z' };
 const WEDNESDAY_9_TO_5 = { startsAt: '2026-11-18T09:00:00.000Z', endsAt: '2026-11-18T17:00:00.000Z' };
 
-type RotaPathArgs = { venueId: string; departmentId: string };
+type RotaPathArguments = { venueId: string; departmentId: string };
 
-function rotaPath({ venueId, departmentId }: RotaPathArgs) {
+function rotaPath({ venueId, departmentId }: RotaPathArguments) {
   return `/api/venues/${venueId}/departments/${departmentId}/rotas/${WEEK_START}`;
 }
 

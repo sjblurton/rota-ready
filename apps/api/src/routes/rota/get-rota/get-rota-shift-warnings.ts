@@ -50,11 +50,11 @@ function dailyRestWarningOn(
   return [];
 }
 
-type FindRestWarningsArgs = { rota: Rota; weekStart: string; staffMemberIds: string[]; timeZone: string };
+type FindRestWarningsArguments = { rota: Rota; weekStart: string; staffMemberIds: string[]; timeZone: string };
 
 async function findRestWarnings(
   db: DbClient,
-  { rota, weekStart, staffMemberIds, timeZone }: FindRestWarningsArgs,
+  { rota, weekStart, staffMemberIds, timeZone }: FindRestWarningsArguments,
 ): Promise<RestWarning[]> {
   const shifts = await findLiveShiftsOfStaffBetween(db, {
     staffMemberIds,
@@ -83,11 +83,11 @@ function minutesInOtherDepartments(rota: Rota, shifts: ShiftWithDepartment[]) {
   }));
 }
 
-type FindHoursAndMaximumHoursWarningsArgs = { rota: Rota; weekStart: string; staffMemberIds: string[] };
+type FindHoursAndMaximumHoursWarningsArguments = { rota: Rota; weekStart: string; staffMemberIds: string[] };
 
 async function findHoursAndMaximumHoursWarnings(
   db: DbClient,
-  { rota, weekStart, staffMemberIds }: FindHoursAndMaximumHoursWarningsArgs,
+  { rota, weekStart, staffMemberIds }: FindHoursAndMaximumHoursWarningsArguments,
 ) {
   const [staff, shifts] = await Promise.all([
     findStaffMembers(db, staffMemberIds),

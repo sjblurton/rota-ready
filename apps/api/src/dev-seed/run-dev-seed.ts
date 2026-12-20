@@ -40,9 +40,9 @@ function localServiceRoleKey() {
   }
 }
 
-type CreateConfirmedUserArgs = { supabaseUrl: string; email: string };
+type CreateConfirmedUserArguments = { supabaseUrl: string; email: string };
 
-async function createConfirmedUser({ supabaseUrl, email }: CreateConfirmedUserArgs) {
+async function createConfirmedUser({ supabaseUrl, email }: CreateConfirmedUserArguments) {
   const { data, error } = await createClient(supabaseUrl, localServiceRoleKey(), {
     auth: { persistSession: false, autoRefreshToken: false },
   }).auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
@@ -50,9 +50,9 @@ async function createConfirmedUser({ supabaseUrl, email }: CreateConfirmedUserAr
   return data.user;
 }
 
-type SignInOrSignUpArgs = { supabaseUrl: string; publishableKey: string; email: string };
+type SignInOrSignUpArguments = { supabaseUrl: string; publishableKey: string; email: string };
 
-async function signInOrSignUp({ supabaseUrl, publishableKey, email }: SignInOrSignUpArgs): Promise<SeedOwner> {
+async function signInOrSignUp({ supabaseUrl, publishableKey, email }: SignInOrSignUpArguments): Promise<SeedOwner> {
   const auth = createClient(supabaseUrl, publishableKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   }).auth;

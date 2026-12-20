@@ -54,15 +54,15 @@ describe('/api/venues/:venueId/staff-members', () => {
     return role;
   }
 
-  type AsContactArgs = { name: string; email: string; phone: string | null };
+  type AsContactArguments = { name: string; email: string; phone: string | null };
 
-  function asContact({ name, email, phone }: AsContactArgs) {
+  function asContact({ name, email, phone }: AsContactArguments) {
     return { name, email, phone };
   }
 
-  type AsResponseArgs = { name: string; role: string; email: string; phone: string | null };
+  type AsResponseArguments = { name: string; role: string; email: string; phone: string | null };
 
-  function asResponse({ role, ...details }: AsResponseArgs) {
+  function asResponse({ role, ...details }: AsResponseArguments) {
     const usualRole = { id: roleNamed(role).id, name: role };
     return { ...details, usualRole, roles: [usualRole], targetHours: null, maximumHours: null, note: null };
   }
@@ -82,9 +82,9 @@ describe('/api/venues/:venueId/staff-members', () => {
         otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue.id, SAM)).id;
       });
 
-      type SendArgs = { venueId: string; staffMemberId: string; as?: typeof OWNER };
+      type SendArguments = { venueId: string; staffMemberId: string; as?: typeof OWNER };
 
-      function send({ venueId, staffMemberId, as }: SendArgs) {
+      function send({ venueId, staffMemberId, as }: SendArguments) {
         const path = `/api/venues/${venueId}${route.replace(':staffMemberId', staffMemberId)}`;
         return app.request(method, path, {
           ...(as && { as }),

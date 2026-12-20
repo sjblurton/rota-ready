@@ -31,9 +31,9 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
   let bar: { id: string };
   let sam: { id: string };
 
-  type ArchivePathArgs = { ownerVenueId: string; departmentId: string };
+  type ArchivePathArguments = { ownerVenueId: string; departmentId: string };
 
-  function archivePath({ ownerVenueId, departmentId }: ArchivePathArgs) {
+  function archivePath({ ownerVenueId, departmentId }: ArchivePathArguments) {
     return `/api/venues/${ownerVenueId}/departments/${departmentId}/archive`;
   }
 
@@ -46,9 +46,9 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
     return ((await list.json()) as { name: string }[]).map(({ name }) => name);
   }
 
-  type BarShiftArgs = { startsAt: string; endsAt: string };
+  type BarShiftArguments = { startsAt: string; endsAt: string };
 
-  async function barShift(times: BarShiftArgs, weekStart = THIS_WEEK) {
+  async function barShift(times: BarShiftArguments, weekStart = THIS_WEEK) {
     const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart, departmentId: bar.id });
     return createShift(app.db, { rota, staffMemberId: sam.id, ...times, role: 'Bartender' });
   }

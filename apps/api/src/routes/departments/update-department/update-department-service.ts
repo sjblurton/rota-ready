@@ -24,9 +24,9 @@ async function updateRefusal(
   return null;
 }
 
-type CreateUpdateDepartmentServiceArgs = { db: Db; clock: Clock };
+type CreateUpdateDepartmentServiceArguments = { db: Db; clock: Clock };
 
-export function createUpdateDepartmentService({ db, clock }: CreateUpdateDepartmentServiceArgs) {
+export function createUpdateDepartmentService({ db, clock }: CreateUpdateDepartmentServiceArguments) {
   return function updateDepartmentInVenue(
     key: DepartmentKey,
     changes: UpdateDepartment,

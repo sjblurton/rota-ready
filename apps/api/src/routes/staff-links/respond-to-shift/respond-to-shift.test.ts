@@ -26,9 +26,9 @@ const THURSDAY_9_TO_5 = {
 const SHOWN = { ...THURSDAY_9_TO_5, untilClose: false };
 const STARTED_SHOWN = { startsAt: WEDNESDAY_NOON, endsAt: '2026-11-18T18:00:00.000Z', untilClose: false };
 
-type ResponsePathArgs = { token: string; shiftId: string };
+type ResponsePathArguments = { token: string; shiftId: string };
 
-function responsePath({ token, shiftId }: ResponsePathArgs) {
+function responsePath({ token, shiftId }: ResponsePathArguments) {
   return `/api/staff-links/${token}/shifts/${shiftId}/response`;
 }
 

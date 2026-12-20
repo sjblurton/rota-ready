@@ -39,20 +39,20 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-d
 
   afterEach(() => app.close());
 
-  type UnavailableDatePathArgs = { venueId: string; staffMemberId: string; unavailableDateId: string };
+  type UnavailableDatePathArguments = { venueId: string; staffMemberId: string; unavailableDateId: string };
 
-  function unavailableDatePath({ venueId, staffMemberId, unavailableDateId }: UnavailableDatePathArgs) {
+  function unavailableDatePath({ venueId, staffMemberId, unavailableDateId }: UnavailableDatePathArguments) {
     return `/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-dates/${unavailableDateId}`;
   }
 
-  type AddUnavailableDateArgs = { venueId: string; staffMemberId: string; body: object; as?: typeof OWNER };
+  type AddUnavailableDateArguments = { venueId: string; staffMemberId: string; body: object; as?: typeof OWNER };
 
   async function addUnavailableDate({
     venueId,
     staffMemberId,
     body,
     as = OWNER,
-  }: AddUnavailableDateArgs): Promise<UnavailableDate> {
+  }: AddUnavailableDateArguments): Promise<UnavailableDate> {
     const added = await app.request('POST', `/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-dates`, {
       as,
       body,
@@ -60,14 +60,19 @@ describe('DELETE /api/venues/:venueId/staff-members/:staffMemberId/unavailable-d
     return added.json() as Promise<UnavailableDate>;
   }
 
-  type RemoveUnavailableDateArgs = {
+  type RemoveUnavailableDateArguments = {
     venueId: string;
     staffMemberId: string;
     unavailableDateId: string;
     as?: typeof OWNER;
   };
 
-  function removeUnavailableDate({ venueId, staffMemberId, unavailableDateId, as = OWNER }: RemoveUnavailableDateArgs) {
+  function removeUnavailableDate({
+    venueId,
+    staffMemberId,
+    unavailableDateId,
+    as = OWNER,
+  }: RemoveUnavailableDateArguments) {
     return app.request('DELETE', unavailableDatePath({ venueId, staffMemberId, unavailableDateId }), { as });
   }
 

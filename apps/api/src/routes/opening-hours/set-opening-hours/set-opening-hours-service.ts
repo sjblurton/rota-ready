@@ -10,9 +10,9 @@ import { shiftNeedRolesRefusal } from '#src/modules/shift-needs/shift-need-servi
 import { openingHoursOf } from '#src/modules/opening-hours/opening-hours-service.js';
 import { replaceOpeningPeriods } from './set-opening-hours-data.js';
 
-type CreateSetOpeningHoursServiceArgs = { db: Db; clock: Clock };
+type CreateSetOpeningHoursServiceArguments = { db: Db; clock: Clock };
 
-export function createSetOpeningHoursService({ db, clock }: CreateSetOpeningHoursServiceArgs) {
+export function createSetOpeningHoursService({ db, clock }: CreateSetOpeningHoursServiceArguments) {
   return function setOpeningHours(
     department: DepartmentKey,
     { weekdays, periods, shiftNeeds }: UsualDayRequest,

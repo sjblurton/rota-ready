@@ -35,15 +35,15 @@ export interface DraftServiceDependencies {
   draftSettings: DraftSettings;
 }
 
-type DraftOutcomeOfArgs = { aborted: boolean; finished: boolean; stoppedEarly: boolean };
+type DraftOutcomeOfArguments = { aborted: boolean; finished: boolean; stoppedEarly: boolean };
 
-function draftOutcomeOf({ aborted, finished, stoppedEarly }: DraftOutcomeOfArgs) {
+function draftOutcomeOf({ aborted, finished, stoppedEarly }: DraftOutcomeOfArguments) {
   if (aborted) return DraftOutcome.stopped;
   if (!finished) return DraftOutcome.failed;
   return stoppedEarly ? DraftOutcome.stopped_early : DraftOutcome.done;
 }
 
-type StartRunWithinLimitsArgs = {
+type StartRunWithinLimitsArguments = {
   venue: Venue;
   userId: string;
   department: DraftDepartment;
@@ -52,7 +52,7 @@ type StartRunWithinLimitsArgs = {
   model: string;
 };
 
-type DraftArgs = {
+type DraftArguments = {
   venue: Venue;
   userId: string;
   department: DraftDepartment;
@@ -71,7 +71,7 @@ export function createDraftService({
   const saveProposal = createSaveProposal({ db, clock });
   const burstLimit = createDraftBurstLimit(clock, draftSettings);
 
-  function startRunWithinLimits({ venue, userId, department, weekStart, retry, model }: StartRunWithinLimitsArgs) {
+  function startRunWithinLimits({ venue, userId, department, weekStart, retry, model }: StartRunWithinLimitsArguments) {
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, venue.id);
       const now = clock.now();
@@ -99,7 +99,13 @@ export function createDraftService({
     });
   }
 
-  return async function draft({ venue, userId, department, weekStart, request: { instructions, retry } }: DraftArgs) {
+  return async function draft({
+    venue,
+    userId,
+    department,
+    weekStart,
+    request: { instructions, retry },
+  }: DraftArguments) {
     if (!answerModel || !isAvailableFor(venue)) return refuse(apiErrorCode.draft_unavailable);
     if ((await findRotaOfWeek(db, { departmentId: department.id, weekStart }))?.status === RotaStatus.published) {
       return refuse(apiErrorCode.rota_already_published);

@@ -15,9 +15,9 @@ describe('POST /api/staff-links/:token/page-views', () => {
   let sam: { id: string };
   let token: string;
 
-  type AddStaffMemberArgs = { in_Id: string; name: string };
+  type AddStaffMemberArguments = { in_Id: string; name: string };
 
-  async function addStaffMember(owner: typeof OWNER, { in_Id, name }: AddStaffMemberArgs) {
+  async function addStaffMember(owner: typeof OWNER, { in_Id, name }: AddStaffMemberArguments) {
     const added = await app.request('POST', `/api/venues/${in_Id}/staff-members`, {
       as: owner,
       body: {

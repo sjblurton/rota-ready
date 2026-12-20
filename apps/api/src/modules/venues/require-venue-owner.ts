@@ -15,14 +15,14 @@ interface VenueOwnerLocals {
 
 const venueIdSchema = z.uuid();
 
-type VenueOwnerOfArgs = {
+type VenueOwnerOfArguments = {
   req: Request;
   config: AuthConfig;
   db: Db;
   venues: VenueService;
 };
 
-export async function venueOwnerOf({ req, config, db, venues }: VenueOwnerOfArgs) {
+export async function venueOwnerOf({ req, config, db, venues }: VenueOwnerOfArguments) {
   const signedIn = await signedInUserOf(req, config, db);
   if (!signedIn.ok) return signedIn;
   const venueId = venueIdSchema.safeParse(req.params.venueId);

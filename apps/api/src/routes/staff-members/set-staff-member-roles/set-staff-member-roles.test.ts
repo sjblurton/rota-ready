@@ -42,9 +42,9 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/roles', () => {
 
   afterEach(() => app.close());
 
-  type RolesPathArgs = { venueId: string; staffMemberId: string };
+  type RolesPathArguments = { venueId: string; staffMemberId: string };
 
-  function rolesPath({ venueId, staffMemberId }: RolesPathArgs) {
+  function rolesPath({ venueId, staffMemberId }: RolesPathArguments) {
     return `/api/venues/${venueId}/staff-members/${staffMemberId}/roles`;
   }
 

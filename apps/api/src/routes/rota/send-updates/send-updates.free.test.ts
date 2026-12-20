@@ -47,9 +47,9 @@ async function rotaPath(db: Db, venueId: string) {
   return `${await firstDepartmentPath(db, venueId)}/rotas/${WEEK_START}`;
 }
 
-type SendUpdatesPathArgs = { venueId: string; weekStart?: string };
+type SendUpdatesPathArguments = { venueId: string; weekStart?: string };
 
-async function sendUpdatesPath(db: Db, { venueId, weekStart = WEEK_START }: SendUpdatesPathArgs) {
+async function sendUpdatesPath(db: Db, { venueId, weekStart = WEEK_START }: SendUpdatesPathArguments) {
   return `${await firstDepartmentPath(db, venueId)}/rotas/${weekStart}/send-updates`;
 }
 

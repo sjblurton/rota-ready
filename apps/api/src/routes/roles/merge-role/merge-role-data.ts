@@ -1,8 +1,8 @@
 import type { DbClient } from '#src/lib/db.js';
 
-type MoveRoleAssignmentsArgs = { venueId: string; fromId: string; intoId: string };
+type MoveRoleAssignmentsArguments = { venueId: string; fromId: string; intoId: string };
 
-export async function moveRoleAssignments(db: DbClient, { venueId, fromId, intoId }: MoveRoleAssignmentsArgs) {
+export async function moveRoleAssignments(db: DbClient, { venueId, fromId, intoId }: MoveRoleAssignmentsArguments) {
   await db.shift.updateMany({ where: { venueId, roleId: fromId }, data: { roleId: intoId } });
   await db.staffMember.updateMany({ where: { venueId, usualRoleId: fromId }, data: { usualRoleId: intoId } });
   const workers = await db.staffMemberRole.findMany({ where: { roleId: fromId }, select: { staffMemberId: true } });

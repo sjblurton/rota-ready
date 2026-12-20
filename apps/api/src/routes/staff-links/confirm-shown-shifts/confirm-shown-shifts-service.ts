@@ -10,17 +10,21 @@ import {
   findRotaIdsOfShiftsShownTo,
 } from '#src/modules/shift-notifications/shift-notification-data.js';
 
-type CreateConfirmShownShiftsServiceArgs = { db: Db; clock: Clock };
+type CreateConfirmShownShiftsServiceArguments = { db: Db; clock: Clock };
 
-type ConfirmShownShiftsArgs = { staffMemberId: string; venueId: string; shifts: ConfirmShownShiftsRequest['shifts'] };
+type ConfirmShownShiftsArguments = {
+  staffMemberId: string;
+  venueId: string;
+  shifts: ConfirmShownShiftsRequest['shifts'];
+};
 
 function inIdOrder(shifts: ConfirmShownShiftsRequest['shifts']) {
   const byId = new Map(shifts.map((shift) => [shift.shiftId, shift]));
   return [...byId.values()].sort((a, b) => a.shiftId.localeCompare(b.shiftId));
 }
 
-export function createConfirmShownShiftsService({ db, clock }: CreateConfirmShownShiftsServiceArgs) {
-  return async function confirmShownShifts({ staffMemberId, venueId, shifts }: ConfirmShownShiftsArgs) {
+export function createConfirmShownShiftsService({ db, clock }: CreateConfirmShownShiftsServiceArguments) {
+  return async function confirmShownShifts({ staffMemberId, venueId, shifts }: ConfirmShownShiftsArguments) {
     const now = clock.now();
     const ordered = inIdOrder(shifts);
     return db.$transaction(async (tx) => {

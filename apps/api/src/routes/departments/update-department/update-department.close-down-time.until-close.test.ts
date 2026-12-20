@@ -34,9 +34,9 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId with the Close-do
     return (await added.json()) as { id: string };
   }
 
-  type ShiftOnRotaArgs = { weekStart: string; shiftId: string };
+  type ShiftOnRotaArguments = { weekStart: string; shiftId: string };
 
-  async function shiftOnRota({ weekStart, shiftId }: ShiftOnRotaArgs) {
+  async function shiftOnRota({ weekStart, shiftId }: ShiftOnRotaArguments) {
     const rota = (await (
       await app.request('GET', `${await firstDepartmentPath(app.db, venue.id)}/rotas/${weekStart}`, { as: OWNER })
     ).json()) as {

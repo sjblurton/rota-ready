@@ -10,7 +10,7 @@ import {
   type StoredSpecialDay,
 } from '#src/modules/special-days/special-day-data.js';
 
-type ReplaceSpecialDayArgs = { venue: SpecialDayVenueKey; id: string; toSave: SpecialDayToSave };
+type ReplaceSpecialDayArguments = { venue: SpecialDayVenueKey; id: string; toSave: SpecialDayToSave };
 
 export async function replaceSpecialDay(
   db: DbClient,
@@ -18,7 +18,7 @@ export async function replaceSpecialDay(
     venue,
     id,
     toSave: { date, note, periods, departments, repeatsEveryYear, followsBankHoliday },
-  }: ReplaceSpecialDayArgs,
+  }: ReplaceSpecialDayArguments,
 ): Promise<StoredSpecialDay> {
   const row = await db.specialDay.update({
     where: { id },

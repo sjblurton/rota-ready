@@ -10,9 +10,9 @@ const OTHER_OWNER = { id: '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b', email: 'other@
 const TODAY = '2026-01-07';
 const NOW = '2026-01-07T12:00:00.000Z';
 
-type GovUkWithArgs = { title: string; date: string };
+type GovUkWithArguments = { title: string; date: string };
 
-function govUkWith(bankHoliday: GovUkWithArgs) {
+function govUkWith(bankHoliday: GovUkWithArguments) {
   const division = (name: string) => ({ division: name, events: [{ ...bankHoliday, notes: '', bunting: true }] });
   return {
     'england-and-wales': division('england-and-wales'),
@@ -32,7 +32,7 @@ describe('reseeding a Venue for the dev User: its Bank Holidays', () => {
   afterEach(() => app.close());
 
   describe('when a copy of the Bank Holidays is saved and then it is seeded', () => {
-    let devBankHolidays: unknown;
+    let developmentBankHolidays: unknown;
 
     beforeEach(async () => {
       await createUser(app.db, OTHER_OWNER);
@@ -48,13 +48,13 @@ describe('reseeding a Venue for the dev User: its Bank Holidays', () => {
         { owner: DEV_USER, seedVenue: seedSmallVenue, today: TODAY },
       );
       const [venue] = (await (await app.request('GET', '/api/venues', { as: DEV_USER })).json()) as [{ id: string }];
-      devBankHolidays = await (
+      developmentBankHolidays = await (
         await app.request('GET', `/api/venues/${venue.id}/bank-holidays`, { as: DEV_USER })
       ).json();
     });
 
     it("asks gov.uk again the first time the dev Venue's Bank Holidays are needed", () => {
-      expect(devBankHolidays).toEqual({
+      expect(developmentBankHolidays).toEqual({
         area: 'england_and_wales',
         upcoming: [{ title: 'Fresh from gov.uk', date: '2026-01-14' }],
       });

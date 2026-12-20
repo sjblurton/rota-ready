@@ -1,8 +1,11 @@
 import type { DbClient } from '#src/lib/db.js';
 
-type FindDepartmentIdsWithAccessArgs = { userId: string; venueId: string };
+type FindDepartmentIdsWithAccessArguments = { userId: string; venueId: string };
 
-export async function findDepartmentIdsWithAccess(db: DbClient, { userId, venueId }: FindDepartmentIdsWithAccessArgs) {
+export async function findDepartmentIdsWithAccess(
+  db: DbClient,
+  { userId, venueId }: FindDepartmentIdsWithAccessArguments,
+) {
   const rows = await db.departmentAccess.findMany({
     where: { userId, department: { venueId } },
     select: { departmentId: true },

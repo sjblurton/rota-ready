@@ -2,7 +2,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-const repoRoot = fileURLToPath(new URL('../../../../..', import.meta.url));
+const repositoryRoot = fileURLToPath(new URL('../../../../..', import.meta.url));
 const MODULE_FILES = [
   'apps/api/src/modules/shift-notifications/shift-notification.ts',
   'apps/api/src/modules/shift-notifications/shift-notification-data.ts',
@@ -26,9 +26,9 @@ function mentionsTheRecord(code: string) {
 
 function filesMentioningTheRecord() {
   return globSync(['apps/*/{src,scripts}/**/*.{ts,tsx,js}', 'packages/*/src/**/*.ts'], {
-    cwd: repoRoot,
+    cwd: repositoryRoot,
     exclude: NOT_CHECKED,
-  }).filter((file) => mentionsTheRecord(readFileSync(`${repoRoot}/${file}`, 'utf8')));
+  }).filter((file) => mentionsTheRecord(readFileSync(`${repositoryRoot}/${file}`, 'utf8')));
 }
 
 describe('the Shift notification record', () => {

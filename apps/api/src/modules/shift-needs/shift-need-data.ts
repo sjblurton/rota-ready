@@ -57,9 +57,12 @@ export function ofActiveRoleIn({ id, venueId }: DepartmentKey) {
   return { venueId, role: { departmentId: id, archivedAt: null } };
 }
 
-type ReplaceShiftNeedsOnArgs = { department: DepartmentKey; weekdays: Weekday[]; shiftNeeds: DayShiftNeed[] };
+type ReplaceShiftNeedsOnArguments = { department: DepartmentKey; weekdays: Weekday[]; shiftNeeds: DayShiftNeed[] };
 
-export async function replaceShiftNeedsOn(db: DbClient, { department, weekdays, shiftNeeds }: ReplaceShiftNeedsOnArgs) {
+export async function replaceShiftNeedsOn(
+  db: DbClient,
+  { department, weekdays, shiftNeeds }: ReplaceShiftNeedsOnArguments,
+) {
   await db.shiftNeed.deleteMany({ where: { weekday: { in: weekdays }, ...ofActiveRoleIn(department) } });
   await db.shiftNeed.createMany({
     data: weekdays.flatMap((weekday) =>
@@ -68,9 +71,9 @@ export async function replaceShiftNeedsOn(db: DbClient, { department, weekdays, 
   });
 }
 
-type MoveShiftNeedsArgs = { venueId: string; fromRoleId: string; intoRoleId: string };
+type MoveShiftNeedsArguments = { venueId: string; fromRoleId: string; intoRoleId: string };
 
-export async function moveShiftNeeds(db: DbClient, { venueId, fromRoleId, intoRoleId }: MoveShiftNeedsArgs) {
+export async function moveShiftNeeds(db: DbClient, { venueId, fromRoleId, intoRoleId }: MoveShiftNeedsArguments) {
   await db.shiftNeed.updateMany({ where: { venueId, roleId: fromRoleId }, data: { roleId: intoRoleId } });
 }
 

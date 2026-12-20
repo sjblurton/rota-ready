@@ -57,14 +57,14 @@ function upcomingFrom(today: string, bankHolidays: BankHoliday[]): BankHoliday[]
     .filter(({ date }, index) => index < UPCOMING_AT_LEAST || date < end);
 }
 
-type CreateBankHolidayServiceArgs = {
+type CreateBankHolidayServiceArguments = {
   db: Db;
   clock: Clock;
   source: BankHolidaySource;
   logger: Logger;
 };
 
-export function createBankHolidayService({ db, clock, source, logger }: CreateBankHolidayServiceArgs) {
+export function createBankHolidayService({ db, clock, source, logger }: CreateBankHolidayServiceArguments) {
   function later(ms: number): Date {
     return new Date(clock.now().getTime() + ms);
   }

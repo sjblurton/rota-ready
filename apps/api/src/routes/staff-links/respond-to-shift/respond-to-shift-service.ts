@@ -19,12 +19,12 @@ import {
 
 const NEVER_SHOWN = { startsAt: '1970-01-01T00:00:00.000Z', endsAt: '1970-01-01T00:00:00.000Z', untilClose: false };
 
-type CreateRespondToShiftServiceArgs = { db: Db; clock: Clock };
+type CreateRespondToShiftServiceArguments = { db: Db; clock: Clock };
 
-type ShownBeforeDeployArgs = { staffMemberId: string; shiftId: string };
+type ShownBeforeDeployArguments = { staffMemberId: string; shiftId: string };
 
-export function createRespondToShiftService({ db, clock }: CreateRespondToShiftServiceArgs) {
-  async function shownBeforeDeploy({ staffMemberId, shiftId }: ShownBeforeDeployArgs) {
+export function createRespondToShiftService({ db, clock }: CreateRespondToShiftServiceArguments) {
+  async function shownBeforeDeploy({ staffMemberId, shiftId }: ShownBeforeDeployArguments) {
     const stored = await findPublishedShiftShownTo(db, { staffMemberId, shiftId });
     const times = stored && liveMatchesNotified(stored);
     if (!times) return null;

@@ -9,9 +9,9 @@ export const SECURITY_BASELINE_LOCK = 20_261_117;
 
 export const supabasePublicDefaults = readFileSync(new URL('./supabase-public-defaults.sql', import.meta.url), 'utf8');
 
-type DatabaseUrlOnServerArgs = { serverUrl: string; database: string };
+type DatabaseUrlOnServerArguments = { serverUrl: string; database: string };
 
-export function databaseUrlOnServer({ serverUrl, database }: DatabaseUrlOnServerArgs) {
+export function databaseUrlOnServer({ serverUrl, database }: DatabaseUrlOnServerArguments) {
   const url = new URL(serverUrl);
   url.pathname = `/${database}`;
   return url.href;

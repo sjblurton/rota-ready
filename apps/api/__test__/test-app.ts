@@ -134,7 +134,7 @@ function createScriptedAnswerModel() {
   };
 }
 
-type ServeArgs = { path: string; body: string };
+type ServeArguments = { path: string; body: string };
 
 function createScriptedWebMaps() {
   const maps = new Map<string, string>();
@@ -149,7 +149,7 @@ function createScriptedWebMaps() {
   return {
     source,
     requested: () => [...requested],
-    serve({ path, body }: ServeArgs) {
+    serve({ path, body }: ServeArguments) {
       maps.set(new URL(path, WEB_URL).href, body);
     },
   };
@@ -176,7 +176,7 @@ function createScriptedGovUk() {
   };
 }
 
-type StartTestAppArgs = {
+type StartTestAppArguments = {
   databaseUrl?: string;
   withAnswerModel?: boolean;
   draftEnabled?: boolean;
@@ -190,7 +190,7 @@ export async function startTestApp({
   draftEnabled = true,
   draftLimits = {},
   operatorEmails = [],
-}: StartTestAppArgs = {}) {
+}: StartTestAppArguments = {}) {
   const { publicKey, privateKey } = await generateKeyPair('ES256');
   const publicJwk = { ...(await exportJWK(publicKey)), kid: KEY_ID, alg: 'ES256' };
   const db: Db = createDb(databaseUrl);

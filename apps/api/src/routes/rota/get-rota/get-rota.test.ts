@@ -18,9 +18,9 @@ const OTHER_OWNER = {
 const WEEK_START = '2026-11-16';
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
 
-type RotaPathArgs = { venueId: string; weekStart: string };
+type RotaPathArguments = { venueId: string; weekStart: string };
 
-async function rotaPath(db: Db, { venueId, weekStart }: RotaPathArgs) {
+async function rotaPath(db: Db, { venueId, weekStart }: RotaPathArguments) {
   return `${await firstDepartmentPath(db, venueId)}/rotas/${weekStart}`;
 }
 

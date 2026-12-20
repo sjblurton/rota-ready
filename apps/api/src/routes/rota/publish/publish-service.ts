@@ -26,7 +26,7 @@ interface PublishDependencies {
   logger: Logger;
 }
 
-type PublishArgs = {
+type PublishArguments = {
   venue: Venue;
   userId: string;
   department: RotaDepartment;
@@ -41,7 +41,9 @@ export function createPublishService({ db, clock, staffLinkKey, emailSender, web
     userId,
     department,
     weekStart,
-  }: PublishArgs): Promise<({ ok: true } & NotifyResult<StaffMemberToNotify>) | Refused<'rota_already_published'>> {
+  }: PublishArguments): Promise<
+    ({ ok: true } & NotifyResult<StaffMemberToNotify>) | Refused<'rota_already_published'>
+  > {
     const rota = await findOrStartRota(db, department, weekStart);
     const published = await db.$transaction(async (tx) => {
       const now = clock.now();

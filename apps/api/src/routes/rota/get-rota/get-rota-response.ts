@@ -22,7 +22,7 @@ function toDepartmentCloses({ days, ...departmentCloses }: RotaCloses) {
   };
 }
 
-type ToRotaResponseArgs = { weekStart: string; departmentId: string; now: Date };
+type ToRotaResponseArguments = { weekStart: string; departmentId: string; now: Date };
 
 export function toRotaResponse(
   {
@@ -39,7 +39,7 @@ export function toRotaResponse(
     unavailable,
     closes,
   }: Awaited<ReturnType<GetRotaService>>,
-  { weekStart, departmentId, now }: ToRotaResponseArgs,
+  { weekStart, departmentId, now }: ToRotaResponseArguments,
 ) {
   return rotaSchema.parse({
     weekStart,

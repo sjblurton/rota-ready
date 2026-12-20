@@ -34,9 +34,9 @@ describe('PATCH /api/venues/:venueId/roles/:roleId', () => {
 
   afterEach(() => app.close());
 
-  type RolePathArgs = { venueId: string; roleId: string };
+  type RolePathArguments = { venueId: string; roleId: string };
 
-  function rolePath({ venueId, roleId }: RolePathArgs) {
+  function rolePath({ venueId, roleId }: RolePathArguments) {
     return `/api/venues/${venueId}/roles/${roleId}`;
   }
 

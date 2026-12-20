@@ -8,9 +8,9 @@ import {
 } from '#src/modules/staff-members/staff-member-data.js';
 import { newStaffLinkColumns } from '#src/modules/staff-members/staff-member-service.js';
 
-type CreateRegenerateStaffLinkServiceArgs = { db: Db; staffLinkKey: Buffer };
+type CreateRegenerateStaffLinkServiceArguments = { db: Db; staffLinkKey: Buffer };
 
-export function createRegenerateStaffLinkService({ db, staffLinkKey }: CreateRegenerateStaffLinkServiceArgs) {
+export function createRegenerateStaffLinkService({ db, staffLinkKey }: CreateRegenerateStaffLinkServiceArguments) {
   return function regenerateStaffLink(
     key: StaffMemberKey,
   ): Promise<Refused<'not_found'> | { ok: true; token: string }> {

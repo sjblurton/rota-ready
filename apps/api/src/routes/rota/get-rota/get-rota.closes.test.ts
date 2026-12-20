@@ -41,9 +41,9 @@ describe("GET a Rota with each Department's closes", () => {
     });
   }
 
-  type DayOfArgs = { departmentId: string; date: string };
+  type DayOfArguments = { departmentId: string; date: string };
 
-  function dayOf({ departmentId, date }: DayOfArgs) {
+  function dayOf({ departmentId, date }: DayOfArguments) {
     return closes.find((close) => close.departmentId === departmentId)?.days.find((day) => day.date === date);
   }
 

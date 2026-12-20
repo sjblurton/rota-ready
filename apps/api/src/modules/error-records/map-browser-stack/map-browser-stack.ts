@@ -24,13 +24,17 @@ interface Frame {
   column: number;
 }
 
-type CreateBrowserStackMapperArgs = {
+type CreateBrowserStackMapperArguments = {
   webUrl: string;
   source: SourceMapSource;
   clock: Clock;
 };
 
-export function createBrowserStackMapper({ webUrl, source, clock }: CreateBrowserStackMapperArgs): MapBrowserStack {
+export function createBrowserStackMapper({
+  webUrl,
+  source,
+  clock,
+}: CreateBrowserStackMapperArguments): MapBrowserStack {
   const webOrigin = new URL(webUrl).origin;
   const maps = new Map<string, Promise<TraceMap | null>>();
   const missingSince = new Map<string, number>();

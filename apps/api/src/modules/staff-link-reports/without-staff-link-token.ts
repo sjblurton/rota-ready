@@ -2,9 +2,9 @@ const TOKEN_PLACEHOLDER = ':token';
 
 const TOKEN_IN_A_PATH = /(\/(?:s|staff-links)\/)[^/\s?#:)'"]+/g;
 
-type WithoutStaffLinkTokenArgs = { text: string; token: string };
+type WithoutStaffLinkTokenArguments = { text: string; token: string };
 
-export function withoutStaffLinkToken({ text, token }: WithoutStaffLinkTokenArgs) {
+export function withoutStaffLinkToken({ text, token }: WithoutStaffLinkTokenArguments) {
   const withoutWholeToken =
     token === ''
       ? text

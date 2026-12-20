@@ -56,15 +56,15 @@ describe('Special Days with their own hours per Department', () => {
     return (await (await app.request('GET', rotaPath({ departmentId, weekStart }), { as: OWNER })).json()) as Rota;
   }
 
-  type ShiftOfArgs = { departmentId: string; shiftId: string };
+  type ShiftOfArguments = { departmentId: string; shiftId: string };
 
-  async function shiftOf({ departmentId, shiftId }: ShiftOfArgs) {
+  async function shiftOf({ departmentId, shiftId }: ShiftOfArguments) {
     return (await rotaOf({ departmentId })).shifts.find(({ id }) => id === shiftId);
   }
 
-  type AddUntilCloseShiftArgs = { departmentId: string; staffMemberId: string };
+  type AddUntilCloseShiftArguments = { departmentId: string; staffMemberId: string };
 
-  async function addUntilCloseShift({ departmentId, staffMemberId }: AddUntilCloseShiftArgs) {
+  async function addUntilCloseShift({ departmentId, staffMemberId }: AddUntilCloseShiftArguments) {
     const added = await app.request('POST', `${rotaPath({ departmentId })}/shifts`, {
       as: OWNER,
       body: { staffMemberId, startsAt: THIS_MONDAY_18_00, untilClose: true },
@@ -72,9 +72,9 @@ describe('Special Days with their own hours per Department', () => {
     return (await added.json()) as RotaShift;
   }
 
-  type SetHoursArgs = { departmentId: string; closesAt: string };
+  type SetHoursArguments = { departmentId: string; closesAt: string };
 
-  function setHours({ departmentId, closesAt }: SetHoursArgs) {
+  function setHours({ departmentId, closesAt }: SetHoursArguments) {
     return app.request('PUT', venuePath(`/departments/${departmentId}/opening-hours`), {
       as: OWNER,
       body: { weekdays: EVERY_DAY, periods: [{ opensAt: '12:00', closesAt }] },

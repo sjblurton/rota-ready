@@ -22,7 +22,7 @@ const NINE_TO_FIVE = {
   untilClose: false,
 };
 
-type AnyFunction = (...args: unknown[]) => unknown;
+type AnyFunction = (...callArguments: unknown[]) => unknown;
 
 function afterEveryCommit(db: Db, action: () => Promise<void>): Db {
   return new Proxy(db, {
@@ -31,8 +31,8 @@ function afterEveryCommit(db: Db, action: () => Promise<void>): Db {
       if (typeof value !== 'function') return value;
       const method = value as AnyFunction;
       if (property !== '$transaction') return method.bind(target);
-      return async (...args: unknown[]) => {
-        const result = await method.apply(target, args);
+      return async (...callArguments: unknown[]) => {
+        const result = await method.apply(target, callArguments);
         await action();
         return result;
       };

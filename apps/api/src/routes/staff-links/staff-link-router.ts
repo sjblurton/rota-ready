@@ -19,13 +19,13 @@ import { respondToShiftContract } from '#src/routes/staff-links/respond-to-shift
 import { respondToShiftController } from '#src/routes/staff-links/respond-to-shift/respond-to-shift-controller.js';
 import { createRespondToShiftService } from '#src/routes/staff-links/respond-to-shift/respond-to-shift-service.js';
 
-type StaffLinkEndpointsArgs = {
+type StaffLinkEndpointsArguments = {
   db: Db;
   clock: Clock;
   mapBrowserStack: MapBrowserStack;
 };
 
-export function staffLinkEndpoints({ db, clock, mapBrowserStack }: StaffLinkEndpointsArgs): EndpointGroup {
+export function staffLinkEndpoints({ db, clock, mapBrowserStack }: StaffLinkEndpointsArguments): EndpointGroup {
   const reportLimit = createStaffLinkReportLimit(clock);
   return {
     tag: 'Staff Links',

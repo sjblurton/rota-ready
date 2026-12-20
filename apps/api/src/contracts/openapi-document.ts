@@ -6,7 +6,7 @@ import type { AnyContract, EndpointGroup } from './endpoint.js';
 
 const BEARER_SCHEME = 'supabaseAccessToken';
 
-const accessDocs: Record<Access, { description: string; bearerToken: boolean }> = {
+const accessDocumentation: Record<Access, { description: string; bearerToken: boolean }> = {
   public: { description: 'Anyone.', bearerToken: false },
   identity: { description: 'Anyone with a valid access token, before their User exists.', bearerToken: true },
   user: { description: 'A signed-in User.', bearerToken: true },
@@ -83,7 +83,7 @@ function successResponse({ response }: AnyContract) {
 }
 
 function operation(declared: AnyContract, tag: string) {
-  const { description, bearerToken } = accessDocs[declared.access];
+  const { description, bearerToken } = accessDocumentation[declared.access];
   return {
     tags: [tag],
     summary: declared.summary,

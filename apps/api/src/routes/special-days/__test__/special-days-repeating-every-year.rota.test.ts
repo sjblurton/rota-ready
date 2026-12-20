@@ -30,9 +30,9 @@ describe('Special Days that repeat every year, on the Rota', () => {
     return `/api/venues/${venue.id}${path}`;
   }
 
-  type AddUntilCloseShiftArgs = { weekStart: string; startsAt: string };
+  type AddUntilCloseShiftArguments = { weekStart: string; startsAt: string };
 
-  async function addUntilCloseShift({ weekStart, startsAt }: AddUntilCloseShiftArgs) {
+  async function addUntilCloseShift({ weekStart, startsAt }: AddUntilCloseShiftArguments) {
     const added = await app.request(
       'POST',
       `${await firstDepartmentPath(app.db, venue.id)}/rotas/${weekStart}/shifts`,
@@ -50,9 +50,9 @@ describe('Special Days that repeat every year, on the Rota', () => {
     ).json()) as Rota;
   }
 
-  type ShiftOnRotaArgs = { weekStart: string; shiftId: string };
+  type ShiftOnRotaArguments = { weekStart: string; shiftId: string };
 
-  async function shiftOnRota({ weekStart, shiftId }: ShiftOnRotaArgs) {
+  async function shiftOnRota({ weekStart, shiftId }: ShiftOnRotaArguments) {
     return (await rotaOf(weekStart)).shifts.find(({ id }) => id === shiftId);
   }
 

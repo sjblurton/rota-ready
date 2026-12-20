@@ -4,9 +4,9 @@ import { deleteRemovedShiftsOfVenues } from '#src/modules/shift-notifications/sh
 import { seedRedLion } from './red-lion.js';
 import { createSeeder, type Seeder, type SeedOwner } from './seeder.js';
 
-type Plan = (seeder: Seeder, args: { owner: SeedOwner; today: string }) => Promise<Venue>;
+type Plan = (seeder: Seeder, request: { owner: SeedOwner; today: string }) => Promise<Venue>;
 
-type BuildReadyMadeVenueArgs = {
+type BuildReadyMadeVenueArguments = {
   db: Db;
   staffLinkKey: Buffer;
   owner: SeedOwner;
@@ -28,7 +28,7 @@ export async function buildReadyMadeVenue({
   owner,
   today,
   plan = seedRedLion,
-}: BuildReadyMadeVenueArgs) {
+}: BuildReadyMadeVenueArguments) {
   const seeder = createSeeder({ db, staffLinkKey });
   try {
     return await plan(seeder, { owner, today });

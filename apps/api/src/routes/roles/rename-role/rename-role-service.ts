@@ -6,11 +6,11 @@ import { findActiveRole, findRoleNamed } from '#src/modules/roles/role-data.js';
 import type { RoleKey } from '#src/modules/roles/role-key.js';
 import { renameRole } from './rename-role-data.js';
 
-type RenameUnlessTakenArgs = { venueId: string; id: string; name: string };
+type RenameUnlessTakenArguments = { venueId: string; id: string; name: string };
 
 async function renameUnlessTaken(
   db: DbClient,
-  { venueId, id, name }: RenameUnlessTakenArgs,
+  { venueId, id, name }: RenameUnlessTakenArguments,
 ): Promise<Refused<'role_name_taken'> | { ok: true; role: Role }> {
   const nameKey = roleNameKey(name);
   const holder = await findRoleNamed(db, { venueId, nameKey });

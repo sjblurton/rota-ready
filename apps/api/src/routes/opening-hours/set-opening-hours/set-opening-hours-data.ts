@@ -3,11 +3,11 @@ import type { DbClient } from '#src/lib/db.js';
 import type { DepartmentKey } from '#src/modules/departments/department-data.js';
 import { timeOfDay } from '#src/modules/opening-hours/opening-hours-data.js';
 
-type ReplaceOpeningPeriodsArgs = { department: DepartmentKey; weekdays: Weekday[]; periods: OpeningPeriod[] };
+type ReplaceOpeningPeriodsArguments = { department: DepartmentKey; weekdays: Weekday[]; periods: OpeningPeriod[] };
 
 export async function replaceOpeningPeriods(
   db: DbClient,
-  { department, weekdays, periods }: ReplaceOpeningPeriodsArgs,
+  { department, weekdays, periods }: ReplaceOpeningPeriodsArguments,
 ) {
   await db.openingPeriod.deleteMany({ where: { departmentId: department.id, weekday: { in: weekdays } } });
   await db.openingPeriod.createMany({

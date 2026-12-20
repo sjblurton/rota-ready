@@ -7,9 +7,9 @@ import { findActiveRole } from '#src/modules/roles/role-data.js';
 import type { RoleKey } from '#src/modules/roles/role-key.js';
 import { archiveRole, isUsualRoleOfActiveStaff } from './archive-role-data.js';
 
-type CreateArchiveRoleServiceArgs = { db: Db; clock: Clock };
+type CreateArchiveRoleServiceArguments = { db: Db; clock: Clock };
 
-export function createArchiveRoleService({ db, clock }: CreateArchiveRoleServiceArgs) {
+export function createArchiveRoleService({ db, clock }: CreateArchiveRoleServiceArguments) {
   return async function archiveRoleInVenue({
     id,
     venueId,

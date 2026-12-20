@@ -65,9 +65,9 @@ describe('Special Days with Until Close Shifts on the Rota', () => {
     ).json()) as Rota;
   }
 
-  type ShiftOnRotaArgs = { weekStart: string; shiftId: string };
+  type ShiftOnRotaArguments = { weekStart: string; shiftId: string };
 
-  async function shiftOnRota({ weekStart, shiftId }: ShiftOnRotaArgs) {
+  async function shiftOnRota({ weekStart, shiftId }: ShiftOnRotaArguments) {
     return (await rotaOf(weekStart)).shifts.find(({ id }) => id === shiftId);
   }
 

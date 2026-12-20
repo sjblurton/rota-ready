@@ -22,9 +22,9 @@ interface ShiftBody {
   departmentId: string;
 }
 
-type RotaPathArgs = { venueId: string; departmentId: string };
+type RotaPathArguments = { venueId: string; departmentId: string };
 
-function rotaPath({ venueId, departmentId }: RotaPathArgs) {
+function rotaPath({ venueId, departmentId }: RotaPathArguments) {
   return `/api/venues/${venueId}/departments/${departmentId}/rotas/${WEEK_START}`;
 }
 
