@@ -21,10 +21,10 @@ import { Route as AuthenticatedOperatorRouteImport } from './routes/_authenticat
 import { Route as HelpIndexRouteImport } from './routes/help.index'
 import { Route as HelpTaskRouteImport } from './routes/help.$task'
 import { Route as STokenRouteImport } from './routes/s.$token'
-import { Route as AuthenticatedVenuesVenueIdRouteRouteImport } from './routes/_authenticated/venues/$venueId/route'
-import { Route as AuthenticatedVenuesVenueIdIndexRouteImport } from './routes/_authenticated/venues/$venueId/index'
+import { Route as AuthenticatedVenuesVenueIdRouteImport } from './routes/_authenticated/venues/$venueId'
+import { Route as AuthenticatedVenuesVenueIdIndexRouteImport } from './routes/_authenticated/venues/$venueId.index'
 import { Route as AuthenticatedVenuesVenueIdStaffRouteImport } from './routes/_authenticated/venues/$venueId/staff'
-import { Route as AuthenticatedVenuesVenueIdRotaIndexRouteImport } from './routes/_authenticated/venues/$venueId/rota/index'
+import { Route as AuthenticatedVenuesVenueIdRotaIndexRouteImport } from './routes/_authenticated/venues/$venueId/rota.index'
 import { Route as AuthenticatedVenuesVenueIdRotaWeekStartRouteImport } from './routes/_authenticated/venues/$venueId/rota/$weekStart'
 
 const IndexRoute = IndexRouteImport.update({
@@ -87,8 +87,8 @@ const STokenRoute = STokenRouteImport.update({
   path: '/s/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedVenuesVenueIdRouteRoute =
-  AuthenticatedVenuesVenueIdRouteRouteImport.update({
+const AuthenticatedVenuesVenueIdRoute =
+  AuthenticatedVenuesVenueIdRouteImport.update({
     id: '/venues/$venueId',
     path: '/venues/$venueId',
     getParentRoute: () => AuthenticatedRoute,
@@ -97,25 +97,25 @@ const AuthenticatedVenuesVenueIdIndexRoute =
   AuthenticatedVenuesVenueIdIndexRouteImport.update({
     id: '/',
     path: '/',
-    getParentRoute: () => AuthenticatedVenuesVenueIdRouteRoute,
+    getParentRoute: () => AuthenticatedVenuesVenueIdRoute,
   } as any)
 const AuthenticatedVenuesVenueIdStaffRoute =
   AuthenticatedVenuesVenueIdStaffRouteImport.update({
     id: '/staff',
     path: '/staff',
-    getParentRoute: () => AuthenticatedVenuesVenueIdRouteRoute,
+    getParentRoute: () => AuthenticatedVenuesVenueIdRoute,
   } as any)
 const AuthenticatedVenuesVenueIdRotaIndexRoute =
   AuthenticatedVenuesVenueIdRotaIndexRouteImport.update({
     id: '/rota/',
     path: '/rota/',
-    getParentRoute: () => AuthenticatedVenuesVenueIdRouteRoute,
+    getParentRoute: () => AuthenticatedVenuesVenueIdRoute,
   } as any)
 const AuthenticatedVenuesVenueIdRotaWeekStartRoute =
   AuthenticatedVenuesVenueIdRotaWeekStartRouteImport.update({
     id: '/rota/$weekStart',
     path: '/rota/$weekStart',
-    getParentRoute: () => AuthenticatedVenuesVenueIdRouteRoute,
+    getParentRoute: () => AuthenticatedVenuesVenueIdRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -130,7 +130,7 @@ export interface FileRoutesByFullPath {
   '/help/$task': typeof HelpTaskRoute
   '/s/$token': typeof STokenRoute
   '/help/': typeof HelpIndexRoute
-  '/venues/$venueId': typeof AuthenticatedVenuesVenueIdRouteRouteWithChildren
+  '/venues/$venueId': typeof AuthenticatedVenuesVenueIdRouteWithChildren
   '/venues/$venueId/staff': typeof AuthenticatedVenuesVenueIdStaffRoute
   '/venues/$venueId/': typeof AuthenticatedVenuesVenueIdIndexRoute
   '/venues/$venueId/rota/$weekStart': typeof AuthenticatedVenuesVenueIdRotaWeekStartRoute
@@ -167,7 +167,7 @@ export interface FileRoutesById {
   '/help/$task': typeof HelpTaskRoute
   '/s/$token': typeof STokenRoute
   '/help/': typeof HelpIndexRoute
-  '/_authenticated/venues/$venueId': typeof AuthenticatedVenuesVenueIdRouteRouteWithChildren
+  '/_authenticated/venues/$venueId': typeof AuthenticatedVenuesVenueIdRouteWithChildren
   '/_authenticated/venues/$venueId/staff': typeof AuthenticatedVenuesVenueIdStaffRoute
   '/_authenticated/venues/$venueId/': typeof AuthenticatedVenuesVenueIdIndexRoute
   '/_authenticated/venues/$venueId/rota/$weekStart': typeof AuthenticatedVenuesVenueIdRotaWeekStartRoute
@@ -332,7 +332,7 @@ declare module '@tanstack/react-router' {
       id: '/_authenticated/venues/$venueId'
       path: '/venues/$venueId'
       fullPath: '/venues/$venueId'
-      preLoaderRoute: typeof AuthenticatedVenuesVenueIdRouteRouteImport
+      preLoaderRoute: typeof AuthenticatedVenuesVenueIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/venues/$venueId/': {
@@ -340,40 +340,40 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/venues/$venueId/'
       preLoaderRoute: typeof AuthenticatedVenuesVenueIdIndexRouteImport
-      parentRoute: typeof AuthenticatedVenuesVenueIdRouteRoute
+      parentRoute: typeof AuthenticatedVenuesVenueIdRoute
     }
     '/_authenticated/venues/$venueId/staff': {
       id: '/_authenticated/venues/$venueId/staff'
       path: '/staff'
       fullPath: '/venues/$venueId/staff'
       preLoaderRoute: typeof AuthenticatedVenuesVenueIdStaffRouteImport
-      parentRoute: typeof AuthenticatedVenuesVenueIdRouteRoute
+      parentRoute: typeof AuthenticatedVenuesVenueIdRoute
     }
     '/_authenticated/venues/$venueId/rota/': {
       id: '/_authenticated/venues/$venueId/rota/'
       path: '/rota'
       fullPath: '/venues/$venueId/rota/'
       preLoaderRoute: typeof AuthenticatedVenuesVenueIdRotaIndexRouteImport
-      parentRoute: typeof AuthenticatedVenuesVenueIdRouteRoute
+      parentRoute: typeof AuthenticatedVenuesVenueIdRoute
     }
     '/_authenticated/venues/$venueId/rota/$weekStart': {
       id: '/_authenticated/venues/$venueId/rota/$weekStart'
       path: '/rota/$weekStart'
       fullPath: '/venues/$venueId/rota/$weekStart'
       preLoaderRoute: typeof AuthenticatedVenuesVenueIdRotaWeekStartRouteImport
-      parentRoute: typeof AuthenticatedVenuesVenueIdRouteRoute
+      parentRoute: typeof AuthenticatedVenuesVenueIdRoute
     }
   }
 }
 
-interface AuthenticatedVenuesVenueIdRouteRouteChildren {
+interface AuthenticatedVenuesVenueIdRouteChildren {
   AuthenticatedVenuesVenueIdStaffRoute: typeof AuthenticatedVenuesVenueIdStaffRoute
   AuthenticatedVenuesVenueIdIndexRoute: typeof AuthenticatedVenuesVenueIdIndexRoute
   AuthenticatedVenuesVenueIdRotaWeekStartRoute: typeof AuthenticatedVenuesVenueIdRotaWeekStartRoute
   AuthenticatedVenuesVenueIdRotaIndexRoute: typeof AuthenticatedVenuesVenueIdRotaIndexRoute
 }
 
-const AuthenticatedVenuesVenueIdRouteRouteChildren: AuthenticatedVenuesVenueIdRouteRouteChildren =
+const AuthenticatedVenuesVenueIdRouteChildren: AuthenticatedVenuesVenueIdRouteChildren =
   {
     AuthenticatedVenuesVenueIdStaffRoute: AuthenticatedVenuesVenueIdStaffRoute,
     AuthenticatedVenuesVenueIdIndexRoute: AuthenticatedVenuesVenueIdIndexRoute,
@@ -383,24 +383,23 @@ const AuthenticatedVenuesVenueIdRouteRouteChildren: AuthenticatedVenuesVenueIdRo
       AuthenticatedVenuesVenueIdRotaIndexRoute,
   }
 
-const AuthenticatedVenuesVenueIdRouteRouteWithChildren =
-  AuthenticatedVenuesVenueIdRouteRoute._addFileChildren(
-    AuthenticatedVenuesVenueIdRouteRouteChildren,
+const AuthenticatedVenuesVenueIdRouteWithChildren =
+  AuthenticatedVenuesVenueIdRoute._addFileChildren(
+    AuthenticatedVenuesVenueIdRouteChildren,
   )
 
 interface AuthenticatedRouteChildren {
   AuthenticatedAskTheOwnerRoute: typeof AuthenticatedAskTheOwnerRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedOperatorRoute: typeof AuthenticatedOperatorRoute
-  AuthenticatedVenuesVenueIdRouteRoute: typeof AuthenticatedVenuesVenueIdRouteRouteWithChildren
+  AuthenticatedVenuesVenueIdRoute: typeof AuthenticatedVenuesVenueIdRouteWithChildren
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAskTheOwnerRoute: AuthenticatedAskTheOwnerRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedOperatorRoute: AuthenticatedOperatorRoute,
-  AuthenticatedVenuesVenueIdRouteRoute:
-    AuthenticatedVenuesVenueIdRouteRouteWithChildren,
+  AuthenticatedVenuesVenueIdRoute: AuthenticatedVenuesVenueIdRouteWithChildren,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
