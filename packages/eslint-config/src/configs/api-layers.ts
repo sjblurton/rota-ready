@@ -35,7 +35,6 @@ const areasNotYetMoved = [
   'managers',
   'opening-hours',
   'operator',
-  'rota',
   'shift-needs',
   'special-days',
   'staff-links',

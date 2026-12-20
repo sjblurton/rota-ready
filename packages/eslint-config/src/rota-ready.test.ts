@@ -130,7 +130,7 @@ describe('the code-style rules rotaReady turns on', () => {
     ],
     [
       'an API service in an area not yet moved',
-      'apps/api/src/routes/rota/publish/publish-service.ts',
+      'apps/api/src/routes/venues/rename-venue/rename-venue-service.ts',
       [
         'code-style/area-root-holds-only-router',
         'code-style/no-comments',
@@ -181,10 +181,12 @@ describe('the code-style rules rotaReady turns on', () => {
       [
         'code-style/area-root-holds-only-router',
         'code-style/controller-in-endpoint-folder',
+        'code-style/endpoint-folder-holds-only-layers',
         'code-style/no-comments',
         'code-style/no-direct-route',
         'code-style/no-other-layer-utils',
         'code-style/private-children',
+        'code-style/test-placement',
       ],
     ],
     [
