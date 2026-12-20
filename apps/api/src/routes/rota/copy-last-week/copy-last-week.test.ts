@@ -143,7 +143,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
       const rows = await app.db.rotaRow.findMany({
         where: { rota: { weekStart: new Date(`${THIS_WEEK}T00:00:00Z`) } },
       });
-      expect(rows.map(({ staffMemberId }) => staffMemberId).sort()).toEqual([sam.id, jo.id].sort());
+      expect(rows.map(({ staffMemberId }) => staffMemberId).toSorted()).toEqual([sam.id, jo.id].toSorted());
     });
 
     it('saves nothing for last Week', async () => {

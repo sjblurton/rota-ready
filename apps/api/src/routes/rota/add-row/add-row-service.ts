@@ -30,8 +30,9 @@ export function createAddRowService({ db, clock }: CreateAddRowServiceArguments)
       if (!(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
         return refuse(apiErrorCode.not_found);
       }
-      if (roleId && (await findActiveRole(tx, { venueId: venue.id, id: roleId }))?.departmentId !== department.id) {
-        return refuse(apiErrorCode.not_found);
+      if (roleId) {
+        const role = await findActiveRole(tx, { venueId: venue.id, id: roleId });
+        if (role?.departmentId !== department.id) return refuse(apiErrorCode.not_found);
       }
       const rota = await findOrStartRota(tx, department, weekStart);
       const added = await addRotaRows(tx, rota.id, [staffMemberId]);

@@ -36,7 +36,7 @@ describe('/api/venues', () => {
           name: 'The Crown',
           timeZone: 'Europe/London',
         });
-        path = route.replace(':venueId', venue.id);
+        path = route.replace(':venueId', () => venue.id);
       });
 
       function send(token: string) {

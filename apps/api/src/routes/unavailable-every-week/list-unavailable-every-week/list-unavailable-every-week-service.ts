@@ -5,7 +5,7 @@ import { findUnavailableEveryWeekOfVenue } from './list-unavailable-every-week-d
 export function createListUnavailableEveryWeekService({ db }: { db: Db }) {
   return async function listUnavailableEveryWeek(venueId: string): Promise<UnavailableEveryWeek[]> {
     const entries = await findUnavailableEveryWeekOfVenue(db, venueId);
-    return entries.sort(byDaysThenTimes);
+    return entries.toSorted(byDaysThenTimes);
   };
 }
 

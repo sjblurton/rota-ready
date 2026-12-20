@@ -18,13 +18,16 @@ const NEXT_WEEK = '2026-01-12';
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
 const TUESDAY_9_TO_5 = { staff_member: 's1', date: '2026-01-13', start: '09:00', end: '17:00', role: 'Chef' };
 
+type StartAppArguments = { draftLimits?: Partial<DraftSettings>; withCover?: boolean };
+type DraftArguments = { weekStart?: string; body?: object };
+
 describe('Draft with AI limits, cover', () => {
   let app: TestApp;
   let response: Response;
   let venue: { id: string };
   let path: string;
 
-  async function startApp(draftLimits: Partial<DraftSettings> = {}, { withCover = true } = {}) {
+  async function startApp({ draftLimits, withCover = true }: StartAppArguments = {}) {
     app = await startTestApp({ draftLimits: { draftsPerTenMinutes: 100, ...draftLimits } });
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
@@ -40,7 +43,7 @@ describe('Draft with AI limits, cover', () => {
     app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
   }
 
-  function draft(weekStart = NEXT_WEEK, body: object = {}) {
+  function draft({ weekStart = NEXT_WEEK, body = {} }: DraftArguments = {}) {
     return app.request('POST', `${path}/rotas/${weekStart}/draft`, { as: OWNER, body });
   }
 
@@ -48,7 +51,7 @@ describe('Draft with AI limits, cover', () => {
 
   describe('when the Department has no Shift Needs and no Published Week', () => {
     beforeEach(async () => {
-      await startApp({}, { withCover: false });
+      await startApp({ withCover: false });
       response = await draft();
     });
 
@@ -63,7 +66,7 @@ describe('Draft with AI limits, cover', () => {
 
   describe('when the Department has a Published Week with Shifts but no Shift Needs', () => {
     beforeEach(async () => {
-      await startApp({}, { withCover: false });
+      await startApp({ withCover: false });
       const sam = await app.db.staffMember.findFirstOrThrow();
       const published = await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: '2026-01-05' });
       await createShift(app.db, {
@@ -82,7 +85,7 @@ describe('Draft with AI limits, cover', () => {
 
   describe('when a Published Week has no Shifts and there are no Shift Needs', () => {
     beforeEach(async () => {
-      await startApp({}, { withCover: false });
+      await startApp({ withCover: false });
       await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: '2026-01-05' });
       response = await draft();
     });

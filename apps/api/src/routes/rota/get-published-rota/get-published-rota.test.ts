@@ -158,7 +158,11 @@ describe('GET /api/venues/:venueId/departments/:departmentId/published-rotas/:we
     });
 
     it('answers as it does for a Department that does not exist', async () => {
-      const unknown = await app.request('GET', path.replace(floor.id, other.id.replace(/^./, '0')), { as: MANAGER });
+      const unknown = await app.request(
+        'GET',
+        path.replace(floor.id, () => other.id.replace(/^./, '0')),
+        { as: MANAGER },
+      );
       const noAccess = await app.request('GET', path, { as: MANAGER });
       expect([noAccess.status, await noAccess.text()]).toEqual([unknown.status, await unknown.text()]);
     });

@@ -4,7 +4,8 @@ import { findActiveRoles } from './list-roles-data.js';
 
 export function createListRolesService({ db }: { db: Db }) {
   return async function listRoles(venueId: string): Promise<Role[]> {
-    return (await findActiveRoles(db, venueId)).sort(byRoleName);
+    const roles = await findActiveRoles(db, venueId);
+    return roles.toSorted(byRoleName);
   };
 }
 

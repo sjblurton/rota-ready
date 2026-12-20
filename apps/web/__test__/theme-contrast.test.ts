@@ -48,7 +48,7 @@ function relativeLuminance(oklch: string) {
 type ColourPair = { one: string; two: string };
 
 function contrastRatio({ one, two }: ColourPair) {
-  const [lighter = 0, darker = 0] = [relativeLuminance(one), relativeLuminance(two)].sort((x, y) => y - x);
+  const [lighter = 0, darker = 0] = [relativeLuminance(one), relativeLuminance(two)].toSorted((x, y) => y - x);
   return (lighter + 0.05) / (darker + 0.05);
 }
 

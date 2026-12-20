@@ -66,8 +66,8 @@ describe('Send Updates for a Published Week left with unsent changes by the code
   afterEach(() => app.close());
 
   it('picks up the Shift added after Publish, the reassigned one and the re-timed one for Sam', async () => {
-    expect((await pageOf(sam.id)).shifts.map(({ id }) => id).sort()).toEqual(
-      [added.id, reassigned.id, retimed.id].sort(),
+    expect((await pageOf(sam.id)).shifts.map(({ id }) => id).toSorted()).toEqual(
+      [added.id, reassigned.id, retimed.id].toSorted(),
     );
   });
 

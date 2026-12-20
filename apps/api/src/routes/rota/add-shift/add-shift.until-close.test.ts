@@ -29,13 +29,18 @@ async function shiftsPath(db: Db, venueId: string) {
   return `${await firstDepartmentPath(db, venueId)}/rotas/${WEEK_START}/shifts`;
 }
 
+type AddUntilCloseShiftOptions = { as?: typeof OWNER; venue?: { id: string } };
+
 describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/shifts with Until Close', () => {
   let app: TestApp;
   let response: Response;
   let ownVenue: { id: string };
   let sam: { id: string };
 
-  async function addUntilCloseShift(startsAt: string, as = OWNER, venue = ownVenue) {
+  async function addUntilCloseShift(
+    startsAt: string,
+    { as = OWNER, venue = ownVenue }: AddUntilCloseShiftOptions = {},
+  ) {
     return app.request('POST', await shiftsPath(app.db, venue.id), {
       as,
       body: { staffMemberId: sam.id, startsAt, untilClose: true },
@@ -73,7 +78,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     beforeEach(async () => {
       await createUser(app.db, OTHER_OWNER);
       await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor', timeZone: 'Europe/London' });
-      response = await addUntilCloseShift('2026-11-16T17:00:00.000Z', OTHER_OWNER);
+      response = await addUntilCloseShift('2026-11-16T17:00:00.000Z', { as: OTHER_OWNER });
     });
 
     it('responds with 404', () => {

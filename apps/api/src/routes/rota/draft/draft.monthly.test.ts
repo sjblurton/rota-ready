@@ -17,13 +17,16 @@ const FEBRUARY_WEEK = '2026-02-09';
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
 const TUESDAY_9_TO_5 = { staff_member: 's1', date: '2026-01-13', start: '09:00', end: '17:00', role: 'Chef' };
 
+type StartAppArguments = { draftLimits?: Partial<DraftSettings>; withCover?: boolean };
+type DraftArguments = { weekStart?: string; body?: object };
+
 describe('Draft with AI limits, monthly', () => {
   let app: TestApp;
   let response: Response;
   let venue: { id: string };
   let path: string;
 
-  async function startApp(draftLimits: Partial<DraftSettings> = {}, { withCover = true } = {}) {
+  async function startApp({ draftLimits, withCover = true }: StartAppArguments = {}) {
     app = await startTestApp({ draftLimits: { draftsPerTenMinutes: 100, ...draftLimits } });
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
@@ -39,7 +42,7 @@ describe('Draft with AI limits, monthly', () => {
     app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
   }
 
-  function draft(weekStart = NEXT_WEEK, body: object = {}) {
+  function draft({ weekStart = NEXT_WEEK, body = {} }: DraftArguments = {}) {
     return app.request('POST', `${path}/rotas/${weekStart}/draft`, { as: OWNER, body });
   }
 
@@ -61,7 +64,7 @@ describe('Draft with AI limits, monthly', () => {
   afterEach(() => app.close());
   describe('when the Venue has used its drafts this calendar month', () => {
     beforeEach(async () => {
-      await startApp({ draftsPerMonth: 2 });
+      await startApp({ draftLimits: { draftsPerMonth: 2 } });
       await recordFinishedDrafts(2);
       response = await draft();
     });
@@ -78,7 +81,7 @@ describe('Draft with AI limits, monthly', () => {
     describe('and the clock moves to the 1st of the next month', () => {
       beforeEach(async () => {
         app.setClock('2026-02-01T00:00:00.000Z');
-        response = await draft(FEBRUARY_WEEK);
+        response = await draft({ weekStart: FEBRUARY_WEEK });
         await response.text();
       });
 
@@ -90,7 +93,7 @@ describe('Draft with AI limits, monthly', () => {
     describe('and the clock is still on the last minute of the month', () => {
       beforeEach(async () => {
         app.setClock('2026-01-31T23:59:00.000Z');
-        response = await draft(FEBRUARY_WEEK);
+        response = await draft({ weekStart: FEBRUARY_WEEK });
       });
 
       it('still refuses', () => {

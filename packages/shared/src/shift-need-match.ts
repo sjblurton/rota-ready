@@ -101,7 +101,7 @@ export function matchShiftNeeds({
           ? [{ personWanted, distance: distance(need, shift) }]
           : [],
       )
-      .sort((a, b) => a.distance - b.distance)
+      .toSorted((a, b) => a.distance - b.distance)
       .map(({ personWanted }) => personWanted),
   );
   const shiftCountedAsPersonWanted = new Map<number, number>();

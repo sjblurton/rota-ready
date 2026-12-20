@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CoverageReport } from 'monocart-coverage-reports';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -14,7 +14,7 @@ describe('merging the shards into the journey report', () => {
   let merged: string;
 
   function failTheHtmlReport() {
-    const preload = join(root, 'fail-html.mjs');
+    const preload = path.join(root, 'fail-html.mjs');
     writeFileSync(
       preload,
       `import fs from 'node:fs';
@@ -33,11 +33,11 @@ fs.existsSync = (path) => {
   }
 
   beforeEach(async () => {
-    root = mkdtempSync(join(tmpdir(), 'journey-report-'));
-    shard = join(root, 'shard-raw');
-    merged = join(root, 'merged');
+    root = mkdtempSync(path.join(tmpdir(), 'journey-report-'));
+    shard = path.join(root, 'shard-raw');
+    merged = path.join(root, 'merged');
     const report = new CoverageReport({
-      outputDir: join(root, 'shard'),
+      outputDir: path.join(root, 'shard'),
       entryFilter: { '**/assets/*.js': true },
       reports: [['raw']],
     });
@@ -45,8 +45,8 @@ fs.existsSync = (path) => {
     const ranges = [{ startOffset: 0, endOffset: source.length, count: 1 }];
     await report.add([{ url: 'http://localhost/assets/a.js', source, functions: [{ functionName: '', ranges }] }]);
     await report.generate();
-    writeFileSync(join(root, 'shard', 'raw', 'incomplete.txt'), 'take coverage: took over 2 s\n');
-    shard = join(root, 'shard', 'raw');
+    writeFileSync(path.join(root, 'shard', 'raw', 'incomplete.txt'), 'take coverage: took over 2 s\n');
+    shard = path.join(root, 'shard', 'raw');
   });
 
   afterEach(() => {
@@ -59,10 +59,10 @@ fs.existsSync = (path) => {
     });
 
     it('writes the summary next to the incomplete notes', () => {
-      expect([existsSync(join(merged, 'coverage-summary.json')), existsSync(join(merged, 'incomplete.txt'))]).toEqual([
-        true,
-        true,
-      ]);
+      expect([
+        existsSync(path.join(merged, 'coverage-summary.json')),
+        existsSync(path.join(merged, 'incomplete.txt')),
+      ]).toEqual([true, true]);
     });
   });
 
@@ -77,7 +77,7 @@ fs.existsSync = (path) => {
     });
 
     it('leaves no summary that could pass for a whole figure', () => {
-      expect(existsSync(join(merged, 'coverage-summary.json'))).toBe(false);
+      expect(existsSync(path.join(merged, 'coverage-summary.json'))).toBe(false);
     });
   });
 });

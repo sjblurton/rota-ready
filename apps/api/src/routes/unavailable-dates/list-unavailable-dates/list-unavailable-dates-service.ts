@@ -5,7 +5,7 @@ import { findUnavailableDatesOfVenue } from './list-unavailable-dates-data.js';
 export function createListUnavailableDatesService({ db }: { db: Db }) {
   return async function listUnavailableDates(venueId: string): Promise<UnavailableDate[]> {
     const unavailableDates = await findUnavailableDatesOfVenue(db, venueId);
-    return unavailableDates.sort(byFirstDate);
+    return unavailableDates.toSorted(byFirstDate);
   };
 }
 

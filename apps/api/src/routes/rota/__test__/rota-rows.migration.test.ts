@@ -20,7 +20,7 @@ const FUTURE_WEEK = '2099-01-05';
 const migrationNames = readdirSync(MIGRATIONS, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map(({ name }) => name)
-  .sort();
+  .toSorted();
 
 function databaseUrl(database: string) {
   const url = new URL(process.env.DATABASE_URL ?? '');
