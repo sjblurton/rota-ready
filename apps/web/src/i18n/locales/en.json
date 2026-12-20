@@ -914,7 +914,10 @@
       "stillPending_other": "{{count}} Shifts still need an answer.",
       "timesChanged_one": "{{count}} Shift's times changed, so the page shows the new ones.",
       "timesChanged_other": "{{count}} Shifts' times changed, so the page shows the new ones.",
-      "confirmedReload": "Your answers were saved. Reload the page to see them.",
+      "confirmedNone": "No Shifts were confirmed.",
+      "confirmedReload_one": "{{count}} Shift confirmed. Reload the page to see the latest Shifts.",
+      "confirmedReload_other": "{{count}} Shifts confirmed. Reload the page to see the latest Shifts.",
+      "confirmedNoneReload": "No Shifts were confirmed. Reload the page to see the latest Shifts.",
       "confirmingAll": "Confirming your Shifts…"
     }
   },

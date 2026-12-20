@@ -1,55 +1,29 @@
 import type { StaffLinkShift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { useConfirmWeekShifts } from './use-confirm-week-shifts';
+import { canConfirmAll, shiftsToConfirm } from '../shifts-to-confirm/shifts-to-confirm';
 
 interface ConfirmWeekShiftsProps {
-  token: string;
   weekShifts: StaffLinkShift[];
   weekHeadingId: string;
+  isBusy: boolean;
+  onConfirm: () => void;
 }
 
-export function ConfirmWeekShifts({ token, weekShifts, weekHeadingId }: ConfirmWeekShiftsProps) {
+export function ConfirmWeekShifts({ weekShifts, weekHeadingId, isBusy, onConfirm }: ConfirmWeekShiftsProps) {
   const { t } = useTranslation();
-  const { count, canConfirmAll, isPending, outcome, confirmAll } = useConfirmWeekShifts(token, weekShifts);
+
+  if (!canConfirmAll(weekShifts)) return null;
 
   return (
-    <>
-      {canConfirmAll && (
-        <Button
-          size="lg"
-          className="w-full sm:w-auto sm:self-start"
-          aria-disabled={isPending}
-          aria-describedby={weekHeadingId}
-          onClick={confirmAll}
-        >
-          {t('staffLink.page.confirmAll', { count })}
-        </Button>
-      )}
-      {isPending && (
-        <p role="status" className="text-sm">
-          {t('staffLink.page.confirmingAll')}
-        </p>
-      )}
-      {outcome && (
-        <p
-          key={outcome.answers}
-          role="status"
-          tabIndex={-1}
-          ref={(element) => element?.focus()}
-          className="text-sm outline-none"
-        >
-          {outcome.refreshed ? (
-            <>
-              {t('staffLink.page.confirmedCount', { count: outcome.confirmedCount })}
-              {count > 0 && ` ${t('staffLink.page.stillPending', { count })}`}
-              {outcome.newTimesCount > 0 && ` ${t('staffLink.page.timesChanged', { count: outcome.newTimesCount })}`}
-            </>
-          ) : (
-            t('staffLink.page.confirmedReload')
-          )}
-        </p>
-      )}
-    </>
+    <Button
+      size="lg"
+      className="w-full sm:w-auto sm:self-start"
+      aria-disabled={isBusy}
+      aria-describedby={weekHeadingId}
+      onClick={onConfirm}
+    >
+      {t('staffLink.page.confirmAll', { count: shiftsToConfirm(weekShifts).length })}
+    </Button>
   );
 }

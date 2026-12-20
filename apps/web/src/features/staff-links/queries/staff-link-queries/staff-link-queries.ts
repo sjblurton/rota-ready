@@ -1,5 +1,6 @@
 import {
   apiErrorCode,
+  shiftResponse,
   staffLinkPageSchema,
   staffLinkSchema,
   type StaffLink,
@@ -67,6 +68,19 @@ export function replaceStaffLinkShift(queryClient: QueryClient, token: string, s
       page && {
         ...page,
         shifts: page.shifts.map((existing) => (existing.id === shift.id ? shift : existing)),
+      },
+  );
+}
+
+export function markStaffLinkShiftsConfirmed(queryClient: QueryClient, token: string, shiftIds: string[]) {
+  queryClient.setQueryData(
+    staffLinkPageQuery(token).queryKey,
+    (page) =>
+      page && {
+        ...page,
+        shifts: page.shifts.map((shift) =>
+          shiftIds.includes(shift.id) ? { ...shift, response: shiftResponse.confirmed, declineReason: null } : shift,
+        ),
       },
   );
 }

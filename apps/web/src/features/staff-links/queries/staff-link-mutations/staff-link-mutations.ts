@@ -10,6 +10,7 @@ import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-quer
 import { useTranslation } from 'react-i18next';
 import {
   confirmShiftsPath,
+  markStaffLinkShiftsConfirmed,
   replaceStaffLinkShift,
   setStaffLink,
   refetchStaffLinkPage,
@@ -44,6 +45,14 @@ export function useRegenerateStaffLink(
   });
 }
 
+function answerShiftMutationKey(token: string) {
+  return ['staff-links', token, 'answer'];
+}
+
+export function useIsAnsweringShift(token: string) {
+  return useIsMutating({ mutationKey: answerShiftMutationKey(token) }) > 0;
+}
+
 interface UseRespondToShiftOptions {
   onSuccess?: () => void;
 }
@@ -52,6 +61,7 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: answerShiftMutationKey(token),
     mutationFn: (answer: ShiftAnswer) =>
       apiPut(
         shiftResponsePath({ token, shiftId: shift.id }),
@@ -103,6 +113,7 @@ export function useConfirmShownShifts(token: string) {
         },
         confirmedShiftsSchema,
       );
+      markStaffLinkShiftsConfirmed(queryClient, token, confirmedShiftIds);
       const refreshed = await refetchStaffLinkPage(queryClient, token).then(
         () => true,
         () => false,

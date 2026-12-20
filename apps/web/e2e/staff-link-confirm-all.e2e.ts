@@ -37,11 +37,37 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     return staffLinkPage.getByRole('button', { name: `Confirm all ${count} Shifts` });
   }
 
-  async function ownerAddsEveningShiftsAndSendsUpdates(week: string, dates: string[]) {
-    for (const date of dates) {
-      await addShift(owner, venue, { staffMemberId: samId, startTime: '18:00', endTime: '23:00', date });
-    }
+  async function ownerAddsEveningShifts(dates: string[]) {
+    return Promise.all(
+      dates.map((date) => addShift(owner, venue, { staffMemberId: samId, startTime: '18:00', endTime: '23:00', date })),
+    );
+  }
+
+  async function ownerSendsUpdates(week: string) {
     expect((await owner.api.post(`${await departmentPath()}/rotas/${week}/send-updates`)).ok()).toBe(true);
+  }
+
+  async function ownerAddsEveningShiftsAndSendsUpdates(week: string, dates: string[]) {
+    await ownerAddsEveningShifts(dates);
+    await ownerSendsUpdates(week);
+  }
+
+  async function ownerRemovesShiftsAndSendsUpdates(week: string, removed: Shift[]) {
+    for (const { id } of removed) {
+      expect((await owner.api.delete(`${await departmentPath()}/rotas/${week}/shifts/${id}`)).ok()).toBe(true);
+    }
+    await ownerSendsUpdates(week);
+  }
+
+  function confirmAllIn(week: string, count: number) {
+    return staffLinkPage
+      .locator('section[aria-labelledby^="week-"]')
+      .filter({ has: staffLinkShift(week) })
+      .getByRole('button', { name: `Confirm all ${count} Shifts` });
+  }
+
+  function weekPrefix(week: string) {
+    return `Week of ${formatLocalDate(week, { withYear: true })}:`;
   }
 
   function confirmingMessage() {
@@ -49,7 +75,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
   }
 
   function answeredMessage() {
-    return staffLinkPage.getByRole('status').filter({ hasText: /confirmed\.|saved\./ });
+    return staffLinkPage.getByRole('status').filter({ hasText: /confirmed\.|were confirmed|Reload/ });
   }
 
   async function departmentPath() {
@@ -131,6 +157,33 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     await staffLinkPage.unroute(confirmShiftsRequest);
   });
 
+  test('ignores Confirm all while a single answer is still being sent', async () => {
+    const thursdayDay = formatLocalDate(addDays(plannedWeek, 3));
+    let finish!: () => void;
+    const held = new Promise<void>((resolve) => (finish = resolve));
+    const answerRequest = /\/shifts\/[^/]+\/response$/;
+    let confirmAllRequests = 0;
+    const countConfirmAll = (request: { url: () => string }) => {
+      if (request.url().endsWith('/confirm-shifts')) confirmAllRequests++;
+    };
+    staffLinkPage.on('request', countConfirmAll);
+    await staffLinkPage.route(answerRequest, async (route) => {
+      await held;
+      await route.fulfill({ status: 400, json: { code: 'invalid_request' } });
+    });
+
+    await staffLinkPage.getByRole('button', { name: `Confirm your Shift on ${thursdayDay}` }).click();
+    await expect(confirmAll(3)).toHaveAttribute('aria-disabled', 'true');
+    await confirmAll(3).click({ force: true });
+    expect(confirmAllRequests).toBe(0);
+
+    finish();
+
+    await expect(confirmAll(3)).toHaveAttribute('aria-disabled', 'false');
+    await staffLinkPage.unroute(answerRequest);
+    staffLinkPage.off('request', countConfirmAll);
+  });
+
   test('confirms the rest of the Week but not Tuesday, which the Owner changed since the page loaded', async ({
     browserName,
   }, testInfo) => {
@@ -150,7 +203,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     await confirmAll(3).click();
 
     await expect(answeredMessage()).toHaveText(
-      "2 Shifts confirmed. 1 Shift still needs an answer. 1 Shift's times changed, so the page shows the new ones.",
+      `${weekPrefix(plannedWeek)} 2 Shifts confirmed. 1 Shift still needs an answer. 1 Shift's times changed, so the page shows the new ones.`,
     );
     await expect(answeredMessage()).toBeFocused();
     await expect(confirmAll(3)).toHaveCount(0);
@@ -170,11 +223,10 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
 
     await confirmAll(2).click();
 
-    const nextWeekSection = staffLinkPage
-      .locator('section[aria-labelledby^="week-"]')
-      .filter({ has: staffLinkShift(nextWeek) });
-    await expect(nextWeekSection.getByRole('status')).toHaveText('2 Shifts confirmed. 1 Shift still needs an answer.');
-    await expect(nextWeekSection.getByRole('status')).toBeFocused();
+    await expect(answeredMessage()).toHaveText(
+      `${weekPrefix(nextWeek)} 2 Shifts confirmed. 1 Shift still needs an answer.`,
+    );
+    await expect(answeredMessage()).toBeFocused();
     await expect(staffLinkShift(nextWeek)).toContainText('Confirmed');
     await expect(staffLinkShift(addDays(nextWeek, 1))).toContainText('Confirmed');
     await expect(staffLinkShift(addDays(nextWeek, 2))).toContainText('Pending');
@@ -190,8 +242,14 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
 
     await confirmAll(3).click();
 
-    await expect(answeredMessage()).toHaveText('Your answers were saved. Reload the page to see them.');
+    await expect(answeredMessage()).toHaveText(
+      `${weekPrefix(nextWeek)} 3 Shifts confirmed. Reload the page to see the latest Shifts.`,
+    );
     await expect(answeredMessage()).toBeFocused();
+    for (const offset of [2, 3, 4]) {
+      await expect(staffLinkShift(addDays(nextWeek, offset))).toContainText('Confirmed');
+    }
+    await expect(staffLinkPage.getByRole('button', { name: /^Confirm all/ })).toHaveCount(0);
     await staffLinkPage.unroute(pageRequest);
     await staffLinkPage.reload();
     await expect(staffLinkShift(addDays(nextWeek, 4))).toContainText('Confirmed');
@@ -204,5 +262,35 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
       .getByRole('button', { name: `Confirm your Shift on ${formatLocalDate(addDays(plannedWeek, 1))}` })
       .click();
     await expect(staffLinkShift(addDays(plannedWeek, 1))).toContainText('Confirmed');
+  });
+
+  test('keeps its message, with focus, after the Owner removed every Shift of the Week from the page', async () => {
+    const weekThree = addDays(nextWeek, 7);
+    const weekFour = addDays(nextWeek, 14);
+    const shiftsOfWeekThree = await ownerAddsEveningShifts([weekThree, addDays(weekThree, 1)]);
+    const shiftsOfWeekFour = await ownerAddsEveningShifts([weekFour, addDays(weekFour, 1)]);
+    await publishWeek(owner, { venueId, weekStart: weekThree });
+    await publishWeek(owner, { venueId, weekStart: weekFour });
+    await staffLinkPage.reload();
+    await expect(confirmAllIn(weekThree, 2)).toBeVisible();
+    await expect(confirmAllIn(weekFour, 2)).toBeVisible();
+    await ownerRemovesShiftsAndSendsUpdates(weekThree, shiftsOfWeekThree);
+
+    await confirmAllIn(weekThree, 2).click();
+
+    await expect(answeredMessage()).toHaveText(`${weekPrefix(weekThree)} No Shifts were confirmed.`);
+    await expect(answeredMessage()).toBeFocused();
+    await expect(staffLinkPage.locator(`#week-${weekThree}`)).toHaveCount(0);
+
+    await ownerRemovesShiftsAndSendsUpdates(weekFour, shiftsOfWeekFour);
+    const pageRequest = /\/api\/staff-links\/[^/]+$/;
+    await staffLinkPage.route(pageRequest, (route) => route.abort());
+
+    await confirmAllIn(weekFour, 2).click();
+
+    await expect(answeredMessage()).toHaveText(
+      `${weekPrefix(weekFour)} No Shifts were confirmed. Reload the page to see the latest Shifts.`,
+    );
+    await staffLinkPage.unroute(pageRequest);
   });
 });
