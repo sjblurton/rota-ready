@@ -45,9 +45,9 @@ describe('GET /api/venues/:venueId/managers', () => {
 
   afterEach(() => app.close());
 
-  type ListForArgs = { id: string; email: string };
+  type ListForArguments = { id: string; email: string };
 
-  function listFor(as: ListForArgs, target = venue) {
+  function listFor(as: ListForArguments, target = venue) {
     return app.request('GET', `/api/venues/${target.id}/managers`, { as });
   }
 

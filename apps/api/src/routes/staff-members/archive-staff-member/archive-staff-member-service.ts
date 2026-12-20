@@ -9,12 +9,12 @@ import {
 } from '#src/modules/staff-members/staff-member-data.js';
 import { hasShiftEndingAfter } from './archive-staff-member-data.js';
 
-type CreateArchiveStaffMemberServiceArgs = { db: Db; clock: Clock };
+type CreateArchiveStaffMemberServiceArguments = { db: Db; clock: Clock };
 
-export function createArchiveStaffMemberService({ db, clock }: CreateArchiveStaffMemberServiceArgs) {
+export function createArchiveStaffMemberService({ db, clock }: CreateArchiveStaffMemberServiceArguments) {
   return async function archiveStaffMember(
     key: StaffMemberKey,
-  ): Promise<{ ok: true } | Refused<'not_found' | 'staff_member_has_upcoming_shifts'>> {
+  ): Promise<Refused<'not_found' | 'staff_member_has_upcoming_shifts'> | { ok: true }> {
     const now = clock.now();
     return db.$transaction(async (tx) => {
       if (!(await lockActiveStaffMemberUntilCommit(tx, key))) return refuse(apiErrorCode.not_found);

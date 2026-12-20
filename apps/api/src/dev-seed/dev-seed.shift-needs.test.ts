@@ -56,9 +56,9 @@ describe('seeding the busy Venue for the dev User: Shift Needs', () => {
       );
     });
 
-    type NeedsOfArgs = { department: string; role: string };
+    type NeedsOfArguments = { department: string; role: string };
 
-    function needsOf({ department, role }: NeedsOfArgs) {
+    function needsOf({ department, role }: NeedsOfArguments) {
       return (shiftNeedsByDepartment.get(department) ?? [])
         .filter(({ roleId }) => roleNames.get(roleId) === role)
         .map(({ weekday, startTime, endTime, headcount }) => ({ weekday, startTime, endTime, headcount }));

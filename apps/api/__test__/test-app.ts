@@ -22,7 +22,7 @@ const ISSUER = 'http://auth.test/auth/v1';
 const KEY_ID = 'test-key';
 const WEB_URL = 'http://web.test';
 const DEFAULT_NOW = '2026-01-05T12:00:00.000Z';
-const BLOCKED_REQUEST_TIMEOUT_MS = 2_000;
+const BLOCKED_REQUEST_TIMEOUT_MS = 2000;
 const PING_INTERVAL_MS = 50;
 
 interface TokenSubject {
@@ -90,7 +90,7 @@ type ScriptedEnding = 'done' | 'fail' | 'wait-for-abort';
 
 const SCRIPTED_DRAFT_MODEL = 'scripted-draft-model';
 const SCRIPTED_TOKENS: TokensUsed = {
-  inputTokens: 1_200,
+  inputTokens: 1200,
   outputTokens: 300,
   cacheReadTokens: 800,
   cacheWriteTokens: 400,
@@ -134,7 +134,7 @@ function createScriptedAnswerModel() {
   };
 }
 
-type ServeArgs = { path: string; body: string };
+type ServeArguments = { path: string; body: string };
 
 function createScriptedWebMaps() {
   const maps = new Map<string, string>();
@@ -149,7 +149,7 @@ function createScriptedWebMaps() {
   return {
     source,
     requested: () => [...requested],
-    serve({ path, body }: ServeArgs) {
+    serve({ path, body }: ServeArguments) {
       maps.set(new URL(path, WEB_URL).href, body);
     },
   };
@@ -176,7 +176,7 @@ function createScriptedGovUk() {
   };
 }
 
-type StartTestAppArgs = {
+type StartTestAppArguments = {
   databaseUrl?: string;
   withAnswerModel?: boolean;
   draftEnabled?: boolean;
@@ -190,7 +190,7 @@ export async function startTestApp({
   draftEnabled = true,
   draftLimits = {},
   operatorEmails = [],
-}: StartTestAppArgs = {}) {
+}: StartTestAppArguments = {}) {
   const { publicKey, privateKey } = await generateKeyPair('ES256');
   const publicJwk = { ...(await exportJWK(publicKey)), kid: KEY_ID, alg: 'ES256' };
   const db: Db = createDb(databaseUrl);

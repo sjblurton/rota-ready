@@ -18,7 +18,7 @@ export function shiftRoleOptions<VenueRole extends Pick<Role, 'id' | 'department
 }: ShiftRoleOptionsInput<VenueRole>) {
   const theirRoles = chosenStaffMember ? shiftRoleChoices(chosenStaffMember, venueRoles, departmentId) : [];
   const roles =
-    currentRole && isTheShiftsOwnPerson && !theirRoles.some(({ id }) => id === currentRole.id)
+    currentRole && isTheShiftsOwnPerson && theirRoles.every(({ id }) => id !== currentRole.id)
       ? [...theirRoles, currentRole]
       : theirRoles;
   const isOneOfTheirRoles = (roleId: string | null | undefined) => roles.some(({ id }) => id === roleId);

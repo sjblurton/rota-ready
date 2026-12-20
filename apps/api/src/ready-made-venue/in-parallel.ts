@@ -11,7 +11,7 @@ export async function inParallel<Result>(tasks: (() => Promise<Result>)[]): Prom
       if (task)
         settled[index] = await task().then(
           (value) => ({ status: 'fulfilled', value }),
-          (reason: unknown) => ({ status: 'rejected', reason }),
+          (error: unknown) => ({ status: 'rejected', reason: error }),
         );
     }
   }

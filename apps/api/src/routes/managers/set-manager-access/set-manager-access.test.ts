@@ -40,7 +40,7 @@ describe('PUT /api/venues/:venueId/managers/:managerId/access/:departmentId', ()
 
   afterEach(() => app.close());
 
-  type SetAccessArgs = {
+  type SetAccessArguments = {
     as?: { id: string; email: string };
     managerId?: string;
     departmentId?: string;
@@ -49,7 +49,7 @@ describe('PUT /api/venues/:venueId/managers/:managerId/access/:departmentId', ()
 
   function setAccess(
     level: string,
-    { as = OWNER, managerId = MANAGER.id, departmentId = kitchen.id, venueId = venue.id }: SetAccessArgs = {},
+    { as = OWNER, managerId = MANAGER.id, departmentId = kitchen.id, venueId = venue.id }: SetAccessArguments = {},
   ) {
     return app.request('PUT', `/api/venues/${venueId}/managers/${managerId}/access/${departmentId}`, {
       as,

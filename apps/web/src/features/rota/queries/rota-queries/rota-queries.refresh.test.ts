@@ -16,7 +16,7 @@ const rotaRef: RotaRef = {
 describe('when a Manager reads a Week, whether it is a Draft or Published', () => {
   it('asks for the Rota again every 30 seconds, and again on returning to the tab after 2 seconds', () => {
     const { refetchInterval, staleTime } = refreshingPublishedRotaQuery(rotaRef);
-    expect([refetchInterval, staleTime]).toEqual([30_000, 2_000]);
+    expect([refetchInterval, staleTime]).toEqual([30_000, 2000]);
   });
 
   it("asks for the Department tabs' statuses on the same schedule", () => {
@@ -24,12 +24,12 @@ describe('when a Manager reads a Week, whether it is a Draft or Published', () =
       venueId: rotaRef.venueId,
       weekStart: rotaRef.weekStart,
     });
-    expect([refetchInterval, staleTime]).toEqual([30_000, 2_000]);
+    expect([refetchInterval, staleTime]).toEqual([30_000, 2000]);
   });
 
   it("asks for the Manager's Departments on the same schedule", () => {
     const { refetchInterval, staleTime } = refreshingDepartmentsQuery(rotaRef.venueId);
-    expect([refetchInterval, staleTime]).toEqual([30_000, 2_000]);
+    expect([refetchInterval, staleTime]).toEqual([30_000, 2000]);
   });
 
   it("makes the page's first load fail on its first attempt, as the Owner's does", () => {

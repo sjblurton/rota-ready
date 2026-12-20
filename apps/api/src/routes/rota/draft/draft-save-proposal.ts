@@ -39,14 +39,14 @@ export type SavedProposal =
 const REST_LOOKAROUND_DAYS = 2;
 const DAYS_IN_WEEK = 7;
 
-type EndOfArgs = {
+type EndOfArguments = {
   proposal: ShiftProposal;
   startsAt: Date;
   venue: Venue;
   closes: Parameters<typeof untilCloseEnd>[1];
 };
 
-function endOf({ proposal, startsAt, venue, closes }: EndOfArgs) {
+function endOf({ proposal, startsAt, venue, closes }: EndOfArguments) {
   if (proposal.end === UNTIL_CLOSE_END) return untilCloseEnd(startsAt, closes);
   return shiftEndsAt({
     localDate: proposal.date,
@@ -79,20 +79,25 @@ function skippedProposal(context: ProposalContext, proposal: ShiftProposal | nul
   return { ok: false as const, skipped, reply: skipReplies(reasons, subject) };
 }
 
-type CreateSaveProposalArgs = { db: Db; clock: Clock };
+type CreateSaveProposalArguments = { db: Db; clock: Clock };
 
-type BrokenRulesOfArgs = {
+type BrokenRulesOfArguments = {
   context: ProposalContext;
   times: { staffMemberId: string; startsAt: Date; endsAt: Date };
   roleId: string;
 };
 
-type SaveCheckedArgs = { context: ProposalContext; proposal: ShiftProposal; staffMemberId: string; startsAt: Date };
+type SaveCheckedArguments = {
+  context: ProposalContext;
+  proposal: ShiftProposal;
+  staffMemberId: string;
+  startsAt: Date;
+};
 
-export function createSaveProposal({ db, clock }: CreateSaveProposalArgs) {
+export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
   async function brokenRulesOf(
     tx: Prisma.TransactionClient,
-    { context: { venue, department, weekStart }, times, roleId }: BrokenRulesOfArgs,
+    { context: { venue, department, weekStart }, times, roleId }: BrokenRulesOfArguments,
   ) {
     const { staffMemberId, startsAt, endsAt } = times;
     const staffMember = await findStaffMemberForRules(tx, { staffMemberId, roleId });
@@ -130,7 +135,7 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArgs) {
 
   async function saveChecked(
     tx: Prisma.TransactionClient,
-    { context, proposal, staffMemberId, startsAt }: SaveCheckedArgs,
+    { context, proposal, staffMemberId, startsAt }: SaveCheckedArguments,
   ) {
     const { venue, userId, department, weekStart, draftRunId } = context;
     const refuse = (...reasons: ShiftSkip[]) => skippedProposal(context, proposal, reasons);

@@ -42,12 +42,15 @@ export function useShiftNotices(rotaRef: RotaRef, closeOfShiftDepartment: CloseO
           ? t('rota.shiftNotice.closedUsualWeek', { weekdays })
           : t('rota.shiftNotice.departmentClosedUsualWeek', { weekdays, department: notice.department });
       }
-      case 'closedSpecialDay':
+      case 'closedSpecialDay': {
         return t('rota.shiftNotice.closedSpecialDay');
-      case 'started':
+      }
+      case 'started': {
         return t('rota.shiftNotice.started');
-      case 'unavailable':
+      }
+      case 'unavailable': {
         return t('rota.shiftNotice.unavailable', { name: notice.name, when: clashText(notice.clashes) });
+      }
     }
   });
 }

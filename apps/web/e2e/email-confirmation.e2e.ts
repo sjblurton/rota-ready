@@ -54,7 +54,7 @@ test.describe.serial('Confirming an email address', () => {
   test('sends the email again from "Resend the email"', async () => {
     await expect(async () => {
       await page.getByRole('button', { name: 'Resend the email' }).click();
-      await expect(page.getByRole('status')).toHaveText('We sent it again.', { timeout: 1_500 });
+      await expect(page.getByRole('status')).toHaveText('We sent it again.', { timeout: 1500 });
     }).toPass();
     await waitForEmails(email, 2);
     secondLink = await newestConfirmationLink(email);
@@ -106,7 +106,7 @@ test.describe.serial('Confirming an email address', () => {
     await expect(visitor.getByRole('heading', { name: 'Confirm your email first' })).toBeVisible();
     await expect(async () => {
       await visitor.getByRole('button', { name: 'Resend the email' }).click();
-      await expect(visitor.getByRole('status')).toHaveText('We sent it again.', { timeout: 1_500 });
+      await expect(visitor.getByRole('status')).toHaveText('We sent it again.', { timeout: 1500 });
     }).toPass();
     await waitForEmails(unconfirmedEmail, 2);
     shown = visitor;

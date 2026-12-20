@@ -29,9 +29,9 @@ describe('POST /api/staff-links/:token/errors', () => {
   let sam: { id: string };
   let token: string;
 
-  type AddStaffMemberArgs = { in_Id: string; name: string };
+  type AddStaffMemberArguments = { in_Id: string; name: string };
 
-  async function addStaffMember(owner: typeof OWNER, { in_Id, name }: AddStaffMemberArgs) {
+  async function addStaffMember(owner: typeof OWNER, { in_Id, name }: AddStaffMemberArguments) {
     const added = await app.request('POST', `/api/venues/${in_Id}/staff-members`, {
       as: owner,
       body: {
@@ -186,7 +186,7 @@ describe('POST /api/staff-links/:token/errors', () => {
   describe('when the report is too long', () => {
     beforeEach(async () => {
       response = await app.request('POST', `/api/staff-links/${token}/errors`, {
-        body: report({ message: 'm'.repeat(5000), stack: 's'.repeat(50000) }),
+        body: report({ message: 'm'.repeat(5000), stack: 's'.repeat(50_000) }),
       });
     });
 

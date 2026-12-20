@@ -36,9 +36,9 @@ async function closesOfOtherDepartments(db: DbClient, venue: Venue, departmentId
   return Promise.all(others.map(async ({ id }) => ({ departmentId: id, close: await closesOf(db, venue, id) })));
 }
 
-type ReadRotaArgs = { department: RotaDepartment; weekStart: string; now: Date };
+type ReadRotaArguments = { department: RotaDepartment; weekStart: string; now: Date };
 
-async function readRota(db: DbClient, { department, weekStart, now }: ReadRotaArgs) {
+async function readRota(db: DbClient, { department, weekStart, now }: ReadRotaArguments) {
   const saved = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
   if (saved) {
     return { rota: saved, rows: await findRowsOfRota(db, saved.id), isSaved: true as const };

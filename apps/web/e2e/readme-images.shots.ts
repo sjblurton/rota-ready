@@ -57,17 +57,17 @@ async function rgbaOf(converter: Page, png: Buffer) {
     context?.drawImage(image, 0, 0);
     const pixels = context?.getImageData(0, 0, canvas.width, canvas.height).data ?? new Uint8ClampedArray();
     let binary = '';
-    for (let start = 0; start < pixels.length; start += 0x8000) {
-      binary += String.fromCharCode(...pixels.subarray(start, start + 0x8000));
+    for (let start = 0; start < pixels.length; start += 0x80_00) {
+      binary += String.fromCharCode(...pixels.subarray(start, start + 0x80_00));
     }
     return { width: canvas.width, height: canvas.height, base64: btoa(binary) };
   }, png.toString('base64'));
   return { width: decoded.width, height: decoded.height, rgba: new Uint8Array(Buffer.from(decoded.base64, 'base64')) };
 }
 
-type RecordUntilArgs = { x: number; y: number; width: number; height: number };
+type RecordUntilArguments = { x: number; y: number; width: number; height: number };
 
-async function recordUntil(page: Page, clip: RecordUntilArgs, done: () => Promise<boolean>) {
+async function recordUntil(page: Page, clip: RecordUntilArguments, done: () => Promise<boolean>) {
   const shots: { png: Buffer; at: number }[] = [];
   do {
     const png = await page.screenshot({ clip });
@@ -99,9 +99,9 @@ async function scrollToVenueName(page: Page) {
   });
 }
 
-type ShootArgs = { name: string; element?: Locator };
+type ShootArguments = { name: string; element?: Locator };
 
-async function shoot(browser: Browser, page: Page, { name, element }: ShootArgs) {
+async function shoot(browser: Browser, page: Page, { name, element }: ShootArguments) {
   await page.mouse.move(0, 0);
   await saveAsWebp(browser, await (element ?? page).screenshot(), name);
 }

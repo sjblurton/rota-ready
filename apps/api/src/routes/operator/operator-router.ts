@@ -22,9 +22,9 @@ import { listVenuesContract } from '#src/routes/operator/list-venues/list-venues
 import { listVenuesController } from '#src/routes/operator/list-venues/list-venues-controller.js';
 import { createListVenuesService } from '#src/routes/operator/list-venues/list-venues-service.js';
 
-type OperatorEndpointsArgs = { db: Db; clock: Clock };
+type OperatorEndpointsArguments = { db: Db; clock: Clock };
 
-export function operatorEndpoints({ db, clock }: OperatorEndpointsArgs): EndpointGroup {
+export function operatorEndpoints({ db, clock }: OperatorEndpointsArguments): EndpointGroup {
   return {
     tag: 'Operator',
     endpoints: [

@@ -10,14 +10,14 @@ export interface ShiftWarningSentence {
   text: string;
 }
 
-type WithIdArgs = { text: string; key: string };
+type WithIdArguments = { text: string; key: string };
 
 export function useShiftWarnings(rotaRef: RotaRef, shift: Shift) {
   const id = useId();
   const rest = useShiftRestSentences(rotaRef, shift.id);
   const unavailable = useUnavailableSentence(rotaRef, shift);
   const maximumHours = useMaximumHoursSentence(rotaRef, shift.staffMemberId);
-  const withId = ({ text, key }: WithIdArgs): ShiftWarningSentence => ({ id: `${id}-${key}`, text });
+  const withId = ({ text, key }: WithIdArguments): ShiftWarningSentence => ({ id: `${id}-${key}`, text });
   const restSentences = rest.map((text, index) => withId({ text, key: `rest-${index}` }));
   const unavailableSentences = unavailable ? [withId({ text: unavailable, key: 'unavailable' })] : [];
   const maximumHoursSentences = maximumHours ? [withId({ text: maximumHours, key: 'maximum-hours' })] : [];

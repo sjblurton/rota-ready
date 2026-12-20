@@ -1,10 +1,10 @@
 import type { Rule } from 'eslint';
-import { foldersBetween, repoLayout } from './repo-layout.ts';
+import { foldersBetween, repositoryLayout as repositoryLayout } from './repo-layout.ts';
 
 const FEATURE_AND_ENDPOINT_FOLDERS = 2;
 
 export function controllerInEndpointFolder(root: string): Rule.RuleModule {
-  const { apiRoutes } = repoLayout(root);
+  const { apiRoutes } = repositoryLayout(root);
   return {
     meta: {
       type: 'problem',

@@ -34,9 +34,9 @@ describe('GET /api/venues/:venueId/unavailable-every-week', () => {
     return `/api/venues/${venueId}/unavailable-every-week`;
   }
 
-  type AddEveryWeekArgs = { venueId: string; staffMemberId: string; body: object; as?: typeof OWNER };
+  type AddEveryWeekArguments = { venueId: string; staffMemberId: string; body: object; as?: typeof OWNER };
 
-  function addEveryWeek({ venueId, staffMemberId, body, as = OWNER }: AddEveryWeekArgs) {
+  function addEveryWeek({ venueId, staffMemberId, body, as = OWNER }: AddEveryWeekArguments) {
     return app.request('POST', `/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-every-week`, {
       as,
       body,

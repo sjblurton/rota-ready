@@ -5,9 +5,9 @@ import { recordUsageContract } from '#src/routes/usage/record-usage/record-usage
 import { recordUsageController } from '#src/routes/usage/record-usage/record-usage-controller.js';
 import { createRecordUsageService } from '#src/routes/usage/record-usage/record-usage-service.js';
 
-type UsageEndpointsArgs = { db: Db; clock: Clock };
+type UsageEndpointsArguments = { db: Db; clock: Clock };
 
-export function usageEndpoints({ db, clock }: UsageEndpointsArgs): EndpointGroup {
+export function usageEndpoints({ db, clock }: UsageEndpointsArguments): EndpointGroup {
   return {
     tag: 'Usage',
     endpoints: [endpoint(recordUsageContract, recordUsageController(createRecordUsageService({ db, clock })))],

@@ -12,9 +12,9 @@ const SOURCE_MAP = JSON.stringify({
   mappings: 'AAMA',
 });
 
-type ReportWithStackArgs = { stack: string; message?: string };
+type ReportWithStackArguments = { stack: string; message?: string };
 
-function reportWithStack({ stack, message = 'Cannot read properties of undefined' }: ReportWithStackArgs) {
+function reportWithStack({ stack, message = 'Cannot read properties of undefined' }: ReportWithStackArguments) {
   return {
     kind: 'uncaught',
     message,

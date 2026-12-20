@@ -8,7 +8,7 @@ import { testConfig } from '@rota-ready/vitest-config';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-const envDir = fileURLToPath(new URL('../..', import.meta.url));
+const envDirectory = fileURLToPath(new URL('../..', import.meta.url));
 
 function appVersion() {
   const fromBuild = process.env.RENDER_GIT_COMMIT ?? process.env.GITHUB_SHA;
@@ -21,7 +21,7 @@ function appVersion() {
 }
 
 export default defineConfig(({ mode }) => ({
-  envDir,
+  envDir: envDirectory,
   build: { sourcemap: true },
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   plugins: [
@@ -40,7 +40,7 @@ export default defineConfig(({ mode }) => ({
   server: {
     warmup: { clientFiles: ['./src/main.tsx', './src/routes/**/*.tsx', './src/features/**/*.tsx'] },
     proxy: {
-      '/api': loadEnv(mode, envDir, '').API_PROXY_TARGET || 'http://localhost:3000',
+      '/api': loadEnv(mode, envDirectory, '').API_PROXY_TARGET || 'http://localhost:3000',
     },
   },
 }));

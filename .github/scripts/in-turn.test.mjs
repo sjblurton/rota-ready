@@ -13,7 +13,7 @@ describe('in-turn', () => {
   let env;
 
   function runToTheEnd(...command) {
-    return spawnSync(script, command, { encoding: 'utf8', env, timeout: 5_000 });
+    return spawnSync(script, command, { encoding: 'utf8', env, timeout: 5000 });
   }
 
   beforeEach(() => {

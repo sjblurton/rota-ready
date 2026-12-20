@@ -19,14 +19,14 @@ export const SHIFT_NOTES_MAX_LENGTH = 500;
 const HOUR_MS = 3_600_000;
 const MINUTE_MS = 60_000;
 
-type ShiftEndsAtArgs = {
+type ShiftEndsAtArguments = {
   localDate: string;
   startTime: string;
   endTime: string;
   timeZone: string;
 };
 
-export function shiftEndsAt({ localDate, startTime, endTime, timeZone }: ShiftEndsAtArgs): Date {
+export function shiftEndsAt({ localDate, startTime, endTime, timeZone }: ShiftEndsAtArguments): Date {
   const startsAt = zonedTimeToUtc({ localDate, time: startTime, timeZone });
   const nextDay = zonedTimeToUtc({ localDate: addDays(localDate, 1), time: endTime, timeZone });
   const sameDay = [
@@ -84,9 +84,9 @@ export function closedDayOn(localDate: string, departmentClose: DepartmentClose)
   return hasOpeningHours && !opensThatWeekday ? { closedBy: closedBy.usualWeek, weekday } : null;
 }
 
-type HasShiftStartedArgs = { date: string; startTime: string };
+type HasShiftStartedArguments = { date: string; startTime: string };
 
-export function hasShiftStarted({ date, startTime }: HasShiftStartedArgs, timeZone: string, now: Date): boolean {
+export function hasShiftStarted({ date, startTime }: HasShiftStartedArguments, timeZone: string, now: Date): boolean {
   if (!isLocalDate(date) || !WALL_CLOCK_TIME.test(startTime)) return false;
   return zonedTimeToUtc({ localDate: date, time: startTime, timeZone }) <= now;
 }
@@ -151,10 +151,10 @@ export function closedDayIn(localDate: string, weekCloses: WeekCloses): ClosedDa
   return closesOfDay(localDate, weekCloses)?.closedDay ?? null;
 }
 
-type ShiftTimesOneWeekLaterArgs = { startsAt: Date; endsAt: Date };
+type ShiftTimesOneWeekLaterArguments = { startsAt: Date; endsAt: Date };
 
 export function shiftTimesOneWeekLater(
-  { startsAt, endsAt }: ShiftTimesOneWeekLaterArgs,
+  { startsAt, endsAt }: ShiftTimesOneWeekLaterArguments,
   timeZone: string,
 ): { startsAt: Date; endsAt: Date } {
   const localDate = addDays(localDateOf(startsAt, timeZone), 7);
@@ -331,13 +331,13 @@ export function shiftFormSchema(
     );
 }
 
-type ShiftFormValuesArgs = {
+type ShiftFormValuesArguments = {
   shift: Pick<Shift, 'staffMemberId' | 'startsAt' | 'endsAt' | 'untilClose' | 'roleId' | 'notes'>;
   timeZone: string;
   usualRoleId?: string | undefined;
 };
 
-export function shiftFormValues({ shift, timeZone, usualRoleId }: ShiftFormValuesArgs) {
+export function shiftFormValues({ shift, timeZone, usualRoleId }: ShiftFormValuesArguments) {
   const startsAt = new Date(shift.startsAt);
   return {
     staffMemberId: shift.staffMemberId,

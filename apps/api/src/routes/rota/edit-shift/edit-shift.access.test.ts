@@ -23,9 +23,9 @@ const MONDAY_9_TO_5 = {
   endsAt: '2026-11-16T17:00:00.000Z',
 };
 
-type ShiftPathArgs = { venueId: string; weekStart: string; shiftId: string };
+type ShiftPathArguments = { venueId: string; weekStart: string; shiftId: string };
 
-async function shiftPath(db: Db, { venueId, weekStart, shiftId }: ShiftPathArgs) {
+async function shiftPath(db: Db, { venueId, weekStart, shiftId }: ShiftPathArguments) {
   return `${await firstDepartmentPath(db, venueId)}/rotas/${weekStart}/shifts/${shiftId}`;
 }
 

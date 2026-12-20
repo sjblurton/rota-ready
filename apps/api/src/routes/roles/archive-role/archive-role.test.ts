@@ -37,9 +37,9 @@ describe('POST /api/venues/:venueId/roles/:roleId/archive', () => {
 
   afterEach(() => app.close());
 
-  type ArchivePathArgs = { venueId: string; roleId: string };
+  type ArchivePathArguments = { venueId: string; roleId: string };
 
-  function archivePath({ venueId, roleId }: ArchivePathArgs) {
+  function archivePath({ venueId, roleId }: ArchivePathArguments) {
     return `/api/venues/${venueId}/roles/${roleId}/archive`;
   }
 

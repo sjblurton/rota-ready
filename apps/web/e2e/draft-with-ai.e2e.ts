@@ -24,7 +24,7 @@ import {
 const venueName = 'The Draft Horse';
 const stubTimes = `${STUB_DRAFT_SHIFT.startTime}–${STUB_DRAFT_SHIFT.endTime}`;
 
-type SamsShiftArgs = { day: string; times?: string };
+type SamsShiftArguments = { day: string; times?: string };
 
 test.describe.serial('Draft with AI', () => {
   let page: Page;
@@ -42,7 +42,7 @@ test.describe.serial('Draft with AI', () => {
     return panel().locator('[aria-live="polite"]');
   }
 
-  function samsShift({ day, times = stubTimes }: SamsShiftArgs) {
+  function samsShift({ day, times = stubTimes }: SamsShiftArguments) {
     return page.getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(day)}, ${times}` });
   }
 

@@ -23,17 +23,17 @@ export function departmentsQuery(venueId: string) {
 export function refreshingDepartmentsQuery(venueId: string) {
   return queryOptions({
     ...departmentsQuery(venueId),
-    staleTime: 2_000,
+    staleTime: 2000,
     refetchInterval: 30_000,
     retry: retryUnlessNotFound,
   });
 }
 
-type AddToDepartmentsArgs = { venueId: string; added: Department; request: NewDepartment };
+type AddToDepartmentsArguments = { venueId: string; added: Department; request: NewDepartment };
 
 export function addToDepartments(
   queryClient: QueryClient,
-  { venueId, added, request: { currentDepartmentName } }: AddToDepartmentsArgs,
+  { venueId, added, request: { currentDepartmentName } }: AddToDepartmentsArguments,
 ) {
   queryClient.setQueryData(departmentsQuery(venueId).queryKey, (current = []) => [
     ...current.map((department) =>

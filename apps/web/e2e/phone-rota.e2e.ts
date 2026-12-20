@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page, type Response } from '@playwright/test';
-import { screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openPageIn, screenshotStep } from './journey-page';
 import {
   addClosedSpecialDay,
   addDepartment,
@@ -72,6 +72,18 @@ test.describe.serial('The phone Rota', () => {
     return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   }
 
+  async function resizeAcrossTheBreakpoint(size: { width: number; height: number }) {
+    const handled = page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          matchMedia('(min-width: 1024px)').addEventListener('change', () => resolve(), { once: true });
+        }),
+    );
+    await page.setViewportSize(size);
+    await handled;
+    await page.clock.runFor(1000);
+  }
+
   async function tableScrollsSideways() {
     return grid().evaluate((table) => {
       const container = table.parentElement;
@@ -102,7 +114,7 @@ test.describe.serial('The phone Rota', () => {
       isMobile: true,
       reducedMotion: 'reduce',
     });
-    page = await context.newPage();
+    page = await openPageIn(context);
     await page.clock.install();
     await logIn(page, owner, venueName);
     draftWeek = addDays(await thisWeekShownTo(page, venueId), 7);
@@ -312,16 +324,20 @@ test.describe.serial('The phone Rota', () => {
     await expect(
       grid().getByRole('button', {
         name: new RegExp(
-          `^Edit ${third}'s Shift on ${formatLocalDate(day(draftWeek, 1))}, 09:00–22:00\\. has a warning, has a note`,
+          String.raw`^Edit ${third}'s Shift on ${formatLocalDate(day(draftWeek, 1))}, 09:00–22:00\. has a warning, has a note`,
         ),
       }),
     ).toBeVisible();
     await openWeek(publishedWeek);
     await expect(
-      grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[0] ?? ''}'s Shift on .*\\. Confirmed`) }),
+      grid().getByRole('button', {
+        name: new RegExp(String.raw`^Edit ${longNames[0] ?? ''}'s Shift on .*\. Confirmed`),
+      }),
     ).toBeVisible();
     await expect(
-      grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on .*\\. Declined`) }),
+      grid().getByRole('button', {
+        name: new RegExp(String.raw`^Edit ${longNames[5] ?? ''}'s Shift on .*\. Declined`),
+      }),
     ).toBeVisible();
     await screenshotStep(page, { browserName, testInfo, name: 'published' });
   });
@@ -335,7 +351,7 @@ test.describe.serial('The phone Rota', () => {
     await expect(
       grid().getByRole('button', {
         name: new RegExp(
-          `^Add Shift for ${longNames[4] ?? ''}, ${formatLocalDate(day(draftWeek, 4))}\\. Unavailable before 12:00`,
+          String.raw`^Add Shift for ${longNames[4] ?? ''}, ${formatLocalDate(day(draftWeek, 4))}\. Unavailable before 12:00`,
         ),
       }),
     ).toBeVisible();
@@ -477,7 +493,7 @@ test.describe.serial('The phone Rota', () => {
   test('names Pending without drawing a mark, and does not show it as Confirmed', async () => {
     await openWeek(publishedWeek);
     const pending = grid().getByRole('button', {
-      name: new RegExp(`^Edit ${longNames[1] ?? ''}'s Shift on .*\\. Pending`),
+      name: new RegExp(String.raw`^Edit ${longNames[1] ?? ''}'s Shift on .*\. Pending`),
     });
     await expect(pending).toBeVisible();
     await expect(pending.locator('svg')).toHaveCount(0);
@@ -505,7 +521,7 @@ test.describe.serial('The phone Rota', () => {
   test('shows the Decline Reason in Edit Shift', async () => {
     await openWeek(publishedWeek);
     await grid()
-      .getByRole('button', { name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on .*\\. Declined`) })
+      .getByRole('button', { name: new RegExp(String.raw`^Edit ${longNames[5] ?? ''}'s Shift on .*\. Declined`) })
       .click();
     await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toContainText('Declined: Away');
     await page.keyboard.press('Escape');
@@ -574,7 +590,7 @@ test.describe.serial('The phone Rota', () => {
     await saved;
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await refetched;
-    await page.clock.runFor(500);
+    await fastForwardOnceApiIsIdle(page, 500);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.unroute('**/shifts/*');
   });
@@ -628,8 +644,7 @@ test.describe.serial('The phone Rota', () => {
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
     await edit.getByLabel('Notes (optional)').fill('Typed before the swap');
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.clock.runFor(1_000);
+    await resizeAcrossTheBreakpoint({ width: 1280, height: 900 });
     await expect(edit).toBeVisible();
     await expect(edit.getByLabel('Notes (optional)')).toHaveValue('Typed before the swap');
     await page.keyboard.press('Escape');
@@ -732,8 +747,7 @@ test.describe.serial('The phone Rota', () => {
       .click();
     const confirmation = page.getByRole('alertdialog');
     await expect(confirmation).toBeVisible();
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.clock.runFor(1_000);
+    await resizeAcrossTheBreakpoint({ width: 1280, height: 900 });
     await expect(confirmation).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('tablist', { name: 'Departments' })).toBeVisible();
@@ -886,7 +900,7 @@ test.describe.serial('The phone Rota', () => {
     release();
     await saved;
     await refetched;
-    await page.clock.runFor(700);
+    await fastForwardOnceApiIsIdle(page, 700);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.unroute('**/shifts/*');
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -895,7 +909,7 @@ test.describe.serial('The phone Rota', () => {
   test('says Declined in Edit Shift when there is no reason', async () => {
     await openWeek(publishedWeek);
     await grid()
-      .getByRole('button', { name: new RegExp(`^Edit ${longNames[4] ?? ''}'s Shift on .*\\. Declined`) })
+      .getByRole('button', { name: new RegExp(String.raw`^Edit ${longNames[4] ?? ''}'s Shift on .*\. Declined`) })
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
     await expect(edit.getByText('Declined', { exact: true })).toBeVisible();
@@ -931,7 +945,7 @@ test.describe.serial('The phone Rota', () => {
   });
 
   test('keeps Add a Shift and what was typed when a refresh brings in a Shift for that day', async () => {
-    const other = await context.newPage();
+    const other = await openPageIn(context);
     await other.clock.install();
     await other.goto(`/venues/${venueId}/rota/${publishedWeek}`);
     await other.setViewportSize(phone390);
@@ -950,7 +964,7 @@ test.describe.serial('The phone Rota', () => {
     );
     await other.clock.fastForward(31_000);
     await refetched;
-    await other.clock.runFor(500);
+    await fastForwardOnceApiIsIdle(other, 500);
     await expect(add).toBeVisible();
     await expect(add.getByLabel('Notes (optional)')).toHaveValue('Typed before the refresh');
     await other.keyboard.press('Escape');

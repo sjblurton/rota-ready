@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { Rule } from 'eslint';
-import { repoLayout } from './repo-layout.ts';
+import { repositoryLayout as repositoryLayout } from './repo-layout.ts';
 
 const SRC_ALIAS = '#src/';
 
@@ -9,11 +9,11 @@ interface ImportSource {
   value?: unknown;
 }
 
-type ResolveLocalImportArgs = { importer: string; source: string };
+type ResolveLocalImportArguments = { importer: string; source: string };
 
 export function noRoutesInModules(root: string): Rule.RuleModule {
-  const { apiRoutes, apiSrc } = repoLayout(root);
-  const resolveLocalImport = ({ importer, source }: ResolveLocalImportArgs) => {
+  const { apiRoutes, apiSrc } = repositoryLayout(root);
+  const resolveLocalImport = ({ importer, source }: ResolveLocalImportArguments) => {
     if (source.startsWith(SRC_ALIAS)) return path.join(apiSrc, source.slice(SRC_ALIAS.length));
     if (source.startsWith('./') || source.startsWith('../')) return path.resolve(path.dirname(importer), source);
     return null;

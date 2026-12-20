@@ -79,9 +79,9 @@ describe('GET /api/staff-links/:token', () => {
       });
     }
 
-    type PreviousOfArgs = { staffMemberId: string; shiftId: string };
+    type PreviousOfArguments = { staffMemberId: string; shiftId: string };
 
-    async function previousOf({ staffMemberId, shiftId }: PreviousOfArgs) {
+    async function previousOf({ staffMemberId, shiftId }: PreviousOfArguments) {
       const { shifts } = await staffLinkPageOf(staffMemberId);
       return shifts.find(({ id }) => id === shiftId)?.previous;
     }

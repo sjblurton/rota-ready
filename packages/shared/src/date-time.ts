@@ -93,9 +93,9 @@ export function formatLocalDate(localDate: string, { withYear = false } = {}): s
 
 const MONTHS_AHEAD_BEFORE_YEAR_SHOWN = 10;
 
-type NeedsYearArgs = { localDate: string; today: string };
+type NeedsYearArguments = { localDate: string; today: string };
 
-function needsYear({ localDate, today }: NeedsYearArgs): boolean {
+function needsYear({ localDate, today }: NeedsYearArguments): boolean {
   const date = Temporal.PlainDate.from(localDate);
   const from = Temporal.PlainDate.from(today);
   const yearShownAfter = from.add({ months: MONTHS_AHEAD_BEFORE_YEAR_SHOWN });

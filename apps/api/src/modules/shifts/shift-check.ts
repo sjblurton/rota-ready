@@ -18,9 +18,9 @@ type OverlapInOtherDepartment = Refused<'shift_overlaps_other_department'> & {
 };
 
 export type SavedShiftResult =
-  | { ok: true; shift: ShiftWithRole; rotaStatus: RotaStatus }
   | Refused<'not_found' | 'invalid_request' | 'shift_overlaps' | 'shift_no_close'>
-  | OverlapInOtherDepartment;
+  | OverlapInOtherDepartment
+  | { ok: true; shift: ShiftWithRole; rotaStatus: RotaStatus };
 
 function refuseOverlap(overlapping: OverlappingShift, departmentId: string) {
   if (overlapping.departmentId === departmentId) return refuse(apiErrorCode.shift_overlaps);
@@ -31,19 +31,22 @@ function refuseOverlap(overlapping: OverlappingShift, departmentId: string) {
   };
 }
 
-type ResolveEndArgs = { venue: Venue; departmentId: string; startsAt: Date; request: ShiftRequest };
+type ResolveEndArguments = { venue: Venue; departmentId: string; startsAt: Date; request: ShiftRequest };
 
-async function resolveEnd(tx: Prisma.TransactionClient, { venue, departmentId, startsAt, request }: ResolveEndArgs) {
+async function resolveEnd(
+  tx: Prisma.TransactionClient,
+  { venue, departmentId, startsAt, request }: ResolveEndArguments,
+) {
   if (!request.untilClose) return new Date(request.endsAt);
   return untilCloseEnd(startsAt, await closesOf(tx, venue, departmentId));
 }
 
-type ResolveTimesArgs = { venue: Venue; departmentId: string; startsAt: Date; request: ShiftRequest };
+type ResolveTimesArguments = { venue: Venue; departmentId: string; startsAt: Date; request: ShiftRequest };
 
 async function resolveTimes(
   tx: Prisma.TransactionClient,
-  { venue, departmentId, startsAt, request }: ResolveTimesArgs,
-): Promise<{ ok: true; times: ShiftTimes } | Refused<'invalid_request' | 'shift_no_close'>> {
+  { venue, departmentId, startsAt, request }: ResolveTimesArguments,
+): Promise<Refused<'invalid_request' | 'shift_no_close'> | { ok: true; times: ShiftTimes }> {
   const endsAt = await resolveEnd(tx, { venue, departmentId, startsAt, request });
   if (!endsAt) return refuse(apiErrorCode.shift_no_close);
   if (shiftTimesIssue(startsAt, endsAt)) return refuse(apiErrorCode.invalid_request);
@@ -55,7 +58,7 @@ function startInWeek(venue: Venue, weekStart: string, request: ShiftRequest): Da
   return weekStartOf(startsAt, venue.timeZone) === weekStart ? startsAt : null;
 }
 
-type FindRoleForShiftArgs = {
+type FindRoleForShiftArguments = {
   venueId: string;
   staffMemberId: string;
   roleId: string | null;
@@ -64,18 +67,22 @@ type FindRoleForShiftArgs = {
 
 async function findRoleForShift(
   tx: Prisma.TransactionClient,
-  { venueId, staffMemberId, roleId, roleTheShiftHas }: FindRoleForShiftArgs,
+  { venueId, staffMemberId, roleId, roleTheShiftHas }: FindRoleForShiftArguments,
 ) {
   if (!roleId) return findUsualRole(tx, staffMemberId);
   if (roleId === roleTheShiftHas) return findRole(tx, { venueId, id: roleId });
   return findActiveRole(tx, { venueId, id: roleId });
 }
 
-type LockStaffMemberAndFindRoleArgs = { venueId: string; request: ShiftRequest; roleTheShiftHas?: string | undefined };
+type LockStaffMemberAndFindRoleArguments = {
+  venueId: string;
+  request: ShiftRequest;
+  roleTheShiftHas?: string | undefined;
+};
 
 async function lockStaffMemberAndFindRole(
   tx: Prisma.TransactionClient,
-  { venueId, request, roleTheShiftHas }: LockStaffMemberAndFindRoleArgs,
+  { venueId, request, roleTheShiftHas }: LockStaffMemberAndFindRoleArguments,
 ) {
   if (!(await lockActiveStaffMemberUntilCommit(tx, { id: request.staffMemberId, venueId }))) return null;
   return findRoleForShift(tx, {
@@ -86,7 +93,7 @@ async function lockStaffMemberAndFindRole(
   });
 }
 
-type CheckShiftArgs = {
+type CheckShiftArguments = {
   venue: Venue;
   weekStart: string;
   request: ShiftRequest;
@@ -95,7 +102,7 @@ type CheckShiftArgs = {
 
 export async function checkShift(
   tx: Prisma.TransactionClient,
-  { venue, weekStart, request, existing }: CheckShiftArgs,
+  { venue, weekStart, request, existing }: CheckShiftArguments,
 ) {
   const startsAt = startInWeek(venue, weekStart, request);
   if (!startsAt) return refuse(apiErrorCode.invalid_request);

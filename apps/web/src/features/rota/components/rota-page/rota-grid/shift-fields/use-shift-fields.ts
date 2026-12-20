@@ -64,8 +64,10 @@ export function useShiftFields(rotaRef: RotaRef, currentRole: StaffMemberRole | 
   const { t } = useTranslation();
   const { control } = useFormContext<ShiftFormInput>();
   const role = useController({ control, name: 'roleId' });
-  const choices = useRoleChoices(rotaRef, currentRole);
-  const { staffMemberId, chosenStaffMember, roles, rolesToGive, isOneOfTheirRoles, hasNoRoleHere } = choices;
+  const { staffMemberId, chosenStaffMember, roles, rolesToGive, isOneOfTheirRoles, hasNoRoleHere } = useRoleChoices(
+    rotaRef,
+    currentRole,
+  );
   const { giveRole, isGivingRole } = useGiveRole(rotaRef, staffMemberId, role.field.onChange);
   const { addingRole, openNewRoleDialog, cancelAddingRole, onRoleAdded } = useNewRoleDialog(role.field.onChange);
 

@@ -4,11 +4,11 @@ import type { DepartmentService } from './department-service.js';
 
 export type ArchivedDepartment = 'readable' | 'refused';
 
-type DepartmentOfVenueArgs = { venueId: string; departmentId: string };
+type DepartmentOfVenueArguments = { venueId: string; departmentId: string };
 
 export async function departmentOfVenue(
   departments: DepartmentService,
-  { venueId, departmentId }: DepartmentOfVenueArgs,
+  { venueId, departmentId }: DepartmentOfVenueArguments,
   { archived }: { archived: ArchivedDepartment },
 ) {
   const department = await departments.departmentOf({ venueId, id: departmentId });

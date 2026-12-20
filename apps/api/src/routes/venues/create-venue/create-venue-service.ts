@@ -10,7 +10,7 @@ export function createCreateVenueService({ db }: { db: Db }) {
   return function createVenue(
     userId: string,
     details: CreateVenueRequest,
-  ): Promise<{ ok: true; venue: Venue } | Refused<'venue_already_exists'>> {
+  ): Promise<Refused<'venue_already_exists'> | { ok: true; venue: Venue }> {
     return db.$transaction(async (tx) => {
       await lockUserUntilCommit(tx, userId);
       if (await isMemberOfAVenue(tx, userId)) {

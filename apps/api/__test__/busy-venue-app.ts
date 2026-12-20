@@ -9,7 +9,7 @@ import { startTestApp } from './test-app.js';
 
 export const DEV_USER = { id: '3b8f2c1a-5d6e-4f70-8a9b-0c1d2e3f4a5b', email: 'dev@seeded.com' };
 
-const BUSY_VENUE_LOCK = 20261215;
+const BUSY_VENUE_LOCK = 20_261_215;
 const SESSIONS_CLOSED_POLL_MS = 50;
 const SESSIONS_CLOSED_TIMEOUT_MS = 10_000;
 
@@ -43,15 +43,15 @@ async function dropDatabase(admin: pg.Client, database: string) {
   await admin.query(`DROP DATABASE IF EXISTS ${admin.escapeIdentifier(database)} WITH (FORCE)`);
 }
 
-type CloneArgs = { template: string; database: string };
+type CloneArguments = { template: string; database: string };
 
-async function clone(admin: pg.Client, { template, database }: CloneArgs) {
+async function clone(admin: pg.Client, { template, database }: CloneArguments) {
   await admin.query(`CREATE DATABASE ${admin.escapeIdentifier(database)} TEMPLATE ${admin.escapeIdentifier(template)}`);
 }
 
-type SeedTemplateArgs = { template: string; building: string; today: string };
+type SeedTemplateArguments = { template: string; building: string; today: string };
 
-async function seedTemplate(admin: pg.Client, { template, building, today }: SeedTemplateArgs) {
+async function seedTemplate(admin: pg.Client, { template, building, today }: SeedTemplateArguments) {
   await dropDatabase(admin, building);
   await clone(admin, { template: `${inject('runName')}_pristine`, database: building });
   const db = createDb(databaseUrlOnServer({ serverUrl: serverUrl(), database: building }));

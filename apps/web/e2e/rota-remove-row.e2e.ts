@@ -16,7 +16,7 @@ import {
 const venueName = 'The Rose & Crown';
 const timeZone = 'Europe/London';
 
-type ShiftOnArgs = { staffMemberId: string; date: string };
+type ShiftOnArguments = { staffMemberId: string; date: string };
 
 test.describe.serial('Remove from Rota', () => {
   let page: Page;
@@ -50,7 +50,7 @@ test.describe.serial('Remove from Rota', () => {
     const thisWeek = await thisWeekShownTo(page, venueId);
     lastWeek = addDays(thisWeek, -7);
     plannedWeek = addDays(thisWeek, 14);
-    const shiftOn = ({ staffMemberId, date }: ShiftOnArgs) =>
+    const shiftOn = ({ staffMemberId, date }: ShiftOnArguments) =>
       addShift(owner, venue, { staffMemberId, date, startTime: '09:00', endTime: '17:00' });
     await shiftOn({ staffMemberId: sam.id, date: lastWeek });
     await shiftOn({ staffMemberId: jo.id, date: plannedWeek });

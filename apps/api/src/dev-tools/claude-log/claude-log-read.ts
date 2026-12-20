@@ -138,15 +138,15 @@ function isDraft(call: LoggedCall): boolean {
   return bodyOf(call).tools?.some(({ name }) => name === PROPOSE_SHIFT) ?? false;
 }
 
-type BlockOfArgs = { prompt: string; tag: string };
+type BlockOfArguments = { prompt: string; tag: string };
 
-function blockOf({ prompt, tag }: BlockOfArgs): string {
-  return new RegExp(`<${tag}>\\n([\\s\\S]*?)\\n</${tag}>`).exec(prompt)?.[1] ?? '';
+function blockOf({ prompt, tag }: BlockOfArguments): string {
+  return new RegExp(String.raw`<${tag}>\n([\s\S]*?)\n</${tag}>`).exec(prompt)?.[1] ?? '';
 }
 
-type LineValueArgs = { text: string; label: string };
+type LineValueArguments = { text: string; label: string };
 
-function lineValue({ text, label }: LineValueArgs): string {
+function lineValue({ text, label }: LineValueArguments): string {
   return new RegExp(`^${label}: (.*)$`, 'm').exec(text)?.[1] ?? '(unknown)';
 }
 

@@ -18,7 +18,7 @@ import { filesWithNoLineRun, readJourneyCoverage } from './journey-coverage.mjs'
 
 const [baseRef, outputFile] = process.argv.slice(2);
 const { SCREENSHOTS_URL, CHANGED_SCREENS_URL, HEAD_SHA, RUN_URL, REPO_URL } = process.env;
-const repoRoot = process.cwd();
+const repositoryRoot = process.cwd();
 
 const packages = [
   { name: 'API', dir: 'apps/api' },
@@ -26,13 +26,13 @@ const packages = [
   { name: 'ESLint config', dir: 'packages/eslint-config' },
 ];
 
-function readSummary(dir) {
-  const file = resolve(repoRoot, dir, 'coverage/coverage-summary.json');
-  if (!existsSync(file)) return undefined;
+function readSummary(directory) {
+  const file = resolve(repositoryRoot, directory, 'coverage/coverage-summary.json');
+  if (!existsSync(file)) return;
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
   } catch {
-    return undefined;
+    return;
   }
 }
 
@@ -47,15 +47,18 @@ function changedFiles() {
       .split('\n')
       .filter(Boolean);
   } catch {
-    return undefined;
+    return;
   }
 }
 
-const summaries = packages.map((pkg) => ({ ...pkg, summary: readSummary(pkg.dir) }));
+const summaries = packages.map((measuredPackage) => ({
+  ...measuredPackage,
+  summary: readSummary(measuredPackage.dir),
+}));
 const fileCoverage = new Map();
 for (const { summary } of summaries) {
   for (const [file, metrics] of Object.entries(summary ?? {})) {
-    if (file !== 'total') fileCoverage.set(relative(repoRoot, file), metrics);
+    if (file !== 'total') fileCoverage.set(relative(repositoryRoot, file), metrics);
   }
 }
 
@@ -71,7 +74,7 @@ function slowFileTable(fileHeading, slow) {
 }
 
 function slowTestFileLines() {
-  const reports = testReportFiles.map((reportFile) => readTestFileTimes(repoRoot, reportFile));
+  const reports = testReportFiles.map((reportFile) => readTestFileTimes(repositoryRoot, reportFile));
   if (reports.every((times) => !times)) {
     return ["The tests didn't report their times on this run, so slow files can't be listed."];
   }
@@ -90,7 +93,7 @@ function slowTestFileLines() {
 }
 
 function slowJourneyFileLines() {
-  const times = readJourneyFileTimes(repoRoot);
+  const times = readJourneyFileTimes(repositoryRoot);
   if (!times?.length)
     return ["The journey didn't report its times on this run, so slow journey files can't be listed."];
   const { medianSeconds, files } = multiplesOfMedian(times);
@@ -106,12 +109,12 @@ function slowJourneyFileLines() {
 }
 
 function readScreensSummary() {
-  const file = resolve(repoRoot, 'screens-summary.json');
-  if (!existsSync(file)) return undefined;
+  const file = resolve(repositoryRoot, 'screens-summary.json');
+  if (!existsSync(file)) return;
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
   } catch {
-    return undefined;
+    return;
   }
 }
 
@@ -128,22 +131,30 @@ function screensOutcomeLine({ outcome, commit, thisRun }) {
   const count = `${thisRun.length} ${thisRun.length === 1 ? 'screen' : 'screens'}`;
   const commitLink = commit && REPO_URL ? `[${commit.slice(0, 7)}](${REPO_URL}/commit/${commit})` : commit?.slice(0, 7);
   switch (outcome) {
-    case 'pushed':
+    case 'pushed': {
       return `CI committed ${count} that changed in ${commitLink}, so **Files changed** shows each one before and after. That commit's own run checks them again.`;
-    case 'confirmed':
+    }
+    case 'confirmed': {
       return `This commit, ${commitLink}, is CI's screens commit, and this run took the same screens again.`;
-    case 'no-token':
+    }
+    case 'no-token': {
       return `${count} changed, but CI didn't commit them, because the \`SCREENS_PUSH_TOKEN\` secret isn't set (\`bash .github/scripts/screens-token-wizard.sh\` sets it up). They're in ${changedScreensArtifact()}.`;
-    case 'main':
+    }
+    case 'main': {
       return `${count} changed. CI never commits to \`main\`, so they're in ${changedScreensArtifact()}.`;
-    case 'fork':
+    }
+    case 'fork': {
       return `${count} changed. CI never pushes to a fork's branch, so they're in ${changedScreensArtifact()}.`;
-    case 'repeat':
+    }
+    case 'repeat': {
       return `${count} changed again on CI's own screens commit, so a screen isn't the same from run to run. CI didn't push them, to avoid a loop, and the Key screens job fails until that screen is the same every run. They're in ${changedScreensArtifact()}.`;
-    case 'push-failed':
+    }
+    case 'push-failed': {
       return `${count} changed, but CI couldn't push them: either the branch moved on, and the newer commit's run takes them again, or \`SCREENS_PUSH_TOKEN\` has expired, so the Key screens job fails. They're in ${changedScreensArtifact()}.`;
-    default:
+    }
+    default: {
       return 'No key screen changed on this run.';
+    }
   }
 }
 
@@ -170,9 +181,10 @@ function keyScreenLines() {
   ];
 }
 
-const lines = ['<!-- ci-report -->', '## CI report', ''];
-
-lines.push(
+const lines = [
+  '<!-- ci-report -->',
+  '## CI report',
+  '',
   SCREENSHOTS_URL
     ? `**Journey screenshots:** [journey-screenshots](${SCREENSHOTS_URL})`
     : '**Journey screenshots:** none were uploaded on this run.',
@@ -191,9 +203,9 @@ lines.push(
   '',
   '### Coverage',
   '',
-);
+];
 
-const journey = readJourneyCoverage(repoRoot);
+const journey = readJourneyCoverage(repositoryRoot);
 const journeyIsWhole = journey?.incomplete.length === 0;
 const never = journeyIsWhole ? filesWithNoLineRun(journey.files) : [];
 for (const [file, metrics] of journeyIsWhole ? journey.files : []) fileCoverage.set(file, metrics);
@@ -262,7 +274,9 @@ const runtimeExport =
   /^export\s+(?:async\s+)?(?:const|let|var|function|class|enum|default)\b|^export\s+\*|^export\s+\{(?!\s*type\b)/m;
 
 function holdsRuntimeCode(file) {
-  return existsSync(resolve(repoRoot, file)) && runtimeExport.test(readFileSync(resolve(repoRoot, file), 'utf8'));
+  return (
+    existsSync(resolve(repositoryRoot, file)) && runtimeExport.test(readFileSync(resolve(repositoryRoot, file), 'utf8'))
+  );
 }
 
 function changedFileRow(file) {
@@ -272,18 +286,18 @@ function changedFileRow(file) {
     return `| \`${file}\` | coverage unavailable on this run | coverage unavailable on this run |`;
   if (file.startsWith('apps/web/') && holdsRuntimeCode(file))
     return `| \`${file}\` | not in the production build | not in the production build |`;
-  return undefined;
+  return;
 }
 
-if (!changed) {
-  lines.push(`Couldn't diff against \`${baseRef}\`.`);
-} else {
+if (changed) {
   const rows = changed
     .filter((file) => sourceFile.test(file) && !notCounted.test(file))
     .map(changedFileRow)
     .filter(Boolean);
   if (rows.length === 0) lines.push('No source files with coverage changed.');
   else lines.push('| File | Lines | Branches |', '|---|---|---|', ...rows);
+} else {
+  lines.push(`Couldn't diff against \`${baseRef}\`.`);
 }
 
 const footer = [HEAD_SHA && `commit ${HEAD_SHA.slice(0, 7)}`, RUN_URL && `[run](${RUN_URL})`]

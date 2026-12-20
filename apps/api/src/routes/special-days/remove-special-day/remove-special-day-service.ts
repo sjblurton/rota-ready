@@ -11,12 +11,12 @@ import {
 } from '#src/modules/special-days/special-day-service.js';
 import { deleteSpecialDay, stopRepeatingAfter } from './remove-special-day-data.js';
 
-type CreateRemoveSpecialDayServiceArgs = { db: Db; clock: Clock };
+type CreateRemoveSpecialDayServiceArguments = { db: Db; clock: Clock };
 
-export function createRemoveSpecialDayService({ db, clock }: CreateRemoveSpecialDayServiceArgs) {
+export function createRemoveSpecialDayService({ db, clock }: CreateRemoveSpecialDayServiceArguments) {
   return function removeSpecialDay(
     key: SpecialDayKey,
-  ): Promise<{ ok: true } | Refused<'not_found' | 'special_day_past'>> {
+  ): Promise<Refused<'not_found' | 'special_day_past'> | { ok: true }> {
     return changeHoursOf(db, {
       clock,
       venue: key.venue,

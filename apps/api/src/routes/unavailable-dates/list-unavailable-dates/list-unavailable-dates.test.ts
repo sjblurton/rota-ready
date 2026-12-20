@@ -34,9 +34,9 @@ describe('GET /api/venues/:venueId/unavailable-dates', () => {
     return `/api/venues/${venueId}/unavailable-dates`;
   }
 
-  type AddUnavailableDateArgs = { venueId: string; staffMemberId: string; body: object; as?: typeof OWNER };
+  type AddUnavailableDateArguments = { venueId: string; staffMemberId: string; body: object; as?: typeof OWNER };
 
-  function addUnavailableDate({ venueId, staffMemberId, body, as = OWNER }: AddUnavailableDateArgs) {
+  function addUnavailableDate({ venueId, staffMemberId, body, as = OWNER }: AddUnavailableDateArguments) {
     return app.request('POST', `/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-dates`, {
       as,
       body,

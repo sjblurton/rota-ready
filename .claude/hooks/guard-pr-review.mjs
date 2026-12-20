@@ -11,7 +11,7 @@ const apiPullsEndpoint = /\/pulls(?=["'\s?]|$)/;
 const apiSendsFields = /\s(?:-f|-F|--field|--raw-field|--input)\b|\bPOST\b/;
 
 function withoutHeredocBodies(command) {
-  return command.replace(heredocBody, (whole, lineStart, before, _quote, _word, after) =>
+  return command.replaceAll(heredocBody, (whole, lineStart, before, _quote, _word, after) =>
     startsShell.test(before) ? whole : `${lineStart}${before}${after}`,
   );
 }
@@ -88,7 +88,7 @@ function reasonToBlock(shellCommand, transcriptPath) {
       if (!draftFlag.test(rest)) return 'a PR opens as a draft, so add `--draft`';
       continue;
     }
-    const readyArguments = rest.split(/[\n;|&)]/)[0];
+    const readyArguments = rest.split(/[\n;|&)]/, 1)[0];
     if (/\s--undo\b/.test(readyArguments)) continue;
     const pullRequest = /(?:^|[\s#'"]|\/pull\/)(\d+)(?=['"\s]|$)/.exec(readyArguments)?.[1];
     if (!pullRequest) return 'name the PR by its number';

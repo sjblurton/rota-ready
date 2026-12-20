@@ -10,14 +10,14 @@ import {
 } from './test-file-times.mjs';
 
 const SPLIT_ADVICE = 'Split it by area, as .claude/skills/scenario-tests/SKILL.md describes.';
-const repoRoot = process.cwd();
+const repositoryRoot = process.cwd();
 
 function print(line) {
   process.stdout.write(`${line}\n`);
 }
 
 function readOrFlagMissing(reportFile) {
-  const times = readTestFileTimes(repoRoot, reportFile);
+  const times = readTestFileTimes(repositoryRoot, reportFile);
   if (times) return times;
   print(
     `::error file=${reportFile}::${reportFile} is missing, so test file times can't be checked. Run the tests first.`,

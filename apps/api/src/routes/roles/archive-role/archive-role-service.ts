@@ -7,13 +7,13 @@ import { findActiveRole } from '#src/modules/roles/role-data.js';
 import type { RoleKey } from '#src/modules/roles/role-key.js';
 import { archiveRole, isUsualRoleOfActiveStaff } from './archive-role-data.js';
 
-type CreateArchiveRoleServiceArgs = { db: Db; clock: Clock };
+type CreateArchiveRoleServiceArguments = { db: Db; clock: Clock };
 
-export function createArchiveRoleService({ db, clock }: CreateArchiveRoleServiceArgs) {
+export function createArchiveRoleService({ db, clock }: CreateArchiveRoleServiceArguments) {
   return async function archiveRoleInVenue({
     id,
     venueId,
-  }: RoleKey): Promise<{ ok: true } | Refused<'not_found' | 'role_is_usual_role'>> {
+  }: RoleKey): Promise<Refused<'not_found' | 'role_is_usual_role'> | { ok: true }> {
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, venueId);
       const role = await findActiveRole(tx, { venueId, id });

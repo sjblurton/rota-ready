@@ -38,11 +38,11 @@ async function pickFreePorts() {
 }
 
 function runDatabaseEnv() {
-  const devDatabaseUrl = process.env.DATABASE_URL;
-  if (!devDatabaseUrl) throw new Error('DATABASE_URL is not set (copy .env.example to .env)');
-  const runDatabaseUrl = new URL(devDatabaseUrl);
+  const developmentDatabaseUrl = process.env.DATABASE_URL;
+  if (!developmentDatabaseUrl) throw new Error('DATABASE_URL is not set (copy .env.example to .env)');
+  const runDatabaseUrl = new URL(developmentDatabaseUrl);
   runDatabaseUrl.pathname = `/${newRunDatabaseName(Math.floor(Date.now() / 1000))}`;
-  return { DATABASE_URL: runDatabaseUrl.href, E2E_ADMIN_DATABASE_URL: devDatabaseUrl };
+  return { DATABASE_URL: runDatabaseUrl.href, E2E_ADMIN_DATABASE_URL: developmentDatabaseUrl };
 }
 
 const isWorkerInheritingRunnerEnv = process.env.E2E_RUN_CONFIGURED === 'true';
@@ -102,11 +102,11 @@ export function stackServers(apiCommand: string) {
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.e2e.ts',
-  ...(reuseExistingServer ? {} : { globalTeardown: './e2e/global-teardown.ts' }),
+  ...(!reuseExistingServer && { globalTeardown: './e2e/global-teardown.ts' }),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   failOnFlakyTests: !!process.env.CI,
-  ...(process.env.CI ? { workers: 4 } : {}),
+  ...(process.env.CI && { workers: 4 }),
   reporter: process.env.CI ? [['github'], ['blob']] : 'list',
   use: {
     baseURL: `http://localhost:${webPort}`,

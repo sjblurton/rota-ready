@@ -40,9 +40,9 @@ describe('POST /api/venues/:venueId/roles/:roleId/merge', () => {
 
   afterEach(() => app.close());
 
-  type MergePathArgs = { venueId: string; roleId: string };
+  type MergePathArguments = { venueId: string; roleId: string };
 
-  function mergePath({ venueId, roleId }: MergePathArgs) {
+  function mergePath({ venueId, roleId }: MergePathArguments) {
     return `/api/venues/${venueId}/roles/${roleId}/merge`;
   }
 

@@ -18,9 +18,9 @@ function parseRunDatabase(database: string) {
   return { run: match[1], startedAtSeconds: Number(match[2]) };
 }
 
-type UrlForDatabaseArgs = { serverUrl: string; database: string };
+type UrlForDatabaseArguments = { serverUrl: string; database: string };
 
-function urlForDatabase({ serverUrl, database }: UrlForDatabaseArgs) {
+function urlForDatabase({ serverUrl, database }: UrlForDatabaseArguments) {
   const url = new URL(serverUrl);
   url.pathname = `/${database}`;
   return url.href;
@@ -65,16 +65,16 @@ async function dropAbandonedRuns(admin: pg.Client, nowSeconds: number) {
   await dropDatabases(admin, abandoned);
 }
 
-type CreateTemplateArgs = { adminUrl: string; template: string };
+type CreateTemplateArguments = { adminUrl: string; template: string };
 
-async function createTemplate({ adminUrl, template }: CreateTemplateArgs) {
+async function createTemplate({ adminUrl, template }: CreateTemplateArguments) {
   await withAdmin(adminUrl, (admin) => admin.query(`CREATE DATABASE ${admin.escapeIdentifier(template)}`));
   await migrateFreshDatabase(urlForDatabase({ serverUrl: adminUrl, database: template }));
 }
 
-type CreatePristineArgs = { adminUrl: string; template: string; pristine: string };
+type CreatePristineArguments = { adminUrl: string; template: string; pristine: string };
 
-async function createPristine({ adminUrl, template, pristine }: CreatePristineArgs) {
+async function createPristine({ adminUrl, template, pristine }: CreatePristineArguments) {
   await withAdmin(adminUrl, (admin) =>
     admin.query(`CREATE DATABASE ${admin.escapeIdentifier(pristine)} TEMPLATE ${admin.escapeIdentifier(template)}`),
   );
@@ -88,9 +88,9 @@ async function databasesOfRun(admin: pg.Client, run: string) {
   return rows.map(({ datname }) => datname);
 }
 
-type CloneWorkerDatabasesArgs = { adminUrl: string; template: string; workers: string[] };
+type CloneWorkerDatabasesArguments = { adminUrl: string; template: string; workers: string[] };
 
-async function cloneWorkerDatabases({ adminUrl, template, workers }: CloneWorkerDatabasesArgs) {
+async function cloneWorkerDatabases({ adminUrl, template, workers }: CloneWorkerDatabasesArguments) {
   await withAdmin(adminUrl, async (admin) => {
     for (const worker of workers) {
       await admin.query(

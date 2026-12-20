@@ -6,17 +6,21 @@ import type { MapBrowserStack } from '#src/modules/error-records/map-browser-sta
 import { saveErrorOccurrence } from '#src/modules/error-records/save-error-occurrence.js';
 import { findVenueMembership } from '#src/modules/venues/venue-data.js';
 
-type CreateRecordBrowserErrorServiceArgs = {
+type CreateRecordBrowserErrorServiceArguments = {
   db: Db;
   clock: Clock;
   mapBrowserStack: MapBrowserStack;
 };
 
-export function createRecordBrowserErrorService({ db, clock, mapBrowserStack }: CreateRecordBrowserErrorServiceArgs) {
+export function createRecordBrowserErrorService({
+  db,
+  clock,
+  mapBrowserStack,
+}: CreateRecordBrowserErrorServiceArguments) {
   return async function recordBrowserError(
     userId: string,
     report: ReportBrowserError,
-  ): Promise<{ ok: true } | Refused<'not_found'>> {
+  ): Promise<Refused<'not_found'> | { ok: true }> {
     if (report.venueId !== null && !(await findVenueMembership(db, { userId, venueId: report.venueId }))) {
       return refuse(apiErrorCode.not_found);
     }

@@ -18,9 +18,9 @@ const NEXT_WEEK = '2026-01-12';
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
 
-type ProposalArgs = { date: string; start: string; end: string; role?: string };
+type ProposalArguments = { date: string; start: string; end: string; role?: string };
 
-function proposal({ date, start, end, role = 'Chef' }: ProposalArgs) {
+function proposal({ date, start, end, role = 'Chef' }: ProposalArguments) {
   return { staff_member: 's1', date, start, end, role };
 }
 
@@ -34,7 +34,7 @@ function skippedIn(body: string) {
   return body
     .split('\n\n')
     .filter((frame) => frame.startsWith('event: skipped'))
-    .map((frame) => JSON.parse(frame.split('\ndata: ')[1] ?? '{}') as SkippedData);
+    .map((frame) => JSON.parse(frame.split('\ndata: ', 2)[1] ?? '{}') as SkippedData);
 }
 
 describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/draft hard rules', () => {
@@ -56,9 +56,9 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     return shifts.map(({ startsAt }) => startsAt);
   }
 
-  type AddBarShiftArgs = { startsAt: string; endsAt: string };
+  type AddBarShiftArguments = { startsAt: string; endsAt: string };
 
-  async function addBarShift({ startsAt, endsAt }: AddBarShiftArgs) {
+  async function addBarShift({ startsAt, endsAt }: AddBarShiftArguments) {
     const rota =
       (await app.db.rota.findFirst({
         where: { departmentId: bar.id, weekStart: new Date(`${NEXT_WEEK}T00:00:00Z`) },

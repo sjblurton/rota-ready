@@ -42,7 +42,7 @@ When a diff adds a control to several screens, or to a screen whose siblings alr
 - **Two parameters of the same primitive type become one object.** Two strings, two numbers or two booleans compile in the wrong order, wherever they sit in the list. A database client or transaction stays the first positional value and the rest go in the object: `findRole(db, { venueId, id })`. A function whose parameters a library or the language sets, such as a sort's compare function, keeps them.
 - **Different types are a judgement call.** A string and a number, or a string and an object, can stay separate. Use an object when it makes the call easier to read.
 - **Pass an id as a string named for what it identifies.** `venueId: string`, not `venue: { id: string }`. A function that uses more of the record takes the record.
-- **Two or more fields get a type named `<FunctionName>Args`** (`CreateRoleArgs`), written above the function and exported only when another file needs it. Use an existing type when one fits, such as a Prisma or `packages/shared` type. React components keep their `Props` names.
+- **Two or more fields get a type named `<FunctionName>Arguments`** (`CreateRoleArguments`), written above the function and exported only when another file needs it. Use an existing type when one fits, such as a Prisma or `packages/shared` type. React components keep their `Props` names.
 - **One field can stay inline:** `{ children }: { children: ReactNode }`.
 
 ## Where code lives
@@ -51,4 +51,3 @@ When a diff adds a control to several screens, or to a screen whose siblings alr
 - **Thin routes.** A route file holds only its router config and, when the page needs route data, one wrapper that passes it as props to a page in its feature (ADR-0008). Page, layout, error and not-found components move out of the route file even when only that route uses them.
 - **Hooks for wiring.** Pull a component's mutation and cache wiring into a custom hook (`useShiftMutation`) when two components repeat it, or when it is most of the component's body.
 - **Wrappers that decide.** A local field component earns its place when the fields it covers are the same field with a different label, like Start and End. If it would need to switch on its props to choose the control, placeholder or layout, compose the shadcn parts inline instead (`docs/building-ui.md`).
-- **No barrel files.** Import each file directly. The only `index.ts` is `packages/shared`'s package entry.

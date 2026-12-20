@@ -1,3 +1,5 @@
 import { dropRunDatabase } from './run-database';
 
-export default dropRunDatabase;
+export default async function globalTeardown() {
+  await dropRunDatabase();
+}

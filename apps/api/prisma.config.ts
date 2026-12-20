@@ -8,8 +8,8 @@ const url = process.env.DATABASE_URL;
 const shadowDatabaseUrl = process.env.SHADOW_DATABASE_URL;
 
 const datasource = {
-  ...(url ? { url } : {}),
-  ...(shadowDatabaseUrl ? { shadowDatabaseUrl } : {}),
+  ...(url && { url }),
+  ...(shadowDatabaseUrl && { shadowDatabaseUrl }),
 };
 
 export default defineConfig({

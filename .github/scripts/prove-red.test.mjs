@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const script = path.join(import.meta.dirname, 'prove-red.sh');
 const original = 'export const limit = 5;\nexport const label = "five";\n\n';
 
-function proveRed(args) {
-  return spawnSync(script, args, { encoding: 'utf8' });
+function proveRed(scriptArguments) {
+  return spawnSync(script, scriptArguments, { encoding: 'utf8' });
 }
 
 describe('prove-red', () => {
@@ -101,11 +101,11 @@ describe('prove-red', () => {
 
   describe('when <new> holds characters bash treats as a pattern', () => {
     beforeEach(() => {
-      proveRed([target, '"five"', '"&\\&*"', '--', 'cp', target, seen]);
+      proveRed([target, '"five"', String.raw`"&\&*"`, '--', 'cp', target, seen]);
     });
 
     it('puts <new> in literally', () => {
-      expect(readFileSync(seen, 'utf8')).toBe(original.replace('"five"', '"&\\&*"'));
+      expect(readFileSync(seen, 'utf8')).toBe(original.replace('"five"', String.raw`"&\&*"`));
     });
   });
 

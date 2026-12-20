@@ -42,9 +42,9 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
     return role;
   }
 
-  type AsRequestArgs = { name: string; role: string; email: string; phone: string | null };
+  type AsRequestArguments = { name: string; role: string; email: string; phone: string | null };
 
-  function asRequest({ role, ...details }: AsRequestArgs) {
+  function asRequest({ role, ...details }: AsRequestArguments) {
     return { ...details, roleId: roleNamed(role).id };
   }
 

@@ -30,13 +30,13 @@ export interface AnyContract {
   readonly errors: Readonly<Partial<Record<ApiErrorCode, number>>>;
 }
 
-type PathParam<Path extends string> = Path extends `${string}{${infer Param}}${infer Rest}`
-  ? Param | PathParam<Rest>
+type PathParameter<Path extends string> = Path extends `${string}{${infer Parameter}}${infer Rest}`
+  ? Parameter | PathParameter<Rest>
   : never;
 
-type ParamsMatchingPath<Path extends string> = [PathParam<Path>] extends [never]
+type ParamsMatchingPath<Path extends string> = [PathParameter<Path>] extends [never]
   ? { readonly params?: never }
-  : { readonly params: z.ZodType<unknown, { [P in PathParam<Path>]: string }> };
+  : { readonly params: z.ZodType<unknown, { [P in PathParameter<Path>]: string }> };
 
 type RecordsFitParams<C extends AnyContract> = [Parsed<C['params']>] extends [RecordsParams<C['records']>]
   ? unknown
@@ -102,7 +102,7 @@ interface ParsedInput {
 }
 
 type HandlerResult = Promise<
-  { ok: true; body?: unknown } | { ok: true; events: EventRun<unknown> } | RefusedWithDetails
+  RefusedWithDetails | { ok: true; body?: unknown } | { ok: true; events: EventRun<unknown> }
 >;
 
 type ErasedHandler = (input: never) => HandlerResult;
@@ -129,7 +129,7 @@ function parseOrSkip(schema: z.ZodType | undefined, value: unknown) {
   return schema ? schema.safeParse(value) : { success: true as const, data: undefined };
 }
 
-type FindRecord = (input: unknown) => Promise<{ ok: true; context: object } | Refused<ApiErrorCode>>;
+type FindRecord = (input: unknown) => Promise<Refused<ApiErrorCode> | { ok: true; context: object }>;
 
 async function findRecords(names: readonly RecordName[], finders: RecordFinders, input: object) {
   let context: object = {};
@@ -148,14 +148,14 @@ const EVENT_STREAM_HEADERS = {
   'x-accel-buffering': 'no',
 };
 
-type SendEventsArgs = {
+type SendEventsArguments = {
   res: Response;
   schema: z.ZodType<ServerSentEvent>;
   run: EventRun<unknown>;
   pingIntervalMs: number;
 };
 
-async function sendEvents({ res, schema, run, pingIntervalMs }: SendEventsArgs) {
+async function sendEvents({ res, schema, run, pingIntervalMs }: SendEventsArguments) {
   const disconnected = new AbortController();
   res.on('close', () => {
     if (!res.writableFinished) disconnected.abort();
@@ -173,7 +173,7 @@ async function sendEvents({ res, schema, run, pingIntervalMs }: SendEventsArgs) 
   res.end();
 }
 
-type HandleArgs = {
+type HandleArguments = {
   endpoint: Endpoint;
   dependencies: Dependencies;
   req: Request;
@@ -185,7 +185,7 @@ async function handle({
   dependencies: { guards, finders, pingIntervalMs, recordApiFailure },
   req,
   res,
-}: HandleArgs) {
+}: HandleArguments) {
   const listed = new Set(listedErrorCodes(declared));
   const refuseWith = (code: ApiErrorCode, details?: Omit<ApiErrorResponse, 'code'>) => {
     sendError(res, code, details);

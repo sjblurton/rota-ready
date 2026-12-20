@@ -28,8 +28,8 @@ fs.existsSync = (path) => {
     return preload;
   }
 
-  function merge(nodeArgs: string[] = []) {
-    return spawnSync('node', [...nodeArgs, script, merged, shard], { encoding: 'utf8' });
+  function merge(nodeArguments: string[] = []) {
+    return spawnSync('node', [...nodeArguments, script, merged, shard], { encoding: 'utf8' });
   }
 
   beforeEach(async () => {

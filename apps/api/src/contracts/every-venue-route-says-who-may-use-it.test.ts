@@ -36,9 +36,9 @@ interface RouteToTry {
   declaredAccess: string | undefined;
 }
 
-type DeclaredAccessOfArgs = { method: string; route: string };
+type DeclaredAccessOfArguments = { method: string; route: string };
 
-function declaredAccessOf(document: OpenApiDocument, { method, route }: DeclaredAccessOfArgs) {
+function declaredAccessOf(document: OpenApiDocument, { method, route }: DeclaredAccessOfArguments) {
   const path = route.replaceAll(/:(\w+)/g, '{$1}');
   return document.paths[path]?.[method]?.['x-access'];
 }
@@ -54,9 +54,9 @@ describe('when the app is running, every route it serves', () => {
     return route.replaceAll(/:(\w+)/g, (_, name: string) => known[name] ?? randomUUID());
   }
 
-  type AnswerToArgs = { id: string; email: string };
+  type AnswerToArguments = { id: string; email: string };
 
-  async function answerTo(as: AnswerToArgs, { method, route }: RouteToTry) {
+  async function answerTo(as: AnswerToArguments, { method, route }: RouteToTry) {
     const response = await app.request(method, concretePath(route), { as, body: method === 'GET' ? undefined : {} });
     return { status: response.status, body: await response.text() };
   }

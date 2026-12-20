@@ -184,11 +184,11 @@ export async function findSpecialDay(
   return row && storedSpecialDayOfRow(db, venue, row);
 }
 
-type FindSpecialDayOnDateArgs = { venue: SpecialDayVenueKey; date: string; exceptId?: string | undefined };
+type FindSpecialDayOnDateArguments = { venue: SpecialDayVenueKey; date: string; exceptId?: string | undefined };
 
 export async function findSpecialDayOnDate(
   db: DbClient,
-  { venue, date, exceptId }: FindSpecialDayOnDateArgs,
+  { venue, date, exceptId }: FindSpecialDayOnDateArguments,
 ): Promise<StoredSpecialDay | null> {
   const row = await db.specialDay.findFirst({
     where: { venueId: venue.id, date: localDateColumn(date), NOT: exceptId ? { id: exceptId } : {} },
@@ -197,7 +197,7 @@ export async function findSpecialDayOnDate(
   return row && storedSpecialDayOfRow(db, venue, row);
 }
 
-type CreateSpecialDayArgs = { venue: SpecialDayVenueKey; toSave: SpecialDayToSave; repeatsUntil?: string | null };
+type CreateSpecialDayArguments = { venue: SpecialDayVenueKey; toSave: SpecialDayToSave; repeatsUntil?: string | null };
 
 export async function createSpecialDay(
   db: DbClient,
@@ -205,7 +205,7 @@ export async function createSpecialDay(
     venue,
     toSave: { date, note, periods, departments, repeatsEveryYear, followsBankHoliday },
     repeatsUntil = null,
-  }: CreateSpecialDayArgs,
+  }: CreateSpecialDayArguments,
 ): Promise<StoredSpecialDay> {
   const row = await db.specialDay.create({
     data: {
@@ -223,14 +223,14 @@ export async function createSpecialDay(
   return storedSpecialDayOfRow(db, venue, row);
 }
 
-type MoveSpecialDayToArgs = { id: string; date: string };
+type MoveSpecialDayToArguments = { id: string; date: string };
 
-export async function moveSpecialDayTo(db: DbClient, { id, date }: MoveSpecialDayToArgs) {
+export async function moveSpecialDayTo(db: DbClient, { id, date }: MoveSpecialDayToArguments) {
   await db.specialDay.update({ where: { id }, data: { date: localDateColumn(date) } });
 }
 
-type SpecialDayExistsArgs = { venueId: string; id: string };
+type SpecialDayExistsArguments = { venueId: string; id: string };
 
-export async function specialDayExists(db: DbClient, { venueId, id }: SpecialDayExistsArgs) {
+export async function specialDayExists(db: DbClient, { venueId, id }: SpecialDayExistsArguments) {
   return (await db.specialDay.count({ where: { id, venueId } })) > 0;
 }

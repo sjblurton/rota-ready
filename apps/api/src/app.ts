@@ -3,7 +3,7 @@ import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import { apiErrorCode } from '@rota-ready/shared';
 import { accessGuards } from '#src/contracts/access.js';
-import { apiDocsRouter } from '#src/contracts/api-docs-router.js';
+import { apiDocumentationRouter } from '#src/contracts/api-docs-router.js';
 import { endpointRouter } from '#src/contracts/endpoint.js';
 import { recordFinders } from '#src/contracts/records.js';
 import { openApiDocument } from '#src/contracts/openapi-document.js';
@@ -129,7 +129,7 @@ export function createApp(dependencies: AppDependencies): Express {
       draftSettings,
     }),
   ];
-  app.use(apiDocsRouter(openApiDocument(endpointGroups)));
+  app.use(apiDocumentationRouter(openApiDocument(endpointGroups)));
   app.use(
     endpointRouter(endpointGroups, {
       guards: accessGuards({ db, authConfig, operatorEmails }),

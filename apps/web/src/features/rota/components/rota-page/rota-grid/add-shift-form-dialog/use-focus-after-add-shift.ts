@@ -3,14 +3,14 @@ import { rotaRowNameId, shiftButtonId } from '@/features/rota/components/rota-pa
 import { useQueryClient } from '@tanstack/react-query';
 import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 
-type UseFocusAfterAddShiftArgs = {
+type UseFocusAfterAddShiftArguments = {
   rotaRef: RotaRef;
   staffMember: StaffMember;
   day: string;
   hasTrigger: boolean;
 };
 
-export function useFocusAfterAddShift({ rotaRef, staffMember, day, hasTrigger }: UseFocusAfterAddShiftArgs) {
+export function useFocusAfterAddShift({ rotaRef, staffMember, day, hasTrigger }: UseFocusAfterAddShiftArguments) {
   const { timeZone } = useRotaWeek(rotaRef);
   const queryClient = useQueryClient();
   return (event: Event) => {

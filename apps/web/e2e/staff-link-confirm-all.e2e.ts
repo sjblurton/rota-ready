@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, departmentListSchema, formatLocalDate, type Shift } from '@rota-ready/shared';
 import { required } from './required';
-import { openJourneyPage, phoneOptions, screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, openPageIn, phoneOptions, screenshotStep } from './journey-page';
 import {
   addRole,
   addShift,
@@ -388,7 +388,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
 
   async function openColleague(browser: Browser, { staffLink }: Colleague) {
     const context = await browser.newContext(phoneOptions(browser));
-    const colleaguePage = await context.newPage();
+    const colleaguePage = await openPageIn(context);
     await colleaguePage.goto(staffLink);
     return { context, colleaguePage };
   }
@@ -559,7 +559,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     const answered = colleaguePage.waitForResponse((response) => answerRequest.test(response.url()));
     await singleConfirm.click();
     await answered;
-    await colleaguePage.clock.runFor(1_000);
+    await fastForwardOnceApiIsIdle(colleaguePage, 1000);
 
     await expect(colleaguePage.getByRole('listitem').first()).toBeVisible();
 

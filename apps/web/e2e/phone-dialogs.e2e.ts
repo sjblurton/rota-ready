@@ -445,15 +445,15 @@ for (const width of [360, 390]) {
         scrolledTo = await page.evaluate(() => window.scrollY);
         await page.evaluate(() => {
           const seen: { popstates: number } = { popstates: 0 };
-          Object.assign(window, { seenAfterBack: seen });
-          window.addEventListener('popstate', () => (seen.popstates += 1));
+          Object.assign(globalThis, { seenAfterBack: seen });
+          addEventListener('popstate', () => (seen.popstates += 1));
         });
         await page.goBack();
         await expect(dialog()).toBeHidden();
         await expect
           .poll(() =>
             page.evaluate(
-              () => (window as unknown as { seenAfterBack: { popstates: number } }).seenAfterBack.popstates,
+              () => (globalThis as unknown as { seenAfterBack: { popstates: number } }).seenAfterBack.popstates,
             ),
           )
           .toBeGreaterThanOrEqual(2);
@@ -498,9 +498,9 @@ for (const width of [360, 390]) {
           await dialog().getByLabel('Start').selectOption('09:00');
           await dialog().getByLabel('End').selectOption('12:00');
           await page.evaluate(() => {
-            Object.assign(window, { popstates: 0 });
-            window.addEventListener('popstate', () =>
-              Object.assign(window, { popstates: (window as unknown as { popstates: number }).popstates + 1 }),
+            Object.assign(globalThis, { popstates: 0 });
+            addEventListener('popstate', () =>
+              Object.assign(globalThis, { popstates: (globalThis as unknown as { popstates: number }).popstates + 1 }),
             );
           });
           await close();
@@ -513,7 +513,7 @@ for (const width of [360, 390]) {
 
         test('sends the next Back to the page before the Rota', async () => {
           await expect
-            .poll(() => page.evaluate(() => (window as unknown as { popstates: number }).popstates))
+            .poll(() => page.evaluate(() => (globalThis as unknown as { popstates: number }).popstates))
             .toBeGreaterThanOrEqual(way === 'the Back button' ? 2 : 0);
           await page.goBack();
           await expect(page).toHaveURL(pageBefore);

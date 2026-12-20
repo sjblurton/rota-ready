@@ -17,7 +17,7 @@ const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const NUMBER = /\d+/g;
 
 function withoutRequestValues(message: string) {
-  return message.replace(UUID, ':id').replace(NUMBER, '#');
+  return message.replaceAll(UUID, ':id').replaceAll(NUMBER, '#');
 }
 
 function routePathOf(req: Request) {
@@ -27,7 +27,7 @@ function routePathOf(req: Request) {
     : UNMATCHED_ROUTE;
 }
 
-type CreateApiErrorRecorderArgs = {
+type CreateApiErrorRecorderArguments = {
   db: Db;
   clock: Clock;
   logger: Logger;
@@ -39,7 +39,7 @@ export function createApiErrorRecorder({
   clock,
   logger,
   appVersion,
-}: CreateApiErrorRecorderArgs): RecordApiFailure {
+}: CreateApiErrorRecorderArguments): RecordApiFailure {
   return (req, { message, stack }) => {
     const screen = `${req.method} ${routePathOf(req)}`;
     db.$transaction((tx) =>

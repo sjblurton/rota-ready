@@ -82,7 +82,7 @@ test.describe.serial('The Operator page', () => {
     expect((await operatorAsked).status()).toBe(404);
     await expect(page.getByRole('link', { name: 'Help' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Operator' })).toHaveCount(0);
-    await fastForwardOnceApiIsIdle(page, 1_000);
+    await fastForwardOnceApiIsIdle(page, 1000);
     expect(recordedErrors).toEqual([]);
     page.off('request', noteRecording);
     await page.goto('/operator');

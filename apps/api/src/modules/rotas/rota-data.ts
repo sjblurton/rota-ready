@@ -90,21 +90,21 @@ export function addRotaRows(db: DbClient, rotaId: string, staffMemberIds: Iterab
   });
 }
 
-type HasRotaRowArgs = { rotaId: string; staffMemberId: string };
+type HasRotaRowArguments = { rotaId: string; staffMemberId: string };
 
-export async function hasRotaRow(db: DbClient, { rotaId, staffMemberId }: HasRotaRowArgs) {
+export async function hasRotaRow(db: DbClient, { rotaId, staffMemberId }: HasRotaRowArguments) {
   return (await db.rotaRow.count({ where: { rotaId, staffMemberId } })) === 1;
 }
 
-type DeleteRotaRowArgs = { rotaId: string; staffMemberId: string };
+type DeleteRotaRowArguments = { rotaId: string; staffMemberId: string };
 
-export function deleteRotaRow(db: DbClient, { rotaId, staffMemberId }: DeleteRotaRowArgs) {
+export function deleteRotaRow(db: DbClient, { rotaId, staffMemberId }: DeleteRotaRowArguments) {
   return db.rotaRow.delete({ where: { rotaId_staffMemberId: { rotaId, staffMemberId } } });
 }
 
-type FindRotaOfWeekArgs = { departmentId: string; weekStart: string };
+type FindRotaOfWeekArguments = { departmentId: string; weekStart: string };
 
-export function findRotaOfWeek(db: DbClient, { departmentId, weekStart }: FindRotaOfWeekArgs) {
+export function findRotaOfWeek(db: DbClient, { departmentId, weekStart }: FindRotaOfWeekArguments) {
   return db.rota.findUnique({
     where: { departmentId_weekStart: { departmentId, weekStart: weekStartDate(weekStart) } },
   });
@@ -129,9 +129,9 @@ export async function lockPublishedRotasOfDepartmentUntilCommit(tx: Prisma.Trans
   `;
 }
 
-type FindRotasOfWeekArgs = { venueId: string; weekStart: string };
+type FindRotasOfWeekArguments = { venueId: string; weekStart: string };
 
-export function findRotasOfWeek(db: DbClient, { venueId, weekStart }: FindRotasOfWeekArgs) {
+export function findRotasOfWeek(db: DbClient, { venueId, weekStart }: FindRotasOfWeekArguments) {
   return db.rota.findMany({
     where: { venueId, weekStart: weekStartDate(weekStart) },
     select: { departmentId: true, status: true },
@@ -142,11 +142,11 @@ export function findStaffMembers(db: DbClient, ids: string[]) {
   return db.staffMember.findMany({ where: { id: { in: ids } } });
 }
 
-type FindUnavailableOfVenueInWeekArgs = { venueId: string; weekStart: string };
+type FindUnavailableOfVenueInWeekArguments = { venueId: string; weekStart: string };
 
 export async function findUnavailableOfVenueInWeek(
   db: DbClient,
-  { venueId, weekStart }: FindUnavailableOfVenueInWeekArgs,
+  { venueId, weekStart }: FindUnavailableOfVenueInWeekArguments,
 ) {
   const ofActiveStaff = { staffMember: { venueId, archivedAt: null } };
   const [dates, everyWeek] = await Promise.all([

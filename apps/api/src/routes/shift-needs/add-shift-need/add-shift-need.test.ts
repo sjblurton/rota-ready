@@ -41,21 +41,21 @@ describe('POST /api/venues/:venueId/departments/:departmentId/shift-needs', () =
 
   afterEach(() => app.close());
 
-  type ShiftNeedsPathArgs = { venueId: string; departmentId: string };
+  type ShiftNeedsPathArguments = { venueId: string; departmentId: string };
 
-  function shiftNeedsPath({ venueId, departmentId }: ShiftNeedsPathArgs) {
+  function shiftNeedsPath({ venueId, departmentId }: ShiftNeedsPathArguments) {
     return `/api/venues/${venueId}/departments/${departmentId}/shift-needs`;
   }
 
-  type AddShiftNeedArgs = { venueId: string; departmentId: string; body: object; as?: typeof OWNER };
+  type AddShiftNeedArguments = { venueId: string; departmentId: string; body: object; as?: typeof OWNER };
 
-  function addShiftNeed({ venueId, departmentId, body, as = OWNER }: AddShiftNeedArgs) {
+  function addShiftNeed({ venueId, departmentId, body, as = OWNER }: AddShiftNeedArguments) {
     return app.request('POST', shiftNeedsPath({ venueId, departmentId }), { as, body });
   }
 
-  type ShiftNeedsOfArgs = { venueId: string; departmentId: string; as?: { id: string; email: string } };
+  type ShiftNeedsOfArguments = { venueId: string; departmentId: string; as?: { id: string; email: string } };
 
-  async function shiftNeedsOf({ venueId, departmentId, as = OWNER }: ShiftNeedsOfArgs) {
+  async function shiftNeedsOf({ venueId, departmentId, as = OWNER }: ShiftNeedsOfArguments) {
     return (await app.request('GET', shiftNeedsPath({ venueId, departmentId }), { as })).json();
   }
 

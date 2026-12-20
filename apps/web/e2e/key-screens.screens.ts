@@ -12,7 +12,8 @@ const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isM
 
 function fixedNow() {
   const now = new Date(process.env.FIXED_NOW ?? '');
-  if (Number.isNaN(now.getTime())) throw new Error('Run this from playwright.screens.config.ts, which sets FIXED_NOW');
+  if (Number.isNaN(now.getTime()))
+    throw new TypeError('Run this from playwright.screens.config.ts, which sets FIXED_NOW');
   return now;
 }
 
@@ -133,7 +134,7 @@ test.describe('when a new Owner has no Venue yet', () => {
   });
 });
 
-type OpenWeekArgs = { weekStart: string; department?: string };
+type OpenWeekArguments = { weekStart: string; department?: string };
 
 test.describe.serial('when the Owner of the busy Venue is signed in', () => {
   let page: Page;
@@ -151,7 +152,7 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
     return page.getByRole('table', { name: 'Rota' });
   }
 
-  async function openWeek({ weekStart, department = 'Kitchen' }: OpenWeekArgs) {
+  async function openWeek({ weekStart, department = 'Kitchen' }: OpenWeekArguments) {
     await page.goto(`/venues/${venueId}/rota/${weekStart}`);
     await page.getByRole('tablist', { name: 'Departments' }).getByRole('tab', { name: department }).click();
     await expect(

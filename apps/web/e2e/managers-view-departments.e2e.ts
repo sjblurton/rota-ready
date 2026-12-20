@@ -75,7 +75,7 @@ test.describe.serial('A Manager who can view two Departments', () => {
     await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible();
     await removeManagerAccessTo(manager, bar.id);
-    await fastForwardOnceApiIsIdle(page, 3_000);
+    await fastForwardOnceApiIsIdle(page, 3000);
     await page.goBack();
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
     await expect(page).not.toHaveURL(new RegExp(bar.id));

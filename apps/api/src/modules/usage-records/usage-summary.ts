@@ -15,20 +15,20 @@ function daysBefore(now: Date, days: number) {
   return new Date(now.getTime() - days * MILLISECONDS_PER_DAY);
 }
 
-type CountsSinceArgs = { kind: UsageKind; field: 'name' | 'screen'; since: Date; venueId: string | null };
+type CountsSinceArguments = { kind: UsageKind; field: 'name' | 'screen'; since: Date; venueId: string | null };
 
-async function countsSince(db: DbClient, { kind, field, since, venueId }: CountsSinceArgs) {
+async function countsSince(db: DbClient, { kind, field, since, venueId }: CountsSinceArguments) {
   const rows = await db.usageRecord.groupBy({
     by: [field],
-    where: { kind, occurredAt: { gte: since }, ...(venueId ? { venueId } : {}) },
+    where: { kind, occurredAt: { gte: since }, ...(venueId && { venueId }) },
     _count: { _all: true },
   });
   return new Map(rows.map((row) => [row[field], row._count._all]));
 }
 
-type CountsInBothWindowsArgs = { kind: UsageKind; field: 'name' | 'screen'; now: Date; venueId: string | null };
+type CountsInBothWindowsArguments = { kind: UsageKind; field: 'name' | 'screen'; now: Date; venueId: string | null };
 
-async function countsInBothWindows(db: DbClient, { kind, field, now, venueId }: CountsInBothWindowsArgs) {
+async function countsInBothWindows(db: DbClient, { kind, field, now, venueId }: CountsInBothWindowsArguments) {
   const [shortWindow, longWindow] = await Promise.all([
     countsSince(db, { kind, field, since: daysBefore(now, USAGE_SHORT_WINDOW_DAYS), venueId }),
     countsSince(db, { kind, field, since: daysBefore(now, USAGE_LONG_WINDOW_DAYS), venueId }),

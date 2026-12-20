@@ -76,9 +76,9 @@ export function hasPassed(clock: Clock, date: string, venue: SpecialDayVenue): b
   return date < todayAt(clock, venue);
 }
 
-type ShownArgs = { clock: Clock; venue: SpecialDayVenue; specialDay: StoredSpecialDay };
+type ShownArguments = { clock: Clock; venue: SpecialDayVenue; specialDay: StoredSpecialDay };
 
-export async function shown(tx: DbClient, { clock, venue, specialDay }: ShownArgs): Promise<SpecialDay> {
+export async function shown(tx: DbClient, { clock, venue, specialDay }: ShownArguments): Promise<SpecialDay> {
   const today = todayAt(clock, venue);
   return shownOn(today, oneOffDatesOf(await findSpecialDaysFrom(tx, venue, today)), specialDay);
 }
@@ -87,7 +87,7 @@ export async function toSaveOrRefuse(
   tx: DbClient,
   venue: SpecialDayVenue,
   { followsBankHoliday, ...request }: SpecialDayRequest,
-): Promise<{ ok: true; toSave: SpecialDayToSave } | Refused<'not_found' | 'special_day_not_bank_holiday'>> {
+): Promise<Refused<'not_found' | 'special_day_not_bank_holiday'> | { ok: true; toSave: SpecialDayToSave }> {
   const departmentIds = request.departments.map(({ departmentId }) => departmentId);
   if ((await countActiveDepartmentsOf(tx, venue.id, departmentIds)) !== departmentIds.length) {
     return refuse(apiErrorCode.not_found);
@@ -101,7 +101,7 @@ export async function toSaveOrRefuse(
   return { ok: true, toSave: { ...request, followsBankHoliday: bankHoliday.title } };
 }
 
-type ChangeHoursOfArgs<Changed> = {
+type ChangeHoursOfArguments<Changed> = {
   clock: Clock;
   venue: SpecialDayVenue;
   change: (tx: Prisma.TransactionClient) => Promise<Changed>;
@@ -109,7 +109,7 @@ type ChangeHoursOfArgs<Changed> = {
 
 export function changeHoursOf<Changed extends { ok: boolean }>(
   db: Db,
-  { clock, venue, change }: ChangeHoursOfArgs<Changed>,
+  { clock, venue, change }: ChangeHoursOfArguments<Changed>,
 ): Promise<Changed> {
   const now = clock.now();
   return db.$transaction(async (tx) => {
@@ -140,11 +140,11 @@ async function laterFreeDate(
   return null;
 }
 
-type FreeDateOrRefuseArgs = { venue: SpecialDayVenue; toSave: SpecialDayToSave; exceptId?: string | undefined };
+type FreeDateOrRefuseArguments = { venue: SpecialDayVenue; toSave: SpecialDayToSave; exceptId?: string | undefined };
 
 export async function freeDateOrRefuse(
   tx: Prisma.TransactionClient,
-  { venue, toSave, exceptId }: FreeDateOrRefuseArgs,
+  { venue, toSave, exceptId }: FreeDateOrRefuseArguments,
 ): Promise<Refused<'special_day_taken'> | null> {
   const onDate = await findSpecialDayOnDate(tx, { venue, date: toSave.date, exceptId });
   const oneOffWinsThatYear = !!onDate?.repeatsEveryYear && !toSave.repeatsEveryYear;

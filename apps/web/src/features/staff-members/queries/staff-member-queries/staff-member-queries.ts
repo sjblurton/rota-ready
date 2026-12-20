@@ -36,15 +36,15 @@ export function updateStaffMembers(
   );
 }
 
-type AddRoleToStaffMemberArgs = { venueId: string; staffMemberId: string; role: StaffMemberRole };
+type AddRoleToStaffMemberArguments = { venueId: string; staffMemberId: string; role: StaffMemberRole };
 
 export function addRoleToStaffMember(
   queryClient: QueryClient,
-  { venueId, staffMemberId, role }: AddRoleToStaffMemberArgs,
+  { venueId, staffMemberId, role }: AddRoleToStaffMemberArguments,
 ) {
   updateStaffMembers(queryClient, venueId, (current) =>
     current.map((staffMember) =>
-      staffMember.id === staffMemberId && !staffMember.roles.some(({ id }) => id === role.id)
+      staffMember.id === staffMemberId && staffMember.roles.every(({ id }) => id !== role.id)
         ? { ...staffMember, roles: [...staffMember.roles, role].sort(byRoleName) }
         : staffMember,
     ),

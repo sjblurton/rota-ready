@@ -10,11 +10,13 @@ import { privateFolders } from './configs/private-folders.ts';
 import { reactHooksRules } from './configs/react-hooks.ts';
 import { reactEffectsRules } from './configs/react-effects.ts';
 import { tests } from './configs/tests.ts';
+import { unicorn } from './configs/unicorn.ts';
 import { webItems } from './configs/web-items.ts';
 
 export function rotaReady({ root }: { root: string }) {
   return defineConfig([
     base(root, codeStylePlugin(root)),
+    unicorn,
     namedValues,
     maxParams,
     tests,

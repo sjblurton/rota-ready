@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { emailsTo, newestConfirmationLink } from './mailpit';
-import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep, toastsShownNow } from './journey-page';
+import {
+  fastForwardOnceApiIsIdle,
+  openJourneyPage,
+  screenshotStep,
+  mostToastsShownWhileTimePasses,
+} from './journey-page';
 
 const email = `e2e-${Date.now()}@example.com`;
 const password = 'correct-horse-battery-staple';
@@ -206,8 +211,7 @@ test.describe.serial('Sign-up and the Venue', () => {
     await page.getByRole('button', { name: 'Save name' }).click();
     await expect(page.getByRole('alert').filter({ hasText: "Can't reach Rota Ready. Trying again…" })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Save name' })).toBeEnabled();
-    await page.clock.fastForward(1_000);
-    expect(await toastsShownNow(page)).toBe(0);
+    expect(await mostToastsShownWhileTimePasses(page, 1000)).toBe(0);
     await expect(page.locator('form').getByRole('alert')).toHaveCount(0);
     await expect(page.getByLabel('Venue name')).toHaveValue('The Bell and Anchor');
     await page.getByLabel('Venue name').fill(renamedVenue);

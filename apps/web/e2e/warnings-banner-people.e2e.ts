@@ -15,7 +15,7 @@ import {
 
 const venueName = 'The Lamb';
 
-type ShiftArgs = {
+type ShiftArguments = {
   staffMemberId: string;
   offset: number;
   startTime: string;
@@ -57,7 +57,7 @@ test.describe.serial('The warnings only name people who are on the grid', () => 
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     lastWeek = addDays(await thisWeekShownTo(page, venueId), -7);
-    const shift = ({ staffMemberId, offset, startTime, endTime }: ShiftArgs) =>
+    const shift = ({ staffMemberId, offset, startTime, endTime }: ShiftArguments) =>
       addShift(owner, venue, { staffMemberId, date: addDays(lastWeek, offset), startTime, endTime });
     await shift({ staffMemberId: sam.id, offset: 0, startTime: '14:00', endTime: '22:00' });
     await shift({ staffMemberId: sam.id, offset: 1, startTime: '06:00', endTime: '14:00' });

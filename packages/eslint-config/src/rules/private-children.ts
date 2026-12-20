@@ -1,6 +1,12 @@
 import path from 'node:path';
 import type { Rule } from 'eslint';
-import { foldersBetween, isMainFileOf, type RepoLayout, repoLayout, webPlacement } from './repo-layout.ts';
+import {
+  foldersBetween,
+  isMainFileOf,
+  type RepositoryLayout as RepositoryLayout,
+  repositoryLayout as repositoryLayout,
+  webPlacement,
+} from './repo-layout.ts';
 
 interface ImportSource {
   type: string;
@@ -13,28 +19,28 @@ interface EndpointFolder {
   endpoint: string;
 }
 
-type ResolveImportArgs = { layout: RepoLayout; importer: string; source: string };
+type ResolveImportArguments = { layout: RepositoryLayout; importer: string; source: string };
 
-function resolveImport({ layout, importer, source }: ResolveImportArgs) {
+function resolveImport({ layout, importer, source }: ResolveImportArguments) {
   if (source.startsWith('./') || source.startsWith('../')) return path.resolve(path.dirname(importer), source);
   if (source.startsWith('@/')) return path.join(layout.webSrc, source.slice(2));
   if (source.startsWith('#src/')) return path.join(layout.apiSrc, source.slice(5));
   return null;
 }
 
-function endpointFolderHolding(layout: RepoLayout, file: string): EndpointFolder | null {
+function endpointFolderHolding(layout: RepositoryLayout, file: string): EndpointFolder | null {
   if (!file.startsWith(layout.apiRoutes + path.sep)) return null;
   const [feature, endpoint] = foldersBetween({ root: layout.apiRoutes, file });
   return feature && endpoint ? { feature, endpoint } : null;
 }
 
-type IsRouterOfArgs = { file: string; feature: string };
+type IsRouterOfArguments = { file: string; feature: string };
 
-function isRouterOf({ file, feature }: IsRouterOfArgs) {
+function isRouterOf({ file, feature }: IsRouterOfArguments) {
   return path.dirname(file) === feature && file.endsWith('-router.ts');
 }
 
-function mayImportEndpoint(layout: RepoLayout, importer: string, { feature, endpoint }: EndpointFolder) {
+function mayImportEndpoint(layout: RepositoryLayout, importer: string, { feature, endpoint }: EndpointFolder) {
   return (
     importer.startsWith(endpoint + path.sep) ||
     isRouterOf({ file: importer, feature }) ||
@@ -43,7 +49,7 @@ function mayImportEndpoint(layout: RepoLayout, importer: string, { feature, endp
   );
 }
 
-function closedItemFolder(layout: RepoLayout, target: string) {
+function closedItemFolder(layout: RepositoryLayout, target: string) {
   const folders = webPlacement(layout, target)?.itemFolders ?? [];
   const innermost = folders.at(-1);
   if (!innermost) return null;
@@ -51,7 +57,7 @@ function closedItemFolder(layout: RepoLayout, target: string) {
 }
 
 export function privateChildren(root: string): Rule.RuleModule {
-  const layout = repoLayout(root);
+  const layout = repositoryLayout(root);
   return {
     meta: {
       type: 'problem',

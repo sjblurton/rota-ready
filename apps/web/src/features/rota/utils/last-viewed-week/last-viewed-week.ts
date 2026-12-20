@@ -37,9 +37,9 @@ export function rememberViewedWeek(venueId: string, viewed: ViewedWeek, now: Dat
   }
 }
 
-type LastViewedWeekArgs = { now: Date; timeZone: string };
+type LastViewedWeekArguments = { now: Date; timeZone: string };
 
-export function lastViewedWeek(venueId: string, { now, timeZone }: LastViewedWeekArgs) {
+export function lastViewedWeek(venueId: string, { now, timeZone }: LastViewedWeekArguments) {
   try {
     const stored = sessionStorage.getItem(storageKey(venueId));
     if (stored === null) return undefined;

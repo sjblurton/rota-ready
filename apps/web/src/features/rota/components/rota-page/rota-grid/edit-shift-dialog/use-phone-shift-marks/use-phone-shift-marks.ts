@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { shownResponse } from '@/features/staff-links/utils/shown-response/shown-response';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 
-type UsePhoneShiftMarksArgs = { rotaRef: RotaRef; shift: Shift; warned: boolean };
+type UsePhoneShiftMarksArguments = { rotaRef: RotaRef; shift: Shift; warned: boolean };
 
-export function usePhoneShiftMarks({ rotaRef, shift, warned }: UsePhoneShiftMarksArgs) {
+export function usePhoneShiftMarks({ rotaRef, shift, warned }: UsePhoneShiftMarksArguments) {
   const { t } = useTranslation();
   const { status, closedDates, timeZone, staffMembers } = useRotaWeek(rotaRef);
   const unusualRole = shift.roleId !== staffMembers.find(({ id }) => id === shift.staffMemberId)?.usualRole.id;

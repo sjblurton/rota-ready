@@ -45,7 +45,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
       const key = Object.keys(localStorage).find((name) => /^sb-.+-auth-token$/.test(name));
       if (!key) throw new Error('No Supabase session in localStorage');
       const session = JSON.parse(localStorage.getItem(key) ?? '') as { access_token: string };
-      const [header, payload] = session.access_token.split('.');
+      const [header, payload] = session.access_token.split('.', 2);
       session.access_token = `${String(header)}.${String(payload)}.not-the-signature`;
       localStorage.setItem(key, JSON.stringify(session));
     });
@@ -224,7 +224,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
 
   test('shows a loading screen while the API is slow to answer', async () => {
     await page.route('**/api/me', async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 2_000));
+      await new Promise((resolve) => setTimeout(resolve, 2000));
       await route.continue();
     });
     await page.goto('/');

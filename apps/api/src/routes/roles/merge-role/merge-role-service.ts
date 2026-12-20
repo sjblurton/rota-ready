@@ -11,7 +11,7 @@ export function createMergeRoleService({ db }: { db: Db }) {
   return async function mergeRole(
     { id, venueId }: RoleKey,
     { intoRoleId }: MergeRole,
-  ): Promise<{ ok: true; role: Role } | Refused<'not_found' | 'invalid_request'>> {
+  ): Promise<Refused<'not_found' | 'invalid_request'> | { ok: true; role: Role }> {
     if (id === intoRoleId) return refuse(apiErrorCode.invalid_request);
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, venueId);

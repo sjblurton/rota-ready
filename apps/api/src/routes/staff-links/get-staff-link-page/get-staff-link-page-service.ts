@@ -8,9 +8,9 @@ import {
 import { shownToStaff } from '#src/modules/shift-notifications/shift-notification.js';
 import type { LinkedStaffMember } from '#src/modules/staff-links/staff-link-service.js';
 
-type CreateGetStaffLinkPageServiceArgs = { db: Db; clock: Clock };
+type CreateGetStaffLinkPageServiceArguments = { db: Db; clock: Clock };
 
-export function createGetStaffLinkPageService({ db, clock }: CreateGetStaffLinkPageServiceArgs) {
+export function createGetStaffLinkPageService({ db, clock }: CreateGetStaffLinkPageServiceArguments) {
   async function upcomingShiftsOf(staffMember: LinkedStaffMember) {
     const now = clock.now();
     const shifts = await findShiftsShownToEndingAfter(db, staffMember.id, now);

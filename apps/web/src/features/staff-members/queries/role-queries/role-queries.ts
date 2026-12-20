@@ -36,11 +36,11 @@ export function removeRoleEverywhere(queryClient: QueryClient, { venueId, roleId
   );
 }
 
-type ReplaceRoleEverywhereArgs = { venueId: string; replacedId: string; replacement: Role };
+type ReplaceRoleEverywhereArguments = { venueId: string; replacedId: string; replacement: Role };
 
 export function replaceRoleEverywhere(
   queryClient: QueryClient,
-  { venueId, replacedId, replacement }: ReplaceRoleEverywhereArgs,
+  { venueId, replacedId, replacement }: ReplaceRoleEverywhereArguments,
 ) {
   queryClient.setQueryData(rolesQuery(venueId).queryKey, (current) =>
     current

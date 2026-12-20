@@ -19,8 +19,8 @@ if [ "$3" = 1 ] && [ "$polls" -ge 2 ]; then echo "$FINAL_STATE"; else echo OPEN;
 describe('pr-wait-merge', () => {
   let root;
 
-  function wait(args, env) {
-    return spawnSync(script, args, {
+  function wait(scriptArguments, env) {
+    return spawnSync(script, scriptArguments, {
       encoding: 'utf8',
       env: {
         ...process.env,

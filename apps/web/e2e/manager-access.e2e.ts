@@ -4,7 +4,7 @@ import {
   openJourneyPage,
   screenshotCloseUp,
   screenshotStep,
-  toastsShownNow,
+  mostToastsShownWhileTimePasses,
 } from './journey-page';
 import { addDepartment, createVenue, logIn, putVenueOnPlan, signUpManager, signUpOwner, type Owner } from './seed';
 import { required } from './required';
@@ -438,7 +438,7 @@ test.describe.serial('The list follows what is saved, not what was sent', () => 
   });
 });
 
-type StartingWithArgs = { Kitchen: string; Bar: string };
+type StartingWithArguments = { Kitchen: string; Bar: string };
 
 test.describe.serial('A saved change stays on screen when the list cannot be refetched', () => {
   let page: Page;
@@ -460,7 +460,7 @@ test.describe.serial('A saved change stays on screen when the list cannot be ref
       .map(({ access }) => access.map(({ level }) => level));
   }
 
-  async function startingWith(levels: StartingWithArgs) {
+  async function startingWith(levels: StartingWithArguments) {
     const departments = (await (await owner.api.get(`/api/venues/${venueId}/departments`)).json()) as {
       id: string;
       name: string;
@@ -532,8 +532,7 @@ test.describe.serial('A saved change stays on screen when the list cannot be ref
     await expect.poll(saved).toEqual([['edit']]);
     await refused;
     await fastForwardOnceApiIsIdle(page, 100);
-    await page.clock.fastForward(2_000);
-    expect(await toastsShownNow(page)).toBe(0);
+    expect(await mostToastsShownWhileTimePasses(page, 2000)).toBe(0);
     await expect(row(manager).getByLabel('Bar')).toHaveValue('none');
     await expect(row(manager).getByLabel('Kitchen')).toHaveValue('edit');
   });

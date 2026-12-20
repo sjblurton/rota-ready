@@ -7,17 +7,17 @@ import { addRotaRows, findOrStartRota } from '#src/modules/rotas/rota-data.js';
 import { checkShift, type SavedShiftResult } from '#src/modules/shifts/shift-check.js';
 import { createShift } from './add-shift-data.js';
 
-type CreateAddShiftServiceArgs = { db: Db; clock: Clock };
+type CreateAddShiftServiceArguments = { db: Db; clock: Clock };
 
-type AddShiftArgs = {
+type AddShiftArguments = {
   venue: Venue;
   userId: string;
   weekStart: string;
   request: ShiftRequest;
 };
 
-export function createAddShiftService({ db, clock }: CreateAddShiftServiceArgs) {
-  return async function addShift({ venue, userId, weekStart, request }: AddShiftArgs): Promise<SavedShiftResult> {
+export function createAddShiftService({ db, clock }: CreateAddShiftServiceArguments) {
+  return async function addShift({ venue, userId, weekStart, request }: AddShiftArguments): Promise<SavedShiftResult> {
     return db.$transaction(async (tx): Promise<SavedShiftResult> => {
       const checked = await checkShift(tx, { venue, weekStart, request });
       if (!checked.ok) return checked;

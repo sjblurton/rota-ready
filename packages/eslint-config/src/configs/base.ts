@@ -10,7 +10,7 @@ const typeErasedFiles = ['apps/api/src/contracts/endpoint.ts'];
 
 export function base(root: string, codeStyle: ESLint.Plugin) {
   return defineConfig([
-    globalIgnores(['**/dist', '**/routeTree.gen.ts', '**/coverage', '**/generated']),
+    globalIgnores(['**/dist', '**/routeTree.gen.ts', '**/coverage', '**/generated', shadcnFiles]),
     { linterOptions: { noInlineConfig: true } },
     js.configs.recommended,
     tseslint.configs.strictTypeChecked,
@@ -21,11 +21,8 @@ export function base(root: string, codeStyle: ESLint.Plugin) {
     },
     { plugins: { 'code-style': codeStyle } },
     {
-      ignores: [shadcnFiles],
-      rules: { 'code-style/no-comments': 'error' },
-    },
-    {
       rules: {
+        'code-style/no-comments': 'error',
         'no-duplicate-imports': 'error',
         '@typescript-eslint/switch-exhaustiveness-check': 'error',
         '@typescript-eslint/require-array-sort-compare': 'error',
@@ -56,7 +53,7 @@ export function base(root: string, codeStyle: ESLint.Plugin) {
       },
     },
     {
-      ignores: [shadcnFiles, ...testFiles, ...typeErasedFiles],
+      ignores: [...testFiles, ...typeErasedFiles],
       rules: { '@typescript-eslint/no-unsafe-type-assertion': 'error' },
     },
     {

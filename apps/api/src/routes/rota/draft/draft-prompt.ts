@@ -221,9 +221,9 @@ function weekBlock(week: WeekToDraft) {
   ];
 }
 
-type ShiftNeedLineArgs = { role: string; timeZone: string };
+type ShiftNeedLineArguments = { role: string; timeZone: string };
 
-function shiftNeedLine({ shiftNeed, startsAt, endsAt }: ShiftNeedOnDate, { role, timeZone }: ShiftNeedLineArgs) {
+function shiftNeedLine({ shiftNeed, startsAt, endsAt }: ShiftNeedOnDate, { role, timeZone }: ShiftNeedLineArguments) {
   const start = formatTime(startsAt, { timeZone });
   const end = endsAt && shiftNeed.endTime !== null ? formatTime(endsAt, { timeZone }) : UNTIL_CLOSE_END;
   const fromOpening = shiftNeed.startTime === null ? ' (from opening)' : '';
@@ -269,9 +269,9 @@ function hoursText(hours: number | null) {
   return hours === null ? 'not set' : String(hours);
 }
 
-type StaffLineArgs = { key: string; staffMember: StaffMemberToDraft; weekStart: string };
+type StaffLineArguments = { key: string; staffMember: StaffMemberToDraft; weekStart: string };
 
-function staffLine({ key, staffMember, weekStart }: StaffLineArgs) {
+function staffLine({ key, staffMember, weekStart }: StaffLineArguments) {
   const { name, roles, usualRole, targetHours, maximumHours, unavailable } = staffMember;
   return [
     `- ${key}: ${name}`,

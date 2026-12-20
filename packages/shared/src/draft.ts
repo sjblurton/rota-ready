@@ -7,7 +7,7 @@ import { wallClockTimeSchema } from './wall-clock-time.js';
 import { optionalText, validationMessage } from './validation.js';
 import { isLocalDate } from './week.js';
 
-export const DRAFT_INSTRUCTIONS_MAX_LENGTH = 1_000;
+export const DRAFT_INSTRUCTIONS_MAX_LENGTH = 1000;
 
 export const draftRequestSchema = z.object({
   instructions: optionalText(DRAFT_INSTRUCTIONS_MAX_LENGTH, validationMessage.instructionsTooLong),

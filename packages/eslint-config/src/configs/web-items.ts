@@ -1,6 +1,5 @@
 import { defineConfig } from 'eslint/config';
 import { noFeaturesImport } from './features-import.ts';
-import { shadcnFiles } from './shadcn-files.ts';
 
 const noRoutesImport = {
   regex: '(^@/|/)routes/',
@@ -26,7 +25,6 @@ export const webItems = defineConfig([
   },
   {
     files: ['apps/web/src/**/*.tsx'],
-    ignores: [shadcnFiles],
     rules: { 'code-style/no-native-date-input': 'error' },
   },
   {

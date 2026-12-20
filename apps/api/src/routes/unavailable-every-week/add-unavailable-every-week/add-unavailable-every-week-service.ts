@@ -6,14 +6,14 @@ import { refuse, type Refused } from '#src/lib/service-result.js';
 import { lockActiveStaffMemberUntilCommit, type StaffMemberKey } from '#src/modules/staff-members/staff-member-data.js';
 import { createUnavailableEveryWeek } from './add-unavailable-every-week-data.js';
 
-type CreateAddUnavailableEveryWeekServiceArgs = { db: Db; clock: Clock };
+type CreateAddUnavailableEveryWeekServiceArguments = { db: Db; clock: Clock };
 
-export function createAddUnavailableEveryWeekService({ db, clock }: CreateAddUnavailableEveryWeekServiceArgs) {
+export function createAddUnavailableEveryWeekService({ db, clock }: CreateAddUnavailableEveryWeekServiceArguments) {
   return async function addUnavailableEveryWeek(
     staffMemberKey: StaffMemberKey,
     request: UnavailableEveryWeekRequest,
     timeZone: string,
-  ): Promise<{ ok: true; unavailableEveryWeek: AddedUnavailableEveryWeek } | Refused<'not_found'>> {
+  ): Promise<Refused<'not_found'> | { ok: true; unavailableEveryWeek: AddedUnavailableEveryWeek }> {
     return db.$transaction(async (tx) => {
       if (!(await lockActiveStaffMemberUntilCommit(tx, staffMemberKey))) return refuse(apiErrorCode.not_found);
       const unavailableEveryWeek = await createUnavailableEveryWeek(tx, staffMemberKey.id, request);

@@ -20,9 +20,9 @@ interface RotaBody {
   restWarnings: unknown[];
 }
 
-type RotaPathArgs = { venueId: string; departmentId: string; weekStart: string };
+type RotaPathArguments = { venueId: string; departmentId: string; weekStart: string };
 
-function rotaPath({ venueId, departmentId, weekStart }: RotaPathArgs) {
+function rotaPath({ venueId, departmentId, weekStart }: RotaPathArguments) {
   return `/api/venues/${venueId}/departments/${departmentId}/rotas/${weekStart}`;
 }
 
@@ -35,9 +35,9 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart re
   let barRota: { id: string; venueId: string };
   let sam: { id: string };
 
-  type RestWarningsOfArgs = { departmentId: string; weekStart?: string };
+  type RestWarningsOfArguments = { departmentId: string; weekStart?: string };
 
-  async function restWarningsOf({ departmentId, weekStart = WEEK_START }: RestWarningsOfArgs) {
+  async function restWarningsOf({ departmentId, weekStart = WEEK_START }: RestWarningsOfArguments) {
     const response = await app.request('GET', rotaPath({ venueId: venue.id, departmentId, weekStart }), { as: OWNER });
     return ((await response.json()) as RotaBody).restWarnings;
   }

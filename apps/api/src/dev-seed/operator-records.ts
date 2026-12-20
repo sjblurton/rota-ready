@@ -106,9 +106,9 @@ function spreadOverWeeks(count: number, now: Date) {
   return Array.from({ length: count }, (_, index) => hoursBefore(now, 1 + Math.floor((index * spanInHours) / count)));
 }
 
-type OperatorRecordsForArgs = { id: string; plan: Plan };
+type OperatorRecordsForArguments = { id: string; plan: Plan };
 
-export function operatorRecordsFor(venue: OperatorRecordsForArgs, userId: string, now: Date) {
+export function operatorRecordsFor(venue: OperatorRecordsForArguments, userId: string, now: Date) {
   const venueId = venue.id;
   const plan = venue.plan;
   const usageRecords = [
@@ -144,7 +144,7 @@ export function operatorRecordsFor(venue: OperatorRecordsForArgs, userId: string
           message: group.message,
           screen: group.screen,
           count: seenAt.length,
-          firstSeenAt: seenAt[seenAt.length - 1] ?? now,
+          firstSeenAt: seenAt.at(-1) ?? now,
           lastSeenAt: seenAt[0] ?? now,
         },
         occurrences: seenAt.map((occurredAt, index) => ({

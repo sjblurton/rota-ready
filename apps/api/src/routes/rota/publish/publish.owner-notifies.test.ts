@@ -39,9 +39,9 @@ async function publishPath(db: Db, { venueId, weekStart }: VenueWeek) {
 
 type OwnerNotifiesPublishResult = Extract<PublishResult, { notifiedBy: 'owner' }>;
 
-type StaffLinkTokenOfArgs = { venueId: string; staffMemberId: string };
+type StaffLinkTokenOfArguments = { venueId: string; staffMemberId: string };
 
-async function staffLinkTokenOf(app: TestApp, { venueId, staffMemberId }: StaffLinkTokenOfArgs) {
+async function staffLinkTokenOf(app: TestApp, { venueId, staffMemberId }: StaffLinkTokenOfArguments) {
   const response = await app.request('GET', `/api/venues/${venueId}/staff-members/${staffMemberId}/staff-link`, {
     as: OWNER,
   });

@@ -52,9 +52,9 @@ describe('/api/venues/:venueId/staff-members', () => {
       otherStaffMemberId = (await createActiveStaffMember(app.db, otherVenue.id, SAM)).id;
     });
 
-    type SendArgs = { venueId: string; staffMemberId: string; as?: typeof OWNER };
+    type SendArguments = { venueId: string; staffMemberId: string; as?: typeof OWNER };
 
-    function send({ venueId, staffMemberId, as }: SendArgs) {
+    function send({ venueId, staffMemberId, as }: SendArguments) {
       const path = `/api/venues/${venueId}${route.replace(':staffMemberId', staffMemberId)}`;
       return app.request(method, path, { ...(as && { as }) });
     }

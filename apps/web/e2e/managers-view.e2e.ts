@@ -173,7 +173,7 @@ test.describe.serial('A Manager who can view a Department', () => {
     await fastForwardOnceApiIsIdle(page, 31_000);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);
     await page.goBack();
-    await fastForwardOnceApiIsIdle(page, 3_000);
+    await fastForwardOnceApiIsIdle(page, 3000);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);
     await expect(page.getByText('Sam Jones')).toHaveCount(0);
   });

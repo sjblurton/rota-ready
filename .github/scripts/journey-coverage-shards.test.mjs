@@ -11,9 +11,9 @@ describe('journey-coverage-shards', () => {
   let result;
 
   function writeShard({ dir, shard, total }) {
-    const shardDir = path.join(root, dir);
-    mkdirSync(shardDir, { recursive: true });
-    writeFileSync(path.join(shardDir, 'shard.txt'), `${shard} ${total}\n`);
+    const shardDirectory = path.join(root, dir);
+    mkdirSync(shardDirectory, { recursive: true });
+    writeFileSync(path.join(shardDirectory, 'shard.txt'), `${shard} ${total}\n`);
   }
 
   beforeEach(() => {
