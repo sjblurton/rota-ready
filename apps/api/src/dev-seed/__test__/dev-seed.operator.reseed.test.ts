@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import type { UsageSummary } from '@rota-ready/shared';
 import { DEV_USER, startTestAppOnBusyVenue } from '#test/busy-venue-app.js';
 import type { TestApp } from '#test/test-app.js';
-import { createSeeder } from '#src/dev-seed/dev-seeder.js';
+import { createSeeder } from '#src/dev-seed/seeder/dev-seeder.js';
 import { allowSlowHooks } from '#test/slow-hooks.js';
 
 const TODAY = '2026-01-07';

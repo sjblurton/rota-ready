@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEV_USER, startTestAppOnBusyVenue } from '#test/busy-venue-app.js';
 import type { TestApp } from '#test/test-app.js';
 import { allowSlowHooks } from '#test/slow-hooks.js';
-import { seedManagerOfVenueOwnedBy } from '#src/dev-seed/seed-manager.js';
+import { seedManagerOfVenueOwnedBy } from '#src/dev-seed/accounts/seed-manager.js';
 
 const TODAY = '2026-01-07';
 const MANAGER = { id: '5d9c7e1b-3a4f-4c28-b7d6-1e0f9a8b7c6d', email: 'manager@seeded.com' };
