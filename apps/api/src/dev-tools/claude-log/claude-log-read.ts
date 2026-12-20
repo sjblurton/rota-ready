@@ -89,33 +89,47 @@ function eventsOf(response: string): Record<string, unknown>[] {
   });
 }
 
-function answerFromStream(response: string): Answer {
-  const blocks: ContentBlock[] = [];
-  const partialInputs = new Map<number, string>();
-  let usage = NO_USAGE;
-  for (const event of eventsOf(response)) {
-    const index = numberOf(event.index);
-    if (event.type === 'message_start') {
-      usage = usageOf(asRecord(event.message).usage);
-      continue;
-    }
-    if (event.type === 'message_delta') {
-      usage = { ...usage, outputTokens: numberOf(asRecord(event.usage).output_tokens) };
-      continue;
-    }
-    if (event.type === 'content_block_start') {
-      const started = contentBlockSchema.safeParse(event.content_block);
-      if (started.success) blocks[index] = { ...started.data };
-      continue;
-    }
-    if (event.type !== 'content_block_delta') continue;
-    const delta = asRecord(event.delta);
-    const block = blocks[index];
-    if (block && delta.type === 'text_delta') block.text = `${block.text ?? ''}${String(delta.text)}`;
-    if (block && delta.type === 'input_json_delta') {
-      partialInputs.set(index, `${partialInputs.get(index) ?? ''}${String(delta.partial_json)}`);
-    }
+type StreamState = { blocks: ContentBlock[]; partialInputs: Map<number, string>; usage: Usage };
+
+type StreamEvent = Record<string, unknown>;
+
+function startMessage(event: StreamEvent, stream: StreamState) {
+  stream.usage = usageOf(asRecord(event.message).usage);
+}
+
+function updateMessage(event: StreamEvent, stream: StreamState) {
+  stream.usage = { ...stream.usage, outputTokens: numberOf(asRecord(event.usage).output_tokens) };
+}
+
+function startContentBlock(event: StreamEvent, stream: StreamState) {
+  const started = contentBlockSchema.safeParse(event.content_block);
+  if (started.success) stream.blocks[numberOf(event.index)] = { ...started.data };
+}
+
+function addToContentBlock(event: StreamEvent, stream: StreamState) {
+  const index = numberOf(event.index);
+  const delta = asRecord(event.delta);
+  const block = stream.blocks[index];
+  if (block && delta.type === 'text_delta') block.text = `${block.text ?? ''}${String(delta.text)}`;
+  if (block && delta.type === 'input_json_delta') {
+    stream.partialInputs.set(index, `${stream.partialInputs.get(index) ?? ''}${String(delta.partial_json)}`);
   }
+}
+
+const streamEventHandlers: Record<string, (event: StreamEvent, stream: StreamState) => void> = {
+  message_start: startMessage,
+  message_delta: updateMessage,
+  content_block_start: startContentBlock,
+  content_block_delta: addToContentBlock,
+};
+
+function answerFromStream(response: string): Answer {
+  const stream: StreamState = { blocks: [], partialInputs: new Map(), usage: NO_USAGE };
+  for (const event of eventsOf(response)) {
+    const type = String(event.type);
+    if (Object.hasOwn(streamEventHandlers, type)) streamEventHandlers[type]?.(event, stream);
+  }
+  const { blocks, partialInputs, usage } = stream;
   for (const [index, json] of partialInputs) {
     const block = blocks[index];
     if (block) block.input = parseJson(json);

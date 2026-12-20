@@ -219,7 +219,7 @@ function findBlockedGitCommand(shellCommand, startDirectory) {
   const simpleCommands = splitIntoSimpleCommands(tokenize(shellCommand));
   for (const { words: rawWords, after } of simpleCommands) {
     if (after === '(') directoriesOutsideSubshells.push(directory);
-    else if (after === ')') directory = directoriesOutsideSubshells.pop() ?? directory;
+    if (after === ')') directory = directoriesOutsideSubshells.pop() ?? directory;
     const { command: words, assignments } = takeAssignmentsAndPrefixes(rawWords, variables);
     const program = path.basename(words[0] ?? '');
     if (program === 'set' && words.some((word) => /^-\w*e/.test(word))) stopsOnError = true;

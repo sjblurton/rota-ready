@@ -21,8 +21,10 @@ const doesNotSuitOurCode = [
   'unicorn/no-top-level-assignment-in-function',
   'unicorn/no-unnecessary-array-flat-map',
   'unicorn/prefer-await',
+  'unicorn/prefer-else-if',
   'unicorn/prefer-iterator-to-array',
   'unicorn/prefer-query-selector',
+  'unicorn/prefer-switch',
   'unicorn/prefer-ternary',
 ];
 
