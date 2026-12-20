@@ -89,4 +89,52 @@ describe('the phone test proxy', () => {
       expect(response.status).toBe(502);
     });
   });
+
+  describe('when the web app cuts a response off after sending its headers', () => {
+    let nextAnswer;
+
+    beforeEach(async () => {
+      web.removeAllListeners('request');
+      web.on('request', (request, response) => {
+        if (request.url === '/cut') {
+          response.writeHead(200, { 'content-length': '100' });
+          response.write('part');
+          request.socket.destroy();
+          return;
+        }
+        response.end(JSON.stringify({ name: 'web' }));
+      });
+      await fetch(`${proxyOrigin}/cut`)
+        .then((response) => response.text())
+        .catch(() => {});
+      nextAnswer = await answerOf(`${proxyOrigin}/next`);
+    });
+
+    it('keeps answering other requests', () => {
+      expect(nextAnswer.name).toBe('web');
+    });
+  });
+
+  describe('when the phone disconnects during a slow response', () => {
+    let upstreamClosing;
+
+    beforeEach(async () => {
+      upstreamClosing = new Promise((resolve) => {
+        web.removeAllListeners('request');
+        web.on('request', (request, response) => {
+          response.writeHead(200);
+          response.write('start');
+          response.on('close', resolve);
+        });
+      });
+      const controller = new AbortController();
+      const response = await fetch(`${proxyOrigin}/slow`, { signal: controller.signal });
+      await response.body.getReader().read();
+      controller.abort();
+    });
+
+    it('closes the request to the web app', async () => {
+      await expect(upstreamClosing).resolves.toBeUndefined();
+    });
+  });
 });

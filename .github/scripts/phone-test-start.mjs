@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { DEV_EMAIL, SEEDED_PASSWORD } from '../../apps/api/src/dev-seed/accounts/seeded-logins.ts';
 import { waitForServers } from '../../apps/api/src/dev-tools/dev-login/wait-for-servers.ts';
@@ -23,7 +23,10 @@ function openPullRequest({ pr, repoRoot, env }) {
     env,
   });
   const { headRefName, state } = JSON.parse(output);
-  return state === 'OPEN' ? { branch: headRefName } : { problem: `PR ${pr} is ${state.toLowerCase()}, not open.` };
+  if (state !== 'OPEN') {
+    return { problem: `PR ${pr} is ${state.toLowerCase()}, not open.` };
+  }
+  return { branch: headRefName };
 }
 
 function startRecorded({ context, name, command, args, cwd, env }) {
@@ -36,11 +39,13 @@ function startRecorded({ context, name, command, args, cwd, env }) {
 async function buildStack({ context, branch, publicOrigin, bindHost }) {
   const { pr, stateDir, repoRoot, env, record, ports } = context;
   const databaseUrl = new URL(env.DATABASE_URL);
-  databaseUrl.pathname = `/${record.databaseName}`;
-  const worktreeDirectory = record.worktreeDirectory;
+  const { worktreeDirectory, databaseName } = context;
+  databaseUrl.pathname = `/${databaseName}`;
   const apiOrigin = `http://127.0.0.1:${ports.apiPort}`;
   const webOrigin = `http://127.0.0.1:${ports.webPort}`;
 
+  record.worktreeDirectory = worktreeDirectory;
+  saveRecord({ stateDir, pr }, record);
   run({
     description: 'Making the worktree',
     command: 'bash',
@@ -48,14 +53,36 @@ async function buildStack({ context, branch, publicOrigin, bindHost }) {
     cwd: repoRoot,
     env,
   });
+  record.databaseName = databaseName;
+  saveRecord({ stateDir, pr }, record);
   run({
     description: 'Creating the database',
     command: 'pnpm',
-    args: ['--filter', '@rota-ready/api', 'phone-test:database', 'create', record.databaseName],
+    args: ['--filter', '@rota-ready/api', 'phone-test:database', 'create', databaseName],
     cwd: repoRoot,
     env,
   });
-  const appEnv = { ...env, DATABASE_URL: databaseUrl.href, WEB_URL: publicOrigin, VITE_API_URL: '' };
+  run({
+    description: 'Migrating the database with the PR’s own migrations',
+    command: 'pnpm',
+    args: [
+      '--filter',
+      '@rota-ready/api',
+      'phone-test:database',
+      'migrate',
+      databaseName,
+      path.join(worktreeDirectory, 'apps/api'),
+    ],
+    cwd: repoRoot,
+    env,
+  });
+  const appEnv = {
+    ...env,
+    DATABASE_URL: databaseUrl.href,
+    WEB_URL: publicOrigin,
+    VITE_API_URL: '',
+    DRAFT_ENABLED: 'false',
+  };
   run({
     description: 'Seeding the database',
     command: 'pnpm',
@@ -125,47 +152,84 @@ async function buildStack({ context, branch, publicOrigin, bindHost }) {
 }
 
 async function startAndOpen({ context, branch }) {
-  const { env, ports } = context;
-  const address = wifiAddress({ env });
-  if (!address) {
-    return refusal('Found no home network address. Set PHONE_TEST_WIFI_ADDRESS in .env.');
-  }
+  const { address, ports } = context;
   const origin = `http://${address}:${ports.publicPort}`;
   await buildStack({ context, branch, publicOrigin: origin, bindHost: address });
   return { isStarted: true, origin };
+}
+
+async function cleanUpAfter({ failure, cleanup }) {
+  const outcome = await cleanup().catch((error) => ({ isStopped: false, lines: [error.message] }));
+  if (outcome.isStopped) {
+    return;
+  }
+  throw new Error(`${failure.message}\nCleaning up also failed: ${outcome.lines.join('\n')}`, { cause: failure });
+}
+
+function problemBeforeStart({ pr, stateDir, repoRoot, env, worktreeDirectory, databaseName }) {
+  const problem = problemWithLocalServices(env);
+  if (problem) {
+    return problem;
+  }
+  if (readRecord({ stateDir, pr })) {
+    return `PR ${pr} is already recorded as running. Run pnpm phone-test:stop ${pr} first.`;
+  }
+  if (existsSync(worktreeDirectory)) {
+    return `${worktreeDirectory} already exists, so nothing was made. Remove it or move it away first.`;
+  }
+  try {
+    run({
+      description: 'Checking the database',
+      command: 'pnpm',
+      args: ['--filter', '@rota-ready/api', 'phone-test:database', 'check', databaseName],
+      cwd: repoRoot,
+      env,
+    });
+  } catch (error) {
+    return error.message;
+  }
 }
 
 export async function startPhoneTest({ pr, isWifi, stateDir, repoRoot, env }) {
   if (!isWifi) {
     return refusal('Only --wifi works so far: the Cloudflare Tunnel is a later part of #744.');
   }
-  const problem = problemWithLocalServices(env);
+  const worktreeDirectory = path.resolve(repoRoot, '..', `rota-ready-phone-${pr}`);
+  const databaseName = `rota_ready_phone_${pr}`;
+  const problem = problemBeforeStart({ pr, stateDir, repoRoot, env, worktreeDirectory, databaseName });
   if (problem) {
     return refusal(problem);
   }
-  if (readRecord({ stateDir, pr })) {
-    return refusal(`PR ${pr} is already recorded as running. Run pnpm phone-test:stop ${pr} first.`);
+  const address = wifiAddress({ env });
+  if (!address) {
+    return refusal('Found no home network address. Set PHONE_TEST_WIFI_ADDRESS in .env.');
   }
   const pullRequest = openPullRequest({ pr, repoRoot, env });
   if (pullRequest.problem) {
     return refusal(pullRequest.problem);
   }
   const [publicPort, apiPort, webPort] = await pickFreePorts(3);
-  const worktreeDirectory = path.resolve(repoRoot, '..', `rota-ready-phone-${pr}`);
   mkdirSync(stateDir, { recursive: true, mode: 0o700 });
-  const record = { pr, processes: [], worktreeDirectory, databaseName: `rota_ready_phone_${pr}` };
+  const record = { pr, processes: [] };
   saveRecord({ stateDir, pr }, record);
-  const context = { pr, stateDir, repoRoot, env, record, ports: { publicPort, apiPort, webPort } };
+  const context = {
+    pr,
+    stateDir,
+    repoRoot,
+    env,
+    record,
+    address,
+    worktreeDirectory,
+    databaseName,
+    ports: { publicPort, apiPort, webPort },
+  };
+  const cleanup = () => stopPhoneTest({ pr, stateDir, repoRoot, env });
   let result;
   try {
     result = await startAndOpen({ context, branch: pullRequest.branch });
   } catch (error) {
-    await stopPhoneTest({ pr, stateDir, repoRoot, env });
+    await cleanUpAfter({ failure: error, cleanup });
     throw error;
-  }
-  if (!result.isStarted) {
-    await stopPhoneTest({ pr, stateDir, repoRoot, env });
-    return result;
   }
   return {
     isStarted: true,

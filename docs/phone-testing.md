@@ -18,10 +18,12 @@ Send the Owner all three, in this order:
 
 Give the sign-in once more if the PR needs the Manager (`manager@seeded.com`, same password). A ticket seed's sign-in (`<issue>@seeded.com`) is not in the copy: the command seeds the busy Venue only.
 
+Draft with AI is always off in the copy, so a test step that needs it can't be done this way. Tell the Owner, and don't turn it on.
+
 ## While the Owner tests
 
 The copy runs your PR's branch as it was when you started it. After you push a fix, stop it and start it again. The computer has to stay on and awake. The Owner's changes in the app are in the PR's own database, which `pnpm phone-test:stop <pr>` drops.
 
 ## When the Owner is done
 
-Run `pnpm phone-test:stop <pr>`. It stops only what the start command recorded, removes the PR's copy and drops its database, then the link no longer works. If it says something is still running, run it again and tell the Owner if it persists. Don't stop other processes by hand.
+Run `pnpm phone-test:stop <pr>`. It stops only what the start command recorded, removes the PR's copy and drops its database, then the link no longer works. If it says something is still running, run it again and tell the Owner if it persists. If it says a process id now belongs to something else, tell the Owner and don't use `--forget` yourself. Don't stop other processes by hand.

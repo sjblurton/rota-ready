@@ -1,11 +1,15 @@
 import http from 'node:http';
 import net from 'node:net';
 import process from 'node:process';
+import { pipeline } from 'node:stream';
 
 const AUTH_PATH = /^\/auth\/v1(\/|\?|$)/;
 
 function upstreamFor({ url, web, auth }) {
-  return AUTH_PATH.test(url) ? auth : web;
+  if (AUTH_PATH.test(url)) {
+    return auth;
+  }
+  return web;
 }
 
 function forward({ request, response, upstream }) {
@@ -19,13 +23,18 @@ function forward({ request, response, upstream }) {
     },
     (incoming) => {
       response.writeHead(incoming.statusCode, incoming.headers);
-      incoming.pipe(response);
+      pipeline(incoming, response, () => {});
     },
   );
   outgoing.on('error', () => {
+    if (response.headersSent) {
+      response.destroy();
+      return;
+    }
     response.writeHead(502).end();
   });
-  request.pipe(outgoing);
+  response.on('close', () => outgoing.destroy());
+  pipeline(request, outgoing, () => {});
 }
 
 function tunnelUpgrade({ request, socket, head, upstream }) {

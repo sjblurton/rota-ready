@@ -1,6 +1,7 @@
 import { networkInterfaces } from 'node:os';
 import { isLocalUrl } from '../../apps/api/src/dev-seed/local-only.ts';
 
+const VIRTUAL_INTERFACE = /^(docker|br-|veth|virbr|tun|tap|wg|tailscale)/;
 const PRIVATE_ADDRESS = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
 
 function isLocalValue(value) {
@@ -20,8 +21,9 @@ export function wifiAddress({ env, interfaces = networkInterfaces() }) {
   if (env.PHONE_TEST_WIFI_ADDRESS) {
     return env.PHONE_TEST_WIFI_ADDRESS;
   }
-  const addresses = Object.values(interfaces)
-    .flat()
+  const addresses = Object.entries(interfaces)
+    .filter(([name]) => !VIRTUAL_INTERFACE.test(name))
+    .flatMap(([, entries]) => entries)
     .filter((entry) => entry && entry.family === 'IPv4' && !entry.internal)
     .map((entry) => entry.address);
   return addresses.find((address) => PRIVATE_ADDRESS.test(address));

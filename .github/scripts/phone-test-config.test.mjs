@@ -39,7 +39,9 @@ describe('problemWithLocalServices', () => {
 describe('wifiAddress', () => {
   const interfaces = {
     lo: [{ family: 'IPv4', address: '127.0.0.1', internal: true }],
-    docker0: [{ family: 'IPv4', address: '172.99.0.1', internal: false }],
+    docker0: [{ family: 'IPv4', address: '172.17.0.1', internal: false }],
+    tailscale0: [{ family: 'IPv4', address: '10.64.0.2', internal: false }],
+    veth1a2b: [{ family: 'IPv4', address: '172.18.0.1', internal: false }],
     wlan0: [
       { family: 'IPv6', address: 'fe80::1', internal: false },
       { family: 'IPv4', address: '192.168.1.20', internal: false },
@@ -53,7 +55,7 @@ describe('wifiAddress', () => {
   });
 
   describe('when the computer has a home network address', () => {
-    it('picks the private IPv4 address', () => {
+    it('skips Docker, VPN and other virtual interfaces and picks the private IPv4 address', () => {
       expect(wifiAddress({ env: {}, interfaces })).toBe('192.168.1.20');
     });
   });

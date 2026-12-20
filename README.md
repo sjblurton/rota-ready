@@ -401,7 +401,9 @@ It only runs against the local database and the local sign-in service. If `DATAB
 
 There is no tunnel and no sign-in in front of the Wi-Fi link, so anyone on your network can open it. Use it only at home. `PHONE_TEST_WIFI_ADDRESS` picks the address when the command finds the wrong one. A link that works away from home, through a Cloudflare Tunnel behind Cloudflare Access, is a later part of #744.
 
-`pnpm phone-test:stop <pr>` stops the processes the start command recorded, removes the PR's copy and drops its database. It stops a process only when its id still belongs to the process that was recorded. The record and logs are in `~/.local/state/rota-ready-phone-test/`, outside the repo. The computer has to stay on and awake while you test.
+The copy always runs with Draft with AI off (`DRAFT_ENABLED=false`), whatever `.env` says, so a phone test never spends money on Claude.
+
+`pnpm phone-test:stop <pr>` stops the processes the start command recorded, removes the PR's copy and drops its database. It stops a process only when its id and its start time, read from `/proc`, still match the record, and it stops the whole process group, with a forced stop for anything that ignores the first one. If an id now belongs to something else, it touches nothing, keeps the record, the copy and the database, and exits with an error. After a restart it treats the old processes as gone. If you are sure the old process is gone, `pnpm phone-test:stop <pr> --forget` leaves that process alone and finishes the cleanup. The record and logs are in `~/.local/state/rota-ready-phone-test/`, outside the repo. The computer has to stay on and awake while you test.
 
 `docs/phone-testing.md` is the page an agent follows to send you the link.
 
@@ -451,7 +453,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm wt <dir> [<branch>]` | Adds a worktree at `<dir>`, detached on `origin/<branch>` (default `main`), copies `.env` into it and installs. |
 | `pnpm wt:done <dir>` | Removes the worktree once everything in it is committed and pushed. |
 | `pnpm phone-test <pr> --wifi` | Opens a PR's dev app on a link for your phone on the home Wi-Fi. See [Test a PR on your phone](#test-a-pr-on-your-phone). |
-| `pnpm phone-test:stop <pr>` | Stops what `pnpm phone-test` started for the PR, removes its copy and drops its database. |
+| `pnpm phone-test:stop <pr> [--forget]` | Stops what `pnpm phone-test` started for the PR, removes its copy and drops its database. |
 | `pnpm ci:wait <pr>` | Waits for CI on a PR's head commit (or `--main` for `main`), then prints every check and fails if any failed. |
 | `pnpm pr:shot <pr> <png>...` | Commits screenshots to the permanent `pr-screenshots` branch and prints an image line for each, for a PR body. |
 | `pnpm pr:wait [<pr>]` | Waits until a PR is merged, or any open PR when none is named, then lists the PRs still open. |

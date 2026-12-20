@@ -1,28 +1,59 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { closeSync, openSync } from 'node:fs';
+import { closeSync, openSync, readFileSync } from 'node:fs';
 import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const GRACE_MS = 5000;
+const GRACE_MS = 3000;
 const POLL_MS = 100;
 
-function startedAt(pid) {
+function bootId() {
+  try {
+    return readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
+  } catch {
+    return 'no-boot-id';
+  }
+}
+
+function readStat(pid) {
+  try {
+    return readFileSync(`/proc/${pid}/stat`, 'utf8');
+  } catch {
+    return '';
+  }
+}
+
+function startTicks(pid) {
+  const stat = readStat(pid);
+  return /^(?:\S+ ){19}(\S+)/.exec(stat.slice(stat.lastIndexOf(')') + 2))?.[1];
+}
+
+function startedAtByPs(pid) {
   try {
     return execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
       encoding: 'utf8',
+      env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' },
       stdio: ['ignore', 'pipe', 'ignore'],
-    });
+    }).trim();
   } catch {
     return '';
   }
 }
 
 export function identityOf(pid) {
-  const started = startedAt(pid).trim();
-  if (started === '') {
+  const ticks = startTicks(pid) ?? startedAtByPs(pid);
+  if (!ticks) {
     return;
   }
-  return started;
+  return `${bootId()}/${ticks}`;
+}
+
+function isGroupAlive(pid) {
+  try {
+    process.kill(-pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === 'EPERM';
+  }
 }
 
 export function startProcess({ name, command, args, cwd, env, logFile }) {
@@ -38,26 +69,32 @@ export function startProcess({ name, command, args, cwd, env, logFile }) {
   return { name, pid: child.pid, identity };
 }
 
-async function waitUntilGone(pid) {
+async function waitUntilGroupGone(pid) {
   const deadline = Date.now() + GRACE_MS;
-  while (identityOf(pid) !== undefined && Date.now() < deadline) {
+  while (isGroupAlive(pid) && Date.now() < deadline) {
     await sleep(POLL_MS);
   }
-  return identityOf(pid) === undefined;
+  return !isGroupAlive(pid);
 }
 
 export async function stopProcess({ pid, identity }) {
-  const current = identityOf(pid);
-  if (current === undefined) {
+  if (identity.slice(0, identity.indexOf('/')) !== bootId()) {
     return 'already gone';
   }
-  if (current !== identity) {
+  const current = identityOf(pid);
+  if (current !== undefined && current !== identity) {
     return 'left alone, the process id belongs to something else now';
   }
+  if (!isGroupAlive(pid)) {
+    return 'already gone';
+  }
   process.kill(-pid, 'SIGTERM');
-  if (await waitUntilGone(pid)) {
+  if (await waitUntilGroupGone(pid)) {
     return 'stopped';
   }
   process.kill(-pid, 'SIGKILL');
-  return (await waitUntilGone(pid)) ? 'stopped' : 'still running';
+  if (await waitUntilGroupGone(pid)) {
+    return 'stopped';
+  }
+  return 'still running';
 }
