@@ -28,6 +28,7 @@ export function AddShiftDialog({ rotaRef, staffMember, day, phone }: AddShiftDia
       unavailable={phone?.unavailable ?? null}
       open={open}
       onOpenChange={setOpen}
+      phone={phone !== undefined}
       trigger={
         phone ? (
           <PhoneAddShiftTrigger label={t('rota.addShift.label', where)} unavailable={phone.unavailable} />

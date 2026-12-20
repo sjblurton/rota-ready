@@ -17,8 +17,8 @@ export function PhoneHours({ hours }: { hours: StaffMemberWeekHours | undefined 
     <p
       className={
         overBy === null
-          ? 'flex shrink-0 items-center gap-1 text-sm text-muted-foreground'
-          : 'flex shrink-0 items-center gap-1 text-sm font-semibold text-destructive'
+          ? 'ml-auto flex max-w-full items-center gap-1 text-sm text-muted-foreground'
+          : 'ml-auto flex max-w-full items-center gap-1 text-sm font-semibold text-destructive'
       }
     >
       {overBy !== null && <TriangleAlert aria-hidden="true" className="size-4" />}

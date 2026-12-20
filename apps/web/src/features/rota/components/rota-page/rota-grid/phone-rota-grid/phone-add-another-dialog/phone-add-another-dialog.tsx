@@ -22,6 +22,7 @@ export function PhoneAddAnotherDialog({ rotaRef, target, onClose }: PhoneAddAnot
       day={target.day}
       unavailable={unavailableOn({ staffMemberId: staffMember.id, localDate: target.day })}
       open
+      phone
       onOpenChange={(open) => !open && onClose()}
     />
   );

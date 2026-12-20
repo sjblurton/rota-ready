@@ -9,7 +9,7 @@ let phone: boolean | undefined;
 let settling: ReturnType<typeof setTimeout> | undefined;
 
 function commitWhenNoDialogIsOpen(next: boolean) {
-  if (document.querySelector('[role="dialog"]')) {
+  if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
     settling = setTimeout(() => commitWhenNoDialogIsOpen(next), SETTLE_MS);
     return;
   }

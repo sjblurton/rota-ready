@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { usePhoneShiftMarks } from './use-phone-shift-marks';
+import { usePhoneShiftMarks } from '@/features/rota/components/rota-page/rota-grid/edit-shift-dialog/use-phone-shift-marks/use-phone-shift-marks';
 
 type PhoneShiftTriggerProps = ComponentProps<'button'> & {
   rotaRef: RotaRef;

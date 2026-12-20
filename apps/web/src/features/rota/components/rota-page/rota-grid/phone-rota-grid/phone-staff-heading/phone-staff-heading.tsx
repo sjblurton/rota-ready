@@ -28,12 +28,14 @@ export function PhoneStaffHeading({
   const { t } = useTranslation();
   return (
     <th scope="rowgroup" colSpan={7} className="px-1 pt-3 pb-1 text-left font-normal whitespace-normal">
-      <span className="flex items-baseline justify-between gap-2">
+      <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
         <span
           id={rotaRowNameId(staffMember.id)}
           tabIndex={-1}
           className={
-            removed ? 'font-semibold wrap-anywhere text-muted-foreground line-through' : 'font-semibold wrap-anywhere'
+            removed
+              ? 'min-w-0 font-semibold wrap-anywhere text-muted-foreground line-through'
+              : 'min-w-0 font-semibold wrap-anywhere'
           }
         >
           {staffMember.name}

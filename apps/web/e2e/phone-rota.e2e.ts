@@ -121,6 +121,11 @@ test.describe.serial('The phone Rota', () => {
       staffMemberId: first ?? '',
       hours: { targetHours: 40, maximumHours: 60 },
     });
+    await setStaffMemberHours(owner, {
+      venueId,
+      staffMemberId: sixth ?? '',
+      hours: { targetHours: 37.5, maximumHours: 47.5 },
+    });
     const waiter = await addRole(owner, { venueId, name: 'Waiter' });
     await setStaffMemberRoles(owner, {
       venueId,
@@ -561,9 +566,9 @@ test.describe.serial('The phone Rota', () => {
     const another = page.getByRole('dialog', { name: 'Add a Shift' });
     await expect(another).toContainText(`${sixth}, ${tuesday}`);
     await page.keyboard.press('Escape');
-    await expect(
-      grid().getByRole('button', { name: new RegExp(`${sixth}'s Shift on ${tuesday}, 09:00–13:00`) }),
-    ).toBeVisible();
+    const moved = grid().getByRole('button', { name: new RegExp(`${sixth}'s Shift on ${tuesday}, 09:00–13:00`) });
+    await expect(moved).toBeVisible();
+    await expect(moved).toBeFocused();
   });
 
   test('keeps an open dialog when a full-page screenshot is taken on a computer', async () => {
@@ -601,6 +606,89 @@ test.describe.serial('The phone Rota', () => {
         .filter(({ impact }) => impact === 'serious' || impact === 'critical')
         .map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' | ')}`),
     ).toEqual([]);
+  });
+
+  test('keeps an open Remove from this Rota confirmation when the window crosses 1024 px', async () => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await openWeek(draftWeek);
+    await grid()
+      .getByRole('button', { name: `Remove ${longNames[2] ?? ''} from the Rota` })
+      .click();
+    const confirmation = page.getByRole('alertdialog');
+    await expect(confirmation).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.waitForTimeout(800);
+    await expect(confirmation).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('tablist', { name: 'Departments' })).toBeVisible();
+    await page.setViewportSize(phone390);
+    await expect(page.getByRole('combobox', { name: 'Departments' })).toBeVisible();
+  });
+
+  test('wraps the hours under a long name at 360 px, with quarter-hour limits and no sideways scroll', async () => {
+    await page.setViewportSize(phone360);
+    await openWeek(draftWeek);
+    const name = grid().getByText(longNames[5] ?? '', { exact: true });
+    const hours = grid().getByText(/of 37.*30.*max 47.*30/);
+    await expect(hours).toBeVisible();
+    const nameBox = await name.boundingBox();
+    const hoursBox = await hours.boundingBox();
+    expect(nameBox?.width).toBeGreaterThan(150);
+    expect((hoursBox?.x ?? 0) + (hoursBox?.width ?? 0)).toBeLessThanOrEqual(phone360.width);
+    expect(hoursBox?.y).toBeGreaterThanOrEqual((nameBox?.y ?? 0) + (nameBox?.height ?? 0) - 1);
+    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+  });
+
+  test('puts focus on the new Shift after a Shift is added to an empty day', async () => {
+    await page.setViewportSize(phone390);
+    await openWeek(draftWeek);
+    const wednesday = formatLocalDate(day(draftWeek, 2));
+    const fifth = longNames[4] ?? '';
+    await grid()
+      .getByRole('button', { name: `Add Shift for ${fifth}, ${wednesday}` })
+      .click();
+    const add = page.getByRole('dialog', { name: 'Add a Shift' });
+    await add.getByLabel('Start').selectOption('10:00');
+    await add.getByLabel('End').selectOption('14:00');
+    await add.getByRole('button', { name: 'Add Shift' }).click();
+    const added = grid().getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${wednesday}, 10:00–14:00`) });
+    await expect(added).toBeFocused();
+  });
+
+  test('puts focus on the Shift of the day after Add another is saved', async () => {
+    await openWeek(draftWeek);
+    const fifth = longNames[4] ?? '';
+    const wednesday = formatLocalDate(day(draftWeek, 2));
+    await grid()
+      .getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${wednesday}, 10:00–14:00`) })
+      .click();
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Add another Shift' }).click();
+    const another = page.getByRole('dialog', { name: 'Add a Shift' });
+    await another.getByLabel('Start').selectOption('16:00');
+    await another.getByLabel('End').selectOption('20:00');
+    await another.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(
+      grid().getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${wednesday}, 10:00–14:00`) }),
+    ).toBeFocused();
+  });
+
+  test('says in Edit Shift what Changed means, in words, on a phone', async () => {
+    await openWeek(publishedWeek);
+    const second = longNames[1] ?? '';
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${second}'s Shift on`) })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(edit.getByText('Changed', { exact: true })).toHaveCount(0);
+    await edit.getByLabel('End').selectOption('17:00');
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${second}'s Shift on`) })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Changed', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
   });
 
   test('keeps the computer grid, with its tabs, on a computer and a tablet held sideways, and the phone grid on a tablet held upright', async () => {

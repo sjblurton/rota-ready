@@ -24,6 +24,7 @@ interface FormDialogProps {
   description: ReactNode;
   size?: FormDialogSize;
   closeButtonOnComputer?: boolean;
+  onCloseAutoFocus?: (event: Event) => void;
   children: ReactNode;
 }
 
@@ -47,6 +48,7 @@ export function FormDialog({
   description,
   size = 'normal',
   closeButtonOnComputer = true,
+  onCloseAutoFocus,
   children,
 }: FormDialogProps) {
   const { t } = useTranslation();
@@ -57,6 +59,7 @@ export function FormDialog({
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent
         showCloseButton={false}
+        onCloseAutoFocus={onCloseAutoFocus}
         className={`${fillsThePhoneScreen} ${footerStaysAtTheBottomOfThePhone} sm:max-h-[calc(100dvh-2rem)] sm:overflow-y-auto ${computerWidth[size]}`}
       >
         <DialogHeader className="max-sm:border-b max-sm:py-3 max-sm:pr-14 max-sm:pl-4">

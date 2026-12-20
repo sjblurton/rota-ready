@@ -6,6 +6,7 @@ import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { type ShiftSummary } from './delete-shift-dialog/delete-shift-dialog';
 import { EditShiftForm } from './edit-shift-form/edit-shift-form';
 import { ShiftWarningDescriptions } from './shift-warning-descriptions/shift-warning-descriptions';
+import { PhoneShiftStatusWords } from './phone-shift-status-words/phone-shift-status-words';
 import { PhoneShiftTrigger } from './phone-shift-trigger/phone-shift-trigger';
 import { ShiftWarningNotes } from './shift-warning-notes/shift-warning-notes';
 import { shiftButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
@@ -62,6 +63,7 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
         {layout === 'phone' && shift.declineReason && (
           <p className="text-sm">{t('rota.editShift.declineReason', { reason: shift.declineReason })}</p>
         )}
+        {layout === 'phone' && <PhoneShiftStatusWords rotaRef={rotaRef} shift={shift} />}
         <ShiftWarningNotes sentences={warnings.sentencesTheFormDoesNotShow} />
         <EditShiftForm
           rotaRef={rotaRef}
