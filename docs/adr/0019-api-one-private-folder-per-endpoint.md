@@ -1,5 +1,7 @@
 # apps/api puts each endpoint in its own private folder inside its feature
 
+Superseded in part by ADR-0024: tests move from beside the code to each endpoint's `__test__/` folder (rule 2).
+
 Superseded in part by ADR-0021: its layout of a feature (the root of shared files and tests) moves to `modules/` and `__test__/`. Endpoint folders, rules 1, 3, 4, 5 and 6, and the controller lint stand.
 
 Extended by ADR-0020 (#466): an endpoint folder also holds `<endpoint>-contract.ts`, and a converted feature's router returns its endpoints for `createApp` to mount, rather than an Express router. Roles' `role-key-param.ts` went, because the contract's `params` schema checks `:roleId`.
