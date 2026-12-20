@@ -1,16 +1,20 @@
 import {
   apiErrorCode,
+  confirmedShiftsSchema,
   staffLinkSchema,
   staffLinkShiftSchema,
   type ShiftAnswer,
   type StaffLinkShift,
 } from '@rota-ready/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
+  confirmShiftsPath,
+  markStaffLinkShiftsConfirmed,
   replaceStaffLinkShift,
   setStaffLink,
   refetchStaffLinkPage,
+  refetchStaffLinkPageInTime,
   resetStaffLinkPage,
   shiftResponsePath,
   staffLinkPath,
@@ -42,6 +46,14 @@ export function useRegenerateStaffLink(
   });
 }
 
+function answerShiftMutationKey(token: string) {
+  return ['staff-links', token, 'answer'];
+}
+
+export function useIsAnsweringShift(token: string) {
+  return useIsMutating({ mutationKey: answerShiftMutationKey(token) }) > 0;
+}
+
 interface UseRespondToShiftOptions {
   onSuccess?: () => void;
 }
@@ -50,6 +62,7 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: answerShiftMutationKey(token),
     mutationFn: (answer: ShiftAnswer) =>
       apiPut(
         shiftResponsePath({ token, shiftId: shift.id }),
@@ -79,4 +92,39 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
       }
     },
   });
+}
+
+function confirmAllMutationKey(token: string) {
+  return ['staff-links', token, 'confirm-all'];
+}
+
+export function useConfirmShownShifts(token: string) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: confirmAllMutationKey(token),
+    networkMode: 'always',
+    mutationFn: async (shifts: StaffLinkShift[]) => {
+      const { confirmedShiftIds } = await apiPost(
+        confirmShiftsPath(token),
+        {
+          shifts: shifts.map(({ id, startsAt, endsAt, untilClose }) => ({
+            shiftId: id,
+            shown: { startsAt, endsAt, untilClose },
+          })),
+        },
+        confirmedShiftsSchema,
+      );
+      const refreshed = await refetchStaffLinkPageInTime(queryClient, token);
+      if (!refreshed) markStaffLinkShiftsConfirmed(queryClient, token, confirmedShiftIds);
+      return { confirmedShiftIds, refreshed };
+    },
+    onError: (error) => {
+      toastApiError(t, error);
+    },
+  });
+}
+
+export function useIsConfirmingAll(token: string) {
+  return useIsMutating({ mutationKey: confirmAllMutationKey(token) }) > 0;
 }

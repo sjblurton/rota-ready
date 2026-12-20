@@ -114,6 +114,14 @@ export async function lockRotaUntilCommit(tx: Prisma.TransactionClient, rotaId: 
   await tx.$queryRaw`SELECT 1 FROM rotas WHERE id = ${rotaId}::uuid FOR NO KEY UPDATE`;
 }
 
+export async function lockRotasUntilCommit(tx: Prisma.TransactionClient, rotaIds: string[]) {
+  if (rotaIds.length === 0) return;
+  await tx.$queryRaw`
+    SELECT id FROM rotas WHERE id IN (${Prisma.join(rotaIds.map((id) => Prisma.sql`${id}::uuid`))})
+    ORDER BY id FOR NO KEY UPDATE
+  `;
+}
+
 export async function lockPublishedRotasOfDepartmentUntilCommit(tx: Prisma.TransactionClient, departmentId: string) {
   await tx.$queryRaw`
     SELECT id FROM rotas WHERE department_id = ${departmentId}::uuid AND status = 'published'

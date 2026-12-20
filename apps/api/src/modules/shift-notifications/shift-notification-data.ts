@@ -152,16 +152,24 @@ type AnswerShiftShownToStartingAfterArgs = {
   shiftId: string;
   shown: ShiftTimesResponse;
   instant: Date;
+  onlyPending?: boolean;
 };
 
 export async function answerShiftShownToStartingAfter(
   db: DbClient,
-  { staffMemberId, shiftId, shown: { startsAt, endsAt, untilClose }, instant }: AnswerShiftShownToStartingAfterArgs,
+  {
+    staffMemberId,
+    shiftId,
+    shown: { startsAt, endsAt, untilClose },
+    instant,
+    onlyPending,
+  }: AnswerShiftShownToStartingAfterArgs,
   data: Pick<Prisma.ShiftUpdateManyMutationInput, 'response' | 'declineReason' | 'respondedAt'>,
 ) {
   const { count } = await db.shift.updateMany({
     where: {
       ...publishedShiftShownTo({ staffMemberId, shiftId }),
+      ...(onlyPending && { response: ShiftResponse.pending }),
       notifiedStartsAt: { equals: new Date(startsAt), gt: instant },
       notifiedUntilClose: untilClose,
       ...(!untilClose && { notifiedEndsAt: new Date(endsAt) }),
@@ -173,4 +181,17 @@ export async function answerShiftShownToStartingAfter(
 
 export function findShiftsOfPublishedRotasOfDepartment(db: DbClient, departmentId: string) {
   return db.shift.findMany({ where: { departmentId, rota: { status: RotaStatus.published } } });
+}
+
+type FindRotaIdsOfShiftsShownToArgs = { staffMemberId: string; shiftIds: string[] };
+
+export async function findRotaIdsOfShiftsShownTo(
+  db: DbClient,
+  { staffMemberId, shiftIds }: FindRotaIdsOfShiftsShownToArgs,
+) {
+  const shifts = await db.shift.findMany({
+    where: { id: { in: shiftIds }, notifiedStaffMemberId: staffMemberId, rota: { status: RotaStatus.published } },
+    select: { rotaId: true },
+  });
+  return [...new Set(shifts.map(({ rotaId }) => rotaId))];
 }
