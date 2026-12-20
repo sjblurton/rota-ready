@@ -2,8 +2,8 @@ import type { ApiErrorCode } from '@rota-ready/shared';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ErrorsMismatch } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { setOpeningHoursContract } from './set-opening-hours-contract.js';
-import type { setOpeningHoursController } from './set-opening-hours-controller.js';
+import type { setOpeningHoursContract } from '#src/routes/opening-hours/set-opening-hours/set-opening-hours-contract.js';
+import type { setOpeningHoursController } from '#src/routes/opening-hours/set-opening-hours/set-opening-hours-controller.js';
 
 type Contract = typeof setOpeningHoursContract;
 type Handler = ReturnType<typeof setOpeningHoursController>;

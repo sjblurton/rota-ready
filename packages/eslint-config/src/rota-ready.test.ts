@@ -129,19 +129,7 @@ describe('the code-style rules rotaReady turns on', () => {
       ],
     ],
     [
-      'an API service in an area not yet moved',
-      'apps/api/src/routes/special-days/set-special-day/set-special-day-service.ts',
-      [
-        'code-style/area-root-holds-only-router',
-        'code-style/no-comments',
-        'code-style/no-direct-route',
-        'code-style/no-other-layer-utils',
-        'code-style/no-try-in-services',
-        'code-style/private-children',
-      ],
-    ],
-    [
-      'an API test in a moved area',
+      'an API test',
       'apps/api/src/routes/roles/add-role/__test__/add-role.test.ts',
       [
         'code-style/area-root-holds-only-router',
@@ -153,7 +141,7 @@ describe('the code-style rules rotaReady turns on', () => {
       ],
     ],
     [
-      'an API service helper in a moved area',
+      'an API service helper',
       'apps/api/src/routes/roles/add-role/service-utils/add-role-limit.ts',
       [
         'code-style/area-root-holds-only-router',

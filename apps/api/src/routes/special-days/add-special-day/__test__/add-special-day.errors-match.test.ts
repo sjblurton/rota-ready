@@ -2,8 +2,8 @@ import type { ApiErrorCode } from '@rota-ready/shared';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ErrorsMismatch } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { addSpecialDayContract } from './add-special-day-contract.js';
-import type { addSpecialDayController } from './add-special-day-controller.js';
+import type { addSpecialDayContract } from '#src/routes/special-days/add-special-day/add-special-day-contract.js';
+import type { addSpecialDayController } from '#src/routes/special-days/add-special-day/add-special-day-controller.js';
 
 type Contract = typeof addSpecialDayContract;
 type Handler = ReturnType<typeof addSpecialDayController>;

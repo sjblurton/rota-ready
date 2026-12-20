@@ -28,8 +28,6 @@ function noApiLayerImport(layer: string) {
   };
 }
 
-const areasNotYetMoved = ['bank-holidays', 'browser-errors', 'health', 'opening-hours', 'special-days', 'usage'];
-
 const routesLetOff = ['get /api/openapi.json', 'get /api/docs'];
 
 export const apiLayers = defineConfig([
@@ -66,7 +64,12 @@ export const apiLayers = defineConfig([
   },
   {
     files: ['apps/api/src/routes/**/*.ts'],
-    rules: { 'code-style/area-root-holds-only-router': 'error' },
+    rules: {
+      'code-style/area-root-holds-only-router': 'error',
+      'code-style/endpoint-folder-holds-only-layers': 'error',
+      'code-style/test-placement': 'error',
+      'code-style/no-other-layer-utils': 'error',
+    },
   },
   {
     files: ['apps/api/src/modules/**/*.ts'],
@@ -101,18 +104,6 @@ export const apiLayers = defineConfig([
         },
       ],
     },
-  },
-  {
-    files: ['apps/api/src/routes/**/*.ts'],
-    ignores: areasNotYetMoved.map((area) => `apps/api/src/routes/${area}/**`),
-    rules: {
-      'code-style/endpoint-folder-holds-only-layers': 'error',
-      'code-style/test-placement': 'error',
-    },
-  },
-  {
-    files: ['apps/api/src/routes/**/*.ts'],
-    rules: { 'code-style/no-other-layer-utils': 'error' },
   },
   {
     files: ['apps/api/src/lib/**/*.ts'],
