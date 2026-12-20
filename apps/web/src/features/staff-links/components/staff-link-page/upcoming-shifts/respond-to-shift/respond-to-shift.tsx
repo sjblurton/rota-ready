@@ -1,7 +1,10 @@
 import { shiftResponse, type StaffLinkShift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { useRespondToShift } from '@/features/staff-links/queries/staff-link-mutations/staff-link-mutations';
+import {
+  useIsConfirmingAll,
+  useRespondToShift,
+} from '@/features/staff-links/queries/staff-link-mutations/staff-link-mutations';
 import { DeclineShiftDialog } from './decline-shift-dialog/decline-shift-dialog';
 
 interface RespondToShiftProps {
@@ -14,13 +17,14 @@ interface RespondToShiftProps {
 export function RespondToShift({ token, shift, day, times }: RespondToShiftProps) {
   const { t } = useTranslation();
   const confirm = useRespondToShift(token, shift);
+  const confirmingAll = useIsConfirmingAll(token);
 
   if (shift.started) {
     return <p className="text-sm text-muted-foreground">{t('staffLink.page.started')}</p>;
   }
 
   return (
-    <div className="flex gap-2">
+    <fieldset disabled={confirmingAll} className="m-0 flex min-w-0 gap-2 border-0 p-0">
       {shift.response !== shiftResponse.confirmed && (
         <Button
           size="sm"
@@ -32,6 +36,6 @@ export function RespondToShift({ token, shift, day, times }: RespondToShiftProps
         </Button>
       )}
       <DeclineShiftDialog token={token} shift={shift} day={day} times={times} />
-    </div>
+    </fieldset>
   );
 }

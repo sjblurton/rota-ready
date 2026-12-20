@@ -1,5 +1,6 @@
 import {
   apiErrorCode,
+  shiftResponse,
   staffLinkPageSchema,
   staffLinkSchema,
   type StaffLink,
@@ -13,6 +14,7 @@ import {
 import { apiGet, hasErrorCode, isApiDown } from '@/lib/api/api';
 
 const MAX_RETRIES = 3;
+const REFRESH_AFTER_SAVING_LIMIT_MS = 10_000;
 
 export function staffLinkPath({ venueId, staffMemberId }: StaffMemberRef) {
   return `${staffMemberPath({ venueId, staffMemberId })}/staff-link`;
@@ -56,6 +58,10 @@ export function shiftResponsePath({ token, shiftId }: ShiftResponseRef) {
   return `${staffLinkPagePath(token)}/shifts/${shiftId}/response`;
 }
 
+export function confirmShiftsPath(token: string) {
+  return `${staffLinkPagePath(token)}/confirm-shifts`;
+}
+
 export function replaceStaffLinkShift(queryClient: QueryClient, token: string, shift: StaffLinkShift) {
   queryClient.setQueryData(
     staffLinkPageQuery(token).queryKey,
@@ -67,10 +73,51 @@ export function replaceStaffLinkShift(queryClient: QueryClient, token: string, s
   );
 }
 
-export function refetchStaffLinkPage(queryClient: QueryClient, token: string) {
+export function markStaffLinkShiftsConfirmed(queryClient: QueryClient, token: string, shiftIds: string[]) {
+  queryClient.setQueryData(
+    staffLinkPageQuery(token).queryKey,
+    (page) =>
+      page && {
+        ...page,
+        shifts: page.shifts.map((shift) =>
+          shiftIds.includes(shift.id)
+            ? { ...shift, response: shiftResponse.confirmed, declineReason: null, previous: null }
+            : shift,
+        ),
+      },
+  );
+}
+
+type RefetchStaffLinkPageOptions = { failWhenOffline?: boolean };
+
+export function refetchStaffLinkPage(
+  queryClient: QueryClient,
+  token: string,
+  { failWhenOffline = false }: RefetchStaffLinkPageOptions = {},
+) {
   const { queryKey, queryFn } = staffLinkPageQuery(token);
-  const options = { queryKey: [...queryKey], queryFn: queryFn as QueryFunction, retry: false };
+  const options = {
+    queryKey: [...queryKey],
+    queryFn: queryFn as QueryFunction,
+    retry: false,
+    ...(failWhenOffline && { networkMode: 'always' as const }),
+  };
   return queryClient.getQueryCache().build(queryClient, options).fetch(options, { cancelRefetch: true });
+}
+
+export async function refetchStaffLinkPageInTime(queryClient: QueryClient, token: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const ranOutOfTime = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), REFRESH_AFTER_SAVING_LIMIT_MS);
+  });
+  const refetched = refetchStaffLinkPage(queryClient, token, { failWhenOffline: true }).then(
+    () => true,
+    () => false,
+  );
+  const refreshed = await Promise.race([refetched, ranOutOfTime]);
+  clearTimeout(timer);
+  if (!refreshed) await queryClient.cancelQueries({ queryKey: staffLinkPageQuery(token).queryKey });
+  return refreshed;
 }
 
 export function resetStaffLinkPage(queryClient: QueryClient, token: string) {

@@ -68,6 +68,19 @@ export const shiftResponseRequestSchema = z.discriminatedUnion('response', [
 
 export type ShiftResponseRequest = z.output<typeof shiftResponseRequestSchema>;
 
+export const MAX_SHIFTS_CONFIRMED_AT_ONCE = 100;
+
+export const confirmShownShiftsRequestSchema = z.object({
+  shifts: z
+    .array(z.object({ shiftId: z.uuid(), shown: shiftTimesResponseSchema }))
+    .min(1)
+    .max(MAX_SHIFTS_CONFIRMED_AT_ONCE),
+});
+
+export type ConfirmShownShiftsRequest = z.output<typeof confirmShownShiftsRequestSchema>;
+
+export const confirmedShiftsSchema = z.object({ confirmedShiftIds: z.array(z.uuid()) });
+
 export function firstNameOf(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
 }
