@@ -43,9 +43,9 @@ function useShowStaffMemberError(form: FormWithEmail) {
   };
 }
 
-type UseAddStaffMemberArgs = { form: FormWithEmail; onSuccess: (added: StaffMember) => void };
+type UseAddStaffMemberArguments = { form: FormWithEmail; onSuccess: (added: StaffMember) => void };
 
-export function useAddStaffMember(venueId: string, { form, onSuccess }: UseAddStaffMemberArgs) {
+export function useAddStaffMember(venueId: string, { form, onSuccess }: UseAddStaffMemberArguments) {
   const queryClient = useQueryClient();
   const showError = useShowStaffMemberError(form);
   return useMutation({
@@ -89,14 +89,14 @@ const staffMemberPart = { roles: 'roles', hours: 'hours', note: 'note' } as cons
 
 type StaffMemberPart = (typeof staffMemberPart)[keyof typeof staffMemberPart];
 
-type UsePutStaffMemberPartArgs = {
+type UsePutStaffMemberPartArguments = {
   venueId: string;
   staffMemberId: string;
   part: StaffMemberPart;
   onSuccess: () => void;
 };
 
-function usePutStaffMemberPart<Part>({ venueId, staffMemberId, part, onSuccess }: UsePutStaffMemberPartArgs) {
+function usePutStaffMemberPart<Part>({ venueId, staffMemberId, part, onSuccess }: UsePutStaffMemberPartArguments) {
   const { t } = useTranslation();
   const replaceStaffMember = useReplaceStaffMember(venueId);
   return useMutation({

@@ -429,7 +429,7 @@ test.describe.serial('The list follows what is saved, not what was sent', () => 
   });
 });
 
-type StartingWithArgs = { Kitchen: string; Bar: string };
+type StartingWithArguments = { Kitchen: string; Bar: string };
 
 test.describe.serial('A saved change stays on screen when the list cannot be refetched', () => {
   let page: Page;
@@ -451,7 +451,7 @@ test.describe.serial('A saved change stays on screen when the list cannot be ref
       .map(({ access }) => access.map(({ level }) => level));
   }
 
-  async function startingWith(levels: StartingWithArgs) {
+  async function startingWith(levels: StartingWithArguments) {
     const departments = (await (await owner.api.get(`/api/venues/${venueId}/departments`)).json()) as {
       id: string;
       name: string;

@@ -17,9 +17,9 @@ export function addDays(localDate: string, days: number): string {
   return Temporal.PlainDate.from(localDate).add({ days }).toString();
 }
 
-type DaysBetweenArgs = { from: string; to: string };
+type DaysBetweenArguments = { from: string; to: string };
 
-export function daysBetween({ from, to }: DaysBetweenArgs): number {
+export function daysBetween({ from, to }: DaysBetweenArguments): number {
   return Temporal.PlainDate.from(from).until(to).days;
 }
 
@@ -46,13 +46,13 @@ export function isWeekStart(value: string): boolean {
   return isLocalDate(value) && Temporal.PlainDate.from(value).dayOfWeek === MONDAY;
 }
 
-type ZonedTimeToUtcArgs = { localDate: string; time: string; timeZone: string };
+type ZonedTimeToUtcArguments = { localDate: string; time: string; timeZone: string };
 
-export function zonedTimeToUtc({ localDate, time, timeZone }: ZonedTimeToUtcArgs): Date {
+export function zonedTimeToUtc({ localDate, time, timeZone }: ZonedTimeToUtcArguments): Date {
   return zonedTimeToUtcWhenAmbiguous({ localDate, time, timeZone, disambiguation: 'compatible' });
 }
 
-type ZonedTimeToUtcWhenAmbiguousArgs = {
+type ZonedTimeToUtcWhenAmbiguousArguments = {
   localDate: string;
   time: string;
   timeZone: string;
@@ -64,7 +64,7 @@ export function zonedTimeToUtcWhenAmbiguous({
   time,
   timeZone,
   disambiguation,
-}: ZonedTimeToUtcWhenAmbiguousArgs): Date {
+}: ZonedTimeToUtcWhenAmbiguousArguments): Date {
   const instant = Temporal.PlainDate.from(localDate)
     .toPlainDateTime(Temporal.PlainTime.from(time))
     .toZonedDateTime(timeZone, { disambiguation })

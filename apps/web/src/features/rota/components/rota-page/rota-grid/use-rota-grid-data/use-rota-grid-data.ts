@@ -5,9 +5,9 @@ import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/sh
 import { layOutShifts } from '@/features/rota/components/rota-page/rota-grid/shift-layout/shift-layout';
 import { useUnavailableOnRota } from '@/features/rota/components/rota-page/rota-grid/unavailable-on-rota/unavailable-on-rota';
 
-type UseRotaGridDataArgs = { rotaRef: RotaRef; today: string };
+type UseRotaGridDataArguments = { rotaRef: RotaRef; today: string };
 
-export function useRotaGridData({ rotaRef, today }: UseRotaGridDataArgs) {
+export function useRotaGridData({ rotaRef, today }: UseRotaGridDataArguments) {
   const week = useRotaWeek(rotaRef);
   const { status, shifts, removedShifts, closedDates, bankHolidays, staffMembersOnRota, staffMembersRemovedFromRota } =
     week;

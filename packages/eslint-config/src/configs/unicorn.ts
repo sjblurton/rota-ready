@@ -107,9 +107,5 @@ export const unicorn = defineConfig([
     files: ['**/*.{test,e2e,shots}.{ts,tsx}', '**/__test__/**', 'apps/web/e2e/**'],
     rules: off(['unicorn/no-await-expression-member', 'unicorn/no-unnecessary-parameters']),
   },
-  {
-    ignores: ['apps/api/**'],
-    rules: off(['unicorn/name-replacements']),
-  },
   { rules: off(rulesStillToTurnOn) },
 ]);

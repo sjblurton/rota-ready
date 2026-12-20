@@ -18,7 +18,7 @@ import {
 const venueName = 'The Rose & Crown';
 const rotaWeekUrl = /\/rota\/\d{4}-\d{2}-\d{2}$/;
 
-type OwnerMovesWednesdayToArgs = { oldTimes: string; start: string };
+type OwnerMovesWednesdayToArguments = { oldTimes: string; start: string };
 
 type StaffMemberDay = { staffMemberName: string; day: string };
 
@@ -350,7 +350,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await privateWindow.close();
   });
 
-  async function ownerMovesWednesdayTo({ oldTimes, start }: OwnerMovesWednesdayToArgs) {
+  async function ownerMovesWednesdayTo({ oldTimes, start }: OwnerMovesWednesdayToArguments) {
     const wednesday = addDays(nextWeek, 2);
     await editShiftButton({ staffMemberName: 'Sam Jones', day: wednesday }, oldTimes).click();
     const dialog = page.getByRole('dialog');

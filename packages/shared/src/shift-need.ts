@@ -11,9 +11,9 @@ const headcountSchema = z
   .min(1, validationMessage.shiftNeedHeadcount)
   .max(SHIFT_NEED_HEADCOUNT_LIMIT, validationMessage.shiftNeedHeadcount);
 
-type RefineEndsAfterStartArgs = { startTime: string | null; endTime: string | null };
+type RefineEndsAfterStartArguments = { startTime: string | null; endTime: string | null };
 
-function refineEndsAfterStart({ startTime, endTime }: RefineEndsAfterStartArgs, context: z.RefinementCtx) {
+function refineEndsAfterStart({ startTime, endTime }: RefineEndsAfterStartArguments, context: z.RefinementCtx) {
   if (startTime !== null && startTime === endTime) {
     context.addIssue({ code: 'custom', path: ['endTime'], message: validationMessage.shiftEndsBeforeStart });
   }

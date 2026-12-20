@@ -80,14 +80,14 @@ async function createConfirmedUser({ email, password }: Credentials) {
   if (error) throw new Error(`Could not create ${email}: ${error.message}`);
 }
 
-type OwnerWithTokenArgs = {
+type OwnerWithTokenArguments = {
   baseURL: string;
   email: string;
   password: string;
   accessToken: string;
 };
 
-async function ownerWithToken({ baseURL, email, password, accessToken }: OwnerWithTokenArgs) {
+async function ownerWithToken({ baseURL, email, password, accessToken }: OwnerWithTokenArguments) {
   const api = await request.newContext({
     baseURL,
     extraHTTPHeaders: { authorization: `Bearer ${accessToken}` },
@@ -118,9 +118,9 @@ export async function signInOwner(baseURL: string | undefined, { email, password
   return ownerWithToken({ baseURL, email, password, accessToken: data.session.access_token });
 }
 
-type CreateVenueArgs = { name: string; timeZone: string };
+type CreateVenueArguments = { name: string; timeZone: string };
 
-export async function createVenue(owner: Owner, details: CreateVenueArgs) {
+export async function createVenue(owner: Owner, details: CreateVenueArguments) {
   return venueSchema.parse(await ok(await owner.api.post('/api/venues', { data: details })));
 }
 
@@ -130,35 +130,35 @@ export async function addRole(owner: Owner, { venueId, name }: NamedInVenue) {
   return roleSchema.parse(await ok(await owner.api.post(`/api/venues/${venueId}/roles`, { data: { name } })));
 }
 
-type AddDepartmentArgs = { name: string; currentDepartmentName?: string };
+type AddDepartmentArguments = { name: string; currentDepartmentName?: string };
 
-export async function addDepartment(owner: Owner, venueId: string, details: AddDepartmentArgs) {
+export async function addDepartment(owner: Owner, venueId: string, details: AddDepartmentArguments) {
   return departmentSchema.parse(
     await ok(await owner.api.post(`/api/venues/${venueId}/departments`, { data: details })),
   );
 }
 
-type DepartmentNamedArgs = { venueId: string; departmentName: string };
+type DepartmentNamedArguments = { venueId: string; departmentName: string };
 
-async function departmentNamed(owner: Owner, { venueId, departmentName }: DepartmentNamedArgs) {
+async function departmentNamed(owner: Owner, { venueId, departmentName }: DepartmentNamedArguments) {
   const departments = departmentListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/departments`)));
   const department = departments.find((candidate) => candidate.name === departmentName);
   if (!department) throw new Error(`The Venue has no ${departmentName} Department`);
   return department;
 }
 
-type MoveRoleArgs = { venueId: string; roleId: string; departmentName: string };
+type MoveRoleArguments = { venueId: string; roleId: string; departmentName: string };
 
-export async function moveRole(owner: Owner, { venueId, roleId, departmentName }: MoveRoleArgs) {
+export async function moveRole(owner: Owner, { venueId, roleId, departmentName }: MoveRoleArguments) {
   const department = await departmentNamed(owner, { venueId, departmentName });
   await ok(
     await owner.api.post(`/api/venues/${venueId}/roles/${roleId}/move`, { data: { departmentId: department.id } }),
   );
 }
 
-type AddRotaRowArgs = { departmentName: string; weekStart: string; staffMemberId: string };
+type AddRotaRowArguments = { departmentName: string; weekStart: string; staffMemberId: string };
 
-export async function addRotaRow(owner: Owner, venueId: string, row: AddRotaRowArgs) {
+export async function addRotaRow(owner: Owner, venueId: string, row: AddRotaRowArguments) {
   const department = await departmentNamed(owner, { venueId, departmentName: row.departmentName });
   await ok(
     await owner.api.post(`/api/venues/${venueId}/departments/${department.id}/rotas/${row.weekStart}/rows`, {
@@ -167,42 +167,51 @@ export async function addRotaRow(owner: Owner, venueId: string, row: AddRotaRowA
   );
 }
 
-type AddRoleToDepartmentArgs = { venueId: string; name: string; departmentName: string };
+type AddRoleToDepartmentArguments = { venueId: string; name: string; departmentName: string };
 
-export async function addRoleToDepartment(owner: Owner, { venueId, name, departmentName }: AddRoleToDepartmentArgs) {
+export async function addRoleToDepartment(
+  owner: Owner,
+  { venueId, name, departmentName }: AddRoleToDepartmentArguments,
+) {
   const department = await departmentNamed(owner, { venueId, departmentName });
   return roleSchema.parse(
     await ok(await owner.api.post(`/api/venues/${venueId}/roles`, { data: { name, departmentId: department.id } })),
   );
 }
 
-type AddStaffMemberArgs = { name: string; roleId: string; email?: string; phone?: string };
+type AddStaffMemberArguments = { name: string; roleId: string; email?: string; phone?: string };
 
-export async function addStaffMember(owner: Owner, venueId: string, details: AddStaffMemberArgs) {
+export async function addStaffMember(owner: Owner, venueId: string, details: AddStaffMemberArguments) {
   return staffMemberSchema.parse(
     await ok(await owner.api.post(`/api/venues/${venueId}/staff-members`, { data: details })),
   );
 }
 
-type SetStaffMemberRolesArgs = {
+type SetStaffMemberRolesArguments = {
   venueId: string;
   staffMemberId: string;
   roles: { roleIds: string[]; usualRoleId: string };
 };
 
-export async function setStaffMemberRoles(owner: Owner, { venueId, staffMemberId, roles }: SetStaffMemberRolesArgs) {
+export async function setStaffMemberRoles(
+  owner: Owner,
+  { venueId, staffMemberId, roles }: SetStaffMemberRolesArguments,
+) {
   return staffMemberSchema.parse(
     await ok(await owner.api.put(`/api/venues/${venueId}/staff-members/${staffMemberId}/roles`, { data: roles })),
   );
 }
 
-type SetStaffMemberHoursArgs = {
+type SetStaffMemberHoursArguments = {
   venueId: string;
   staffMemberId: string;
   hours: { targetHours: number | null; maximumHours: number | null };
 };
 
-export async function setStaffMemberHours(owner: Owner, { venueId, staffMemberId, hours }: SetStaffMemberHoursArgs) {
+export async function setStaffMemberHours(
+  owner: Owner,
+  { venueId, staffMemberId, hours }: SetStaffMemberHoursArguments,
+) {
   await ok(await owner.api.put(`/api/venues/${venueId}/staff-members/${staffMemberId}/hours`, { data: hours }));
 }
 
@@ -212,37 +221,37 @@ async function firstDepartmentPath(owner: Owner, venueId: string) {
   return `/api/venues/${venueId}/departments/${first.id}`;
 }
 
-type SetOpeningHoursArgs = { weekdays: number[]; periods: { opensAt: string; closesAt: string }[] };
+type SetOpeningHoursArguments = { weekdays: number[]; periods: { opensAt: string; closesAt: string }[] };
 
-export async function setOpeningHours(owner: Owner, venueId: string, openingHours: SetOpeningHoursArgs) {
+export async function setOpeningHours(owner: Owner, venueId: string, openingHours: SetOpeningHoursArguments) {
   await ok(await owner.api.put(`${await firstDepartmentPath(owner, venueId)}/opening-hours`, { data: openingHours }));
 }
 
-type AddShiftNeedArgs = { roleId: string; weekday: number; startTime: string; endTime: string; headcount: number };
+type AddShiftNeedArguments = { roleId: string; weekday: number; startTime: string; endTime: string; headcount: number };
 
-export async function addShiftNeed(owner: Owner, venueId: string, details: AddShiftNeedArgs) {
+export async function addShiftNeed(owner: Owner, venueId: string, details: AddShiftNeedArguments) {
   await ok(await owner.api.post(`${await firstDepartmentPath(owner, venueId)}/shift-needs`, { data: details }));
 }
 
-type AddClosedSpecialDayArgs = { venueId: string; date: string };
+type AddClosedSpecialDayArguments = { venueId: string; date: string };
 
-export async function addClosedSpecialDay(owner: Owner, { venueId, date }: AddClosedSpecialDayArgs) {
+export async function addClosedSpecialDay(owner: Owner, { venueId, date }: AddClosedSpecialDayArguments) {
   await ok(await owner.api.post(`/api/venues/${venueId}/special-days`, { data: { date, note: null, periods: [] } }));
 }
 
-type AddUnavailableDateArgs = {
+type AddUnavailableDateArguments = {
   venueId: string;
   staffMemberId: string;
   dates: { firstDate: string; lastDate?: string; note?: string };
 };
 
-export async function addUnavailableDate(owner: Owner, { venueId, staffMemberId, dates }: AddUnavailableDateArgs) {
+export async function addUnavailableDate(owner: Owner, { venueId, staffMemberId, dates }: AddUnavailableDateArguments) {
   await ok(
     await owner.api.post(`/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-dates`, { data: dates }),
   );
 }
 
-type AddUnavailableEveryWeekArgs = {
+type AddUnavailableEveryWeekArguments = {
   venueId: string;
   staffMemberId: string;
   entry: { days: string; time: string; startsAt?: string; endsAt?: string };
@@ -250,7 +259,7 @@ type AddUnavailableEveryWeekArgs = {
 
 export async function addUnavailableEveryWeek(
   owner: Owner,
-  { venueId, staffMemberId, entry }: AddUnavailableEveryWeekArgs,
+  { venueId, staffMemberId, entry }: AddUnavailableEveryWeekArguments,
 ) {
   await ok(
     await owner.api.post(`/api/venues/${venueId}/staff-members/${staffMemberId}/unavailable-every-week`, {
@@ -263,13 +272,16 @@ export async function setCloseDownTime(owner: Owner, venueId: string, closeDownM
   await ok(await owner.api.patch(await firstDepartmentPath(owner, venueId), { data: { closeDownMinutes } }));
 }
 
-type SetDepartmentHoursArgs = {
+type SetDepartmentHoursArguments = {
   venueId: string;
   departmentName: string;
   hours: { weekdays: number[]; periods: { opensAt: string; closesAt: string }[]; closeDownMinutes: number };
 };
 
-export async function setDepartmentHours(owner: Owner, { venueId, departmentName, hours }: SetDepartmentHoursArgs) {
+export async function setDepartmentHours(
+  owner: Owner,
+  { venueId, departmentName, hours }: SetDepartmentHoursArguments,
+) {
   const department = await departmentNamed(owner, { venueId, departmentName });
   const path = `/api/venues/${venueId}/departments/${department.id}`;
   const { closeDownMinutes, ...openingHours } = hours;
@@ -293,9 +305,9 @@ export async function staffMemberNamed(owner: Owner, { venueId, name }: NamedInV
   return staffMember;
 }
 
-type AddShiftArgs = { id: string; timeZone: string };
+type AddShiftArguments = { id: string; timeZone: string };
 
-export async function addShift(owner: Owner, venue: AddShiftArgs, details: ShiftDetails) {
+export async function addShift(owner: Owner, venue: AddShiftArguments, details: ShiftDetails) {
   const weekStart = weekStartOf(new Date(`${details.date}T12:00:00Z`), 'UTC');
   const shift = shiftFormSchema(() => ({
     timeZone: venue.timeZone,
@@ -315,28 +327,31 @@ export async function addShift(owner: Owner, venue: AddShiftArgs, details: Shift
   );
 }
 
-type PublishWeekArgs = { venueId: string; weekStart: string };
+type PublishWeekArguments = { venueId: string; weekStart: string };
 
-export async function publishWeek(owner: Owner, { venueId, weekStart }: PublishWeekArgs) {
+export async function publishWeek(owner: Owner, { venueId, weekStart }: PublishWeekArguments) {
   await ok(await owner.api.post(`${await firstDepartmentPath(owner, venueId)}/rotas/${weekStart}/publish`));
 }
 
-type StaffLinkOfArgs = { venueId: string; staffMemberId: string };
+type StaffLinkOfArguments = { venueId: string; staffMemberId: string };
 
-export async function staffLinkOf(owner: Owner, { venueId, staffMemberId }: StaffLinkOfArgs) {
+export async function staffLinkOf(owner: Owner, { venueId, staffMemberId }: StaffLinkOfArguments) {
   const { token } = staffLinkSchema.parse(
     await ok(await owner.api.get(`/api/venues/${venueId}/staff-members/${staffMemberId}/staff-link`)),
   );
   return new URL(`/s/${token}`, owner.baseURL).href;
 }
 
-type RespondAsStaffMemberArgs = {
+type RespondAsStaffMemberArguments = {
   staffLink: string;
   shiftId: string;
   response: { response: 'confirmed' } | { response: 'declined'; declineReason?: string };
 };
 
-export async function respondAsStaffMember(owner: Owner, { staffLink, shiftId, response }: RespondAsStaffMemberArgs) {
+export async function respondAsStaffMember(
+  owner: Owner,
+  { staffLink, shiftId, response }: RespondAsStaffMemberArguments,
+) {
   const token = new URL(staffLink).pathname.split('/').at(-1);
   const staffMember = await request.newContext({ baseURL: owner.baseURL });
   const page = (await ok(await staffMember.get(`/api/staff-links/${String(token)}`))) as {
@@ -358,9 +373,9 @@ export async function putVenueOnPlan(venueId: string, plan: Plan) {
   await db.end();
 }
 
-type SignUpManagerArgs = { baseURL: string | undefined; venueId: string };
+type SignUpManagerArguments = { baseURL: string | undefined; venueId: string };
 
-export async function signUpManager({ baseURL, venueId }: SignUpManagerArgs) {
+export async function signUpManager({ baseURL, venueId }: SignUpManagerArguments) {
   const manager = await signUpOwner(baseURL, { email: `e2e-manager-${randomUUID()}@example.com` });
   const user = (await ok(await manager.api.get('/api/me'))) as { id: string };
   const db = new pg.Client({ connectionString: requiredEnv('DATABASE_URL') });

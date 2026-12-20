@@ -9,9 +9,9 @@ import { staffLinkPageQuery } from '@/features/staff-links/queries/staff-link-qu
 import { shiftsToConfirm } from '../shifts-to-confirm/shifts-to-confirm';
 import { countShiftsWithNewTimes } from './count-shifts-with-new-times/count-shifts-with-new-times';
 
-type CountConfirmedArgs = { sent: StaffLinkShift[]; now: StaffLinkShift[] };
+type CountConfirmedArguments = { sent: StaffLinkShift[]; now: StaffLinkShift[] };
 
-function countSentShiftsNowConfirmed({ sent, now }: CountConfirmedArgs) {
+function countSentShiftsNowConfirmed({ sent, now }: CountConfirmedArguments) {
   return sent.filter(({ id }) => now.find((current) => current.id === id)?.response === shiftResponse.confirmed).length;
 }
 
@@ -24,7 +24,7 @@ export type ConfirmAllOutcome = {
   dataUpdatedAt: number;
 };
 
-type ConfirmWeekArgs = { weekStart: string; weekShifts: StaffLinkShift[] };
+type ConfirmWeekArguments = { weekStart: string; weekShifts: StaffLinkShift[] };
 
 export function useConfirmWeeks(token: string) {
   const queryClient = useQueryClient();
@@ -34,7 +34,7 @@ export function useConfirmWeeks(token: string) {
   const [outcome, setOutcome] = useState<ConfirmAllOutcome | null>(null);
   const isBusy = confirmShifts.isPending || isAnswering;
 
-  function confirmWeek({ weekStart, weekShifts }: ConfirmWeekArgs) {
+  function confirmWeek({ weekStart, weekShifts }: ConfirmWeekArguments) {
     if (isBusy) return;
     setOutcome(null);
     confirmShifts.mutate(shiftsToConfirm(weekShifts), {

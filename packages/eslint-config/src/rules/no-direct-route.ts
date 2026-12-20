@@ -29,7 +29,7 @@ export const noDirectRoute: Rule.RuleModule = {
     const allowedRoutes = allowedRoutesOf(context.options[0]);
     return {
       CallExpression(node) {
-        const { callee, arguments: args } = node;
+        const { callee, arguments: callArguments } = node;
         if (
           callee.type !== 'MemberExpression' ||
           (callee.property.type !== 'Identifier' && callee.property.type !== 'Literal')
@@ -42,14 +42,14 @@ export const noDirectRoute: Rule.RuleModule = {
             : callee.property.type === 'Literal'
               ? String(callee.property.value)
               : '';
-        if (name === 'route' && args.length === 1) {
+        if (name === 'route' && callArguments.length === 1) {
           context.report({ node, messageId: 'directRoute' });
           return;
         }
-        if (!ROUTE_METHODS.has(name) || args.length < 2) {
+        if (!ROUTE_METHODS.has(name) || callArguments.length < 2) {
           return;
         }
-        const [path] = args;
+        const [path] = callArguments;
         if (
           path?.type === 'Literal' &&
           typeof path.value === 'string' &&

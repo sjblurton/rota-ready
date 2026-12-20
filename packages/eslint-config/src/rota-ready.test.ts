@@ -4,12 +4,16 @@ import { ESLint } from 'eslint';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { rotaReady } from './rota-ready.ts';
 
-const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
+const repositoryRoot = fileURLToPath(new URL('../../..', import.meta.url));
 const noteDialog = 'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx';
 
 async function rulesFor(file: string): Promise<Record<string, unknown[]>> {
-  const eslint = new ESLint({ cwd: repoRoot, overrideConfigFile: true, baseConfig: rotaReady({ root: repoRoot }) });
-  const config = await eslint.calculateConfigForFile(path.join(repoRoot, file));
+  const eslint = new ESLint({
+    cwd: repositoryRoot,
+    overrideConfigFile: true,
+    baseConfig: rotaReady({ root: repositoryRoot }),
+  });
+  const config = await eslint.calculateConfigForFile(path.join(repositoryRoot, file));
   if (!config?.rules) throw new Error(`ESLint has no config for ${file}`);
   return config.rules;
 }
@@ -249,8 +253,12 @@ describe('the unicorn rules rotaReady turns on', () => {
     let failedRules: (string | null)[];
 
     beforeEach(async () => {
-      const eslint = new ESLint({ cwd: repoRoot, overrideConfigFile: true, baseConfig: rotaReady({ root: repoRoot }) });
-      const results = await eslint.lintText(code, { filePath: path.join(repoRoot, '.github/scripts', file) });
+      const eslint = new ESLint({
+        cwd: repositoryRoot,
+        overrideConfigFile: true,
+        baseConfig: rotaReady({ root: repositoryRoot }),
+      });
+      const results = await eslint.lintText(code, { filePath: path.join(repositoryRoot, '.github/scripts', file) });
       failedRules = results.flatMap(({ messages }) => messages.map(({ ruleId }) => ruleId));
     });
 

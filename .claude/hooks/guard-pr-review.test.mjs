@@ -6,9 +6,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const hook = path.join(import.meta.dirname, 'guard-pr-review.mjs');
 
-function reviewStarted(args) {
+function reviewStarted(skillArguments) {
   return {
-    message: { content: [{ type: 'tool_use', id: 'review-1', name: 'Skill', input: { skill: 'code-review', args } }] },
+    message: {
+      content: [
+        { type: 'tool_use', id: 'review-1', name: 'Skill', input: { skill: 'code-review', args: skillArguments } },
+      ],
+    },
   };
 }
 
@@ -92,8 +96,8 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
   it.each([['medium 123'], ['high 5 --max-findings 12'], ['medium /tmp/12-wt']])(
     'blocks when the finished review was of something else, `%s`',
-    (args) => {
-      expect(runHook('gh pr ready 12', [reviewStarted(args), reviewFinished]).status).toBe(2);
+    (skillArguments) => {
+      expect(runHook('gh pr ready 12', [reviewStarted(skillArguments), reviewFinished]).status).toBe(2);
     },
   );
 });

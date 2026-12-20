@@ -9,14 +9,14 @@ export interface RotaDay {
   bankHolidayTitle: string | null;
 }
 
-type RotaDaysOfArgs = {
+type RotaDaysOfArguments = {
   weekStart: string;
   today: string;
   closedDates: string[];
   bankHolidays: BankHoliday[];
 };
 
-export function rotaDaysOf({ weekStart, today, closedDates, bankHolidays }: RotaDaysOfArgs): RotaDay[] {
+export function rotaDaysOf({ weekStart, today, closedDates, bankHolidays }: RotaDaysOfArguments): RotaDay[] {
   return weekDays(weekStart).map((date) => ({
     date,
     isToday: date === today,

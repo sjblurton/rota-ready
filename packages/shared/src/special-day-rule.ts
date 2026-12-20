@@ -23,9 +23,9 @@ export function yearlyDateIn(localDate: string, year: number): string | null {
   return inYear.day === day ? inYear.toString() : null;
 }
 
-type YearlyDatesFromArgs = { localDate: string; fromDate: string; count: number };
+type YearlyDatesFromArguments = { localDate: string; fromDate: string; count: number };
 
-export function yearlyDatesFrom({ localDate, fromDate, count }: YearlyDatesFromArgs): string[] {
+export function yearlyDatesFrom({ localDate, fromDate, count }: YearlyDatesFromArguments): string[] {
   const dates: string[] = [];
   for (let year = Temporal.PlainDate.from(fromDate).year; dates.length < count; year += 1) {
     const date = yearlyDateIn(localDate, year);

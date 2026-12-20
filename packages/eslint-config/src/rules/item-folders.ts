@@ -1,7 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Rule } from 'eslint';
-import { isMainFileOf, moduleName, type RepoLayout, repoLayout, webPlacement } from './repo-layout.ts';
+import {
+  isMainFileOf,
+  moduleName,
+  type RepositoryLayout as RepositoryLayout,
+  repositoryLayout as repositoryLayout,
+  webPlacement,
+} from './repo-layout.ts';
 
 const featureKinds = new Set(['components', 'hooks', 'queries', 'utils', 'schemas']);
 
@@ -12,14 +18,14 @@ interface Problem {
   data?: Record<string, string>;
 }
 
-type HasMainFileArgs = { folder: string; file: string };
+type HasMainFileArguments = { folder: string; file: string };
 
-function hasMainFile({ folder, file }: HasMainFileArgs) {
+function hasMainFile({ folder, file }: HasMainFileArguments) {
   const main = path.join(folder, path.basename(folder));
   return isMainFileOf({ file, folder }) || fs.existsSync(`${main}.ts`) || fs.existsSync(`${main}.tsx`);
 }
 
-function itemFolderProblem(layout: RepoLayout, file: string): Problem | null {
+function itemFolderProblem(layout: RepositoryLayout, file: string): Problem | null {
   const placement = webPlacement(layout, file);
   if (!placement) return null;
   const { feature, kindFolder, itemFolders } = placement;
@@ -34,7 +40,7 @@ function itemFolderProblem(layout: RepoLayout, file: string): Problem | null {
 }
 
 export function itemFolders(root: string): Rule.RuleModule {
-  const layout = repoLayout(root);
+  const layout = repositoryLayout(root);
   return {
     meta: {
       type: 'problem',
