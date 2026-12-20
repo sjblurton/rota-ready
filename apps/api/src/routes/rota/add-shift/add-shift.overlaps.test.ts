@@ -154,7 +154,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
       });
 
       it('accepts one and responds to the others with 409', () => {
-        expect(responses.map((each) => each.status).sort()).toEqual([201, 409, 409, 409]);
+        expect(responses.map((each) => each.status).sort((a, b) => a - b)).toEqual([201, 409, 409, 409]);
       });
 
       it('stores only one of them beside the existing Shift', async () => {

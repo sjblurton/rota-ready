@@ -2,8 +2,12 @@ import type { Rule } from 'eslint';
 
 const ROUTE_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'all', 'head', 'options']);
 
-interface Options {
-  allowedRoutes?: string[];
+function allowedRoutesOf(option: unknown): string[] {
+  if (typeof option !== 'object' || option === null || !('allowedRoutes' in option)) return [];
+  const { allowedRoutes } = option;
+  return Array.isArray(allowedRoutes)
+    ? allowedRoutes.filter((route): route is string => typeof route === 'string')
+    : [];
 }
 
 export const noDirectRoute: Rule.RuleModule = {
@@ -22,7 +26,7 @@ export const noDirectRoute: Rule.RuleModule = {
     },
   },
   create(context) {
-    const { allowedRoutes = [] } = (context.options[0] ?? {}) as Options;
+    const allowedRoutes = allowedRoutesOf(context.options[0]);
     return {
       CallExpression(node) {
         const { callee, arguments: args } = node;
