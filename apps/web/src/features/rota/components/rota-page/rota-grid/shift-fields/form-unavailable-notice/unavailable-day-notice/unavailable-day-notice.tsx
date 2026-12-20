@@ -13,7 +13,9 @@ type UnavailableDayNoticeProps = {
 export function UnavailableDayNotice({ venueId, name, unavailable, clashShown }: UnavailableDayNoticeProps) {
   const { t } = useTranslation();
   const hasNote = unavailable.dates.some(({ note }) => Boolean(note));
-  if (clashShown && !hasNote) return null;
+  if (clashShown && !hasNote) {
+    return null;
+  }
   const Icon = unavailable.allDay ? CalendarX : Clock;
   return (
     <div className="flex items-start gap-2 rounded-md border border-unavailable-border bg-unavailable px-3 py-2 text-sm text-unavailable-foreground">

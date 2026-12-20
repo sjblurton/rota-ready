@@ -35,8 +35,11 @@ export function useEditSpecialDayForm(venueId: string, specialDay: SpecialDay, o
   }
 
   function save(request: SpecialDayRequest) {
-    if (isOneYearOnly) oneYearMutation.mutate(request);
-    else edit.mutate(withBankHoliday(request, bankHoliday));
+    if (isOneYearOnly) {
+      oneYearMutation.mutate(request);
+    } else {
+      edit.mutate(withBankHoliday(request, bankHoliday));
+    }
   }
 
   return {

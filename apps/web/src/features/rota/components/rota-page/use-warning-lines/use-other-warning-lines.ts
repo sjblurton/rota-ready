@@ -50,7 +50,9 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
     }));
   const unavailable = unavailableWarnings.flatMap((warning) => {
     const shift = shiftsOnGrid.find(({ id }) => id === warning.shiftId);
-    if (!shift) return [];
+    if (!shift) {
+      return [];
+    }
     return [
       {
         key: `unavailable-${warning.shiftId}`,

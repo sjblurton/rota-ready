@@ -14,9 +14,14 @@ export function SignupPage() {
 
   async function signUp(credentials: Credentials) {
     const { data, error } = await signUpWithConfirmation(credentials);
-    if (error) return formMessageOrToast(t, error.code);
-    if (data.session) await navigate({ to: '/' });
-    else setEmailToConfirm(credentials.email);
+    if (error) {
+      return formMessageOrToast(t, error.code);
+    }
+    if (data.session) {
+      await navigate({ to: '/' });
+    } else {
+      setEmailToConfirm(credentials.email);
+    }
     return null;
   }
 

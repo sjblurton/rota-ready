@@ -99,7 +99,9 @@ async function streamDraft({ rotaRef, request, signal, onAction }: StreamDraftAr
     const draftEvents = typedEventsFrom(draftEventSchema, parser.push(chunk));
     for (const draftEvent of draftEvents) {
       onAction(draftEvent);
-      if (draftEvent.event !== draftEventName.shift && draftEvent.event !== draftEventName.skipped) return;
+      if (draftEvent.event !== draftEventName.shift && draftEvent.event !== draftEventName.skipped) {
+        return;
+      }
     }
   }
   onAction(failedWith(undefined));
@@ -114,7 +116,9 @@ export function useDraftWithAi(rotaRef: RotaRef) {
   const { venueId, departmentId, weekStart } = rotaRef;
   useEffect(
     () => () => {
-      if (!inFlight.current) return;
+      if (!inFlight.current) {
+        return;
+      }
       inFlight.current.abort();
       queueMicrotask(() => refetchOrForgetRota(queryClient, { venueId, departmentId, weekStart }));
     },
@@ -134,8 +138,12 @@ export function useDraftWithAi(rotaRef: RotaRef) {
       inFlight.current = null;
       refetchRotaAfterShiftsChange(queryClient, rotaRef);
     }
-    if (action.event !== draftEventName.shift) refetchDraftAllowance(queryClient, rotaRef);
-    if (action.event === draftEventName.done) recordUsageEvent(usageEventName.draft_finished, rotaRef.venueId);
+    if (action.event !== draftEventName.shift) {
+      refetchDraftAllowance(queryClient, rotaRef);
+    }
+    if (action.event === draftEventName.done) {
+      recordUsageEvent(usageEventName.draft_finished, rotaRef.venueId);
+    }
     dispatch(action);
   }
 
@@ -147,13 +155,17 @@ export function useDraftWithAi(rotaRef: RotaRef) {
     recordUsageEvent(usageEventName.draft_started, rotaRef.venueId);
     dispatch({ event: draftActionName.started });
     streamDraft({ rotaRef, request, signal: controller.signal, onAction }).catch((error: unknown) => {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) {
+        return;
+      }
       onAction(failedWith(error instanceof ApiError ? error.code : undefined));
     });
   }
 
   function stop() {
-    if (!inFlight.current) return;
+    if (!inFlight.current) {
+      return;
+    }
     inFlight.current.abort();
     inFlight.current = null;
     refetchRotaAfterShiftsChange(queryClient, rotaRef);

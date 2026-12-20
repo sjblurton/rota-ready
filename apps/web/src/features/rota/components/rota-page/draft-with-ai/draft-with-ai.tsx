@@ -18,7 +18,9 @@ export function DraftWithAi({ rotaRef, weekStarted }: DraftWithAiProps) {
   const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
   const [open, setOpen] = useState(false);
 
-  if (weekStarted || !venue.canDraftRota || rota.status !== rotaStatus.draft) return null;
+  if (weekStarted || !venue.canDraftRota || rota.status !== rotaStatus.draft) {
+    return null;
+  }
 
   return (
     <>

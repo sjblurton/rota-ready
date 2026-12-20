@@ -8,7 +8,9 @@ type DurationText = (minutes: number) => string;
 function reasonText(t: TFunction, durationText: DurationText, { code, minutes = 0, date, department }: ShiftSkip) {
   const when = date ? formatLocalDate(date) : '';
   const duration = durationText(minutes);
-  if (code === shiftSkipCode.venue_closed && minutes > 0) return t('rota.draft.skip.venue_closed_past', { duration });
+  if (code === shiftSkipCode.venue_closed && minutes > 0) {
+    return t('rota.draft.skip.venue_closed_past', { duration });
+  }
   return t(`rota.draft.skip.${code}`, { date: when, duration, department });
 }
 
@@ -25,7 +27,9 @@ interface SkippedShiftsProps {
 export function SkippedShifts({ skipped }: SkippedShiftsProps) {
   const { t } = useTranslation();
   const durationText = useDurationText();
-  if (skipped.length === 0) return null;
+  if (skipped.length === 0) {
+    return null;
+  }
   return (
     <details className="text-sm">
       <summary className="cursor-pointer">{t('rota.draft.skipped', { count: skipped.length })}</summary>

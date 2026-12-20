@@ -4,7 +4,9 @@ import { accessToken } from '@/lib/supabase/supabase';
 
 export const Route = createFileRoute('/')({
   beforeLoad: async () => {
-    if (await accessToken()) throw redirect({ to: '/onboarding' });
+    if (await accessToken()) {
+      throw redirect({ to: '/onboarding' });
+    }
   },
   component: LandingPage,
 });

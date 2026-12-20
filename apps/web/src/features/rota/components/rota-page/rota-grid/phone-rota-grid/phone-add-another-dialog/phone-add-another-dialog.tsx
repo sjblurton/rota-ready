@@ -12,7 +12,9 @@ interface PhoneAddAnotherDialogProps {
 export function PhoneAddAnotherDialog({ rotaRef, target, onClose }: PhoneAddAnotherDialogProps) {
   const { staffMembers } = useRotaWeek(rotaRef);
   const staffMember = staffMembers.find(({ id }) => id === target?.staffMemberId);
-  if (!target || !staffMember) return null;
+  if (!target || !staffMember) {
+    return null;
+  }
   return (
     <AddShiftFormDialog
       rotaRef={rotaRef}

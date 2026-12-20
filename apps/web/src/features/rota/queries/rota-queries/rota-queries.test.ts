@@ -361,7 +361,9 @@ describe('when many Shifts are streamed into a Draft during one refetch', () => 
     queryClient.setQueryData(queryKey, rotaWith([], rotaStatus.draft));
     refetchRota(queryClient, rotaRef);
     await settle();
-    for (const shift of streamed) addShiftToRota(queryClient, rotaRef, shift);
+    for (const shift of streamed) {
+      addShiftToRota(queryClient, rotaRef, shift);
+    }
   });
 
   it('shows every Shift as they arrive', () => {

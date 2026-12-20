@@ -5,6 +5,8 @@ import type { FormWithShiftNeeds, ShiftNeedName } from '../shift-need-fields';
 export function useClearEndTimeMatchingStart(name: ShiftNeedName) {
   const { getValues, setValue } = useFormContext<FormWithShiftNeeds>();
   return (event: ChangeEvent<HTMLSelectElement>) => {
-    if (getValues(`${name}.endTime`) === event.target.value) setValue(`${name}.endTime`, '');
+    if (getValues(`${name}.endTime`) === event.target.value) {
+      setValue(`${name}.endTime`, '');
+    }
   };
 }

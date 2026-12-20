@@ -24,7 +24,9 @@ function authErrorMessage(t: TFunction, code: string | undefined): string {
 }
 
 export function formMessageOrToast(t: TFunction, code: string | undefined): string | null {
-  if (authErrorBelongsToForm(code)) return authErrorMessage(t, code);
+  if (authErrorBelongsToForm(code)) {
+    return authErrorMessage(t, code);
+  }
   toast.error(authErrorMessage(t, code));
   return null;
 }

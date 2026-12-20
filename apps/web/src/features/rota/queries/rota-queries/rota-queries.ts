@@ -33,7 +33,9 @@ function refreshOrForget(queryClient: QueryClient, { venueId, keep }: RefreshOrF
   const cache = queryClient.getQueryCache();
   const rotaQueries = cache.findAll({ queryKey: allRotasKey(venueId) });
   for (const query of rotaQueries) {
-    if (query.queryHash === keep) continue;
+    if (query.queryHash === keep) {
+      continue;
+    }
     const isAnsweringNow = query.state.fetchStatus === 'fetching';
     if (isAnsweringNow && (query.state.data === undefined || !query.isActive())) {
       query
@@ -61,7 +63,9 @@ export function rotaQuery({ venueId, departmentId, weekStart }: RotaRef) {
         const cachedBefore = client.getQueryData(queryKey);
         const answer = await apiGet(rotaPath({ venueId, departmentId, weekStart }), rotaSchema);
         const cachedAfter = client.getQueryData(queryKey);
-        if (cachedAfter === undefined || cachedAfter === cachedBefore) return answer;
+        if (cachedAfter === undefined || cachedAfter === cachedBefore) {
+          return answer;
+        }
       }
     },
     staleTime: 'static',
@@ -173,7 +177,9 @@ export function removeRowFromRota(queryClient: QueryClient, rotaRef: RotaRef, st
 }
 
 function withRow(rota: Rota, staffMemberId: string): Rota {
-  if (rota.rows.some((row) => row.staffMemberId === staffMemberId)) return rota;
+  if (rota.rows.some((row) => row.staffMemberId === staffMemberId)) {
+    return rota;
+  }
   return { ...rota, rows: [...rota.rows, { staffMemberId }] };
 }
 
@@ -243,7 +249,9 @@ export function removeShiftFromRota(queryClient: QueryClient, rotaRef: RotaRef, 
 
 export function refetchRota(queryClient: QueryClient, rotaRef: RotaRef) {
   const { queryKey, queryFn } = rotaQuery(rotaRef);
-  if (typeof queryFn !== 'function') return;
+  if (typeof queryFn !== 'function') {
+    return;
+  }
   const options = { queryKey, queryFn };
   queryClient
     .getQueryCache()
@@ -258,7 +266,9 @@ export function forgetOtherRotas(queryClient: QueryClient, rotaRef: RotaRef) {
 
 export function forgetRota(queryClient: QueryClient, rotaRef: RotaRef) {
   const query = queryClient.getQueryCache().find({ queryKey: rotaQuery(rotaRef).queryKey, exact: true });
-  if (!query) return;
+  if (!query) {
+    return;
+  }
   if (query.state.fetchStatus !== 'fetching') {
     query.reset();
     return;

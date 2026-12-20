@@ -20,7 +20,9 @@ type RoleRowProps = {
 export function RoleRow({ venueId, role, roles, departments, action, onEdit, onDone }: RoleRowProps) {
   const { t } = useTranslation();
 
-  if (action === 'rename') return <RenameRoleForm venueId={venueId} role={role} onDone={onDone} />;
+  if (action === 'rename') {
+    return <RenameRoleForm venueId={venueId} role={role} onDone={onDone} />;
+  }
   if (action === 'merge') {
     return (
       <MergeRoleForm
@@ -41,7 +43,9 @@ export function RoleRow({ venueId, role, roles, departments, action, onEdit, onD
       />
     );
   }
-  if (action === 'archive') return <ArchiveRoleConfirmation venueId={venueId} role={role} onDone={onDone} />;
+  if (action === 'archive') {
+    return <ArchiveRoleConfirmation venueId={venueId} role={role} onDone={onDone} />;
+  }
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">

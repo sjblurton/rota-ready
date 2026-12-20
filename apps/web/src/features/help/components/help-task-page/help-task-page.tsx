@@ -56,7 +56,7 @@ type HelpTaskPageProps = { loggedIn: boolean; slug: string };
 export function HelpTaskPage({ loggedIn, slug }: HelpTaskPageProps) {
   const { t } = useTranslation();
   const task = helpTaskBySlug(slug);
-  if (!task)
+  if (!task) {
     return (
       <>
         <PublicHeader loggedIn={loggedIn} />
@@ -71,6 +71,7 @@ export function HelpTaskPage({ loggedIn, slug }: HelpTaskPageProps) {
         </main>
       </>
     );
+  }
   const Page = pages[task.slug];
   const paidExtra = paidExtraOf(task.slug);
 

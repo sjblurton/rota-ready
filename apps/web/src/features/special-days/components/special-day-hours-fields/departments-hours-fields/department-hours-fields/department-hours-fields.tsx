@@ -31,7 +31,9 @@ export function DepartmentHoursFields({ venueId, department, index }: Department
 
   function choiceText(choice: DepartmentHoursChoice, style: ChoiceStyle) {
     const { onlyHours, hours } = choiceHoursShown(choice, style, hoursOfEachChoice);
-    if (onlyHours) return hours;
+    if (onlyHours) {
+      return hours;
+    }
     const label =
       style === 'option'
         ? t(`specialDays.form.departmentHours.${choice}`)

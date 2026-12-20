@@ -28,7 +28,9 @@ export function SendUpdatesDialog({ rotaRef }: SendUpdatesDialogProps) {
   const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(useSendUpdates, rotaRef);
   const { staffNotifiedBy } = useRotaWeek(rotaRef);
 
-  if (!hasUnsentChanges && !open) return null;
+  if (!hasUnsentChanges && !open) {
+    return null;
+  }
 
   const date = formatLocalDate(rotaRef.weekStart, { withYear: true });
 

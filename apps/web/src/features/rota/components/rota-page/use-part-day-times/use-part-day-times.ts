@@ -7,7 +7,9 @@ export function usePartDayTimes() {
     new Intl.ListFormat(i18n.language).format(
       everyWeek.flatMap((entry) => {
         const time = unavailableTimeOf(entry);
-        if (time === unavailableTimeSchema.enum.all_day) return [];
+        if (time === unavailableTimeSchema.enum.all_day) {
+          return [];
+        }
         return [t(`rota.unavailableDay.${time}`, { startsAt: entry.startsAt ?? '', endsAt: entry.endsAt ?? '' })];
       }),
     );

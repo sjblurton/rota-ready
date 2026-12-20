@@ -7,9 +7,13 @@ export function useMaximumHoursSentence(rotaRef: RotaRef, staffMemberId: string)
   const { maximumHoursWarnings } = useRotaWeek(rotaRef);
   const duration = useDurationText();
   const warning = maximumHoursWarnings.find((each) => each.staffMemberId === staffMemberId);
-  if (!warning) return null;
+  if (!warning) {
+    return null;
+  }
   const values = { worked: duration(warning.workedMinutes), maximum: duration(warning.maximumMinutes) };
-  if (warning.otherDepartments.length === 0) return t('rota.maximumHoursWarning.shift', values);
+  if (warning.otherDepartments.length === 0) {
+    return t('rota.maximumHoursWarning.shift', values);
+  }
   const others = new Intl.ListFormat(i18n.language).format(
     warning.otherDepartments.map(({ department, minutes }) =>
       t('rota.maximumHoursWarning.inDepartment', { worked: duration(minutes), department }),

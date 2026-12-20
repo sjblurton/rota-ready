@@ -61,7 +61,9 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, s
   }
 
   function addAnother() {
-    if (!onAddAnother) return;
+    if (!onAddAnother) {
+      return;
+    }
     if (!isDirty) {
       onAddAnother(shift);
       return;

@@ -16,7 +16,9 @@ export function LongPeriodWarning({ name, index }: PeriodFieldProps) {
     name: [`${name}.${index}.opensAt`, `${name}.${index}.closesAt`],
   });
   const close = endTimeOptions(opensAt).find((option) => option.time === closesAt);
-  if (!close?.lengthMinutes || close.lengthMinutes <= LONG_PERIOD_MINUTES) return null;
+  if (!close?.lengthMinutes || close.lengthMinutes <= LONG_PERIOD_MINUTES) {
+    return null;
+  }
 
   const values = { length: lengthLabel(t, close.lengthMinutes), time: close.time };
 

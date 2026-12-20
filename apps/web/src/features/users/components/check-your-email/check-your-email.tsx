@@ -22,8 +22,11 @@ export function CheckYourEmail({ email, reason, onUseDifferentEmail }: CheckYour
     setSentAgain(false);
     const { error } = await resendConfirmationEmail(email);
     setSending(false);
-    if (error) formMessageOrToast(t, error.code);
-    else setSentAgain(true);
+    if (error) {
+      formMessageOrToast(t, error.code);
+    } else {
+      setSentAgain(true);
+    }
   }
 
   return (

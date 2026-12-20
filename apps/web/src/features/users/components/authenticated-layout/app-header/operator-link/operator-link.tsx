@@ -8,7 +8,9 @@ export function OperatorLink() {
   const { t } = useTranslation();
   const { isSuccess } = useQuery({ ...operatorQuery, retry: false });
 
-  if (!isSuccess) return null;
+  if (!isSuccess) {
+    return null;
+  }
 
   return (
     <Button asChild variant="ghost" size="sm">

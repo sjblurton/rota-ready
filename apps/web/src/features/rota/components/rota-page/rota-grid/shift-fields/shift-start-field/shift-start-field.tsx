@@ -18,7 +18,9 @@ export function ShiftStartField() {
 
   function onChange(event: ChangeEvent<HTMLSelectElement>) {
     clearErrors('root');
-    if (getValues('endTime') === event.target.value) setValue('endTime', '');
+    if (getValues('endTime') === event.target.value) {
+      setValue('endTime', '');
+    }
   }
 
   return (

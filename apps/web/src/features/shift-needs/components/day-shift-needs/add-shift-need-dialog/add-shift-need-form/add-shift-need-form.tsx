@@ -25,7 +25,9 @@ export function AddShiftNeedForm({ department, weekday, onDone }: AddShiftNeedFo
   });
   const add = useAddShiftNeed(department, { onSuccess: onDone });
 
-  if (!firstRole) return <NoRolesInDepartment />;
+  if (!firstRole) {
+    return <NoRolesInDepartment />;
+  }
 
   return (
     <FormProvider {...form}>

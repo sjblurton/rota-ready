@@ -72,11 +72,15 @@ function recover() {
 }
 
 export function noteApiAnswered() {
-  if (status.outage && navigator.onLine) recover();
+  if (status.outage && navigator.onLine) {
+    recover();
+  }
 }
 
 async function outageFromHealthCheck(): Promise<ApiOutage | undefined> {
-  if (!navigator.onLine) return apiOutage.offline;
+  if (!navigator.onLine) {
+    return apiOutage.offline;
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), API_GIVE_UP_AFTER_MS);
   const response = await fetch(`${apiBaseUrl}/api/health`, { cache: 'no-store', signal: controller.signal }).catch(
@@ -85,7 +89,9 @@ async function outageFromHealthCheck(): Promise<ApiOutage | undefined> {
   const body: unknown = await response?.json().catch(() => undefined);
   clearTimeout(timer);
   const health = healthResponseSchema.safeParse(body);
-  if (!response?.ok || !health.success) return unreachableOutage();
+  if (!response?.ok || !health.success) {
+    return unreachableOutage();
+  }
   return health.data.db === dbOk ? undefined : apiOutage.dbDown;
 }
 
@@ -96,7 +102,9 @@ function stopPolling() {
 
 function scheduleCheck() {
   stopPolling();
-  if (!status.outage || status.outage === apiOutage.offline || document.visibilityState === 'hidden') return;
+  if (!status.outage || status.outage === apiOutage.offline || document.visibilityState === 'hidden') {
+    return;
+  }
   const gap = HEALTH_CHECK_GAPS_MS[nextGap] ?? LONGEST_HEALTH_CHECK_GAP_MS;
   nextGap += 1;
   nextCheck = setTimeout(() => void checkHealth(), gap);
@@ -105,7 +113,9 @@ function scheduleCheck() {
 async function runCheck() {
   stopPolling();
   const outage = await outageFromHealthCheck();
-  if (!status.outage) return;
+  if (!status.outage) {
+    return;
+  }
   if (!outage) {
     recover();
     return;
@@ -122,9 +132,13 @@ function checkHealth() {
 }
 
 export function reportApiOutage(outage: ApiOutage) {
-  if (!status.outage) nextGap = 0;
+  if (!status.outage) {
+    nextGap = 0;
+  }
   setStatus({ outage });
-  if (!nextCheck && !checkInFlight) scheduleCheck();
+  if (!nextCheck && !checkInFlight) {
+    scheduleCheck();
+  }
 }
 
 export function outageBehindServerError() {
@@ -141,15 +155,21 @@ function checkWhenBackOnTab() {
     stopPolling();
     return;
   }
-  if (status.outage) void checkHealth();
+  if (status.outage) {
+    void checkHealth();
+  }
 }
 
 function checkWhenBackOnline() {
-  if (status.outage) void checkApiNow();
+  if (status.outage) {
+    void checkApiNow();
+  }
 }
 
 function reportOffline() {
-  if (wasApiCalled) reportApiOutage(apiOutage.offline);
+  if (wasApiCalled) {
+    reportApiOutage(apiOutage.offline);
+  }
 }
 
 export function watchBrowserConnection() {
@@ -168,14 +188,20 @@ export function showLoadingPage() {
   setStatus({ loadingPageShown: true });
   return () => {
     loadingPages -= 1;
-    if (loadingPages > 0) return;
-    if (requestsInFlight === 0) clearTimeout(slowHides);
+    if (loadingPages > 0) {
+      return;
+    }
+    if (requestsInFlight === 0) {
+      clearTimeout(slowHides);
+    }
     setStatus({ loadingPageShown: false, slow: status.slow && requestsInFlight > 0 });
   };
 }
 
 function hideSlowOnceQuiet() {
-  if (requestsInFlight > 0 || !status.slow) return;
+  if (requestsInFlight > 0 || !status.slow) {
+    return;
+  }
   slowHides = setTimeout(() => setStatus({ slow: false }), SLOW_HIDES_AFTER_QUIET_MS);
 }
 

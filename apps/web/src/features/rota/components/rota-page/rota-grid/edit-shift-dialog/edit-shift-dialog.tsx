@@ -81,7 +81,9 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
           onAddAnother={
             props.layout === 'phone'
               ? (saved) => {
-                  if (!openNow.current) return;
+                  if (!openNow.current) {
+                    return;
+                  }
                   setOpen(false);
                   props.onAddAnother(saved);
                 }

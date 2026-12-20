@@ -13,7 +13,9 @@ export function RemovedShifts({ token }: { token: string }) {
   } = useSuspenseQuery(staffLinkPageQuery(token));
   const shiftTimes = useShiftTimesFormat(timeZone);
 
-  if (removedShifts.length === 0) return null;
+  if (removedShifts.length === 0) {
+    return null;
+  }
 
   return (
     <section className="flex flex-col gap-3">

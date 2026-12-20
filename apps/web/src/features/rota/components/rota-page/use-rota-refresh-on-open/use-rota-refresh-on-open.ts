@@ -23,17 +23,23 @@ export function useRotaRefreshOnOpen(rotaRef: RotaRef) {
     const thisAsk = latestAsk.current;
     setState(refreshState.loading);
     const { queryKey, queryFn } = rotaQuery(rotaRef);
-    if (typeof queryFn !== 'function') return;
+    if (typeof queryFn !== 'function') {
+      return;
+    }
     const options = { queryKey, queryFn };
     queryClient
       .getQueryCache()
       .build(queryClient, options)
       .fetch(options, { cancelRefetch: true })
       .then(() => {
-        if (thisAsk === latestAsk.current) setState(refreshState.answered);
+        if (thisAsk === latestAsk.current) {
+          setState(refreshState.answered);
+        }
       })
       .catch((error: unknown) => {
-        if (thisAsk !== latestAsk.current) return;
+        if (thisAsk !== latestAsk.current) {
+          return;
+        }
         setState(refreshState.failed);
         toastApiError(t, error);
       });

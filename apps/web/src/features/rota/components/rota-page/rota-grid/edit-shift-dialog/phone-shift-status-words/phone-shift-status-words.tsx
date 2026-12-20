@@ -7,7 +7,9 @@ type PhoneShiftStatusWordsProps = { rotaRef: RotaRef; shift: Shift };
 
 export function PhoneShiftStatusWords({ rotaRef, shift }: PhoneShiftStatusWordsProps) {
   const { words } = usePhoneShiftMarks({ rotaRef, shift, warned: false });
-  if (words.length === 0) return null;
+  if (words.length === 0) {
+    return null;
+  }
   return (
     <ul className="flex flex-wrap gap-1">
       {words.map((word) => (

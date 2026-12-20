@@ -21,7 +21,9 @@ function storageKey(venueId: string) {
 function removeStoredViewedWeeks() {
   for (let index = sessionStorage.length - 1; index >= 0; index -= 1) {
     const key = sessionStorage.key(index);
-    if (key?.startsWith(KEY_PREFIX)) sessionStorage.removeItem(key);
+    if (key?.startsWith(KEY_PREFIX)) {
+      sessionStorage.removeItem(key);
+    }
   }
 }
 
@@ -45,9 +47,13 @@ type LastViewedWeekArguments = { now: Date; timeZone: string };
 
 function readStoredViewedWeek(venueId: string, { now, timeZone }: LastViewedWeekArguments) {
   const stored = sessionStorage.getItem(storageKey(venueId));
-  if (stored === null) return undefined;
+  if (stored === null) {
+    return undefined;
+  }
   const parsed = viewedWeekSchema.safeParse(JSON.parse(stored));
-  if (!parsed.success) return undefined;
+  if (!parsed.success) {
+    return undefined;
+  }
   const { weekStart, departmentId, rememberedAt } = parsed.data;
   const wasRememberedThisWeek = weekStartOf(new Date(rememberedAt), timeZone) === weekStartOf(now, timeZone);
   return wasRememberedThisWeek ? { weekStart, departmentId } : undefined;

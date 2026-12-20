@@ -67,7 +67,9 @@ export function AddUnavailableDateForm({ venueId, staffMember }: AddUnavailableD
                 onChange={(firstDate) => {
                   field.onChange(firstDate);
                   const lastDate = form.getValues('lastDate');
-                  if (lastDate && lastDate < firstDate) form.setValue('lastDate', '');
+                  if (lastDate && lastDate < firstDate) {
+                    form.setValue('lastDate', '');
+                  }
                 }}
               />
             )}

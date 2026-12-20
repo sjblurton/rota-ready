@@ -18,6 +18,8 @@ export function useUnavailableOnRota(rotaRef: RotaRef) {
 }
 
 export function unavailableDayCellClassName(unavailable: UnavailableDay | null) {
-  if (!unavailable) return null;
+  if (!unavailable) {
+    return null;
+  }
   return unavailable.allDay ? 'day-unavailable' : 'day-unavailable-part';
 }

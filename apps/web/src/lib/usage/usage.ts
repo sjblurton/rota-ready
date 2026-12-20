@@ -12,7 +12,9 @@ let lastPathRecorded: string | null = null;
 
 async function send(usage: RecordUsageRequest) {
   const token = await accessToken();
-  if (!token) return;
+  if (!token) {
+    return;
+  }
   await fetch(`${apiBaseUrl}/api/usage`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
@@ -31,7 +33,9 @@ async function sendStaffLinkPageView(token: string) {
 }
 
 export function recordPageView(site: UsageSite, pathname: string) {
-  if (pathname === lastPathRecorded) return;
+  if (pathname === lastPathRecorded) {
+    return;
+  }
   lastPathRecorded = pathname;
   if (site.staffLinkToken) {
     void sendStaffLinkPageView(site.staffLinkToken);

@@ -7,8 +7,12 @@ import { shownDateOf } from './special-day-shown-date/special-day-shown-date';
 import { EditSpecialDayDialog } from './edit-special-day-dialog/edit-special-day-dialog';
 
 function departmentHoursText(t: TFunction, choice: SpecialDay['departments'][number], department: string): string {
-  if (choice.hours === departmentHours.usual) return t('specialDays.departmentUsual', { department });
-  if (choice.hours === departmentHours.closed) return t('specialDays.departmentClosed', { department });
+  if (choice.hours === departmentHours.usual) {
+    return t('specialDays.departmentUsual', { department });
+  }
+  if (choice.hours === departmentHours.closed) {
+    return t('specialDays.departmentClosed', { department });
+  }
   return t('specialDays.departmentOpen', { department, periods: periodsText(t, choice.periods) });
 }
 

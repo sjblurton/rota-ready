@@ -14,7 +14,9 @@ export function StaffToNotifyList({ timeZone, staffMembers }: StaffToNotifyListP
   const { t } = useTranslation();
   const copyStaffLink = useCopyStaffLink();
 
-  if (staffMembers.length === 0) return null;
+  if (staffMembers.length === 0) {
+    return null;
+  }
 
   return (
     <ItemGroup aria-label={t('rota.notify.label')} className="max-h-[50vh] gap-2 overflow-y-auto">

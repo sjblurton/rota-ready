@@ -14,7 +14,9 @@ type DepartmentFormValues = SpecialDayForm['departments'][number];
 
 function departmentFormValues({ id }: Department, specialDay: SpecialDay | null): DepartmentFormValues {
   const choice = specialDay?.departments.find(({ departmentId }) => departmentId === id);
-  if (choice?.hours === departmentHours.open) return { departmentId: id, hours: choice.hours, periods: choice.periods };
+  if (choice?.hours === departmentHours.open) {
+    return { departmentId: id, hours: choice.hours, periods: choice.periods };
+  }
   return {
     departmentId: id,
     hours: choice?.hours ?? departmentFormHours.sameAsEveryDepartment,
@@ -23,7 +25,9 @@ function departmentFormValues({ id }: Department, specialDay: SpecialDay | null)
 }
 
 function departmentsFormValues(departments: Department[], specialDay: SpecialDay | null): DepartmentFormValues[] {
-  if (departments.length < 2) return [];
+  if (departments.length < 2) {
+    return [];
+  }
   return departments.map((department) => departmentFormValues(department, specialDay));
 }
 
@@ -33,7 +37,9 @@ export function newSpecialDayFormValues(bankHoliday: BankHoliday | null, departm
     periods: [blankPeriod],
     departments: departmentsFormValues(departments, null),
   };
-  if (!bankHoliday) return { date: '', note: '', repeatsEveryYear: false, ...closed };
+  if (!bankHoliday) {
+    return { date: '', note: '', repeatsEveryYear: false, ...closed };
+  }
   return { date: bankHoliday.date, note: bankHoliday.title, repeatsEveryYear: true, ...closed };
 }
 

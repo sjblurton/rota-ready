@@ -18,7 +18,9 @@ export function PhoneRotaGrid({ rotaRef, today }: PhoneRotaGridProps) {
   const { t } = useTranslation();
   const [anotherOpened, setAnotherOpened] = useState<{ target: AnotherShiftTarget; rotaKey: string } | null>(null);
   const rotaKey = `${rotaRef.departmentId}-${rotaRef.weekStart}`;
-  if (anotherOpened && anotherOpened.rotaKey !== rotaKey) setAnotherOpened(null);
+  if (anotherOpened && anotherOpened.rotaKey !== rotaKey) {
+    setAnotherOpened(null);
+  }
   const another = anotherOpened?.target ?? null;
   const data = useRotaGridData({ rotaRef, today });
   const { days, rows, removedFromRota, weekEnded, shifts } = data;
