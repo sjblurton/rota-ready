@@ -368,12 +368,13 @@ test.describe.serial('The phone Rota', () => {
   test('shows every line of an open key and warnings list when the screen gets narrower', async () => {
     await page.setViewportSize({ width: 800, height: phone360.height });
     await openWeek(draftWeek);
-    await page.getByRole('button', { name: 'Key', exact: true }).click();
     await page
       .getByRole('status')
       .getByRole('button', { name: /^\d+ warnings?$/ })
       .click();
     await expect(page.getByRole('list', { name: 'Other warnings' })).toBeVisible();
+    await page.getByRole('button', { name: 'Key', exact: true }).click();
+    await expect(page.getByRole('list', { name: 'Key' })).toBeVisible();
 
     await page.setViewportSize(phone360);
 

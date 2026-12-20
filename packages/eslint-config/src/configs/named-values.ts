@@ -40,12 +40,27 @@ const noApiErrorToastByHand = [
   },
 ];
 
+const noUntranslatedFieldError = [
+  {
+    selector:
+      "ImportDeclaration[source.value='@/shadcn/components/ui/field'] > ImportSpecifier[imported.name='FieldError']",
+    message:
+      "Import FieldError from '@/components/field-error/field-error', which translates each message (ADR-0007). shadcn's shows the bare translation key.",
+  },
+];
+
+const everyFileRules = [...noLiteralErrorCode, ...noLiteralFixedSetValue, ...noApiErrorToastByHand];
+
 export const namedValues = defineConfig([
   {
     files: ['apps/*/src/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}'],
     rules: {
-      'no-restricted-syntax': ['error', ...noLiteralErrorCode, ...noLiteralFixedSetValue, ...noApiErrorToastByHand],
+      'no-restricted-syntax': ['error', ...everyFileRules, ...noUntranslatedFieldError],
     },
+  },
+  {
+    files: ['apps/web/src/components/field-error/field-error.tsx'],
+    rules: { 'no-restricted-syntax': ['error', ...everyFileRules] },
   },
 ]);

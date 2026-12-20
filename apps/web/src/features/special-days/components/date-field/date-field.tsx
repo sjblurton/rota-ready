@@ -2,8 +2,9 @@ import type { SpecialDayForm } from '@rota-ready/shared';
 import { useId } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { FieldError } from '@/components/field-error/field-error';
 import { DatePicker } from '@/components/date-picker/date-picker';
-import { Field, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
+import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 
 export function DateField() {
   const { t } = useTranslation();

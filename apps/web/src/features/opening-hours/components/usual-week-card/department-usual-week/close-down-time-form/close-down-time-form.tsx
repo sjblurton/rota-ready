@@ -3,8 +3,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
+import { Field, FieldDescription, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { useSetCloseDownTime } from '@/features/departments/queries/department-mutations/department-mutations';
 

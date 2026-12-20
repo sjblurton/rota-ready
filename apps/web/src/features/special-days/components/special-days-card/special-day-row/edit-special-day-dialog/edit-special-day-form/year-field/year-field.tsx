@@ -2,7 +2,8 @@ import { formatYear, yearlyDatesFrom, type SpecialDay, type SpecialDayForm } fro
 import { useId } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Field, FieldError, FieldLabel } from '@/shadcn/components/ui/field';
+import { FieldError } from '@/components/field-error/field-error';
+import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 
 const YEARS_TO_CHOOSE_FROM = 5;
