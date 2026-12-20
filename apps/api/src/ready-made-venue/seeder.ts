@@ -21,7 +21,6 @@ import type {
 import { pino } from 'pino';
 import type { Shift, StaffMember, Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
-import type { Refused } from '#src/lib/service-result.js';
 import { createSpecialDay } from '#src/modules/special-days/special-day-data.js';
 import { changeHoursOf, freeDateOrRefuse, shown } from '#src/modules/special-days/special-day-service.js';
 import { createAddDepartmentService } from '#src/routes/departments/add-department/add-department-service.js';
@@ -68,12 +67,20 @@ class SeedRefusedError extends Error {
   }
 }
 
-function succeeded<Result extends Refused<ApiErrorCode> | { ok: true }>(
-  step: string,
-  result: Result,
-): Extract<Result, { ok: true }> {
-  if (!result.ok) throw new SeedRefusedError(step, result.code);
-  return result as Extract<Result, { ok: true }>;
+type Failed = { ok: false; code: ApiErrorCode };
+
+function didSucceed<Result extends Failed | { ok: true }>(result: Result): result is Extract<Result, { ok: true }> {
+  return result.ok;
+}
+
+function refusalCodeOf(result: Failed | { ok: true }) {
+  if (result.ok) throw new Error('A result that succeeded has no refusal code');
+  return result.code;
+}
+
+function succeeded<Result extends Failed | { ok: true }>(step: string, result: Result) {
+  if (didSucceed(result)) return result;
+  throw new SeedRefusedError(step, refusalCodeOf(result));
 }
 
 function departmentOf(shift: Shift) {

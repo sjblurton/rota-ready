@@ -10,9 +10,11 @@ import type { RecordFinders, RecordName, RecordsCode, RecordsContext, RecordsPar
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
+type ServerSentEvent = { event: string; data: unknown };
+
 type ContractResponse =
   | { readonly status: 200 | 201; readonly schema: z.ZodType }
-  | { readonly status: 200; readonly events: z.ZodType }
+  | { readonly status: 200; readonly events: z.ZodType<ServerSentEvent> }
   | { readonly status: 204 };
 
 export interface AnyContract {
@@ -148,7 +150,7 @@ const EVENT_STREAM_HEADERS = {
 
 type SendEventsArguments = {
   res: Response;
-  schema: z.ZodType;
+  schema: z.ZodType<ServerSentEvent>;
   run: EventRun<unknown>;
   pingIntervalMs: number;
 };
@@ -163,7 +165,7 @@ async function sendEvents({ res, schema, run, pingIntervalMs }: SendEventsArgume
   const ping = setInterval(() => res.write(': ping\n\n'), pingIntervalMs);
   res.once('close', () => clearInterval(ping));
   const send = (event: unknown) => {
-    const { event: name, data } = schema.parse(event) as { event: string; data: unknown };
+    const { event: name, data } = schema.parse(event);
     res.write(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
   };
   await run(send, disconnected.signal);

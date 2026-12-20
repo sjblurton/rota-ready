@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { localDateOf } from '@rota-ready/shared';
 import { createClient } from '@supabase/supabase-js';
+import { z } from 'zod';
 import { parseStaffLinkKey } from '#src/modules/staff-links/staff-link-token.js';
 import { createDb } from '#src/lib/db.js';
 import { seedBusyVenue } from './seed-busy-venue.js';
@@ -27,6 +28,12 @@ function stop(message: string): never {
   process.exit(1);
 }
 
+const localKeysSchema = z.object({ SERVICE_ROLE_KEY: z.string() });
+
+const ticketSeedModuleSchema = z.object({
+  seedVenue: z.custom<VenueSeed>((value) => typeof value === 'function'),
+});
+
 function localServiceRoleKey() {
   try {
     const status = execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], {
@@ -34,7 +41,7 @@ function localServiceRoleKey() {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     });
-    return (JSON.parse(status) as { SERVICE_ROLE_KEY: string }).SERVICE_ROLE_KEY;
+    return localKeysSchema.parse(JSON.parse(status)).SERVICE_ROLE_KEY;
   } catch {
     return stop('Could not read the local Supabase keys. Is `pnpm db:start` running?');
   }
@@ -66,7 +73,8 @@ async function ticketSeedOf(ticket: string): Promise<VenueSeed> {
   if (!/^\d+$/.test(ticket) || !existsSync(file)) {
     stop(`No ticket seed for "${ticket}": add apps/api/src/dev-seed/tickets/${ticket}.ts exporting seedVenue.`);
   }
-  return ((await import(file.href)) as { seedVenue: VenueSeed }).seedVenue;
+  const loaded: unknown = await import(file.href);
+  return ticketSeedModuleSchema.parse(loaded).seedVenue;
 }
 
 const databaseUrl = requiredEnv('DATABASE_URL');

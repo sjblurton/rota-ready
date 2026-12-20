@@ -9,7 +9,7 @@ import {
   type Rota,
   type Shift,
 } from '@rota-ready/shared';
-import { hashKey, queryOptions, useSuspenseQuery, type QueryClient, type QueryFunction } from '@tanstack/react-query';
+import { hashKey, queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { apiGet, retryUnlessNotFound } from '@/lib/api/api';
@@ -242,7 +242,8 @@ export function removeShiftFromRota(queryClient: QueryClient, rotaRef: RotaRef, 
 
 export function refetchRota(queryClient: QueryClient, rotaRef: RotaRef) {
   const { queryKey, queryFn } = rotaQuery(rotaRef);
-  const options = { queryKey: [...queryKey], queryFn: queryFn as QueryFunction };
+  if (typeof queryFn !== 'function') return;
+  const options = { queryKey, queryFn };
   queryClient
     .getQueryCache()
     .build(queryClient, options)

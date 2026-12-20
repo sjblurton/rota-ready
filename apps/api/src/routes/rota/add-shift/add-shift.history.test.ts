@@ -70,7 +70,11 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
 
     it('saves a row_added entry for Jo as well as the shift_added entry', async () => {
       const entries = await app.db.rotaHistoryEntry.findMany();
-      expect(entries.map(({ kind, staffMemberId }) => [kind, staffMemberId]).sort()).toEqual([
+      expect(
+        entries
+          .map(({ kind, staffMemberId }) => [kind, staffMemberId])
+          .sort(([a], [b]) => String(a).localeCompare(String(b))),
+      ).toEqual([
         ['row_added', jo.id],
         ['shift_added', null],
       ]);

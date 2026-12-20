@@ -53,7 +53,9 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     const shifts = await app.db.shift.findMany({ orderBy: { startsAt: 'asc' } });
     const entries = await app.db.rotaHistoryEntry.findMany({ where: { kind: 'shift_drafted' } });
     expect(shifts).toHaveLength(2);
-    expect(entries.map(({ shiftId }) => shiftId).sort()).toEqual(shifts.map(({ id }) => id).sort());
+    expect(entries.map(({ shiftId }) => shiftId).sort((a, b) => String(a).localeCompare(String(b)))).toEqual(
+      shifts.map(({ id }) => id).sort(),
+    );
     expect(entries.map(({ venueId, rotaId, userId, kind }) => ({ venueId, rotaId, userId, kind }))).toEqual(
       shifts.map(() => ({ venueId: venue.id, rotaId: rota.id, userId: OWNER.id, kind: 'shift_drafted' })),
     );
