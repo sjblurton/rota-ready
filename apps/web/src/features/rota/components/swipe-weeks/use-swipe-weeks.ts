@@ -1,12 +1,13 @@
-import { useNavigate } from '@tanstack/react-router';
+import { useMatchRoute, useNavigate } from '@tanstack/react-router';
 import { useRef, useSyncExternalStore, type MouseEvent, type PointerEvent } from 'react';
 import { addDays } from '@rota-ready/shared';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { isAtScreenEdge, swipeDirectionOf, type SwipeDirection, type SwipePoint } from './swipe-direction';
 import { startsOnSidewaysControl } from './starts-on-sideways-control';
 
+const SWIPING_OFF = '[data-swipe="off"]';
 const WEEK_OFFSET_DAYS = { previous: -7, next: 7 } as const;
-const CLICK_AFTER_SWIPE_MS = 500;
+const ROTA_WEEK_ROUTE = '/venues/$venueId/rota/$weekStart';
 const ZOOMED_IN_SCALE = 1.05;
 
 interface StartedSwipe {
@@ -15,11 +16,14 @@ interface StartedSwipe {
 }
 
 function useChangeWeek({ venueId, departmentId, weekStart }: RotaRef) {
+  const matchRoute = useMatchRoute();
   const navigate = useNavigate();
   return (direction: SwipeDirection) => {
+    const weekBeingLoaded = matchRoute({ to: ROTA_WEEK_ROUTE, pending: true });
+    const latestWeekStart = weekBeingLoaded ? weekBeingLoaded.weekStart : weekStart;
     void navigate({
-      to: '/venues/$venueId/rota/$weekStart',
-      params: { venueId, weekStart: addDays(weekStart, WEEK_OFFSET_DAYS[direction]) },
+      to: ROTA_WEEK_ROUTE,
+      params: { venueId, weekStart: addDays(latestWeekStart, WEEK_OFFSET_DAYS[direction]) },
       search: { department: departmentId },
     });
   };
@@ -54,21 +58,25 @@ function useSwipeGesture({
   isZoomedIn: boolean;
 }) {
   const started = useRef<StartedSwipe | null>(null);
-  const fingersDown = useRef(new Set<number>());
-  const swipeEndedAt = useRef<number | null>(null);
+  const swipedPointerId = useRef<number | null>(null);
 
   function onPointerDown(event: PointerEvent<HTMLElement>) {
     if (event.pointerType === 'mouse') {
       return;
     }
-    fingersDown.current.add(event.pointerId);
     started.current = null;
-    if (isZoomedIn || fingersDown.current.size > 1) {
+    swipedPointerId.current = null;
+    if (isZoomedIn || !event.isPrimary) {
       return;
     }
     const area = event.currentTarget;
     const target = event.target;
-    if (!(target instanceof Element) || !area.contains(target) || startsOnSidewaysControl({ target, area })) {
+    if (
+      !(target instanceof Element) ||
+      !area.contains(target) ||
+      area.querySelector(SWIPING_OFF) ||
+      startsOnSidewaysControl({ target, area })
+    ) {
       return;
     }
     const point = pointOf(event);
@@ -79,7 +87,6 @@ function useSwipeGesture({
   }
 
   function onPointerUp(event: PointerEvent<HTMLElement>) {
-    fingersDown.current.delete(event.pointerId);
     const began = started.current;
     if (!began || began.pointerId !== event.pointerId) {
       return;
@@ -89,19 +96,17 @@ function useSwipeGesture({
     if (!direction) {
       return;
     }
-    swipeEndedAt.current = event.timeStamp;
+    swipedPointerId.current = event.pointerId;
     onSwipe(direction);
   }
 
-  function onPointerCancel(event: PointerEvent<HTMLElement>) {
-    fingersDown.current.delete(event.pointerId);
+  function onPointerCancel() {
     started.current = null;
   }
 
   function onClickCapture(event: MouseEvent<HTMLElement>) {
-    const endedAt = swipeEndedAt.current;
-    swipeEndedAt.current = null;
-    if (endedAt === null || event.detail === 0 || event.timeStamp - endedAt > CLICK_AFTER_SWIPE_MS) {
+    const click = event.nativeEvent;
+    if (!(click instanceof globalThis.PointerEvent) || click.pointerId !== swipedPointerId.current) {
       return;
     }
     event.preventDefault();

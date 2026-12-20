@@ -58,7 +58,14 @@ async function twoFingersSwipe(page: Page, { from, sideways }: { from: Point[]; 
       const target = document.elementFromPoint(points[0]?.x ?? 0, points[0]?.y ?? 0);
       const fire = ({ type, pointerId, x, y }: { type: string; pointerId: number; x: number; y: number }) =>
         target?.dispatchEvent(
-          new PointerEvent(type, { pointerId, pointerType: 'touch', clientX: x, clientY: y, bubbles: true }),
+          new PointerEvent(type, {
+            pointerId,
+            isPrimary: pointerId === 0,
+            pointerType: 'touch',
+            clientX: x,
+            clientY: y,
+            bubbles: true,
+          }),
         );
       for (const [pointerId, point] of points.entries()) {
         fire({ type: 'pointerdown', pointerId, x: point.x, y: point.y });
@@ -100,7 +107,7 @@ test.describe.serial('Swiping the phone Rota to change Week', () => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
     venueId = venue.id;
-    await putVenueOnPlan(venueId, 'pro');
+    await putVenueOnPlan(venueId, 'preview');
     await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
     const departments = departmentListSchema.parse(
       await (await owner.api.get(`/api/venues/${venueId}/departments`)).json(),
@@ -229,6 +236,54 @@ test.describe.serial('Swiping the phone Rota to change Week', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('still swipes after a finger lifted where the page could not see it', async () => {
+    await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
+    await grid(page).dispatchEvent('pointerdown', {
+      pointerId: 99,
+      isPrimary: true,
+      pointerType: 'touch',
+      clientX: 200,
+    });
+    await swipeAcross(page, { from: await centreOf(grid(page)), sideways: -160 });
+    await expect(page).toHaveURL(new RegExp(`/rota/${nextWeek}`));
+  });
+
+  test('moves two Weeks for two quick swipes while the first Week is still loading', async () => {
+    await page.goto(`/venues/${venueId}/rota/${addDays(thisWeek, 70)}`);
+    await expect(grid(page)).toBeVisible();
+    await page.route(
+      (url) => url.pathname.includes('/rotas/') && url.pathname.includes(addDays(thisWeek, 77)),
+      async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        await route.continue().catch(() => undefined);
+      },
+    );
+    const from = await centreOf(grid(page));
+    await swipeAcross(page, { from, sideways: -160 });
+    await swipeAcross(page, { from, sideways: -160 });
+    await expect(page).toHaveURL(new RegExp(`/rota/${addDays(thisWeek, 84)}`));
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test('keeps the instructions typed for Draft with AI when a finger brushes sideways', async () => {
+    const draftWeek = addDays(thisWeek, 70);
+    await page.goto(`/venues/${venueId}/rota/${draftWeek}`);
+    await page.getByRole('button', { name: 'Draft with AI' }).click();
+    await page.locator('#draft-instructions').fill('Sam opens on Friday');
+    await swipeAcross(page, {
+      from: await centreOf(page.getByRole('heading', { level: 3, name: 'Draft with AI' })),
+      sideways: -160,
+    });
+    await expect(page.locator('#draft-instructions')).toHaveValue('Sam opens on Friday');
+    await expect(page).toHaveURL(new RegExp(`/rota/${draftWeek}`));
+  });
+
+  test('keeps the Venue page when the address has an impossible date', async () => {
+    await page.goto(`/venues/${venueId}/rota/2026-13-45`);
+    await expect(page.getByRole('link', { name: 'Go to this Week' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
   });
 
   test('stays on the Week when a zoomed-in page is dragged sideways', async () => {
