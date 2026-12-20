@@ -5,7 +5,7 @@ import { rotaDayCellClassName, type RotaDay } from '@/features/rota/components/r
 import { PhoneDayHead } from './phone-day-head/phone-day-head';
 import { PhoneRowHeading } from './phone-row-heading/phone-row-heading';
 
-export interface PhoneGridCell {
+interface PhoneGridCell {
   unavailableTint: string | null;
   content: ReactNode;
 }

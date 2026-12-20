@@ -9,7 +9,7 @@ import { ShiftWarningDescriptions } from './shift-warning-descriptions/shift-war
 import { PhoneShiftStatusWords } from './phone-shift-status-words/phone-shift-status-words';
 import { PhoneShiftTrigger } from './phone-shift-trigger/phone-shift-trigger';
 import { ShiftWarningNotes } from './shift-warning-notes/shift-warning-notes';
-import { shiftButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
+import { shiftButtonId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
 import { useShiftWarnings } from '@/features/rota/components/rota-page/rota-grid/use-shift-warnings/use-shift-warnings';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 

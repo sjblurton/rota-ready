@@ -3,7 +3,7 @@ import { Flag } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { TableHead } from '@/shadcn/components/ui/table';
 import { cn } from '@/shadcn/lib/utils';
-import { markerIcon, todayClassName } from '@/features/rota/components/rota-page/rota-day-markers/rota-day-markers';
+import { markerIcon, todayClassName } from '@/features/rota/components/rota-day-markers/rota-day-markers';
 import { tintOf, type RotaDay } from '@/features/rota/components/rota-days/rota-days';
 import { DayLabel } from './day-label/day-label';
 

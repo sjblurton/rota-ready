@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { rotaRowNameId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
+import { rotaRowNameId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
 
 interface PhoneRowHeadingProps {
   staffMember: { id: string; name: string };

@@ -12,7 +12,7 @@ import { refreshingPublishedRotaQuery, type RotaRef } from '@/features/rota/quer
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { hasErrorCode } from '@/lib/api/api';
 import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
-import { RotaDayKey } from '@/features/rota/components/rota-page/rota-day-key/rota-day-key';
+import { RotaDayKey } from '@/features/rota/components/rota-day-key/rota-day-key';
 import { ViewerPhoneGrid } from './viewer-phone-grid/viewer-phone-grid';
 import { ViewerRotaDay } from './viewer-rota-day/viewer-rota-day';
 

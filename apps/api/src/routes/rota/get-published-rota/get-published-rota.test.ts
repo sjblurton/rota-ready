@@ -84,7 +84,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/published-rotas/:we
         startsAt: '2026-11-17T09:00:00Z',
         endsAt: '2026-11-17T17:00:00Z',
       });
-      await app.db.shift.update({ where: { id: sent.id }, data: { response: 'confirmed' } });
+      await app.db.shift.update({ where: { id: sent.id }, data: { response: 'confirmed', notes: 'Bring the keys' } });
       const removed = await createShift(app.db, {
         rota,
         staffMemberId: pat.id,
@@ -112,6 +112,16 @@ describe('GET /api/venues/:venueId/departments/:departmentId/published-rotas/:we
       ).toEqual([
         ['2026-11-17T09:00:00.000Z', 'confirmed'],
         ['2026-11-18T09:00:00.000Z', 'pending'],
+      ]);
+    });
+
+    it('sends no hours, warnings or notes', async () => {
+      const { body } = await read();
+      const shifts = body.shifts as Record<string, unknown>[];
+      expect([Object.keys(body).toSorted(), ...shifts.map((shift) => Object.keys(shift).toSorted())]).toEqual([
+        ['bankHolidays', 'closedDates', 'shifts', 'staff', 'status', 'weekStart'],
+        ['endsAt', 'id', 'response', 'role', 'staffMemberId', 'started', 'startsAt', 'untilClose'],
+        ['endsAt', 'id', 'response', 'role', 'staffMemberId', 'started', 'startsAt', 'untilClose'],
       ]);
     });
 

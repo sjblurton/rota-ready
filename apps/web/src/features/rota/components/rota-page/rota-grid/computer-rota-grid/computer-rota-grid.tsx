@@ -9,7 +9,7 @@ import { RemoveFromRotaButton } from '../remove-from-rota-button/remove-from-rot
 import { StaffHours } from '../staff-hours/staff-hours';
 import { WeeklyRestBadge } from '../weekly-rest-badge/weekly-rest-badge';
 import { weeklyRestWarningsOf } from '../weekly-rest-warnings-of/weekly-rest-warnings-of';
-import { rotaRowNameId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
+import { rotaRowNameId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
 import { RotaDayHead } from '../rota-day-head/rota-day-head';
 import { rotaDayCellClassName } from '@/features/rota/components/rota-days/rota-days';
 import { WarningBadge } from '@/features/rota/components/rota-page/warning-badge/warning-badge';
