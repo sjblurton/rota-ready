@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { apiErrorStatus } from '#src/lib/http-errors.js';
-import type { Access } from './access.js';
-import { listedErrorCodes } from './listed-error-codes.js';
-import type { AnyContract, EndpointGroup } from './endpoint.js';
+import type { Access } from '#src/contracts/checks/access.js';
+import { listedErrorCodes } from '#src/contracts/listed-error-codes.js';
+import type { AnyContract, EndpointGroup } from '#src/contracts/endpoint.js';
 
 const BEARER_SCHEME = 'supabaseAccessToken';
 

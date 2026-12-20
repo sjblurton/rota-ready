@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import { inject } from 'vitest';
 import { seedBusyVenue } from '#src/dev-seed/seed-busy-venue.js';
-import { createSeeder } from '#src/dev-seed/dev-seeder.js';
+import { createSeeder } from '#src/dev-seed/seeder/dev-seeder.js';
 import { createDb } from '#src/lib/db.js';
 import { databaseUrlOnServer, withClient } from './fresh-database.js';
 import { startTestApp } from './test-app.js';

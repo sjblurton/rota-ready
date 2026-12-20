@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { loginBlock, seededEmails } from '#src/dev-seed/seeded-logins.js';
+import { loginBlock, seededEmails } from '#src/dev-seed/accounts/seeded-logins.js';
 import { isAddressInUse, waitForServers } from '#src/dev-tools/dev-login/wait-for-servers.js';
 import { scriptLog } from '#src/dev-tools/script-logger/script-logger.js';
 

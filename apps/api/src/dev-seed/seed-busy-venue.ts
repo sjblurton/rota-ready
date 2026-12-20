@@ -1,6 +1,6 @@
 import { zonedTimeToUtc } from '@rota-ready/shared';
 import { seedRedLion } from '#src/ready-made-venue/red-lion.js';
-import type { VenueSeed } from './dev-seeder.js';
+import type { VenueSeed } from '#src/dev-seed/seeder/dev-seeder.js';
 
 const TIME_ZONE = 'Europe/London';
 

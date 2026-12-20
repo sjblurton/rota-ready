@@ -1,5 +1,5 @@
 import { apiErrorCode, apiErrorCodeSchema, type ApiErrorCode } from '@rota-ready/shared';
-import { accessErrors } from './access.js';
+import { accessErrors } from '#src/contracts/checks/access.js';
 import type { AnyContract } from './endpoint.js';
 
 function isApiErrorCode(key: string): key is ApiErrorCode {
