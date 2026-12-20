@@ -1,6 +1,6 @@
 import { rotaStatus } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
@@ -28,6 +28,7 @@ export function DepartmentTabs({ rotaRef, refreshing = false, children }: Depart
   const navigate = useNavigate();
   const phone = usePhoneLayout();
   const { venueId, departmentId, weekStart } = rotaRef;
+  const requestedDepartment = useRouterState({ select: ({ location }) => location.search.department });
   const { data: departments } = useSuspenseQuery(
     refreshing ? refreshingDepartmentsQuery(venueId) : departmentsQuery(venueId),
   );
@@ -36,6 +37,9 @@ export function DepartmentTabs({ rotaRef, refreshing = false, children }: Depart
   );
 
   if (departments.length < 2) return children;
+  const chosenId = departments.some(({ id }) => id === requestedDepartment)
+    ? String(requestedDepartment)
+    : departmentId;
   const statusOf = (id: string) => statuses.find((each) => each.departmentId === id)?.status ?? rotaStatus.draft;
 
   return (
@@ -44,7 +48,7 @@ export function DepartmentTabs({ rotaRef, refreshing = false, children }: Depart
         <NativeSelect
           className="w-full"
           aria-label={t('rota.departmentTabs')}
-          value={departmentId}
+          value={chosenId}
           onChange={(event) =>
             void navigate({
               to: '/venues/$venueId/rota/$weekStart',

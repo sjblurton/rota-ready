@@ -255,6 +255,29 @@ test.describe.serial('The phone Rota', () => {
     await expect(page.getByRole('main')).toContainText('Nobody is on this Rota yet');
   });
 
+  test('shows the Department chosen with the arrow keys straight away, while the Rota loads', async () => {
+    await page.setViewportSize(phone390);
+    await openWeek(draftWeek);
+    const departments = page.getByRole('combobox', { name: 'Departments' });
+    const third = await departments.locator('option').nth(2).getAttribute('value');
+    let release: () => void = () => undefined;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\/departments\/[^/]+\/rotas\/[^/]+$/, async (route) => {
+      await released;
+      await route.continue();
+    });
+    await departments.focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(departments).toHaveValue(third ?? '');
+    release();
+    await expect(page).toHaveURL(new RegExp(`department=${third ?? ''}`));
+    await expect(departments).toHaveValue(third ?? '');
+    await page.unroute(/\/departments\/[^/]+\/rotas\/[^/]+$/);
+  });
+
   test('makes every tap target at least 44 px high', async () => {
     await page.setViewportSize(phone360);
     await openWeek(draftWeek);
@@ -852,10 +875,11 @@ test.describe.serial('The phone Rota', () => {
       { id: venueId, timeZone },
       { staffMemberId: staffIds[4] ?? '', date: day(publishedWeek, 5), startTime: '13:00', endTime: '17:00' },
     );
-    await other.clock.fastForward(31_000);
-    await other.waitForResponse(
+    const refetched = other.waitForResponse(
       (response) => response.url().includes('/rotas/') && response.request().method() === 'GET',
     );
+    await other.clock.fastForward(31_000);
+    await refetched;
     await other.waitForTimeout(500);
     await expect(add).toBeVisible();
     await expect(add.getByLabel('Notes (optional)')).toHaveValue('Typed before the refresh');
