@@ -7,8 +7,9 @@ import {
 import { useId } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { FieldError } from '@/components/field-error/field-error';
 import { AccordionContent, AccordionTrigger } from '@/shadcn/components/ui/accordion';
-import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
+import { Field, FieldLabel, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { OpeningPeriodsFields } from '@/features/opening-hours/components/opening-periods-fields/opening-periods-fields';
 import { choiceHoursShown, type ChoiceStyle } from './choice-hours-shown';

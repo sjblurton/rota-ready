@@ -3,9 +3,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
-import { FieldError, FieldGroup } from '@/shadcn/components/ui/field';
+import { FieldGroup } from '@/shadcn/components/ui/field';
 import {
   refetchRotaAfterShiftsChange,
   replaceShiftInRota,
