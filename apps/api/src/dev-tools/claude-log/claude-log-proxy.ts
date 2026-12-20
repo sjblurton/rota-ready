@@ -74,6 +74,40 @@ function forwardedResponseHeaders(upstream: Response): Record<string, string> {
   return headers;
 }
 
+type Relayed = { status: number; response: string };
+
+type RelayToUpstreamArguments = {
+  req: IncomingMessage;
+  res: ServerResponse;
+  url: string;
+  requestBody: Buffer;
+  relayed: Relayed;
+};
+
+async function relayToUpstream({ req, res, url, requestBody, relayed }: RelayToUpstreamArguments) {
+  const gone = new AbortController();
+  res.on('close', () => {
+    gone.abort();
+  });
+  const answer = await fetch(url, {
+    method: req.method ?? 'GET',
+    headers: forwardedHeaders(req),
+    ...(requestBody.length > 0 && { body: new Uint8Array(requestBody) }),
+    signal: gone.signal,
+  });
+  relayed.status = answer.status;
+  res.writeHead(answer.status, forwardedResponseHeaders(answer));
+  const decoder = new TextDecoder();
+  if (answer.body) {
+    const reader: ReadableStreamDefaultReader<Uint8Array> = answer.body.getReader();
+    for (let part = await reader.read(); !part.done; part = await reader.read()) {
+      relayed.response += decoder.decode(part.value, { stream: true });
+      res.write(part.value);
+    }
+  }
+  relayed.response += decoder.decode();
+}
+
 async function relay(
   req: IncomingMessage,
   res: ServerResponse,
@@ -82,41 +116,20 @@ async function relay(
   const method = req.method ?? 'GET';
   const path = req.url ?? '/';
   const requestBody = await bodyOf(req);
-  const gone = new AbortController();
-  res.on('close', () => {
-    gone.abort();
-  });
-  let status = 502;
-  let response = '';
+  const relayed: Relayed = { status: 502, response: '' };
   try {
-    const answer = await fetch(`${upstream.replace(/\/$/, '')}${path}`, {
-      method,
-      headers: forwardedHeaders(req),
-      ...(requestBody.length > 0 && { body: new Uint8Array(requestBody) }),
-      signal: gone.signal,
-    });
-    status = answer.status;
-    res.writeHead(answer.status, forwardedResponseHeaders(answer));
-    const decoder = new TextDecoder();
-    if (answer.body) {
-      const reader: ReadableStreamDefaultReader<Uint8Array> = answer.body.getReader();
-      for (let part = await reader.read(); !part.done; part = await reader.read()) {
-        response += decoder.decode(part.value, { stream: true });
-        res.write(part.value);
-      }
-    }
-    response += decoder.decode();
+    await relayToUpstream({ req, res, url: `${upstream.replace(/\/$/, '')}${path}`, requestBody, relayed });
   } catch (error) {
-    response += `proxy error: ${error instanceof Error ? error.message : String(error)}`;
+    relayed.response += `proxy error: ${error instanceof Error ? error.message : String(error)}`;
     if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain' });
   }
   const call: LoggedCall = {
     at: new Date().toISOString(),
     method,
     path,
-    status,
+    status: relayed.status,
     request: parsedOrText(requestBody.toString()),
-    response,
+    response: relayed.response,
   };
   await appendFile(logFile, `${JSON.stringify(call)}\n`).catch((error: unknown) => {
     console.error(`Could not write the Claude log: ${error instanceof Error ? error.message : String(error)}`);

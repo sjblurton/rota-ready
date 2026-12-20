@@ -9,7 +9,6 @@ const rulesStillToTurnOn = [
   'unicorn/consistent-function-scoping',
   'unicorn/max-nested-calls',
   'unicorn/no-non-function-verb-prefix',
-  'unicorn/prefer-ternary',
 ];
 
 const off = (rules: string[]) => Object.fromEntries(rules.map((rule) => [rule, 'off' as const]));
@@ -24,6 +23,7 @@ const doesNotSuitOurCode = [
   'unicorn/prefer-await',
   'unicorn/prefer-iterator-to-array',
   'unicorn/prefer-query-selector',
+  'unicorn/prefer-ternary',
 ];
 
 export const unicorn = defineConfig([
@@ -43,6 +43,7 @@ export const unicorn = defineConfig([
         },
       ],
       'unicorn/no-barrel-files': 'error',
+      'unicorn/try-complexity': 'error',
       'unicorn/prefer-export-from': ['error', { checkUsedVariables: false }],
       'unicorn/prefer-smaller-scope': ['error', { checkTypeAliases: false }],
       ...off(clashesWithPrettier),

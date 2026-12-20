@@ -89,7 +89,7 @@ if (ticket) seeds.push([`${ticket}@seeded.com`, await ticketSeedOf(ticket)]);
 const db = createDb(databaseUrl);
 const today = localDateOf(process.env.FIXED_NOW ? new Date(process.env.FIXED_NOW) : new Date(), TIME_ZONE);
 let failure: unknown = null;
-try {
+async function migrateAndSeed() {
   execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], { stdio: 'inherit' });
   for (const [email, seedVenue] of seeds) {
     const owner = await signInOrSignUp(email);
@@ -100,6 +100,10 @@ try {
     await seedManagerOfVenueOwnedBy({ db, staffLinkKey }, owner, manager);
     console.log(`Seeded ${MANAGER_EMAIL}, a Manager of ${DEV_EMAIL}'s Venue (password: ${PASSWORD})`);
   }
+}
+
+try {
+  await migrateAndSeed();
 } catch (error) {
   failure = error;
 }

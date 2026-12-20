@@ -236,7 +236,12 @@ describe('the Playwright rules rotaReady sets', () => {
   });
 });
 
-const unicornRules = ['unicorn/filename-case', 'unicorn/no-barrel-files', 'unicorn/prefer-type-error'];
+const unicornRules = [
+  'unicorn/filename-case',
+  'unicorn/no-barrel-files',
+  'unicorn/prefer-type-error',
+  'unicorn/try-complexity',
+];
 
 describe('the unicorn rules rotaReady turns on', () => {
   describe.each([
@@ -245,7 +250,7 @@ describe('the unicorn rules rotaReady turns on', () => {
     {
       kind: 'the shared package entry, the one barrel file',
       file: 'packages/shared/src/index.ts',
-      expected: ['unicorn/filename-case', 'unicorn/prefer-type-error'],
+      expected: ['unicorn/filename-case', 'unicorn/prefer-type-error', 'unicorn/try-complexity'],
     },
   ])('when it lints $kind', ({ file, expected }) => {
     let rulesOn: string[];
