@@ -304,7 +304,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
   });
 
   type Colleague = { staffLink: string; shifts: Shift[] };
-  const colleagues = {} as Record<'pat' | 'lee' | 'kim', Colleague>;
+  const colleagues = {} as Record<'pat' | 'lee' | 'kim' | 'dee' | 'eve', Colleague>;
 
   function laterWeek() {
     return addDays(nextWeek, 21);
@@ -321,11 +321,13 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     return `Week of ${formatLocalDate(laterWeek(), { withYear })}:`;
   }
 
-  test('sets up three more Staff Members with two Shifts each in a later Week', async () => {
+  test('sets up five more Staff Members with two Shifts each in a later Week', async () => {
     for (const [key, name] of [
       ['pat', 'Pat Smith'],
       ['lee', 'Lee Brown'],
       ['kim', 'Kim Jones'],
+      ['dee', 'Dee Owens'],
+      ['eve', 'Eve Hart'],
     ] as const) {
       const member = await addStaffMember(owner, venueId, {
         name,
@@ -397,6 +399,100 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     );
     await expect(colleaguePage.getByRole('status').filter({ hasText: 'Confirming' })).toBeHidden();
     await context.setOffline(false);
+    await context.close();
+  });
+
+  const apiDownLine = /Can't reach Rota Ready|You're offline|having trouble/;
+
+  test('keeps the list when a single answer finds the Shift changed and the phone then goes offline', async ({
+    browser,
+  }) => {
+    const { context, colleaguePage } = await openColleague(browser, colleagues.dee);
+    const confirmDay = formatLocalDate(laterWeek());
+    const singleConfirm = colleaguePage.getByRole('button', { name: `Confirm your Shift on ${confirmDay}` });
+    await expect(singleConfirm).toBeVisible();
+    const [first] = colleagues.dee.shifts;
+    if (!first) throw new Error('Dee has no Shift');
+    expect(
+      (
+        await owner.api.patch(`${await departmentPath()}/rotas/${laterWeek()}/shifts/${first.id}`, {
+          data: {
+            staffMemberId: first.staffMemberId,
+            roleId: first.roleId,
+            notes: '',
+            startsAt: new Date(Date.parse(first.startsAt) + HOUR_IN_MS).toISOString(),
+            endsAt: new Date(Date.parse(first.endsAt) + HOUR_IN_MS).toISOString(),
+          },
+        })
+      ).ok(),
+    ).toBe(true);
+    await ownerSendsUpdates(laterWeek());
+    const answerRequest = /\/shifts\/[^/]+\/response$/;
+    await colleaguePage.route(answerRequest, async (route) => {
+      const response = await route.fetch();
+      await context.setOffline(true);
+      await route.fulfill({ response });
+    });
+
+    await singleConfirm.click();
+    await colleaguePage.waitForTimeout(1000);
+
+    await expect(colleaguePage.getByRole('listitem').first()).toBeVisible();
+
+    await colleaguePage.unroute(answerRequest);
+    await context.setOffline(false);
+
+    await expect(colleaguePage.getByText('was 18:00–23:00')).toBeVisible();
+    await context.close();
+  });
+
+  test('unlocks the answers and answers nothing when Confirm all is tapped while offline, then works back online', async ({
+    browser,
+  }) => {
+    const { context, colleaguePage } = await openColleague(browser, colleagues.dee);
+    const confirmAllButton = colleaguePage.getByRole('button', { name: 'Confirm all 2 Shifts' });
+    await expect(confirmAllButton).toBeVisible();
+    await context.setOffline(true);
+
+    await confirmAllButton.click();
+
+    await expect(colleaguePage.getByText(apiDownLine)).toBeVisible();
+    await expect(colleaguePage.getByRole('status').filter({ hasText: 'Confirming' })).toBeHidden();
+    await expect(colleaguePage.getByRole('button', { name: /^Confirm your Shift/ }).first()).toBeEnabled();
+    await expect(colleaguePage.getByText('Confirmed', { exact: true })).toHaveCount(0);
+
+    await context.setOffline(false);
+    await expect(colleaguePage.getByText(apiDownLine)).toBeHidden({ timeout: 20_000 });
+    await confirmAllButton.click();
+
+    await expect(colleaguePage.getByRole('status').filter({ hasText: 'confirmed' })).toHaveText(
+      `${colleaguePrefix({ withYear: false })} 2 Shifts confirmed.`,
+    );
+    await context.close();
+  });
+
+  test('unlocks the answers and answers nothing when the connection drops during Confirm all, then works on a retry', async ({
+    browser,
+  }) => {
+    const { context, colleaguePage } = await openColleague(browser, colleagues.eve);
+    const confirmAllButton = colleaguePage.getByRole('button', { name: 'Confirm all 2 Shifts' });
+    await expect(confirmAllButton).toBeVisible();
+    const confirmShiftsRequest = /\/confirm-shifts$/;
+    await colleaguePage.route(confirmShiftsRequest, (route) => route.abort());
+
+    await confirmAllButton.click();
+
+    await expect(colleaguePage.getByRole('status').filter({ hasText: 'Confirming' })).toBeHidden();
+    await expect(colleaguePage.getByRole('button', { name: /^Confirm your Shift/ }).first()).toBeEnabled();
+    await expect(colleaguePage.getByText('Confirmed', { exact: true })).toHaveCount(0);
+
+    await colleaguePage.unroute(confirmShiftsRequest);
+    await expect(colleaguePage.getByText(apiDownLine)).toBeHidden({ timeout: 20_000 });
+    await confirmAllButton.click();
+
+    await expect(colleaguePage.getByRole('status').filter({ hasText: 'confirmed' })).toHaveText(
+      `${colleaguePrefix({ withYear: false })} 2 Shifts confirmed.`,
+    );
     await context.close();
   });
 });

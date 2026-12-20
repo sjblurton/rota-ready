@@ -85,13 +85,19 @@ export function markStaffLinkShiftsConfirmed(queryClient: QueryClient, token: st
   );
 }
 
-export function refetchStaffLinkPage(queryClient: QueryClient, token: string) {
+type RefetchStaffLinkPageOptions = { failWhenOffline?: boolean };
+
+export function refetchStaffLinkPage(
+  queryClient: QueryClient,
+  token: string,
+  { failWhenOffline = false }: RefetchStaffLinkPageOptions = {},
+) {
   const { queryKey, queryFn } = staffLinkPageQuery(token);
   const options = {
     queryKey: [...queryKey],
     queryFn: queryFn as QueryFunction,
     retry: false,
-    networkMode: 'always' as const,
+    ...(failWhenOffline && { networkMode: 'always' as const }),
   };
   return queryClient.getQueryCache().build(queryClient, options).fetch(options, { cancelRefetch: true });
 }

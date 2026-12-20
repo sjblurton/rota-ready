@@ -102,6 +102,7 @@ export function useConfirmShownShifts(token: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: confirmAllMutationKey(token),
+    networkMode: 'always',
     mutationFn: async (shifts: StaffLinkShift[]) => {
       const { confirmedShiftIds } = await apiPost(
         confirmShiftsPath(token),
@@ -114,7 +115,7 @@ export function useConfirmShownShifts(token: string) {
         confirmedShiftsSchema,
       );
       markStaffLinkShiftsConfirmed(queryClient, token, confirmedShiftIds);
-      const refreshed = await refetchStaffLinkPage(queryClient, token).then(
+      const refreshed = await refetchStaffLinkPage(queryClient, token, { failWhenOffline: true }).then(
         () => true,
         () => false,
       );
