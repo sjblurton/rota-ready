@@ -184,7 +184,7 @@ The Supabase CLI is a dev dependency, so `pnpm install` installs it.
    pnpm dev:seed
    ```
 
-   The seed prints `Seeded dev@seeded.com (password: seeded)`, then starts the web app and the API. Once both answer, a block with each seeded email, the password and the web address is the last thing printed. The web app is on http://localhost:5173 and the API is on http://localhost:3000. To start the app without seeding, run `pnpm dev`. Plain `pnpm dev` never changes data.
+   The seed prints `Seeded dev@seeded.com (password: seeded)`, then starts the web app and the API. Once both answer, a block with each seeded email, the password and the web address is the last thing printed. It refuses to start if something already answers on the web address or the API's port (`WEB_URL`, `PORT`); `pnpm db:seed` still works while the app runs. The web app is on http://localhost:5173 and the API is on http://localhost:3000. To start the app without seeding, run `pnpm dev`. Plain `pnpm dev` never changes data.
 
 The API docs are at http://localhost:5173/api/docs (Scalar, through the web app's proxy, as in production) and the OpenAPI document at http://localhost:5173/api/openapi.json.
 

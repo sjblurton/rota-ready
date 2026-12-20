@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { createServer as createSocketServer, type AddressInfo, type Socket } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { waitForServers } from './wait-for-servers.js';
+import { doesServerAnswer, waitForServers } from './wait-for-servers.js';
 
 let servers: Server[];
 
@@ -72,5 +72,50 @@ describe('when one server never answers well', () => {
 
   it('stops at the time limit', () => {
     expect(waitedMs).toBeLessThan(1500);
+  });
+});
+
+describe('when a server accepts the request and never answers', () => {
+  let wasReady: boolean;
+  let waitedMs: number;
+  let sockets: Socket[];
+  let silent: ReturnType<typeof createSocketServer>;
+  let url: string;
+
+  beforeEach(async () => {
+    sockets = [];
+    silent = createSocketServer((socket) => {
+      sockets.push(socket);
+    });
+    await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
+    url = `http://127.0.0.1:${String((silent.address() as AddressInfo).port)}`;
+    const start = performance.now();
+    wasReady = await waitForServers({ urls: [url], timeoutMs: 400, intervalMs: 20 });
+    waitedMs = performance.now() - start;
+  });
+
+  afterEach(() => {
+    for (const socket of sockets) {
+      socket.destroy();
+    }
+    silent.close();
+  });
+
+  it('gives up', () => {
+    expect(wasReady).toBe(false);
+  });
+
+  it('stops near the time limit instead of hanging', () => {
+    expect(waitedMs).toBeLessThan(1500);
+  });
+
+  it('is not counted as answering', async () => {
+    expect(await doesServerAnswer(url)).toBe(false);
+  });
+});
+
+describe('when a server answers with an error status', () => {
+  it('counts as answering', async () => {
+    expect(await doesServerAnswer(await listen(503))).toBe(true);
   });
 });

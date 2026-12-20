@@ -2,7 +2,7 @@ import { multistream, pino } from 'pino';
 import pretty from 'pino-pretty';
 
 function prettyStream(destination: 1 | 2) {
-  return pretty({ destination, sync: true, ignore: 'time,level,pid,hostname' });
+  return pretty({ destination, sync: true, colorize: false, ignore: 'time,level,pid,hostname' });
 }
 
 export const scriptLog = pino(

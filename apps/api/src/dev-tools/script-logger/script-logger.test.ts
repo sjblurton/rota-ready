@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 const loggerFile = fileURLToPath(new URL('script-logger.ts', import.meta.url));
 
+const { NO_COLOR: _noColor, ...environment } = process.env;
+
 type ScriptRun = { stdout: string; stderr: string; code: number };
 
 function run(body: string) {
@@ -12,7 +14,10 @@ function run(body: string) {
     execFile(
       process.execPath,
       ['--import', 'tsx', '--input-type=module', '-e', source],
-      { cwd: fileURLToPath(new URL('../../..', import.meta.url)), env: { ...process.env, NO_COLOR: '1' } },
+      {
+        cwd: fileURLToPath(new URL('../../..', import.meta.url)),
+        env: { ...environment, GITHUB_ACTIONS: 'true', FORCE_COLOR: '1' },
+      },
       (error, stdout, stderr) => {
         resolve({ stdout, stderr, code: error ? Number(error.code) : 0 });
       },
@@ -53,5 +58,17 @@ describe('when a script logs an error and exits with a code', () => {
 
   it('exits with the same code', () => {
     expect(result.code).toBe(3);
+  });
+});
+
+describe('when a CI step prints a GitHub annotation', () => {
+  let result: ScriptRun;
+
+  beforeEach(async () => {
+    result = await run(`scriptLog.info('::error::drift found');\nprocess.exit(0);`);
+  });
+
+  it('starts the line with the annotation, with no colour codes', () => {
+    expect(result.stdout).toBe('::error::drift found\n');
   });
 });

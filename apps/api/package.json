@@ -19,8 +19,8 @@
     "db:migration": "prisma migrate dev --create-only",
     "db:check-migrations": "tsx --env-file-if-exists=../../.env scripts/check-migrations-match-schema.ts",
     "claude-log": "tsx scripts/claude-log.ts",
+    "dev:login": "tsx --env-file-if-exists=../../.env scripts/dev-login.ts",
     "draft:cost": "tsx --env-file-if-exists=../../.env scripts/draft-cost.ts",
-    "dev:seed": "tsx --env-file-if-exists=../../.env scripts/dev-seed.ts",
     "db:seed": "prisma generate && tsx --env-file-if-exists=../../.env src/dev-seed/run-dev-seed.ts"
   },
   "dependencies": {
