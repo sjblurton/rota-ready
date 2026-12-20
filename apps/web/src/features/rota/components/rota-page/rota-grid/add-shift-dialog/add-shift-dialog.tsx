@@ -25,7 +25,6 @@ export function AddShiftDialog({ rotaRef, staffMember, day, phone }: AddShiftDia
       rotaRef={rotaRef}
       staffMember={staffMember}
       day={day}
-      unavailable={phone?.unavailable ?? null}
       open={open}
       onOpenChange={setOpen}
       phone={phone !== undefined}

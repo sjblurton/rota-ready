@@ -1,4 +1,4 @@
-import { type Shift } from '@rota-ready/shared';
+import { shiftResponse, type Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shadcn/components/ui/badge';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -10,7 +10,11 @@ export function PhoneShiftStatusWords({ rotaRef, shift }: PhoneShiftStatusWordsP
   const { t } = useTranslation();
   const marks = usePhoneShiftMarks({ rotaRef, shift, warned: false });
   const words = [
-    ...(marks.response === 'noReply' ? [t('shiftResponse.noReply')] : []),
+    ...(marks.response === 'noReply' ||
+    marks.response === shiftResponse.pending ||
+    marks.response === shiftResponse.confirmed
+      ? [t(`shiftResponse.${marks.response}`)]
+      : []),
     ...(marks.changed ? [t('rota.changed')] : []),
     ...(marks.drafted ? [t('rota.draft.draftedBadge')] : []),
   ];

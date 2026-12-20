@@ -1,5 +1,5 @@
 import { formatLocalDate, shiftFormValues, type Shift } from '@rota-ready/shared';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
@@ -23,6 +23,13 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
   const { rotaRef, shift, times, layout } = props;
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const openNow = useRef(false);
+
+  function changeOpen(next: boolean) {
+    openNow.current = next;
+    setOpen(next);
+  }
+
   const { staffMembers, timeZone } = useRotaWeek(rotaRef);
   const warnings = useShiftWarnings(rotaRef, shift);
   const staffMember = staffMembers.find(({ id }) => id === shift.staffMemberId);
@@ -33,7 +40,7 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
     <>
       <FormDialog
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={changeOpen}
         trigger={
           layout === 'phone' ? (
             <PhoneShiftTrigger
@@ -74,6 +81,7 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
           onAddAnother={
             props.layout === 'phone'
               ? (saved) => {
+                  if (!openNow.current) return;
                   setOpen(false);
                   props.onAddAnother(saved);
                 }

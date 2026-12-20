@@ -21,7 +21,6 @@ import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/r
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
 import { apiPatch } from '@/lib/api/api';
-import { FormUnavailableNotice } from './form-unavailable-notice/form-unavailable-notice';
 import { ShiftPersonAndDayFields } from './shift-person-and-day-fields/shift-person-and-day-fields';
 
 interface EditShiftFormProps {
@@ -73,12 +72,12 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, s
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
         <FieldGroup>
-          {showUnavailable && <FormUnavailableNotice rotaRef={rotaRef} />}
           <ShiftPersonAndDayFields rotaRef={rotaRef} />
           <ShiftFields
             rotaRef={rotaRef}
             closeOfShiftDepartment={closeOfShiftDepartment}
             currentRole={{ id: shift.roleId, name: shift.role }}
+            showUnavailableDay={showUnavailable}
           />
           <FieldError errors={[form.formState.errors.root]} />
         </FieldGroup>
