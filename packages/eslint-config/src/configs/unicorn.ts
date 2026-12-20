@@ -1,7 +1,6 @@
 import unicornPlugin from 'eslint-plugin-unicorn';
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
-import { shadcnFiles } from './shadcn-files.ts';
 
 const shortNamesWeKeep = ['db', 'tx', 'params', 'env', 'ref', 'props', 'req', 'res'];
 
@@ -67,7 +66,6 @@ const doesNotSuitOurCode = [
 
 export const unicorn = defineConfig([
   {
-    ignores: [shadcnFiles],
     extends: [unicornPlugin.configs.recommended],
     rules: {
       'no-nested-ternary': 'error',
