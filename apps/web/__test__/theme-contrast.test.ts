@@ -22,7 +22,9 @@ type ThemeBlock = { css: string; selector: string };
 
 function tokensOf({ css, selector }: ThemeBlock) {
   const block = new RegExp(String.raw`(?:^|\n)${escapeForRegExp(selector)}\s*\{([^}]*)\}`).exec(css)?.[1];
-  if (block === undefined) throw new Error(`index.css has no ${selector} block`);
+  if (block === undefined) {
+    throw new Error(`index.css has no ${selector} block`);
+  }
   return new Map(
     [...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name = '', value = '']) => [name, value.trim()]),
   );
@@ -30,7 +32,9 @@ function tokensOf({ css, selector }: ThemeBlock) {
 
 function relativeLuminance(oklch: string) {
   const match = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(oklch);
-  if (!match) throw new Error(`${oklch} is not an opaque oklch() colour`);
+  if (!match) {
+    throw new Error(`${oklch} is not an opaque oklch() colour`);
+  }
   const [, lightness = '', percent, chroma = '', hue = ''] = match;
   const l = Number(lightness) / (percent ? 100 : 1);
   const a = Number(chroma) * Math.cos((Number(hue) * Math.PI) / 180);
@@ -58,7 +62,9 @@ function checkerFor({ css, selector }: ThemeBlock) {
   const tokens = tokensOf({ css, selector });
   const value = (name: string) => {
     const found = tokens.get(name);
-    if (!found) throw new Error(`${selector} has no --${name}`);
+    if (!found) {
+      throw new Error(`${selector} has no --${name}`);
+    }
     return found;
   };
   return ({ foreground, background }: ForegroundOnBackground, kind: ContrastKind): ContrastCheck => ({

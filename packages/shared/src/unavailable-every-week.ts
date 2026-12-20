@@ -95,9 +95,15 @@ export function unavailableTimeOf({
   startsAt,
   endsAt,
 }: Pick<UnavailableEveryWeek, 'startsAt' | 'endsAt'>): UnavailableTime {
-  if (startsAt && endsAt) return 'between';
-  if (startsAt) return 'after';
-  if (endsAt) return 'before';
+  if (startsAt && endsAt) {
+    return 'between';
+  }
+  if (startsAt) {
+    return 'after';
+  }
+  if (endsAt) {
+    return 'before';
+  }
   return 'all_day';
 }
 

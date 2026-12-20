@@ -22,12 +22,16 @@ export const oneComponentPerFile: Rule.RuleModule = {
     const components = new Set<Component>();
     function register(node: FunctionOrVariable) {
       const named = namedFunctionOf(node);
-      if (named && doesStartWithCapital(named.name)) candidates.set(named.fn, { name: named.name, node });
+      if (named && doesStartWithCapital(named.name)) {
+        candidates.set(named.fn, { name: named.name, node });
+      }
     }
     function markEnclosingComponents(node: Rule.Node) {
       for (const ancestor of context.sourceCode.getAncestors(node)) {
         const candidate = candidates.get(ancestor);
-        if (candidate) components.add(candidate);
+        if (candidate) {
+          components.add(candidate);
+        }
       }
     }
     const startOf = ({ node }: Component) => context.sourceCode.getRange(node)[0];

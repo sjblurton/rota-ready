@@ -35,7 +35,9 @@ test.describe.serial('Sign-up and the Venue', () => {
     page = await openJourneyPage(browser);
     page.on('request', (request) => {
       const url = new URL(request.url());
-      if (url.hostname.endsWith('.supabase.co')) hostedSupabaseRequests.push(url.origin);
+      if (url.hostname.endsWith('.supabase.co')) {
+        hostedSupabaseRequests.push(url.origin);
+      }
     });
   });
 

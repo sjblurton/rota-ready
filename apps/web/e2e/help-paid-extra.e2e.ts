@@ -22,10 +22,14 @@ test.describe.serial('The Paid extra badge on Draft a week with AI', () => {
     venueId = (await createVenue(owner, { name: 'The Paid Extra', timeZone: 'Europe/London' })).id;
     page = await openJourneyPage(browser);
     page.on('requestfailed', (request) => {
-      if (request.url().includes('/api/')) failedRequests.push(request.url());
+      if (request.url().includes('/api/')) {
+        failedRequests.push(request.url());
+      }
     });
     page.on('response', (response) => {
-      if (response.url().includes('/api/') && response.status() >= 400) failedRequests.push(response.url());
+      if (response.url().includes('/api/') && response.status() >= 400) {
+        failedRequests.push(response.url());
+      }
     });
   });
 

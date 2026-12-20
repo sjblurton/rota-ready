@@ -21,9 +21,15 @@ function namedUnlessAnUnnamedDefaultExport(declaration: MaybeNamedFunctionDeclar
 }
 
 export function namedFunctionOf(node: FunctionOrVariable): { name: string; fn: object } | null {
-  if (node.type === 'FunctionDeclaration') return namedUnlessAnUnnamedDefaultExport(node);
-  if (node.id.type !== 'Identifier') return null;
-  if (isFunction(node.init)) return { name: node.id.name, fn: node.init };
+  if (node.type === 'FunctionDeclaration') {
+    return namedUnlessAnUnnamedDefaultExport(node);
+  }
+  if (node.id.type !== 'Identifier') {
+    return null;
+  }
+  if (isFunction(node.init)) {
+    return { name: node.id.name, fn: node.init };
+  }
   const wrapped = node.init?.type === 'CallExpression' ? node.init.arguments[0] : undefined;
   return isFunction(wrapped) ? { name: node.id.name, fn: wrapped } : null;
 }

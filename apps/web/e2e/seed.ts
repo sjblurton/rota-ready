@@ -39,7 +39,9 @@ interface ShiftDetails {
 
 function requiredEnv(name: string) {
   const value = process.env[name];
-  if (!value) throw new Error(`${name} is not set (copy .env.example to .env)`);
+  if (!value) {
+    throw new Error(`${name} is not set (copy .env.example to .env)`);
+  }
   return value;
 }
 
@@ -78,7 +80,9 @@ async function createConfirmedUser({ email, password }: Credentials) {
   const { error } = await createClient(requiredEnv('VITE_SUPABASE_URL'), localServiceRoleKey(), {
     auth: { persistSession: false, autoRefreshToken: false },
   }).auth.admin.createUser({ email, password, email_confirm: true });
-  if (error) throw new Error(`Could not create ${email}: ${error.message}`);
+  if (error) {
+    throw new Error(`Could not create ${email}: ${error.message}`);
+  }
 }
 
 type OwnerWithTokenArguments = {
@@ -102,20 +106,28 @@ export async function signUpOwner(
   baseURL: string | undefined,
   { email = `e2e-${randomUUID()}@example.com` }: { email?: string } = {},
 ): Promise<Owner> {
-  if (!baseURL) throw new Error('Set use.baseURL in playwright.config.ts');
+  if (!baseURL) {
+    throw new Error('Set use.baseURL in playwright.config.ts');
+  }
   const password = OWNER_PASSWORD;
   await createConfirmedUser({ email, password });
   const { data, error } = await supabaseAuth().signInWithPassword({ email, password });
-  if (error) throw new Error(`Could not sign in ${email}: ${error.message}`);
+  if (error) {
+    throw new Error(`Could not sign in ${email}: ${error.message}`);
+  }
   const owner = await ownerWithToken({ baseURL, email, password, accessToken: data.session.access_token });
   await ok(await owner.api.put('/api/me'));
   return owner;
 }
 
 export async function signInOwner(baseURL: string | undefined, { email, password }: Credentials): Promise<Owner> {
-  if (!baseURL) throw new Error('Set use.baseURL in playwright.config.ts');
+  if (!baseURL) {
+    throw new Error('Set use.baseURL in playwright.config.ts');
+  }
   const { data, error } = await supabaseAuth().signInWithPassword({ email, password });
-  if (error) throw new Error(`Could not sign in ${email}: ${error.message}`);
+  if (error) {
+    throw new Error(`Could not sign in ${email}: ${error.message}`);
+  }
   return ownerWithToken({ baseURL, email, password, accessToken: data.session.access_token });
 }
 
@@ -144,7 +156,9 @@ type DepartmentNamedArguments = { venueId: string; departmentName: string };
 async function departmentNamed(owner: Owner, { venueId, departmentName }: DepartmentNamedArguments) {
   const departments = departmentListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/departments`)));
   const department = departments.find((candidate) => candidate.name === departmentName);
-  if (!department) throw new Error(`The Venue has no ${departmentName} Department`);
+  if (!department) {
+    throw new Error(`The Venue has no ${departmentName} Department`);
+  }
   return department;
 }
 
@@ -218,7 +232,9 @@ export async function setStaffMemberHours(
 
 async function firstDepartmentPath(owner: Owner, venueId: string) {
   const [first] = departmentListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/departments`)));
-  if (!first) throw new Error('The Venue has no Department');
+  if (!first) {
+    throw new Error('The Venue has no Department');
+  }
   return `/api/venues/${venueId}/departments/${first.id}`;
 }
 
@@ -293,7 +309,9 @@ export async function setDepartmentHours(
 export async function roleNamed(owner: Owner, { venueId, name }: NamedInVenue) {
   const roles = roleListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/roles`)));
   const role = roles.find((candidate) => candidate.name === name);
-  if (!role) throw new Error(`The Venue has no ${name} Role`);
+  if (!role) {
+    throw new Error(`The Venue has no ${name} Role`);
+  }
   return role;
 }
 
@@ -302,7 +320,9 @@ export async function staffMemberNamed(owner: Owner, { venueId, name }: NamedInV
     await ok(await owner.api.get(`/api/venues/${venueId}/staff-members`)),
   );
   const staffMember = staffMembers.find((candidate) => candidate.name === name);
-  if (!staffMember) throw new Error(`The Venue has no Staff Member named ${name}`);
+  if (!staffMember) {
+    throw new Error(`The Venue has no Staff Member named ${name}`);
+  }
   return staffMember;
 }
 

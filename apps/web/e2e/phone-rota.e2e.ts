@@ -104,7 +104,9 @@ test.describe.serial('The phone Rota', () => {
     venueId = venue.id;
     const chef = await addRole(owner, { venueId, name: 'Chef' });
     await addDepartment(owner, venueId, { name: departmentNames[1] ?? '', currentDepartmentName: 'Kitchen' });
-    for (const name of departmentNames.slice(2)) await addDepartment(owner, venueId, { name });
+    for (const name of departmentNames.slice(2)) {
+      await addDepartment(owner, venueId, { name });
+    }
     for (const name of longNames) {
       staffIds.push(
         (await addStaffMember(owner, venueId, { name, roleId: chef.id, email: `${staffIds.length}@example.com` })).id,
@@ -384,7 +386,9 @@ test.describe.serial('The phone Rota', () => {
         .poll(async () => {
           const opened = await region.boundingBox();
           const lastLine = await region.getByRole('listitem').last().boundingBox();
-          if (!opened || !lastLine) return false;
+          if (!opened || !lastLine) {
+            return false;
+          }
           return lastLine.y + lastLine.height <= opened.y + opened.height;
         })
         .toBe(true);
@@ -577,7 +581,9 @@ test.describe.serial('The phone Rota', () => {
   test('does not open Add a Shift when Edit Shift is cancelled while Add another Shift is still saving', async () => {
     await openWeek(roleWeek);
     await page.route('**/shifts/*', async (route) => {
-      if (route.request().method() === 'PATCH') await new Promise((resolve) => setTimeout(resolve, 1500));
+      if (route.request().method() === 'PATCH') {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
       await route.continue();
     });
     await grid()
@@ -888,7 +894,9 @@ test.describe.serial('The phone Rota', () => {
     await openWeek(roleWeek);
     const { promise: released, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     await page.route('**/shifts/*', async (route) => {
-      if (route.request().method() === 'PATCH') await released;
+      if (route.request().method() === 'PATCH') {
+        await released;
+      }
       await route.continue();
     });
     await grid()

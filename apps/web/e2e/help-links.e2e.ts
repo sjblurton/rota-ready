@@ -26,8 +26,11 @@ function expectGapBesideTabs(
   screen: 'desktop' | 'phone',
   place: { gapAfterTabs: number; gapBelowTabs: number } | undefined,
 ) {
-  if (screen === 'desktop') expect(place?.gapAfterTabs).toBeGreaterThan(0);
-  else expect(place?.gapBelowTabs).toBeGreaterThanOrEqual(0);
+  if (screen === 'desktop') {
+    expect(place?.gapAfterTabs).toBeGreaterThan(0);
+  } else {
+    expect(place?.gapBelowTabs).toBeGreaterThanOrEqual(0);
+  }
 }
 
 test.describe.serial('The How does this work? links', () => {
@@ -48,7 +51,9 @@ test.describe.serial('The How does this work? links', () => {
   async function placeBesideTabs(link: Locator) {
     const tabs = await page.getByRole('tablist').first().boundingBox();
     const box = await link.boundingBox();
-    if (!tabs || !box) throw new Error('The tabs and the help link must both be on the screen');
+    if (!tabs || !box) {
+      throw new Error('The tabs and the help link must both be on the screen');
+    }
     return {
       gapAfterTabs: box.x - (tabs.x + tabs.width),
       gapBelowTabs: box.y - (tabs.y + tabs.height),

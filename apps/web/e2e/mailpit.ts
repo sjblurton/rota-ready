@@ -6,7 +6,9 @@ interface MailpitMessage {
 
 async function getJson<T>(path: string) {
   const response = await fetch(`${MAILPIT_URL}${path}`);
-  if (!response.ok) throw new Error(`Mailpit answered ${response.status} for ${path}`);
+  if (!response.ok) {
+    throw new Error(`Mailpit answered ${response.status} for ${path}`);
+  }
   return (await response.json()) as T;
 }
 
@@ -19,12 +21,16 @@ export async function emailsTo(address: string) {
 
 export async function newestConfirmationLink(address: string) {
   const [newest] = await emailsTo(address);
-  if (!newest) throw new Error(`No email has reached ${address}`);
+  if (!newest) {
+    throw new Error(`No email has reached ${address}`);
+  }
   return confirmationLinkIn(newest);
 }
 
 function confirmationLinkIn(email: MailpitMessage) {
   const link = /https?:\/\/[^\s"'<>)\]]+\/auth\/v1\/verify[^\s"'<>)\]]*/.exec(email.Text)?.[0];
-  if (!link) throw new Error(`The email has no confirmation link: ${email.Text}`);
+  if (!link) {
+    throw new Error(`The email has no confirmation link: ${email.Text}`);
+  }
   return link.replaceAll('&amp;', '&');
 }

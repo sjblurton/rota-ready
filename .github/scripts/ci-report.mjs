@@ -28,7 +28,9 @@ const packages = [
 
 function readSummary(directory) {
   const file = path.resolve(repositoryRoot, directory, 'coverage/coverage-summary.json');
-  if (!existsSync(file)) return;
+  if (!existsSync(file)) {
+    return;
+  }
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
   } catch {
@@ -37,7 +39,9 @@ function readSummary(directory) {
 }
 
 function formatRatio({ covered, total }) {
-  if (total === 0) return 'n/a';
+  if (total === 0) {
+    return 'n/a';
+  }
   return `${((covered / total) * 100).toFixed(1)}% (${covered}/${total})`;
 }
 
@@ -59,7 +63,9 @@ const fileCoverage = new Map();
 for (const { summary = {} } of summaries) {
   const measuredFiles = Object.entries(summary);
   for (const [file, metrics] of measuredFiles) {
-    if (file !== 'total') fileCoverage.set(path.relative(repositoryRoot, file), metrics);
+    if (file !== 'total') {
+      fileCoverage.set(path.relative(repositoryRoot, file), metrics);
+    }
   }
 }
 
@@ -82,7 +88,9 @@ function slowTestFileLines() {
   const { medianSeconds, files } = judgeTestFileTimes(reports.flatMap((times = []) => times));
   const slow = files.filter((judged) => judged.verdict !== verdict.pass);
   const median = `${medianSeconds.toFixed(1)} s`;
-  if (slow.length === 0) return [`No test file took over ${WARN_MULTIPLE}× the median file time (${median}).`];
+  if (slow.length === 0) {
+    return [`No test file took over ${WARN_MULTIPLE}× the median file time (${median}).`];
+  }
   return [
     `Over ${WARN_MULTIPLE}× the median file time (${median}). Split each one by area (\`.claude/skills/scenario-tests/SKILL.md\`) before it reaches ${FAIL_MULTIPLE}× or ${FAIL_SECONDS} s, where CI fails.`,
     '',
@@ -95,13 +103,15 @@ function slowTestFileLines() {
 
 function slowJourneyFileLines() {
   const times = readJourneyFileTimes(repositoryRoot);
-  if (!times?.length)
+  if (!times?.length) {
     return ["The journey didn't report its times on this run, so slow journey files can't be listed."];
+  }
   const { medianSeconds, files } = multiplesOfMedian(times);
   const slow = files.filter(isOverWarnMultiple);
   const median = `${medianSeconds.toFixed(1)} s`;
-  if (slow.length === 0)
+  if (slow.length === 0) {
     return [`No journey file took over ${WARN_MULTIPLE}× the median journey file time (${median}).`];
+  }
   return [
     `Over ${WARN_MULTIPLE}× the median journey file time (${median}). This only warns. Split each one by area, or move rule variants into API tests (\`.claude/skills/scenario-tests/SKILL.md\`, **Playwright, where it fits**).`,
     '',
@@ -111,7 +121,9 @@ function slowJourneyFileLines() {
 
 function readScreensSummary() {
   const file = path.resolve(repositoryRoot, 'screens-summary.json');
-  if (!existsSync(file)) return;
+  if (!existsSync(file)) {
+    return;
+  }
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
   } catch {
@@ -161,7 +173,9 @@ function screensOutcomeLine({ outcome, commit, thisRun }) {
 
 function keyScreenLines() {
   const summary = readScreensSummary();
-  if (!summary) return ["The key screens didn't run on this run, so there's nothing to list."];
+  if (!summary) {
+    return ["The key screens didn't run on this run, so there's nothing to list."];
+  }
   const ref = screensCommittedOutcomes.has(summary.outcome) ? (summary.commit ?? HEAD_SHA) : undefined;
   const screenLink = ({ path, screen, status }) =>
     status !== 'D' && REPO_URL && ref ? `[${screen}](${REPO_URL}/blob/${ref}/${path})` : screen;
@@ -210,16 +224,24 @@ const journey = readJourneyCoverage(repositoryRoot);
 const isJourneyWhole = journey?.incomplete.length === 0;
 const never = isJourneyWhole ? filesWithNoLineRun(journey.files) : [];
 const journeyFiles = isJourneyWhole ? journey.files : [];
-for (const [file, metrics] of journeyFiles) fileCoverage.set(file, metrics);
+for (const [file, metrics] of journeyFiles) {
+  fileCoverage.set(file, metrics);
+}
 
 function journeyRow() {
-  if (!journey) return '| Web (journey) | no journey coverage on this run | no journey coverage on this run |';
-  if (journey.incomplete.length > 0) return '| Web (journey) | incomplete, not a total | incomplete, not a total |';
+  if (!journey) {
+    return '| Web (journey) | no journey coverage on this run | no journey coverage on this run |';
+  }
+  if (journey.incomplete.length > 0) {
+    return '| Web (journey) | incomplete, not a total | incomplete, not a total |';
+  }
   return `| Web (journey) | ${formatRatio(journey.lines)} | ${formatRatio(journey.branches)} |`;
 }
 
 function vitestRow({ name, summary }) {
-  if (!summary) return `| ${name} | didn't run | didn't run |`;
+  if (!summary) {
+    return `| ${name} | didn't run | didn't run |`;
+  }
   return `| ${name} | ${formatRatio(summary.total.lines)} | ${formatRatio(summary.total.branches)} |`;
 }
 
@@ -233,9 +255,15 @@ function incompleteLines() {
 }
 
 function neverLoadedLines() {
-  if (!journey) return [];
-  if (journey.incomplete.length > 0) return incompleteLines();
-  if (never.length === 0) return ["The journey's coverage saw a line run in every web source file."];
+  if (!journey) {
+    return [];
+  }
+  if (journey.incomplete.length > 0) {
+    return incompleteLines();
+  }
+  if (never.length === 0) {
+    return ["The journey's coverage saw a line run in every web source file."];
+  }
   return [
     `<details><summary>${never.length} web source files with no line run in the journey's coverage</summary>`,
     '',
@@ -267,7 +295,9 @@ const sourceFile = /^(apps\/(api|web)|packages\/[^/]+)\/src\/.+\.tsx?$/;
 const notCounted = /(^|\/)(shadcn\/|routeTree\.gen\.ts$|generated\/|[^/]+\.d\.ts$|[^/]+\.test\.tsx?$)/;
 
 function coverageIsMissingFor(file) {
-  if (file.startsWith('apps/web/')) return !journey || journey.incomplete.length > 0;
+  if (file.startsWith('apps/web/')) {
+    return !journey || journey.incomplete.length > 0;
+  }
   const owner = packages.findIndex(({ dir }) => file.startsWith(`${dir}/`));
   return owner === -1 || !summaries[owner].summary;
 }
@@ -284,11 +314,15 @@ function holdsRuntimeCode(file) {
 
 function changedFileRow(file) {
   const metrics = fileCoverage.get(file);
-  if (metrics) return `| \`${file}\` | ${formatRatio(metrics.lines)} | ${formatRatio(metrics.branches)} |`;
-  if (coverageIsMissingFor(file))
+  if (metrics) {
+    return `| \`${file}\` | ${formatRatio(metrics.lines)} | ${formatRatio(metrics.branches)} |`;
+  }
+  if (coverageIsMissingFor(file)) {
     return `| \`${file}\` | coverage unavailable on this run | coverage unavailable on this run |`;
-  if (file.startsWith('apps/web/') && holdsRuntimeCode(file))
+  }
+  if (file.startsWith('apps/web/') && holdsRuntimeCode(file)) {
     return `| \`${file}\` | not in the production build | not in the production build |`;
+  }
   return;
 }
 
@@ -297,8 +331,11 @@ if (changed) {
     .filter((file) => sourceFile.test(file) && !notCounted.test(file))
     .map(changedFileRow)
     .filter(Boolean);
-  if (rows.length === 0) lines.push('No source files with coverage changed.');
-  else lines.push('| File | Lines | Branches |', '|---|---|---|', ...rows);
+  if (rows.length === 0) {
+    lines.push('No source files with coverage changed.');
+  } else {
+    lines.push('| File | Lines | Branches |', '|---|---|---|', ...rows);
+  }
 } else {
   lines.push(`Couldn't diff against \`${baseRef}\`.`);
 }

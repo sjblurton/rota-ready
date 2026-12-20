@@ -11,7 +11,9 @@ async function textLeftInPlainEnglish(root: Locator): Promise<string[]> {
     const texts: string[] = [];
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = node.textContent?.trim();
-      if (text) texts.push(text);
+      if (text) {
+        texts.push(text);
+      }
     }
     return texts.filter((text) => !/^\[.*\]$/s.test(text));
   });

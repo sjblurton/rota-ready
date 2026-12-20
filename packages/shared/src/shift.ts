@@ -54,7 +54,9 @@ function isoWeekdayOf(localDate: string): number {
 
 function specialDayPeriodsOn(localDate: string, { specialDays }: DepartmentClose): ClosePeriod[] | null {
   const specialDay = specialDayOn(localDate, specialDays);
-  if (!specialDay || specialDay.keepsUsualHours) return null;
+  if (!specialDay || specialDay.keepsUsualHours) {
+    return null;
+  }
   return specialDay.periods;
 }
 
@@ -77,7 +79,9 @@ export type ClosedDay =
 
 export function closedDayOn(localDate: string, departmentClose: DepartmentClose): ClosedDay | null {
   const specialDayPeriods = specialDayPeriodsOn(localDate, departmentClose);
-  if (specialDayPeriods) return specialDayPeriods.length === 0 ? { closedBy: closedBy.specialDay } : null;
+  if (specialDayPeriods) {
+    return specialDayPeriods.length === 0 ? { closedBy: closedBy.specialDay } : null;
+  }
   const hasOpeningHours = departmentClose.periods.length > 0;
   const weekday = isoWeekdayOf(localDate);
   const doesOpenThatWeekday = departmentClose.periods.some((period) => period.weekday === weekday);
@@ -87,7 +91,9 @@ export function closedDayOn(localDate: string, departmentClose: DepartmentClose)
 type HasShiftStartedArguments = { date: string; startTime: string };
 
 export function hasShiftStarted({ date, startTime }: HasShiftStartedArguments, timeZone: string, now: Date): boolean {
-  if (!isLocalDate(date) || !WALL_CLOCK_TIME.test(startTime)) return false;
+  if (!isLocalDate(date) || !WALL_CLOCK_TIME.test(startTime)) {
+    return false;
+  }
   return zonedTimeToUtc({ localDate: date, time: startTime, timeZone }) <= now;
 }
 
@@ -168,8 +174,12 @@ export function shiftTimesOneWeekLater(
 
 export function shiftTimesIssue(startsAt: Date, endsAt: Date): ValidationMessageKey | null {
   const lengthMs = endsAt.getTime() - startsAt.getTime();
-  if (lengthMs <= 0) return validationMessage.shiftEndsBeforeStart;
-  if (lengthMs > MAX_SHIFT_HOURS * HOUR_MS) return validationMessage.shiftTooLong;
+  if (lengthMs <= 0) {
+    return validationMessage.shiftEndsBeforeStart;
+  }
+  if (lengthMs > MAX_SHIFT_HOURS * HOUR_MS) {
+    return validationMessage.shiftTooLong;
+  }
   return null;
 }
 
@@ -218,7 +228,9 @@ function shiftsOverlap(a: ShiftInterval, b: ShiftInterval): boolean {
 function refineShiftTimes(path: string) {
   return ({ startsAt, endsAt }: ShiftInterval, context: z.RefinementCtx) => {
     const issue = shiftTimesIssue(new Date(startsAt), new Date(endsAt));
-    if (issue) context.addIssue({ code: 'custom', path: [path], message: issue });
+    if (issue) {
+      context.addIssue({ code: 'custom', path: [path], message: issue });
+    }
   };
 }
 
@@ -285,7 +297,9 @@ export function shiftFormSchema(
       notes: shiftNotesSchema,
     })
     .superRefine(({ endTime, untilClose }, context) => {
-      if (untilClose) return;
+      if (untilClose) {
+        return;
+      }
       const issues = wallClockTimeSchema.safeParse(endTime).error?.issues ?? [];
       for (const issue of issues) {
         context.addIssue({ code: 'custom', path: ['endTime'], message: issue.message });

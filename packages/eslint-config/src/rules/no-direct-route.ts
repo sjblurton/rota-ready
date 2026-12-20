@@ -3,7 +3,9 @@ import type { Rule } from 'eslint';
 const ROUTE_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'all', 'head', 'options']);
 
 function allowedRoutesOf(option: unknown): string[] {
-  if (typeof option !== 'object' || option === null || !('allowedRoutes' in option)) return [];
+  if (typeof option !== 'object' || option === null || !('allowedRoutes' in option)) {
+    return [];
+  }
   const { allowedRoutes } = option;
   return Array.isArray(allowedRoutes)
     ? allowedRoutes.filter((route): route is string => typeof route === 'string')
@@ -37,8 +39,11 @@ export const noDirectRoute: Rule.RuleModule = {
           return;
         }
         let name = '';
-        if (callee.property.type === 'Identifier' && !callee.computed) name = callee.property.name;
-        else if (callee.property.type === 'Literal') name = String(callee.property.value);
+        if (callee.property.type === 'Identifier' && !callee.computed) {
+          name = callee.property.name;
+        } else if (callee.property.type === 'Literal') {
+          name = String(callee.property.value);
+        }
         if (name === 'route' && callArguments.length === 1) {
           context.report({ node, messageId: 'directRoute' });
           return;

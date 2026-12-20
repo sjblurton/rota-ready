@@ -72,7 +72,9 @@ async function recordUntil(page: Page, clip: RecordUntilArguments, isDone: () =>
   do {
     const png = await page.screenshot({ clip });
     const previous = shots.at(-1);
-    if (!previous || !previous.png.equals(png)) shots.push({ png, at: performance.now() });
+    if (!previous || !previous.png.equals(png)) {
+      shots.push({ png, at: performance.now() });
+    }
   } while (!(await isDone()));
   shots.push({ png: await page.screenshot({ clip }), at: performance.now() + GIF_LAST_FRAME_HOLD_MS });
   return shots;
@@ -83,7 +85,9 @@ async function saveAsGif(browser: Browser, shots: { png: Buffer; at: number }[],
   const frames: RgbaFrame[] = [];
   for (const [position, { png, at }] of shots.entries()) {
     const next = shots[position + 1];
-    if (!next) break;
+    if (!next) {
+      break;
+    }
     frames.push({ ...(await rgbaOf(converter, png)), delayMs: next.at - at });
   }
   await converter.close();
@@ -108,7 +112,9 @@ async function shoot(browser: Browser, page: Page, { name, element }: ShootArgum
 
 function venueIdOf(page: Page) {
   const venueId = /\/venues\/([^/]+)/.exec(new URL(page.url()).pathname)?.[1];
-  if (!venueId) throw new Error(`Expected a Venue's page, not ${page.url()}`);
+  if (!venueId) {
+    throw new Error(`Expected a Venue's page, not ${page.url()}`);
+  }
   return venueId;
 }
 

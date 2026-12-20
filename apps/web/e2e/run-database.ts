@@ -53,7 +53,9 @@ async function dropAbandonedRuns(admin: pg.Client) {
     const startedAtSeconds = runStartedAtSeconds(datname);
     return startedAtSeconds !== null && !connected && Number(now_seconds) - startedAtSeconds > ABANDONED_AFTER_SECONDS;
   });
-  for (const { datname } of abandoned) await dropDatabase(admin, datname);
+  for (const { datname } of abandoned) {
+    await dropDatabase(admin, datname);
+  }
 }
 
 async function createRunDatabase() {
@@ -70,4 +72,6 @@ export async function dropRunDatabase() {
   await withClient(adminUrl, (admin) => dropDatabase(admin, runDatabase));
 }
 
-if (import.meta.main) await createRunDatabase();
+if (import.meta.main) {
+  await createRunDatabase();
+}

@@ -23,9 +23,13 @@ const wcagAaTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 async function settle(page: Page) {
   const viewport = page.viewportSize();
-  if (viewport) await page.mouse.move(viewport.width - 1, viewport.height - 1);
+  if (viewport) {
+    await page.mouse.move(viewport.width - 1, viewport.height - 1);
+  }
   await page.evaluate(() => {
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
   });
   await page.waitForFunction(() =>
     document

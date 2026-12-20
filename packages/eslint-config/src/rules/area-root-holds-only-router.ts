@@ -20,7 +20,9 @@ export function areaRootHoldsOnlyRouter(root: string): Rule.RuleModule {
         Program(node) {
           const isAtAreaRoot = foldersBetween({ root: apiRoutes, file: context.filename }).length === AREA_FOLDER_ONLY;
           const isRouter = path.basename(context.filename).endsWith('-router.ts');
-          if (isAtAreaRoot && !isRouter) context.report({ node, messageId: 'notTheRouter' });
+          if (isAtAreaRoot && !isRouter) {
+            context.report({ node, messageId: 'notTheRouter' });
+          }
         },
       };
     },

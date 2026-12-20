@@ -46,7 +46,9 @@ function nearestIndexOf(palette: number[][], bucket: number) {
   let bestDistance = Infinity;
   for (const [index, [r = 0, g = 0, b = 0]] of palette.entries()) {
     const distance = (r - red) ** 2 + (g - green) ** 2 + (b - blue) ** 2;
-    if (distance >= bestDistance) continue;
+    if (distance >= bestDistance) {
+      continue;
+    }
     best = index + 1;
     bestDistance = distance;
   }
@@ -102,14 +104,18 @@ function lzwEncode(pixels: Uint8Array) {
       nextCode = END_CODE + 1;
       codeSize = 9;
     } else {
-      if (nextCode >= 1 << codeSize) codeSize++;
+      if (nextCode >= 1 << codeSize) {
+        codeSize++;
+      }
       dictionary.set(key, nextCode++);
     }
     current = next;
   }
   emit(current);
   emit(END_CODE);
-  if (bufferedBits > 0) bytes.push(buffer & 0xff);
+  if (bufferedBits > 0) {
+    bytes.push(buffer & 0xff);
+  }
   return bytes;
 }
 
@@ -129,12 +135,16 @@ function littleEndian(value: number) {
 
 export function encodeGif(frames: RgbaFrame[]) {
   const [first] = frames;
-  if (!first) throw new Error('A GIF needs at least one frame');
+  if (!first) {
+    throw new Error('A GIF needs at least one frame');
+  }
   const { width, height } = first;
   const palette = paletteOf(frames);
   const indexByBucket = new Map<number, number>();
   const colourTable = [0, 0, 0, ...palette.flat()];
-  while (colourTable.length < 256 * 3) colourTable.push(0);
+  while (colourTable.length < 256 * 3) {
+    colourTable.push(0);
+  }
 
   const parts: Buffer[] = [
     Buffer.from('GIF89a'),

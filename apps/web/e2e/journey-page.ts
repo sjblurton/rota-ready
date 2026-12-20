@@ -26,11 +26,15 @@ function trackApiRequests(page: Page) {
   const traffic: ApiTraffic = { inFlight: new Set(), lastActivityAt: performance.now() };
   apiTraffic.set(page, traffic);
   const settle = (request: Request) => {
-    if (!traffic.inFlight.delete(request)) return;
+    if (!traffic.inFlight.delete(request)) {
+      return;
+    }
     traffic.lastActivityAt = performance.now();
   };
   page.on('request', (request) => {
-    if (!isApi(request)) return;
+    if (!isApi(request)) {
+      return;
+    }
     traffic.inFlight.add(request);
     traffic.lastActivityAt = performance.now();
   });
@@ -40,7 +44,9 @@ function trackApiRequests(page: Page) {
 
 function isApiQuiet(page: Page) {
   const traffic = apiTraffic.get(page);
-  if (!traffic) return true;
+  if (!traffic) {
+    return true;
+  }
   return traffic.inFlight.size === 0 && performance.now() - traffic.lastActivityAt >= API_QUIET_FOR_MS;
 }
 
@@ -89,7 +95,9 @@ export function phoneOptions(browser: Browser): BrowserContextOptions {
 
 function screenshotStem(browserName: string, testInfo: TestInfo) {
   const directory = process.env.E2E_SCREENSHOTS;
-  if (!directory) return undefined;
+  if (!directory) {
+    return undefined;
+  }
   const journey = path.basename(testInfo.file, '.e2e.ts');
   const step = String(testInfo.line).padStart(4, '0');
   const slug = testInfo.title
@@ -103,7 +111,9 @@ async function skipWhenStuck(testInfo: TestInfo, takeScreenshot: () => Promise<u
   try {
     await takeScreenshot();
   } catch (error) {
-    if (!(error instanceof errors.TimeoutError)) throw error;
+    if (!(error instanceof errors.TimeoutError)) {
+      throw error;
+    }
     testInfo.annotations.push({ type: 'screenshot skipped', description: error.message });
   }
 }
@@ -112,7 +122,9 @@ type ScreenshotStepArguments = { browserName: string; testInfo: TestInfo; name?:
 
 export async function screenshotStep(page: Page, { browserName, testInfo, name }: ScreenshotStepArguments) {
   const stem = screenshotStem(browserName, testInfo);
-  if (!stem) return;
+  if (!stem) {
+    return;
+  }
   const suffix = name ? `-${name}` : '';
   await skipWhenStuck(testInfo, () =>
     page.screenshot({ path: `${stem}${suffix}.png`, fullPage: true, timeout: SCREENSHOT_TIMEOUT_MS }),
@@ -123,7 +135,9 @@ type ScreenshotCloseUpArguments = { name: string; browserName: string; testInfo:
 
 export async function screenshotCloseUp(element: Locator, { name, browserName, testInfo }: ScreenshotCloseUpArguments) {
   const stem = screenshotStem(browserName, testInfo);
-  if (!stem) return;
+  if (!stem) {
+    return;
+  }
   await element.screenshot({ path: `${stem}-close-up-${name}.png` });
 }
 
@@ -162,7 +176,9 @@ async function showMonthOf(calendar: Locator, localDate: string) {
   const target = new Date(`${localDate}T00:00:00Z`);
   const months = (target.getUTCFullYear() - shown.getUTCFullYear()) * 12 + target.getUTCMonth() - shown.getUTCMonth();
   const step = calendar.getByRole('button', { name: months > 0 ? /next month/i : /previous month/i });
-  for (let index = 0; index < Math.abs(months); index++) await step.click();
+  for (let index = 0; index < Math.abs(months); index++) {
+    await step.click();
+  }
 }
 
 export async function pickDate(datePicker: Locator, localDate: string) {

@@ -33,19 +33,25 @@ export async function answerGovUkWith(bankHolidays: StubBankHolidays) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(govUkBodyOf(bankHolidays)),
   });
-  if (!response.ok) throw new Error(`The gov.uk stub refused the Bank Holidays: ${response.status}`);
+  if (!response.ok) {
+    throw new Error(`The gov.uk stub refused the Bank Holidays: ${response.status}`);
+  }
 }
 
 async function bodyOf(req: IncomingMessage) {
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
+  for await (const chunk of req) {
+    chunks.push(chunk as Buffer);
+  }
   return Buffer.concat(chunks).toString('utf8');
 }
 
 if (import.meta.main) {
   let bankHolidaysJson: string | null = null;
   createServer((req, res) => {
-    if (req.method === 'GET' && req.url === '/health') return res.end('ok');
+    if (req.method === 'GET' && req.url === '/health') {
+      return res.end('ok');
+    }
     if (req.url !== '/bank-holidays.json') {
       res.writeHead(404).end();
       return;

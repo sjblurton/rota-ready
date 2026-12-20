@@ -18,7 +18,9 @@ function print(line) {
 
 function readOrFlagMissing(reportFile) {
   const times = readTestFileTimes(repositoryRoot, reportFile);
-  if (times) return times;
+  if (times) {
+    return times;
+  }
   print(
     `::error file=${reportFile}::${reportFile} is missing, so test file times can't be checked. Run the tests first.`,
   );
@@ -31,7 +33,9 @@ function describeTime({ seconds, multiple }) {
 }
 
 function failReason({ multiple }) {
-  if (multiple > FAIL_MULTIPLE) return `over the ${FAIL_MULTIPLE}× limit`;
+  if (multiple > FAIL_MULTIPLE) {
+    return `over the ${FAIL_MULTIPLE}× limit`;
+  }
   return `over the ${FAIL_SECONDS} s limit that holds however slow the runner is`;
 }
 

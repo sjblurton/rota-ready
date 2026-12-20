@@ -17,7 +17,9 @@ const timeZone = 'Europe/London';
 
 async function boxOf(locator: Locator) {
   const box = await locator.boundingBox();
-  if (!box) throw new Error('not visible');
+  if (!box) {
+    throw new Error('not visible');
+  }
   return box;
 }
 

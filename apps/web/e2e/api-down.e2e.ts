@@ -41,7 +41,9 @@ function freePort() {
 
 function journeyDatabaseUrl() {
   const url = process.env.DATABASE_URL;
-  if (!url) throw new Error('DATABASE_URL is not set (copy .env.example to .env)');
+  if (!url) {
+    throw new Error('DATABASE_URL is not set (copy .env.example to .env)');
+  }
   return new URL(url);
 }
 
@@ -170,7 +172,9 @@ function openRow() {
 }
 
 async function openSamsDetails() {
-  if ((await openRow().count()) > 0) return;
+  if ((await openRow().count()) > 0) {
+    return;
+  }
   await staffTable()
     .getByRole('button', { name: "Sam Jones sam@example.com, edit Sam Jones's details", exact: true })
     .click();
@@ -219,10 +223,14 @@ function countHealthChecks() {
   healthChecks = 0;
   healthChecksAnswered = 0;
   page.on('request', (request) => {
-    if (isHealthCheck(request)) healthChecks += 1;
+    if (isHealthCheck(request)) {
+      healthChecks += 1;
+    }
   });
   const countAnswered = (request: Request) => {
-    if (isHealthCheck(request)) healthChecksAnswered += 1;
+    if (isHealthCheck(request)) {
+      healthChecksAnswered += 1;
+    }
   };
   page.on('requestfinished', countAnswered);
   page.on('requestfailed', countAnswered);
@@ -250,7 +258,9 @@ test.describe.serial('When the API is down', () => {
   let apiWithNoTables: BrokenApi;
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    if (!baseURL) throw new Error('baseURL is not set');
+    if (!baseURL) {
+      throw new Error('baseURL is not set');
+    }
     emptyDatabase = await createEmptyDatabase();
     [apiWithDatabaseDown, apiWithNoTables] = await Promise.all([
       unreachableDatabaseUrl().then((databaseUrl) => startApiOn({ databaseUrl, webUrl: baseURL })),
@@ -489,7 +499,9 @@ test.describe.serial('When the API is down', () => {
     const { answer, hold } = holdApiUntilAnswered((url) => url.pathname === '/api/health');
     let healthChecksStarted = 0;
     page.on('request', (request) => {
-      if (new URL(request.url()).pathname === '/api/health') healthChecksStarted += 1;
+      if (new URL(request.url()).pathname === '/api/health') {
+        healthChecksStarted += 1;
+      }
     });
     const healthAnswered = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/health');
     await hold();

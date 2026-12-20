@@ -29,7 +29,9 @@ export const noNativeDateInput: Rule.RuleModule = {
   create(context) {
     return {
       'JSXOpeningElement > JSXAttribute'(node: object) {
-        if (!isJsxAttribute(node)) return;
+        if (!isJsxAttribute(node)) {
+          return;
+        }
         const value = literalOf(node.value);
         const isNativeDateType = value?.type === AST_NODE_TYPES.Literal && nativeDateTypes.has(String(value.value));
         const isInput = inputElements.has(elementNameOf(node) ?? '');

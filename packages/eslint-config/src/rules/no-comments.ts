@@ -14,7 +14,9 @@ export const noComments: Rule.RuleModule = {
       Program() {
         for (const comment of context.sourceCode.getAllComments()) {
           const isTripleSlashDirective = comment.type === 'Line' && comment.value.startsWith('/ <reference ');
-          if (!isTripleSlashDirective && comment.loc) context.report({ loc: comment.loc, messageId: 'comment' });
+          if (!isTripleSlashDirective && comment.loc) {
+            context.report({ loc: comment.loc, messageId: 'comment' });
+          }
         }
       },
     };

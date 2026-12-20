@@ -33,7 +33,9 @@ export function weekDays(weekStart: string): string[] {
 }
 
 export function isLocalDate(value: string): boolean {
-  if (!LOCAL_DATE.test(value)) return false;
+  if (!LOCAL_DATE.test(value)) {
+    return false;
+  }
   try {
     Temporal.PlainDate.from(value, { overflow: 'reject' });
     return true;

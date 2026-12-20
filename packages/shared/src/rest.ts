@@ -36,12 +36,18 @@ export function dailyRestBreaches<Worked extends WorkedTime>(
   let workingDayStartsAt = shifts[0]?.startsAt;
   for (const [index, after] of shifts.entries()) {
     const before = shifts[index - 1];
-    if (!before || !workingDayStartsAt) continue;
+    if (!before || !workingDayStartsAt) {
+      continue;
+    }
     const restMs = after.startsAt.getTime() - before.endsAt.getTime();
     const workingDayMs = after.endsAt.getTime() - workingDayStartsAt.getTime();
-    if (restMs < DAILY_REST_HOURS * HOUR_MS && workingDayMs <= LONGEST_WORKING_DAY_HOURS * HOUR_MS) continue;
+    if (restMs < DAILY_REST_HOURS * HOUR_MS && workingDayMs <= LONGEST_WORKING_DAY_HOURS * HOUR_MS) {
+      continue;
+    }
     workingDayStartsAt = after.startsAt;
-    if (restMs >= DAILY_REST_HOURS * HOUR_MS) continue;
+    if (restMs >= DAILY_REST_HOURS * HOUR_MS) {
+      continue;
+    }
     breaches.push({ before, after, restMinutes: minutesBetween(before.endsAt, after.startsAt) });
   }
   return breaches;
@@ -58,10 +64,16 @@ function longestRestInWeekMinutes({ weekStart, shiftsOfOneStaffMember, timeZone 
   let restSince = weekBegins;
   let longest = 0;
   for (const { startsAt, endsAt } of inWeek) {
-    if (startsAt > restSince) longest = Math.max(longest, minutesBetween(restSince, startsAt));
-    if (endsAt > restSince) restSince = endsAt;
+    if (startsAt > restSince) {
+      longest = Math.max(longest, minutesBetween(restSince, startsAt));
+    }
+    if (endsAt > restSince) {
+      restSince = endsAt;
+    }
   }
-  if (weekEnds > restSince) longest = Math.max(longest, minutesBetween(restSince, weekEnds));
+  if (weekEnds > restSince) {
+    longest = Math.max(longest, minutesBetween(restSince, weekEnds));
+  }
   return longest;
 }
 
