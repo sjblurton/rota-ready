@@ -37,7 +37,7 @@ export function UsualWeekCard({ venueId }: { venueId: string }) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {departments.length > 1 && shown ? (
+        {shown && departments.length > 1 ? (
           <Tabs value={shown.id} onValueChange={setChosenId}>
             <TabsList aria-label={t('openingHours.usualWeek.departmentTabs')} className="h-auto flex-wrap">
               {departments.map((department) => (

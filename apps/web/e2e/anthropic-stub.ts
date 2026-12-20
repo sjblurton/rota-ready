@@ -23,10 +23,7 @@ const releases = new Map<string, { promise: Promise<void>; release: () => void }
 function releaseFor(token: string) {
   const known = releases.get(token);
   if (known) return known;
-  let release = () => {};
-  const promise = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const { promise, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
   const created = { promise, release };
   releases.set(token, created);
   return created;
@@ -183,7 +180,7 @@ if (import.meta.main) {
   createServer((req, res) => {
     if (req.method === 'GET' && req.url === '/health') return res.end('ok');
     const [, releaseToken] = /^\/release\/(\S+)$/.exec(req.url ?? '') ?? [];
-    if (req.method === 'POST' && releaseToken) {
+    if (releaseToken && req.method === 'POST') {
       releaseFor(releaseToken).release();
       return res.end('released');
     }
@@ -192,7 +189,9 @@ if (import.meta.main) {
       return;
     }
     const chunks: Buffer[] = [];
-    req.on('data', (chunk: Buffer) => chunks.push(chunk));
+    req.on('data', (chunk: Buffer) => {
+      chunks.push(chunk);
+    });
     req.on('end', () => void respond(res, JSON.parse(Buffer.concat(chunks).toString()) as StubRequest));
   }).listen(port);
 }

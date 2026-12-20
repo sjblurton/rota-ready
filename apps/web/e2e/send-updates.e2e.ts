@@ -381,10 +381,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await staffLinkPage.goto(samsNewLink);
     await expect(staffLinkShift(wednesday)).toContainText('14:00–18:00');
     await ownerMovesWednesdayTo({ oldTimes: '14:00–18:00', start: '15:00' });
-    let release = () => {};
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { promise: held, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     await staffLinkPage.route(samsPageRequest, async (route) => {
       if (route.request().method() !== 'GET') return route.fallback();
       await held;

@@ -106,14 +106,17 @@ describe('when the app is running, every route it serves', () => {
   });
 
   it('says who may use it', () => {
-    expect(routes.filter(({ declaredAccess }) => !declaredAccess || !(declaredAccess in accessErrors))).toEqual([]);
+    expect(
+      routes.filter(({ declaredAccess }) => !declaredAccess || !Object.hasOwn(accessErrors, declaredAccess)),
+    ).toEqual([]);
   });
 
   it('declares, when it is under a Venue, an access this test knows what a Manager gets from', () => {
     expect(
       routes.filter(
         ({ route, declaredAccess }) =>
-          route.startsWith('/api/venues/:venueId') && !(declaredAccess && declaredAccess in WHAT_A_MANAGER_GETS),
+          route.startsWith('/api/venues/:venueId') &&
+          !(declaredAccess && Object.hasOwn(WHAT_A_MANAGER_GETS, declaredAccess)),
       ),
     ).toEqual([]);
   });

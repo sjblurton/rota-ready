@@ -131,7 +131,7 @@ describe('POST /api/venues/:venueId/special-days', () => {
     beforeEach(async () => {
       response = await addSpecialDay(ownVenue.id, {
         date: NEW_YEARS_EVE,
-        note: '   ',
+        note: ' '.repeat(3),
         periods: [PARTY_PAST_MIDNIGHT, LUNCH],
       });
     });

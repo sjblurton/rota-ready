@@ -1,5 +1,5 @@
-export function parseOperatorEmails(raw: string | undefined): readonly string[] {
-  return (raw ?? '')
+export function parseOperatorEmails(raw = ''): readonly string[] {
+  return raw
     .split(',')
     .map((email) => email.trim().toLowerCase())
     .filter((email) => email !== '');

@@ -44,13 +44,12 @@ function nearestIndexOf(palette: number[][], bucket: number) {
   const [red = 0, green = 0, blue = 0] = bucketCentre(bucket);
   let best = 0;
   let bestDistance = Infinity;
-  palette.forEach(([r = 0, g = 0, b = 0], index) => {
+  for (const [index, [r = 0, g = 0, b = 0]] of palette.entries()) {
     const distance = (r - red) ** 2 + (g - green) ** 2 + (b - blue) ** 2;
-    if (distance < bestDistance) {
-      best = index + 1;
-      bestDistance = distance;
-    }
-  });
+    if (distance >= bestDistance) continue;
+    best = index + 1;
+    bestDistance = distance;
+  }
   return best;
 }
 

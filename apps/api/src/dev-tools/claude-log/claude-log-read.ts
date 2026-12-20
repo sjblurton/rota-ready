@@ -97,18 +97,23 @@ function answerFromStream(response: string): Answer {
     const index = numberOf(event.index);
     if (event.type === 'message_start') {
       usage = usageOf(asRecord(event.message).usage);
-    } else if (event.type === 'message_delta') {
+      continue;
+    }
+    if (event.type === 'message_delta') {
       usage = { ...usage, outputTokens: numberOf(asRecord(event.usage).output_tokens) };
-    } else if (event.type === 'content_block_start') {
+      continue;
+    }
+    if (event.type === 'content_block_start') {
       const started = contentBlockSchema.safeParse(event.content_block);
       if (started.success) blocks[index] = { ...started.data };
-    } else if (event.type === 'content_block_delta') {
-      const delta = asRecord(event.delta);
-      const block = blocks[index];
-      if (block && delta.type === 'text_delta') block.text = `${block.text ?? ''}${String(delta.text)}`;
-      if (block && delta.type === 'input_json_delta') {
-        partialInputs.set(index, `${partialInputs.get(index) ?? ''}${String(delta.partial_json)}`);
-      }
+      continue;
+    }
+    if (event.type !== 'content_block_delta') continue;
+    const delta = asRecord(event.delta);
+    const block = blocks[index];
+    if (block && delta.type === 'text_delta') block.text = `${block.text ?? ''}${String(delta.text)}`;
+    if (block && delta.type === 'input_json_delta') {
+      partialInputs.set(index, `${partialInputs.get(index) ?? ''}${String(delta.partial_json)}`);
     }
   }
   for (const [index, json] of partialInputs) {
@@ -178,9 +183,10 @@ function resultText(content: unknown): string {
 }
 
 function proposalText(input: unknown, names: Map<string, string>): string {
-  const { staff_member, date, start, end, role } = asRecord(input) as ProposedShift;
-  const who = staff_member ? `${staff_member} (${names.get(staff_member) ?? 'unknown'})` : '(no Staff Member)';
-  return `${who}, ${date ?? '(no date)'} ${start ?? '?'}-${end ?? '?'}, ${role ?? '(no Role)'}`;
+  const shift = asRecord(input) as ProposedShift;
+  const staffMember = shift.staff_member;
+  const who = staffMember ? `${staffMember} (${names.get(staffMember) ?? 'unknown'})` : '(no Staff Member)';
+  return `${who}, ${shift.date ?? '(no date)'} ${shift.start ?? '?'}-${shift.end ?? '?'}, ${shift.role ?? '(no Role)'}`;
 }
 
 function conversationOf(final: LoggedCall, answer: Answer): Message[] {
@@ -242,7 +248,8 @@ function formatDraft(calls: Group): string {
   const finalAnswer = answers.at(-1) ?? { blocks: [], usage: NO_USAGE };
   const reply = replyOf(finalAnswer);
   const proposals = proposalLines(conversationOf(final, finalAnswer), names);
-  const usage = answers.reduce((total, { usage: callUsage }) => addUsage(total, callUsage), NO_USAGE);
+  let usage = NO_USAGE;
+  for (const answer of answers) usage = addUsage(usage, answer.usage);
   return [
     `Draft with AI, ${first.at}, ${bodyOf(first).model ?? 'unknown model'}`,
     `Venue: ${lineValue({ text: week, label: 'Venue' })}`,

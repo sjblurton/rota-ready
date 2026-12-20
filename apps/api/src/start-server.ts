@@ -34,7 +34,7 @@ export function startServer(clock: Clock) {
 
   function wholeNumberAboveZero(name: string, fallback: number) {
     const value = Number(process.env[name] ?? fallback);
-    if (!Number.isInteger(value) || value < 1) throw new Error(`${name} must be a whole number above 0`);
+    if (!Number.isSafeInteger(value) || value < 1) throw new Error(`${name} must be a whole number above 0`);
     return value;
   }
 

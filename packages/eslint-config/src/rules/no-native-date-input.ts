@@ -33,7 +33,7 @@ export const noNativeDateInput: Rule.RuleModule = {
         const value = literalOf(node.value);
         const isNativeDateType = value?.type === AST_NODE_TYPES.Literal && nativeDateTypes.has(String(value.value));
         const isInput = inputElements.has(elementNameOf(node) ?? '');
-        if (isInput && node.name.name === 'type' && isNativeDateType) {
+        if (isInput && isNativeDateType && node.name.name === 'type') {
           context.report({ node, messageId: 'nativeDateInput' });
         }
       },

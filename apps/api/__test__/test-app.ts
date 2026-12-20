@@ -204,7 +204,14 @@ export async function startTestApp({
   const app = createApp({
     db,
     clock: { now: () => new Date(now) },
-    logger: pino({}, { write: (line: string) => logLines.push(line) }),
+    logger: pino(
+      {},
+      {
+        write: (line: string) => {
+          logLines.push(line);
+        },
+      },
+    ),
     staffLinkKey: randomBytes(32),
     emailSender: outbox.sender,
     webUrl: WEB_URL,

@@ -23,9 +23,8 @@ export function RolesCard({ venueId }: { venueId: string }) {
         </CardAction>
       </CardHeader>
       <CardContent>
-        {roles.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('roles.card.empty')}</p>
-        ) : departments.length > 1 ? (
+        {roles.length === 0 && <p className="text-sm text-muted-foreground">{t('roles.card.empty')}</p>}
+        {roles.length > 0 && departments.length > 1 && (
           <div className="flex flex-col gap-4">
             {rolesByDepartment(departments, roles).map(({ department, roles: departmentRoles }) => (
               <section key={department.id} className="flex flex-col gap-2">
@@ -43,9 +42,8 @@ export function RolesCard({ venueId }: { venueId: string }) {
               </section>
             ))}
           </div>
-        ) : (
-          <RoleBadges label={t('roles.card.title')} roles={roles} />
         )}
+        {roles.length > 0 && departments.length <= 1 && <RoleBadges label={t('roles.card.title')} roles={roles} />}
       </CardContent>
     </Card>
   );

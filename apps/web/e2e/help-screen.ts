@@ -131,9 +131,9 @@ function clipAround(page: Page, box: Box, padding: Padding) {
 
 async function removeRings(page: Page) {
   await page.locator('[data-help-ring]').evaluateAll((rings) => {
-    rings.forEach((ring) => {
+    for (const ring of rings) {
       ring.remove();
-    });
+    }
   });
 }
 

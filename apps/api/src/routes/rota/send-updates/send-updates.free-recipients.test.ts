@@ -127,9 +127,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
         let results: OwnerNotifiesSendUpdatesResult[];
 
         beforeEach(async () => {
+          const path = await sendUpdatesPath(app.db, { venueId: ownVenue.id });
           const responses = await Promise.all([
-            app.request('POST', await sendUpdatesPath(app.db, { venueId: ownVenue.id }), { as: OWNER }),
-            app.request('POST', await sendUpdatesPath(app.db, { venueId: ownVenue.id }), { as: OWNER }),
+            app.request('POST', path, { as: OWNER }),
+            app.request('POST', path, { as: OWNER }),
           ]);
           results = (await Promise.all(responses.map((each) => each.json()))) as OwnerNotifiesSendUpdatesResult[];
         });

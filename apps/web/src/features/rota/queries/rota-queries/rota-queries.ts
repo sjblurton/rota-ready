@@ -31,7 +31,8 @@ type RefreshOrForgetArguments = { venueId: string; keep?: string };
 
 function refreshOrForget(queryClient: QueryClient, { venueId, keep }: RefreshOrForgetArguments) {
   const cache = queryClient.getQueryCache();
-  for (const query of cache.findAll({ queryKey: allRotasKey(venueId) })) {
+  const rotaQueries = cache.findAll({ queryKey: allRotasKey(venueId) });
+  for (const query of rotaQueries) {
     if (query.queryHash === keep) continue;
     const answeringNow = query.state.fetchStatus === 'fetching';
     if (answeringNow && (query.state.data === undefined || !query.isActive())) {

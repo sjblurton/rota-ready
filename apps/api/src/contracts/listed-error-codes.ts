@@ -10,6 +10,8 @@ export function listedErrorCodes(declared: AnyContract): ApiErrorCode[] {
   const codes = new Set<ApiErrorCode>(Object.keys(accessErrors[declared.access]).filter(isApiErrorCode));
   if (declared.params) codes.add(apiErrorCode.not_found);
   if (declared.body) codes.add(apiErrorCode.invalid_request);
-  for (const code of Object.keys(declared.errors).filter(isApiErrorCode)) codes.add(code);
+  for (const code of Object.keys(declared.errors)) {
+    if (isApiErrorCode(code)) codes.add(code);
+  }
   return [...codes];
 }

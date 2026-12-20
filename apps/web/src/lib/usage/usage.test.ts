@@ -104,7 +104,7 @@ describe('recording usage', () => {
 
   describe('the recording code', () => {
     it('does not mention device storage', () => {
-      const source = readFileSync(new URL('./usage.ts', import.meta.url), 'utf8');
+      const source = readFileSync(new URL('usage.ts', import.meta.url), 'utf8');
       expect(source).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie|cookieStore/);
     });
   });

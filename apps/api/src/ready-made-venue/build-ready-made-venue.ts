@@ -33,10 +33,9 @@ export async function buildReadyMadeVenue({
   try {
     return await plan(seeder, { owner, today });
   } catch (error) {
-    const cleanedUp = await removeHalfBuiltVenue(db, seeder.venueBuilt()).then(
-      () => null,
-      (cleanUpError: unknown) => cleanUpError,
-    );
+    const cleanedUp = await removeHalfBuiltVenue(db, seeder.venueBuilt())
+      .then(() => null)
+      .catch((cleanUpError: unknown) => cleanUpError);
     if (cleanedUp)
       throw new AggregateError([error, cleanedUp], 'Building the Venue failed, and so did removing it', {
         cause: error,

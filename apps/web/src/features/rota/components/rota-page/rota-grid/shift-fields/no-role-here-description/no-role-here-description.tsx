@@ -16,7 +16,7 @@ export function NoRoleHereDescription({ id, rotaRef, staffMemberName, canChooseO
   const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
   const department = departments.find(({ id: candidateId }) => candidateId === rotaRef.departmentId);
   const noRole =
-    departments.length > 1 && department
+    department && departments.length > 1
       ? t('rota.shift.noRoleInDepartment', { name: staffMemberName, department: department.name })
       : t('rota.shift.noRoleHere', { name: staffMemberName });
 

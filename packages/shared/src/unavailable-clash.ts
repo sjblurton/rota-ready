@@ -33,8 +33,8 @@ const WEEKDAYS: readonly UnavailableDays[] = [
 ];
 
 export function unavailableDaysInclude(days: UnavailableDays, localDate: string): boolean {
-  const isoWeekday = Temporal.PlainDate.from(localDate).dayOfWeek;
   if (days === unavailableDays.every_day) return true;
+  const isoWeekday = Temporal.PlainDate.from(localDate).dayOfWeek;
   if (days === unavailableDays.monday_to_friday) return isoWeekday <= FRIDAY;
   return WEEKDAYS.indexOf(days) + 1 === isoWeekday;
 }

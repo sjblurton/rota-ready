@@ -7,7 +7,7 @@ const run = promisify(execFile);
 
 export const SECURITY_BASELINE_LOCK = 20_261_117;
 
-export const supabasePublicDefaults = readFileSync(new URL('./supabase-public-defaults.sql', import.meta.url), 'utf8');
+export const supabasePublicDefaults = readFileSync(new URL('supabase-public-defaults.sql', import.meta.url), 'utf8');
 
 type DatabaseUrlOnServerArguments = { serverUrl: string; database: string };
 

@@ -235,7 +235,7 @@ test.describe.serial('Draft with AI', () => {
     let tooOld = false;
     await page.goto(`/venues/${venueId}/rota/${farWeek}`);
     await page.route(rotaGet, async (route) => {
-      if (route.request().method() !== 'GET' || !tooOld) return route.continue();
+      if (!tooOld || route.request().method() !== 'GET') return route.continue();
       const response = await route.fetch();
       const rota = (await response.json()) as { shifts: unknown[]; hours: { workedMinutes: number }[] };
       return route.fulfill({
@@ -276,10 +276,7 @@ test.describe.serial('Draft with AI', () => {
     await instructionsBox().fill(STUB_HOLD_AFTER_ONE_SHIFT);
     await panel().getByRole('button', { name: 'Draft', exact: true }).click();
     await expect(samsShift({ day: lateWeek })).toBeVisible();
-    let release = () => {};
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { promise: gate, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     await page.route(rotaGet, async (route) => {
       if (route.request().method() === 'GET') await gate;
       await route.continue();

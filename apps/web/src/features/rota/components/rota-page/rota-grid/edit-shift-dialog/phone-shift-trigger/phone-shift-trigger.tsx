@@ -26,11 +26,9 @@ export function PhoneShiftTrigger({
   const times = shiftTimeParts(new Date(shift.startsAt), new Date(shift.endsAt), { timeZone: marks.timeZone });
   const declined = marks.response === shiftResponse.declined;
   const confirmed = marks.response === shiftResponse.confirmed;
-  const end = shift.untilClose
-    ? t('shiftTimes.close')
-    : times.extraDays > 0
-      ? t('rota.phone.nextDayEnd', { end: times.end, days: times.extraDays })
-      : times.end;
+  let end = times.end;
+  if (shift.untilClose) end = t('shiftTimes.close');
+  else if (times.extraDays > 0) end = t('rota.phone.nextDayEnd', { end: times.end, days: times.extraDays });
 
   return (
     <button

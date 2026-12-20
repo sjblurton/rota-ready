@@ -16,7 +16,7 @@ function messageOf(frame: string): EventStreamMessage | undefined {
     const field = colon === -1 ? line : line.slice(0, colon);
     const value = colon === -1 ? '' : line.slice(colon + 1).replace(/^ /, '');
     if (field === 'event') event = value;
-    if (field === 'data') data.push(value);
+    else if (field === 'data') data.push(value);
   }
   return data.length > 0 ? { event, data: data.join('\n') } : undefined;
 }

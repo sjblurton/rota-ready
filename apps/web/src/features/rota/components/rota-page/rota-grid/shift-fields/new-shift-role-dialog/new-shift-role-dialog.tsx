@@ -43,7 +43,7 @@ export function NewShiftRoleDialog({ rotaRef, staffMember, onAdded, onCancel }: 
       open
       onOpenChange={(open) => !open && onCancel()}
       title={
-        departments.length > 1 && department
+        department && departments.length > 1
           ? t('rota.newShiftRole.titleInDepartment', { department: department.name })
           : t('rota.newShiftRole.title')
       }
