@@ -3,7 +3,8 @@ import { expect, test, type Browser, type Locator, type Page } from '@playwright
 
 const GALLERY = '/e2e/component-pictures/index.html';
 const SHADCN_FOLDER = new URL('../src/shadcn/components/ui/', import.meta.url);
-const OPEN_VIEWPORT = { width: 640, height: 360 };
+const COMPUTER_VIEWPORT = { width: 800, height: 450 };
+const PICTURE_OPTIONS = { scale: 'device', threshold: 0.02 } as const;
 
 const componentNames = readdirSync(SHADCN_FOLDER)
   .filter((file) => file.endsWith('.tsx'))
@@ -31,7 +32,7 @@ function fixedNow() {
 }
 
 async function openGalleryPage(browser: Browser, query: string) {
-  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: OPEN_VIEWPORT });
+  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: COMPUTER_VIEWPORT });
   await page.clock.setFixedTime(fixedNow());
   await page.goto(`${GALLERY}${query}`);
   await page.evaluate(() => document.fonts.ready);
@@ -60,7 +61,7 @@ test.describe('when a component sits on the page', () => {
     test(name, async () => {
       const sample = page.locator(`[data-sample="${name}"]`);
       await expect(sample, missingSampleMessage(name)).toHaveCount(1);
-      await expect(sample).toHaveScreenshot(['components', `${name}.png`], { scale: 'device' });
+      await expect(sample).toHaveScreenshot(['components', `${name}.png`], PICTURE_OPTIONS);
     });
   }
 });
@@ -72,7 +73,7 @@ test.describe('when a component opens', () => {
       await expect(page.locator(`[data-sample="${name}"]`), missingSampleMessage(name)).toHaveCount(1);
       await open(page);
       await expect(shown(page)).toBeVisible();
-      await expect(page).toHaveScreenshot(['components', `${name}.png`], { scale: 'device' });
+      await expect(page).toHaveScreenshot(['components', `${name}.png`], PICTURE_OPTIONS);
       await page.close();
     });
   }
