@@ -1,6 +1,6 @@
 import { specialDayHours, type Department, type SpecialDayForm } from '@rota-ready/shared';
 import { useFormContext, useWatch } from 'react-hook-form';
-import { FieldError } from '@/shadcn/components/ui/field';
+import { FieldError } from '@/components/field-error/field-error';
 import { OpeningPeriodsFields } from '@/features/opening-hours/components/opening-periods-fields/opening-periods-fields';
 import { DepartmentsHoursFields } from './departments-hours-fields/departments-hours-fields';
 import { SpecialDayHoursField } from './special-day-hours-field/special-day-hours-field';
