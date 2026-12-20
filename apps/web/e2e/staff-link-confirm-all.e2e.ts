@@ -51,9 +51,8 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
   }
 
   async function ownerAddsEveningShiftsAndSendsUpdates(week: string, dates: string[]) {
-    const added = await ownerAddsEveningShifts(dates);
+    await ownerAddsEveningShifts(dates);
     await ownerSendsUpdates(week);
-    return added;
   }
 
   async function ownerRemovesShiftsAndSendsUpdates(week: string, removed: Shift[]) {
@@ -265,10 +264,14 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
   });
 
   test('says the answers were saved when the page cannot be refreshed after Confirm all', async () => {
-    const [movedLater] = await ownerAddsEveningShiftsAndSendsUpdates(nextWeek, [
-      addDays(nextWeek, 3),
-      addDays(nextWeek, 4),
-    ]);
+    const movedLater = await addShift(owner, venue, {
+      staffMemberId: samId,
+      startTime: '18:00',
+      endTime: '23:00',
+      date: addDays(nextWeek, 3),
+    });
+    await ownerAddsEveningShifts([addDays(nextWeek, 4)]);
+    await ownerSendsUpdates(nextWeek);
     const moved = {
       staffMemberId: movedLater.staffMemberId,
       roleId: movedLater.roleId,
