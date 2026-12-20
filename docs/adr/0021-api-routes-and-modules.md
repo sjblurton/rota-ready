@@ -1,5 +1,7 @@
 # apps/api splits into routes, for what the API serves, and modules, for the domain code routes share
 
+Superseded in part by ADR-0024: rule 6 (a module's tests sit beside its files) now covers only unit tests of one file. Tests of a whole module go in a `__test__/` folder.
+
 Supersedes ADR-0019's layout of a feature (its root of shared files and tests). Its endpoint folders, their rules 1, 3, 4, 5 and 6, and its lint for controllers stand. ADR-0010's layers, import rules and lock → check → write stand. Decided in the #511 grilling on 2026-12-13.
 
 After the Rota split (#445–#447), `features/rota/` held 13 endpoint folders and 22 loose files at its root. Each loose file followed ADR-0019 (anything a second endpoint or another feature uses moves up to the feature root), but the root mixed four kinds of thing: modules with their own data and tests (Until Close, Shift notifications, Notify Staff), shared Shift and Rota pieces, app wiring, and tests that span endpoints. It read as an unfinished move, and Until Close, which Departments, Opening Hours and Special Days use, looked like it belonged to Rota.

@@ -2,8 +2,8 @@ import type { ApiErrorCode } from '@rota-ready/shared';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ErrorsMismatch } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { addDepartmentContract } from './add-department-contract.js';
-import type { addDepartmentController } from './add-department-controller.js';
+import type { addDepartmentContract } from '#src/routes/departments/add-department/add-department-contract.js';
+import type { addDepartmentController } from '#src/routes/departments/add-department/add-department-controller.js';
 
 type Contract = typeof addDepartmentContract;
 type Handler = ReturnType<typeof addDepartmentController>;

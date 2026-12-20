@@ -466,7 +466,7 @@ Prettier formats the repo, with its config in `.prettierrc.json`. `.prettierigno
 ```
 apps/
   api/                 Express API, built by createApp()
-    src/routes/        One folder per glossary area, with one router per feature and a private folder per endpoint for its controller, service and data layers
+    src/routes/        One folder per glossary area, with one router per feature and a private folder per endpoint for its controller, service and data layers, with `__test__/` for whole-endpoint tests and layer helper folders inside (ADR-0024, `roles` and `departments` so far)
     src/modules/       Domain code two or more routes share, one folder per domain idea (until-close, shifts, rotas)
     src/contracts/     endpoint(), access guards and the OpenAPI document built from every contract
     src/lib/           Infrastructure: database client, clock, HTTP errors, auth
@@ -519,6 +519,7 @@ CODING_STANDARDS.md    The judgement calls a reviewer checks in every diff
 - [ADR-0020](docs/adr/0020-endpoint-contracts-drive-mounting-parsing-and-docs.md): each endpoint declares a contract that mounts the route, parses its input and builds the OpenAPI document Scalar shows at `/api/docs`.
 - [ADR-0021](docs/adr/0021-api-routes-and-modules.md): `apps/api` splits into `routes/` for what the API serves and `modules/` for the domain code routes share.
 - [ADR-0022](docs/adr/0022-usage-and-errors-recorded-in-our-own-postgres.md): usage and errors are recorded in our own Postgres, and only the Operator reads them.
+- [ADR-0024](docs/adr/0024-api-endpoint-folders-hold-four-files-and-helper-folders.md): an endpoint folder holds its four layer files, `__test__/` for tests of the whole endpoint, and a helper folder per layer, with a unit test beside the file it tests.
 
 ### Test seams
 

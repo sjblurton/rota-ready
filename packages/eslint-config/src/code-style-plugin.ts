@@ -1,15 +1,18 @@
 import type { ESLint } from 'eslint';
 import { areaRootHoldsOnlyRouter } from './rules/area-root-holds-only-router.ts';
 import { controllerInEndpointFolder } from './rules/controller-in-endpoint-folder.ts';
+import { endpointFolderHoldsOnlyLayers } from './rules/endpoint-folder-holds-only-layers.ts';
 import { itemFolders } from './rules/item-folders.ts';
 import { noComments } from './rules/no-comments.ts';
 import { noDirectRoute } from './rules/no-direct-route.ts';
 import { noHooksInTsx } from './rules/no-hooks-in-tsx.ts';
 import { noNativeDateInput } from './rules/no-native-date-input.ts';
+import { noOtherLayerUtilities } from './rules/no-other-layer-utils.ts';
 import { noRoutesInModules } from './rules/no-routes-in-modules.ts';
 import { noTryInServices } from './rules/no-try-in-services.ts';
 import { oneComponentPerFile } from './rules/one-component-per-file.ts';
 import { privateChildren } from './rules/private-children.ts';
+import { testPlacement } from './rules/test-placement.ts';
 
 export function codeStylePlugin(root: string): ESLint.Plugin {
   return {
@@ -20,6 +23,9 @@ export function codeStylePlugin(root: string): ESLint.Plugin {
       'item-folders': itemFolders(root),
       'controller-in-endpoint-folder': controllerInEndpointFolder(root),
       'area-root-holds-only-router': areaRootHoldsOnlyRouter(root),
+      'endpoint-folder-holds-only-layers': endpointFolderHoldsOnlyLayers(root),
+      'test-placement': testPlacement(root),
+      'no-other-layer-utils': noOtherLayerUtilities(root),
       'no-routes-in-modules': noRoutesInModules(root),
       'one-component-per-file': oneComponentPerFile,
       'no-direct-route': noDirectRoute,
