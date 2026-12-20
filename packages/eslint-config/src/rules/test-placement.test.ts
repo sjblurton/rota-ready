@@ -24,7 +24,7 @@ afterAll(() => {
 
 const code = 'export const file = 1;\n';
 const NOT_BESIDE_ITS_FILE = (destination: string) =>
-  `A test of a whole endpoint or area lives in a __test__/ folder, and only a unit test sits beside the file it is named for. No file here has this name. Move this test to ${destination} (ADR-0024).`;
+  `A test of a whole endpoint or area lives in a __test__/ folder, and only a unit test of a file in an endpoint folder sits beside it. Move this test to ${destination} (ADR-0024).`;
 const NOT_IN_TEST_FOLDER = ({ codeFile, destination }: { codeFile: string; destination: string }) =>
   `This test is named for ${codeFile}, so it is a unit test and sits beside that file. Move it to ${destination} (ADR-0024).`;
 
@@ -43,7 +43,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('test-place
     ['a unit test split by situation beside its helper', `${endpoint}/service-utils/draft-prompt.caps.test.ts`],
     ['a unit test beside its service helper', `${endpoint}/service-utils/draft-prompt.test.ts`],
     ['a unit test beside its controller helper', `${endpoint}/controller-utils/draft-response.test.ts`],
-    ['a unit test beside the area router', 'apps/api/src/routes/draftarea/draftarea-router.test.ts'],
+    ['a test of the area router in __test__', 'apps/api/src/routes/draftarea/__test__/draftarea-router.test.ts'],
     ['a code file', `${endpoint}/draft-service.ts`],
     ['a test outside routes', 'apps/api/src/lib/clock.test.ts'],
   ].map(([name = '', file = '']) => ({ name, filename: inRoot(file), code })),
@@ -101,12 +101,9 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('test-place
       }),
     ],
     [
-      'the area __test__, named for the router',
-      'apps/api/src/routes/draftarea/__test__/draftarea-router.test.ts',
-      NOT_IN_TEST_FOLDER({
-        codeFile: 'draftarea-router.ts',
-        destination: 'routes/draftarea/draftarea-router.test.ts',
-      }),
+      'the area root, beside the router',
+      'apps/api/src/routes/draftarea/draftarea-router.test.ts',
+      NOT_BESIDE_ITS_FILE('routes/draftarea/__test__/draftarea-router.test.ts'),
     ],
   ].map(([name = '', file = '', message = '']) => ({
     name: `a test in ${name}`,
