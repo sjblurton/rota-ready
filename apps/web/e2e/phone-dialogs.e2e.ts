@@ -367,6 +367,55 @@ for (const width of [360, 390]) {
         .toBeGreaterThan(phoneHeight - 60);
     });
 
+    test.describe('when the page is scrolled down and a dialog is closed with the Back button', () => {
+      let scrolledTo: number;
+
+      test.beforeEach(async () => {
+        await reachTheRotaByLinks();
+        await expect(addShiftButton()).toBeVisible();
+        await page.evaluate(() => window.scrollTo(0, 300));
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+        await addShiftButton().click();
+        await expect(dialog()).toBeVisible();
+        scrolledTo = await page.evaluate(() => window.scrollY);
+        await page.evaluate(() => {
+          const seen: { popstates: number; scrolls: number[] } = { popstates: 0, scrolls: [] };
+          Object.assign(window, { seenAfterBack: seen });
+          window.addEventListener('popstate', () => (seen.popstates += 1));
+          window.addEventListener('scroll', () => seen.scrolls.push(window.scrollY));
+          const original = window.scrollTo.bind(window);
+          const calls: string[] = [];
+          Object.assign(window, { scrollCalls: calls });
+          window.scrollTo = ((...args: unknown[]) => {
+            calls.push(JSON.stringify(args));
+            return (original as (...a: unknown[]) => void)(...args);
+          }) as typeof window.scrollTo;
+        });
+        await page.goBack();
+        await expect(dialog()).toBeHidden();
+        await expect
+          .poll(() =>
+            page.evaluate(
+              () => (window as unknown as { seenAfterBack: { popstates: number } }).seenAfterBack.popstates,
+            ),
+          )
+          .toBeGreaterThanOrEqual(2);
+        await page.evaluate(
+          () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        );
+      });
+
+      test('keeps the page where it was', async () => {
+        expect(scrolledTo).toBeGreaterThan(0);
+        expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
+      });
+
+      test('never asks the browser to scroll on the way', async () => {
+        const calls = await page.evaluate(() => (window as unknown as { scrollCalls: string[] }).scrollCalls);
+        expect(calls).toEqual([]);
+      });
+    });
+
     let savedShifts = 0;
     const waysToClose = [
       { way: 'the Back button', close: () => page.goBack() },
