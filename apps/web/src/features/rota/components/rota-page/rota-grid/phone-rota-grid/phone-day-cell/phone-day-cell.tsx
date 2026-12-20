@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Shift, StaffMember } from '@rota-ready/shared';
 import { cn } from '@/shadcn/lib/utils';
 import { rotaDayCellClassName, type RotaDay } from '@/features/rota/components/rota-days/rota-days';
@@ -31,6 +32,7 @@ export function PhoneDayCell({
   canAdd,
   onAddAnother,
 }: PhoneDayCellProps) {
+  const [adding, setAdding] = useState(false);
   const unavailableToShow = shifts.length === 0 ? unavailable : null;
   return (
     <td className={cn('p-px align-top', rotaDayCellClassName(day, unavailableDayCellClassName(unavailableToShow)))}>
@@ -48,8 +50,13 @@ export function PhoneDayCell({
         {removedShifts.map(({ shift, times }) => (
           <PhoneRemovedShift key={shift.id} times={times} />
         ))}
-        {shifts.length === 0 && canAdd && (
-          <AddShiftDialog rotaRef={rotaRef} staffMember={staffMember} day={day.date} phone={{ unavailable }} />
+        {(shifts.length === 0 || adding) && canAdd && (
+          <AddShiftDialog
+            rotaRef={rotaRef}
+            staffMember={staffMember}
+            day={day.date}
+            phone={{ unavailable, open: adding, onOpenChange: setAdding, triggerHidden: shifts.length > 0 }}
+          />
         )}
       </div>
     </td>

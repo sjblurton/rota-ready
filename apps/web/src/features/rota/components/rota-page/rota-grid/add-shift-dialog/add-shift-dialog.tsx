@@ -12,13 +12,33 @@ interface AddShiftDialogProps {
   rotaRef: RotaRef;
   staffMember: StaffMember;
   day: string;
-  phone?: { unavailable: UnavailableDay | null };
+  phone?: {
+    unavailable: UnavailableDay | null;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    triggerHidden: boolean;
+  };
 }
 
 export function AddShiftDialog({ rotaRef, staffMember, day, phone }: AddShiftDialogProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = phone?.open ?? ownOpen;
+  const setOpen = phone?.onOpenChange ?? setOwnOpen;
   const where = { name: staffMember.name, day: formatLocalDate(day) };
+
+  const trigger = phone ? (
+    <PhoneAddShiftTrigger label={t('rota.addShift.label', where)} unavailable={phone.unavailable} />
+  ) : (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="h-auto min-h-8 w-full flex-1 text-muted-foreground/60 hover:text-foreground"
+      aria-label={t('rota.addShift.label', where)}
+    >
+      <Plus aria-hidden="true" />
+    </Button>
+  );
 
   return (
     <AddShiftFormDialog
@@ -28,20 +48,7 @@ export function AddShiftDialog({ rotaRef, staffMember, day, phone }: AddShiftDia
       open={open}
       onOpenChange={setOpen}
       phone={phone !== undefined}
-      trigger={
-        phone ? (
-          <PhoneAddShiftTrigger label={t('rota.addShift.label', where)} unavailable={phone.unavailable} />
-        ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-auto min-h-8 w-full flex-1 text-muted-foreground/60 hover:text-foreground"
-            aria-label={t('rota.addShift.label', where)}
-          >
-            <Plus aria-hidden="true" />
-          </Button>
-        )
-      }
+      {...(phone?.triggerHidden ? {} : { trigger })}
     />
   );
 }

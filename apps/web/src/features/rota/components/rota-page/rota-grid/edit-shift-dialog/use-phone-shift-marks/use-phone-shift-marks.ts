@@ -15,16 +15,19 @@ export function usePhoneShiftMarks({ rotaRef, shift, warned }: UsePhoneShiftMark
   const response = published ? shownResponse(shift.response, shift.started) : null;
   const closed = closedDates.includes(localDateOf(new Date(shift.startsAt), timeZone));
   const changed = published && shift.changed;
-  const names = [
-    ...(warning ? [t('rota.phone.hasWarning')] : []),
+  const words = [
     ...(shift.noCloseTime ? [t('rota.noCloseTime')] : []),
     ...(shift.notFollowingClose ? [t('rota.notFollowingClose')] : []),
-    ...(note ? [t('rota.phone.hasNote')] : []),
     ...(response ? [t(`shiftResponse.${response}`)] : []),
     ...(closed ? [t('rota.venueClosed')] : []),
     ...(changed ? [t('rota.changed')] : []),
     ...(shift.drafted ? [t('rota.draft.draftedBadge')] : []),
+  ];
+  const names = [
+    ...(warning ? [t('rota.phone.hasWarning')] : []),
+    ...words,
+    ...(note ? [t('rota.phone.hasNote')] : []),
     ...(unusualRole ? [t('rota.phone.role', { role: shift.role })] : []),
   ];
-  return { warning, note, response, closed, changed, drafted: shift.drafted, names, timeZone };
+  return { warning, note, response, closed, changed, drafted: shift.drafted, words, names, timeZone };
 }

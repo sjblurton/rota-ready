@@ -19,6 +19,7 @@ import {
   signUpOwner,
   staffLinkOf,
   thisWeekShownTo,
+  setOpeningHours,
   type Owner,
 } from './seed';
 
@@ -195,12 +196,23 @@ test.describe.serial('The phone Rota', () => {
       startTime: '10:00',
       endTime: '12:00',
     });
+    const declinedWithoutReason = await addShift(owner, venue2, {
+      staffMemberId: fifth ?? '',
+      date: day(publishedWeek, 3),
+      startTime: '11:00',
+      endTime: '15:00',
+    });
     await publishWeek(owner, { venueId, weekStart: pastWeek });
     await publishWeek(owner, { venueId, weekStart: publishedWeek });
     await respondAsStaffMember(owner, {
       staffLink: await staffLinkOf(owner, { venueId, staffMemberId: first ?? '' }),
       shiftId: confirmedShift.id,
       response: { response: 'confirmed' },
+    });
+    await respondAsStaffMember(owner, {
+      staffLink: await staffLinkOf(owner, { venueId, staffMemberId: fifth ?? '' }),
+      shiftId: declinedWithoutReason.id,
+      response: { response: 'declined' },
     });
     await respondAsStaffMember(owner, {
       staffLink: await staffLinkOf(owner, { venueId, staffMemberId: sixth ?? '' }),
@@ -785,6 +797,74 @@ test.describe.serial('The phone Rota', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.unroute('**/shifts/*');
     await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  test('says Declined in Edit Shift when there is no reason', async () => {
+    await openWeek(publishedWeek);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${longNames[4] ?? ''}'s Shift on .*\\. Declined`) })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(edit.getByText('Declined', { exact: true })).toBeVisible();
+    await expect(edit).not.toContainText('Declined:');
+    await page.keyboard.press('Escape');
+  });
+
+  test('says No close time in Edit Shift for a Shift until close on a day that has no close', async ({
+    browser,
+    baseURL,
+  }) => {
+    const barOwner = await signUpOwner(baseURL);
+    const lateBar = await createVenue(barOwner, { name: 'The Late Bar', timeZone });
+    const lateRole = await addRole(barOwner, { venueId: lateBar.id, name: 'Bar' });
+    const barStaff = await addStaffMember(barOwner, lateBar.id, { name: 'Late Larry', roleId: lateRole.id });
+    await setOpeningHours(barOwner, lateBar.id, { weekdays: [2], periods: [{ opensAt: '12:00', closesAt: '23:00' }] });
+    await addShift(
+      barOwner,
+      { id: lateBar.id, timeZone },
+      { staffMemberId: barStaff.id, date: day(roleWeek, 1), startTime: '17:00', endTime: '', untilClose: true },
+    );
+    await addClosedSpecialDay(barOwner, { venueId: lateBar.id, date: day(roleWeek, 1) });
+    const barContext = await browser.newContext({ viewport: phone390, hasTouch: true, isMobile: true });
+    const barPage = await barContext.newPage();
+    await logIn(barPage, barOwner, 'The Late Bar');
+    await barPage.goto(`/venues/${lateBar.id}/rota/${roleWeek}`);
+    await barPage.getByRole('button', { name: /^Edit Late Larry's Shift on .*No close time/ }).click();
+    await expect(
+      barPage.getByRole('dialog', { name: 'Edit Shift' }).getByText('No close time', { exact: true }),
+    ).toBeVisible();
+    await barContext.close();
+    await barOwner.api.dispose();
+  });
+
+  test('keeps Add a Shift and what was typed when a refresh brings in a Shift for that day', async () => {
+    const other = await context.newPage();
+    await other.clock.install();
+    await other.goto(`/venues/${venueId}/rota/${publishedWeek}`);
+    await other.setViewportSize(phone390);
+    const fifth = longNames[4] ?? '';
+    const saturday = formatLocalDate(day(publishedWeek, 5));
+    await other.getByRole('button', { name: `Add Shift for ${fifth}, ${saturday}` }).click();
+    const add = other.getByRole('dialog', { name: 'Add a Shift' });
+    await add.getByLabel('Notes (optional)').fill('Typed before the refresh');
+    await addShift(
+      owner,
+      { id: venueId, timeZone },
+      { staffMemberId: staffIds[4] ?? '', date: day(publishedWeek, 5), startTime: '13:00', endTime: '17:00' },
+    );
+    await other.clock.fastForward(31_000);
+    await other.waitForResponse(
+      (response) => response.url().includes('/rotas/') && response.request().method() === 'GET',
+    );
+    await other.waitForTimeout(500);
+    await expect(add).toBeVisible();
+    await expect(add.getByLabel('Notes (optional)')).toHaveValue('Typed before the refresh');
+    await other.keyboard.press('Escape');
+    await expect(
+      other.getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${saturday}, 13:00–17:00`) }),
+    ).toBeVisible();
+    await expect(other.getByRole('button', { name: `Add Shift for ${fifth}, ${saturday}` })).toHaveCount(0);
+    await other.close();
   });
 
   test('keeps the computer grid, with its tabs, on a computer and a tablet held sideways, and the phone grid on a tablet held upright', async () => {
