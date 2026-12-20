@@ -272,10 +272,9 @@ Use the first option that works. Each one costs more at upgrade time than the on
 1. **The theme.** Colours, radius, fonts and spacing are design tokens in `apps/web/src/index.css`. Changing a token changes every component, and costs nothing at upgrade time.
 2. **`className` where it is used.** Every component merges `className` with its own classes using `cn` (tailwind-merge), so a conflicting class wins. Use this for anything contextual, such as a width in one layout.
 3. **Composition.** Build the behaviour from the component's parts where it is needed, for example `Field`, `FieldLabel`, `Input` and `FieldError` for a form field. See [Composing instead of wrapping](#composing-instead-of-wrapping).
-4. **Add to the component file.** For example, a new `cva` variant or size.
-5. **Change the component's existing code.** Avoid this.
+4. **Our own component.** When the first three aren't enough, build a product component in `components/` that uses the shadcn one. `components/field-error/field-error.tsx` is the example: it translates each message, then hands it to shadcn's `FieldError`.
 
-Options 4 and 5 change generated shadcn code, which the CLI overwrites when a component is re-added or upgraded. CI fails a pull request that edits an existing file in `src/shadcn/`, so take option 4 or 5 only with the user's agreement. A pull request that upgrades components with the CLI carries the `shadcn-upgrade` label, which skips that check.
+Never edit a file in `src/shadcn/`. The CLI overwrites it when a component is added again or upgraded, and CI fails a pull request that changes one. A pull request that upgrades components with the CLI carries the `shadcn-upgrade` label, which skips that check.
 
 ## Colour
 
