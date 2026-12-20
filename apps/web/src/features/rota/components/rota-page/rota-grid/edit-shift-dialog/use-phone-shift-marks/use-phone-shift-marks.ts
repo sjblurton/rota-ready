@@ -10,7 +10,7 @@ export function usePhoneShiftMarks({ rotaRef, shift, warned }: UsePhoneShiftMark
   const { status, closedDates, timeZone, staffMembers } = useRotaWeek(rotaRef);
   const isUnusualRole = shift.roleId !== staffMembers.find(({ id }) => id === shift.staffMemberId)?.usualRole.id;
   const isPublished = status === rotaStatus.published;
-  const warning = warned || shift.noCloseTime || shift.notFollowingClose;
+  const hasWarning = Boolean(warned || shift.noCloseTime || shift.notFollowingClose);
   const hasNote = Boolean(shift.notes);
   const response = isPublished ? shownResponse(shift.response, shift.started) : null;
   const isClosed = closedDates.includes(localDateOf(new Date(shift.startsAt), timeZone));
@@ -24,18 +24,18 @@ export function usePhoneShiftMarks({ rotaRef, shift, warned }: UsePhoneShiftMark
     ...(shift.drafted ? [t('rota.draft.draftedBadge')] : []),
   ];
   const names = [
-    ...(warning ? [t('rota.phone.hasWarning')] : []),
+    ...(hasWarning ? [t('rota.phone.hasWarning')] : []),
     ...words,
     ...(hasNote ? [t('rota.phone.hasNote')] : []),
     ...(isUnusualRole ? [t('rota.phone.role', { role: shift.role })] : []),
   ];
   return {
-    warning,
+    warning: hasWarning,
     note: hasNote,
     response,
     closed: isClosed,
     changed: isChanged,
-    drafted: shift.drafted,
+    drafted: shift.drafted === true,
     words,
     names,
     timeZone,

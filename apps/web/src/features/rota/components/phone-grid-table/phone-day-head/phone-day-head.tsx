@@ -2,7 +2,7 @@ import { formatDayOfMonth, formatLocalDate, formatShortWeekday } from '@rota-rea
 import { Flag } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
-import { markerIcon, todayClassName } from '@/features/rota/components/rota-page/rota-day-markers/rota-day-markers';
+import { markerIcon, todayClassName } from '@/features/rota/components/rota-day-markers/rota-day-markers';
 import { tintOf, type RotaDay } from '@/features/rota/components/rota-days/rota-days';
 
 export function PhoneDayHead({ day }: { day: RotaDay }) {

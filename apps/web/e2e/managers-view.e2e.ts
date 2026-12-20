@@ -1,6 +1,7 @@
+import AxeBuilder from '@axe-core/playwright';
 import { addDays, departmentListSchema, weekStartOf } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
-import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, openPageIn, screenshotStep } from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -148,12 +149,59 @@ test.describe.serial('A Manager who can view a Department', () => {
     expect(managersRequests).toEqual([]);
   });
 
-  test('reads the Rota on a phone without sideways scrolling', async () => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  test('reads the Week on a 360 px phone as the grid, with nothing to add or edit and no hours or warnings', async () => {
+    await page.setViewportSize({ width: 360, height: 740 });
     await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
-    await expect(page.getByText('Sam Jones')).toBeVisible();
+    const grid = page.getByRole('table', { name: 'Rota' });
+    await expect(grid.getByText('Sam Jones')).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+    const shift = grid.getByRole('button', { name: /^View Sam Jones's Shift on .*\. Confirmed$/ });
+    await expect(shift).toBeVisible();
+    expect((await shift.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expect(grid.getByRole('button', { name: /Add|Edit|Remove/ })).toHaveCount(0);
+    await expect(grid.getByText(/hours|warning|max/i)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Key' }).click();
+    await expect(page.getByRole('list', { name: 'Key' }).getByText(/Unavailable|Off/)).toHaveCount(0);
+    await expect(page.getByRole('list', { name: 'Key' }).getByText('Bank holiday')).toBeVisible();
+  });
+
+  test('taps a Shift to read its Role and answer, and has no way to change it', async () => {
+    await page.getByRole('button', { name: /^View Sam Jones's Shift/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Shift' });
+    await expect(dialog.getByText('Cook')).toBeVisible();
+    await expect(dialog.getByText('Confirmed')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: /Save|Delete|Add another/ })).toHaveCount(0);
+    await expect(dialog.getByRole('textbox')).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toBeHidden();
+  });
+
+  test('changes Week on a phone', async () => {
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(page.getByRole('button', { name: /^View Sam Jones's Shift on .*10:00/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^View Sam Jones's Shift on .*09:00/ })).toHaveCount(0);
+  });
+
+  test('passes the accessibility check on the phone grid', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+    const phonePage = await openPageIn(context);
+    await phonePage.goto('/login');
+    await phonePage.getByLabel('Email').fill(manager.email);
+    await phonePage.getByLabel('Password').fill(manager.password);
+    await phonePage.getByRole('button', { name: 'Log in' }).click();
+    await expect(phonePage.getByRole('heading', { level: 1 })).toHaveText(venueName, { timeout: 15_000 });
+    await phonePage.goto(`/venues/${venueId}/rota/${thisWeek}`);
+    await expect(phonePage.getByRole('table', { name: 'Rota' }).getByText('Sam Jones')).toBeVisible();
+    const { violations } = await new AxeBuilder({ page: phonePage })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze();
+    expect(
+      violations
+        .filter(({ impact }) => impact === 'serious' || impact === 'critical')
+        .map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' | ')}`),
+    ).toEqual([]);
+    await context.close();
   });
 
   test('is sent to the waiting page within 30 seconds of losing access, and no longer shown the Rota', async () => {

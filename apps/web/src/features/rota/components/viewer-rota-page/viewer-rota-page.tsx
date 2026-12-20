@@ -11,6 +11,9 @@ import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/sh
 import { refreshingPublishedRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { hasErrorCode } from '@/lib/api/api';
+import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
+import { RotaDayKey } from '@/features/rota/components/rota-day-key/rota-day-key';
+import { ViewerPhoneGrid } from './viewer-phone-grid/viewer-phone-grid';
 import { ViewerRotaDay } from './viewer-rota-day/viewer-rota-day';
 
 interface ViewerRotaPageProps {
@@ -25,6 +28,7 @@ export function ViewerRotaPage({ rotaRef, thisWeekStart, today }: ViewerRotaPage
   const { data: rota, error } = useSuspenseQuery(refreshingPublishedRotaQuery(rotaRef));
   const { error: departmentsError } = useSuspenseQuery(refreshingDepartmentsQuery(venueId));
   const { data: venue } = useSuspenseQuery(venueQuery(venueId));
+  const isPhone = usePhoneLayout();
   const { times } = useShiftTimesFormat(venue.timeZone);
   if (hasErrorCode(error, apiErrorCode.not_found) || hasErrorCode(departmentsError, apiErrorCode.not_found)) {
     return <Navigate to="/ask-the-owner" replace />;
@@ -57,7 +61,13 @@ export function ViewerRotaPage({ rotaRef, thisWeekStart, today }: ViewerRotaPage
           <RotaStatusBadge status={rota.status} />
         </div>
         {rota.status === rotaStatus.draft && <p>{t('rota.viewer.notPublished')}</p>}
-        {rota.status === rotaStatus.published && (
+        {rota.status === rotaStatus.published && isPhone && (
+          <div className="flex flex-col gap-4">
+            {rota.staff.length > 0 && <RotaDayKey shouldShowUnavailable={false} />}
+            <ViewerPhoneGrid rota={rota} days={days} timeZone={venue.timeZone} />
+          </div>
+        )}
+        {rota.status === rotaStatus.published && !isPhone && (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {days.map((day) => (
               <ViewerRotaDay

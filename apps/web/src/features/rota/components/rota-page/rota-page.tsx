@@ -2,7 +2,7 @@ import { addDays, formatLocalDate, rotaStatus } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { BankHolidaysThisWeekAlert } from '@/features/bank-holidays/components/bank-holidays-this-week-alert/bank-holidays-this-week-alert';
-import { RotaDayKey } from './rota-day-key/rota-day-key';
+import { RotaDayKey } from '@/features/rota/components/rota-day-key/rota-day-key';
 import { WarningsSummary } from './warnings-summary/warnings-summary';
 import { RotaGrid } from './rota-grid/rota-grid';
 import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
@@ -70,7 +70,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
             {staffMembers.length > 0 && !hasGridRows(rota) && (
               <p className="text-sm text-muted-foreground">{t('rota.noRows')}</p>
             )}
-            {hasGridRows(rota) && <RotaDayKey />}
+            {hasGridRows(rota) && <RotaDayKey shouldShowUnavailable />}
             {hasGridRows(rota) && <WarningsSummary rotaRef={rotaRef} />}
             {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} />}
             <AddRowForm key={rotaKey} rotaRef={rotaRef} />

@@ -1,5 +1,5 @@
 import { localDateOf, type StaffMember } from '@rota-ready/shared';
-import { rotaRowNameId, shiftButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
+import { rotaRowNameId, shiftButtonId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
 import { useQueryClient } from '@tanstack/react-query';
 import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 
