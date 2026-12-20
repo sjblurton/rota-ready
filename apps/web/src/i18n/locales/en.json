@@ -496,6 +496,9 @@
       "line": "{{name}}: the Until Close Shift on {{day}}, {{times}} no longer follows close"
     },
     "warnings": {
+      "count_one": "{{count}} warning",
+      "count_other": "{{count}} warnings",
+      "canStillPublish": "You can still save and Publish.",
       "summary_one": "{{count}} warning. You can still save and Publish.",
       "summary_other": "{{count}} warnings. You can still save and Publish.",
       "otherHeading_one": "{{count}} other warning",

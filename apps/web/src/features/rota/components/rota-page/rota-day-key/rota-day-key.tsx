@@ -1,39 +1,20 @@
-import { CalendarX, Clock, Flag } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { cn } from '@/shadcn/lib/utils';
-import { markerIcon, todayClassName } from '@/features/rota/components/rota-page/rota-day-markers/rota-day-markers';
 import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
-import { KeySwatch } from './key-swatch/key-swatch';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/shadcn/components/ui/accordion';
+import { DayKeyList } from './day-key-list/day-key-list';
 
 export function RotaDayKey() {
   const { t } = useTranslation();
   const phone = usePhoneLayout();
+  if (!phone) return <DayKeyList />;
   return (
-    <ul aria-label={t('rota.dayKey.label')} className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-      <li className="flex items-center gap-2">
-        <KeySwatch className={cn('border-2', todayClassName)} icon={markerIcon.today} />
-        {t('rota.dayKey.today')}
-      </li>
-      <li className="flex items-center gap-2">
-        <KeySwatch className="day-past border-past-border text-past-foreground" icon={markerIcon.past} />
-        {t('rota.dayKey.past')}
-      </li>
-      <li className="flex items-center gap-2">
-        <KeySwatch className="day-closed border-closed-border text-closed-foreground" icon={markerIcon.closed} />
-        {t('rota.dayKey.closed')}
-      </li>
-      <li className="flex items-center gap-2">
-        <KeySwatch className="border-border" icon={Flag} />
-        {t('rota.dayKey.bankHoliday')}
-      </li>
-      <li className="flex items-center gap-2">
-        <KeySwatch className="day-unavailable border-unavailable-border" icon={CalendarX} />
-        {t('rota.dayKey.unavailableAllDay')}
-      </li>
-      <li className="flex items-center gap-2">
-        <KeySwatch className="day-unavailable-part border-unavailable-part-border" icon={Clock} />
-        {t(phone ? 'rota.dayKey.unavailablePartDayPhone' : 'rota.dayKey.unavailablePartDay')}
-      </li>
-    </ul>
+    <Accordion type="single" collapsible>
+      <AccordionItem value="key" className="rounded-sm border px-3 not-last:border-b">
+        <AccordionTrigger className="min-h-11 items-center">{t('rota.dayKey.label')}</AccordionTrigger>
+        <AccordionContent>
+          <DayKeyList />
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
   );
 }
