@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { openingPeriodsSchema } from './opening-hours.js';
 import type { SpecialDayRule } from './special-day-rule.js';
-import { optionalText, validationMessage } from './validation.js';
+import { optionalText, validationMessage } from '../system/validation.js';
 import { venuePathSchema } from './venue.js';
-import { isLocalDate } from './week.js';
+import { isLocalDate } from '../time/week.js';
 
 export const SPECIAL_DAY_NOTE_MAX_LENGTH = 100;
 

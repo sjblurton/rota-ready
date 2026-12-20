@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { addDays, zonedTimeToUtc } from './week.js';
+import { addDays, zonedTimeToUtc } from '../time/week.js';
 
 export const DAILY_REST_HOURS = 11;
 export const WEEKLY_REST_HOURS = 24;

@@ -13,6 +13,7 @@ import { noRoutesInModules } from './rules/no-routes-in-modules.ts';
 import { noTryInServices } from './rules/no-try-in-services.ts';
 import { oneComponentPerFile } from './rules/one-component-per-file.ts';
 import { privateChildren } from './rules/private-children.ts';
+import { sharedSourceLayout } from './rules/shared-source-layout.ts';
 import { testPlacement } from './rules/test-placement.ts';
 
 export function codeStylePlugin(root: string): ESLint.Plugin {
@@ -28,6 +29,7 @@ export function codeStylePlugin(root: string): ESLint.Plugin {
       'endpoint-folder-holds-only-layers': endpointFolderHoldsOnlyLayers(root),
       'test-placement': testPlacement(root),
       'no-other-layer-utils': noOtherLayerUtilities(root),
+      'shared-source-layout': sharedSourceLayout(root),
       'no-routes-in-modules': noRoutesInModules(root),
       'one-component-per-file': oneComponentPerFile,
       'no-direct-route': noDirectRoute,
