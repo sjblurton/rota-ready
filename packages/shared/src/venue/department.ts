@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { closeDownMinutesSchema, venuePathSchema } from './venue.js';
-import { validationMessage } from './validation.js';
+import { validationMessage } from '../system/validation.js';
 
 export const DEPARTMENT_NAME_MAX_LENGTH = 50;
 export const DEPARTMENT_LIMIT = 20;

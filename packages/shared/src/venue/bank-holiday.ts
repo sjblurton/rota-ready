@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { validationMessage } from './validation.js';
-import { isLocalDate } from './week.js';
+import { validationMessage } from '../system/validation.js';
+import { isLocalDate } from '../time/week.js';
 
 export const bankHolidayAreaSchema = z.enum(['england_and_wales', 'scotland', 'northern_ireland'], {
   error: validationMessage.invalid,

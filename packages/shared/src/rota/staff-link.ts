@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { shiftSchema, shiftTimesResponseSchema } from './shift.js';
-import { optionalText, validationMessage } from './validation.js';
+import { optionalText, validationMessage } from '../system/validation.js';
 
 export const DECLINE_REASON_MAX_LENGTH = 200;
 

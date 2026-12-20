@@ -23,6 +23,7 @@ export function repositoryLayout(root: string) {
     webSrc: webSource,
     apiSrc: apiSource,
     apiRoutes: path.join(apiSource, 'routes'),
+    sharedSrc: path.join(root, 'packages/shared/src'),
     apiDevSeed: path.join(apiSource, 'dev-seed'),
     apiReadyMadeVenue: path.join(apiSource, 'ready-made-venue'),
     webItemScopes,
@@ -110,4 +111,10 @@ export function resolveApiImport({ apiSrc, importer, source }: ResolveApiImportA
     return path.join(apiSrc, source.slice('#src/'.length));
   }
   return null;
+}
+
+export const TEST_SUFFIX = '.test.ts';
+
+export function testSubject(file: string) {
+  return path.basename(file).split('.', 1)[0] ?? '';
 }

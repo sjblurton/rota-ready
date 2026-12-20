@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { planSchema } from './plan.js';
-import { validationMessage } from './validation.js';
+import { validationMessage } from '../system/validation.js';
 
 export const DEFAULT_TIME_ZONE = 'Europe/London';
 export const VENUE_NAME_MAX_LENGTH = 100;

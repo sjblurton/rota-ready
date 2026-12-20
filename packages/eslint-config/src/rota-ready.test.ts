@@ -197,7 +197,11 @@ describe('the code-style rules rotaReady turns on', () => {
       ],
     ],
     ['an API test helper', 'apps/api/__test__/seed.ts', ['code-style/no-comments', 'code-style/private-children']],
-    ['a shared package file', 'packages/shared/src/index.ts', ['code-style/no-comments']],
+    [
+      'a shared package file',
+      'packages/shared/src/index.ts',
+      ['code-style/no-comments', 'code-style/shared-source-layout'],
+    ],
   ])('when it lints %s', (_file, file, expectedRules) => {
     beforeEach(async () => {
       rulesOn = await rulesOnFor(file);
@@ -348,7 +352,7 @@ describe('the unicorn rules rotaReady turns on', () => {
 describe('the names that may start with a verb without being a function', () => {
   describe.each([
     { kind: 'an API contract', file: 'apps/api/src/routes/roles/add-role/add-role-contract.ts' },
-    { kind: 'a shared schema', file: 'packages/shared/src/venue.ts' },
+    { kind: 'a shared schema', file: 'packages/shared/src/venue/venue.ts' },
     { kind: 'a web component', file: noteDialog },
   ])('when it lints $kind', ({ file }) => {
     let verbPrefix: unknown[] | undefined;

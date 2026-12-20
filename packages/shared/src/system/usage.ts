@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { planSchema } from './plan.js';
+import { planSchema } from '../venue/plan.js';
 
 export const USAGE_SCREEN_MAX_LENGTH = 200;
 export const USAGE_SCREENS_SHOWN = 50;

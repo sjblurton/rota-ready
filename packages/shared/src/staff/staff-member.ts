@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { ROLE_LIMIT, staffMemberRoleSchema } from './role.js';
-import { optionalText, validationMessage } from './validation.js';
-import { venuePathSchema } from './venue.js';
+import { ROLE_LIMIT, staffMemberRoleSchema } from '../venue/role.js';
+import { optionalText, validationMessage } from '../system/validation.js';
+import { venuePathSchema } from '../venue/venue.js';
 
 export const STAFF_MEMBER_NAME_MAX_LENGTH = 100;
 export const STAFF_MEMBER_EMAIL_MAX_LENGTH = 254;

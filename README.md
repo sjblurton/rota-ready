@@ -497,7 +497,7 @@ apps/
     public/            The logo, as favicon.svg, favicon.ico and apple-touch-icon.png
 packages/
   eslint-config/       The lint config, split by concern, and the code-style rules with their tests
-  shared/              Zod schemas and pure domain logic used by both apps
+  shared/              Zod schemas and pure domain logic used by both apps, in subject folders under src/ (ADR-0025)
   tsconfig/            TypeScript presets: base, node and react
   vitest-config/       The Vitest preset: test report and coverage summary
 docs/
@@ -536,6 +536,7 @@ CODING_STANDARDS.md    The judgement calls a reviewer checks in every diff
 - [ADR-0021](docs/adr/0021-api-routes-and-modules.md): `apps/api` splits into `routes/` for what the API serves and `modules/` for the domain code routes share.
 - [ADR-0022](docs/adr/0022-usage-and-errors-recorded-in-our-own-postgres.md): usage and errors are recorded in our own Postgres, and only the Operator reads them.
 - [ADR-0024](docs/adr/0024-api-endpoint-folders-hold-four-files-and-helper-folders.md): an endpoint folder holds its four layer files, `__test__/` for tests of the whole endpoint, and a helper folder per layer, with a unit test beside the file it tests.
+- [ADR-0025](docs/adr/0025-shared-source-grouped-by-subject.md): `packages/shared/src` is grouped by subject, with each unit test beside its file.
 
 ### Test seams
 
