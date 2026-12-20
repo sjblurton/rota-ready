@@ -9,6 +9,7 @@ const apiCall = /\bgh\s+api\b/;
 const apiOpensOrReadies = /markPullRequestReadyForReview|createPullRequest/;
 const apiPullsEndpoint = /\/pulls(?=["'\s?]|$)/;
 const apiSendsFields = /\s(?:-f|-F|--field|--raw-field|--input)\b|\bPOST\b/;
+const foregroundReviewWithFindings = /completed \(forked execution\)[\s\S]*```json/;
 
 function withoutHeredocBodies(command) {
   return command.replaceAll(heredocBody, (whole, lineStart, before, _quote, _word, after) =>
@@ -59,22 +60,18 @@ function hasFinishedReview(transcriptPath, pullRequest) {
         targetsOf(input.args ?? '').includes(pullRequest),
     )
     .map(({ id }) => id);
-  const ranInline = (id) =>
+  const finishedInTheForeground = (id) =>
     lines
       .filter((line) => line.includes(id))
       .flatMap(contentOf)
-      .some(
-        ({ type, tool_use_id, is_error, content }) =>
-          type === 'tool_result' &&
-          tool_use_id === id &&
-          !is_error &&
-          JSON.stringify(content).includes('Launching skill'),
-      );
+      .filter(({ type, tool_use_id, is_error }) => type === 'tool_result' && tool_use_id === id && !is_error)
+      .map(({ content }) => JSON.stringify(content))
+      .some((result) => result.includes('Launching skill') || foregroundReviewWithFindings.test(result));
   const finishedInBackground = (id) =>
     lines.some(
       (line) => line.includes(`<tool-use-id>${id}</tool-use-id>`) && line.includes('<status>completed</status>'),
     );
-  return reviewIds.some((id) => ranInline(id) || finishedInBackground(id));
+  return reviewIds.some((id) => finishedInTheForeground(id) || finishedInBackground(id));
 }
 
 function reasonToBlock(shellCommand, transcriptPath) {

@@ -20,6 +20,10 @@ const reviewFinished = {
   message: { content: '<tool-use-id>review-1</tool-use-id>\n<status>completed</status>' },
 };
 
+function reviewResult(content) {
+  return { message: { content: [{ type: 'tool_result', tool_use_id: 'review-1', content }] } };
+}
+
 describe('when an agent opens a PR or takes one out of draft', () => {
   let root;
 
@@ -82,12 +86,32 @@ describe('when an agent opens a PR or takes one out of draft', () => {
   });
 
   it('lets the PR out of draft after a review that ran inside the session', () => {
-    const ranInline = {
-      message: {
-        content: [{ type: 'tool_result', tool_use_id: 'review-1', content: 'Launching skill: code-review' }],
-      },
-    };
+    const ranInline = reviewResult('Launching skill: code-review');
     expect(runHook('gh pr ready 12', [reviewStarted('12'), ranInline]).status).toBe(0);
+  });
+
+  describe('when the agent waited for the review to finish', () => {
+    it.each([
+      ['no findings', '[]'],
+      ['a finding', '[{ "file": "a.ts" }]'],
+    ])('lets the PR out of draft after a review that lists %s', (_kind, findings) => {
+      const result = reviewResult(
+        `Skill "code-review" completed (forked execution).\n\nResult:\n\`\`\`json\n${findings}\n\`\`\``,
+      );
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), result]).status).toBe(0);
+    });
+
+    it('blocks after a review that could not read the PR', () => {
+      const result = reviewResult(
+        'Skill "code-review" completed (forked execution).\n\nResult:\nPull request 12 was not reviewed.',
+      );
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), result]).status).toBe(2);
+    });
+
+    it('blocks after a review that only started', () => {
+      const result = reviewResult('Skill "code-review" launched (forked execution, running in the background).');
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), result]).status).toBe(2);
+    });
   });
 
   it('blocks while the review is still running', () => {
