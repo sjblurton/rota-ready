@@ -71,6 +71,13 @@ export function wasNotSentBecauseOffline(error: unknown) {
   return error instanceof ApiDownError && error.wasOfflineBeforeSending;
 }
 
+export function asFailureAfterEarlierRequest(error: unknown) {
+  if (wasNotSentBecauseOffline(error)) {
+    return new ApiDownError(false);
+  }
+  return error;
+}
+
 export function retryUnlessNotFound(failures: number, error: unknown) {
   return failures < 3 && !hasErrorCode(error, apiErrorCode.not_found);
 }

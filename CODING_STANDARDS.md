@@ -29,6 +29,14 @@ Effects are a common source of bugs and hard to debug. Before accepting a `useEf
 
 An effect is right for keeping in step with something outside React, such as a timer, a browser event or a subscription. The PR says why each new one is needed. Flag one that doesn't.
 
+## A state setter takes a function when the new value depends on the old one
+
+`setOpen((wasOpen) => !wasOpen)`, not `setOpen(!open)`. The function form reads the latest state, so two updates in one event or a stale closure can't lose one. A setter whose new value doesn't depend on the old one, such as `setOpen(false)`, takes the value. Flag a setter that reads the state variable to work out the next value.
+
+## A component finds out for itself whether it is on a phone
+
+A component that changes on a phone reads the width itself (the shared phone hook or a media query). Don't pass a prop such as `isInBar` or `isOnPhone` down for it, because every caller then has to know. Flag one that is added.
+
 ## Build what the ticket uses
 
 Every helper, option, script and config line in the diff is used by the ticket's behaviour or its tests. Flag anything a reviewer would ask "do we need this?" about: speculative parameters, unused exports, a dependency nothing imports, or a check script for something CI or Playwright already covers.

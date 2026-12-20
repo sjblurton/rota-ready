@@ -10,7 +10,7 @@ import {
 import { useShowRoleError, type RoleNameForm } from '@/features/staff-members/queries/role-mutations/role-mutations';
 import { addToRoles, rolesPath } from '@/features/staff-members/queries/role-queries/role-queries';
 import { addRoleToStaffMember } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
-import { apiPost } from '@/lib/api/api';
+import { apiPost, asFailureAfterEarlierRequest } from '@/lib/api/api';
 
 type UseAddNewShiftRoleArguments = { form: RoleNameForm; onSuccess: (role: Role) => void };
 
@@ -34,7 +34,9 @@ export function useAddNewShiftRole(
   const add = useMutation({
     mutationFn: async ({ name }: RenameRole) => {
       const role = createdRole ?? (await createRole(name));
-      await apiPost(rowsPath(rotaRef), { staffMemberId, roleId: role.id }, rotaRowSchema);
+      await apiPost(rowsPath(rotaRef), { staffMemberId, roleId: role.id }, rotaRowSchema).catch((error: unknown) => {
+        throw asFailureAfterEarlierRequest(error);
+      });
       return role;
     },
     onSuccess: (role) => {

@@ -79,10 +79,12 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
           await refetchStaffLinkPage(queryClient, token);
           toast(t('errors.shiftChanged'));
         } catch (refetchError) {
-          if (!isApiDown(refetchError)) {
-            void resetStaffLinkPage(queryClient, token);
-            toast.error(t('errors.shiftChangedReload'));
+          if (isApiDown(refetchError)) {
+            toast.error(t('errors.shiftChangedNotSaved'));
+            return;
           }
+          void resetStaffLinkPage(queryClient, token);
+          toast.error(t('errors.shiftChangedReload'));
         }
         onSuccess?.();
         return;

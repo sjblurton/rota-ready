@@ -1,8 +1,10 @@
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { addDays, departmentListSchema, formatLocalDate, type Shift } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Locator, type Page, type Request } from '@playwright/test';
 import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
+  addShiftNeed,
+  setOpeningHours,
   addShift,
   addStaffMember,
   createVenue,
@@ -31,6 +33,9 @@ test.describe.serial('Saving with no signal, on a phone', () => {
   let venueId: string;
   let week: string;
   let staffLink: string;
+  let publishedWeek: string;
+  let publishedShift: Shift;
+  let chefId: string;
   const writesSent: Request[] = [];
 
   function offlineBanner() {
@@ -47,6 +52,10 @@ test.describe.serial('Saving with no signal, on a phone', () => {
 
   function managerAccess() {
     return page.getByRole('group', { name: manager.email }).getByLabel('Access');
+  }
+
+  async function letThePageReactToFailedRequests() {
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
   }
 
   async function goOffline() {
@@ -68,16 +77,25 @@ test.describe.serial('Saving with no signal, on a phone', () => {
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
-    await putVenueOnPlan(venueId, 'pro');
+    await putVenueOnPlan(venueId, 'preview');
     manager = await signUpManager({ baseURL, venueId });
     const chef = await addRole(owner, { venueId, name: 'Chef' });
+    chefId = chef.id;
+    await setOpeningHours(owner, venueId, { weekdays: [1], periods: [{ opensAt: '12:00', closesAt: '22:00' }] });
+    await addShiftNeed(owner, venueId, {
+      roleId: chef.id,
+      weekday: 1,
+      startTime: '12:00',
+      endTime: '14:00',
+      headcount: 1,
+    });
     const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });
     context = await browser.newContext(phone390);
     page = await openPageIn(context);
     await logIn(page, owner, venueName);
     week = addDays(await thisWeekShownTo(page, venueId), 7);
-    const publishedWeek = addDays(week, 7);
-    await addShift(
+    publishedWeek = addDays(week, 7);
+    publishedShift = await addShift(
       owner,
       { id: venueId, timeZone: 'Europe/London' },
       { staffMemberId: sam.id, date: publishedWeek, startTime: '18:00', endTime: '23:00' },
@@ -236,10 +254,13 @@ test.describe.serial('Saving with no signal, on a phone', () => {
       },
     );
 
+    const answerLost = page.waitForEvent('requestfailed', (request) => request.method() === 'POST');
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
 
+    await answerLost;
+    await letThePageReactToFailedRequests();
     await expect(offlineBanner()).toBeVisible();
-    await expect(notSavedToast()).toHaveCount(0);
+    expect(await page.locator('[data-sonner-toast]').allInnerTexts()).not.toContain(notSavedMessage);
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await comeBackOnline();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
@@ -262,6 +283,7 @@ test.describe.serial('Saving with no signal, on a phone', () => {
         }
         const response = await route.fetch();
         await context.setOffline(true);
+        await page.waitForFunction(() => !navigator.onLine);
         await route.fulfill({ response });
       },
     );
@@ -270,25 +292,129 @@ test.describe.serial('Saving with no signal, on a phone', () => {
 
     await expect(dialog).toHaveCount(0);
     await page.unrouteAll({ behavior: 'ignoreErrors' });
-    await context.setOffline(false);
-    await page.reload();
+    await comeBackOnline();
     await expect(page.getByRole('list', { name: 'Departments' })).toContainText('Bar');
+    await page.getByRole('tablist', { name: 'Departments' }).getByRole('tab', { name: 'Bar', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'A usual week' })).toBeVisible();
+    await expect(page.getByText(/Something went wrong|Can't reach/)).toHaveCount(0);
   });
 
   test('asks for the Rota when Publish opens with no signal, and fails rather than waiting', async () => {
     await page.goto(`/venues/${venueId}/rota/${week}`);
     await expect(grid()).toBeVisible();
     await goOffline();
-    const triedToLoad = page.waitForEvent(
-      'requestfailed',
-      (request) => request.method() === 'GET' && request.url().includes('/rotas/'),
-    );
+    const failedLoads: Request[] = [];
+    page.on('requestfailed', (request) => {
+      if (request.method() === 'GET' && request.url().includes('/rotas/')) {
+        failedLoads.push(request);
+      }
+    });
 
     await page.getByRole('button', { name: 'Publish' }).click();
 
-    await triedToLoad;
+    await expect.poll(() => failedLoads.length, { timeout: 20_000 }).toBeGreaterThanOrEqual(4);
     await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Publish' })).toBeDisabled();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
     await comeBackOnline();
+    await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Publish' })).toBeEnabled();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  test('does not say the Role was not saved when the signal drops between the Role and its row', async () => {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await expect(grid()).toBeVisible();
+    await grid()
+      .getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(addDays(week, 2))}` })
+      .click();
+    await page
+      .getByRole('dialog', { name: 'Add a Shift' })
+      .getByLabel('Role', { exact: true })
+      .selectOption('New Role…');
+    const dialog = page.getByRole('dialog', { name: /^New Role/ });
+    await dialog.getByLabel('Name').fill('Sous');
+    await page.route(
+      (url) => url.pathname.endsWith('/roles'),
+      async (route) => {
+        if (route.request().method() !== 'POST') {
+          await route.fallback();
+          return;
+        }
+        const response = await route.fetch();
+        await context.setOffline(true);
+        await page.waitForFunction(() => !navigator.onLine);
+        await route.fulfill({ response });
+      },
+    );
+
+    const rowRequestFailed = page.waitForEvent('requestfailed', (request) => request.url().endsWith('/rows'));
+    await dialog.getByRole('button', { name: 'Add Role' }).click();
+
+    await rowRequestFailed;
+    await letThePageReactToFailedRequests();
+    await expect(offlineBanner()).toBeVisible();
+    expect(await page.locator('[data-sonner-toast]').allInnerTexts()).not.toContain(notSavedMessage);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await comeBackOnline();
+  });
+
+  test('shows the error, and still closes, when only the Shift Needs reload fails after Opening Hours saved', async () => {
+    await page.goto(`/venues/${venueId}`);
+    await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
+    const dialog = page.getByRole('dialog');
+    await page.route(
+      (url) => url.pathname.endsWith('/shift-needs'),
+      (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }),
+    );
+
+    await dialog.getByRole('button', { name: 'Save' }).click();
+
+    await expect(
+      page.locator('[data-sonner-toast]').filter({ hasText: 'Something went wrong on our side' }),
+    ).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test('keeps the Decline open with its reason, and says why it was not saved, when the Shift changed and the signal drops', async ({
+    browser,
+  }) => {
+    const [department] = departmentListSchema.parse(
+      await (await owner.api.get(`/api/venues/${venueId}/departments`)).json(),
+    );
+    const departmentPath = `/api/venues/${venueId}/departments/${department?.id ?? ''}`;
+    const colleagueContext = await browser.newContext(phone390);
+    const colleaguePage = await openPageIn(colleagueContext);
+    await colleaguePage.goto(staffLink);
+    const decline = colleaguePage.getByRole('button', { name: /^Decline your Shift/ });
+    await expect(decline).toBeVisible();
+    const patched = await owner.api.patch(`${departmentPath}/rotas/${publishedWeek}/shifts/${publishedShift.id}`, {
+      data: {
+        staffMemberId: publishedShift.staffMemberId,
+        roleId: chefId,
+        notes: '',
+        startsAt: new Date(Date.parse(publishedShift.startsAt) + 3_600_000).toISOString(),
+        endsAt: new Date(Date.parse(publishedShift.endsAt) + 3_600_000).toISOString(),
+      },
+    });
+    expect(patched.ok()).toBe(true);
+    expect((await owner.api.post(`${departmentPath}/rotas/${publishedWeek}/send-updates`)).ok()).toBe(true);
+    await decline.click();
+    const dialog = colleaguePage.getByRole('dialog');
+    await dialog.getByLabel('Reason (optional)').fill('Dentist appointment');
+    await colleaguePage.route(/\/shifts\/[^/]+\/response$/, async (route) => {
+      const response = await route.fetch();
+      await colleagueContext.setOffline(true);
+      await route.fulfill({ response });
+    });
+
+    await dialog.getByRole('button', { name: 'Decline Shift' }).click();
+
+    await expect(
+      colleaguePage
+        .locator('[data-sonner-toast]')
+        .filter({ hasText: "That Shift changed, so your answer wasn't saved." }),
+    ).toBeVisible();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel('Reason (optional)')).toHaveValue('Dentist appointment');
+    await colleagueContext.close();
   });
 });

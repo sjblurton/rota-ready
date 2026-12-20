@@ -1,5 +1,5 @@
 import { openingHoursSchema, type UsualDayRequest } from '@rota-ready/shared';
-import { noop, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   openingHoursPath,
@@ -25,7 +25,7 @@ export function useSetOpeningHours(
       queryClient.setQueryData(openingHoursQuery(department).queryKey, openingHours);
       forgetRotas(queryClient, department.venueId);
       if (withShiftNeeds) {
-        await reloadShiftNeeds(queryClient, department).catch(noop);
+        await reloadShiftNeeds(queryClient, department).catch((error: unknown) => toastApiError(t, error));
       }
       onSuccess();
     },
