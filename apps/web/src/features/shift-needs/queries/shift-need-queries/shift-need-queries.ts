@@ -28,10 +28,10 @@ function allShiftNeedsKey(venueId: string) {
   return ['venues', venueId, 'shift-needs'] as const;
 }
 
-export function shiftNeedsQuery(department: DepartmentRef) {
+export function shiftNeedsQuery({ venueId, departmentId }: DepartmentRef) {
   return queryOptions({
-    queryKey: [...allShiftNeedsKey(department.venueId), department.departmentId],
-    queryFn: () => apiGet(shiftNeedsPath(department), shiftNeedListSchema),
+    queryKey: [...allShiftNeedsKey(venueId), departmentId],
+    queryFn: () => apiGet(shiftNeedsPath({ venueId, departmentId }), shiftNeedListSchema),
     staleTime: 'static',
   });
 }

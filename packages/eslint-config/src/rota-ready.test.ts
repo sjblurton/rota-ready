@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import query from '@tanstack/eslint-plugin-query';
 import { ESLint } from 'eslint';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { rotaReady } from './rota-ready.ts';
@@ -414,6 +415,66 @@ describe('the files rotaReady skips', () => {
 
     it(isSkipped ? 'skips it' : 'lints it', () => {
       expect(wasSkipped).toBe(isSkipped);
+    });
+  });
+});
+
+describe('the TanStack Query rules rotaReady turns on', () => {
+  const queryConfigs = query.configs['flat/recommended-strict'];
+  const queryRules = [
+    '@tanstack/query/exhaustive-deps',
+    '@tanstack/query/infinite-query-property-order',
+    '@tanstack/query/mutation-property-order',
+    '@tanstack/query/no-rest-destructuring',
+    '@tanstack/query/no-unstable-deps',
+    '@tanstack/query/no-void-query-fn',
+    '@tanstack/query/prefer-query-options',
+    '@tanstack/query/stable-query-client',
+  ];
+
+  describe.each([
+    { kind: 'a web component', file: noteDialog, severities: queryRules.map(() => 2) },
+    { kind: 'an API service', file: 'apps/api/src/routes/roles/add-role/add-role-service.ts', severities: [] },
+    { kind: 'a shared package file', file: 'packages/shared/src/index.ts', severities: [] },
+  ])('when it lints $kind', ({ file, severities }) => {
+    let configured: number[];
+
+    beforeEach(async () => {
+      const rules = await rulesFor(file);
+      configured = Object.entries(rules)
+        .filter(([rule]) => queryRules.includes(rule))
+        .map(([, [severity]]) => Number(severity));
+    });
+
+    it('sets exactly the rules that apply to that kind of file, all as errors', () => {
+      expect(configured).toEqual(severities);
+    });
+  });
+
+  describe('when a query function uses a value missing from its key', () => {
+    let messages: string[];
+
+    beforeEach(async () => {
+      const eslint = new ESLint({
+        cwd: repositoryRoot,
+        overrideConfigFile: true,
+        overrideConfig: [
+          ...queryConfigs,
+          {
+            files: ['**/*.ts'],
+            rules: { '@tanstack/query/exhaustive-deps': 'error' },
+          },
+        ],
+      });
+      const results = await eslint.lintText(
+        "import { queryOptions } from '@tanstack/react-query';\nexport function venueQuery(venueId) {\n  return queryOptions({ queryKey: ['venues'], queryFn: () => apiGet(venueId) });\n}",
+        { filePath: path.join(repositoryRoot, 'packages/eslint-config/src/snippet.ts') },
+      );
+      messages = results.flatMap((result) => result.messages.map(({ message }) => message));
+    });
+
+    it('reports the missing value', () => {
+      expect(messages).toEqual(['The following dependencies are missing in your queryKey: venueId']);
     });
   });
 });
