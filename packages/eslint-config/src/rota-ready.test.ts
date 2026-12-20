@@ -130,7 +130,7 @@ describe('the code-style rules rotaReady turns on', () => {
     ],
     [
       'an API service in an area not yet moved',
-      'apps/api/src/routes/venues/rename-venue/rename-venue-service.ts',
+      'apps/api/src/routes/special-days/set-special-day/set-special-day-service.ts',
       [
         'code-style/area-root-holds-only-router',
         'code-style/no-comments',
