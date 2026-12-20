@@ -66,7 +66,7 @@ const weeklyHours = z
   .number(validationMessage.weeklyHours)
   .positive(validationMessage.weeklyHours)
   .max(WEEKLY_HOURS_MAX, validationMessage.weeklyHours)
-  .refine((hours) => Number.isInteger(hours * QUARTERS_PER_HOUR), validationMessage.weeklyHours)
+  .refine((hours) => Number.isSafeInteger(hours * QUARTERS_PER_HOUR), validationMessage.weeklyHours)
   .nullable();
 
 export const staffMemberHoursSchema = z

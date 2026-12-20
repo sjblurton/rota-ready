@@ -151,7 +151,7 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/note', () => {
       beforeEach(async () => {
         response = await app.request('PUT', notePath({ venueId: ownVenue.id, staffMemberId: alexId }), {
           as: OWNER,
-          body: { note: '   ' },
+          body: { note: ' '.repeat(3) },
         });
       });
 

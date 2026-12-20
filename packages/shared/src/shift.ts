@@ -285,7 +285,8 @@ export function shiftFormSchema(
     })
     .superRefine(({ endTime, untilClose }, context) => {
       if (untilClose) return;
-      for (const issue of wallClockTimeSchema.safeParse(endTime).error?.issues ?? []) {
+      const issues = wallClockTimeSchema.safeParse(endTime).error?.issues ?? [];
+      for (const issue of issues) {
         context.addIssue({ code: 'custom', path: ['endTime'], message: issue.message });
       }
     })

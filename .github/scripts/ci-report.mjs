@@ -56,8 +56,9 @@ const summaries = packages.map((measuredPackage) => ({
   summary: readSummary(measuredPackage.dir),
 }));
 const fileCoverage = new Map();
-for (const { summary } of summaries) {
-  for (const [file, metrics] of Object.entries(summary ?? {})) {
+for (const { summary = {} } of summaries) {
+  const measuredFiles = Object.entries(summary);
+  for (const [file, metrics] of measuredFiles) {
     if (file !== 'total') fileCoverage.set(relative(repositoryRoot, file), metrics);
   }
 }
@@ -78,7 +79,7 @@ function slowTestFileLines() {
   if (reports.every((times) => !times)) {
     return ["The tests didn't report their times on this run, so slow files can't be listed."];
   }
-  const { medianSeconds, files } = judgeTestFileTimes(reports.flatMap((times) => times ?? []));
+  const { medianSeconds, files } = judgeTestFileTimes(reports.flatMap((times = []) => times));
   const slow = files.filter((judged) => judged.verdict !== verdict.pass);
   const median = `${medianSeconds.toFixed(1)} s`;
   if (slow.length === 0) return [`No test file took over ${WARN_MULTIPLE}× the median file time (${median}).`];
@@ -208,7 +209,8 @@ const lines = [
 const journey = readJourneyCoverage(repositoryRoot);
 const journeyIsWhole = journey?.incomplete.length === 0;
 const never = journeyIsWhole ? filesWithNoLineRun(journey.files) : [];
-for (const [file, metrics] of journeyIsWhole ? journey.files : []) fileCoverage.set(file, metrics);
+const journeyFiles = journeyIsWhole ? journey.files : [];
+for (const [file, metrics] of journeyFiles) fileCoverage.set(file, metrics);
 
 function journeyRow() {
   if (!journey) return '| Web (journey) | no journey coverage on this run | no journey coverage on this run |';

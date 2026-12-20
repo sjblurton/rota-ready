@@ -18,7 +18,9 @@ export function VenueLayout({ venueId, children }: VenueLayoutProps) {
     fuzzy: true,
   });
   const onStaffPage = matchRoute({ to: '/venues/$venueId/staff', params: { venueId } });
-  const tab = onRotaPage ? 'rota' : onStaffPage ? 'staff' : 'settings';
+  let tab = 'settings';
+  if (onRotaPage) tab = 'rota';
+  else if (onStaffPage) tab = 'staff';
 
   const heading = (
     <div className="flex flex-col gap-1">

@@ -86,10 +86,12 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
         return;
       }
       toastApiError(t, error);
-      if (hasErrorCode(error, apiErrorCode.shift_started)) {
-        replaceStaffLinkShift(queryClient, token, { ...shift, started: true });
-        onSuccess?.();
+      if (!hasErrorCode(error, apiErrorCode.shift_started)) {
+        return;
       }
+
+      replaceStaffLinkShift(queryClient, token, { ...shift, started: true });
+      onSuccess?.();
     },
   });
 }

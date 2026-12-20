@@ -31,7 +31,7 @@ export default defineConfig(({ mode }) => ({
     tailwindcss(),
   ],
   resolve: {
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    alias: { '@': fileURLToPath(new URL('src', import.meta.url)) },
   },
   test: testConfig({
     include: ['src/**/*.{ts,tsx}'],

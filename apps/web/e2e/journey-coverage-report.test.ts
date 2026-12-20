@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { CoverageReport } from 'monocart-coverage-reports';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-const script = fileURLToPath(new URL('./journey-coverage-report.ts', import.meta.url));
+const script = fileURLToPath(new URL('journey-coverage-report.ts', import.meta.url));
 
 describe('merging the shards into the journey report', () => {
   let root: string;

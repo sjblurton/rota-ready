@@ -1,10 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 import journeyConfig from './playwright.config';
 
-const SEEDED_OPERATOR_EMAIL = 'dev@seeded.com';
-
 if (!Array.isArray(journeyConfig.webServer))
   throw new TypeError('playwright.config.ts must list its web servers as an array');
+
+const SEEDED_OPERATOR_EMAIL = 'dev@seeded.com';
 
 const servers = journeyConfig.webServer.map((server) =>
   server.env?.OPERATOR_EMAILS === undefined

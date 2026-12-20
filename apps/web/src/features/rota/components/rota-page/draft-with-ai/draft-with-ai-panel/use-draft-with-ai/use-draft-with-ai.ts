@@ -96,7 +96,8 @@ async function streamDraft({ rotaRef, request, signal, onAction }: StreamDraftAr
   const stream = await apiPostStream(draftPath(rotaRef), request, signal);
   const parser = createEventStreamParser();
   for await (const chunk of stream) {
-    for (const draftEvent of typedEventsFrom(draftEventSchema, parser.push(chunk))) {
+    const draftEvents = typedEventsFrom(draftEventSchema, parser.push(chunk));
+    for (const draftEvent of draftEvents) {
       onAction(draftEvent);
       if (draftEvent.event !== draftEventName.shift && draftEvent.event !== draftEventName.skipped) return;
     }

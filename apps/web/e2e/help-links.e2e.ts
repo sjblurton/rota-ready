@@ -258,7 +258,8 @@ test.describe.serial('The How does this work? links', () => {
       await expect(page.getByRole('main').getByRole('listitem').first()).toBeVisible();
       const pictures = page.getByRole('main').getByRole('img');
       expect(await pictures.count()).toBeGreaterThan(1);
-      for (const picture of await pictures.all()) {
+      const allPictures = await pictures.all();
+      for (const picture of allPictures) {
         await picture.scrollIntoViewIfNeeded();
         await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
       }

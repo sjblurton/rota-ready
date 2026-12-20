@@ -56,10 +56,9 @@ export function createBrowserStackMapper({
   function rememberMissing(key: string) {
     missingSince.delete(key);
     missingSince.set(key, clock.now().getTime());
-    if (missingSince.size > MISSING_MAPS_REMEMBERED) {
-      const oldest = missingSince.keys().next();
-      if (!oldest.done) missingSince.delete(oldest.value);
-    }
+    if (missingSince.size <= MISSING_MAPS_REMEMBERED) return;
+    const oldest = missingSince.keys().next();
+    if (!oldest.done) missingSince.delete(oldest.value);
   }
 
   function isRecentlyMissing(key: string) {

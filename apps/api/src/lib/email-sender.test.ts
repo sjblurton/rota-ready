@@ -12,7 +12,18 @@ describe('smtpEmailSender', () => {
 
   function senderTo(url: string) {
     logLines = [];
-    return smtpEmailSender({ url, from: FROM, logger: pino({}, { write: (line: string) => logLines.push(line) }) });
+    return smtpEmailSender({
+      url,
+      from: FROM,
+      logger: pino(
+        {},
+        {
+          write: (line: string) => {
+            logLines.push(line);
+          },
+        },
+      ),
+    });
   }
 
   describe('when the mail server takes the email', () => {

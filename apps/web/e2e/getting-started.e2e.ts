@@ -3,6 +3,11 @@ import { planAllows } from '@rota-ready/shared';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import { createVenue, logIn, signUpOwner, type Owner } from './seed';
 
+async function scrollEveryImageIntoView(images: Locator) {
+  const all = await images.all();
+  for (const image of all) await image.scrollIntoViewIfNeeded();
+}
+
 const venueName = 'The Rose & Crown';
 const taskCards: (string | RegExp)[] = [
   'Set up your Venue',
@@ -138,7 +143,7 @@ test.describe.serial('The Getting started page', () => {
       await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
     }
     const images = page.getByRole('main').getByRole('img');
-    for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
+    await scrollEveryImageIntoView(images);
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
@@ -166,7 +171,7 @@ test.describe.serial('The Getting started page', () => {
       await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
     }
     const images = page.getByRole('main').getByRole('img');
-    for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
+    await scrollEveryImageIntoView(images);
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
@@ -203,7 +208,7 @@ test.describe.serial('The Getting started page', () => {
       await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
     }
     const images = page.getByRole('main').getByRole('img');
-    for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
+    await scrollEveryImageIntoView(images);
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
@@ -248,7 +253,7 @@ test.describe.serial('The Getting started page', () => {
       await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
     }
     const images = page.getByRole('main').getByRole('img');
-    for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
+    await scrollEveryImageIntoView(images);
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
@@ -292,7 +297,7 @@ test.describe.serial('The Getting started page', () => {
       await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
     }
     const images = page.getByRole('main').getByRole('img');
-    for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
+    await scrollEveryImageIntoView(images);
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
@@ -337,7 +342,7 @@ test.describe.serial('The Getting started page', () => {
       await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
     }
     const images = page.getByRole('main').getByRole('img');
-    for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
+    await scrollEveryImageIntoView(images);
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
@@ -381,7 +386,7 @@ test.describe.serial('The Getting started page', () => {
       await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
     }
     const images = page.getByRole('main').getByRole('img');
-    for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
+    await scrollEveryImageIntoView(images);
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
@@ -427,7 +432,7 @@ test.describe.serial('The Getting started page', () => {
 
   test('shows every picture of Build a week loaded', async () => {
     const images = page.getByRole('main').getByRole('img');
-    for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
+    await scrollEveryImageIntoView(images);
     await expect
       .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);

@@ -119,10 +119,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive when chang
     describe('when a Send Updates for that Rota is holding its lock', () => {
       it('waits for it before settling', async () => {
         let archived = false;
-        let release = () => {};
-        const held = new Promise<void>((resolve) => {
-          release = resolve;
-        });
+        const { promise: held, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
         const holding = app.db.$transaction(async (tx) => {
           await tx.$queryRaw`SELECT 1 FROM rotas WHERE department_id = ${bar.id}::uuid FOR NO KEY UPDATE`;
           await held;

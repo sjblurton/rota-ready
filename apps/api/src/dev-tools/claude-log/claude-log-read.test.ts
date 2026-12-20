@@ -30,7 +30,7 @@ function streamOf(blocks: { text?: string; toolUse?: { id: string; input: object
   return (
     sse('message_start', { message: { usage } }) +
     blocks
-      .map(({ text, toolUse }, index) =>
+      .map(({ text = '', toolUse }, index) =>
         toolUse
           ? sse('content_block_start', {
               index,
@@ -41,7 +41,7 @@ function streamOf(blocks: { text?: string; toolUse?: { id: string; input: object
               delta: { type: 'input_json_delta', partial_json: JSON.stringify(toolUse.input) },
             })
           : sse('content_block_start', { index, content_block: { type: 'text', text: '' } }) +
-            sse('content_block_delta', { index, delta: { type: 'text_delta', text: text ?? '' } }),
+            sse('content_block_delta', { index, delta: { type: 'text_delta', text: text } }),
       )
       .join('') +
     sse('message_delta', { delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 70 } })

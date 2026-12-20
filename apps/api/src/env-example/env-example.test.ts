@@ -52,7 +52,7 @@ function sourceFilesUnder(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const path = join(folder, entry.name);
     if (entry.isDirectory()) return skippedFolders.has(entry.name) ? [] : sourceFilesUnder(path);
-    return sourceExtensions.some((extension) => entry.name.endsWith(extension)) && path !== thisFile ? [path] : [];
+    return path !== thisFile && sourceExtensions.some((extension) => entry.name.endsWith(extension)) ? [path] : [];
   });
 }
 
@@ -100,8 +100,10 @@ describe('.env.example', () => {
   const listed = envNamesListed(readFileSync(join(repositoryRoot, '.env.example'), 'utf8'));
   const read = new Map<string, Set<string>>();
   for (const folder of ['apps', 'packages']) {
-    for (const file of sourceFilesUnder(join(repositoryRoot, folder))) {
-      for (const name of envNamesRead(readFileSync(file, 'utf8'))) {
+    const files = sourceFilesUnder(join(repositoryRoot, folder));
+    for (const file of files) {
+      const names = envNamesRead(readFileSync(file, 'utf8'));
+      for (const name of names) {
         read.set(name, new Set([...(read.get(name) ?? []), relative(repositoryRoot, file)]));
       }
     }

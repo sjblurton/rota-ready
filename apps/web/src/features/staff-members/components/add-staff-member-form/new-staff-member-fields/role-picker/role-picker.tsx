@@ -79,43 +79,45 @@ export function RolePicker({
                   {nameOf(role)}
                 </CommandItem>
               ))}
+              {canAdd && onlyDepartment && (
+                <CommandItem
+                  value={`add ${typed} to ${onlyDepartment}`}
+                  disabled={addRole.isPending}
+                  onSelect={() => addRole.mutate({ name: typed, departmentId: onlyDepartment })}
+                >
+                  <Plus aria-hidden="true" />
+                  {departments.length > 1
+                    ? t('staff.rolePicker.addToDepartment', {
+                        name: typed,
+                        department: departments.find(({ id }) => id === onlyDepartment)?.name,
+                      })
+                    : t('staff.rolePicker.add', { name: typed })}
+                </CommandItem>
+              )}
               {canAdd &&
-                (onlyDepartment ? (
+                !onlyDepartment &&
+                departments.length > 1 &&
+                departments.map((department) => (
                   <CommandItem
-                    value={`add ${typed} to ${onlyDepartment}`}
+                    key={department.id}
+                    value={`add ${typed} to ${department.id}`}
                     disabled={addRole.isPending}
-                    onSelect={() => addRole.mutate({ name: typed, departmentId: onlyDepartment })}
+                    onSelect={() => addRole.mutate({ name: typed, departmentId: department.id })}
                   >
                     <Plus aria-hidden="true" />
-                    {departments.length > 1
-                      ? t('staff.rolePicker.addToDepartment', {
-                          name: typed,
-                          department: departments.find(({ id }) => id === onlyDepartment)?.name,
-                        })
-                      : t('staff.rolePicker.add', { name: typed })}
-                  </CommandItem>
-                ) : departments.length > 1 ? (
-                  departments.map((department) => (
-                    <CommandItem
-                      key={department.id}
-                      value={`add ${typed} to ${department.id}`}
-                      disabled={addRole.isPending}
-                      onSelect={() => addRole.mutate({ name: typed, departmentId: department.id })}
-                    >
-                      <Plus aria-hidden="true" />
-                      {t('staff.rolePicker.addToDepartment', { name: typed, department: department.name })}
-                    </CommandItem>
-                  ))
-                ) : (
-                  <CommandItem
-                    value={`add ${typed}`}
-                    disabled={addRole.isPending}
-                    onSelect={() => addRole.mutate({ name: typed })}
-                  >
-                    <Plus aria-hidden="true" />
-                    {t('staff.rolePicker.add', { name: typed })}
+                    {t('staff.rolePicker.addToDepartment', { name: typed, department: department.name })}
                   </CommandItem>
                 ))}
+              {canAdd && !onlyDepartment && departments.length <= 1 && (
+                <CommandItem
+                  value={`add ${typed}`}
+                  disabled={addRole.isPending}
+                  onSelect={() => addRole.mutate({ name: typed })}
+                >
+                  <Plus aria-hidden="true" />
+                  {t('staff.rolePicker.add', { name: typed })}
+                </CommandItem>
+              )}
             </CommandGroup>
           </CommandList>
         </Command>

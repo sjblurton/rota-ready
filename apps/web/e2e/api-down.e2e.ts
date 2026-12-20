@@ -77,10 +77,9 @@ async function startApiOn({ databaseUrl, webUrl }: StartApiOnArguments): Promise
   await expect
     .poll(
       () =>
-        fetch(`${url}/api/health`).then(
-          (response) => response.ok,
-          () => false,
-        ),
+        fetch(`${url}/api/health`)
+          .then((response) => response.ok)
+          .catch(() => false),
       { timeout: 60_000 },
     )
     .toBe(true);
@@ -224,10 +223,7 @@ function countHealthChecks() {
 }
 
 function holdApiUntilAnswered(matches: (url: URL) => boolean) {
-  let answer = () => {};
-  const answered = new Promise<void>((resolve) => {
-    answer = resolve;
-  });
+  const { promise: answered, resolve: answer }: PromiseWithResolvers<void> = Promise.withResolvers();
   return {
     answer,
     hold: () =>

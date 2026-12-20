@@ -34,16 +34,16 @@ export function dailyRestBreaches<Worked extends WorkedTime>(
   const shifts = [...shiftsOfOneStaffMember].sort(byStart);
   const breaches: DailyRestBreach<Worked>[] = [];
   let workingDayStartsAt = shifts[0]?.startsAt;
-  shifts.forEach((after, index) => {
+  for (const [index, after] of shifts.entries()) {
     const before = shifts[index - 1];
-    if (!before || !workingDayStartsAt) return;
+    if (!before || !workingDayStartsAt) continue;
     const restMs = after.startsAt.getTime() - before.endsAt.getTime();
     const workingDayMs = after.endsAt.getTime() - workingDayStartsAt.getTime();
-    if (restMs < DAILY_REST_HOURS * HOUR_MS && workingDayMs <= LONGEST_WORKING_DAY_HOURS * HOUR_MS) return;
+    if (restMs < DAILY_REST_HOURS * HOUR_MS && workingDayMs <= LONGEST_WORKING_DAY_HOURS * HOUR_MS) continue;
     workingDayStartsAt = after.startsAt;
-    if (restMs >= DAILY_REST_HOURS * HOUR_MS) return;
+    if (restMs >= DAILY_REST_HOURS * HOUR_MS) continue;
     breaches.push({ before, after, restMinutes: minutesBetween(before.endsAt, after.startsAt) });
-  });
+  }
   return breaches;
 }
 

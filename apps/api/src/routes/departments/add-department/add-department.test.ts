@@ -120,7 +120,7 @@ describe('POST /api/venues/:venueId/departments', () => {
     });
 
     describe.each([
-      { scenario: 'the name is blank', body: { name: '   ' } },
+      { scenario: 'the name is blank', body: { name: ' '.repeat(3) } },
       { scenario: 'the name is over 50 characters', body: { name: 'x'.repeat(51) } },
       { scenario: 'the new name for the first is blank', body: { name: 'Bar', currentDepartmentName: ' ' } },
     ])('when $scenario', ({ body }) => {

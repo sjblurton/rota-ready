@@ -9,10 +9,9 @@ export async function inParallel<Result>(tasks: (() => Promise<Result>)[]): Prom
       next += 1;
       const task = tasks[index];
       if (task)
-        settled[index] = await task().then(
-          (value) => ({ status: 'fulfilled', value }),
-          (error: unknown) => ({ status: 'rejected', reason: error }),
-        );
+        settled[index] = await task()
+          .then((value): PromiseSettledResult<Result> => ({ status: 'fulfilled', value }))
+          .catch((error: unknown) => ({ status: 'rejected', reason: error }));
     }
   }
   await Promise.all(Array.from({ length: Math.min(MOST_AT_ONCE, tasks.length) }, work));

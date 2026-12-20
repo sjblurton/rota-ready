@@ -107,7 +107,8 @@ export function matchShiftNeeds({
   const shiftCountedAsPersonWanted = new Map<number, number>();
 
   function countShiftAsPersonWanted(shiftIndex: number, tried: Set<number>): boolean {
-    for (const personWanted of peopleEachShiftCanBe[shiftIndex] ?? []) {
+    const personsWanted = peopleEachShiftCanBe[shiftIndex] ?? [];
+    for (const personWanted of personsWanted) {
       if (tried.has(personWanted)) continue;
       tried.add(personWanted);
       const countedShift = shiftCountedAsPersonWanted.get(personWanted);
@@ -119,7 +120,7 @@ export function matchShiftNeeds({
     return false;
   }
 
-  shifts.forEach((_, shiftIndex) => countShiftAsPersonWanted(shiftIndex, new Set()));
+  for (const shiftIndex of shifts.keys()) countShiftAsPersonWanted(shiftIndex, new Set());
 
   const needOfShift = new Map(
     [...shiftCountedAsPersonWanted].map(([personWanted, shiftIndex]) => [

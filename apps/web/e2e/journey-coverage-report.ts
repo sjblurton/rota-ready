@@ -53,13 +53,11 @@ async function writeMergedReport(outputDirectory: string, inputDirectories: stri
 }
 
 const [outputDirectory, ...inputDirectories] = process.argv.slice(2);
-await (
-  outputDirectory
-    ? inputDirectories.length > 0
-      ? writeMergedReport(outputDirectory, inputDirectories)
-      : writeShardReport(outputDirectory)
-    : Promise.reject(new Error('no output directory given'))
-).catch((error: unknown) => {
+try {
+  if (!outputDirectory) throw new Error('no output directory given');
+  if (inputDirectories.length > 0) await writeMergedReport(outputDirectory, inputDirectories);
+  else await writeShardReport(outputDirectory);
+} catch (error: unknown) {
   if (outputDirectory) rmSync(join(outputDirectory, 'coverage-summary.json'), { force: true });
   console.warn(`Journey coverage report skipped: ${error instanceof Error ? error.message : String(error)}`);
-});
+}

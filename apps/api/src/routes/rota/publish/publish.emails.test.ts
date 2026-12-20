@@ -165,11 +165,12 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
           staffMemberId: sam.id,
           ...MONDAY_9_TO_5,
         });
+        const path = await publishPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START });
         responses = await Promise.all([
-          app.request('POST', await publishPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START }), {
+          app.request('POST', path, {
             as: OWNER,
           }),
-          app.request('POST', await publishPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START }), {
+          app.request('POST', path, {
             as: OWNER,
           }),
         ]);

@@ -13,7 +13,7 @@ const OUTSIDE_SERVICES = [
 
 function importedFilesAndPackages(file: string) {
   const imports = [...readFileSync(file, 'utf8').matchAll(/^(?:import|export)\s+(type\s+)?[^;]*?from\s+'([^']+)'/gms)];
-  return imports.filter(([, typeOnly]) => !typeOnly).map(([, , source]) => source ?? '');
+  return imports.filter((match) => !match[1]).map((match) => match[2] ?? '');
 }
 
 function resolved(importer: string, source: string) {

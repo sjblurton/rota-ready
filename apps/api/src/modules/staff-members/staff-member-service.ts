@@ -56,12 +56,13 @@ type CreateStaffMemberServiceArguments = { db: Db; staffLinkKey: Buffer };
 
 export function createStaffMemberService({ db, staffLinkKey }: CreateStaffMemberServiceArguments) {
   async function staffLinkTokenOf(staffMember: StaffMember): Promise<string> {
-    if (staffMember.staffLinkTokenCiphertext) {
-      return decryptStaffLinkToken(staffMember.staffLinkTokenCiphertext, staffLinkKey);
+    let current = staffMember;
+    while (!current.staffLinkTokenCiphertext) {
+      const { token, columns } = newStaffLinkColumns(staffLinkKey);
+      if (await setStaffLinkIfMissing(db, current.id, columns)) return token;
+      current = await findStaffMember(db, current.id);
     }
-    const { token, columns } = newStaffLinkColumns(staffLinkKey);
-    if (await setStaffLinkIfMissing(db, staffMember.id, columns)) return token;
-    return staffLinkTokenOf(await findStaffMember(db, staffMember.id));
+    return decryptStaffLinkToken(current.staffLinkTokenCiphertext, staffLinkKey);
   }
 
   return { staffLinkTokenOf };

@@ -74,11 +74,11 @@ describe('answering a Shift while the Owner reassigns it to a colleague and send
       await app.request('POST', `${rotaPath}/send-updates`, { as: OWNER });
     };
     const linked = await findStaffMemberByTokenHash(app.db, hashStaffLinkToken(token));
+    if (!linked) throw new Error('the Staff Link did not resolve');
     const service = createRespondToShiftService({
       db: afterEveryCommit(app.db, reassignToJoAndSend),
       clock: { now: () => new Date(WEDNESDAY_NOON) },
     });
-    if (!linked) throw new Error('the Staff Link did not resolve');
     reply = await service(linked, shift.id, { response: 'confirmed', shown: NINE_TO_FIVE });
   });
 

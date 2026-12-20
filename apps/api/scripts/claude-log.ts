@@ -13,7 +13,7 @@ const { positionals, values } = parseArgs({
 if (positionals[0] === 'read') {
   const text = await readFile(LOG_FILE, 'utf8').catch(() => '');
   const last = values.last === undefined ? undefined : Number(values.last);
-  if (last !== undefined && (!Number.isInteger(last) || last < 1)) {
+  if (last !== undefined && (!Number.isSafeInteger(last) || last < 1)) {
     console.error('--last must be a whole number above 0');
     process.exit(1);
   }

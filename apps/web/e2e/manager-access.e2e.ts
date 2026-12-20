@@ -88,10 +88,7 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
     await openManagersCard();
     const kitchen = managerRow().getByLabel('Kitchen');
     await expect(kitchen).toHaveValue('none');
-    let release: () => void = () => undefined;
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { promise: held, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     await page.route('**/access/*', async (route) => {
       await held;
       await route.fulfill({ status: 500, json: { code: 'internal_error' } });
@@ -108,10 +105,7 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
   test('ends with the last level chosen by keyboard, on screen and saved, while the first save is still held', async () => {
     await openManagersCard();
     const kitchen = managerRow().getByLabel('Kitchen');
-    let release: () => void = () => undefined;
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { promise: held, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     const sent: string[] = [];
     await page.route('**/access/*', async (route) => {
       sent.push(route.request().postData() ?? '');
@@ -307,10 +301,7 @@ test.describe.serial('Cancelling a removal that is being sent', () => {
     await row.getByRole('button', { name: `Remove ${manager.email}` }).click();
     const cancel = page.getByRole('button', { name: 'Cancel' });
     await expect(cancel).toBeFocused();
-    let release: () => void = () => undefined;
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { promise: held, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     await page.route('**/managers/*', async (route) => {
       await held;
       await route.continue();
@@ -403,10 +394,7 @@ test.describe.serial('The list follows what is saved, not what was sent', () => 
 
   test('is not overwritten by a refetch that started before a later change was saved', async () => {
     await openManagersCard();
-    let release: () => void = () => undefined;
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { promise: held, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     let lists = 0;
     await page.route(`**/api/venues/${venueId}/managers`, async (route) => {
       lists += 1;
@@ -491,10 +479,7 @@ test.describe.serial('A saved change stays on screen when the list cannot be ref
 
   test('shows the first level saved while the refetch after a second save is held', async () => {
     await startingWith({ Kitchen: 'none', Bar: 'none' });
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { promise: gate, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     let lists = 0;
     await page.route(managersUrl(), async (route) => {
       lists += 1;
@@ -533,10 +518,7 @@ test.describe.serial('A saved change stays on screen when the list cannot be ref
 
   test('shows the second level saved when the refetch after it fails and an earlier refetch was cancelled', async () => {
     await startingWith({ Kitchen: 'none', Bar: 'none' });
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { promise: gate, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     let lists = 0;
     await page.route(managersUrl(), async (route) => {
       lists += 1;
@@ -559,10 +541,7 @@ test.describe.serial('A saved change stays on screen when the list cannot be ref
 
   test('sends a correction of the same select while the refetch after the first save is still held', async () => {
     await startingWith({ Kitchen: 'none', Bar: 'none' });
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { promise: gate, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     let lists = 0;
     await page.route(managersUrl(), async (route) => {
       lists += 1;

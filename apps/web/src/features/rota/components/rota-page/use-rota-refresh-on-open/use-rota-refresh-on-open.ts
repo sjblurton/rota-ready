@@ -16,11 +16,11 @@ export function useRotaRefreshOnOpen(rotaRef: RotaRef) {
 
   function refreshOnOpen(open: boolean) {
     latestAsk.current += 1;
-    const thisAsk = latestAsk.current;
     if (!open) {
       setState(refreshState.idle);
       return;
     }
+    const thisAsk = latestAsk.current;
     setState(refreshState.loading);
     const { queryKey, queryFn } = rotaQuery(rotaRef);
     if (typeof queryFn !== 'function') return;

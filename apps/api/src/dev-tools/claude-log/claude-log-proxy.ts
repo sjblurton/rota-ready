@@ -60,7 +60,7 @@ function bodyOf(req: IncomingMessage): Promise<Buffer> {
 function forwardedHeaders(req: IncomingMessage): Headers {
   const headers = new Headers();
   for (const [name, value] of Object.entries(req.headers)) {
-    if (NOT_FORWARDED_REQUEST_HEADERS.has(name) || value === undefined) continue;
+    if (value === undefined || NOT_FORWARDED_REQUEST_HEADERS.has(name)) continue;
     headers.set(name, Array.isArray(value) ? value.join(', ') : value);
   }
   return headers;

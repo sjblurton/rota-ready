@@ -77,7 +77,7 @@ function reasonToBlock(shellCommand, transcriptPath) {
   if (apiCall.test(command)) {
     const opensPullRequest =
       apiPullsEndpoint.test(command) && apiSendsFields.test(command) && !/\bGET\b|draft=true/.test(command);
-    if (apiOpensOrReadies.test(command) || opensPullRequest) {
+    if (opensPullRequest || apiOpensOrReadies.test(command)) {
       return 'open a PR with `gh pr create --draft` and take it out of draft with `gh pr ready <number>`';
     }
   }

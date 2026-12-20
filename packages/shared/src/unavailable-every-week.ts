@@ -53,7 +53,8 @@ export const unavailableEveryWeekRequestSchema = z
       { path: 'endsAt', value: endsAt, needed: needsEndsAt(time) },
     ].filter(({ needed }) => needed);
     for (const { path, value } of neededTimes) {
-      for (const issue of wallClockTimeSchema.safeParse(value ?? '').error?.issues ?? []) {
+      const issues = wallClockTimeSchema.safeParse(value ?? '').error?.issues ?? [];
+      for (const issue of issues) {
         context.addIssue({ code: 'custom', path: [path], message: issue.message });
       }
     }
@@ -67,11 +68,11 @@ export const unavailableEveryWeekRequestSchema = z
       context.addIssue({ code: 'custom', path: ['endsAt'], message: validationMessage.unavailableEndsBeforeStart });
     }
   })
-  .transform(({ days, time, startsAt, endsAt }) => ({
+  .transform(({ days, time, startsAt = null, endsAt = null }) => ({
     days,
     time,
-    startsAt: needsStartsAt(time) ? (startsAt ?? null) : null,
-    endsAt: needsEndsAt(time) ? (endsAt ?? null) : null,
+    startsAt: needsStartsAt(time) ? startsAt : null,
+    endsAt: needsEndsAt(time) ? endsAt : null,
   }));
 
 export type UnavailableEveryWeekForm = z.input<typeof unavailableEveryWeekRequestSchema>;
