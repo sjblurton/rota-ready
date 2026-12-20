@@ -11,7 +11,7 @@ export function useExpandedDepartments(departments: Department[]) {
   if (submitCount !== seenSubmitCount) {
     const withErrors = departments.filter((_, index) => errors.departments?.[index]).map(({ id }) => id);
     setSeenSubmitCount(submitCount);
-    setExpanded([...new Set([...expanded, ...withErrors])]);
+    setExpanded((previous) => [...new Set([...previous, ...withErrors])]);
   }
 
   return { expanded, setExpanded };

@@ -21,7 +21,6 @@ export function PhoneAddAnotherDialog({ rotaRef, target, onClose }: PhoneAddAnot
       staffMember={staffMember}
       day={target.day}
       open
-      phone
       onOpenChange={(open) => !open && onClose()}
     />
   );
