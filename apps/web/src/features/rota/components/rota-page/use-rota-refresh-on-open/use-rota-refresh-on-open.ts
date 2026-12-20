@@ -26,7 +26,7 @@ export function useRotaRefreshOnOpen(rotaRef: RotaRef) {
     if (typeof queryFn !== 'function') {
       return;
     }
-    const options = { queryKey, queryFn };
+    const options = queryClient.defaultQueryOptions({ queryKey, queryFn });
     queryClient
       .getQueryCache()
       .build(queryClient, options)

@@ -25,6 +25,7 @@
     "waitingForApi": "This page will load when Rota Ready is back."
   },
   "errors": {
+    "offlineNotSaved": "You're offline, so that wasn't saved.",
     "generic": "Something went wrong. Please try again.",
     "invalidRequest": "Check what you entered and try again.",
     "notFound": "We couldn't find what you were looking for.",

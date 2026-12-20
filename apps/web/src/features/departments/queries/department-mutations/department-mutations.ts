@@ -6,7 +6,7 @@ import {
   type NewDepartment,
   type RenameDepartment,
 } from '@rota-ready/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { noop, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormSetError } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -44,12 +44,9 @@ export function useAddDepartment(venueId: string, { form, onSuccess }: Departmen
   const queryClient = useQueryClient();
   const showError = useShowDepartmentError(form);
   return useMutation({
-    mutationFn: async (request: NewDepartment) => {
-      const department = await apiPost(departmentsPath(venueId), request, departmentSchema);
-      await queryClient.query(openingHoursQuery({ venueId, departmentId: department.id }));
-      return department;
-    },
-    onSuccess: (department, request) => {
+    mutationFn: (request: NewDepartment) => apiPost(departmentsPath(venueId), request, departmentSchema),
+    onSuccess: async (department, request) => {
+      await queryClient.query(openingHoursQuery({ venueId, departmentId: department.id })).catch(noop);
       addToDepartments(queryClient, { venueId, added: department, request });
       forgetRotas(queryClient, venueId);
       onSuccess();

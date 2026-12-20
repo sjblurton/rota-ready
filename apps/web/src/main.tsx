@@ -1,8 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
+import { toast } from 'sonner';
 import { createRoot } from 'react-dom/client';
-import { isReportedApiFailure } from './lib/api/api';
+import { isReportedApiFailure, wasNotSentBecauseOffline } from './lib/api/api';
 import { PageLoading } from './components/page-loading/page-loading';
 import { reportCrash, screenPattern, startErrorReporting, venueIdOrNull } from './lib/error-reporting/error-reporting';
 import { recordPageView } from './lib/usage/usage';
@@ -16,6 +17,13 @@ const STAFF_LINK_ROUTE = '/s/$token';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { networkMode: 'always' }, mutations: { networkMode: 'always' } },
+  mutationCache: new MutationCache({
+    onError: (error) => {
+      if (wasNotSentBecauseOffline(error)) {
+        toast.error(i18n.t('errors.offlineNotSaved'));
+      }
+    },
+  }),
 });
 const router = createRouter({
   routeTree,
