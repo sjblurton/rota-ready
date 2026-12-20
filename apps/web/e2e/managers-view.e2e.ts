@@ -74,14 +74,14 @@ test.describe.serial('A Manager who can view a Department', () => {
     page = await openJourneyPage(browser);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
     await manager.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('lands on the Rota of the Department they can view after logging in', async () => {

@@ -88,13 +88,13 @@ test.describe.serial('Staff Link responses', () => {
     await page.goto(`/venues/${venue.id}`);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('Publishes next Week with a Wednesday Shift for Sam', async () => {

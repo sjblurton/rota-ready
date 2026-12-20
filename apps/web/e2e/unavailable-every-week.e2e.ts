@@ -57,13 +57,13 @@ test.describe.serial("A Staff Member's Unavailable every week", () => {
     await page.reload();
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("opens Susan's Unavailable section from the column, with an Every week form under her dates", async () => {

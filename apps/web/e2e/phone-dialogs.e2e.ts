@@ -144,13 +144,13 @@ for (const width of [360, 390]) {
       await setScreen({ width, height: phoneHeight });
     });
 
+    test.afterEach(async ({ browserName }, testInfo) => {
+      await screenshotStep(page, { browserName, testInfo });
+    });
+
     test.afterAll(async () => {
       await page.close();
       await owner.api.dispose();
-    });
-
-    test.afterEach(async ({ browserName }, testInfo) => {
-      await screenshotStep(page, { browserName, testInfo });
     });
 
     test('Add Shift fills the screen, with its title and Close at the top and its buttons at the bottom', async () => {

@@ -65,13 +65,13 @@ test.describe.serial('The warnings only name people who are on the grid', () => 
     await owner.api.post(`/api/venues/${venueId}/staff-members/${sam.id}/archive`);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("counts and lists only Alex's warning, not the archived Sam's", async () => {

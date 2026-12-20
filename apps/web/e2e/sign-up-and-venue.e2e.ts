@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { emailsTo, newestConfirmationLink } from './mailpit';
-import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep } from './journey-page';
+import {
+  fastForwardOnceApiIsIdle,
+  openJourneyPage,
+  screenshotStep,
+  mostToastsShownWhileTimePasses,
+} from './journey-page';
 
 const email = `e2e-${Date.now()}@example.com`;
 const password = 'correct-horse-battery-staple';
@@ -34,12 +39,12 @@ test.describe.serial('Sign-up and the Venue', () => {
     });
   });
 
-  test.afterAll(async () => {
-    await page.close();
-  });
-
   test.afterEach(async ({ browserName }, testInfo) => {
     await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
   });
 
   test('shows a logged-out visitor the landing page, with the Rota grid, a Free plan, and Pro and Draft with AI coming', async () => {
@@ -206,8 +211,7 @@ test.describe.serial('Sign-up and the Venue', () => {
     await page.getByRole('button', { name: 'Save name' }).click();
     await expect(page.getByRole('alert').filter({ hasText: "Can't reach Rota Ready. Trying again…" })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Save name' })).toBeEnabled();
-    await page.waitForTimeout(1000);
-    expect(await toast().count()).toBe(0);
+    expect(await mostToastsShownWhileTimePasses(page, 1000)).toBe(0);
     await expect(page.locator('form').getByRole('alert')).toHaveCount(0);
     await expect(page.getByLabel('Venue name')).toHaveValue('The Bell and Anchor');
     await page.getByLabel('Venue name').fill(renamedVenue);

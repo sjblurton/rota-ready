@@ -62,14 +62,14 @@ test.describe.serial("A Staff Member's hours and note", () => {
     await openSettings(page);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await privateWindow?.close();
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows Hours as not set in the staff table', async () => {

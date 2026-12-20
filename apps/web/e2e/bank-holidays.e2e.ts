@@ -112,13 +112,13 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     }
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("lists England and Wales' Bank Holidays in the next 30 days, and at least 3", async ({

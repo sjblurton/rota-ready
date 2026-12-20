@@ -47,13 +47,13 @@ test.describe.serial('Departments on the Staff tab', () => {
     await openSettings(page);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows no Department filter or Department names while the Venue has one Department', async () => {

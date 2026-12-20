@@ -142,13 +142,13 @@ test.describe.serial('Accessibility of the main screens', () => {
     });
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await context.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('the Rota, with a Shift on its closed Sunday, has no serious or critical axe violations', async () => {

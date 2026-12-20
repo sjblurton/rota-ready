@@ -13,6 +13,7 @@ import {
 import { startJourneyCoverage } from './journey-coverage';
 
 const API_QUIET_FOR_MS = 500;
+const TOAST_SAMPLE_EVERY_MS = 250;
 const SCREENSHOT_TIMEOUT_MS = 5000;
 
 type ApiTraffic = { inFlight: Set<Request>; lastActivityAt: number };
@@ -42,6 +43,19 @@ function isApiQuiet(page: Page) {
   return traffic.inFlight.size === 0 && performance.now() - traffic.lastActivityAt >= API_QUIET_FOR_MS;
 }
 
+async function toastsShownNow(page: Page) {
+  return page.locator('[data-sonner-toast]').evaluateAll((toasts) => toasts.length);
+}
+
+export async function mostToastsShownWhileTimePasses(page: Page, ms: number) {
+  let most = 0;
+  for (let passed = 0; passed < ms; passed += TOAST_SAMPLE_EVERY_MS) {
+    await page.clock.runFor(TOAST_SAMPLE_EVERY_MS);
+    most = Math.max(most, await toastsShownNow(page));
+  }
+  return most;
+}
+
 export async function fastForwardOnceApiIsIdle(page: Page, ms: number) {
   await expect.poll(() => isApiQuiet(page)).toBe(true);
   await page.clock.fastForward(ms);
@@ -49,6 +63,7 @@ export async function fastForwardOnceApiIsIdle(page: Page, ms: number) {
 
 export async function openPageIn(context: BrowserContext) {
   const page = await context.newPage();
+  trackApiRequests(page);
   await startJourneyCoverage(page);
   return page;
 }

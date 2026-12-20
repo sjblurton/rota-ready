@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { screenshotStep } from './journey-page';
+import { expect, test, type BrowserContext, type Page, type Response } from '@playwright/test';
+import { fastForwardOnceApiIsIdle, openPageIn, screenshotStep } from './journey-page';
 import {
   addClosedSpecialDay,
   addDepartment,
@@ -22,6 +22,10 @@ import {
   setOpeningHours,
   type Owner,
 } from './seed';
+
+function isRotaRefetch(response: Response) {
+  return response.url().includes('/rotas/') && response.request().method() === 'GET';
+}
 
 const venueName = 'The Plough';
 const timeZone = 'Europe/London';
@@ -68,6 +72,27 @@ test.describe.serial('The phone Rota', () => {
     return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   }
 
+  async function resizeAcrossTheBreakpoint(size: { width: number; height: number }) {
+    await page.evaluate(() => {
+      delete document.documentElement.dataset.breakpointCrossed;
+      matchMedia('(min-width: 1024px)').addEventListener(
+        'change',
+        () => (document.documentElement.dataset.breakpointCrossed = ''),
+        { once: true },
+      );
+    });
+    await page.setViewportSize(size);
+    await expect(page.locator('html')).toHaveAttribute('data-breakpoint-crossed', '');
+    await page.clock.runFor(1000);
+  }
+
+  async function tableScrollsSideways() {
+    return grid().evaluate((table) => {
+      const container = table.parentElement;
+      return container !== null && container.scrollWidth > container.clientWidth;
+    });
+  }
+
   async function openWeek(week: string) {
     await page.goto(`/venues/${venueId}/rota/${week}`);
     await expect(grid()).toBeVisible();
@@ -91,7 +116,8 @@ test.describe.serial('The phone Rota', () => {
       isMobile: true,
       reducedMotion: 'reduce',
     });
-    page = await context.newPage();
+    page = await openPageIn(context);
+    await page.clock.install();
     await logIn(page, owner, venueName);
     draftWeek = addDays(await thisWeekShownTo(page, venueId), 7);
     publishedWeek = addDays(draftWeek, 7);
@@ -558,11 +584,13 @@ test.describe.serial('The phone Rota', () => {
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
     await edit.getByLabel('Notes (optional)').fill('Slow save');
     const saved = page.waitForResponse((response) => response.request().method() === 'PATCH');
+    const refetched = page.waitForResponse(isRotaRefetch);
     await edit.getByRole('button', { name: 'Add another Shift' }).click();
     await edit.getByRole('button', { name: 'Cancel' }).click();
     await saved;
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.waitForTimeout(500);
+    await refetched;
+    await fastForwardOnceApiIsIdle(page, 500);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.unroute('**/shifts/*');
   });
@@ -616,8 +644,7 @@ test.describe.serial('The phone Rota', () => {
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
     await edit.getByLabel('Notes (optional)').fill('Typed before the swap');
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.waitForTimeout(800);
+    await resizeAcrossTheBreakpoint({ width: 1280, height: 900 });
     await expect(edit).toBeVisible();
     await expect(edit.getByLabel('Notes (optional)')).toHaveValue('Typed before the swap');
     await page.keyboard.press('Escape');
@@ -722,8 +749,7 @@ test.describe.serial('The phone Rota', () => {
       .click();
     const confirmation = page.getByRole('alertdialog');
     await expect(confirmation).toBeVisible();
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.waitForTimeout(800);
+    await resizeAcrossTheBreakpoint({ width: 1280, height: 900 });
     await expect(confirmation).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('tablist', { name: 'Departments' })).toBeVisible();
@@ -867,11 +893,13 @@ test.describe.serial('The phone Rota', () => {
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
     await edit.getByLabel('Notes (optional)').fill('Returns while closing');
     const saved = page.waitForResponse((response) => response.request().method() === 'PATCH');
+    const refetched = page.waitForResponse(isRotaRefetch);
     await edit.getByRole('button', { name: 'Add another Shift' }).click();
     await edit.getByRole('button', { name: 'Cancel' }).click();
     release();
     await saved;
-    await page.waitForTimeout(700);
+    await refetched;
+    await fastForwardOnceApiIsIdle(page, 700);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.unroute('**/shifts/*');
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -916,7 +944,7 @@ test.describe.serial('The phone Rota', () => {
   });
 
   test('keeps Add a Shift and what was typed when a refresh brings in a Shift for that day', async () => {
-    const other = await context.newPage();
+    const other = await openPageIn(context);
     await other.clock.install();
     await other.goto(`/venues/${venueId}/rota/${publishedWeek}`);
     await other.setViewportSize(phone390);
@@ -935,7 +963,7 @@ test.describe.serial('The phone Rota', () => {
     );
     await other.clock.fastForward(31_000);
     await refetched;
-    await other.waitForTimeout(500);
+    await fastForwardOnceApiIsIdle(other, 500);
     await expect(add).toBeVisible();
     await expect(add.getByLabel('Notes (optional)')).toHaveValue('Typed before the refresh');
     await other.keyboard.press('Escape');
@@ -958,12 +986,7 @@ test.describe.serial('The phone Rota', () => {
       await expect(page.getByRole('tablist', { name: 'Departments' })).toHaveCount(computer ? 1 : 0);
       await expect(grid().getByRole('columnheader')).toHaveCount(computer ? 8 : 7);
       expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
-      if (!computer) continue;
-      const tableScrolls = await grid().evaluate((table) => {
-        const container = table.parentElement;
-        return container !== null && container.scrollWidth > container.clientWidth;
-      });
-      expect(tableScrolls).toBe(false);
+      expect(computer && (await tableScrollsSideways())).toBe(false);
     }
   });
 });

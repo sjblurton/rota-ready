@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, departmentListSchema, formatLocalDate, type Shift } from '@rota-ready/shared';
-import { openJourneyPage, phoneOptions, screenshotStep } from './journey-page';
+import { required } from './required';
+import { fastForwardOnceApiIsIdle, openJourneyPage, openPageIn, phoneOptions, screenshotStep } from './journey-page';
 import {
   addRole,
   addShift,
@@ -137,9 +138,8 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
       { week: plannedWeek, lastShift: addDays(plannedWeek, 3), count: 4 },
       { week: nextWeek, lastShift: addDays(nextWeek, 1), count: 2 },
     ]) {
-      const shiftBox = await staffLinkShift(lastShift).boundingBox();
-      const buttonBox = await confirmAllIn(week, count).boundingBox();
-      if (!shiftBox || !buttonBox) throw new Error('The Shift or its button is not on the page');
+      const shiftBox = required(await staffLinkShift(lastShift).boundingBox(), 'The Shift is not on the page');
+      const buttonBox = required(await confirmAllIn(week, count).boundingBox(), 'The button is not on the page');
       expect(buttonBox.y).toBeGreaterThanOrEqual(shiftBox.y + shiftBox.height);
     }
   });
@@ -196,7 +196,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     const answerRequest = /\/shifts\/[^/]+\/response$/;
     let confirmAllRequests = 0;
     const countConfirmAll = (request: { url: () => string }) => {
-      if (request.url().endsWith('/confirm-shifts')) confirmAllRequests++;
+      confirmAllRequests += Number(request.url().endsWith('/confirm-shifts'));
     };
     staffLinkPage.on('request', countConfirmAll);
     await staffLinkPage.route(answerRequest, async (route) => {
@@ -206,7 +206,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
 
     await staffLinkPage.getByRole('button', { name: `Confirm your Shift on ${thursdayDay}` }).click();
     await expect(confirmAll(3)).toHaveAttribute('aria-disabled', 'true');
-    await confirmAll(3).click({ force: true });
+    await confirmAll(3).dispatchEvent('click');
     expect(confirmAllRequests).toBe(0);
 
     finish();
@@ -388,7 +388,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
 
   async function openColleague(browser: Browser, { staffLink }: Colleague) {
     const context = await browser.newContext(phoneOptions(browser));
-    const colleaguePage = await context.newPage();
+    const colleaguePage = await openPageIn(context);
     await colleaguePage.goto(staffLink);
     return { context, colleaguePage };
   }
@@ -420,6 +420,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
       colleagues[key] = { staffLink: await staffLinkOf(owner, { venueId, staffMemberId: member.id }), shifts };
     }
     await publishWeek(owner, { venueId, weekStart: laterWeek() });
+    expect(Object.keys(colleagues)).toHaveLength(7);
   });
 
   test('shows the message and keeps focus on it when no Shifts are left on the page', async ({ browser }) => {
@@ -532,8 +533,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     const confirmDay = formatLocalDate(laterWeek());
     const singleConfirm = colleaguePage.getByRole('button', { name: `Confirm your Shift on ${confirmDay}` });
     await expect(singleConfirm).toBeVisible();
-    const [first] = colleagues.dee.shifts;
-    if (!first) throw new Error('Dee has no Shift');
+    const first = required(colleagues.dee.shifts[0], 'Dee has no Shift');
     expect(
       (
         await owner.api.patch(`${await departmentPath()}/rotas/${laterWeek()}/shifts/${first.id}`, {
@@ -555,8 +555,11 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
       await route.fulfill({ response });
     });
 
+    await colleaguePage.clock.install();
+    const answered = colleaguePage.waitForResponse((response) => answerRequest.test(response.url()));
     await singleConfirm.click();
-    await colleaguePage.waitForTimeout(1000);
+    await answered;
+    await fastForwardOnceApiIsIdle(colleaguePage, 1000);
 
     await expect(colleaguePage.getByRole('listitem').first()).toBeVisible();
 
