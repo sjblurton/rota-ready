@@ -28,19 +28,7 @@ function noApiLayerImport(layer: string) {
   };
 }
 
-const areasNotYetMoved = [
-  'bank-holidays',
-  'browser-errors',
-  'health',
-  'managers',
-  'opening-hours',
-  'operator',
-  'shift-needs',
-  'special-days',
-  'usage',
-  'users',
-  'venues',
-];
+const areasNotYetMoved = ['bank-holidays', 'browser-errors', 'health', 'opening-hours', 'special-days', 'usage'];
 
 const routesLetOff = ['get /api/openapi.json', 'get /api/docs'];
 
