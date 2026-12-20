@@ -39,7 +39,6 @@ describe('the type-checked rules rotaReady turns on', () => {
   describe.each([
     ['an API service', 'apps/api/src/routes/roles/add-role/add-role-service.ts', typeCheckedRules],
     ['a web component', noteDialog, typeCheckedRules],
-    ['a shadcn component', 'apps/web/src/shadcn/components/ui/dialog.tsx', typeCheckedRules],
     ['a shared package file', 'packages/shared/src/index.ts', typeCheckedRules],
     ['an ESLint rule', 'packages/eslint-config/src/rules/no-comments.ts', typeCheckedRules],
     [
@@ -107,7 +106,6 @@ describe('the code-style rules rotaReady turns on', () => {
       'apps/web/src/routes/special-days.tsx',
       ['code-style/no-comments', 'code-style/no-native-date-input', 'code-style/private-children'],
     ],
-    ['a shadcn component', 'apps/web/src/shadcn/components/ui/dialog.tsx', ['code-style/private-children']],
     ['a journey file', 'apps/web/e2e/journey-page.ts', ['code-style/no-comments', 'code-style/private-children']],
     [
       'an API service',
@@ -172,7 +170,6 @@ describe('the effect rules rotaReady turns on', () => {
   describe.each([
     ['a web component', noteDialog, 9],
     ['a web hook', 'apps/web/src/lib/use-focus-on-mount/use-focus-on-mount.ts', 9],
-    ['a shadcn component', 'apps/web/src/shadcn/components/ui/dialog.tsx', 0],
     ['an API service', 'apps/api/src/routes/roles/add-role/add-role-service.ts', 0],
   ])('when it lints %s', (_file, file, expectedCount) => {
     beforeEach(async () => {
@@ -222,7 +219,6 @@ describe('the unicorn rules rotaReady turns on', () => {
       file: 'packages/shared/src/index.ts',
       expected: ['unicorn/filename-case', 'unicorn/prefer-type-error'],
     },
-    { kind: 'a shadcn component', file: 'apps/web/src/shadcn/components/ui/dialog.tsx', expected: [] },
   ])('when it lints $kind', ({ file, expected }) => {
     let rulesOn: string[];
 
@@ -291,11 +287,6 @@ describe('the extra typescript-eslint rules rotaReady turns on', () => {
       file: 'apps/web/e2e/seed.ts',
       rules: [missedCase, unsortedNumbers],
     },
-    {
-      kind: 'a shadcn component',
-      file: 'apps/web/src/shadcn/components/ui/dialog.tsx',
-      rules: [missedCase, unsortedNumbers],
-    },
   ])('when it lints $kind', ({ file, rules }) => {
     let rulesOn: string[];
 
@@ -306,6 +297,24 @@ describe('the extra typescript-eslint rules rotaReady turns on', () => {
 
     it('turns on as errors exactly the rules that apply to that kind of file', () => {
       expect(rulesOn).toEqual(rules);
+    });
+  });
+});
+
+describe('the files rotaReady skips', () => {
+  describe.each([
+    { kind: 'a shadcn component', file: 'apps/web/src/shadcn/components/ui/dialog.tsx', isSkipped: true },
+    { kind: 'a web component', file: noteDialog, isSkipped: false },
+  ])('when ESLint reaches $kind', ({ file, isSkipped }) => {
+    let wasSkipped: boolean;
+
+    beforeEach(async () => {
+      const eslint = new ESLint({ cwd: repoRoot, overrideConfigFile: true, baseConfig: rotaReady({ root: repoRoot }) });
+      wasSkipped = await eslint.isPathIgnored(path.join(repoRoot, file));
+    });
+
+    it(isSkipped ? 'skips it' : 'lints it', () => {
+      expect(wasSkipped).toBe(isSkipped);
     });
   });
 });
