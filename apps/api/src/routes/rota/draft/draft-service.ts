@@ -84,8 +84,8 @@ export function createDraftService({
         : null;
       const { from, to } = calendarMonthOf(now, venue.timeZone);
       const monthlyDraftsUsed = interrupted ? 0 : await countDraftsOfVenueBetween(tx, { venueId: venue.id, from, to });
-      if (monthlyDraftsUsed >= draftSettings.draftsPerMonth) return refuse(apiErrorCode.draft_rate_limited);
-      if (!burstLimit.tryToDraft(userId)) return refuse(apiErrorCode.draft_rate_limited);
+      if (monthlyDraftsUsed >= draftSettings.draftsPerMonth || !burstLimit.tryToDraft(userId))
+        return refuse(apiErrorCode.draft_rate_limited);
       const run = await startDraftRun(tx, {
         venueId: venue.id,
         departmentId: department.id,

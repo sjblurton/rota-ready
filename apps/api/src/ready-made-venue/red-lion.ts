@@ -410,9 +410,9 @@ async function seedPublishedWeek({ seeder, world, weekStart, shiftsOf }: WeekToS
 }
 
 function withChanges(name: string, shifts: PlannedShift[], { off, extra }: WeekChanges): PlannedShift[] {
-  const daysOff = off.filter(([offName]) => offName === name).map(([, day]) => day);
+  const daysOff = new Set(off.filter(([offName]) => offName === name).map(([, day]) => day));
   const extras = extra.filter(([extraName]) => extraName === name).map(([, shift]) => shift);
-  return [...shifts.filter(([day]) => !daysOff.includes(day)), ...extras];
+  return [...shifts.filter(([day]) => !daysOff.has(day)), ...extras];
 }
 
 function historyShifts(changes: WeekChanges): ShiftsOfWeek {
@@ -433,7 +433,7 @@ function withChristmas(shiftsOf: ShiftsOfWeek, { weekStart, christmasDay }: With
   return (plan) => {
     const shifts = shiftsOf(plan);
     const cover = busyDays
-      .filter((busyDay) => !shifts.some(([day]) => day === busyDay))
+      .filter((busyDay) => shifts.every(([day]) => day !== busyDay))
       .flatMap((busyDay) => christmasCover(plan, busyDay));
     return [...shifts, ...cover];
   };

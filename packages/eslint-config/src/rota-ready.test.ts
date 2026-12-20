@@ -210,3 +210,56 @@ describe('the parameter limit rotaReady sets', () => {
     });
   });
 });
+
+const unicornRules = ['unicorn/filename-case', 'unicorn/no-barrel-files', 'unicorn/prefer-type-error'];
+
+describe('the unicorn rules rotaReady turns on', () => {
+  describe.each([
+    { kind: 'an API service', file: 'apps/api/src/routes/roles/add-role/add-role-service.ts', expected: unicornRules },
+    { kind: 'a web component', file: noteDialog, expected: unicornRules },
+    {
+      kind: 'the shared package entry, the one barrel file',
+      file: 'packages/shared/src/index.ts',
+      expected: ['unicorn/filename-case', 'unicorn/prefer-type-error'],
+    },
+    { kind: 'a shadcn component', file: 'apps/web/src/shadcn/components/ui/dialog.tsx', expected: [] },
+  ])('when it lints $kind', ({ file, expected }) => {
+    let rulesOn: string[];
+
+    beforeEach(async () => {
+      const rules = await rulesFor(file);
+      rulesOn = unicornRules.filter((rule) => rules[rule]?.[0] === 2);
+    });
+
+    it('turns on as errors exactly the rules for that kind of file', () => {
+      expect(rulesOn).toEqual(expected);
+    });
+  });
+
+  describe.each([
+    {
+      problem: 'a file not named in kebab-case',
+      file: 'ciReport.mjs',
+      code: 'run();\n',
+      rule: 'unicorn/filename-case',
+    },
+    {
+      problem: 'a barrel file',
+      file: 'ci-scripts.mjs',
+      code: "export { run } from './run.mjs';\n",
+      rule: 'unicorn/no-barrel-files',
+    },
+  ])('when it lints $problem', ({ file, code, rule }) => {
+    let failedRules: (string | null)[];
+
+    beforeEach(async () => {
+      const eslint = new ESLint({ cwd: repoRoot, overrideConfigFile: true, baseConfig: rotaReady({ root: repoRoot }) });
+      const results = await eslint.lintText(code, { filePath: path.join(repoRoot, '.github/scripts', file) });
+      failedRules = results.flatMap(({ messages }) => messages.map(({ ruleId }) => ruleId));
+    });
+
+    it(`fails ${rule}`, () => {
+      expect(failedRules).toContain(rule);
+    });
+  });
+});

@@ -173,7 +173,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     it('records the model and the tokens the draft used', async () => {
       expect(await draftRun()).toMatchObject({
         model: 'scripted-draft-model',
-        inputTokens: 1_200,
+        inputTokens: 1200,
         outputTokens: 300,
         cacheReadTokens: 800,
         cacheWriteTokens: 400,

@@ -92,8 +92,7 @@ export async function afterHoursChange(tx: Prisma.TransactionClient, hoursOwner:
     const close = closes.get(shift.departmentId) ?? (await closesOf(tx, venue, shift.departmentId));
     closes.set(shift.departmentId, close);
     const endsAt = closeToFollow(shift.startsAt, close);
-    if (!endsAt || endsAtClose(shift, endsAt)) continue;
-    if (await overlapsAnotherShift(tx, shift, endsAt)) continue;
+    if (!endsAt || endsAtClose(shift, endsAt) || (await overlapsAnotherShift(tx, shift, endsAt))) continue;
     await moveShiftEnd(tx, shift.id, endsAt);
   }
 }

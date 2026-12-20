@@ -11,7 +11,7 @@ export function createMoveRoleService({ db }: { db: Db }) {
   return function moveRole(
     { id, venueId }: RoleKey,
     { departmentId }: MoveRole,
-  ): Promise<{ ok: true; role: Role } | Refused<'not_found'>> {
+  ): Promise<Refused<'not_found'> | { ok: true; role: Role }> {
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, venueId);
       const role = await findActiveRole(tx, { venueId, id });

@@ -11,6 +11,6 @@ export function canAddRole({ typed, roles, venueRoles }: CanAddRoleInput): boole
   return (
     typed.length > 0 &&
     typed.length <= ROLE_NAME_MAX_LENGTH &&
-    ![...roles, ...venueRoles].some((role) => roleNameKey(role.name) === typedKey)
+    [...roles, ...venueRoles].every((role) => roleNameKey(role.name) !== typedKey)
   );
 }

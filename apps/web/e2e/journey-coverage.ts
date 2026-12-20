@@ -6,7 +6,7 @@ import type { CDPSession, Page } from '@playwright/test';
 import { CoverageReport, type CoverageReportOptions } from 'monocart-coverage-reports';
 
 const journeyCoverageReportName = 'Journey coverage';
-const COVERAGE_CALL_MS = 2_000;
+const COVERAGE_CALL_MS = 2000;
 
 export const builtAssetsDirectory = fileURLToPath(new URL('../dist/assets/', import.meta.url));
 

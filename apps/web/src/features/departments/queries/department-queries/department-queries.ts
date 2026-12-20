@@ -23,7 +23,7 @@ export function departmentsQuery(venueId: string) {
 export function refreshingDepartmentsQuery(venueId: string) {
   return queryOptions({
     ...departmentsQuery(venueId),
-    staleTime: 2_000,
+    staleTime: 2000,
     refetchInterval: 30_000,
     retry: retryUnlessNotFound,
   });

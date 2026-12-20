@@ -25,7 +25,7 @@ export function createEventStreamParser() {
   let unfinished = '';
   return {
     push(chunk: string): EventStreamMessage[] {
-      const frames = (unfinished + chunk).replace(/\r\n/g, '\n').split('\n\n');
+      const frames = (unfinished + chunk).replaceAll('\r\n', '\n').split('\n\n');
       unfinished = frames.pop() ?? '';
       return frames.map(messageOf).filter((message) => message !== undefined);
     },

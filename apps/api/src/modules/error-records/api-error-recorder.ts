@@ -17,7 +17,7 @@ const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const NUMBER = /\d+/g;
 
 function withoutRequestValues(message: string) {
-  return message.replace(UUID, ':id').replace(NUMBER, '#');
+  return message.replaceAll(UUID, ':id').replaceAll(NUMBER, '#');
 }
 
 function routePathOf(req: Request) {

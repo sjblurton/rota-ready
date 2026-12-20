@@ -11,7 +11,7 @@ type CreateOrRestoreRoleArgs = { venueId: string; departmentId: string; name: st
 async function createOrRestoreRole(
   db: DbClient,
   { venueId, departmentId, name }: CreateOrRestoreRoleArgs,
-): Promise<{ ok: true; role: Role } | Refused<'role_name_taken'>> {
+): Promise<Refused<'role_name_taken'> | { ok: true; role: Role }> {
   const nameKey = roleNameKey(name);
   const existing = await findRoleNamed(db, { venueId, nameKey });
   if (!existing) return { ok: true, role: await createRole(db, { venueId, departmentId, name, nameKey }) };
@@ -31,7 +31,7 @@ export function createAddRoleService({ db }: { db: Db }) {
   return function addRole(
     venueId: string,
     { name, departmentId }: NewRole,
-  ): Promise<{ ok: true; role: Role } | Refused<'not_found' | 'role_name_taken' | 'role_limit_reached'>> {
+  ): Promise<Refused<'not_found' | 'role_name_taken' | 'role_limit_reached'> | { ok: true; role: Role }> {
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, venueId);
       const department = await findDepartmentForNewRole(tx, { venueId, departmentId });

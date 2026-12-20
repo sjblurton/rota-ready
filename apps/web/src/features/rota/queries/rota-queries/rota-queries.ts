@@ -15,7 +15,7 @@ import { venueQuery } from '@/features/venues/queries/venue-queries/venue-querie
 import { apiGet, retryUnlessNotFound } from '@/lib/api/api';
 
 const PUBLISHED_ROTA_REFRESH_MS = 30_000;
-const JUST_FETCHED_MS = 2_000;
+const JUST_FETCHED_MS = 2000;
 
 export interface RotaRef {
   venueId: string;

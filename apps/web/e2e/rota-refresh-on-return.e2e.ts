@@ -78,7 +78,7 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
   });
 
   test('shows an answer given while the tab was hidden as soon as the Owner returns, without the 30-second timer', async () => {
-    await fastForwardOnceApiIsIdle(page, 5_000);
+    await fastForwardOnceApiIsIdle(page, 5000);
     await setTabVisibility('hidden');
     await respondAsStaffMember(owner, {
       staffLink: samsLink,
@@ -98,7 +98,7 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
       shiftId: wednesdayShiftId,
       response: { response: 'confirmed' },
     });
-    await fastForwardOnceApiIsIdle(page, 5_000);
+    await fastForwardOnceApiIsIdle(page, 5000);
     let release: (() => void) | undefined;
     const held = new Promise<void>((resolve) => (release = resolve));
     const heldRequests: Route[] = [];
@@ -126,7 +126,7 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
       .click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await dialog.getByLabel('Notes (optional)').fill('Bring the keys');
-    await fastForwardOnceApiIsIdle(page, 5_000);
+    await fastForwardOnceApiIsIdle(page, 5000);
     await setTabVisibility('hidden');
     await respondAsStaffMember(owner, {
       staffLink: samsLink,
@@ -144,7 +144,7 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
   });
 
   test('sends no Rota request when the Owner opens an Add or Edit Shift dialog', async () => {
-    await fastForwardOnceApiIsIdle(page, 5_000);
+    await fastForwardOnceApiIsIdle(page, 5000);
     const rotaRequests: string[] = [];
     page.on('request', (request) => {
       if (isRotaRequest(new URL(request.url()))) rotaRequests.push(request.url());
@@ -161,7 +161,7 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await expect(editDialog).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(editDialog).toBeHidden();
-    await fastForwardOnceApiIsIdle(page, 1_000);
+    await fastForwardOnceApiIsIdle(page, 1000);
     expect(rotaRequests).toEqual([]);
   });
 });

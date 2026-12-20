@@ -23,7 +23,7 @@ import { pseudoLocalise } from './pseudo';
 
 const resources: Resource = { en: { translation: en } };
 let lng = 'en';
-const pageQueryString = 'location' in globalThis ? globalThis.location.search : '';
+const pageQueryString = 'location' in globalThis ? location.search : '';
 
 if (
   (import.meta.env.DEV || import.meta.env.VITE_PSEUDO_LOCALE === 'true') &&

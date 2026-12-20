@@ -44,7 +44,7 @@ export function addRoleToStaffMember(
 ) {
   updateStaffMembers(queryClient, venueId, (current) =>
     current.map((staffMember) =>
-      staffMember.id === staffMemberId && !staffMember.roles.some(({ id }) => id === role.id)
+      staffMember.id === staffMemberId && staffMember.roles.every(({ id }) => id !== role.id)
         ? { ...staffMember, roles: [...staffMember.roles, role].sort(byRoleName) }
         : staffMember,
     ),

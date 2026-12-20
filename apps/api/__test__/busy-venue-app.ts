@@ -9,7 +9,7 @@ import { startTestApp } from './test-app.js';
 
 export const DEV_USER = { id: '3b8f2c1a-5d6e-4f70-8a9b-0c1d2e3f4a5b', email: 'dev@seeded.com' };
 
-const BUSY_VENUE_LOCK = 20261215;
+const BUSY_VENUE_LOCK = 20_261_215;
 const SESSIONS_CLOSED_POLL_MS = 50;
 const SESSIONS_CLOSED_TIMEOUT_MS = 10_000;
 

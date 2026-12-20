@@ -2,7 +2,7 @@ import type { Logger } from 'pino';
 
 export const GOV_UK_BANK_HOLIDAYS_URL = 'https://www.gov.uk/bank-holidays.json';
 
-const FETCH_TIMEOUT_MS = 5_000;
+const FETCH_TIMEOUT_MS = 5000;
 
 export type BankHolidayFetch = { ok: true; body: unknown } | { ok: false };
 

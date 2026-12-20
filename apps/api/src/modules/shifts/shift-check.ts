@@ -18,9 +18,9 @@ type OverlapInOtherDepartment = Refused<'shift_overlaps_other_department'> & {
 };
 
 export type SavedShiftResult =
-  | { ok: true; shift: ShiftWithRole; rotaStatus: RotaStatus }
   | Refused<'not_found' | 'invalid_request' | 'shift_overlaps' | 'shift_no_close'>
-  | OverlapInOtherDepartment;
+  | OverlapInOtherDepartment
+  | { ok: true; shift: ShiftWithRole; rotaStatus: RotaStatus };
 
 function refuseOverlap(overlapping: OverlappingShift, departmentId: string) {
   if (overlapping.departmentId === departmentId) return refuse(apiErrorCode.shift_overlaps);
@@ -43,7 +43,7 @@ type ResolveTimesArgs = { venue: Venue; departmentId: string; startsAt: Date; re
 async function resolveTimes(
   tx: Prisma.TransactionClient,
   { venue, departmentId, startsAt, request }: ResolveTimesArgs,
-): Promise<{ ok: true; times: ShiftTimes } | Refused<'invalid_request' | 'shift_no_close'>> {
+): Promise<Refused<'invalid_request' | 'shift_no_close'> | { ok: true; times: ShiftTimes }> {
   const endsAt = await resolveEnd(tx, { venue, departmentId, startsAt, request });
   if (!endsAt) return refuse(apiErrorCode.shift_no_close);
   if (shiftTimesIssue(startsAt, endsAt)) return refuse(apiErrorCode.invalid_request);

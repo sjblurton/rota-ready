@@ -20,7 +20,7 @@ type CountsSinceArgs = { kind: UsageKind; field: 'name' | 'screen'; since: Date;
 async function countsSince(db: DbClient, { kind, field, since, venueId }: CountsSinceArgs) {
   const rows = await db.usageRecord.groupBy({
     by: [field],
-    where: { kind, occurredAt: { gte: since }, ...(venueId ? { venueId } : {}) },
+    where: { kind, occurredAt: { gte: since }, ...(venueId && { venueId }) },
     _count: { _all: true },
   });
   return new Map(rows.map((row) => [row[field], row._count._all]));

@@ -25,7 +25,7 @@ export function createDeleteShiftService({ db, clock }: CreateDeleteShiftService
     department,
     weekStart,
     shiftId,
-  }: DeleteOneShiftArgs): Promise<{ ok: true } | Refused<'not_found'>> {
+  }: DeleteOneShiftArgs): Promise<Refused<'not_found'> | { ok: true }> {
     const rota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
     if (!rota) return refuse(apiErrorCode.not_found);
     return db.$transaction(async (tx) => {

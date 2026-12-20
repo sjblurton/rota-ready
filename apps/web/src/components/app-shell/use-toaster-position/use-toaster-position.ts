@@ -4,13 +4,13 @@ const PHONE_QUERY = '(max-width: 639.98px)';
 const BELOW_DIALOG_HEADER = { top: '5rem' };
 
 function subscribeToPhoneWidth(onChange: () => void) {
-  const query = window.matchMedia(PHONE_QUERY);
+  const query = matchMedia(PHONE_QUERY);
   query.addEventListener('change', onChange);
   return () => query.removeEventListener('change', onChange);
 }
 
 function isPhoneWidth() {
-  return window.matchMedia(PHONE_QUERY).matches;
+  return matchMedia(PHONE_QUERY).matches;
 }
 
 export function useToasterPosition() {

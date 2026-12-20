@@ -35,18 +35,24 @@ function keepFocusWhenStopGoes(stopButton: HTMLButtonElement) {
 
 function progress(t: TFunction, state: DraftState): string {
   switch (state.status) {
-    case draftStatus.idle:
+    case draftStatus.idle: {
       return '';
-    case draftStatus.drafting:
+    }
+    case draftStatus.drafting: {
       return state.shiftsAdded === 0 ? t('rota.draft.reading') : t('rota.draft.added', { count: state.shiftsAdded });
-    case draftStatus.finished:
+    }
+    case draftStatus.finished: {
       return t('rota.draft.finished', { count: state.shiftsAdded });
-    case draftStatus.stopped:
+    }
+    case draftStatus.stopped: {
       return t('rota.draft.stopped', { count: state.shiftsAdded });
-    case draftStatus.stoppedEarly:
+    }
+    case draftStatus.stoppedEarly: {
       return t('rota.draft.stoppedEarly', { count: state.shiftsAdded });
-    case draftStatus.failed:
+    }
+    case draftStatus.failed: {
       return state.shiftsAdded === 0 ? '' : t('rota.draft.added', { count: state.shiftsAdded });
+    }
   }
 }
 
@@ -57,16 +63,20 @@ function draftsLeft(t: TFunction, allowance: DraftAllowance) {
 
 function announcement(t: TFunction, state: DraftState): string {
   switch (state.status) {
-    case draftStatus.idle:
+    case draftStatus.idle: {
       return '';
-    case draftStatus.drafting:
+    }
+    case draftStatus.drafting: {
       return t('rota.draft.reading');
+    }
     case draftStatus.finished:
     case draftStatus.stopped:
-    case draftStatus.stoppedEarly:
+    case draftStatus.stoppedEarly: {
       return progress(t, state);
-    case draftStatus.failed:
+    }
+    case draftStatus.failed: {
       return [apiErrorCodeMessage(t, state.code), progress(t, state)].filter(Boolean).join(' ');
+    }
   }
 }
 

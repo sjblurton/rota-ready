@@ -144,7 +144,7 @@ export function operatorRecordsFor(venue: OperatorRecordsForArgs, userId: string
           message: group.message,
           screen: group.screen,
           count: seenAt.length,
-          firstSeenAt: seenAt[seenAt.length - 1] ?? now,
+          firstSeenAt: seenAt.at(-1) ?? now,
           lastSeenAt: seenAt[0] ?? now,
         },
         occurrences: seenAt.map((occurredAt, index) => ({

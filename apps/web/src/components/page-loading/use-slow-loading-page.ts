@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { showLoadingPage } from '@/lib/api-status/api-status';
 
-const SLOW_AFTER_MS = 5_000;
+const SLOW_AFTER_MS = 5000;
 
 export function useSlowLoadingPage() {
   const [slow, setSlow] = useState(false);

@@ -13,7 +13,7 @@ import {
 import { startJourneyCoverage } from './journey-coverage';
 
 const API_QUIET_FOR_MS = 500;
-const SCREENSHOT_TIMEOUT_MS = 5_000;
+const SCREENSHOT_TIMEOUT_MS = 5000;
 
 type ApiTraffic = { inFlight: Set<Request>; lastActivityAt: number };
 
@@ -68,7 +68,7 @@ const PHONE_SIZE = { width: 390, height: 844 };
 
 export function phoneOptions(browser: Browser): BrowserContextOptions {
   const supportsMobileEmulation = browser.browserType().name() !== 'firefox';
-  return { viewport: PHONE_SIZE, hasTouch: true, ...(supportsMobileEmulation ? { isMobile: true } : {}) };
+  return { viewport: PHONE_SIZE, hasTouch: true, ...(supportsMobileEmulation && { isMobile: true }) };
 }
 
 function screenshotStem(browserName: string, testInfo: TestInfo) {
@@ -78,8 +78,8 @@ function screenshotStem(browserName: string, testInfo: TestInfo) {
   const step = String(testInfo.line).padStart(4, '0');
   const slug = testInfo.title
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-|-$/g, '');
   return `${dir}/${journey}-${step}-${browserName}-${slug}`;
 }
 

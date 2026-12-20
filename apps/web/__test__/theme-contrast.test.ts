@@ -21,7 +21,7 @@ function escapeForRegExp(text: string) {
 type ThemeBlock = { css: string; selector: string };
 
 function tokensOf({ css, selector }: ThemeBlock) {
-  const block = new RegExp(`(?:^|\\n)${escapeForRegExp(selector)}\\s*\\{([^}]*)\\}`).exec(css)?.[1];
+  const block = new RegExp(String.raw`(?:^|\n)${escapeForRegExp(selector)}\s*\{([^}]*)\}`).exec(css)?.[1];
   if (block === undefined) throw new Error(`index.css has no ${selector} block`);
   return new Map(
     [...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name = '', value = '']) => [name, value.trim()]),

@@ -16,7 +16,7 @@ const journeyDir = 'apps/web/e2e';
 
 export function readTestFileTimes(repoRoot, reportFile) {
   const path = resolve(repoRoot, reportFile);
-  if (!existsSync(path)) return undefined;
+  if (!existsSync(path)) return;
   return JSON.parse(readFileSync(path, 'utf8')).testResults.map(({ name, startTime, endTime }) => ({
     file: relative(repoRoot, name),
     seconds: (endTime - startTime) / 1000,
@@ -33,7 +33,7 @@ function suiteSeconds(suite) {
 
 export function readJourneyFileTimes(repoRoot) {
   const path = resolve(repoRoot, journeyReportFile);
-  if (!existsSync(path)) return undefined;
+  if (!existsSync(path)) return;
   return JSON.parse(readFileSync(path, 'utf8')).suites.map((suite) => ({
     file: `${journeyDir}/${suite.file}`,
     seconds: suiteSeconds(suite),

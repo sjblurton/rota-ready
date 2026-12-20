@@ -6,5 +6,5 @@ export function useShowsPaidExtra(loggedIn: boolean, wanted: Feature): boolean {
   const { data: venues, isPending } = useQuery({ ...myVenuesQuery, enabled: loggedIn });
   if (!loggedIn) return true;
   if (!venues) return !isPending;
-  return !venues.some((venue) => planIncludes(venue.plan, wanted));
+  return venues.every((venue) => !planIncludes(venue.plan, wanted));
 }

@@ -68,7 +68,7 @@ class SeedRefusedError extends Error {
   }
 }
 
-function succeeded<Result extends { ok: true } | Refused<ApiErrorCode>>(
+function succeeded<Result extends Refused<ApiErrorCode> | { ok: true }>(
   step: string,
   result: Result,
 ): Extract<Result, { ok: true }> {

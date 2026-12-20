@@ -115,7 +115,7 @@ test.describe.serial('A Rota for each Department', () => {
 
   test("opens Bar's tab on the same Week, with the Department in the URL and no Shifts yet", async () => {
     await departmentTabs().getByRole('tab', { name: /^Bar/ }).click();
-    await page.waitForURL(new RegExp(`/rota/${nextWeek}\\?department=`));
+    await page.waitForURL(new RegExp(String.raw`/rota/${nextWeek}\?department=`));
     await expect(departmentTabs().getByRole('tab', { name: /^Bar/ })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toHaveCount(0);
   });
@@ -125,11 +125,11 @@ test.describe.serial('A Rota for each Department', () => {
     await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
     await page.getByRole('link', { name: 'Back to your Venue' }).click();
-    await page.waitForURL(new RegExp(`/rota/${nextWeek}\\?department=`));
+    await page.waitForURL(new RegExp(String.raw`/rota/${nextWeek}\?department=`));
     await expect(barTab).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('tab', { name: 'Rota', exact: true }).click();
-    await page.waitForURL(new RegExp(`/rota/${nextWeek}\\?department=`));
+    await page.waitForURL(new RegExp(String.raw`/rota/${nextWeek}\?department=`));
     await expect(barTab).toHaveAttribute('aria-selected', 'true');
   });
 
