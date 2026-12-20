@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { maximumHoursBreach } from './maximum-hours.js';
-import { rotaSchema } from './shift.js';
+import { rotaSchema } from './rota.js';
 
 function shift(startsAt: string, endsAt: string) {
   return { startsAt: new Date(startsAt), endsAt: new Date(endsAt) };

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { DepartmentClose } from './shift.js';
+import type { DepartmentClose } from './shift-times.js';
 import type { ShiftNeed } from './shift-need.js';
 import { matchShiftNeeds, shiftNeedsOn, type MatchedShiftNeed, type ShiftNeedOnDate } from './shift-need-match.js';
 

@@ -6,8 +6,8 @@ import {
   shiftEndsAt,
   untilCloseEndsAt,
   type DepartmentClose,
-  type Shift,
-} from './shift.js';
+} from './shift-times.js';
+import { type Shift } from './shift.js';
 import type { ShiftNeed } from './shift-need.js';
 import { localDateOf, zonedTimeToUtc } from '../time/week.js';
 

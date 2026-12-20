@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { dailyRestBreaches } from './rest.js';
 import { maximumHoursBreach } from './maximum-hours.js';
-import { closedDayOn, closesOn, type DepartmentClose } from './shift.js';
+import { closedDayOn, closesOn, type DepartmentClose } from './shift-times.js';
 import { unavailableClashesOf, type Interval, type StaffMemberUnavailable } from '../staff/unavailable-clash.js';
 import { isLocalDate, localDateOf, weekStartOf } from '../time/week.js';
 
