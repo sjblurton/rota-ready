@@ -32,7 +32,9 @@ function shiftTimesOrWholeDay(
   const { timeZone } = departmentClose;
   const wholeDay = wholeDaysOf({ firstDate: date, lastDate: date, timeZone });
   const startsAt = shiftStartsAt({ date, startTime }, timeZone);
-  if (!startsAt) return wholeDay;
+  if (!startsAt) {
+    return wholeDay;
+  }
   if (untilClose) {
     const closesAt = untilCloseEndsAt({ date, startTime }, departmentClose);
     return closesAt ? { startsAt, endsAt: closesAt } : wholeDay;
@@ -56,7 +58,9 @@ export function useUnavailableClashesOfShift({
   departmentClose,
 }: UseUnavailableClashesOfShiftArguments): UnavailableClash[] {
   const { unavailable } = useRotaWeek(rotaRef);
-  if (!isLocalDate(times.date)) return [];
+  if (!isLocalDate(times.date)) {
+    return [];
+  }
   return unavailableClashesOf(
     shiftTimesOrWholeDay(times, departmentClose),
     unavailableOfStaffMember(staffMemberId, unavailable),

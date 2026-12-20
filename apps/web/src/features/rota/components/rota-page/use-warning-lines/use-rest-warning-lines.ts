@@ -26,7 +26,9 @@ export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
   };
   const lines = restWarnings.flatMap((warning) => {
     if (warning.rule === restRule.weekly_rest) {
-      if (!onGrid.has(warning.staffMemberId)) return [];
+      if (!onGrid.has(warning.staffMemberId)) {
+        return [];
+      }
       return [
         {
           key: `${warning.rule}-${warning.staffMemberId}`,
@@ -41,7 +43,9 @@ export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
       ];
     }
     const shift = shifts.find(({ id }) => id === warning.shiftId);
-    if (!shift || !onGrid.has(shift.staffMemberId)) return [];
+    if (!shift || !onGrid.has(shift.staffMemberId)) {
+      return [];
+    }
     const warned = shiftOn({ ...shift, department: null });
     const other = shiftOn(warning.otherShift);
     const isBefore = warning.otherShiftComes === otherShiftComes.before;

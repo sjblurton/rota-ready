@@ -14,8 +14,11 @@ export function groupShiftsByWeek<Shift extends { startsAt: string }>(
   for (const shift of inDateOrder) {
     const weekStart = weekStartOf(new Date(shift.startsAt), timeZone);
     const week = weeks.at(-1);
-    if (week?.weekStart === weekStart) week.shifts.push(shift);
-    else weeks.push({ weekStart, shifts: [shift] });
+    if (week?.weekStart === weekStart) {
+      week.shifts.push(shift);
+    } else {
+      weeks.push({ weekStart, shifts: [shift] });
+    }
   }
   return weeks;
 }

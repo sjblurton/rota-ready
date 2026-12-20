@@ -15,6 +15,8 @@ function isPhoneWidth() {
 
 export function useToasterPosition() {
   const isOnPhone = useSyncExternalStore(subscribeToPhoneWidth, isPhoneWidth, () => false);
-  if (!isOnPhone) return { position: 'bottom-right' } as const;
+  if (!isOnPhone) {
+    return { position: 'bottom-right' } as const;
+  }
   return { position: 'top-center', offset: BELOW_DIALOG_HEADER, mobileOffset: BELOW_DIALOG_HEADER } as const;
 }

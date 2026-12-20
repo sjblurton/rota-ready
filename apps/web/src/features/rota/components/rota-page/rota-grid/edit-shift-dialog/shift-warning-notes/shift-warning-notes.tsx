@@ -2,7 +2,9 @@ import { TriangleAlert } from 'lucide-react';
 import type { ShiftWarningSentence } from '@/features/rota/components/rota-page/rota-grid/use-shift-warnings/use-shift-warnings';
 
 export function ShiftWarningNotes({ sentences }: { sentences: ShiftWarningSentence[] }) {
-  if (sentences.length === 0) return null;
+  if (sentences.length === 0) {
+    return null;
+  }
   return (
     <ul className="flex flex-col gap-2">
       {sentences.map((sentence) => (

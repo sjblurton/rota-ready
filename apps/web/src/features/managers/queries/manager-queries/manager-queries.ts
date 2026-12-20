@@ -24,7 +24,9 @@ type WithAccessArguments = { departmentId: string; level: DepartmentAccessChoice
 
 export function withAccess(managers: Manager[], managerId: string, { departmentId, level }: WithAccessArguments) {
   return managers.map((manager) => {
-    if (manager.id !== managerId) return manager;
+    if (manager.id !== managerId) {
+      return manager;
+    }
     const others = manager.access.filter((access) => access.departmentId !== departmentId);
     return { ...manager, access: level === 'none' ? others : [...others, { departmentId, level }] };
   });

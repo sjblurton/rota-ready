@@ -9,7 +9,9 @@ function activeRoleIds(staffMember: StaffMember, activeRoles: Role[]) {
 }
 
 function usualRoleAfterTicking(roleIds: string[], usualRoleId: string) {
-  if (roleIds.length === 1) return roleIds[0];
+  if (roleIds.length === 1) {
+    return roleIds[0];
+  }
   return roleIds.includes(usualRoleId) ? usualRoleId : '';
 }
 

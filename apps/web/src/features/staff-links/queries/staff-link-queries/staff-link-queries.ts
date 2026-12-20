@@ -96,7 +96,9 @@ export function refetchStaffLinkPage(
   { failWhenOffline = false }: RefetchStaffLinkPageOptions = {},
 ) {
   const { queryKey, queryFn } = staffLinkPageQuery(token);
-  if (typeof queryFn !== 'function') return Promise.resolve();
+  if (typeof queryFn !== 'function') {
+    return Promise.resolve();
+  }
   const options = {
     queryKey,
     queryFn,
@@ -117,7 +119,9 @@ export async function refetchStaffLinkPageInTime(queryClient: QueryClient, token
   );
   const refreshed = await Promise.race([refetched, ranOutOfTime]);
   clearTimeout(timer);
-  if (!refreshed) await queryClient.cancelQueries({ queryKey: staffLinkPageQuery(token).queryKey });
+  if (!refreshed) {
+    await queryClient.cancelQueries({ queryKey: staffLinkPageQuery(token).queryKey });
+  }
   return refreshed;
 }
 

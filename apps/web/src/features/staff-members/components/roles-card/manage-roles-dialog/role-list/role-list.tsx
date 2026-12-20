@@ -39,7 +39,9 @@ export function RoleList({ venueId }: { venueId: string }) {
     );
   }
 
-  if (departments.length < 2) return roleRows(t('roles.card.title'), roles);
+  if (departments.length < 2) {
+    return roleRows(t('roles.card.title'), roles);
+  }
 
   return (
     <div className="flex flex-col gap-4">

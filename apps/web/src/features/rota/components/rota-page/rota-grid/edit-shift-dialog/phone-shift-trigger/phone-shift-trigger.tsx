@@ -27,8 +27,11 @@ export function PhoneShiftTrigger({
   const isDeclined = marks.response === shiftResponse.declined;
   const isConfirmed = marks.response === shiftResponse.confirmed;
   let end = times.end;
-  if (shift.untilClose) end = t('shiftTimes.close');
-  else if (times.extraDays > 0) end = t('rota.phone.nextDayEnd', { end: times.end, days: times.extraDays });
+  if (shift.untilClose) {
+    end = t('shiftTimes.close');
+  } else if (times.extraDays > 0) {
+    end = t('rota.phone.nextDayEnd', { end: times.end, days: times.extraDays });
+  }
 
   return (
     <button

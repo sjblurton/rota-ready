@@ -24,7 +24,9 @@ export function ErrorGroupDetails({ groupId }: { groupId: string }) {
       </Alert>
     );
   }
-  if (!detail) return <p className="text-sm text-muted-foreground">{t('operator.errors.dialog.loading')}</p>;
+  if (!detail) {
+    return <p className="text-sm text-muted-foreground">{t('operator.errors.dialog.loading')}</p>;
+  }
 
   return (
     <div className="flex flex-col gap-4">

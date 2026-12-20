@@ -10,7 +10,9 @@ type BankHolidaysThisWeekAlertProps = { rotaRef: RotaRef; today: string };
 export function BankHolidaysThisWeekAlert({ rotaRef, today }: BankHolidaysThisWeekAlertProps) {
   const { t } = useTranslation();
   const { bankHolidays } = useRotaWeek(rotaRef);
-  if (bankHolidays.length === 0) return null;
+  if (bankHolidays.length === 0) {
+    return null;
+  }
   return (
     <Alert role="status" className="border-info-border bg-info text-info-foreground">
       <Flag aria-hidden="true" />

@@ -12,7 +12,9 @@ export function useRoleGroups(venueId: string, staffMember: StaffMember): RoleGr
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
 
-  if (departments.length < 2) return [{ department: null, roles: usualRoleFirst(staffMember) }];
+  if (departments.length < 2) {
+    return [{ department: null, roles: usualRoleFirst(staffMember) }];
+  }
   return departmentsWorkedBy(staffMember, departments, roles);
 }
 

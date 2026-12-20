@@ -4,7 +4,11 @@ import { myVenuesQuery } from '@/features/venues/queries/venue-queries/venue-que
 
 export function useShowsPaidExtra(isLoggedIn: boolean, wanted: Feature): boolean {
   const { data: venues, isPending } = useQuery({ ...myVenuesQuery, enabled: isLoggedIn });
-  if (!isLoggedIn) return true;
-  if (!venues) return !isPending;
+  if (!isLoggedIn) {
+    return true;
+  }
+  if (!venues) {
+    return !isPending;
+  }
   return venues.every((venue) => !planIncludes(venue.plan, wanted));
 }

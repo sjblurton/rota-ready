@@ -10,7 +10,9 @@ type ShiftWarningBadgesProps = { rotaRef: RotaRef; shift: Shift };
 export function ShiftWarningBadges({ rotaRef, shift }: ShiftWarningBadgesProps) {
   const { t } = useTranslation();
   const { hasRest, isUnavailable, isOverMaximumHours } = useShiftWarnings(rotaRef, shift);
-  if (!hasRest && !isUnavailable && !isOverMaximumHours) return null;
+  if (!hasRest && !isUnavailable && !isOverMaximumHours) {
+    return null;
+  }
   return (
     <div className="flex flex-wrap gap-1">
       {hasRest && <RestBadge />}

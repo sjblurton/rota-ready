@@ -5,7 +5,9 @@ import { useWarningLines } from '@/features/rota/components/rota-page/use-warnin
 export function PublishWarnings({ rotaRef }: { rotaRef: RotaRef }) {
   const { t } = useTranslation();
   const { all } = useWarningLines(rotaRef);
-  if (all.length === 0) return null;
+  if (all.length === 0) {
+    return null;
+  }
   return (
     <section className="flex flex-col gap-1 text-sm">
       <h3 className="font-medium">{t('rota.publish.warnings', { count: all.length })}</h3>

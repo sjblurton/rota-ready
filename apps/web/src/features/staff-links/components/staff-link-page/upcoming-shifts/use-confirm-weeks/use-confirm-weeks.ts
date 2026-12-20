@@ -35,7 +35,9 @@ export function useConfirmWeeks(token: string) {
   const isBusy = confirmShifts.isPending || isAnswering;
 
   function confirmWeek({ weekStart, weekShifts }: ConfirmWeekArguments) {
-    if (isBusy) return;
+    if (isBusy) {
+      return;
+    }
     setOutcome(null);
     confirmShifts.mutate(shiftsToConfirm(weekShifts), {
       onSuccess: ({ confirmedShiftIds, refreshed }, sent) => {

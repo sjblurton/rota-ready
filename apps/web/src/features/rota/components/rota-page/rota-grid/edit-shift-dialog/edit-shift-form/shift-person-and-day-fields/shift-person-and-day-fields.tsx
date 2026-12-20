@@ -33,7 +33,9 @@ export function ShiftPersonAndDayFields({ rotaRef }: { rotaRef: RotaRef }) {
       departmentId: rotaRef.departmentId,
       currentRoleId: getValues('roleId'),
     });
-    if (roleId !== null) setValue('roleId', roleId);
+    if (roleId !== null) {
+      setValue('roleId', roleId);
+    }
   }
 
   return (

@@ -25,7 +25,9 @@ export function useAddRow(rotaRef: RotaRef, { onSuccess }: { onSuccess?: () => v
     onSuccess: ({ staffMemberId }, { newRole }) => {
       addRowToRota(queryClient, rotaRef, staffMemberId);
       refetchRotaAfterShiftsChange(queryClient, rotaRef);
-      if (newRole) addRoleToStaffMember(queryClient, { venueId: rotaRef.venueId, staffMemberId, role: newRole });
+      if (newRole) {
+        addRoleToStaffMember(queryClient, { venueId: rotaRef.venueId, staffMemberId, role: newRole });
+      }
       onSuccess?.();
     },
     onError: (error) => {

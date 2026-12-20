@@ -15,7 +15,9 @@ export function CopyLastWeekButton({ rotaRef }: CopyLastWeekButtonProps) {
   const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
   const copyLastWeek = useCopyLastWeek(rotaRef);
 
-  if (rota.status !== rotaSchema.shape.status.enum.draft || rota.shifts.length > 0) return null;
+  if (rota.status !== rotaSchema.shape.status.enum.draft || rota.shifts.length > 0) {
+    return null;
+  }
 
   return (
     <>

@@ -5,7 +5,9 @@ type UseOutcomeMessageArguments = { outcome: ConfirmAllOutcome | null; stillPend
 
 export function useOutcomeMessage({ outcome, stillPendingCount }: UseOutcomeMessageArguments) {
   const { t } = useTranslation();
-  if (!outcome) return null;
+  if (!outcome) {
+    return null;
+  }
   const { confirmedCount, newTimesCount, refreshed } = outcome;
   if (!refreshed) {
     return confirmedCount === 0

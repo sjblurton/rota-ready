@@ -98,5 +98,7 @@ export function moveRoleShiftNeeds(
     .filter((shiftNeed) => shiftNeed.roleId === fromRoleId)
     .map((shiftNeed) => ({ ...shiftNeed, roleId: into.id }));
   removeRoleFromShiftNeeds(queryClient, { venueId, roleId: fromRoleId });
-  for (const shiftNeed of moved) putInShiftNeeds(queryClient, { venueId, departmentId: into.departmentId }, shiftNeed);
+  for (const shiftNeed of moved) {
+    putInShiftNeeds(queryClient, { venueId, departmentId: into.departmentId }, shiftNeed);
+  }
 }

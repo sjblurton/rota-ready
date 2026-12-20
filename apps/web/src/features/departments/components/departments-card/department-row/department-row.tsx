@@ -17,7 +17,9 @@ type DepartmentRowProps = {
 export function DepartmentRow({ venueId, department, action, onEdit, onDone }: DepartmentRowProps) {
   const { t } = useTranslation();
 
-  if (action === 'rename') return <RenameDepartmentForm venueId={venueId} department={department} onDone={onDone} />;
+  if (action === 'rename') {
+    return <RenameDepartmentForm venueId={venueId} department={department} onDone={onDone} />;
+  }
   if (action === 'archive') {
     return <ArchiveDepartmentConfirmation venueId={venueId} department={department} onDone={onDone} />;
   }

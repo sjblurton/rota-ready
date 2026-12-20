@@ -8,7 +8,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sha
 export function ManagerWaitingPage({ venue }: { venue: Venue }) {
   const { t } = useTranslation();
   const { data: departments } = useQuery(refreshingDepartmentsQuery(venue.id));
-  if (departments?.length) return <Navigate to="/venues/$venueId/rota" params={{ venueId: venue.id }} replace />;
+  if (departments?.length) {
+    return <Navigate to="/venues/$venueId/rota" params={{ venueId: venue.id }} replace />;
+  }
   const onPlanWithManagers = planAllows[venue.plan].managersAllowed;
 
   return (

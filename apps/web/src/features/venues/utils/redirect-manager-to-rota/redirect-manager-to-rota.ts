@@ -14,10 +14,14 @@ function roleKnownWithoutAsking(queryClient: QueryClient, venueId: string) {
 }
 
 export async function loadForOwnerOnly<Data>(queryClient: QueryClient, venueId: string, load: () => Promise<Data>) {
-  if (roleKnownWithoutAsking(queryClient, venueId) === memberRole.manager) throw redirectToRota(venueId);
+  if (roleKnownWithoutAsking(queryClient, venueId) === memberRole.manager) {
+    throw redirectToRota(venueId);
+  }
   const loading = load();
   loading.catch(() => undefined);
   const venue = await queryClient.query(venueQuery(venueId));
-  if (venue.memberRole === memberRole.manager) throw redirectToRota(venueId);
+  if (venue.memberRole === memberRole.manager) {
+    throw redirectToRota(venueId);
+  }
   return loading;
 }

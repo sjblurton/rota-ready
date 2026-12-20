@@ -10,7 +10,8 @@ interface NotifyResultListProps {
 
 export function NotifyResultList({ rotaRef, result }: NotifyResultListProps) {
   const { timeZone } = useRotaWeek(rotaRef);
-  if (result.notifiedBy === notifiedBy.rota_ready)
+  if (result.notifiedBy === notifiedBy.rota_ready) {
     return <StaffLinkEmailResults timeZone={timeZone} emails={result.emails} />;
+  }
   return <StaffToNotifyList timeZone={timeZone} staffMembers={result.staffMembers} />;
 }

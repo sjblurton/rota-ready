@@ -25,8 +25,12 @@ export function ConfirmEmailPage() {
     const { error } = await resendConfirmationEmail(email);
     if (error) {
       const message = formMessageOrToast(t, error.code);
-      if (message) form.setError('root', { message });
-    } else setSentTo(email);
+      if (message) {
+        form.setError('root', { message });
+      }
+    } else {
+      setSentTo(email);
+    }
   }
 
   return (

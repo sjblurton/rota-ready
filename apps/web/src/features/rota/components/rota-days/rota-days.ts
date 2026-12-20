@@ -27,8 +27,12 @@ export function rotaDaysOf({ weekStart, today, closedDates, bankHolidays }: Rota
 }
 
 export function tintOf(day: RotaDay) {
-  if (day.isClosed) return 'day-closed text-closed-foreground';
-  if (day.isPast) return 'day-past text-past-foreground';
+  if (day.isClosed) {
+    return 'day-closed text-closed-foreground';
+  }
+  if (day.isPast) {
+    return 'day-past text-past-foreground';
+  }
   return '';
 }
 

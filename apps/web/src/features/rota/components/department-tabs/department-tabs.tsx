@@ -36,7 +36,9 @@ export function DepartmentTabs({ rotaRef, refreshing = false, children }: Depart
     refreshing ? refreshingRotaStatusesQuery({ venueId, weekStart }) : rotaStatusesQuery({ venueId, weekStart }),
   );
 
-  if (departments.length < 2) return children;
+  if (departments.length < 2) {
+    return children;
+  }
   const chosenId = departments.some(({ id }) => id === requestedDepartment)
     ? String(requestedDepartment)
     : departmentId;

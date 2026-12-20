@@ -32,7 +32,9 @@ export function FormUnavailableNotice({ rotaRef, closeOfShiftDepartment }: FormU
   });
   const unavailable = unavailableOn({ staffMemberId, localDate: date });
   const name = staffMembers.find(({ id }) => id === staffMemberId)?.name;
-  if (!unavailable || !name) return null;
+  if (!unavailable || !name) {
+    return null;
+  }
   return (
     <UnavailableDayNotice
       venueId={rotaRef.venueId}

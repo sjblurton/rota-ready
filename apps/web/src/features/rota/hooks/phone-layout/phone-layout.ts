@@ -19,7 +19,9 @@ function commitWhenNoDialogIsOpen(isNextPhone: boolean) {
 
 function settleOn(isNextPhone: boolean) {
   clearTimeout(settling);
-  if (isNextPhone === phone) return;
+  if (isNextPhone === phone) {
+    return;
+  }
   settling = setTimeout(() => commitWhenNoDialogIsOpen(isNextPhone), SETTLE_MS);
 }
 
@@ -30,7 +32,9 @@ function startWatching() {
 }
 
 function isPhoneLayout() {
-  if (phone === undefined) startWatching();
+  if (phone === undefined) {
+    startWatching();
+  }
   return phone ?? false;
 }
 

@@ -23,7 +23,9 @@ export function useFocusAfterAddShift({ rotaRef, staffMember, day, hasTrigger }:
       document.getElementById(shiftButtonId(shiftOnTheDay.id))?.focus();
       return;
     }
-    if (hasTrigger) return;
+    if (hasTrigger) {
+      return;
+    }
     event.preventDefault();
     document.getElementById(rotaRowNameId(staffMember.id))?.focus();
   };

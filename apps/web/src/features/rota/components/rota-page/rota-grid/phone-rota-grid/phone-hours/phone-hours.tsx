@@ -6,7 +6,9 @@ import { useHoursDuration } from '../../hours-duration/hours-duration';
 export function PhoneHours({ hours }: { hours: StaffMemberWeekHours | undefined }) {
   const { t } = useTranslation();
   const duration = useHoursDuration();
-  if (!hours) return null;
+  if (!hours) {
+    return null;
+  }
   const { workedMinutes, targetMinutes, maximumMinutes } = hours;
   const overBy = maximumMinutes !== null && workedMinutes > maximumMinutes ? workedMinutes - maximumMinutes : null;
   const limit = overBy === null ? (targetMinutes ?? maximumMinutes) : maximumMinutes;

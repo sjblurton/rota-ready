@@ -9,6 +9,8 @@ export function useUnavailableDatesSummaryText(
   const { t } = useTranslation();
   const lines = useUnavailableLines({ venueId, staffMemberId: staffMember.id });
 
-  if (lines.length === 0) return { text: t('unavailableDates.none'), isNone: true };
+  if (lines.length === 0) {
+    return { text: t('unavailableDates.none'), isNone: true };
+  }
   return { text: lines.map(({ short }) => short).join(', '), isNone: false };
 }
