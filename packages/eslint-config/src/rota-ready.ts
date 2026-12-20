@@ -8,6 +8,7 @@ import { maxParams } from './configs/max-params.ts';
 import { namedValues } from './configs/named-values.ts';
 import { playwrightRules } from './configs/playwright.ts';
 import { privateFolders } from './configs/private-folders.ts';
+import { sharedFolders } from './configs/shared-folders.ts';
 import { reactHooksRules } from './configs/react-hooks.ts';
 import { reactEffectsRules } from './configs/react-effects.ts';
 import { tanstackQueryRules } from './configs/tanstack-query.ts';
@@ -29,6 +30,7 @@ export function rotaReady({ root }: { root: string }) {
     webItems,
     i18n,
     privateFolders,
+    sharedFolders,
     playwrightRules,
     tanstackQueryRules,
   ]);

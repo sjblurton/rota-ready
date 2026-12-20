@@ -1,17 +1,29 @@
 import { z } from 'zod';
-import { bankHolidaySchema } from './bank-holiday.js';
-import { formatTime } from './date-time.js';
-import { departmentPathSchema } from './department.js';
-import { notifiedBy } from './plan.js';
+import { bankHolidaySchema } from '../venue/bank-holiday.js';
+import { formatTime } from '../time/date-time.js';
+import { departmentPathSchema } from '../venue/department.js';
+import { notifiedBy } from '../venue/plan.js';
 import { restWarningSchema } from './rest.js';
 import { maximumHoursWarningSchema, staffMemberWeekHoursSchema } from './maximum-hours.js';
-import type { DepartmentSpecialDayRule } from './special-day.js';
-import { specialDayOn } from './special-day-rule.js';
-import { unavailableWarningSchema, weekUnavailableSchema } from './unavailable-clash.js';
-import { optionalText, validationMessage, type ValidationMessageKey } from './validation.js';
-import { venuePathSchema } from './venue.js';
-import { isOnQuarterHour, QUARTER_HOUR_MINUTES, WALL_CLOCK_TIME, wallClockTimeSchema } from './wall-clock-time.js';
-import { addDays, isLocalDate, isWeekStart, localDateOf, zonedTimeToUtc, zonedTimeToUtcWhenAmbiguous } from './week.js';
+import type { DepartmentSpecialDayRule } from '../venue/special-day.js';
+import { specialDayOn } from '../venue/special-day-rule.js';
+import { unavailableWarningSchema, weekUnavailableSchema } from '../staff/unavailable-clash.js';
+import { optionalText, validationMessage, type ValidationMessageKey } from '../system/validation.js';
+import { venuePathSchema } from '../venue/venue.js';
+import {
+  isOnQuarterHour,
+  QUARTER_HOUR_MINUTES,
+  WALL_CLOCK_TIME,
+  wallClockTimeSchema,
+} from '../time/wall-clock-time.js';
+import {
+  addDays,
+  isLocalDate,
+  isWeekStart,
+  localDateOf,
+  zonedTimeToUtc,
+  zonedTimeToUtcWhenAmbiguous,
+} from '../time/week.js';
 
 export const MAX_SHIFT_HOURS = 16;
 export const SHIFT_NOTES_MAX_LENGTH = 500;

@@ -9,7 +9,7 @@ import {
   type Shift,
 } from './shift.js';
 import type { ShiftNeed } from './shift-need.js';
-import { localDateOf, zonedTimeToUtc } from './week.js';
+import { localDateOf, zonedTimeToUtc } from '../time/week.js';
 
 export const SHIFT_NEED_MATCH_MINUTES = 60;
 

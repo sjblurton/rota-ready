@@ -1,11 +1,11 @@
 import { z } from 'zod';
-import { apiErrorCodeSchema } from './api-error.js';
-import { roleNameSchema } from './role.js';
+import { apiErrorCodeSchema } from '../system/api-error.js';
+import { roleNameSchema } from '../venue/role.js';
 import { shiftSchema } from './shift.js';
 import { shiftSkipSchema } from './shift-rules.js';
-import { wallClockTimeSchema } from './wall-clock-time.js';
-import { optionalText, validationMessage } from './validation.js';
-import { isLocalDate } from './week.js';
+import { wallClockTimeSchema } from '../time/wall-clock-time.js';
+import { optionalText, validationMessage } from '../system/validation.js';
+import { isLocalDate } from '../time/week.js';
 
 export const DRAFT_INSTRUCTIONS_MAX_LENGTH = 1000;
 

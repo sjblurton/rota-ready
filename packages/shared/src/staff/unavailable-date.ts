@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { staffMemberPathSchema } from './staff-member.js';
-import { optionalText, validationMessage } from './validation.js';
-import { isLocalDate } from './week.js';
+import { optionalText, validationMessage } from '../system/validation.js';
+import { isLocalDate } from '../time/week.js';
 
 export const UNAVAILABLE_DATE_NOTE_MAX_LENGTH = 100;
 

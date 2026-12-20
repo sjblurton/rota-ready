@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { validationMessage } from './validation.js';
+import { validationMessage } from '../system/validation.js';
 import { venuePathSchema } from './venue.js';
 
 export const ROLE_NAME_MAX_LENGTH = 50;

@@ -15,7 +15,7 @@ import {
   shiftTimesIssue,
   shiftTimesOneWeekLater,
 } from './shift.js';
-import { zonedTimeToUtc } from './week.js';
+import { zonedTimeToUtc } from '../time/week.js';
 
 const LONDON = 'Europe/London';
 const HOUR_MS = 3_600_000;

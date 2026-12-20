@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { venuePathSchema } from './venue.js';
+import { venuePathSchema } from '../venue/venue.js';
 
 export const departmentAccessLevelSchema = z.enum(['view', 'edit']);
 
