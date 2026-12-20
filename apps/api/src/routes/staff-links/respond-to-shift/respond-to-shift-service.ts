@@ -36,7 +36,7 @@ export function createRespondToShiftService({ db, clock }: CreateRespondToShiftS
     shiftId: string,
     request: ShiftResponseRequest,
   ): Promise<
-    { ok: true; shift: ShownToStaff<StaffLinkShift> } | Refused<'not_found' | 'shift_started' | 'shift_changed'>
+    Refused<'not_found' | 'shift_started' | 'shift_changed'> | { ok: true; shift: ShownToStaff<StaffLinkShift> }
   > {
     const now = clock.now();
     const shown = request.shown ?? (await shownBeforeDeploy({ staffMemberId: staffMember.id, shiftId }));

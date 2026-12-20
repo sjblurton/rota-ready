@@ -4,7 +4,7 @@ import { refuse, type Refused } from '#src/lib/service-result.js';
 import { deleteUnavailableDate, type UnavailableDateKey } from './remove-unavailable-date-data.js';
 
 export function createRemoveUnavailableDateService({ db }: { db: Db }) {
-  return async function removeUnavailableDate(key: UnavailableDateKey): Promise<{ ok: true } | Refused<'not_found'>> {
+  return async function removeUnavailableDate(key: UnavailableDateKey): Promise<Refused<'not_found'> | { ok: true }> {
     if (!(await deleteUnavailableDate(db, key))) return refuse(apiErrorCode.not_found);
     return { ok: true };
   };

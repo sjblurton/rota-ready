@@ -11,13 +11,13 @@ const playwrightPath = createRequire(import.meta.url).resolve('@playwright/test'
 const playwright = await import(pathToFileURL(playwrightPath).href);
 const { chromium } = playwright.default ?? playwright;
 
-const usage = `Usage: node .claude/skills/owner-testing/shots.mjs <plan.json>
+const usage = String.raw`Usage: node .claude/skills/owner-testing/shots.mjs <plan.json>
 
 plan.json:
 {
   "baseUrl": "http://localhost:5173",
   "out": "/absolute/folder/for/pngs",
-  "login": { "email": "owner@example.test", "passwordFile": "/absolute/notes.md", "passwordPattern": "Test password: (\\\\S+)" },
+  "login": { "email": "owner@example.test", "passwordFile": "/absolute/notes.md", "passwordPattern": "Test password: (\\S+)" },
   "shots": [
     {
       "file": "1-what-it-shows.png",
@@ -50,7 +50,7 @@ async function logIn(page, baseUrl, login) {
   await page.getByLabel('Email').fill(login.email);
   await page.getByLabel('Password').fill(readPassword(login));
   await page.getByRole('button', { name: 'Log in' }).click();
-  await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20000 });
+  await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20_000 });
 }
 
 function scope(page) {
@@ -64,7 +64,7 @@ async function runStep(page, step) {
   if (step.select) await within.getByLabel(step.select[0], { exact: true }).selectOption(step.select[1]);
   if (step.check) await within.getByRole('checkbox', { name: step.check }).click();
   if (step.fill) await within.getByLabel(step.fill[0], { exact: true }).fill(step.fill[1]);
-  if (step.waitForText) await page.getByText(step.waitForText).first().waitFor({ timeout: 20000 });
+  if (step.waitForText) await page.getByText(step.waitForText).first().waitFor({ timeout: 20_000 });
   if (step.scrollToText) {
     await page
       .getByText(step.scrollToText)

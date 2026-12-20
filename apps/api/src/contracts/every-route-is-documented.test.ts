@@ -6,7 +6,7 @@ interface OpenApiPaths {
   paths: Record<string, Record<string, unknown>>;
 }
 
-const ROUTES_WITHOUT_A_CONTRACT = ['get /api/openapi.json', 'get /api/docs'];
+const ROUTES_WITHOUT_A_CONTRACT = new Set(['get /api/openapi.json', 'get /api/docs']);
 
 function documentedRoutes({ paths }: OpenApiPaths) {
   return Object.entries(paths).flatMap(([path, operations]) =>
@@ -32,9 +32,7 @@ describe('when the app is running, the routes it serves', () => {
   });
 
   it('are all in /api/openapi.json, except the ones named as having no contract', () => {
-    expect(served.filter((route) => !documented.includes(route) && !ROUTES_WITHOUT_A_CONTRACT.includes(route))).toEqual(
-      [],
-    );
+    expect(served.filter((route) => !documented.includes(route) && !ROUTES_WITHOUT_A_CONTRACT.has(route))).toEqual([]);
   });
 
   it('include nothing in /api/openapi.json that the app does not serve', () => {

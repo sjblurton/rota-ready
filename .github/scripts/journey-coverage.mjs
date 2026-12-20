@@ -26,7 +26,7 @@ function readIncompleteNotes(repoRoot) {
 
 export function readJourneyCoverage(repoRoot) {
   const file = resolve(repoRoot, journeyCoverageDir, 'coverage-summary.json');
-  if (!existsSync(file)) return undefined;
+  if (!existsSync(file)) return;
   try {
     const summary = JSON.parse(readFileSync(file, 'utf8'));
     const files = new Map();
@@ -36,7 +36,7 @@ export function readJourneyCoverage(repoRoot) {
       const earlier = files.get(repoPath);
       files.set(repoPath, earlier ? biggerFile(earlier, metrics) : metrics);
     }
-    if (files.size === 0) return undefined;
+    if (files.size === 0) return;
     const all = [...files.values()];
     return {
       files,
@@ -45,7 +45,7 @@ export function readJourneyCoverage(repoRoot) {
       incomplete: readIncompleteNotes(repoRoot),
     };
   } catch {
-    return undefined;
+    return;
   }
 }
 

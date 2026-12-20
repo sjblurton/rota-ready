@@ -300,16 +300,20 @@ test.describe.serial('The phone Rota', () => {
     await expect(
       grid().getByRole('button', {
         name: new RegExp(
-          `^Edit ${third}'s Shift on ${formatLocalDate(day(draftWeek, 1))}, 09:00–22:00\\. has a warning, has a note`,
+          String.raw`^Edit ${third}'s Shift on ${formatLocalDate(day(draftWeek, 1))}, 09:00–22:00\. has a warning, has a note`,
         ),
       }),
     ).toBeVisible();
     await openWeek(publishedWeek);
     await expect(
-      grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[0] ?? ''}'s Shift on .*\\. Confirmed`) }),
+      grid().getByRole('button', {
+        name: new RegExp(String.raw`^Edit ${longNames[0] ?? ''}'s Shift on .*\. Confirmed`),
+      }),
     ).toBeVisible();
     await expect(
-      grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on .*\\. Declined`) }),
+      grid().getByRole('button', {
+        name: new RegExp(String.raw`^Edit ${longNames[5] ?? ''}'s Shift on .*\. Declined`),
+      }),
     ).toBeVisible();
     await screenshotStep(page, { browserName, testInfo, name: 'published' });
   });
@@ -323,7 +327,7 @@ test.describe.serial('The phone Rota', () => {
     await expect(
       grid().getByRole('button', {
         name: new RegExp(
-          `^Add Shift for ${longNames[4] ?? ''}, ${formatLocalDate(day(draftWeek, 4))}\\. Unavailable before 12:00`,
+          String.raw`^Add Shift for ${longNames[4] ?? ''}, ${formatLocalDate(day(draftWeek, 4))}\. Unavailable before 12:00`,
         ),
       }),
     ).toBeVisible();
@@ -465,7 +469,7 @@ test.describe.serial('The phone Rota', () => {
   test('names Pending without drawing a mark, and does not show it as Confirmed', async () => {
     await openWeek(publishedWeek);
     const pending = grid().getByRole('button', {
-      name: new RegExp(`^Edit ${longNames[1] ?? ''}'s Shift on .*\\. Pending`),
+      name: new RegExp(String.raw`^Edit ${longNames[1] ?? ''}'s Shift on .*\. Pending`),
     });
     await expect(pending).toBeVisible();
     await expect(pending.locator('svg')).toHaveCount(0);
@@ -493,7 +497,7 @@ test.describe.serial('The phone Rota', () => {
   test('shows the Decline Reason in Edit Shift', async () => {
     await openWeek(publishedWeek);
     await grid()
-      .getByRole('button', { name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on .*\\. Declined`) })
+      .getByRole('button', { name: new RegExp(String.raw`^Edit ${longNames[5] ?? ''}'s Shift on .*\. Declined`) })
       .click();
     await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toContainText('Declined: Away');
     await page.keyboard.press('Escape');
@@ -879,7 +883,7 @@ test.describe.serial('The phone Rota', () => {
   test('says Declined in Edit Shift when there is no reason', async () => {
     await openWeek(publishedWeek);
     await grid()
-      .getByRole('button', { name: new RegExp(`^Edit ${longNames[4] ?? ''}'s Shift on .*\\. Declined`) })
+      .getByRole('button', { name: new RegExp(String.raw`^Edit ${longNames[4] ?? ''}'s Shift on .*\. Declined`) })
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
     await expect(edit.getByText('Declined', { exact: true })).toBeVisible();

@@ -8,7 +8,7 @@ import { findActiveStaffMember } from './get-staff-link-data.js';
 type CreateGetStaffLinkServiceArgs = { db: Db; staffMembers: StaffMemberService };
 
 export function createGetStaffLinkService({ db, staffMembers }: CreateGetStaffLinkServiceArgs) {
-  return async function getStaffLink(key: StaffMemberKey): Promise<{ ok: true; token: string } | Refused<'not_found'>> {
+  return async function getStaffLink(key: StaffMemberKey): Promise<Refused<'not_found'> | { ok: true; token: string }> {
     const staffMember = await findActiveStaffMember(db, key);
     if (!staffMember) return refuse(apiErrorCode.not_found);
     return { ok: true, token: await staffMembers.staffLinkTokenOf(staffMember) };

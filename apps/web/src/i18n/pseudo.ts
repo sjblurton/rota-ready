@@ -58,7 +58,7 @@ const placeholdersAndMarkup = /(\{\{[^}]*\}\}|<[^>]*>|\$t\([^)]*\))/;
 const TYPICAL_GROWTH_OVER_ENGLISH = 0.3;
 
 function accent(text: string): string {
-  return text.replace(/[a-zA-Z]/g, (c) => accented[c] ?? c);
+  return text.replaceAll(/[a-zA-Z]/g, (c) => accented[c] ?? c);
 }
 
 function padToTypicalTranslationLength(visibleText: string): string {

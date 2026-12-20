@@ -24,7 +24,7 @@ function settleOn(next: boolean) {
 }
 
 function startWatching() {
-  const media = window.matchMedia(computerLayoutQuery);
+  const media = matchMedia(computerLayoutQuery);
   phone = !media.matches;
   media.addEventListener('change', (event) => settleOn(!event.matches));
 }

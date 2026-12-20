@@ -166,7 +166,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
   describe('when the instructions are over 1,000 characters', () => {
     beforeEach(async () => {
       await startApp({ draftEnabled: false });
-      response = await draft(NEXT_WEEK, { instructions: 'x'.repeat(1_001) });
+      response = await draft(NEXT_WEEK, { instructions: 'x'.repeat(1001) });
     });
 
     it('responds with 400 before the feature check', async () => {

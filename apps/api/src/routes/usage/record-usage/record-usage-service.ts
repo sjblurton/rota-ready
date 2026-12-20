@@ -11,7 +11,7 @@ const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 type CreateRecordUsageServiceArgs = { db: Db; clock: Clock };
 
 export function createRecordUsageService({ db, clock }: CreateRecordUsageServiceArgs) {
-  return function recordUsage(userId: string, usage: RecordUsage): Promise<{ ok: true } | Refused<'not_found'>> {
+  return function recordUsage(userId: string, usage: RecordUsage): Promise<Refused<'not_found'> | { ok: true }> {
     return db.$transaction(async (tx) => {
       const membership =
         usage.venueId === null ? null : await findVenueMembership(tx, { userId, venueId: usage.venueId });

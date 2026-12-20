@@ -173,7 +173,7 @@ describe('POST /api/browser-errors', () => {
     beforeEach(async () => {
       response = await app.request('POST', '/api/browser-errors', {
         as: OWNER,
-        body: report({ message: 'm'.repeat(1000), stack: 's'.repeat(20000) }),
+        body: report({ message: 'm'.repeat(1000), stack: 's'.repeat(20_000) }),
       });
     });
 

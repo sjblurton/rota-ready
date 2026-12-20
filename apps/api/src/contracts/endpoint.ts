@@ -102,7 +102,7 @@ interface ParsedInput {
 }
 
 type HandlerResult = Promise<
-  { ok: true; body?: unknown } | { ok: true; events: EventRun<unknown> } | RefusedWithDetails
+  RefusedWithDetails | { ok: true; body?: unknown } | { ok: true; events: EventRun<unknown> }
 >;
 
 type ErasedHandler = (input: never) => HandlerResult;
@@ -129,7 +129,7 @@ function parseOrSkip(schema: z.ZodType | undefined, value: unknown) {
   return schema ? schema.safeParse(value) : { success: true as const, data: undefined };
 }
 
-type FindRecord = (input: unknown) => Promise<{ ok: true; context: object } | Refused<ApiErrorCode>>;
+type FindRecord = (input: unknown) => Promise<Refused<ApiErrorCode> | { ok: true; context: object }>;
 
 async function findRecords(names: readonly RecordName[], finders: RecordFinders, input: object) {
   let context: object = {};

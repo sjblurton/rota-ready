@@ -6,6 +6,6 @@ export type DbClient = Db | Prisma.TransactionClient;
 
 export function createDb(connectionString: string): Db {
   return new PrismaClient({
-    adapter: new PrismaPg({ connectionString, connectionTimeoutMillis: 2_000 }),
+    adapter: new PrismaPg({ connectionString, connectionTimeoutMillis: 2000 }),
   });
 }

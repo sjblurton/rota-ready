@@ -13,7 +13,7 @@ export function createAddUnavailableDateService({ db, clock }: CreateAddUnavaila
     staffMemberKey: StaffMemberKey,
     request: UnavailableDateRequest,
     timeZone: string,
-  ): Promise<{ ok: true; unavailableDate: AddedUnavailableDate } | Refused<'not_found'>> {
+  ): Promise<Refused<'not_found'> | { ok: true; unavailableDate: AddedUnavailableDate }> {
     return db.$transaction(async (tx) => {
       if (!(await lockActiveStaffMemberUntilCommit(tx, staffMemberKey))) return refuse(apiErrorCode.not_found);
       const unavailableDate = await createUnavailableDate(tx, staffMemberKey.id, request);

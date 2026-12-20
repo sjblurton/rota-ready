@@ -4,7 +4,7 @@ import { refuse, type Refused } from '#src/lib/service-result.js';
 import type { DepartmentKey } from '#src/modules/departments/department-data.js';
 import { findActiveRole } from '#src/modules/roles/role-data.js';
 
-export type ShiftNeedResult = { ok: true; shiftNeed: ShiftNeed } | Refused<'not_found' | 'invalid_request'>;
+export type ShiftNeedResult = Refused<'not_found' | 'invalid_request'> | { ok: true; shiftNeed: ShiftNeed };
 
 export async function roleRefusal(
   db: DbClient,

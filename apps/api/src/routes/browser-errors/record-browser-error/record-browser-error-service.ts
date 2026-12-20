@@ -16,7 +16,7 @@ export function createRecordBrowserErrorService({ db, clock, mapBrowserStack }: 
   return async function recordBrowserError(
     userId: string,
     report: ReportBrowserError,
-  ): Promise<{ ok: true } | Refused<'not_found'>> {
+  ): Promise<Refused<'not_found'> | { ok: true }> {
     if (report.venueId !== null && !(await findVenueMembership(db, { userId, venueId: report.venueId }))) {
       return refuse(apiErrorCode.not_found);
     }

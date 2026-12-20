@@ -101,11 +101,11 @@ describe('prove-red', () => {
 
   describe('when <new> holds characters bash treats as a pattern', () => {
     beforeEach(() => {
-      proveRed([target, '"five"', '"&\\&*"', '--', 'cp', target, seen]);
+      proveRed([target, '"five"', String.raw`"&\&*"`, '--', 'cp', target, seen]);
     });
 
     it('puts <new> in literally', () => {
-      expect(readFileSync(seen, 'utf8')).toBe(original.replace('"five"', '"&\\&*"'));
+      expect(readFileSync(seen, 'utf8')).toBe(original.replace('"five"', String.raw`"&\&*"`));
     });
   });
 

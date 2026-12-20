@@ -80,7 +80,7 @@ async function errorBodyOf(response: Response): Promise<ApiErrorResponse | undef
 
 async function endSessionAndReloadAtLogin(): Promise<never> {
   await supabase.auth.signOut({ scope: 'local' });
-  window.location.assign('/login?sessionEnded=true');
+  location.assign('/login?sessionEnded=true');
   const untilThePageUnloads = new Promise<never>(() => {});
   return untilThePageUnloads;
 }

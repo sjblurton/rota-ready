@@ -13,7 +13,7 @@ type CreateRegenerateStaffLinkServiceArgs = { db: Db; staffLinkKey: Buffer };
 export function createRegenerateStaffLinkService({ db, staffLinkKey }: CreateRegenerateStaffLinkServiceArgs) {
   return function regenerateStaffLink(
     key: StaffMemberKey,
-  ): Promise<{ ok: true; token: string } | Refused<'not_found'>> {
+  ): Promise<Refused<'not_found'> | { ok: true; token: string }> {
     const { token, columns } = newStaffLinkColumns(staffLinkKey);
     return db.$transaction(async (tx) => {
       if (!(await lockActiveStaffMemberUntilCommit(tx, key))) return refuse(apiErrorCode.not_found);

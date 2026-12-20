@@ -152,7 +152,7 @@ function toast() {
 }
 
 async function expectNoToastForASecond() {
-  await page.waitForTimeout(1_000);
+  await page.waitForTimeout(1000);
   expect(await toast().count()).toBe(0);
 }
 
@@ -202,7 +202,7 @@ async function setTabVisibility(state: 'hidden' | 'visible') {
 async function setBrowserOnline(online: boolean) {
   await page.evaluate((isOnline) => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => isOnline });
-    window.dispatchEvent(new Event(isOnline ? 'online' : 'offline'));
+    dispatchEvent(new Event(isOnline ? 'online' : 'offline'));
   }, online);
 }
 
@@ -317,7 +317,7 @@ test.describe.serial('When the API is down', () => {
 
   test('checks the API after 5, 10 and 20 seconds, then every 30 seconds', async () => {
     const before = healthChecksAnswered;
-    await page.clock.fastForward(5_000);
+    await page.clock.fastForward(5000);
     await expect.poll(() => healthChecksAnswered - before).toBe(1);
     await page.clock.fastForward(10_000);
     await expect.poll(() => healthChecksAnswered - before).toBe(2);
@@ -343,7 +343,7 @@ test.describe.serial('When the API is down', () => {
     await page.getByRole('button', { name: 'Try again now' }).click();
     await expect.poll(() => healthChecksAnswered - before).toBe(1);
     await expect(banner()).toContainText(cantReach);
-    await page.clock.fastForward(5_000);
+    await page.clock.fastForward(5000);
     await expect.poll(() => healthChecksAnswered - before).toBe(2);
   });
 
@@ -412,7 +412,7 @@ test.describe.serial('When the API is down', () => {
     await requested;
     await expect(loadingPage()).toBeVisible();
     await expect(loadingPage()).not.toContainText(slowLine);
-    await page.clock.fastForward(5_000);
+    await page.clock.fastForward(5000);
     await expect(loadingPage()).toContainText(slowLine);
     await expect(slowMessage()).toHaveCount(0);
     await screenshotCloseUp(loadingPage(), { name: 'slow-loading-page', browserName, testInfo });
@@ -433,11 +433,11 @@ test.describe.serial('When the API is down', () => {
     await page.reload();
     await meRequested;
     await expect(loadingPage()).toBeVisible();
-    await page.clock.fastForward(5_000);
+    await page.clock.fastForward(5000);
     await expect(loadingPage()).toContainText(slowLine);
     me.answer();
     await venueRequested;
-    await page.clock.fastForward(3_000);
+    await page.clock.fastForward(3000);
     await expect(loadingPage()).toContainText(slowLine);
     await expect(slowMessage()).toHaveCount(0);
     venue.answer();
@@ -452,14 +452,14 @@ test.describe.serial('When the API is down', () => {
     await openRow().getByLabel('Phone (optional)').fill('07700 900321');
     await hold();
     await openRow().getByRole('button', { name: 'Save details' }).click();
-    await page.clock.fastForward(5_000);
+    await page.clock.fastForward(5000);
     await expect(slowMessage()).toBeVisible();
     await page.clock.fastForward(60_000);
     await expect(banner()).toHaveCount(0);
     answer();
-    await page.clock.fastForward(1_000);
+    await page.clock.fastForward(1000);
     await expect(slowMessage()).toBeVisible();
-    await page.clock.fastForward(1_000);
+    await page.clock.fastForward(1000);
     await expect(slowMessage()).toHaveCount(0);
     await expect(banner()).toHaveCount(0);
     await restoreApi();
@@ -493,7 +493,7 @@ test.describe.serial('When the API is down', () => {
     });
     const healthAnswered = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/health');
     await hold();
-    await page.clock.fastForward(5_000);
+    await page.clock.fastForward(5000);
     await page.clock.fastForward(60_000);
     await expect(banner()).toContainText(cantReach);
     answer();
@@ -542,7 +542,7 @@ test.describe.serial('When the API is down', () => {
     await setBrowserOnline(false);
     await expect(offlineBanner()).toBeVisible();
     const before = healthChecksAnswered;
-    await page.clock.fastForward(5_000);
+    await page.clock.fastForward(5000);
     await page.clock.fastForward(10_000);
     await expect(offlineBanner()).toBeVisible();
     expect(healthChecksAnswered - before).toBe(0);

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 const repoRoot = fileURLToPath(new URL('../../../..', import.meta.url));
 const thisFile = fileURLToPath(import.meta.url);
 const sourceExtensions = ['.ts', '.tsx', '.mts', '.mjs', '.js'];
-const skippedFolders = ['node_modules', 'dist', 'generated', 'coverage', 'test-results', 'playwright-report'];
+const skippedFolders = new Set(['node_modules', 'dist', 'generated', 'coverage', 'test-results', 'playwright-report']);
 
 const SET_BY_THE_RUNNER = [
   { reason: 'CI and Render set it', names: ['CI', 'GITHUB_SHA', 'RENDER_GIT_COMMIT'] },
@@ -33,7 +33,7 @@ const READ_PATTERNS = [
 
 function envNamesRead(source: string) {
   const destructured = [...source.matchAll(DESTRUCTURED_ENV_NAMES)].flatMap((match) =>
-    (match[1] ?? '').split(',').map((part) => part.split(':')[0]?.trim() ?? ''),
+    (match[1] ?? '').split(',').map((part) => part.split(':', 1)[0]?.trim() ?? ''),
   );
   return [
     ...READ_PATTERNS.flatMap((pattern) => [...source.matchAll(pattern)].map((match) => match[1] ?? '')),
@@ -51,7 +51,7 @@ function envNamesListed(envExample: string) {
 function sourceFilesUnder(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const path = join(folder, entry.name);
-    if (entry.isDirectory()) return skippedFolders.includes(entry.name) ? [] : sourceFilesUnder(path);
+    if (entry.isDirectory()) return skippedFolders.has(entry.name) ? [] : sourceFilesUnder(path);
     return sourceExtensions.some((extension) => entry.name.endsWith(extension)) && path !== thisFile ? [path] : [];
   });
 }

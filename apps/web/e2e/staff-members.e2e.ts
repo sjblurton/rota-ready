@@ -330,10 +330,10 @@ test.describe.serial('Staff Members', () => {
     expect(await downBanner.evaluate((element) => element.closest('[aria-hidden="true"], [inert]') === null)).toBe(
       true,
     );
-    await page.waitForTimeout(1_000);
+    await page.waitForTimeout(1000);
     expect(await toast().count()).toBe(0);
     await page.unroute('**/archive');
-    await page.clock.fastForward(5_000);
+    await page.clock.fastForward(5000);
     await expect(toast().filter({ hasText: 'Back online' })).toBeVisible({ timeout: 15_000 });
     await dismissToasts();
   });
@@ -443,8 +443,8 @@ test.describe.serial('Staff Members', () => {
     await table.getByRole('row').filter({ hasText: 'Sam Jones' }).getByRole('cell').nth(1).getByRole('button').click();
     const opened = table.locator('section');
     await expect(opened.getByRole('checkbox')).toHaveCount(3);
-    const enteredByTheOwner = ['Sam Jones', 'Bar', 'Floor', 'Kitchen'];
+    const enteredByTheOwner = new Set(['Sam Jones', 'Bar', 'Floor', 'Kitchen']);
     expect(await textLeftInPlainEnglish(table.getByRole('row').first())).toEqual([]);
-    expect((await textLeftInPlainEnglish(opened)).filter((text) => !enteredByTheOwner.includes(text))).toEqual([]);
+    expect((await textLeftInPlainEnglish(opened)).filter((text) => !enteredByTheOwner.has(text))).toEqual([]);
   });
 });

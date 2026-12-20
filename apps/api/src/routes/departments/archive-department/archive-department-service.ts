@@ -30,7 +30,7 @@ async function archiveRefusal(
 type CreateArchiveDepartmentServiceArgs = { db: Db; clock: Clock };
 
 export function createArchiveDepartmentService({ db, clock }: CreateArchiveDepartmentServiceArgs) {
-  return function archiveDepartmentInVenue(key: DepartmentKey): Promise<{ ok: true } | Refused<ArchiveRefusal>> {
+  return function archiveDepartmentInVenue(key: DepartmentKey): Promise<Refused<ArchiveRefusal> | { ok: true }> {
     const now = clock.now();
     return db.$transaction(async (tx) => {
       await lockPublishedRotasOfDepartmentUntilCommit(tx, key.id);

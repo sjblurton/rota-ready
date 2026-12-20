@@ -7,7 +7,7 @@ import { findErrorGroup, findLatestOccurrences } from './get-error-data.js';
 export function createGetErrorService({ db }: { db: Db }) {
   return async function getError(
     groupId: string,
-  ): Promise<{ ok: true; group: ErrorGroup; occurrences: ErrorOccurrence[] } | Refused<'not_found'>> {
+  ): Promise<Refused<'not_found'> | { ok: true; group: ErrorGroup; occurrences: ErrorOccurrence[] }> {
     const group = await findErrorGroup(db, groupId);
     if (!group) return refuse(apiErrorCode.not_found);
     return { ok: true, group, occurrences: await findLatestOccurrences(db, groupId) };

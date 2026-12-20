@@ -186,7 +186,7 @@ describe('POST /api/staff-links/:token/errors', () => {
   describe('when the report is too long', () => {
     beforeEach(async () => {
       response = await app.request('POST', `/api/staff-links/${token}/errors`, {
-        body: report({ message: 'm'.repeat(5000), stack: 's'.repeat(50000) }),
+        body: report({ message: 'm'.repeat(5000), stack: 's'.repeat(50_000) }),
       });
     });
 

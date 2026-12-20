@@ -16,7 +16,7 @@ type CreateRemoveSpecialDayServiceArgs = { db: Db; clock: Clock };
 export function createRemoveSpecialDayService({ db, clock }: CreateRemoveSpecialDayServiceArgs) {
   return function removeSpecialDay(
     key: SpecialDayKey,
-  ): Promise<{ ok: true } | Refused<'not_found' | 'special_day_past'>> {
+  ): Promise<Refused<'not_found' | 'special_day_past'> | { ok: true }> {
     return changeHoursOf(db, {
       clock,
       venue: key.venue,

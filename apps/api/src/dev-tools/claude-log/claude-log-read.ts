@@ -141,7 +141,7 @@ function isDraft(call: LoggedCall): boolean {
 type BlockOfArgs = { prompt: string; tag: string };
 
 function blockOf({ prompt, tag }: BlockOfArgs): string {
-  return new RegExp(`<${tag}>\\n([\\s\\S]*?)\\n</${tag}>`).exec(prompt)?.[1] ?? '';
+  return new RegExp(String.raw`<${tag}>\n([\s\S]*?)\n</${tag}>`).exec(prompt)?.[1] ?? '';
 }
 
 type LineValueArgs = { text: string; label: string };

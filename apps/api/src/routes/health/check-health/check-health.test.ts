@@ -54,7 +54,7 @@ describe('GET /api/health', () => {
     });
 
     it('answers before the 2s connection timeout would', () => {
-      expect(elapsedMs).toBeLessThan(1_800);
+      expect(elapsedMs).toBeLessThan(1800);
     });
   });
 

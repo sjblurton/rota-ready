@@ -37,7 +37,7 @@ export function useRolePicker({
     ? venueRoles.filter(({ departmentId }) => departmentId === onlyDepartment)
     : venueRoles;
   const roles: StaffMemberRole[] =
-    currentRole && !activeRoles.some((role) => role.id === currentRole.id)
+    currentRole && activeRoles.every((role) => role.id !== currentRole.id)
       ? [...activeRoles, currentRole]
       : activeRoles;
   const usualRole = staffMember?.usualRole;

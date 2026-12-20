@@ -45,10 +45,11 @@ describe('seeding the busy Venue for the dev User: its Rest Warnings', () => {
         .flatMap((rota) => rota.restWarnings)
         .map((warning) => ({
           rule: warning.rule,
-          staffMember:
+          staffMember: nameOf(
             warning.rule === 'daily_rest'
-              ? nameOf(shifts.find(({ id }) => id === warning.shiftId)?.staffMemberId)
-              : nameOf(warning.staffMemberId),
+              ? shifts.find(({ id }) => id === warning.shiftId)?.staffMemberId
+              : warning.staffMemberId,
+          ),
         }));
     });
 

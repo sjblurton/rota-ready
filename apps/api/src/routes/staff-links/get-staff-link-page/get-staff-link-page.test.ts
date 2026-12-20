@@ -156,8 +156,8 @@ describe('GET /api/staff-links/:token', () => {
     });
 
     it('leaves out Shifts that have already ended, including one that ended at noon', async () => {
-      const ended = [shifts.monday.id, shifts.endedAtNoon.id];
-      expect((await returnedShiftIds()).filter((id) => ended.includes(id))).toEqual([]);
+      const ended = new Set([shifts.monday.id, shifts.endedAtNoon.id]);
+      expect((await returnedShiftIds()).filter((id) => ended.has(id))).toEqual([]);
     });
 
     it('leaves out Shifts in a Draft Rota', async () => {

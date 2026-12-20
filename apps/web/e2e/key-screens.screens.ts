@@ -12,7 +12,8 @@ const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isM
 
 function fixedNow() {
   const now = new Date(process.env.FIXED_NOW ?? '');
-  if (Number.isNaN(now.getTime())) throw new Error('Run this from playwright.screens.config.ts, which sets FIXED_NOW');
+  if (Number.isNaN(now.getTime()))
+    throw new TypeError('Run this from playwright.screens.config.ts, which sets FIXED_NOW');
   return now;
 }
 

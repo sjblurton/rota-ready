@@ -5,7 +5,7 @@ import pg from 'pg';
 
 const run = promisify(execFile);
 
-export const SECURITY_BASELINE_LOCK = 20261117;
+export const SECURITY_BASELINE_LOCK = 20_261_117;
 
 export const supabasePublicDefaults = readFileSync(new URL('./supabase-public-defaults.sql', import.meta.url), 'utf8');
 

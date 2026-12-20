@@ -34,7 +34,7 @@ function paletteOf(frames: RgbaFrame[]) {
       counts.set(bucket, (counts.get(bucket) ?? 0) + 1);
     }
   }
-  return [...counts.entries()]
+  return [...counts]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 255)
     .map(([bucket]) => bucketCentre(bucket));
