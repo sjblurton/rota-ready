@@ -19,10 +19,8 @@ function hasMoved({ now, before, allowedCoveredChange }) {
   if (before.total === 0) {
     return now.total > 0;
   }
-  if (now.total !== before.total) {
-    return now.covered * before.total !== before.covered * now.total;
-  }
-  return Math.abs(now.covered - before.covered) > allowedCoveredChange;
+  const scaledChange = Math.abs(now.covered * before.total - before.covered * now.total);
+  return scaledChange > allowedCoveredChange * before.total;
 }
 
 export function compareMetric({ now, before, metric, scope }) {
@@ -76,8 +74,20 @@ function unrunIncrease({ now, before }) {
   return unrun(now.lines) - unrun(before.lines) + unrun(now.branches) - unrun(before.branches);
 }
 
+function removedFiles({ files, mainFiles }) {
+  return [...mainFiles]
+    .filter(([file, before]) => !files.has(file) && before.lines.total + before.branches.total > 0)
+    .map(([file, before]) => ({
+      file,
+      isRemoved: true,
+      isDrop: true,
+      increase: before.lines.covered,
+      reason: `removed, ${before.lines.covered} lines were run`,
+    }));
+}
+
 export function movedFiles({ files, mainFiles }) {
-  const moved = [];
+  const moved = removedFiles({ files, mainFiles });
   for (const [file, now] of files) {
     const before = mainFiles.get(file) ?? NO_METRICS;
     const lines = compareMetric({ now: now.lines, before: before.lines, metric: 'lines', scope: 'file' });

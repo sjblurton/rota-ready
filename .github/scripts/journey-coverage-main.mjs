@@ -5,6 +5,9 @@ import path from 'node:path';
 export const mainCoverageDirectory = 'main-journey-coverage';
 export const mainSummaryFile = 'journey-coverage-main.json';
 
+const safeCommit = /^[0-9a-f]{40}$/;
+const safeFileName = /^apps\/web\/src\/[\w@$()[\]./+-]+$/;
+
 function readSummary(file) {
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
@@ -18,11 +21,12 @@ export function readMainJourneyCoverage(repositoryRoot) {
   if (!existsSync(file)) {
     return;
   }
-  const { commit, files } = readSummary(file) ?? {};
-  if (typeof commit !== 'string' || Object.keys(files ?? {}).length === 0) {
+  const { commit, files = {} } = readSummary(file) ?? {};
+  const safeFiles = Object.entries(files).filter(([name]) => safeFileName.test(name));
+  if (!safeCommit.test(commit) || safeFiles.length === 0) {
     return;
   }
-  return { commit, files: new Map(Object.entries(files)) };
+  return { commit, files: new Map(safeFiles) };
 }
 
 function isAncestor({ commit, descendant }) {

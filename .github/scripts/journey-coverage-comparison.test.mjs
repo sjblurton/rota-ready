@@ -52,14 +52,34 @@ describe('compareMetric', () => {
   });
 
   describe('when the code changed, so the totals differ', () => {
-    it('is a move even for a single branch', () => {
+    it('is no move when a few branches differ from the scaled figure', () => {
       const change = compareMetric({
-        now: { covered: 1, total: 3 },
-        before: { covered: 1, total: 2 },
+        now: { covered: 5455, total: 7400 },
+        before: { covered: 5358, total: 7270 },
         metric: 'branches',
-        scope: 'file',
+        scope: 'total',
+      });
+      expect(change.isMoved).toBe(false);
+    });
+
+    it('is a move once the figure differs from the scaled one by more than the noise', () => {
+      const change = compareMetric({
+        now: { covered: 5440, total: 7400 },
+        before: { covered: 5358, total: 7270 },
+        metric: 'branches',
+        scope: 'total',
       });
       expect([change.isMoved, change.isDrop]).toEqual([true, true]);
+    });
+
+    it('is a move for a single line, because lines show no noise', () => {
+      const change = compareMetric({
+        now: { covered: 20, total: 31 },
+        before: { covered: 20, total: 30 },
+        metric: 'lines',
+        scope: 'file',
+      });
+      expect(change.isMoved).toBe(true);
     });
 
     it('is no move when the ratio is the same', () => {
@@ -136,6 +156,14 @@ describe('movedFiles', () => {
   it('names new code the tests do not reach', () => {
     moved = movedFiles({ files, mainFiles });
     expect(reasonOf('apps/web/src/grown.ts')).toBe('6 new lines not run');
+  });
+
+  it('lists a file main measured and this run lacks as removed, with the lines that were run', () => {
+    moved = movedFiles({
+      files,
+      mainFiles: new Map([...mainFiles, ['apps/web/src/gone.ts', metrics([6, 8], [1, 2])]]),
+    });
+    expect(reasonOf('apps/web/src/gone.ts')).toBe('removed, 6 lines were run');
   });
 
   it('names code that now runs', () => {

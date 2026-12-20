@@ -4,12 +4,16 @@ set -euo pipefail
 repository=${1:?usage: fetch-main-journey-coverage.sh <owner/repo> <download dir>}
 directory=${2:?usage: fetch-main-journey-coverage.sh <owner/repo> <download dir>}
 
-run=$(gh api "repos/$repository/actions/artifacts?name=journey-coverage-main&per_page=30" \
-  --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main")][0].workflow_run.id // empty')
+runs=$(gh api "repos/$repository/actions/workflows/journey-coverage.yml/runs?event=push&branch=main&status=success&per_page=10" \
+  --jq ".workflow_runs[] | select(.head_repository.full_name == \"$repository\") | .id")
 
-if [ -z "$run" ]; then
-  echo "::notice::main has no journey coverage to compare with" >&2
-  exit 0
-fi
+for run in $runs; do
+  saved=$(gh api "repos/$repository/actions/runs/$run/artifacts?name=journey-coverage-main" \
+    --jq '[.artifacts[] | select(.expired == false)] | length')
+  if [ "$saved" -gt 0 ]; then
+    gh run download "$run" --repo "$repository" --name journey-coverage-main --dir "$directory"
+    exit 0
+  fi
+done
 
-gh run download "$run" --repo "$repository" --name journey-coverage-main --dir "$directory"
+echo "::notice::main has no journey coverage to compare with" >&2

@@ -7,8 +7,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const script = path.join(import.meta.dirname, 'fetch-main-journey-coverage.sh');
 
-const fakeGh = `#!/usr/bin/env bash
-if [ "$1" = api ]; then echo "$FOUND_RUN"; exit 0; fi
+const fakeGh = String.raw`#!/usr/bin/env bash
+if [ "$1" = api ] && [[ "$2" == *"/artifacts"* ]]; then
+  [[ "$2" == *"/runs/$WITH_ARTIFACT/"* ]] && echo 1 || echo 0
+  exit 0
+fi
+if [ "$1" = api ]; then echo "$RUNS" | tr ' ' '\n'; echo "$*" > "$LIST_LOG"; exit 0; fi
 echo "$*" > "$DOWNLOAD_LOG"
 `;
 
@@ -16,13 +20,15 @@ describe('fetch-main-journey-coverage', () => {
   let root;
   let result;
 
-  function fetchFor(foundRun) {
+  function fetchFor({ runs, withArtifact }) {
     result = spawnSync(script, ['owner/repo', 'main-journey-coverage'], {
       encoding: 'utf8',
       env: {
         ...process.env,
         PATH: `${root}:${process.env.PATH}`,
-        FOUND_RUN: foundRun,
+        RUNS: runs,
+        WITH_ARTIFACT: withArtifact,
+        LIST_LOG: path.join(root, 'list.log'),
         DOWNLOAD_LOG: path.join(root, 'download.log'),
       },
     });
@@ -39,23 +45,28 @@ describe('fetch-main-journey-coverage', () => {
 
   describe('when main has saved a journey coverage artifact', () => {
     beforeEach(() => {
-      fetchFor('4242');
+      fetchFor({ runs: '4243 4242 4241', withArtifact: '4242' });
     });
 
     it('succeeds', () => {
       expect(result.status).toBe(0);
     });
 
-    it('downloads the artifact of the run that saved it', () => {
+    it('lists only successful push runs on main of this repository', () => {
+      const listing = readFileSync(path.join(root, 'list.log'), 'utf8');
+      expect(listing).toContain('workflows/journey-coverage.yml/runs?event=push&branch=main&status=success');
+    });
+
+    it('downloads the artifact of the newest run that has one', () => {
       expect(readFileSync(path.join(root, 'download.log'), 'utf8').trim()).toBe(
         'run download 4242 --repo owner/repo --name journey-coverage-main --dir main-journey-coverage',
       );
     });
   });
 
-  describe('when main has no unexpired artifact', () => {
+  describe('when no recent run has an unexpired artifact', () => {
     beforeEach(() => {
-      fetchFor('');
+      fetchFor({ runs: '4243 4242', withArtifact: '' });
     });
 
     it('succeeds without downloading anything', () => {

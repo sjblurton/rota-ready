@@ -142,6 +142,65 @@ describe('ci-report comparison with main', () => {
     });
   });
 
+  describe('when a web file main measured is gone from this run', () => {
+    beforeEach(() => {
+      writeMain();
+      writeJourney({ 'src/steady.ts': fileMetrics(metric(8, 10), metric(4, 6)) });
+      runReport({ BASE_SHA: MAIN_COMMIT });
+    });
+
+    it('says coverage dropped', () => {
+      expect(report).toContain('down');
+    });
+
+    it('lists the removed file with how many lines were run', () => {
+      expect(report).toContain('| `apps/web/src/shrinking.ts` | removed | removed | removed, 10 lines were run |');
+    });
+
+    it('does not say no file moved', () => {
+      expect(report).not.toContain("No web file's coverage moved");
+    });
+  });
+
+  describe('when main saved a file name that could break the table', () => {
+    beforeEach(() => {
+      writeFile(
+        'main-journey-coverage/journey-coverage-main.json',
+        JSON.stringify({
+          commit: MAIN_COMMIT,
+          files: {
+            ...mainFiles,
+            'apps/web/src/a|b`<img>.ts': fileMetrics({ covered: 1, total: 1 }, { covered: 0, total: 0 }),
+          },
+        }),
+      );
+      writeJourney({
+        'src/steady.ts': fileMetrics(metric(8, 10), metric(4, 6)),
+        'src/shrinking.ts': fileMetrics(metric(10, 10), metric(2, 2)),
+      });
+      runReport({ BASE_SHA: MAIN_COMMIT });
+    });
+
+    it('leaves the name out of the report', () => {
+      expect(report).not.toContain('<img>');
+    });
+  });
+
+  describe('when main saved a commit that is not a SHA', () => {
+    beforeEach(() => {
+      writeFile(
+        'main-journey-coverage/journey-coverage-main.json',
+        JSON.stringify({ commit: 'x](http://evil)', files: mainFiles }),
+      );
+      writeJourney({ 'src/steady.ts': fileMetrics(metric(8, 10), metric(4, 6)) });
+      runReport();
+    });
+
+    it('compares nothing', () => {
+      expect(report).toContain('Nothing to compare the web row with');
+    });
+  });
+
   describe('when main was at an older commit than the PR base', () => {
     beforeEach(() => {
       writeMain();

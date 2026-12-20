@@ -255,19 +255,30 @@ function journeyRow() {
   return `| Web (journey) | ${journeyCell('lines')} | ${journeyCell('branches')} |`;
 }
 
-function movedFileRow({ file, now, reason }) {
+function movedFileRow({ file, now, reason, isRemoved }) {
+  if (isRemoved) {
+    return `| \`${file}\` | removed | removed | ${reason} |`;
+  }
   return `| \`${file}\` | ${formatRatio(now.lines)} | ${formatRatio(now.branches)} | ${reason} |`;
+}
+
+function hasDrop() {
+  return ['lines', 'branches'].some(
+    (metric) => compareMetric({ now: journey[metric], before: mainTotals[metric], metric, scope: 'total' }).isDrop,
+  );
 }
 
 function movedFilesLines() {
   const moved = movedFiles({ files: journey.files, mainFiles });
+  if (moved.length === 0 && hasDrop()) {
+    return [
+      'Web coverage dropped from `main`, spread over files that each moved by no more than the noise between two runs of the same code.',
+    ];
+  }
   if (moved.length === 0) {
     return ["No web file's coverage moved from `main` by more than the noise between two runs of the same code."];
   }
-  const hasDrop = ['lines', 'branches'].some(
-    (metric) => compareMetric({ now: journey[metric], before: mainTotals[metric], metric, scope: 'total' }).isDrop,
-  );
-  const intro = hasDrop
+  const intro = hasDrop()
     ? 'Web coverage dropped from `main`. The files behind it come first:'
     : 'Web files whose coverage moved from `main`:';
   const shown = moved.slice(0, MOVED_FILES_SHOWN);
