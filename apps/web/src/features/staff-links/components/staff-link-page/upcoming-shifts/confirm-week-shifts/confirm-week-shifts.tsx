@@ -7,23 +7,34 @@ interface ConfirmWeekShiftsProps {
   weekShifts: StaffLinkShift[];
   weekHeadingId: string;
   isBusy: boolean;
+  confirmingShiftIds: string[];
   onConfirm: () => void;
 }
 
-export function ConfirmWeekShifts({ weekShifts, weekHeadingId, isBusy, onConfirm }: ConfirmWeekShiftsProps) {
+export function ConfirmWeekShifts({
+  weekShifts,
+  weekHeadingId,
+  isBusy,
+  confirmingShiftIds,
+  onConfirm,
+}: ConfirmWeekShiftsProps) {
   const { t } = useTranslation();
 
   if (!canConfirmAll(weekShifts)) return null;
 
+  const isConfirming = weekShifts.some(({ id }) => confirmingShiftIds.includes(id));
+
   return (
     <Button
       size="lg"
-      className="w-full sm:w-auto sm:self-start"
+      className="w-full aria-disabled:cursor-not-allowed aria-disabled:opacity-50 sm:w-auto sm:self-start"
       aria-disabled={isBusy}
       aria-describedby={weekHeadingId}
       onClick={onConfirm}
     >
-      {t('staffLink.page.confirmAll', { count: shiftsToConfirm(weekShifts).length })}
+      {isConfirming
+        ? t('staffLink.page.confirmingAll')
+        : t('staffLink.page.confirmAll', { count: shiftsToConfirm(weekShifts).length })}
     </Button>
   );
 }

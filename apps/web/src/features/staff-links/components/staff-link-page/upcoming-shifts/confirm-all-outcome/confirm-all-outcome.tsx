@@ -16,7 +16,7 @@ export function ConfirmAllOutcome({ isConfirming, outcome, stillPendingCount, we
   return (
     <>
       {isConfirming && (
-        <p role="status" className="text-sm">
+        <p role="status" className="sr-only">
           {t('staffLink.page.confirmingAll')}
         </p>
       )}

@@ -60,5 +60,7 @@ export function useConfirmWeeks(token: string) {
     });
   }
 
-  return { confirmWeek, isBusy, isConfirming: confirmShifts.isPending, outcome };
+  const confirmingShiftIds = confirmShifts.isPending ? (confirmShifts.variables ?? []).map(({ id }) => id) : [];
+
+  return { confirmWeek, isBusy, isConfirming: confirmShifts.isPending, confirmingShiftIds, outcome };
 }

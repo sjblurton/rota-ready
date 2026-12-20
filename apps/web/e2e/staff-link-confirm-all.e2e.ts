@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, departmentListSchema, formatLocalDate, type Shift } from '@rota-ready/shared';
 import { openJourneyPage, phoneOptions, screenshotStep } from './journey-page';
@@ -151,14 +152,25 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
 
     await confirmAll(3).click();
 
-    await expect(confirmingMessage()).toBeVisible();
+    const tappedButton = staffLinkPage.getByRole('button', { name: 'Confirming your Shifts…' });
+    await expect(confirmingMessage()).toBeAttached();
+    await expect(tappedButton).toHaveCount(1);
+    await expect(tappedButton).toBeFocused();
+    await expect(tappedButton).toHaveAttribute('aria-disabled', 'true');
+    await expect(tappedButton).toHaveCSS('opacity', '0.5');
+    await expect(confirmAll(2)).toHaveCSS('opacity', '0.5');
+    await expect(confirmAll(2)).toHaveCSS('cursor', 'not-allowed');
     await expect(staffLinkPage.getByRole('button', { name: `Confirm your Shift on ${tuesdayDay}` })).toBeDisabled();
     await expect(staffLinkPage.getByRole('button', { name: `Decline your Shift on ${tuesdayDay}` })).toBeDisabled();
-    await expect(confirmAll(3)).toBeFocused();
+    const { violations } = await new AxeBuilder({ page: staffLinkPage }).withRules(['color-contrast']).analyze();
+    expect(violations.map(({ id }) => id)).toEqual([]);
 
     finish();
 
     await expect(confirmingMessage()).toBeHidden();
+    await expect(tappedButton).toHaveCount(0);
+    await expect(confirmAll(3)).toHaveCSS('opacity', '1');
+    await expect(confirmAll(2)).toHaveCSS('opacity', '1');
     await expect(staffLinkPage.getByRole('button', { name: `Confirm your Shift on ${tuesdayDay}` })).toBeEnabled();
     await expect(staffLinkPage.getByRole('button', { name: `Decline your Shift on ${tuesdayDay}` })).toBeEnabled();
     await expect(failureToast()).toBeHidden();
