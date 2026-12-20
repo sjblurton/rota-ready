@@ -297,34 +297,20 @@ describe('the unicorn rules rotaReady turns on', () => {
   });
 });
 
-describe('unicorn/no-non-function-verb-prefix', () => {
-  const rule = 'unicorn/no-non-function-verb-prefix';
-
+describe('the names that may start with a verb without being a function', () => {
   describe.each([
-    {
-      kind: 'a const object named addRoleContract',
-      code: 'export const addRoleContract = { method: 1 };\n',
-      fails: false,
-    },
-    { kind: 'a const object named addRoleSchema', code: 'export const addRoleSchema = { method: 1 };\n', fails: false },
-    { kind: 'a const string named setUpAt', code: "export const setUpAt = '2026-12-01';\n", fails: true },
-  ])('when it lints $kind', ({ code, fails }) => {
-    let failedRules: (string | null)[];
+    { kind: 'an API contract', file: 'apps/api/src/routes/roles/add-role/add-role-contract.ts' },
+    { kind: 'a shared schema', file: 'packages/shared/src/venue.ts' },
+    { kind: 'a web component', file: noteDialog },
+  ])('when it lints $kind', ({ file }) => {
+    let verbPrefix: unknown[] | undefined;
 
     beforeEach(async () => {
-      const eslint = new ESLint({
-        cwd: repositoryRoot,
-        overrideConfigFile: true,
-        baseConfig: rotaReady({ root: repositoryRoot }),
-      });
-      const results = await eslint.lintText(code, {
-        filePath: path.join(repositoryRoot, 'apps/api/src/routes/roles/add-role/add-role-contract.ts'),
-      });
-      failedRules = results.flatMap(({ messages }) => messages.map(({ ruleId }) => ruleId));
+      verbPrefix = (await rulesFor(file))['unicorn/no-non-function-verb-prefix'];
     });
 
-    it(fails ? `fails ${rule}` : `passes ${rule}`, () => {
-      expect(failedRules.includes(rule)).toBe(fails);
+    it('fails every such name except one ending in Contract or Schema', () => {
+      expect(verbPrefix).toEqual([2, expect.objectContaining({ ignore: ['Contract$', 'Schema$'] })]);
     });
   });
 });
