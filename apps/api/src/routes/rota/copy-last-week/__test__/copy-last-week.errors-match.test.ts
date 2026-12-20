@@ -2,18 +2,18 @@ import type { ApiErrorCode } from '@rota-ready/shared';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ErrorsMismatch } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { removeRowContract } from './remove-row-contract.js';
-import type { removeRowController } from './remove-row-controller.js';
+import type { copyLastWeekContract } from '#src/routes/rota/copy-last-week/copy-last-week-contract.js';
+import type { copyLastWeekController } from '#src/routes/rota/copy-last-week/copy-last-week-controller.js';
 
-type Contract = typeof removeRowContract;
-type Handler = ReturnType<typeof removeRowController>['inDepartment'];
+type Contract = typeof copyLastWeekContract;
+type Handler = ReturnType<typeof copyLastWeekController>['inDepartment'];
 type HandlerAlsoReturning<Code extends ApiErrorCode> = (
   ...input: Parameters<Handler>
 ) => Promise<Awaited<ReturnType<Handler>> | Refused<Code>>;
 type ContractWithErrors<Errors> = Omit<Contract, 'errors'> & { readonly errors: Errors };
 
-describe("the remove row contract's errors", () => {
-  it('match the codes the remove row handler returns', () => {
+describe("the copy last week contract's errors", () => {
+  it('match the codes the copy last week handler returns', () => {
     expectTypeOf<ErrorsMismatch<Contract, Handler>>().toEqualTypeOf<[]>();
   });
 
@@ -28,8 +28,8 @@ describe("the remove row contract's errors", () => {
       ErrorsMismatch<
         ContractWithErrors<{
           not_found: 404;
-          rota_week_ended: 409;
-          rota_row_shift_started: 409;
+          rota_already_published: 409;
+          rota_has_shifts: 409;
           staff_member_email_taken: 409;
         }>,
         Handler

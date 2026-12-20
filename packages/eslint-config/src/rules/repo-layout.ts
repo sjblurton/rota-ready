@@ -58,3 +58,56 @@ type IsMainFileOfArguments = { file: string; folder: string };
 export function isMainFileOf({ file, folder }: IsMainFileOfArguments) {
   return path.dirname(file) === folder && moduleName(file) === path.basename(folder);
 }
+
+const apiLayers = ['controller', 'service', 'data'] as const;
+export type ApiLayer = (typeof apiLayers)[number];
+
+export const endpointMainFileKinds = ['contract', 'controller', 'service', 'data'] as const;
+
+export const utilitiesFolderNames = apiLayers.map((layer) => `${layer}-utils`);
+
+export const TEST_FOLDER = '__test__';
+
+interface EndpointPlacement {
+  area: string;
+  endpoint: string;
+  inside: string[];
+}
+
+type EndpointPlacementArguments = { apiRoutes: string; file: string };
+
+export function endpointPlacement({ apiRoutes, file }: EndpointPlacementArguments): EndpointPlacement | null {
+  if (!file.startsWith(apiRoutes + path.sep)) {
+    return null;
+  }
+  const [area, endpoint, ...inside] = foldersBetween({ root: apiRoutes, file }).map((folder) => path.basename(folder));
+  if (!area || !endpoint || endpoint === TEST_FOLDER) {
+    return null;
+  }
+  return { area, endpoint, inside };
+}
+
+export function layerOfUtilitiesFolder(inside: string[]): ApiLayer | null {
+  return apiLayers.find((layer) => inside[0] === `${layer}-utils`) ?? null;
+}
+
+export function layerOfFile({ apiRoutes, file }: EndpointPlacementArguments): ApiLayer | null {
+  const placement = endpointPlacement({ apiRoutes, file });
+  const utilitiesLayer = placement ? layerOfUtilitiesFolder(placement.inside) : null;
+  if (utilitiesLayer) {
+    return utilitiesLayer;
+  }
+  return apiLayers.find((layer) => file.endsWith(`-${layer}.ts`)) ?? null;
+}
+
+type ResolveApiImportArguments = { apiSrc: string; importer: string; source: string };
+
+export function resolveApiImport({ apiSrc, importer, source }: ResolveApiImportArguments) {
+  if (source.startsWith('./') || source.startsWith('../')) {
+    return path.resolve(path.dirname(importer), source);
+  }
+  if (source.startsWith('#src/')) {
+    return path.join(apiSrc, source.slice('#src/'.length));
+  }
+  return null;
+}

@@ -28,6 +28,24 @@ function noApiLayerImport(layer: string) {
   };
 }
 
+const areasNotYetMoved = [
+  'bank-holidays',
+  'browser-errors',
+  'health',
+  'managers',
+  'opening-hours',
+  'operator',
+  'shift-needs',
+  'special-days',
+  'staff-links',
+  'staff-members',
+  'unavailable-dates',
+  'unavailable-every-week',
+  'usage',
+  'users',
+  'venues',
+];
+
 const routesLetOff = ['get /api/openapi.json', 'get /api/docs'];
 
 export const apiLayers = defineConfig([
@@ -46,6 +64,7 @@ export const apiLayers = defineConfig([
     files: [
       'apps/api/src/routes/**/*-router.ts',
       'apps/api/src/routes/**/*-controller.ts',
+      'apps/api/src/routes/**/controller-utils/**/*.ts',
       'apps/api/src/{routes,modules}/**/require-*.ts',
     ],
     rules: {
@@ -71,8 +90,12 @@ export const apiLayers = defineConfig([
   },
   {
     files: ['apps/api/src/{routes,modules}/**/*-service.ts'],
+    rules: { 'code-style/no-try-in-services': 'error' },
+  },
+  {
+    files: ['apps/api/src/{routes,modules}/**/*-service.ts', 'apps/api/src/routes/**/service-utils/**/*.ts'],
+    ignores: ['apps/api/src/**/*.test.ts'],
     rules: {
-      'code-style/no-try-in-services': 'error',
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {
@@ -83,7 +106,8 @@ export const apiLayers = defineConfig([
     },
   },
   {
-    files: ['apps/api/src/{routes,modules}/**/*-data.ts'],
+    files: ['apps/api/src/{routes,modules}/**/*-data.ts', 'apps/api/src/routes/**/data-utils/**/*.ts'],
+    ignores: ['apps/api/src/**/*.test.ts'],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
@@ -93,6 +117,18 @@ export const apiLayers = defineConfig([
         },
       ],
     },
+  },
+  {
+    files: ['apps/api/src/routes/**/*.ts'],
+    ignores: areasNotYetMoved.map((area) => `apps/api/src/routes/${area}/**`),
+    rules: {
+      'code-style/endpoint-folder-holds-only-layers': 'error',
+      'code-style/test-placement': 'error',
+    },
+  },
+  {
+    files: ['apps/api/src/routes/**/*.ts'],
+    rules: { 'code-style/no-other-layer-utils': 'error' },
   },
   {
     files: ['apps/api/src/lib/**/*.ts'],

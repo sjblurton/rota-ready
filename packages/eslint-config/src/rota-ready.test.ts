@@ -119,10 +119,50 @@ describe('the code-style rules rotaReady turns on', () => {
       'apps/api/src/routes/roles/add-role/add-role-service.ts',
       [
         'code-style/area-root-holds-only-router',
+        'code-style/endpoint-folder-holds-only-layers',
         'code-style/no-comments',
         'code-style/no-direct-route',
+        'code-style/no-other-layer-utils',
         'code-style/no-try-in-services',
         'code-style/private-children',
+        'code-style/test-placement',
+      ],
+    ],
+    [
+      'an API service in an area not yet moved',
+      'apps/api/src/routes/venues/rename-venue/rename-venue-service.ts',
+      [
+        'code-style/area-root-holds-only-router',
+        'code-style/no-comments',
+        'code-style/no-direct-route',
+        'code-style/no-other-layer-utils',
+        'code-style/no-try-in-services',
+        'code-style/private-children',
+      ],
+    ],
+    [
+      'an API test in a moved area',
+      'apps/api/src/routes/roles/add-role/__test__/add-role.test.ts',
+      [
+        'code-style/area-root-holds-only-router',
+        'code-style/endpoint-folder-holds-only-layers',
+        'code-style/no-comments',
+        'code-style/no-other-layer-utils',
+        'code-style/private-children',
+        'code-style/test-placement',
+      ],
+    ],
+    [
+      'an API service helper in a moved area',
+      'apps/api/src/routes/roles/add-role/service-utils/add-role-limit.ts',
+      [
+        'code-style/area-root-holds-only-router',
+        'code-style/endpoint-folder-holds-only-layers',
+        'code-style/no-comments',
+        'code-style/no-direct-route',
+        'code-style/no-other-layer-utils',
+        'code-style/private-children',
+        'code-style/test-placement',
       ],
     ],
     [
@@ -141,9 +181,12 @@ describe('the code-style rules rotaReady turns on', () => {
       [
         'code-style/area-root-holds-only-router',
         'code-style/controller-in-endpoint-folder',
+        'code-style/endpoint-folder-holds-only-layers',
         'code-style/no-comments',
         'code-style/no-direct-route',
+        'code-style/no-other-layer-utils',
         'code-style/private-children',
+        'code-style/test-placement',
       ],
     ],
     [
@@ -494,6 +537,31 @@ describe('the TanStack Query rules rotaReady turns on', () => {
 
     it('reports the missing value', () => {
       expect(messages).toEqual(['The following dependencies are missing in your queryKey: venueId']);
+    });
+  });
+});
+
+describe('the import rules rotaReady gives each API layer', () => {
+  const restrictedImports = '@typescript-eslint/no-restricted-imports';
+  const endpoint = 'apps/api/src/routes/roles/add-role';
+  let forbidden: string[];
+
+  describe.each([
+    ['a controller', `${endpoint}/add-role-controller.ts`, ['-data']],
+    ['its controller-utils', `${endpoint}/controller-utils/add-role-response.ts`, ['-data']],
+    ['a service', `${endpoint}/add-role-service.ts`, ['-controller', '-router']],
+    ['its service-utils', `${endpoint}/service-utils/add-role-limit.ts`, ['-controller', '-router']],
+    ['a data file', `${endpoint}/add-role-data.ts`, ['-service', '-controller', '-router']],
+    ['its data-utils', `${endpoint}/data-utils/add-role-query.ts`, ['-service', '-controller', '-router']],
+  ])('when it lints %s', (_kind, file, expectedLayers) => {
+    beforeEach(async () => {
+      const [, options] = (await rulesFor(file))[restrictedImports] ?? [];
+      const patterns = (options as { patterns?: { regex?: string }[] }).patterns ?? [];
+      forbidden = patterns.flatMap(({ regex }) => (regex?.startsWith('-') ? [regex] : []));
+    });
+
+    it('forbids importing exactly the layers above it', () => {
+      expect(forbidden.map((regex) => regex.replace(String.raw`(\.js)?$`, ''))).toEqual(expectedLayers);
     });
   });
 });

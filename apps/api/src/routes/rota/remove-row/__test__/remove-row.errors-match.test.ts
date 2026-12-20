@@ -2,18 +2,18 @@ import type { ApiErrorCode } from '@rota-ready/shared';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ErrorsMismatch } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { addDepartmentContract } from './add-department-contract.js';
-import type { addDepartmentController } from './add-department-controller.js';
+import type { removeRowContract } from '#src/routes/rota/remove-row/remove-row-contract.js';
+import type { removeRowController } from '#src/routes/rota/remove-row/remove-row-controller.js';
 
-type Contract = typeof addDepartmentContract;
-type Handler = ReturnType<typeof addDepartmentController>;
+type Contract = typeof removeRowContract;
+type Handler = ReturnType<typeof removeRowController>['inDepartment'];
 type HandlerAlsoReturning<Code extends ApiErrorCode> = (
   ...input: Parameters<Handler>
 ) => Promise<Awaited<ReturnType<Handler>> | Refused<Code>>;
 type ContractWithErrors<Errors> = Omit<Contract, 'errors'> & { readonly errors: Errors };
 
-describe("the add Department contract's errors", () => {
-  it('match the codes the add Department handler returns', () => {
+describe("the remove row contract's errors", () => {
+  it('match the codes the remove row handler returns', () => {
     expectTypeOf<ErrorsMismatch<Contract, Handler>>().toEqualTypeOf<[]>();
   });
 
@@ -28,9 +28,8 @@ describe("the add Department contract's errors", () => {
       ErrorsMismatch<
         ContractWithErrors<{
           not_found: 404;
-          invalid_request: 400;
-          department_name_taken: 409;
-          department_limit_reached: 409;
+          rota_week_ended: 409;
+          rota_row_shift_started: 409;
           staff_member_email_taken: 409;
         }>,
         Handler

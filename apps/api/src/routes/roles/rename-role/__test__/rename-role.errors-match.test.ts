@@ -2,8 +2,8 @@ import type { ApiErrorCode } from '@rota-ready/shared';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ErrorsMismatch } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { renameRoleContract } from './rename-role-contract.js';
-import type { renameRoleController } from './rename-role-controller.js';
+import type { renameRoleContract } from '#src/routes/roles/rename-role/rename-role-contract.js';
+import type { renameRoleController } from '#src/routes/roles/rename-role/rename-role-controller.js';
 
 type Contract = typeof renameRoleContract;
 type Handler = ReturnType<typeof renameRoleController>;

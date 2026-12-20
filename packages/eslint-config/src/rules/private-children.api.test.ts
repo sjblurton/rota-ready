@@ -9,6 +9,11 @@ const rota = 'apps/api/src/routes/rota';
 const ENDPOINT_FILE = '#src/routes/rota/publish-rota/publish-rota-service.js';
 const PRIVATE_TO_PUBLISH_ROTA = `'${ENDPOINT_FILE}' is private to the publish-rota endpoint. Only the files in publish-rota/, the rota router, dev-seed/ and ready-made-venue/ can import it (ADR-0019).`;
 
+const SERVICE_UTILS_FILE = '#src/routes/rota/publish-rota/service-utils/publish-rota-emails.js';
+const CONTROLLER_UTILS_FILE = '#src/routes/rota/publish-rota/controller-utils/publish-rota-response.js';
+const privateToPublishRotaFile = (file: string) =>
+  `'${file}' is private to the publish-rota endpoint. Only the files in publish-rota/, the rota router, dev-seed/ and ready-made-venue/ can import it (ADR-0019).`;
+
 function importing(source: string) {
   return `import { publish } from '${source}';
 
@@ -36,6 +41,26 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
         ['the dev seed', importing(ENDPOINT_FILE), 'apps/api/src/dev-seed/dev-seeder.ts'],
         ['the ready-made Venue', importing(ENDPOINT_FILE), 'apps/api/src/ready-made-venue/seeder.ts'],
         ['a dev seed test', importing(ENDPOINT_FILE), 'apps/api/src/dev-seed/dev-seed.weeks.test.ts'],
+        [
+          "the endpoint's own test in __test__",
+          importing(ENDPOINT_FILE),
+          `${rota}/publish-rota/__test__/publish-rota.emails.test.ts`,
+        ],
+        [
+          'a service helper in the endpoint folder',
+          importing(ENDPOINT_FILE),
+          `${rota}/publish-rota/service-utils/publish-rota-emails.ts`,
+        ],
+        [
+          'the endpoint service using its own service-utils',
+          importing(SERVICE_UTILS_FILE),
+          `${rota}/publish-rota/publish-rota-service.ts`,
+        ],
+        [
+          "the endpoint's own test using its controller-utils",
+          importing(CONTROLLER_UTILS_FILE),
+          `${rota}/publish-rota/__test__/publish-rota.emails.test.ts`,
+        ],
         [
           'a sibling in the endpoint folder through ./',
           importing('./publish-rota-service.js'),
@@ -66,6 +91,18 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
         filename: inRepository(file),
         code: importing(ENDPOINT_FILE),
         errors: [{ message: PRIVATE_TO_PUBLISH_ROTA, line: 1 }],
+      })),
+      ...(
+        [
+          ['service-utils/', SERVICE_UTILS_FILE],
+          ['controller-utils/', CONTROLLER_UTILS_FILE],
+          ['a file in __test__/', '#src/routes/rota/publish-rota/__test__/publish-rota-seed.js'],
+        ] as const
+      ).map(([name, file]) => ({
+        name: `another endpoint imports a file in ${name} of an endpoint`,
+        filename: inRepository(`${rota}/add-shift/add-shift-service.ts`),
+        code: importing(file),
+        errors: [{ message: privateToPublishRotaFile(file), line: 1 }],
       })),
       ...(
         [

@@ -2,18 +2,18 @@ import type { ApiErrorCode } from '@rota-ready/shared';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { ErrorsMismatch } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { draftContract } from './draft-contract.js';
-import type { draftController } from './draft-controller.js';
+import type { sendUpdatesContract } from '#src/routes/rota/send-updates/send-updates-contract.js';
+import type { sendUpdatesController } from '#src/routes/rota/send-updates/send-updates-controller.js';
 
-type Contract = typeof draftContract;
-type Handler = ReturnType<typeof draftController>['inDepartment'];
+type Contract = typeof sendUpdatesContract;
+type Handler = ReturnType<typeof sendUpdatesController>['inDepartment'];
 type HandlerAlsoReturning<Code extends ApiErrorCode> = (
   ...input: Parameters<Handler>
 ) => Promise<Awaited<ReturnType<Handler>> | Refused<Code>>;
 type ContractWithErrors<Errors> = Omit<Contract, 'errors'> & { readonly errors: Errors };
 
-describe("the draft contract's errors", () => {
-  it('match the codes the draft handler returns', () => {
+describe("the send updates contract's errors", () => {
+  it('match the codes the send updates handler returns', () => {
     expectTypeOf<ErrorsMismatch<Contract, Handler>>().toEqualTypeOf<[]>();
   });
 
@@ -26,16 +26,7 @@ describe("the draft contract's errors", () => {
   it('must not list a code the handler never returns', () => {
     expectTypeOf<
       ErrorsMismatch<
-        ContractWithErrors<{
-          not_found: 404;
-          draft_unavailable: 503;
-          rota_already_published: 409;
-          shift_started: 409;
-          draft_needs_cover: 409;
-          draft_in_progress: 409;
-          draft_rate_limited: 429;
-          staff_member_email_taken: 409;
-        }>,
+        ContractWithErrors<{ not_found: 404; rota_not_published: 409; staff_member_email_taken: 409 }>,
         Handler
       >
     >().toEqualTypeOf<['the contract lists codes the handler never returns: staff_member_email_taken']>();
