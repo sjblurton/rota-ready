@@ -30,7 +30,9 @@ async function appliedMigrationCount(database: string) {
     const { rows } = await client.query<{ table: string | null }>(
       `SELECT to_regclass('public._prisma_migrations')::text AS table`,
     );
-    if (!rows[0]?.table) return 0;
+    if (!rows[0]?.table) {
+      return 0;
+    }
     const applied = await client.query<{ count: string }>(
       'SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL',
     );

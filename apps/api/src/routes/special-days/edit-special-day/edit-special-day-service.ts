@@ -49,12 +49,20 @@ export function createEditSpecialDayService({ db, clock }: CreateEditSpecialDayS
       venue: key.venue,
       change: async (tx) => {
         const upcoming = await findUpcoming(tx, clock, key);
-        if (!upcoming.ok) return upcoming;
-        if (hasPassed(clock, request.date, key.venue)) return refuse(apiErrorCode.special_day_past);
+        if (!upcoming.ok) {
+          return upcoming;
+        }
+        if (hasPassed(clock, request.date, key.venue)) {
+          return refuse(apiErrorCode.special_day_past);
+        }
         const checked = await toSaveOrRefuse(tx, key.venue, request);
-        if (!checked.ok) return checked;
+        if (!checked.ok) {
+          return checked;
+        }
         const taken = await freeDateOrRefuse(tx, { venue: key.venue, toSave: checked.toSave, exceptId: key.id });
-        if (taken) return taken;
+        if (taken) {
+          return taken;
+        }
         const specialDay = await replaceSpecialDay(tx, { venue: key.venue, id: key.id, toSave: checked.toSave });
         if (hasRepeatedBefore(clock, upcoming.specialDay, key.venue)) {
           await archivePastYears(tx, key.venue, upcoming.specialDay);

@@ -341,7 +341,9 @@ async function addShiftsOfWeek({
       const shifts: Shift[] = [];
       for (const planned of shiftsOf(plan)) {
         const [day] = planned;
-        if (isChristmasDay(addDays(weekStart, day))) continue;
+        if (isChristmasDay(addDays(weekStart, day))) {
+          continue;
+        }
         shifts.push(
           await seeder.addShift(venue, weekStart, shiftRequestFor({ staffMember, roleIdOf, weekStart, planned })),
         );
@@ -354,7 +356,9 @@ async function addShiftsOfWeek({
 
 async function publishWeek(seeder: Seeder, { venue, departments }: World, weekStart: string) {
   seeder.setClock(instantAt({ date: addDays(weekStart, -4), time: '18:00' }));
-  for (const department of departments) await seeder.publish(venue, department, weekStart);
+  for (const department of departments) {
+    await seeder.publish(venue, department, weekStart);
+  }
 }
 
 function answerAt(seeder: Seeder, weekStart: string) {
@@ -383,7 +387,9 @@ async function seedThisWeek(seeder: Seeder, world: World, weekStart: string) {
     ...declined.map((shift) => () => seeder.respond(shift, DECLINED)),
   ]);
   const [changed, removed] = unanswered.filter(({ untilClose }) => !untilClose);
-  if (!changed || !removed) throw new Error('This Week needs two unanswered Shifts with an end time');
+  if (!changed || !removed) {
+    throw new Error('This Week needs two unanswered Shifts with an end time');
+  }
   seeder.setClock(instantAt({ date: addDays(weekStart, -1), time: '15:00' }));
   const oneHour = 60 * 60 * 1000;
   await seeder.editShift({
@@ -419,7 +425,9 @@ function historyShifts(changes: WeekChanges): ShiftsOfWeek {
 
 function christmasCover(plan: PlannedStaffMember, day: number): PlannedShift[] {
   const cover = CHRISTMAS_COVER[plan.usualRole];
-  if (!cover || (day === MONDAY && KITCHEN_ROLES.includes(plan.usualRole))) return [];
+  if (!cover || (day === MONDAY && KITCHEN_ROLES.includes(plan.usualRole))) {
+    return [];
+  }
   return [[day, ...cover]];
 }
 
@@ -451,13 +459,17 @@ function christmasDayIn(year: number) {
 
 function firstChristmasDayAfter(weekStart: string) {
   let year = Number(weekStart.slice(0, 4));
-  while (weekOf(christmasDayIn(year)) <= weekStart) year += 1;
+  while (weekOf(christmasDayIn(year)) <= weekStart) {
+    year += 1;
+  }
   return christmasDayIn(year);
 }
 
 function lastChristmasDayBefore(weekStart: string) {
   let year = Number(weekStart.slice(0, 4));
-  while (weekOf(addDays(christmasDayIn(year), 1)) >= weekStart) year -= 1;
+  while (weekOf(addDays(christmasDayIn(year), 1)) >= weekStart) {
+    year -= 1;
+  }
   return christmasDayIn(year);
 }
 
@@ -499,12 +511,16 @@ async function seedDraftWeek(seeder: Seeder, { venue, departments }: World, week
     repeatsEveryYear: false,
     followsBankHoliday: false,
   });
-  for (const department of departments) await seeder.copyLastWeek(venue, department, weekStart);
+  for (const department of departments) {
+    await seeder.copyLastWeek(venue, department, weekStart);
+  }
 }
 
 async function seedBoxingDay(seeder: Seeder, { venue, departments }: World, boxingDay: string) {
   const [kitchen] = departments;
-  if (!kitchen) throw new Error('The seed needs a Kitchen');
+  if (!kitchen) {
+    throw new Error('The seed needs a Kitchen');
+  }
   await seeder.addSpecialDay(venue, {
     date: boxingDay,
     note: 'Boxing Day',
@@ -555,7 +571,9 @@ async function setUpVenue(seeder: Seeder, owner: SeedOwner, venueSetUpDate: stri
   }
   const roleIdOf = (name: string) => {
     const id = roleIds.get(name);
-    if (!id) throw new Error(`The seed has no ${name} Role`);
+    if (!id) {
+      throw new Error(`The seed has no ${name} Role`);
+    }
     return id;
   };
 
@@ -585,7 +603,9 @@ async function setUpVenue(seeder: Seeder, owner: SeedOwner, venueSetUpDate: stri
       phone: plan.phone,
       roleId: roleIdOf(plan.usualRole),
     });
-    if (plan.hours) await seeder.setHours(staffMember, plan.hours);
+    if (plan.hours) {
+      await seeder.setHours(staffMember, plan.hours);
+    }
     if (plan.otherRoles) {
       const usualRoleId = roleIdOf(plan.usualRole);
       await seeder.setRoles(staffMember, { usualRoleId, roleIds: [usualRoleId, ...plan.otherRoles.map(roleIdOf)] });
@@ -600,7 +620,9 @@ async function setUpVenue(seeder: Seeder, owner: SeedOwner, venueSetUpDate: stri
 
 async function seedRoleMovedAwayFromBar(seeder: Seeder, { venue, departments }: World, weekStart: string) {
   const [kitchen, bar] = departments;
-  if (!kitchen || !bar) throw new Error('The seed needs a Kitchen and a Bar');
+  if (!kitchen || !bar) {
+    throw new Error('The seed needs a Kitchen and a Bar');
+  }
   const { role: roleName, ...details } = ROLE_MOVED_AWAY;
   const role = await seeder.addRole(venue, { name: roleName, departmentId: bar.id });
   const staffMember = await seeder.addStaffMember(venue, { ...details, roleId: role.id });
@@ -616,7 +638,9 @@ function firstWeekNotStarted({ weekStart, firstDay, today }: FirstWeekNotStarted
 
 function staffMemberNamed(world: World, name: string) {
   const found = world.staff.find(({ plan }) => plan.name === name);
-  if (!found) throw new Error(`The seed has no ${name}`);
+  if (!found) {
+    throw new Error(`The seed has no ${name}`);
+  }
   return found.staffMember;
 }
 
@@ -663,7 +687,9 @@ export async function seedRedLion(seeder: Seeder, { owner, today }: SeedRedLionA
     await seeder.addUnavailableEveryWeek(world.venue, staffMemberNamed(world, name), request);
   }
 
-  for (const { weekStart, shiftsOf } of history.weeks) await seedPublishedWeek({ seeder, world, weekStart, shiftsOf });
+  for (const { weekStart, shiftsOf } of history.weeks) {
+    await seedPublishedWeek({ seeder, world, weekStart, shiftsOf });
+  }
   await seedLastWeek(seeder, world, lastWeek);
   await seedThisWeek(seeder, world, thisWeek);
   await seedPublishedWeek({ seeder, world, weekStart: nextWeek });

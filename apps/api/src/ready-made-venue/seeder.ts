@@ -74,12 +74,16 @@ function didSucceed<Result extends Failed | { ok: true }>(result: Result): resul
 }
 
 function refusalCodeOf(result: Failed | { ok: true }) {
-  if (result.ok) throw new Error('A result that succeeded has no refusal code');
+  if (result.ok) {
+    throw new Error('A result that succeeded has no refusal code');
+  }
   return result.code;
 }
 
 function succeeded<Result extends Failed | { ok: true }>(step: string, result: Result) {
-  if (didSucceed(result)) return result;
+  if (didSucceed(result)) {
+    return result;
+  }
   throw new SeedRefusedError(step, refusalCodeOf(result));
 }
 
@@ -228,7 +232,9 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArguments) {
         venue,
         change: async (tx) => {
           const taken = await freeDateOrRefuse(tx, { venue, toSave });
-          if (taken) return taken;
+          if (taken) {
+            return taken;
+          }
           const specialDay = await createSpecialDay(tx, { venue, toSave });
           return { ok: true as const, specialDay: await shown(tx, { clock, venue, specialDay }) };
         },

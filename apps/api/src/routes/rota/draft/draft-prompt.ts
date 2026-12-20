@@ -168,7 +168,9 @@ function withYear(localDate: string) {
 
 function whoWorks({ staffMemberId, staffMember }: ShiftToDraftAround, { keyOf }: Context) {
   const key = keyOf.get(staffMemberId);
-  if (key) return key;
+  if (key) {
+    return key;
+  }
   return staffMember.archivedAt ? `${staffMember.name} (left)` : `${staffMember.name} (not in <staff>)`;
 }
 
@@ -193,13 +195,17 @@ function shiftLines(shifts: ShiftToDraftAround[], context: Context, shouldInclud
 
 function closedText(localDate: string, departmentClose: DepartmentClose) {
   const closed = closedDayOn(localDate, departmentClose);
-  if (!closed) return null;
+  if (!closed) {
+    return null;
+  }
   return closed.closedBy === closedBy.specialDay ? 'closed for a Special Day' : 'closed, as every week on this day';
 }
 
 function openText(localDate: string, departmentClose: DepartmentClose) {
   const periods = openingPeriodsOn(localDate, departmentClose);
-  if (periods.length === 0) return 'open (no Opening Hours set)';
+  if (periods.length === 0) {
+    return 'open (no Opening Hours set)';
+  }
   return `open ${periods.map(({ opensAt, closesAt }) => `${opensAt}–${closesAt}`).join(', ')}`;
 }
 
@@ -245,17 +251,27 @@ function shiftNeedsBlock({ weekStart, shiftNeeds, roles, departmentClose }: Week
 }
 
 function unavailableWindow({ startsAt, endsAt }: StaffMemberUnavailable['everyWeek'][number]) {
-  if (startsAt && endsAt) return `${startsAt}–${endsAt}`;
-  if (startsAt) return `from ${startsAt}`;
-  if (endsAt) return `until ${endsAt}`;
+  if (startsAt && endsAt) {
+    return `${startsAt}–${endsAt}`;
+  }
+  if (startsAt) {
+    return `from ${startsAt}`;
+  }
+  if (endsAt) {
+    return `until ${endsAt}`;
+  }
   return null;
 }
 
 function unavailableOn(localDate: string, { dates, everyWeek }: StaffMemberUnavailable): string | null {
   const allDay = 'all day';
-  if (dates.some(({ firstDate, lastDate }) => firstDate <= localDate && localDate <= lastDate)) return allDay;
+  if (dates.some(({ firstDate, lastDate }) => firstDate <= localDate && localDate <= lastDate)) {
+    return allDay;
+  }
   const windows = everyWeek.filter(({ days }) => unavailableDaysInclude(days, localDate)).map(unavailableWindow);
-  if (windows.length === 0) return null;
+  if (windows.length === 0) {
+    return null;
+  }
   return windows.includes(null) ? allDay : windows.join(', ');
 }
 

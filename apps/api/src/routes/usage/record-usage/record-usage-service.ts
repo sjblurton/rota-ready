@@ -15,7 +15,9 @@ export function createRecordUsageService({ db, clock }: CreateRecordUsageService
     return db.$transaction(async (tx) => {
       const membership =
         usage.venueId === null ? null : await findVenueMembership(tx, { userId, venueId: usage.venueId });
-      if (usage.venueId !== null && membership?.role !== memberRole.owner) return refuse(apiErrorCode.not_found);
+      if (usage.venueId !== null && membership?.role !== memberRole.owner) {
+        return refuse(apiErrorCode.not_found);
+      }
       const now = clock.now();
       const cutoff = new Date(now.getTime() - DATA_RETENTION_DAYS * MILLISECONDS_PER_DAY);
       await addUsageRecord(tx, {

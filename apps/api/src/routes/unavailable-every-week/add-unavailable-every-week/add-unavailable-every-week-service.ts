@@ -15,7 +15,9 @@ export function createAddUnavailableEveryWeekService({ db, clock }: CreateAddUna
     timeZone: string,
   ): Promise<Refused<'not_found'> | { ok: true; unavailableEveryWeek: AddedUnavailableEveryWeek }> {
     return db.$transaction(async (tx) => {
-      if (!(await lockActiveStaffMemberUntilCommit(tx, staffMemberKey))) return refuse(apiErrorCode.not_found);
+      if (!(await lockActiveStaffMemberUntilCommit(tx, staffMemberKey))) {
+        return refuse(apiErrorCode.not_found);
+      }
       const unavailableEveryWeek = await createUnavailableEveryWeek(tx, staffMemberKey.id, request);
       const clashingShifts = await findClashingShifts(
         tx,

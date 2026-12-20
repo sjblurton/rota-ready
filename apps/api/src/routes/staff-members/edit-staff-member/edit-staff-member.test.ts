@@ -48,13 +48,16 @@ describe('/api/venues/:venueId/staff-members', () => {
 
   beforeEach(async () => {
     roles = new Map();
-    for (const name of ['Bar', 'Floor', 'Kitchen'])
+    for (const name of ['Bar', 'Floor', 'Kitchen']) {
       roles.set(name, await createRole(app.db, { venueId: ownVenue.id, name }));
+    }
   });
 
   function roleNamed(name: string) {
     const role = roles.get(name);
-    if (!role) throw new Error(`No Role named ${name} in the test venue`);
+    if (!role) {
+      throw new Error(`No Role named ${name} in the test venue`);
+    }
     return role;
   }
 

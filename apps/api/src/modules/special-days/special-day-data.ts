@@ -68,7 +68,9 @@ export interface StoredSpecialDay extends SpecialDayRule {
 }
 
 function followed(title: string | null, bankHolidays: BankHoliday[]): FollowedBankHoliday | null {
-  if (title === null) return null;
+  if (title === null) {
+    return null;
+  }
   return { title, dates: bankHolidays.filter((bankHoliday) => bankHoliday.title === title).map(({ date }) => date) };
 }
 
@@ -79,8 +81,12 @@ function shownPeriods(periods: PeriodRow[]) {
 }
 
 function specialDayDepartmentOf({ departmentId, usualHours, periods }: SpecialDayDepartmentRow): SpecialDayDepartment {
-  if (usualHours) return { departmentId, hours: departmentHours.usual };
-  if (periods.length === 0) return { departmentId, hours: departmentHours.closed };
+  if (usualHours) {
+    return { departmentId, hours: departmentHours.usual };
+  }
+  if (periods.length === 0) {
+    return { departmentId, hours: departmentHours.closed };
+  }
   return { departmentId, hours: departmentHours.open, periods: shownPeriods(periods) };
 }
 

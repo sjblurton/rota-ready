@@ -10,7 +10,9 @@ export function createAddShiftNeedService({ db }: { db: Db }) {
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, department.venueId);
       const refused = await roleRefusal(tx, department, request.roleId);
-      if (refused) return refused;
+      if (refused) {
+        return refused;
+      }
       return { ok: true as const, shiftNeed: await createShiftNeed(tx, department, request) };
     });
   };

@@ -39,7 +39,9 @@ export function withStaffMemberLocked<Code extends ApiErrorCode = never>(
 ): Promise<StaffMemberResult<Code | 'not_found'>> {
   return db.$transaction(async (tx) => {
     await lockVenueUntilCommit(tx, key.venueId);
-    if (!(await lockActiveStaffMemberUntilCommit(tx, key))) return refuse(apiErrorCode.not_found);
+    if (!(await lockActiveStaffMemberUntilCommit(tx, key))) {
+      return refuse(apiErrorCode.not_found);
+    }
     return work(tx);
   });
 }
@@ -59,7 +61,9 @@ export function createStaffMemberService({ db, staffLinkKey }: CreateStaffMember
     let current = staffMember;
     while (!current.staffLinkTokenCiphertext) {
       const { token, columns } = newStaffLinkColumns(staffLinkKey);
-      if (await setStaffLinkIfMissing(db, current.id, columns)) return token;
+      if (await setStaffLinkIfMissing(db, current.id, columns)) {
+        return token;
+      }
       current = await findStaffMember(db, current.id);
     }
     return decryptStaffLinkToken(current.staffLinkTokenCiphertext, staffLinkKey);

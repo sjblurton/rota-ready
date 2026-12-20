@@ -141,7 +141,9 @@ describe('the Claude log proxy', () => {
         method: 'POST',
         body: '{}',
       });
-      if (!response.body) throw new Error('The response has no body');
+      if (!response.body) {
+        throw new Error('The response has no body');
+      }
       const reader: ReadableStreamDefaultReader<Uint8Array> = response.body.getReader();
       const first = await reader.read();
       expect(new TextDecoder().decode(first.value)).toContain('propose_shift');

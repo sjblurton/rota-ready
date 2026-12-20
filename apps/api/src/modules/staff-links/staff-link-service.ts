@@ -10,7 +10,9 @@ export function createStaffLinkService({ db }: { db: Db }) {
   return {
     async staffMemberFor(token: string): Promise<Refused<'not_found'> | { ok: true; staffMember: LinkedStaffMember }> {
       const staffMember = await findStaffMemberByTokenHash(db, hashStaffLinkToken(token));
-      if (!staffMember || staffMember.archivedAt) return refuse(apiErrorCode.not_found);
+      if (!staffMember || staffMember.archivedAt) {
+        return refuse(apiErrorCode.not_found);
+      }
       return { ok: true, staffMember };
     },
   };

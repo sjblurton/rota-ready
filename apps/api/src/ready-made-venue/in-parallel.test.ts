@@ -15,7 +15,9 @@ describe("doing the Venue builder's writes in parallel", () => {
       await new Promise((resolve) => setTimeout(resolve, ms));
       running -= 1;
       finished.push(id);
-      if (fails) throw new Error(`task ${id} failed`);
+      if (fails) {
+        throw new Error(`task ${id} failed`);
+      }
       return id;
     };
   }

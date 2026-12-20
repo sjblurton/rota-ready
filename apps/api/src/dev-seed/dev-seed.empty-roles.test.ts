@@ -36,7 +36,9 @@ describe('seeding the busy Venue for the dev User: a Staff Member with no Role i
         roles: { name: string }[];
       }[];
       const bar = departments.find(({ name }) => name === 'Bar');
-      if (!bar) throw new Error('The seed has no Bar');
+      if (!bar) {
+        throw new Error('The seed has no Bar');
+      }
       const barDraft = (await getJson(`/departments/${bar.id}/rotas/${WEEK_AFTER}`)) as {
         rows: { staffMemberId: string }[];
       };

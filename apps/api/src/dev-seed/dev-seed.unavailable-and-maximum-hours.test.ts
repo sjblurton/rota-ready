@@ -49,7 +49,9 @@ describe('seeding the busy Venue for the dev User: Unavailable days on the Rota 
       const everyWeek = (await getJson('/unavailable-every-week')) as UnavailableEveryWeek[];
       aishasDays = weekDays(THIS_WEEK).map((date) => {
         const onDay = unavailableOn(date, unavailableOfStaffMember(aisha ?? '', { dates, everyWeek }));
-        if (!onDay) return null;
+        if (!onDay) {
+          return null;
+        }
         return onDay.allDay ? 'all day' : 'part day';
       });
       const departments = (await getJson('/departments')) as { id: string; name: string }[];

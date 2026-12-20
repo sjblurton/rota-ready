@@ -30,12 +30,16 @@ async function rotaToRemoveFrom(
   { venue, department, weekStart, staffMemberId, now }: RotaToRemoveFromArguments,
 ) {
   const saved = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
-  if (saved) return saved;
+  if (saved) {
+    return saved;
+  }
   const startingStaff = await startingStaffOf(db, department, weekStart);
   if (!startingStaff.includes(staffMemberId)) {
     return refuse(apiErrorCode.not_found);
   }
-  if (weekStart < weekStartOf(now, venue.timeZone)) return refuse(apiErrorCode.rota_week_ended);
+  if (weekStart < weekStartOf(now, venue.timeZone)) {
+    return refuse(apiErrorCode.rota_week_ended);
+  }
   return findOrStartRota(db, department, weekStart);
 }
 
@@ -58,19 +62,28 @@ export function createRemoveRowService({ db, clock }: CreateRemoveRowServiceArgu
     staffMemberId,
   }: RemoveRowArguments): Promise<Refused<'not_found' | 'rota_week_ended' | 'rota_row_shift_started'> | { ok: true }> {
     const rota = await rotaToRemoveFrom(db, { venue, department, weekStart, staffMemberId, now: clock.now() });
-    if ('code' in rota) return rota;
+    if ('code' in rota) {
+      return rota;
+    }
     return db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);
       if (
         !(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id })) ||
         !(await hasRotaRow(tx, { rotaId: rota.id, staffMemberId }))
-      )
+      ) {
         return refuse(apiErrorCode.not_found);
+      }
       const now = clock.now();
-      if (weekStart < weekStartOf(now, venue.timeZone)) return refuse(apiErrorCode.rota_week_ended);
+      if (weekStart < weekStartOf(now, venue.timeZone)) {
+        return refuse(apiErrorCode.rota_week_ended);
+      }
       const shifts = await findLiveShiftsOfStaffMemberOnRota(tx, { rotaId: rota.id, staffMemberId });
-      if (shifts.some(({ startsAt }) => startsAt <= now)) return refuse(apiErrorCode.rota_row_shift_started);
-      for (const shift of shifts) await deleteShift(tx, shift, now);
+      if (shifts.some(({ startsAt }) => startsAt <= now)) {
+        return refuse(apiErrorCode.rota_row_shift_started);
+      }
+      for (const shift of shifts) {
+        await deleteShift(tx, shift, now);
+      }
       await deleteRotaRow(tx, { rotaId: rota.id, staffMemberId });
       await recordRotaHistory(tx, now, {
         venueId: venue.id,

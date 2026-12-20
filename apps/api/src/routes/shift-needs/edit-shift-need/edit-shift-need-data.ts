@@ -17,6 +17,8 @@ export async function updateShiftNeed(
     where: { id, ...ofActiveRoleIn(department) },
     data: columnsOf(request),
   });
-  if (count === 0) return null;
+  if (count === 0) {
+    return null;
+  }
   return shiftNeedOf(await db.shiftNeed.findUniqueOrThrow({ where: { id }, select: shiftNeedColumns }));
 }

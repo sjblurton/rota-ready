@@ -6,7 +6,9 @@ import type { SetOpeningHoursService } from './set-opening-hours-service.js';
 
 export function setOpeningHoursController(setOpeningHours: SetOpeningHoursService) {
   return handlerFor(setOpeningHoursContract, async ({ venue, department, body }) => {
-    if (body.shiftNeeds && !planIncludes(venue.plan, feature.shift_needs)) return refuse(apiErrorCode.not_in_plan);
+    if (body.shiftNeeds && !planIncludes(venue.plan, feature.shift_needs)) {
+      return refuse(apiErrorCode.not_in_plan);
+    }
     const result = await setOpeningHours(department, body);
     return result.ok ? reply(result.openingHours) : result;
   });

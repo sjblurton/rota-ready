@@ -47,7 +47,9 @@ export function createPublishService({ db, clock, staffLinkKey, emailSender, web
     const rota = await findOrStartRota(db, department, weekStart);
     const published = await db.$transaction(async (tx) => {
       const now = clock.now();
-      if (!(await publishDraftRota(tx, rota.id, now))) return false;
+      if (!(await publishDraftRota(tx, rota.id, now))) {
+        return false;
+      }
       await markShiftsOfRotaNotified(tx, rota.id);
       await recordRotaHistory(tx, now, {
         venueId: venue.id,
@@ -57,7 +59,9 @@ export function createPublishService({ db, clock, staffLinkKey, emailSender, web
       });
       return true;
     });
-    if (!published) return refuse(apiErrorCode.rota_already_published);
+    if (!published) {
+      return refuse(apiErrorCode.rota_already_published);
+    }
     const onRota = await findActiveStaffMembersOnRota(db, rota.id);
     const notified = await notifyStaff(
       venue,

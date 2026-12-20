@@ -9,7 +9,9 @@ export function createSetStaffMemberRolesService({ db }: { db: Db }) {
   return function setStaffMemberRoles(key: StaffMemberKey, { roleIds, usualRoleId }: StaffMemberRoles) {
     return withStaffMemberLocked(db, key, async (tx) => {
       const roles = await findActiveRolesAmong(tx, key.venueId, roleIds);
-      if (roles.length !== roleIds.length) return refuse(apiErrorCode.not_found);
+      if (roles.length !== roleIds.length) {
+        return refuse(apiErrorCode.not_found);
+      }
       return saveStaffMember(tx, key, {
         usualRole: { connect: { id: usualRoleId } },
         roles: {

@@ -45,7 +45,9 @@ describe('Draft with AI limits, caps', () => {
     await moveVenueToPreview(app.db, venue.id);
     path = await firstDepartmentPath(app.db, venue.id);
     await createActiveStaffMember(app.db, venue.id, SAM);
-    if (withCover) await createShiftNeed(app.db, { venueId: venue.id, roleName: SAM.role });
+    if (withCover) {
+      await createShiftNeed(app.db, { venueId: venue.id, roleName: SAM.role });
+    }
     app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
   }
 

@@ -3,6 +3,9 @@ import { hardDeleteShift, softDeleteShift } from '#src/modules/shift-notificatio
 import { deletionOf, shiftDeletion } from '#src/modules/shift-notifications/shift-notification.js';
 
 export async function deleteShift(tx: Prisma.TransactionClient, shift: Shift, now: Date) {
-  if (deletionOf(shift) === shiftDeletion.soft) await softDeleteShift(tx, shift.id, now);
-  else await hardDeleteShift(tx, shift.id);
+  if (deletionOf(shift) === shiftDeletion.soft) {
+    await softDeleteShift(tx, shift.id, now);
+  } else {
+    await hardDeleteShift(tx, shift.id);
+  }
 }

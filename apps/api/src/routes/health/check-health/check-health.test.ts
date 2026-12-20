@@ -44,7 +44,9 @@ describe('GET /api/health', () => {
     });
 
     afterEach(async () => {
-      for (const socket of silentSockets) socket.destroy();
+      for (const socket of silentSockets) {
+        socket.destroy();
+      }
       silentSockets.clear();
       await new Promise<void>((resolve) => silentServer.close(() => resolve()));
     });

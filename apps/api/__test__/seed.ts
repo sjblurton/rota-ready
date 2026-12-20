@@ -174,7 +174,9 @@ export async function createRotaFor(
 type ShiftRoleArguments = { venueId: string; staffMemberId: string; role?: string | undefined };
 
 async function shiftRole(db: Db, { venueId, staffMemberId, role }: ShiftRoleArguments) {
-  if (role) return roleFor(db, { venueId, name: role });
+  if (role) {
+    return roleFor(db, { venueId, name: role });
+  }
   const { usualRole } = await db.staffMember.findUniqueOrThrow({
     where: { id: staffMemberId },
     include: { usualRole: true },

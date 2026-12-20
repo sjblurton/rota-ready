@@ -27,7 +27,9 @@ describe('PUT /api/venues/:venueId/managers/:managerId/access/:departmentId', ()
 
   beforeEach(async () => {
     app = await startTestApp();
-    for (const user of [OWNER, MANAGER, OTHER_OWNER, OTHER_MANAGER]) await createUser(app.db, user);
+    for (const user of [OWNER, MANAGER, OTHER_OWNER, OTHER_MANAGER]) {
+      await createUser(app.db, user);
+    }
     venue = await moveVenueToPro(app.db, (await createVenueFor(app.db, OWNER.id, { firstDepartment: 'Kitchen' })).id);
     otherVenue = await moveVenueToPro(
       app.db,

@@ -49,8 +49,12 @@ function diffMigrationsAgainstSchema(shadowDatabaseUrl: string) {
       encoding: 'utf8',
     },
   );
-  if (diff.error) throw diff.error;
-  if (diff.status === NO_DIFFERENCE) return [];
+  if (diff.error) {
+    throw diff.error;
+  }
+  if (diff.status === NO_DIFFERENCE) {
+    return [];
+  }
   if (diff.status !== DIFFERENCE) {
     throw new Error(`prisma migrate diff failed:\n${diff.stdout}${diff.stderr}`);
   }
@@ -78,7 +82,9 @@ async function compareMigrationsWithSchema(serverUrl: string) {
 }
 
 const serverUrl = process.env.DATABASE_URL;
-if (!serverUrl) throw new Error('DATABASE_URL is not set (copy .env.example to .env)');
+if (!serverUrl) {
+  throw new Error('DATABASE_URL is not set (copy .env.example to .env)');
+}
 
 const { drift, waitingToBeDropped } = await compareMigrationsWithSchema(serverUrl);
 
@@ -86,14 +92,18 @@ if (waitingToBeDropped.length > 0) {
   console.log(
     'The migrations still create these, but schema.prisma no longer declares them. Drop them in a later PR, once the API without them is deployed (ADR-0006):',
   );
-  for (const statement of waitingToBeDropped) console.log(`  ${statement};`);
+  for (const statement of waitingToBeDropped) {
+    console.log(`  ${statement};`);
+  }
 }
 
 if (drift.length > 0) {
   console.log(
     '::error::The migrations do not produce schema.prisma. This SQL would bring them in line; add it as a migration, or change schema.prisma to match:',
   );
-  for (const statement of drift) console.log(`${statement};`);
+  for (const statement of drift) {
+    console.log(`${statement};`);
+  }
   process.exit(1);
 }
 

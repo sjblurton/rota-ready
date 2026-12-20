@@ -55,7 +55,9 @@ function createEmailOutbox() {
   const failingAddresses = new Set<string>();
   const sender: EmailSender = {
     send(email) {
-      if (failingAddresses.has(email.to)) return Promise.resolve({ ok: false });
+      if (failingAddresses.has(email.to)) {
+        return Promise.resolve({ ok: false });
+      }
       sent.push(email);
       return Promise.resolve({ ok: true });
     },
@@ -116,10 +118,16 @@ function createScriptedAnswerModel() {
           toolCallReplies.push(reply);
           isStopping ||= reply.stop === true;
         }
-        if (isStopping) break;
+        if (isStopping) {
+          break;
+        }
       }
-      if (toolCallEnding === 'done') return { ok: true, usage: SCRIPTED_TOKENS };
-      if (toolCallEnding === 'wait-for-abort') await untilAborted(request.signal);
+      if (toolCallEnding === 'done') {
+        return { ok: true, usage: SCRIPTED_TOKENS };
+      }
+      if (toolCallEnding === 'wait-for-abort') {
+        await untilAborted(request.signal);
+      }
       return { ok: false, error: new Error('The model stream broke'), usage: NO_TOKENS_USED };
     },
   };
@@ -262,7 +270,9 @@ export async function startTestApp({
   ) {
     const headers: Record<string, string> = {};
     const bearer = token ?? (as && (await signToken(as)));
-    if (bearer) headers.authorization = `Bearer ${bearer}`;
+    if (bearer) {
+      headers.authorization = `Bearer ${bearer}`;
+    }
     const init: RequestInit = { method, headers, ...(signal && { signal }) };
     if (body !== undefined) {
       headers['content-type'] = 'application/json';
@@ -316,7 +326,9 @@ export async function startTestApp({
     async function waitUntil(isConditionMet: () => Promise<boolean>, failure: string) {
       const deadline = performance.now() + BLOCKED_REQUEST_TIMEOUT_MS;
       while (!(await isConditionMet())) {
-        if (performance.now() > deadline) throw new Error(`${failure} on the ${row} row lock in time`);
+        if (performance.now() > deadline) {
+          throw new Error(`${failure} on the ${row} row lock in time`);
+        }
         await new Promise((resolve) => setTimeout(resolve, 10));
       }
     }

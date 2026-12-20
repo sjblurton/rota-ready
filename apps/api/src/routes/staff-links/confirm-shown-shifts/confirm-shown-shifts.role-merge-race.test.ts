@@ -22,7 +22,9 @@ function invertedAcrossAMiddleOne(shifts: TimedShift[]) {
       const firstShift = shifts[first];
       const lastShift = shifts[last];
       const middle = shifts[first + 1];
-      if (firstShift && lastShift && middle && lastShift.id < firstShift.id) return { firstShift, middle, lastShift };
+      if (firstShift && lastShift && middle && lastShift.id < firstShift.id) {
+        return { firstShift, middle, lastShift };
+      }
     }
   }
   throw new Error('No Shift scanned first has a larger id than one scanned last');
@@ -43,8 +45,12 @@ describe('POST /api/staff-links/:token/confirm-shifts while the Owner merges the
     for (;;) {
       const [{ blocked }] = await app.db.$queryRaw<[{ blocked: number }]>`
         SELECT count(*)::int AS blocked FROM pg_stat_activity WHERE wait_event_type = 'Lock'`;
-      if (blocked >= count) return;
-      if (performance.now() > deadline) throw new Error(`Fewer than ${count} queries waited on a lock`);
+      if (blocked >= count) {
+        return;
+      }
+      if (performance.now() > deadline) {
+        throw new Error(`Fewer than ${count} queries waited on a lock`);
+      }
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
   }

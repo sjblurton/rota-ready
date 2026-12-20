@@ -15,26 +15,40 @@ const PING_INTERVAL_MS = 15_000;
 
 export function startServer(clock: Clock) {
   const databaseUrl = process.env.DATABASE_URL;
-  if (!databaseUrl) throw new Error('DATABASE_URL is not set');
+  if (!databaseUrl) {
+    throw new Error('DATABASE_URL is not set');
+  }
 
   const supabaseUrl = process.env.SUPABASE_URL;
-  if (!supabaseUrl) throw new Error('SUPABASE_URL is not set');
+  if (!supabaseUrl) {
+    throw new Error('SUPABASE_URL is not set');
+  }
 
   const staffLinkKey = process.env.STAFF_LINK_KEY;
-  if (!staffLinkKey) throw new Error('STAFF_LINK_KEY is not set');
+  if (!staffLinkKey) {
+    throw new Error('STAFF_LINK_KEY is not set');
+  }
 
   const smtpUrl = process.env.SMTP_URL;
-  if (!smtpUrl) throw new Error('SMTP_URL is not set');
+  if (!smtpUrl) {
+    throw new Error('SMTP_URL is not set');
+  }
 
   const emailFrom = process.env.EMAIL_FROM;
-  if (!emailFrom) throw new Error('EMAIL_FROM is not set');
+  if (!emailFrom) {
+    throw new Error('EMAIL_FROM is not set');
+  }
 
   const webUrl = process.env.WEB_URL;
-  if (!webUrl) throw new Error('WEB_URL is not set');
+  if (!webUrl) {
+    throw new Error('WEB_URL is not set');
+  }
 
   function wholeNumberAboveZero(name: string, fallback: number) {
     const value = Number(process.env[name] ?? fallback);
-    if (!Number.isSafeInteger(value) || value < 1) throw new Error(`${name} must be a whole number above 0`);
+    if (!Number.isSafeInteger(value) || value < 1) {
+      throw new Error(`${name} must be a whole number above 0`);
+    }
     return value;
   }
 
@@ -71,6 +85,8 @@ export function startServer(clock: Clock) {
     appVersion: process.env.RENDER_GIT_COMMIT ?? 'unknown',
   }).listen(port, () => {
     logger.info({ port }, 'API listening');
-    for (const line of startupLines) logger.info(line);
+    for (const line of startupLines) {
+      logger.info(line);
+    }
   });
 }

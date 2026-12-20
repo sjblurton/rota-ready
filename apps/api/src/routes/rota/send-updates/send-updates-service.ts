@@ -61,7 +61,9 @@ export type ShiftUpdate =
 function updatesOf({ nowNotified, notifiedBefore, removal }: SentUpdate): ShiftUpdate[] {
   const { added, changed, removed } = shiftUpdateKind;
   const toldRemoved = removal ? [{ kind: removed, staffMemberId: removal.staffMemberId, times: removal }] : [];
-  if (!nowNotified) return toldRemoved;
+  if (!nowNotified) {
+    return toldRemoved;
+  }
   const { staffMemberId } = nowNotified;
   if (notifiedBefore?.staffMemberId === staffMemberId) {
     return [{ kind: changed, staffMemberId, times: nowNotified, previous: notifiedBefore }];
@@ -118,7 +120,9 @@ export function createSendUpdatesService({
     ({ ok: true } & NotifyResult<StaffMemberToUpdate>) | Refused<'rota_not_published'>
   > {
     const rota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
-    if (rota?.status !== RotaStatus.published) return refuse(apiErrorCode.rota_not_published);
+    if (rota?.status !== RotaStatus.published) {
+      return refuse(apiErrorCode.rota_not_published);
+    }
     const unsent = await db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);
       const shifts = await findLiveAndNotifiedShiftsOfRota(tx, rota.id);
@@ -126,7 +130,9 @@ export function createSendUpdatesService({
         const update = sentUpdateOf(shift, rota.status);
         return update ? [{ shift, update }] : [];
       });
-      for (const { shift, update } of toSend) await writeSentUpdate(tx, shift.id, update);
+      for (const { shift, update } of toSend) {
+        await writeSentUpdate(tx, shift.id, update);
+      }
       if (toSend.length > 0) {
         await recordRotaHistory(tx, clock.now(), {
           venueId: venue.id,

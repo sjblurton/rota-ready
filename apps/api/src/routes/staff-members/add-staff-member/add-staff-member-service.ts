@@ -19,7 +19,9 @@ export function createAddStaffMemberService({ db, staffLinkKey }: CreateAddStaff
     return db.$transaction(async (tx) => {
       await lockVenueUntilCommit(tx, venue.id);
       const role = await findActiveRole(tx, { venueId: venue.id, id: roleId });
-      if (!role) return refuse(apiErrorCode.not_found);
+      if (!role) {
+        return refuse(apiErrorCode.not_found);
+      }
       if ((await countActiveStaffMembers(tx, venue.id)) >= planAllows[venue.plan].staffMemberLimit) {
         return refuse(apiErrorCode.staff_member_limit_reached);
       }

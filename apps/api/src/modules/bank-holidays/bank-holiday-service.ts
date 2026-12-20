@@ -70,22 +70,30 @@ export function createBankHolidayService({ db, clock, source, logger }: CreateBa
 
   async function fetchedBankHolidays(): Promise<BankHolidaysByArea | null> {
     const fetched = await source.fetchBankHolidays();
-    if (!fetched.ok) return null;
+    if (!fetched.ok) {
+      return null;
+    }
     const parsed = govUkBankHolidaysSchema.safeParse(fetched.body);
-    if (parsed.success) return parsed.data;
+    if (parsed.success) {
+      return parsed.data;
+    }
     logger.warn({ issues: parsed.error.issues.length }, 'Bank Holidays from gov.uk were not in the expected shape');
     return null;
   }
 
   async function bankHolidaysByArea(): Promise<BankHolidaysByArea | null> {
     const copy = await findBankHolidayCopy(db);
-    if (copy && copy.refreshAfter > clock.now()) return bankHolidayCopySchema.parse(copy.bankHolidays);
+    if (copy && copy.refreshAfter > clock.now()) {
+      return bankHolidayCopySchema.parse(copy.bankHolidays);
+    }
     const fetched = await fetchedBankHolidays();
     if (fetched) {
       await saveBankHolidayCopy(db, fetched, later(REFRESH_AFTER_MS));
       return fetched;
     }
-    if (!copy) return null;
+    if (!copy) {
+      return null;
+    }
     await delayBankHolidayRefresh(db, later(RETRY_AFTER_FAILURE_MS));
     return bankHolidayCopySchema.parse(copy.bankHolidays);
   }

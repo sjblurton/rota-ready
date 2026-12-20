@@ -6,6 +6,8 @@ export async function settleUnsentChangesOfDepartment(tx: Prisma.TransactionClie
   const shifts = await findShiftsOfPublishedRotasOfDepartment(tx, departmentId);
   for (const shift of shifts) {
     const update = sentUpdateOf(shift, RotaStatus.published);
-    if (update) await writeSentUpdate(tx, shift.id, update);
+    if (update) {
+      await writeSentUpdate(tx, shift.id, update);
+    }
   }
 }

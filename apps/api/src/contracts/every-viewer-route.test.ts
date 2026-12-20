@@ -60,7 +60,9 @@ const FIELDS_A_MANAGER_MAY_GET = new Set([
 ]);
 
 function keysOf(value: unknown): string[] {
-  if (Array.isArray(value)) return value.flatMap(keysOf);
+  if (Array.isArray(value)) {
+    return value.flatMap(keysOf);
+  }
   if (value && typeof value === 'object') {
     return Object.entries(value).flatMap(([key, inner]) => [key, ...keysOf(inner)]);
   }

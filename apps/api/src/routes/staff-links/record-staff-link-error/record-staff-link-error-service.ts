@@ -25,7 +25,9 @@ export function createRecordStaffLinkErrorService({
     token: string,
     report: ReportStaffLinkError,
   ): Promise<{ ok: true }> {
-    if (!reportLimit.tryToReport(`error:${staffMember.id}`)) return { ok: true };
+    if (!reportLimit.tryToReport(`error:${staffMember.id}`)) {
+      return { ok: true };
+    }
     const { stack, mapped } = await mapBrowserStack(withoutStaffLinkToken({ text: report.stack, token }));
     await db.$transaction((tx) =>
       saveErrorOccurrence(tx, {

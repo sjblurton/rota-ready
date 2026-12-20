@@ -60,7 +60,9 @@ function bodyOf(req: IncomingMessage): Promise<Buffer> {
 function forwardedHeaders(req: IncomingMessage): Headers {
   const headers = new Headers();
   for (const [name, value] of Object.entries(req.headers)) {
-    if (value === undefined || NOT_FORWARDED_REQUEST_HEADERS.has(name)) continue;
+    if (value === undefined || NOT_FORWARDED_REQUEST_HEADERS.has(name)) {
+      continue;
+    }
     headers.set(name, Array.isArray(value) ? value.join(', ') : value);
   }
   return headers;
@@ -69,7 +71,9 @@ function forwardedHeaders(req: IncomingMessage): Headers {
 function forwardedResponseHeaders(upstream: Response): Record<string, string> {
   const headers: Record<string, string> = {};
   for (const [name, value] of upstream.headers) {
-    if (!NOT_FORWARDED_RESPONSE_HEADERS.has(name)) headers[name] = value;
+    if (!NOT_FORWARDED_RESPONSE_HEADERS.has(name)) {
+      headers[name] = value;
+    }
   }
   return headers;
 }
@@ -121,7 +125,9 @@ async function relay(
     await relayToUpstream({ req, res, url: `${upstream.replace(/\/$/, '')}${path}`, requestBody, relayed });
   } catch (error) {
     relayed.response += `proxy error: ${error instanceof Error ? error.message : String(error)}`;
-    if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain' });
+    if (!res.headersSent) {
+      res.writeHead(502, { 'content-type': 'text/plain' });
+    }
   }
   const call: LoggedCall = {
     at: new Date().toISOString(),
@@ -143,8 +149,9 @@ export async function startClaudeLogProxy({
   port,
   nodeEnv,
 }: ClaudeLogProxyOptions): Promise<ClaudeLogProxy> {
-  if (nodeEnv === 'production')
+  if (nodeEnv === 'production') {
     throw new Error('The Claude log proxy is for local development: NODE_ENV is production.');
+  }
   await mkdir(path.dirname(logFile), { recursive: true });
   const server = createServer((req, res) => {
     void relay(req, res, { upstream, logFile });

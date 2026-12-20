@@ -65,7 +65,9 @@ function errorResponses(declared: AnyContract) {
 }
 
 function successResponse({ response }: AnyContract) {
-  if (response.status === 204) return { '204': { description: 'No content' } };
+  if (response.status === 204) {
+    return { '204': { description: 'No content' } };
+  }
   if ('events' in response) {
     return {
       '200': {

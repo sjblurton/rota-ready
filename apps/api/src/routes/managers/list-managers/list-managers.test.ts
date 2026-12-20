@@ -26,7 +26,9 @@ describe('GET /api/venues/:venueId/managers', () => {
 
   beforeEach(async () => {
     app = await startTestApp();
-    for (const user of [OWNER, MANAGER, NO_ACCESS_MANAGER, OTHER_OWNER, OTHER_MANAGER]) await createUser(app.db, user);
+    for (const user of [OWNER, MANAGER, NO_ACCESS_MANAGER, OTHER_OWNER, OTHER_MANAGER]) {
+      await createUser(app.db, user);
+    }
     venue = await createVenueFor(app.db, OWNER.id, { firstDepartment: 'Kitchen' });
     otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' });
     kitchen = await firstDepartmentOf(app.db, venue.id);

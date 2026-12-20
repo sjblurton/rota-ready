@@ -27,11 +27,15 @@ export function createDeleteShiftService({ db, clock }: CreateDeleteShiftService
     shiftId,
   }: DeleteOneShiftArguments): Promise<Refused<'not_found'> | { ok: true }> {
     const rota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
-    if (!rota) return refuse(apiErrorCode.not_found);
+    if (!rota) {
+      return refuse(apiErrorCode.not_found);
+    }
     return db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);
       const shift = await findShiftInWeek(tx, { id: shiftId, departmentId: department.id, weekStart });
-      if (!shift) return refuse(apiErrorCode.not_found);
+      if (!shift) {
+        return refuse(apiErrorCode.not_found);
+      }
       const now = clock.now();
       await deleteShift(tx, shift, now);
       await recordRotaHistory(tx, now, {

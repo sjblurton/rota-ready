@@ -33,8 +33,12 @@ async function untilNoSessions(admin: pg.Client, database: string) {
   const deadline = performance.now() + SESSIONS_CLOSED_TIMEOUT_MS;
   for (;;) {
     const { rowCount } = await admin.query('SELECT 1 FROM pg_stat_activity WHERE datname = $1', [database]);
-    if (rowCount === 0) return;
-    if (performance.now() > deadline) throw new Error(`Sessions on ${database} did not close in time`);
+    if (rowCount === 0) {
+      return;
+    }
+    if (performance.now() > deadline) {
+      throw new Error(`Sessions on ${database} did not close in time`);
+    }
     await new Promise((resolve) => setTimeout(resolve, SESSIONS_CLOSED_POLL_MS));
   }
 }

@@ -7,7 +7,9 @@ export function createRemoveUnavailableEveryWeekService({ db }: { db: Db }) {
   return async function removeUnavailableEveryWeek(
     key: UnavailableEveryWeekKey,
   ): Promise<Refused<'not_found'> | { ok: true }> {
-    if (!(await deleteUnavailableEveryWeek(db, key))) return refuse(apiErrorCode.not_found);
+    if (!(await deleteUnavailableEveryWeek(db, key))) {
+      return refuse(apiErrorCode.not_found);
+    }
     return { ok: true };
   };
 }

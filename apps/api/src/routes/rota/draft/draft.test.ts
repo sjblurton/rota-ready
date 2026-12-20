@@ -46,13 +46,17 @@ function shapeOf(events: ParsedEvent[]) {
 }
 
 async function readUntil(response: Response, text: string) {
-  if (!response.body) throw new Error('The response has no body');
+  if (!response.body) {
+    throw new Error('The response has no body');
+  }
   const reader: ReadableStreamDefaultReader<Uint8Array> = response.body.getReader();
   const decoder = new TextDecoder();
   let received = '';
   while (!received.includes(text)) {
     const { value, done } = await reader.read();
-    if (done) break;
+    if (done) {
+      break;
+    }
     received += decoder.decode(value, { stream: true });
   }
   return received;
