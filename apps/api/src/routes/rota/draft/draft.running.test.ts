@@ -17,13 +17,16 @@ const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: 
 const TUESDAY_9_TO_5 = { staff_member: 's1', date: '2026-01-13', start: '09:00', end: '17:00', role: 'Chef' };
 const ELEVEN_MINUTES_MS = 11 * 60 * 1000;
 
+type StartAppArguments = { draftLimits?: Partial<DraftSettings>; withCover?: boolean };
+type DraftArguments = { weekStart?: string; body?: object };
+
 describe('Draft with AI limits, drafts running at once', () => {
   let app: TestApp;
   let response: Response;
   let venue: { id: string };
   let path: string;
 
-  async function startApp(draftLimits: Partial<DraftSettings> = {}, { withCover = true } = {}) {
+  async function startApp({ draftLimits, withCover = true }: StartAppArguments = {}) {
     app = await startTestApp({ draftLimits: { draftsPerTenMinutes: 100, ...draftLimits } });
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
@@ -39,7 +42,7 @@ describe('Draft with AI limits, drafts running at once', () => {
     app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
   }
 
-  function draft(weekStart = NEXT_WEEK, body: object = {}) {
+  function draft({ weekStart = NEXT_WEEK, body = {} }: DraftArguments = {}) {
     return app.request('POST', `${path}/rotas/${weekStart}/draft`, { as: OWNER, body });
   }
 
@@ -96,7 +99,7 @@ describe('Draft with AI limits, drafts running at once', () => {
     describe('and a different Week is drafted', () => {
       beforeEach(async () => {
         app.answerModel.callToolWith([[{ ...TUESDAY_9_TO_5, date: '2026-01-20' }]]);
-        response = await draft('2026-01-19');
+        response = await draft({ weekStart: '2026-01-19' });
       });
 
       it('is allowed', () => {

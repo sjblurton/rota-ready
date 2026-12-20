@@ -40,7 +40,7 @@ async function sendUpdatesPath(db: Db, { venueId, weekStart = WEEK_START }: Send
 }
 
 function recipients(app: TestApp) {
-  return app.outbox.sent.map((email) => email.to).sort();
+  return app.outbox.sent.map((email) => email.to).toSorted();
 }
 
 function emailTo(app: TestApp, address: string) {

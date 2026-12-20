@@ -89,7 +89,7 @@ function describeUpdate(update: ShiftUpdate, timeZone: string) {
 function updatesFor(staffMember: StaffMember, updates: ShiftUpdate[]) {
   return updates
     .filter(({ staffMemberId }) => staffMemberId === staffMember.id)
-    .sort((a, b) => a.times.startsAt.getTime() - b.times.startsAt.getTime());
+    .toSorted((a, b) => a.times.startsAt.getTime() - b.times.startsAt.getTime());
 }
 
 type SendUpdatesArguments = {
@@ -121,7 +121,8 @@ export function createSendUpdatesService({
     if (rota?.status !== RotaStatus.published) return refuse(apiErrorCode.rota_not_published);
     const unsent = await db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);
-      const toSend = (await findLiveAndNotifiedShiftsOfRota(tx, rota.id)).flatMap((shift) => {
+      const shifts = await findLiveAndNotifiedShiftsOfRota(tx, rota.id);
+      const toSend = shifts.flatMap((shift) => {
         const update = sentUpdateOf(shift, rota.status);
         return update ? [{ shift, update }] : [];
       });

@@ -18,6 +18,8 @@ const NEXT_WEEK = '2026-01-12';
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
 const TUESDAY_9_TO_5 = { staff_member: 's1', date: '2026-01-13', start: '09:00', end: '17:00', role: 'Chef' };
 
+type DraftArguments = { weekStart?: string; body?: object };
+
 describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/draft, when it is refused', () => {
   let app: TestApp;
   let response: Response;
@@ -26,7 +28,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
   let department: { id: string };
   let otherDepartment: { id: string };
 
-  function draft(weekStart = NEXT_WEEK, body: object | undefined = {}) {
+  function draft({ weekStart = NEXT_WEEK, body = {} }: DraftArguments = {}) {
     return app.request('POST', `/api/venues/${venue.id}/departments/${department.id}/rotas/${weekStart}/draft`, {
       as: OWNER,
       body,
@@ -155,7 +157,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
   describe('when the Week start is not a Monday', () => {
     beforeEach(async () => {
       await startApp();
-      response = await draft('2026-01-13');
+      response = await draft({ weekStart: '2026-01-13' });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -166,7 +168,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
   describe('when the instructions are over 1,000 characters', () => {
     beforeEach(async () => {
       await startApp({ draftEnabled: false });
-      response = await draft(NEXT_WEEK, { instructions: 'x'.repeat(1001) });
+      response = await draft({ body: { instructions: 'x'.repeat(1001) } });
     });
 
     it('responds with 400 before the feature check', async () => {
@@ -193,7 +195,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
   describe('when the Week has started', () => {
     beforeEach(async () => {
       await startApp();
-      response = await draft('2026-01-05');
+      response = await draft({ weekStart: '2026-01-05' });
     });
 
     it('responds with 409 and the shift_started code', async () => {

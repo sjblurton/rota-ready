@@ -86,9 +86,9 @@ describe('DELETE /api/venues/:venueId/managers/:managerId', () => {
     it('takes the Venue membership and the access, and keeps the other Managers', async () => {
       const members = await app.db.venueMember.findMany({ where: { venueId: venue.id } });
       const access = await app.db.departmentAccess.findMany();
-      expect([members.map(({ userId }) => userId).sort(), access.map(({ userId }) => userId).sort()]).toEqual([
-        [OWNER.id, KEPT_MANAGER.id].sort(),
-        [KEPT_MANAGER.id, OTHER_MANAGER.id].sort(),
+      expect([members.map(({ userId }) => userId).toSorted(), access.map(({ userId }) => userId).toSorted()]).toEqual([
+        [OWNER.id, KEPT_MANAGER.id].toSorted(),
+        [KEPT_MANAGER.id, OTHER_MANAGER.id].toSorted(),
       ]);
     });
 

@@ -17,13 +17,16 @@ const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: 
 const TUESDAY_9_TO_5 = { staff_member: 's1', date: '2026-01-13', start: '09:00', end: '17:00', role: 'Chef' };
 const WEDNESDAY_9_TO_5 = { ...TUESDAY_9_TO_5, date: '2026-01-14' };
 
+type StartAppArguments = { draftLimits?: Partial<DraftSettings>; withCover?: boolean };
+type DraftArguments = { weekStart?: string; body?: object };
+
 describe('Draft with AI limits, retries that count as new drafts', () => {
   let app: TestApp;
   let response: Response;
   let venue: { id: string };
   let path: string;
 
-  async function startApp(draftLimits: Partial<DraftSettings> = {}, { withCover = true } = {}) {
+  async function startApp({ draftLimits, withCover = true }: StartAppArguments = {}) {
     app = await startTestApp({ draftLimits: { draftsPerTenMinutes: 100, ...draftLimits } });
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
@@ -39,12 +42,12 @@ describe('Draft with AI limits, retries that count as new drafts', () => {
     app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
   }
 
-  function draft(weekStart = NEXT_WEEK, body: object = {}) {
+  function draft({ weekStart = NEXT_WEEK, body = {} }: DraftArguments = {}) {
     return app.request('POST', `${path}/rotas/${weekStart}/draft`, { as: OWNER, body });
   }
 
-  async function draftToTheEnd(weekStart = NEXT_WEEK, body: object = {}) {
-    const drafted = await draft(weekStart, body);
+  async function draftToTheEnd(draftArguments: DraftArguments = {}) {
+    const drafted = await draft(draftArguments);
     await drafted.text();
     return drafted;
   }
@@ -71,9 +74,9 @@ describe('Draft with AI limits, retries that count as new drafts', () => {
   afterEach(() => app.close());
   describe('when the Owner retries a draft that finished', () => {
     beforeEach(async () => {
-      await startApp({ draftsPerMonth: 1 });
+      await startApp({ draftLimits: { draftsPerMonth: 1 } });
       await draftToTheEnd();
-      response = await draft(NEXT_WEEK, { retry: true });
+      response = await draft({ body: { retry: true } });
     });
 
     it('counts as a new draft, so the Venue has none left', () => {
@@ -83,11 +86,11 @@ describe('Draft with AI limits, retries that count as new drafts', () => {
 
   describe('when the Owner retries a draft that failed', () => {
     beforeEach(async () => {
-      await startApp({ draftsPerMonth: 1 });
+      await startApp({ draftLimits: { draftsPerMonth: 1 } });
       app.answerModel.callToolWith([[TUESDAY_9_TO_5]], 'fail');
       await draftToTheEnd();
       app.answerModel.callToolWith([[WEDNESDAY_9_TO_5]]);
-      response = await draft(NEXT_WEEK, { retry: true });
+      response = await draft({ body: { retry: true } });
     });
 
     it('carries on without using up another draft', () => {
@@ -97,12 +100,12 @@ describe('Draft with AI limits, retries that count as new drafts', () => {
 
   describe('when a stopped draft has no retry to carry on, because the Owner drafted again since', () => {
     beforeEach(async () => {
-      await startApp({ draftsPerMonth: 2 });
+      await startApp({ draftLimits: { draftsPerMonth: 2 } });
       const running = await startDraftThatWaitsForStop();
       await running.stop();
       app.setClock('2026-01-05T12:01:00.000Z');
       await draftToTheEnd();
-      response = await draft(NEXT_WEEK, { retry: true });
+      response = await draft({ body: { retry: true } });
     });
 
     it('counts the retry as a new draft', () => {

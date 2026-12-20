@@ -35,7 +35,7 @@ function paletteOf(frames: RgbaFrame[]) {
     }
   }
   return [...counts]
-    .sort((a, b) => b[1] - a[1])
+    .toSorted((a, b) => b[1] - a[1])
     .slice(0, 255)
     .map(([bucket]) => bucketCentre(bucket));
 }

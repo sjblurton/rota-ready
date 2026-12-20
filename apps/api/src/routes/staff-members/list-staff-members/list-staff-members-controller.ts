@@ -7,6 +7,6 @@ import type { ListStaffMembersService } from './list-staff-members-service.js';
 export function listStaffMembersController(listStaffMembers: ListStaffMembersService) {
   return handlerFor(listStaffMembersContract, async ({ venue }) => {
     const list = await listStaffMembers(venue.id);
-    return reply(list.map(toStaffMember).sort(byStaffMemberName));
+    return reply(list.map(toStaffMember).toSorted(byStaffMemberName));
   });
 }

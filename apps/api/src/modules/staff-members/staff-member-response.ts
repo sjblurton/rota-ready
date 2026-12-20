@@ -8,7 +8,7 @@ export function toStaffMember(staffMember: StaffMemberWithRoles) {
     id,
     name,
     usualRole,
-    roles: roles.map(({ role }) => role).sort(byRoleName),
+    roles: roles.map(({ role }) => role).toSorted(byRoleName),
     email,
     phone,
     targetHours: hoursFromMinutes(targetMinutes),

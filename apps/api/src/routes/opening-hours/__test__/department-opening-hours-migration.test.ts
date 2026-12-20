@@ -19,7 +19,7 @@ const OTHER_MAIN = '55555555-5555-4555-8555-555555555555';
 const migrationNames = readdirSync(MIGRATIONS, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map(({ name }) => name)
-  .sort();
+  .toSorted();
 const migrationsBefore = migrationNames.filter((name) => name < DEPARTMENT_HOURS_MIGRATION);
 const hoursMigrations = [DEPARTMENT_HOURS_MIGRATION, VALIDATE_DEPARTMENT_HOURS_MIGRATION];
 const dropMigrations = [DROP_VENUE_CLOSE_DOWN_MIGRATION];

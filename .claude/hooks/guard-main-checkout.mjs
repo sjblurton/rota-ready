@@ -94,12 +94,14 @@ function splitIntoSimpleCommands(tokens) {
 
 function expand(word, variables) {
   let unresolved = false;
-  const expanded = word.replace(/^~(?=\/|$)/, homedir()).replaceAll(/\$\{(\w+)\}|\$(\w+)/g, (_match, braced, bare) => {
-    const name = braced ?? bare;
-    const value = variables.get(name) ?? process.env[name];
-    if (value === undefined) unresolved = true;
-    return value ?? '';
-  });
+  const expanded = word
+    .replace(/^~(?=\/|$)/, () => homedir())
+    .replaceAll(/\$\{(\w+)\}|\$(\w+)/g, (_match, braced, bare) => {
+      const name = braced ?? bare;
+      const value = variables.get(name) ?? process.env[name];
+      if (value === undefined) unresolved = true;
+      return value ?? '';
+    });
   if (unresolved || /\$\(|`/.test(word)) return unresolvable;
   return expanded;
 }
@@ -217,7 +219,7 @@ function findBlockedGitCommand(shellCommand, startDirectory) {
   const simpleCommands = splitIntoSimpleCommands(tokenize(shellCommand));
   for (const { words: rawWords, after } of simpleCommands) {
     if (after === '(') directoriesOutsideSubshells.push(directory);
-    else if (after === ')') directory = directoriesOutsideSubshells.pop() ?? directory;
+    if (after === ')') directory = directoriesOutsideSubshells.pop() ?? directory;
     const { command: words, assignments } = takeAssignmentsAndPrefixes(rawWords, variables);
     const program = path.basename(words[0] ?? '');
     if (program === 'set' && words.some((word) => /^-\w*e/.test(word))) stopsOnError = true;

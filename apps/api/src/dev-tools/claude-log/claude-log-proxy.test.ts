@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { anthropicAnswerModel, type ToolCallsEnding } from '#src/lib/answer-model.js';
 import { startClaudeLogProxy, type ClaudeLogProxy, type LoggedCall } from './claude-log-proxy.js';
@@ -66,8 +66,8 @@ describe('the Claude log proxy', () => {
   let secondHalfReleased: Promise<void>;
 
   beforeEach(async () => {
-    folder = await mkdtemp(join(tmpdir(), 'claude-log-'));
-    logFile = join(folder, 'calls.jsonl');
+    folder = await mkdtemp(path.join(tmpdir(), 'claude-log-'));
+    logFile = path.join(folder, 'calls.jsonl');
     const secondHalf: PromiseWithResolvers<void> = Promise.withResolvers();
     secondHalfReleased = secondHalf.promise;
     releaseSecondHalf = secondHalf.resolve;

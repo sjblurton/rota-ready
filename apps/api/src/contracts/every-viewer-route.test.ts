@@ -112,7 +112,7 @@ describe('when the app is running, every route open to a Manager who can view a 
   afterEach(() => app.close());
 
   it('is the Venue, its Departments, their Rota statuses and a Published Rota, and nothing that changes anything', () => {
-    expect(routes.map(({ method, route }) => `${method} ${route}`).sort()).toEqual([
+    expect(routes.map(({ method, route }) => `${method} ${route}`).toSorted()).toEqual([
       'GET /api/venues/:venueId',
       'GET /api/venues/:venueId/departments',
       'GET /api/venues/:venueId/departments/:departmentId/published-rotas/:weekStart',
@@ -189,7 +189,7 @@ describe('when the app is running, every route open to a Manager who can view a 
       const departments = (await (
         await app.request('GET', `/api/venues/${venueId}/departments`, { as: OWNER })
       ).json()) as { id: string }[];
-      expect(departments.map(({ id }) => id).sort()).toEqual([floor.id, kitchen.id].sort());
+      expect(departments.map(({ id }) => id).toSorted()).toEqual([floor.id, kitchen.id].toSorted());
     });
   });
 

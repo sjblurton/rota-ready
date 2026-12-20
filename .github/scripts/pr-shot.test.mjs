@@ -44,8 +44,8 @@ describe('pr-shot', () => {
     return file;
   }
 
-  function branchFiles(commit) {
-    return git(origin, 'ls-tree', '-r', '--name-only', commit).split('\n');
+  function filesOnScreenshotsBranch() {
+    return git(origin, 'ls-tree', '-r', '--name-only', 'pr-screenshots').split('\n');
   }
 
   beforeEach(() => {
@@ -102,7 +102,7 @@ describe('pr-shot', () => {
     });
 
     it('stores both under the PR folder', () => {
-      expect(branchFiles('pr-screenshots')).toEqual(['12/after.png', '12/before.png', 'README.md']);
+      expect(filesOnScreenshotsBranch()).toEqual(['12/after.png', '12/before.png', 'README.md']);
     });
   });
 
@@ -122,13 +122,7 @@ describe('pr-shot', () => {
     });
 
     it('keeps every image on the branch', () => {
-      expect(branchFiles('pr-screenshots')).toEqual([
-        '7/four.png',
-        '7/one.png',
-        '7/three.png',
-        '7/two.png',
-        'README.md',
-      ]);
+      expect(filesOnScreenshotsBranch()).toEqual(['7/four.png', '7/one.png', '7/three.png', '7/two.png', 'README.md']);
     });
 
     it('keeps every printed link readable at its pinned commit', () => {
