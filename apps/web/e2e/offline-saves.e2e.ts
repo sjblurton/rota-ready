@@ -54,7 +54,7 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     context = await browser.newContext({ viewport: phone390, hasTouch: true, isMobile: true });
     page = await openPageIn(context);
     page.on('request', (request) => {
-      if (request.method() !== 'GET' && request.url().includes('/shifts') && !isOnlineAndMaySend) {
+      if (!isOnlineAndMaySend && request.method() !== 'GET' && request.url().includes('/shifts')) {
         throw new Error(`Sent ${request.method()} ${request.url()} by itself`);
       }
     });
@@ -96,7 +96,6 @@ test.describe.serial('Saving with no signal, on a phone', () => {
 
     isOnlineAndMaySend = false;
     await comeBackOnline();
-    await page.waitForTimeout(500);
     isOnlineAndMaySend = true;
     await page.reload();
     await expect(grid()).toBeVisible();
