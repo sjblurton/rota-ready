@@ -77,6 +77,22 @@ for (const width of [360, 390]) {
       return pageBefore;
     }
 
+    async function settledBox(locator: Locator) {
+      let previous = '';
+      let box = { x: 0, y: 0, width: 0, height: 0 };
+      await expect
+        .poll(async () => {
+          const next = await locator.boundingBox();
+          if (!next) return false;
+          const settled = JSON.stringify(next) === previous;
+          previous = JSON.stringify(next);
+          box = next;
+          return settled;
+        })
+        .toBe(true);
+      return box;
+    }
+
     async function expectAbove(upper: Locator, lower: Locator) {
       await expect
         .poll(async () => {
@@ -328,6 +344,7 @@ for (const width of [360, 390]) {
         test('shows the Back online toast above the dialog', async () => {
           const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Back online' });
           await expect(toast).toBeVisible();
+          expect((await settledBox(toast)).y).toBeGreaterThanOrEqual(0);
           const zIndexOf = (locator: Locator) =>
             locator.evaluate((element) => Number(getComputedStyle(element).zIndex));
           const layers = {
@@ -361,15 +378,13 @@ for (const width of [360, 390]) {
       test('shows the message at the top, clear of the buttons', async () => {
         const toast = page.locator('[data-sonner-toast][data-type="error"]');
         await expect(toast).toBeVisible();
-        const toastBox = await toast.boundingBox();
+        const toastBox = await settledBox(toast);
+        expect(toastBox.y).toBeGreaterThanOrEqual(0);
         const submitBox = await dialog().getByRole('button', { name: 'Add Shift' }).boundingBox();
         const cancelBox = await footer().getByRole('button', { name: 'Cancel' }).boundingBox();
-        expect(toastBox).not.toBeNull();
         expect(submitBox).not.toBeNull();
         expect(cancelBox).not.toBeNull();
-        expect((toastBox?.y ?? 0) + (toastBox?.height ?? 0)).toBeLessThan(
-          Math.min(submitBox?.y ?? 0, cancelBox?.y ?? 0),
-        );
+        expect(toastBox.y + toastBox.height).toBeLessThan(Math.min(submitBox?.y ?? 0, cancelBox?.y ?? 0));
       });
 
       test('lets the person tap the button again straight away', async () => {
