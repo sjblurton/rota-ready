@@ -47,7 +47,6 @@ export function AddShiftDialog({ rotaRef, staffMember, day, phone }: AddShiftDia
       day={day}
       open={open}
       onOpenChange={setOpen}
-      phone={phone !== undefined}
       {...(phone?.triggerHidden ? {} : { trigger })}
     />
   );

@@ -16,7 +16,7 @@ export function useExpandedShiftNeeds(rows: ShiftNeedRow[]) {
   if (wasSubmitted || added.length > 0) {
     const withErrors = wasSubmitted ? rows.filter((_, index) => errors.shiftNeeds?.[index]).map(({ id }) => id) : [];
     setSeen({ rowIds: rows.map(({ id }) => id), submitCount });
-    setExpanded([...new Set([...expanded, ...added, ...withErrors])]);
+    setExpanded((previous) => [...new Set([...previous, ...added, ...withErrors])]);
   }
 
   return { expanded, setExpanded };
