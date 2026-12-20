@@ -3,14 +3,7 @@ import { PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/shadcn/components/ui/dialog';
+import { FormDialog } from '@/components/form-dialog/form-dialog';
 import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { AddShiftNeedForm } from './add-shift-need-form/add-shift-need-form';
 
@@ -25,8 +18,10 @@ export function AddShiftNeedDialog({ department, weekday }: AddShiftNeedDialogPr
   const weekdayName = t(`openingHours.weekday.${weekday}`);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
+    <FormDialog
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
         <Button
           variant="outline"
           size="sm"
@@ -36,14 +31,12 @@ export function AddShiftNeedDialog({ department, weekday }: AddShiftNeedDialogPr
           <PlusIcon aria-hidden="true" />
           {t('shiftNeeds.add.button')}
         </Button>
-      </DialogTrigger>
-      <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{t('shiftNeeds.add.title', { weekday: weekdayName })}</DialogTitle>
-          <DialogDescription>{t('shiftNeeds.form.description')}</DialogDescription>
-        </DialogHeader>
-        <AddShiftNeedForm department={department} weekday={weekday} onDone={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
+      }
+      title={t('shiftNeeds.add.title', { weekday: weekdayName })}
+      description={t('shiftNeeds.form.description')}
+      closeButtonOnComputer={false}
+    >
+      <AddShiftNeedForm department={department} weekday={weekday} onDone={() => setOpen(false)} />
+    </FormDialog>
   );
 }

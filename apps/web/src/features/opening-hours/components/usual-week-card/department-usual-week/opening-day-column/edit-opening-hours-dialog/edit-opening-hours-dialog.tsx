@@ -2,14 +2,7 @@ import { type Weekday } from '@rota-ready/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/shadcn/components/ui/dialog';
+import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { EditDayForm } from './edit-day-form/edit-day-form';
 import { EditDayWithShiftNeeds } from './edit-day-with-shift-needs/edit-day-with-shift-needs';
 import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
@@ -26,8 +19,10 @@ export function EditOpeningHoursDialog({ department, weekday, hasShiftNeeds }: E
   const weekdayName = t(`openingHours.weekday.${weekday}`);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
+    <FormDialog
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
         <Button
           variant="ghost"
           size="sm"
@@ -37,22 +32,19 @@ export function EditOpeningHoursDialog({ department, weekday, hasShiftNeeds }: E
         >
           {t('openingHours.edit.button')}
         </Button>
-      </DialogTrigger>
-      <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>
-            {t(hasShiftNeeds ? 'openingHours.edit.titleWithShiftNeeds' : 'openingHours.edit.title', {
-              weekday: weekdayName,
-            })}
-          </DialogTitle>
-          <DialogDescription>{t('openingHours.edit.description')}</DialogDescription>
-        </DialogHeader>
-        {hasShiftNeeds ? (
-          <EditDayWithShiftNeeds department={department} weekday={weekday} onDone={() => setOpen(false)} />
-        ) : (
-          <EditDayForm department={department} weekday={weekday} shiftNeeds={null} onDone={() => setOpen(false)} />
-        )}
-      </DialogContent>
-    </Dialog>
+      }
+      title={t(hasShiftNeeds ? 'openingHours.edit.titleWithShiftNeeds' : 'openingHours.edit.title', {
+        weekday: weekdayName,
+      })}
+      description={t('openingHours.edit.description')}
+      size="wide"
+      closeButtonOnComputer={false}
+    >
+      {hasShiftNeeds ? (
+        <EditDayWithShiftNeeds department={department} weekday={weekday} onDone={() => setOpen(false)} />
+      ) : (
+        <EditDayForm department={department} weekday={weekday} shiftNeeds={null} onDone={() => setOpen(false)} />
+      )}
+    </FormDialog>
   );
 }

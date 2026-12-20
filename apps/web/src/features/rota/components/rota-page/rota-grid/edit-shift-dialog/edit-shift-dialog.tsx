@@ -2,14 +2,7 @@ import { formatLocalDate, shiftFormValues, type Shift } from '@rota-ready/shared
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/shadcn/components/ui/dialog';
+import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { type ShiftSummary } from './delete-shift-dialog/delete-shift-dialog';
 import { EditShiftForm } from './edit-shift-form/edit-shift-form';
 import { ShiftWarningDescriptions } from './shift-warning-descriptions/shift-warning-descriptions';
@@ -36,28 +29,29 @@ export function EditShiftDialog({ rotaRef, shift, times }: EditShiftDialogProps)
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-auto px-1 py-0.5 font-normal"
-          aria-label={t('rota.editShift.label', summary)}
-          id={shiftButtonId(shift.id)}
-          aria-describedby={warnings.describedBy}
-        >
-          {times}
-        </Button>
-      </DialogTrigger>
-      <ShiftWarningDescriptions sentences={warnings.sentences} />
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('rota.editShift.title')}</DialogTitle>
-          <DialogDescription>{t('rota.editShift.description', summary)}</DialogDescription>
-        </DialogHeader>
+    <>
+      <FormDialog
+        open={open}
+        onOpenChange={setOpen}
+        trigger={
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-auto px-1 py-0.5 font-normal"
+            aria-label={t('rota.editShift.label', summary)}
+            id={shiftButtonId(shift.id)}
+            aria-describedby={warnings.describedBy}
+          >
+            {times}
+          </Button>
+        }
+        title={t('rota.editShift.title')}
+        description={t('rota.editShift.description', summary)}
+      >
         <ShiftWarningNotes sentences={warnings.sentencesTheFormDoesNotShow} />
         <EditShiftForm rotaRef={rotaRef} shift={shift} summary={summary} onDone={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
+      </FormDialog>
+      <ShiftWarningDescriptions sentences={warnings.sentences} />
+    </>
   );
 }
