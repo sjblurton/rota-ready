@@ -1,7 +1,7 @@
 import { departmentWeekPathSchema, shiftRequestSchema, shiftSchema } from '@rota-ready/shared';
 import { contract } from '#src/contracts/endpoint.js';
 
-const addShiftErrors = {
+const newShiftErrorStatuses = {
   not_found: 404,
   invalid_request: 400,
   shift_overlaps: 409,
@@ -20,5 +20,5 @@ export const addShiftContract = contract({
   records: ['activeDepartmentInPath'],
   body: shiftRequestSchema,
   response: { status: 201, schema: shiftSchema },
-  errors: addShiftErrors,
+  errors: newShiftErrorStatuses,
 });

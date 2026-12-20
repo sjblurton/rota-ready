@@ -13,10 +13,12 @@ export const departmentAccessChoice = departmentAccessChoiceSchema.enum;
 
 export type DepartmentAccessChoice = z.infer<typeof departmentAccessChoiceSchema>;
 
+const managerAccessSchema = z.object({ departmentId: z.uuid(), level: departmentAccessLevelSchema });
+
 export const managerSchema = z.object({
   id: z.uuid(),
   email: z.string(),
-  access: z.array(z.object({ departmentId: z.uuid(), level: departmentAccessLevelSchema })),
+  access: z.array(managerAccessSchema),
 });
 
 export type Manager = z.infer<typeof managerSchema>;

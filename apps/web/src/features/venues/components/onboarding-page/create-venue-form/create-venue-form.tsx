@@ -18,10 +18,10 @@ export function CreateVenueForm() {
     defaultValues: { name: '', timeZone: DEFAULT_TIME_ZONE },
   });
   const { errors } = form.formState;
-  const createVenue = useCreateVenue();
+  const venueMutation = useCreateVenue();
 
   function onSubmit(request: CreateVenueRequest) {
-    createVenue.mutate(request);
+    venueMutation.mutate(request);
   }
 
   return (
@@ -47,7 +47,7 @@ export function CreateVenueForm() {
             <FieldError id="timeZone-error" errors={[errors.timeZone]} />
           </Field>
         </FieldGroup>
-        <Button type="submit" disabled={createVenue.isPending}>
+        <Button type="submit" disabled={venueMutation.isPending}>
           {t('onboarding.submit')}
         </Button>
       </form>

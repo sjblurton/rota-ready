@@ -67,7 +67,8 @@ test.describe.serial('Staff Members', () => {
     const link = weeksAway > 0 ? 'Next Week' : 'Previous Week';
     for (let step = 1; step <= Math.abs(weeksAway); step++) {
       await page.getByRole('link', { name: link }).click();
-      await expect(weekHeading(addDays(shownWeek, 7 * Math.sign(weeksAway) * step))).toBeVisible();
+      const direction = Math.sign(weeksAway);
+      await expect(weekHeading(addDays(shownWeek, 7 * direction * step))).toBeVisible();
     }
     await expect(weekHeading(weekStart)).toBeVisible();
   }
@@ -164,27 +165,27 @@ test.describe.serial('Staff Members', () => {
   });
 
   test('rejects a wrongly typed email address', async () => {
-    const addForm = staffForm('Add staff member');
-    await addForm.getByLabel('Name').fill('Alex Smith');
-    await chooseRole(addForm, 'Bar');
-    await addForm.getByLabel('Email').fill('alex-at-example');
-    await addForm.getByRole('button', { name: 'Add staff member' }).click();
-    await expect(addForm.getByLabel('Email')).toHaveAccessibleDescription('Enter a valid email address.');
-    await addForm.getByLabel('Name').clear();
-    await addForm.getByLabel('Email').clear();
+    const newStaffForm = staffForm('Add staff member');
+    await newStaffForm.getByLabel('Name').fill('Alex Smith');
+    await chooseRole(newStaffForm, 'Bar');
+    await newStaffForm.getByLabel('Email').fill('alex-at-example');
+    await newStaffForm.getByRole('button', { name: 'Add staff member' }).click();
+    await expect(newStaffForm.getByLabel('Email')).toHaveAccessibleDescription('Enter a valid email address.');
+    await newStaffForm.getByLabel('Name').clear();
+    await newStaffForm.getByLabel('Email').clear();
   });
 
   test('adds three Staff Members with Enter, returning focus to Name, and lists them by name', async () => {
-    const addForm = staffForm('Add staff member');
+    const newStaffForm = staffForm('Add staff member');
     for (const { name, role, email, phone } of staffMembers) {
-      await addForm.getByLabel('Name').fill(name);
-      await chooseRole(addForm, role);
-      await addForm.getByLabel('Phone').fill(phone);
-      await addForm.getByLabel('Email').fill(email);
-      await addForm.getByLabel('Email').press('Enter');
+      await newStaffForm.getByLabel('Name').fill(name);
+      await chooseRole(newStaffForm, role);
+      await newStaffForm.getByLabel('Phone').fill(phone);
+      await newStaffForm.getByLabel('Email').fill(email);
+      await newStaffForm.getByLabel('Email').press('Enter');
       await expect(staffTable().getByText(name)).toBeVisible();
-      await expect(addForm.getByLabel('Name')).toHaveValue('');
-      await expect(addForm.getByLabel('Name')).toBeFocused();
+      await expect(newStaffForm.getByLabel('Name')).toHaveValue('');
+      await expect(newStaffForm.getByLabel('Name')).toBeFocused();
     }
     await expect(staffRows()).toHaveCount(3);
     await expect(staffRows().first()).toContainText('Alex Smith');
@@ -200,24 +201,24 @@ test.describe.serial('Staff Members', () => {
   });
 
   test("offers to add a Role the Venue doesn't have, but not one it has in another case", async () => {
-    const addForm = staffForm('Add staff member');
-    await addForm.getByRole('combobox', { name: 'Role', exact: true }).click();
+    const newStaffForm = staffForm('Add staff member');
+    await newStaffForm.getByRole('combobox', { name: 'Role', exact: true }).click();
     const search = page.getByPlaceholder('Find or add a Role');
     await search.fill('kitchen');
     await expect(page.getByRole('option')).toHaveText(['Kitchen']);
     await search.fill('Pastry');
     await expect(page.getByRole('option')).toHaveText(['Add "Pastry"']);
     await search.press('Escape');
-    await expect(addForm.getByRole('combobox', { name: 'Role', exact: true })).toHaveText('Choose a Role');
+    await expect(newStaffForm.getByRole('combobox', { name: 'Role', exact: true })).toHaveText('Choose a Role');
   });
 
   test('rejects a Staff Member whose email another Staff Member already uses', async () => {
-    const addForm = staffForm('Add staff member');
-    await addForm.getByLabel('Name').fill('Jo Again');
-    await chooseRole(addForm, 'Bar');
-    await addForm.getByLabel('Email').fill('JO@example.com');
-    await addForm.getByRole('button', { name: 'Add staff member' }).click();
-    await expect(addForm.getByLabel('Email')).toHaveAccessibleDescription(
+    const newStaffForm = staffForm('Add staff member');
+    await newStaffForm.getByLabel('Name').fill('Jo Again');
+    await chooseRole(newStaffForm, 'Bar');
+    await newStaffForm.getByLabel('Email').fill('JO@example.com');
+    await newStaffForm.getByRole('button', { name: 'Add staff member' }).click();
+    await expect(newStaffForm.getByLabel('Email')).toHaveAccessibleDescription(
       'Another Staff Member already uses this email.',
     );
   });
@@ -418,11 +419,11 @@ test.describe.serial('Staff Members', () => {
     }
     await page.reload();
     await expect(staffRows()).toHaveCount(14);
-    const addForm = staffForm('Add staff member');
-    await addForm.getByLabel('Name').fill('Staff Member 15');
-    await chooseRole(addForm, 'Bar');
-    await addForm.getByLabel('Email').fill('staff-15@example.com');
-    await addForm.getByLabel('Email').press('Enter');
+    const newStaffForm = staffForm('Add staff member');
+    await newStaffForm.getByLabel('Name').fill('Staff Member 15');
+    await chooseRole(newStaffForm, 'Bar');
+    await newStaffForm.getByLabel('Email').fill('staff-15@example.com');
+    await newStaffForm.getByLabel('Email').press('Enter');
     await expect(staffTable().getByText('Staff Member 15', { exact: true })).toBeVisible();
     await expect(staffRows()).toHaveCount(15);
     await expect(page.getByRole('heading', { name: "This Venue's Plan allows up to 15 Staff Members" })).toBeVisible();

@@ -1,7 +1,7 @@
 import { departmentWeekRowPathSchema } from '@rota-ready/shared';
 import { contract } from '#src/contracts/endpoint.js';
 
-const removeRowErrors = { not_found: 404, rota_week_ended: 409, rota_row_shift_started: 409 } as const;
+const removedRowErrorStatuses = { not_found: 404, rota_week_ended: 409, rota_row_shift_started: 409 } as const;
 
 export const removeRowContract = contract({
   method: 'delete',
@@ -13,5 +13,5 @@ export const removeRowContract = contract({
   params: departmentWeekRowPathSchema,
   records: ['activeDepartmentInPath', 'activeStaffMemberInPath'],
   response: { status: 204 },
-  errors: removeRowErrors,
+  errors: removedRowErrorStatuses,
 });

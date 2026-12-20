@@ -188,9 +188,10 @@ test.describe.serial('A Rota for each Department', () => {
     await addShiftDialog().getByLabel('End').selectOption('17:00');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
     await expect(addShiftDialog()).toHaveCount(0);
+    const fourthDayOfNextWeek = addDays(nextWeek, 3);
     await expect(
       page.getByRole('button', {
-        name: `Edit Sam Jones's Shift on ${formatLocalDate(addDays(nextWeek, 3))}, 09:00–17:00`,
+        name: `Edit Sam Jones's Shift on ${formatLocalDate(fourthDayOfNextWeek)}, 09:00–17:00`,
       }),
     ).toBeVisible();
     await expect(page.getByRole('table', { name: 'Rota' })).toContainText('Runner');

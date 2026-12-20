@@ -44,7 +44,8 @@ test.describe.serial('Publishing and Staff Links', () => {
     const link = weeksAway > 0 ? 'Next Week' : 'Previous Week';
     for (let step = 1; step <= Math.abs(weeksAway); step++) {
       await page.getByRole('link', { name: link }).click();
-      await expect(weekHeading(addDays(shownWeek, 7 * Math.sign(weeksAway) * step))).toBeVisible();
+      const direction = Math.sign(weeksAway);
+      await expect(weekHeading(addDays(shownWeek, 7 * direction * step))).toBeVisible();
     }
     await expect(weekHeading(weekStart)).toBeVisible();
   }

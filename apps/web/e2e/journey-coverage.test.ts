@@ -8,7 +8,8 @@ describe('a coverage call', () => {
   let outputDirectory: string;
 
   beforeEach(() => {
-    outputDirectory = path.join(mkdtempSync(path.join(tmpdir(), 'journey-coverage-')), 'out');
+    const systemTemporaryDirectory = tmpdir();
+    outputDirectory = path.join(mkdtempSync(path.join(systemTemporaryDirectory, 'journey-coverage-')), 'out');
   });
 
   afterEach(() => {

@@ -297,6 +297,24 @@ describe('the unicorn rules rotaReady turns on', () => {
   });
 });
 
+describe('the names that may start with a verb without being a function', () => {
+  describe.each([
+    { kind: 'an API contract', file: 'apps/api/src/routes/roles/add-role/add-role-contract.ts' },
+    { kind: 'a shared schema', file: 'packages/shared/src/venue.ts' },
+    { kind: 'a web component', file: noteDialog },
+  ])('when it lints $kind', ({ file }) => {
+    let verbPrefix: unknown[] | undefined;
+
+    beforeEach(async () => {
+      verbPrefix = (await rulesFor(file))['unicorn/no-non-function-verb-prefix'];
+    });
+
+    it('fails every such name except one ending in Contract or Schema', () => {
+      expect(verbPrefix).toEqual([2, expect.objectContaining({ ignore: ['Contract$', 'Schema$'] })]);
+    });
+  });
+});
+
 describe('the extra typescript-eslint rules rotaReady turns on', () => {
   const missedCase = '@typescript-eslint/switch-exhaustiveness-check';
   const unsafeAssertion = '@typescript-eslint/no-unsafe-type-assertion';

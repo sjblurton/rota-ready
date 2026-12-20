@@ -320,10 +320,11 @@ test.describe.serial('The phone Rota', () => {
   test('names each Shift with its warning, note, and answer', async ({ browserName }, testInfo) => {
     await openWeek(draftWeek);
     const third = longNames[2] ?? '';
+    const tuesdayShown = formatLocalDate(day(draftWeek, 1));
     await expect(
       grid().getByRole('button', {
         name: new RegExp(
-          String.raw`^Edit ${third}'s Shift on ${formatLocalDate(day(draftWeek, 1))}, 09:00–22:00\. has a warning, has a note`,
+          String.raw`^Edit ${third}'s Shift on ${tuesdayShown}, 09:00–22:00\. has a warning, has a note`,
         ),
       }),
     ).toBeVisible();
@@ -347,11 +348,10 @@ test.describe.serial('The phone Rota', () => {
     await expect(grid().getByRole('button', { name: new RegExp(`^Add Shift for ${fourth}.*Unavailable$`) })).toHaveText(
       'Off',
     );
+    const fridayShown = formatLocalDate(day(draftWeek, 4));
     await expect(
       grid().getByRole('button', {
-        name: new RegExp(
-          String.raw`^Add Shift for ${longNames[4] ?? ''}, ${formatLocalDate(day(draftWeek, 4))}\. Unavailable before 12:00`,
-        ),
+        name: new RegExp(String.raw`^Add Shift for ${longNames[4] ?? ''}, ${fridayShown}\. Unavailable before 12:00`),
       }),
     ).toBeVisible();
     await expect(grid().getByRole('columnheader').nth(6).getByRole('img', { name: 'Closed' })).toBeVisible();
@@ -504,11 +504,12 @@ test.describe.serial('The phone Rota', () => {
 
   test('shows a day with a Shift as the Shift, with no Unavailable tint or mark, and says it in Edit Shift', async () => {
     await openWeek(draftWeek);
+    const saturdayShown = formatLocalDate(day(draftWeek, 5));
     const sixthsFriday = grid()
       .getByRole('cell')
       .filter({
         has: page.getByRole('button', {
-          name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on ${formatLocalDate(day(draftWeek, 5))}`),
+          name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on ${saturdayShown}`),
         }),
       });
     await expect(sixthsFriday.getByRole('img', { name: 'Unavailable' })).toHaveCount(0);
@@ -529,9 +530,10 @@ test.describe.serial('The phone Rota', () => {
 
   test('shows the part-day Unavailable times in Add a Shift', async () => {
     await openWeek(draftWeek);
+    const fridayDate = day(draftWeek, 4);
     await grid()
       .getByRole('button', {
-        name: new RegExp(`^Add Shift for ${longNames[4] ?? ''}, ${formatLocalDate(day(draftWeek, 4))}`),
+        name: new RegExp(`^Add Shift for ${longNames[4] ?? ''}, ${formatLocalDate(fridayDate)}`),
       })
       .click();
     await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toContainText(/before 12:00/i);
@@ -616,9 +618,10 @@ test.describe.serial('The phone Rota', () => {
     }, testInfo) => {
       await page.setViewportSize(size.width === 360 ? { width: 360, height: 740 } : size);
       await openWeek(draftWeek);
+      const saturdayDate = day(draftWeek, 5);
       await grid()
         .getByRole('button', {
-          name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on ${formatLocalDate(day(draftWeek, 5))}`),
+          name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on ${formatLocalDate(saturdayDate)}`),
         })
         .click();
       const edit = page.getByRole('dialog', { name: 'Edit Shift' });
@@ -867,9 +870,10 @@ test.describe.serial('The phone Rota', () => {
 
   test('keeps the Unavailable note visible when a clash notice is showing', async () => {
     await openWeek(draftWeek);
+    const saturdayDate = day(draftWeek, 5);
     await grid()
       .getByRole('button', {
-        name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on ${formatLocalDate(day(draftWeek, 5))}`),
+        name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on ${formatLocalDate(saturdayDate)}`),
       })
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });

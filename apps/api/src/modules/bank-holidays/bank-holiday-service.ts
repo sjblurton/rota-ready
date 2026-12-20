@@ -26,9 +26,8 @@ const RETRY_AFTER_FAILURE_MS = HOUR_MS;
 const UPCOMING_DAYS = 30;
 const UPCOMING_AT_LEAST = 3;
 
-const govUkDivisionSchema = z.object({
-  events: z.array(z.object({ title: z.string().trim().min(1), date: z.string().refine(isLocalDate) })),
-});
+const govUkEventSchema = z.object({ title: z.string().trim().min(1), date: z.string().refine(isLocalDate) });
+const govUkDivisionSchema = z.object({ events: z.array(govUkEventSchema) });
 
 function bankHolidaysOf({ events }: z.infer<typeof govUkDivisionSchema>): BankHoliday[] {
   return events.map(({ date, title }) => ({ date, title })).toSorted((a, b) => a.date.localeCompare(b.date));

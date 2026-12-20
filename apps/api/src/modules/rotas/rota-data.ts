@@ -149,12 +149,13 @@ export async function findUnavailableOfVenueInWeek(
   { venueId, weekStart }: FindUnavailableOfVenueInWeekArguments,
 ) {
   const ofActiveStaff = { staffMember: { venueId, archivedAt: null } };
+  const weekAfter = addDays(weekStart, DAYS_IN_WEEK);
   const [dates, everyWeek] = await Promise.all([
     db.unavailableDate.findMany({
       where: {
         ...ofActiveStaff,
         lastDate: { gte: localDateColumn(weekStart) },
-        firstDate: { lte: localDateColumn(addDays(weekStart, DAYS_IN_WEEK)) },
+        firstDate: { lte: localDateColumn(weekAfter) },
       },
       select: unavailableDateColumns,
     }),

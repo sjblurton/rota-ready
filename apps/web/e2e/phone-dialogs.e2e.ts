@@ -69,8 +69,9 @@ for (const width of [360, 390]) {
       await page.goto(`/venues/${venue.id}/rota/${thisWeek}`);
       await page.getByRole('link', { name: 'Next Week' }).click();
       await expect(page).toHaveURL(new RegExp(`/rota/${addDays(thisWeek, 7)}$`));
+      const weekAfterThisWeek = addDays(thisWeek, 7);
       await expect(
-        page.getByRole('heading', { name: `Week of ${formatLocalDate(addDays(thisWeek, 7), { withYear: true })}` }),
+        page.getByRole('heading', { name: `Week of ${formatLocalDate(weekAfterThisWeek, { withYear: true })}` }),
       ).toBeVisible();
       const pageBefore = page.url();
       await page.getByRole('link', { name: 'Next Week' }).click();

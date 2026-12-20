@@ -32,10 +32,11 @@ export function useShiftMutation({ form, send, onSuccess, timeZone }: UseShiftMu
     onError: (error) => {
       if (error instanceof ApiError && error.otherDepartmentShift) {
         const clash = error.otherDepartmentShift;
+        const clashDay = formatDate(new Date(clash.startsAt), { timeZone });
         form.setError('root', {
           message: t('validation.shiftOverlapsOtherDepartment', {
             department: clash.department,
-            day: formatDate(new Date(clash.startsAt), { timeZone }),
+            day: clashDay,
             times: shiftTimes.times(clash),
           }),
         });

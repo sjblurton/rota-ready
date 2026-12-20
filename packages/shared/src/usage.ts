@@ -61,10 +61,12 @@ const usageCountSchema = z.object({
   last30Days: z.number().int(),
 });
 
+const screenUsageCountSchema = usageCountSchema.extend({ screen: z.string() });
+
 export const usageSummarySchema = z.object({
   venueCount: z.number().int(),
   events: z.array(usageCountSchema.extend({ name: usageEventNameSchema })),
-  screens: z.array(usageCountSchema.extend({ screen: z.string() })),
+  screens: z.array(screenUsageCountSchema),
 });
 
 export type UsageSummary = z.infer<typeof usageSummarySchema>;

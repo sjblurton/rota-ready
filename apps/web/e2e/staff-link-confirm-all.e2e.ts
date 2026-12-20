@@ -534,6 +534,8 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     const singleConfirm = colleaguePage.getByRole('button', { name: `Confirm your Shift on ${confirmDay}` });
     await expect(singleConfirm).toBeVisible();
     const first = required(colleagues.dee.shifts[0], 'Dee has no Shift');
+    const firstEndMs = Date.parse(first.endsAt);
+    const firstStartMs = Date.parse(first.startsAt);
     expect(
       (
         await owner.api.patch(`${await departmentPath()}/rotas/${laterWeek()}/shifts/${first.id}`, {
@@ -541,8 +543,8 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
             staffMemberId: first.staffMemberId,
             roleId: first.roleId,
             notes: '',
-            startsAt: new Date(Date.parse(first.startsAt) + HOUR_IN_MS).toISOString(),
-            endsAt: new Date(Date.parse(first.endsAt) + HOUR_IN_MS).toISOString(),
+            startsAt: new Date(firstStartMs + HOUR_IN_MS).toISOString(),
+            endsAt: new Date(firstEndMs + HOUR_IN_MS).toISOString(),
           },
         })
       ).ok(),

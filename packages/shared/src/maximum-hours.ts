@@ -25,11 +25,13 @@ export function maximumHoursBreach(
 
 const minutesSchema = z.number().int().nonnegative();
 
+const otherDepartmentHoursSchema = z.object({ department: z.string(), minutes: minutesSchema });
+
 export const maximumHoursWarningSchema = z.object({
   staffMemberId: z.uuid(),
   workedMinutes: minutesSchema,
   maximumMinutes: minutesSchema,
-  otherDepartments: z.array(z.object({ department: z.string(), minutes: minutesSchema })),
+  otherDepartments: z.array(otherDepartmentHoursSchema),
 });
 
 export type MaximumHoursWarning = z.infer<typeof maximumHoursWarningSchema>;

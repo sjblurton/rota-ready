@@ -89,16 +89,16 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
     isDraftAvailableFor,
     draftSettings,
   } = dependencies;
-  const getRota = getRotaController(createGetRotaService({ db, clock, bankHolidays }), clock);
+  const rotaView = getRotaController(createGetRotaService({ db, clock, bankHolidays }), clock);
   const getPublishedRota = getPublishedRotaController(createGetPublishedRotaService({ db, clock, bankHolidays }));
   const getRotaStatuses = getRotaStatusesController(createGetRotaStatusesService({ db }));
-  const addRow = addRowController(createAddRowService({ db, clock }));
-  const removeRow = removeRowController(createRemoveRowService({ db, clock }));
+  const newRow = addRowController(createAddRowService({ db, clock }));
+  const rowRemoval = removeRowController(createRemoveRowService({ db, clock }));
   const publish = publishController(createPublishService({ db, clock, staffLinkKey, emailSender, webUrl, logger }));
   const sendUpdates = sendUpdatesController(
     createSendUpdatesService({ db, clock, staffLinkKey, emailSender, webUrl, logger }),
   );
-  const copyLastWeek = copyLastWeekController(createCopyLastWeekService({ db, clock }), getRota.rotaOf);
+  const copyLastWeek = copyLastWeekController(createCopyLastWeekService({ db, clock }), rotaView.rotaOf);
   const draft = draftController(
     createDraftService({ db, clock, logger, answerModel, isAvailableFor: isDraftAvailableFor, draftSettings }),
   );
@@ -108,11 +108,11 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
   return {
     tag: 'Rota',
     endpoints: [
-      endpoint(getRotaContract, getRota.inDepartment),
+      endpoint(getRotaContract, rotaView.inDepartment),
       endpoint(getRotaStatusesContract, getRotaStatuses),
       endpoint(getPublishedRotaContract, getPublishedRota),
-      endpoint(addRowContract, addRow.inDepartment),
-      endpoint(removeRowContract, removeRow.inDepartment),
+      endpoint(addRowContract, newRow.inDepartment),
+      endpoint(removeRowContract, rowRemoval.inDepartment),
       endpoint(publishContract, publish.inDepartment),
       endpoint(sendUpdatesContract, sendUpdates.inDepartment),
       endpoint(copyLastWeekContract, copyLastWeek.inDepartment),

@@ -157,8 +157,9 @@ test.describe.serial('Accessibility of the main screens', () => {
       page.getByRole('heading', { name: `Week of ${formatLocalDate(plannedWeek, { withYear: true })}` }),
     ).toBeVisible();
     await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Jo Bloggs' })).toBeVisible();
+    const lastDayOfPlannedWeek = addDays(plannedWeek, 6);
     await expect(
-      page.getByRole('columnheader', { name: `${formatLocalDate(addDays(plannedWeek, 6))} Closed` }),
+      page.getByRole('columnheader', { name: `${formatLocalDate(lastDayOfPlannedWeek)} Closed` }),
     ).toBeVisible();
     await expect(page.getByRole('table', { name: 'Rota' }).getByText('Stock take')).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);

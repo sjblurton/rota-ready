@@ -59,10 +59,11 @@ function supabaseAuth() {
 let serviceRoleKey: string | undefined;
 
 function localServiceRoleKey() {
+  const repositoryRootUrl = new URL('../../..', import.meta.url);
   serviceRoleKey ??= (
     JSON.parse(
       execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], {
-        cwd: fileURLToPath(new URL('../../..', import.meta.url)),
+        cwd: fileURLToPath(repositoryRootUrl),
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'ignore'],
       }),
@@ -320,10 +321,9 @@ export async function addShift(owner: Owner, venue: AddShiftArguments, details: 
     notes: '',
     ...details,
   });
+  const departmentPath = await firstDepartmentPath(owner, venue.id);
   return shiftSchema.parse(
-    await ok(
-      await owner.api.post(`${await firstDepartmentPath(owner, venue.id)}/rotas/${weekStart}/shifts`, { data: shift }),
-    ),
+    await ok(await owner.api.post(`${departmentPath}/rotas/${weekStart}/shifts`, { data: shift })),
   );
 }
 

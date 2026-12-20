@@ -57,11 +57,13 @@ export const departmentFormHoursSchema = z.enum(['sameAsEveryDepartment', ...dep
 
 export const departmentFormHours = departmentFormHoursSchema.enum;
 
+const unvalidatedPeriodsSchema = z.array(z.unknown());
+
 const departmentFormSchema = z.discriminatedUnion('hours', [
   z.object({
     departmentId: z.string(),
     hours: z.enum([departmentFormHours.sameAsEveryDepartment, departmentFormHours.usual, departmentFormHours.closed]),
-    periods: z.array(z.unknown()),
+    periods: unvalidatedPeriodsSchema,
   }),
   z.object({ departmentId: z.string(), hours: z.literal(departmentFormHours.open), periods: periodsOfOpenDaySchema }),
 ]);
@@ -76,6 +78,8 @@ function departmentRequestOf(department: DepartmentFormOutput): SpecialDayDepart
   return { departmentId, hours: department.hours };
 }
 
+const openHoursSchema = z.literal(specialDayHours.open);
+const closedHoursSchema = z.literal(specialDayHours.closed);
 export const specialDayFormSchema = z
   .object({
     date: specialDayDateSchema,
@@ -85,8 +89,8 @@ export const specialDayFormSchema = z
   })
   .and(
     z.discriminatedUnion('hours', [
-      z.object({ hours: z.literal(specialDayHours.closed), periods: z.array(z.unknown()) }),
-      z.object({ hours: z.literal(specialDayHours.open), periods: periodsOfOpenDaySchema }),
+      z.object({ hours: closedHoursSchema, periods: unvalidatedPeriodsSchema }),
+      z.object({ hours: openHoursSchema, periods: periodsOfOpenDaySchema }),
     ]),
   )
   .transform((form): SpecialDayRequest => ({
@@ -102,6 +106,8 @@ export type SpecialDayForm = z.input<typeof specialDayFormSchema>;
 
 const shownPeriodsSchema = z.array(z.object({ opensAt: z.string(), closesAt: z.string() }));
 
+const followedBankHolidaySchema = z.object({ title: z.string(), dates: z.array(z.string()) });
+
 export const specialDaySchema = z.object({
   id: z.uuid(),
   date: z.string(),
@@ -109,7 +115,7 @@ export const specialDaySchema = z.object({
   periods: shownPeriodsSchema,
   departments: z.array(specialDayDepartmentSchemaWith(shownPeriodsSchema)),
   repeatsEveryYear: z.boolean(),
-  followsBankHoliday: z.object({ title: z.string(), dates: z.array(z.string()) }).nullable(),
+  followsBankHoliday: followedBankHolidaySchema.nullable(),
 });
 
 export type SpecialDay = z.infer<typeof specialDaySchema>;

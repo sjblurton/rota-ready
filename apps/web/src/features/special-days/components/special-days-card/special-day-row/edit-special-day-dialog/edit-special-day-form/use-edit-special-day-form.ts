@@ -22,9 +22,9 @@ export function useEditSpecialDayForm(venueId: string, specialDay: SpecialDay, o
   const bankHoliday = bankHolidayFollowedBy(specialDay);
   const [scope, setScope] = useState<ChangeScope>(changeScope.everyYear);
   const edit = useEditSpecialDay({ venueId, specialDayId: specialDay.id }, { form, onSuccess: onDone });
-  const addOneYear = useAddSpecialDay(venueId, { form, onSuccess: onDone });
+  const oneYearMutation = useAddSpecialDay(venueId, { form, onSuccess: onDone });
   const remove = useRemoveSpecialDay({ venueId, specialDayId: specialDay.id }, { onSuccess: onDone });
-  const saving = edit.isPending || addOneYear.isPending || remove.isPending;
+  const saving = edit.isPending || oneYearMutation.isPending || remove.isPending;
   const oneYearOnly = scope === changeScope.oneYear;
 
   function chooseScope(nextScope: ChangeScope) {
@@ -35,7 +35,7 @@ export function useEditSpecialDayForm(venueId: string, specialDay: SpecialDay, o
   }
 
   function save(request: SpecialDayRequest) {
-    if (oneYearOnly) addOneYear.mutate(request);
+    if (oneYearOnly) oneYearMutation.mutate(request);
     else edit.mutate(withBankHoliday(request, bankHoliday));
   }
 

@@ -121,8 +121,9 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
   });
 
   test('keeps an open dialog and what the Owner typed in it when the Rota refreshes', async () => {
+    const fourthDayOfWeek = addDays(week, 3);
     await page
-      .getByRole('button', { name: new RegExp(`^Edit Sam Jones's Shift on ${formatLocalDate(addDays(week, 3))}`) })
+      .getByRole('button', { name: new RegExp(`^Edit Sam Jones's Shift on ${formatLocalDate(fourthDayOfWeek)}`) })
       .click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await dialog.getByLabel('Notes (optional)').fill('Bring the keys');
@@ -150,12 +151,13 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
       if (isRotaRequest(new URL(request.url()))) rotaRequests.push(request.url());
     });
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(addDays(week, 4))}` }).click();
-    const addDialog = page.getByRole('dialog', { name: 'Add a Shift' });
-    await expect(addDialog).toBeVisible();
+    const shiftDialog = page.getByRole('dialog', { name: 'Add a Shift' });
+    await expect(shiftDialog).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(addDialog).toBeHidden();
+    await expect(shiftDialog).toBeHidden();
+    const secondDayOfWeek = addDays(week, 1);
     await page
-      .getByRole('button', { name: new RegExp(`^Edit Sam Jones's Shift on ${formatLocalDate(addDays(week, 1))}`) })
+      .getByRole('button', { name: new RegExp(`^Edit Sam Jones's Shift on ${formatLocalDate(secondDayOfWeek)}`) })
       .click();
     const editDialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await expect(editDialog).toBeVisible();

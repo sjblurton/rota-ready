@@ -20,7 +20,7 @@ type DepartmentAccessFieldProps = {
 export function DepartmentAccessField({ venueId, manager, department, labelledBy }: DepartmentAccessFieldProps) {
   const { t } = useTranslation();
   const id = useId();
-  const setAccess = useSetManagerAccess({ venueId, managerId: manager.id, departmentId: department.id });
+  const accessMutation = useSetManagerAccess({ venueId, managerId: manager.id, departmentId: department.id });
   const label = labelledBy ?? t('managers.access.single');
   const choices = [
     [departmentAccessChoice.none, t('managers.access.none')],
@@ -35,8 +35,8 @@ export function DepartmentAccessField({ venueId, manager, department, labelledBy
       </label>
       <NativeSelect
         id={id}
-        value={setAccess.isPending ? setAccess.variables.level : accessChoiceOf(manager, department.id)}
-        onChange={(event) => setAccess.mutate({ level: departmentAccessChoiceSchema.parse(event.target.value) })}
+        value={accessMutation.isPending ? accessMutation.variables.level : accessChoiceOf(manager, department.id)}
+        onChange={(event) => accessMutation.mutate({ level: departmentAccessChoiceSchema.parse(event.target.value) })}
       >
         {choices.map(([value, text]) => (
           <NativeSelectOption key={value} value={value}>

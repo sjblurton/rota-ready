@@ -56,7 +56,20 @@ export function useRolePicker({
     setOpen(false);
   }
 
-  const addRole = useAddRole(venueId, { onSuccess: (role) => choose(role.id) });
+  const roleMutation = useAddRole(venueId, { onSuccess: (role) => choose(role.id) });
 
-  return { open, setOpen, search, setSearch, chosen, typed, matching, canAdd, departments, addRole, nameOf, choose };
+  return {
+    open,
+    setOpen,
+    search,
+    setSearch,
+    chosen,
+    typed,
+    matching,
+    canAdd,
+    departments,
+    roleMutation,
+    nameOf,
+    choose,
+  };
 }

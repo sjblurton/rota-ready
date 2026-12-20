@@ -154,9 +154,11 @@ test.describe.serial('Rest warnings on the Rota', () => {
   });
 
   test('lists the warning under the summary, naming Sam and both Shifts, without announcing the list', async () => {
+    const secondDayDate = day(1);
+    const firstDayDate = day(0);
     await expect(
       restWarningLine(
-        `Sam Jones: only 10h between ${formatLocalDate(day(0))}, 15:00–23:00 and ${formatLocalDate(day(1))}, 09:00–17:00`,
+        `Sam Jones: only 10h between ${formatLocalDate(firstDayDate)}, 15:00–23:00 and ${formatLocalDate(secondDayDate)}, 09:00–17:00`,
       ),
     ).toBeVisible();
     await expect(restSummary()).not.toContainText('Sam Jones');
@@ -207,9 +209,11 @@ test.describe.serial('Rest warnings on the Rota', () => {
 
   test("names Bar's Shift in the line for Kitchen's Thursday Shift", async ({ browserName }, testInfo) => {
     await departmentTab('Kitchen').click();
+    const fourthDayDate = day(3);
+    const thirdDayDate = day(2);
     await expect(
       restWarningLine(
-        `Sam Jones: only 7h between ${formatLocalDate(day(2))}, 18:00–02:00 (+1) in Bar and ${formatLocalDate(day(3))}, 09:00–17:00`,
+        `Sam Jones: only 7h between ${formatLocalDate(thirdDayDate)}, 18:00–02:00 (+1) in Bar and ${formatLocalDate(fourthDayDate)}, 09:00–17:00`,
       ),
     ).toBeVisible();
     await screenshotCloseUp(restWarningsList().locator('..'), { name: 'summary-list', browserName, testInfo });

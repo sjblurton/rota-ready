@@ -21,7 +21,7 @@ export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemb
   const id = useId();
   const { form, roles, ticked, isTicked, tick, roleIdsRef, usualRole } = useRoleChoice(venueId, staffMember);
   const { errors } = form.formState;
-  const setRoles = useSetStaffMemberRoles({ venueId, staffMemberId: staffMember.id }, { onSuccess: onDone });
+  const rolesMutation = useSetStaffMemberRoles({ venueId, staffMemberId: staffMember.id }, { onSuccess: onDone });
 
   useFocusOnMount(form.setFocus, 'roleIds');
 
@@ -29,7 +29,7 @@ export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemb
     <form
       noValidate
       className="flex flex-col gap-6"
-      onSubmit={(event) => void form.handleSubmit((chosen) => setRoles.mutate(chosen))(event)}
+      onSubmit={(event) => void form.handleSubmit((chosen) => rolesMutation.mutate(chosen))(event)}
     >
       <FieldSet className="gap-3" data-invalid={!!errors.roleIds}>
         <FieldLegend variant="label">{t('staff.roles.legend')}</FieldLegend>
@@ -75,7 +75,7 @@ export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemb
         <FieldError id={`${id}-usual-error`} errors={[errors.usualRoleId]} />
       </Field>
       <div className="flex gap-2">
-        <Button type="submit" disabled={setRoles.isPending}>
+        <Button type="submit" disabled={rolesMutation.isPending}>
           {t('staff.roles.submit')}
         </Button>
         <Button type="button" variant="outline" onClick={onDone}>

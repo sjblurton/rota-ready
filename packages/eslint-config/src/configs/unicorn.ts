@@ -4,12 +4,7 @@ import globals from 'globals';
 
 const shortNamesWeKeep = ['db', 'tx', 'params', 'env', 'ref', 'props', 'req', 'res'];
 
-const rulesStillToTurnOn = [
-  'unicorn/consistent-boolean-name',
-  'unicorn/consistent-function-scoping',
-  'unicorn/max-nested-calls',
-  'unicorn/no-non-function-verb-prefix',
-];
+const rulesStillToTurnOn = ['unicorn/consistent-boolean-name', 'unicorn/consistent-function-scoping'];
 
 const off = (rules: string[]) => Object.fromEntries(rules.map((rule) => [rule, 'off' as const]));
 
@@ -45,6 +40,7 @@ export const unicorn = defineConfig([
         },
       ],
       'unicorn/no-barrel-files': 'error',
+      'unicorn/no-non-function-verb-prefix': ['error', { ignore: ['Contract$', 'Schema$'] }],
       'unicorn/try-complexity': 'error',
       'unicorn/prefer-export-from': ['error', { checkUsedVariables: false }],
       'unicorn/prefer-smaller-scope': ['error', { checkTypeAliases: false }],
