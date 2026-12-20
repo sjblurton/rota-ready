@@ -8,9 +8,9 @@ import { createDb, type Db } from '#src/lib/db.js';
 import { refuse } from '#src/lib/service-result.js';
 import { createApiErrorRecorder } from '#src/modules/error-records/api-error-recorder.js';
 import { workerDatabaseUrl } from '#test/worker-database.js';
-import { accessGuards } from '#src/contracts/access.js';
+import { accessGuards } from '#src/contracts/checks/access.js';
 import { endpointRouter, type Endpoint } from '#src/contracts/endpoint.js';
-import { recordFinders } from '#src/contracts/records.js';
+import { recordFinders } from '#src/contracts/checks/records.js';
 
 function publicEndpoint(path: string, errors: Endpoint['contract']['errors'], code: 'draft_in_progress'): Endpoint {
   return {

@@ -7,7 +7,7 @@ import {
   type UnavailableDays,
   type UnavailableEveryWeek,
 } from './unavailable-every-week.js';
-import { addDays, isLocalDate, isWeekStart, localDateOf, zonedTimeToUtc } from './week.js';
+import { addDays, isLocalDate, isWeekStart, localDateOf, zonedTimeToUtc } from '../time/week.js';
 
 export interface StaffMemberUnavailable {
   dates: Pick<UnavailableDate, 'firstDate' | 'lastDate'>[];

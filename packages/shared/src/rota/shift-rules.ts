@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { dailyRestBreaches } from './rest.js';
 import { maximumHoursBreach } from './maximum-hours.js';
 import { closedDayOn, closesOn, type DepartmentClose } from './shift.js';
-import { unavailableClashesOf, type Interval, type StaffMemberUnavailable } from './unavailable-clash.js';
-import { isLocalDate, localDateOf, weekStartOf } from './week.js';
+import { unavailableClashesOf, type Interval, type StaffMemberUnavailable } from '../staff/unavailable-clash.js';
+import { isLocalDate, localDateOf, weekStartOf } from '../time/week.js';
 
 const MINUTE_MS = 60_000;
 

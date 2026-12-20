@@ -1,7 +1,7 @@
 import { Temporal } from 'temporal-polyfill';
 import { z } from 'zod';
-import { wallClockTimeSchema } from './wall-clock-time.js';
-import { validationMessage } from './validation.js';
+import { wallClockTimeSchema } from '../time/wall-clock-time.js';
+import { validationMessage } from '../system/validation.js';
 
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 export const OPENING_PERIODS_PER_DAY_LIMIT = 4;

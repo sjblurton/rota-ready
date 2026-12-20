@@ -4,9 +4,15 @@ import type { z } from 'zod';
 import { sendError, type ErrorStatuses } from '#src/lib/http-errors.js';
 import type { RecordApiFailure } from '#src/modules/error-records/api-error-recorder.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { Access, AccessContext, AccessGuards } from './access.js';
+import type { Access, AccessContext, AccessGuards } from '#src/contracts/checks/access.js';
 import { listedErrorCodes } from './listed-error-codes.js';
-import type { RecordFinders, RecordName, RecordsCode, RecordsContext, RecordsParams } from './records.js';
+import type {
+  RecordFinders,
+  RecordName,
+  RecordsCode,
+  RecordsContext,
+  RecordsParams,
+} from '#src/contracts/checks/records.js';
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 

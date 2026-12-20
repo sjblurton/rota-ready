@@ -1,9 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Rule } from 'eslint';
-import { repositoryLayout, TEST_FOLDER, utilitiesFolderNames } from './repo-layout.ts';
-
-const TEST_SUFFIX = '.test.ts';
+import { repositoryLayout, TEST_FOLDER, TEST_SUFFIX, testSubject, utilitiesFolderNames } from './repo-layout.ts';
 
 type CodeFileBesideArguments = { codeFolder: string; name: string };
 
@@ -35,7 +33,7 @@ export function testPlacement(root: string): Rule.RuleModule {
             return;
           }
           const folder = path.dirname(file);
-          const name = path.basename(file).split('.', 1)[0] ?? '';
+          const name = testSubject(file);
           const isInTestFolder = path.basename(folder) === TEST_FOLDER;
           const isAreaRoot = (candidate: string) => path.dirname(candidate) === apiRoutes;
           if (isInTestFolder) {

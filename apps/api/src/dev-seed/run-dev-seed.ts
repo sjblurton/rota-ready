@@ -10,9 +10,9 @@ import { createDb } from '#src/lib/db.js';
 import { seedBusyVenue } from './seed-busy-venue.js';
 import { isLocalUrl } from './local-only.js';
 import { reseedVenueOf } from './reseed.js';
-import { seedManagerOfVenueOwnedBy } from './seed-manager.js';
-import { DEV_EMAIL, MANAGER_EMAIL, SEEDED_PASSWORD } from './seeded-logins.js';
-import type { SeedOwner, VenueSeed } from './dev-seeder.js';
+import { seedManagerOfVenueOwnedBy } from '#src/dev-seed/accounts/seed-manager.js';
+import { DEV_EMAIL, MANAGER_EMAIL, SEEDED_PASSWORD } from '#src/dev-seed/accounts/seeded-logins.js';
+import type { SeedOwner, VenueSeed } from '#src/dev-seed/seeder/dev-seeder.js';
 
 const TIME_ZONE = 'Europe/London';
 

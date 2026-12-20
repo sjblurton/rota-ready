@@ -1,4 +1,4 @@
-import type { VenueSeed } from '#src/dev-seed/dev-seeder.js';
+import type { VenueSeed } from '#src/dev-seed/seeder/dev-seeder.js';
 
 export const seedSmallVenue: VenueSeed = async (seeder, owner, today) => {
   seeder.setClock(new Date(`${today}T10:00:00.000Z`));

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { validationMessage } from './validation.js';
+import { validationMessage } from '../system/validation.js';
 
 export const QUARTER_HOUR_MINUTES = 15;
 
