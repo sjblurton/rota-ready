@@ -1,0 +1,246 @@
+import { addDays } from '@rota-ready/shared';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { STUB_HOLD_UNTIL_RELEASED, releaseHeldStub } from './anthropic-stub';
+import { openPageIn, screenshotStep } from './journey-page';
+import {
+  addRole,
+  addShiftNeed,
+  addStaffMember,
+  createVenue,
+  logIn,
+  putVenueOnPlan,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Phone Horse';
+const phone360 = { width: 360, height: 740 };
+
+test.describe.serial('Drafting and adding rows on the phone Rota', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let owner: Owner;
+  let venueId: string;
+  let emptyWeek: string;
+  let otherWeek: string;
+  let thirdWeek: string;
+  let fourthWeek: string;
+  let fifthWeek: string;
+  let sixthWeek: string;
+
+  function bar() {
+    return page.getByRole('region', { name: 'Rota actions' });
+  }
+
+  function moreButton() {
+    return bar().getByRole('button', { name: 'More' });
+  }
+
+  function draftDialog() {
+    return page.getByRole('dialog', { name: 'Draft with AI' });
+  }
+
+  function samsShifts() {
+    return page.getByRole('table', { name: 'Rota' }).getByRole('button', { name: /Sam Jones's Shift on/ });
+  }
+
+  async function openWeek(week: string) {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await expect(
+      page.getByRole('table', { name: 'Rota' }).or(page.getByText(/Nobody is on this Rota yet/)),
+    ).toBeVisible();
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    venueId = venue.id;
+    await putVenueOnPlan(venueId, 'preview');
+    const floor = await addRole(owner, { venueId, name: 'Floor' });
+    await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
+    await addShiftNeed(owner, venueId, {
+      roleId: floor.id,
+      weekday: 1,
+      startTime: '09:00',
+      endTime: '17:00',
+      headcount: 1,
+    });
+    context = await browser.newContext({ viewport: phone360, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
+    await logIn(page, owner, venueName);
+    emptyWeek = addDays(await thisWeekShownTo(page, venueId), 14);
+    otherWeek = addDays(emptyWeek, 7);
+    thirdWeek = addDays(emptyWeek, 14);
+    fourthWeek = addDays(emptyWeek, 28);
+    fifthWeek = addDays(emptyWeek, 35);
+    sixthWeek = addDays(emptyWeek, 42);
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  test('keeps drafting an empty Week after the first Shift lands and the dialog is closed, then tells the Owner it finished', async ({
+    browserName,
+  }, testInfo) => {
+    await openWeek(emptyWeek);
+    await expect(page.getByRole('main').getByRole('button', { name: 'Draft with AI' })).toBeVisible();
+    await expect(bar().getByRole('button', { name: 'Draft with AI' })).toHaveCount(0);
+    await page.getByRole('main').getByRole('button', { name: 'Draft with AI' }).click();
+    await expect(draftDialog()).toBeVisible();
+    await expect(draftDialog().getByRole('heading', { name: 'Draft with AI' })).toHaveCount(1);
+    await expect(draftDialog().getByText(/^The AI adds Shifts to this Week's Draft/)).toHaveCount(1);
+    await expect(draftDialog().getByRole('link', { name: /How does this work|Help/ })).toBeVisible();
+    const release = crypto.randomUUID();
+    await draftDialog()
+      .getByLabel('Instructions for this Week (optional)')
+      .fill(`${STUB_HOLD_UNTIL_RELEASED} ${release}`);
+    await draftDialog().getByRole('button', { name: 'Draft', exact: true }).click();
+    await expect(draftDialog().getByText('1 Shift added')).toBeVisible();
+    await draftDialog().getByRole('button', { name: 'Close' }).click();
+    await expect(draftDialog()).toBeHidden();
+    await expect(moreButton()).toBeFocused();
+    await expect(bar().getByRole('button', { name: 'Publish' })).toBeDisabled();
+    await expect(bar().getByRole('button', { name: 'Publish' })).toHaveAccessibleDescription(
+      'Publish is off while the AI is drafting this Week.',
+    );
+    await expect(samsShifts()).toHaveCount(1);
+    await screenshotStep(page, { browserName, testInfo, name: 'closed-mid-draft' });
+    await releaseHeldStub(release);
+    await expect(page.locator('[data-sonner-toast]')).toContainText('Finished: 3 Shifts added');
+    await expect(samsShifts()).toHaveCount(3);
+    await expect(bar().getByRole('button', { name: 'Publish' })).toBeEnabled();
+  });
+
+  test('offers Draft with AI in More and shows how the draft ended', async () => {
+    await moreButton().click();
+    await page.getByRole('menuitem', { name: 'Draft with AI' }).click();
+    await expect(draftDialog().locator('p', { hasText: 'Finished: 3 Shifts added' })).toBeVisible();
+    await draftDialog().getByRole('button', { name: 'Close' }).click();
+    await expect(moreButton()).toBeFocused();
+  });
+
+  test('does not offer Draft with AI in More once the Week is Published, even after a draft ran there', async () => {
+    await bar().getByRole('button', { name: 'Publish' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
+    await moreButton().click();
+    await expect(page.getByRole('menuitem', { name: 'Add a row' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Draft with AI' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+  });
+
+  test('shows one status badge, and at most one Copy Last Week and Draft with AI, after changing Week forward and back', async () => {
+    await openWeek(emptyWeek);
+    const steps = [
+      { link: 'Next Week', offset: 1 },
+      { link: 'Next Week', offset: 2 },
+      { link: 'Next Week', offset: 3 },
+      { link: 'Previous Week', offset: 2 },
+      { link: 'Previous Week', offset: 1 },
+    ];
+    for (const { link, offset } of steps) {
+      await page.getByRole('link', { name: link }).click();
+      await expect(page).toHaveURL(new RegExp(`/rota/${addDays(emptyWeek, offset * 7)}`));
+      await expect(page.getByText('Draft', { exact: true })).toHaveCount(1);
+      expect(await page.getByRole('button', { name: 'Copy Last Week' }).count()).toBeLessThanOrEqual(1);
+      expect(await page.getByRole('button', { name: 'Draft with AI' }).count()).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('keeps the Privacy link clear of the bar at the end of the page', async () => {
+    await openWeek(emptyWeek);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const privacy = await page.getByRole('link', { name: 'Privacy' }).boundingBox();
+    const barBox = await bar().boundingBox();
+    expect((privacy?.y ?? 0) + (privacy?.height ?? 0)).toBeLessThanOrEqual(barBox?.y ?? 0);
+  });
+
+  test('tells the Owner to use More, then Add a row, when nobody is on the Rota', async () => {
+    await openWeek(otherWeek);
+    await page.getByRole('button', { name: 'Remove Sam Jones from the Rota' }).click();
+    await expect(page.getByText('Nobody is on this Rota yet. Select More, then Add a row')).toBeVisible();
+    await expect(page.getByText(/Add a row below/)).toHaveCount(0);
+  });
+
+  test('keeps another dialog open when a slow Add a row finishes after its own dialog was closed', async () => {
+    await openWeek(thirdWeek);
+    await expect(page.getByText(/Nobody is on this Rota yet/)).toBeVisible();
+    const { promise: rowHeld, resolve: releaseRow }: PromiseWithResolvers<void> = Promise.withResolvers();
+    await page.route(/\/rows$/, async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue();
+        return;
+      }
+      await rowHeld;
+      await route.continue();
+    });
+    await moreButton().click();
+    await page.getByRole('menuitem', { name: 'Add a row' }).click();
+    const rowDialog = page.getByRole('dialog', { name: 'Add a row' });
+    await rowDialog.getByLabel('Add a row').selectOption({ label: 'Sam Jones' });
+    await rowDialog.getByRole('button', { name: 'Add row' }).click();
+    await rowDialog.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await moreButton().click();
+    await page.getByRole('menuitem', { name: 'Add a row' }).click();
+    await expect(rowDialog).toBeVisible();
+    releaseRow();
+    await expect(page.getByRole('table', { name: 'Rota', includeHidden: true })).toContainText('Sam Jones');
+    await expect(rowDialog).toBeVisible();
+  });
+
+  test('carries a running draft across the 1024 px breakpoint and back', async () => {
+    await openWeek(fourthWeek);
+    await page.getByRole('main').getByRole('button', { name: 'Draft with AI' }).click();
+    const release = crypto.randomUUID();
+    await draftDialog()
+      .getByLabel('Instructions for this Week (optional)')
+      .fill(`${STUB_HOLD_UNTIL_RELEASED} ${release}`);
+    await draftDialog().getByRole('button', { name: 'Draft', exact: true }).click();
+    await expect(draftDialog().getByText('1 Shift added')).toBeVisible();
+    await draftDialog().getByRole('button', { name: 'Close' }).click();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(bar()).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Draft with AI' }).click();
+    const panel = page.getByRole('region', { name: 'Draft with AI' });
+    await expect(panel.getByText('1 Shift added')).toBeVisible();
+    await releaseHeldStub(release);
+    await expect(panel.locator('p', { hasText: 'Finished: 3 Shifts added' })).toBeVisible();
+    await page.setViewportSize(phone360);
+    await expect(bar()).toBeVisible();
+    await moreButton().click();
+    await page.getByRole('menuitem', { name: 'Draft with AI' }).click();
+    await expect(draftDialog().locator('p', { hasText: 'Finished: 3 Shifts added' })).toBeVisible();
+    await draftDialog().getByRole('button', { name: 'Close' }).click();
+  });
+
+  test('puts toasts at the top while the phone layout is on, between 640 and 1023 px', async () => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await openWeek(fifthWeek);
+    await page.getByRole('main').getByRole('button', { name: 'Draft with AI' }).click();
+    await draftDialog().getByRole('button', { name: 'Draft', exact: true }).click();
+    await draftDialog().getByRole('button', { name: 'Close' }).click();
+    await expect(page.locator('[data-sonner-toast]')).toContainText('Finished', { timeout: 20_000 });
+    await expect(page.locator('[data-sonner-toaster]')).toHaveAttribute('data-y-position', 'top');
+    await page.setViewportSize(phone360);
+  });
+
+  test('tells the Owner the draft finished when the window got narrower with the computer panel open', async () => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openWeek(sixthWeek);
+    await expect(bar()).toHaveCount(0);
+    await page.getByRole('button', { name: 'Draft with AI' }).click();
+    const panel = page.getByRole('region', { name: 'Draft with AI' });
+    const release = crypto.randomUUID();
+    await panel.getByLabel('Instructions for this Week (optional)').fill(`${STUB_HOLD_UNTIL_RELEASED} ${release}`);
+    await panel.getByRole('button', { name: 'Draft', exact: true }).click();
+    await expect(panel.getByText('1 Shift added')).toBeVisible();
+    await page.setViewportSize(phone360);
+    await expect(bar()).toBeVisible();
+    await releaseHeldStub(release);
+    await expect(page.locator('[data-sonner-toast]')).toContainText('Finished', { timeout: 20_000 });
+  });
+});

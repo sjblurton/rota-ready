@@ -1,0 +1,176 @@
+import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { openPageIn, screenshotStep } from './journey-page';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  createVenue,
+  logIn,
+  publishWeek,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Bell';
+const phone360 = { width: 360, height: 740 };
+const minimumTapHeight = 44;
+
+async function expectTapTarget(button: Locator) {
+  await expect.poll(async () => (await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(minimumTapHeight);
+}
+
+test.describe.serial('The phone Rota bar', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let owner: Owner;
+  let venueId: string;
+  let emptyWeek: string;
+  let draftWeek: string;
+  let publishedWeek: string;
+
+  function bar() {
+    return page.getByRole('region', { name: 'Rota actions' });
+  }
+
+  function moreButton() {
+    return bar().getByRole('button', { name: 'More' });
+  }
+
+  async function openWeek(week: string) {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await expect(
+      page.getByRole('heading', { name: `Week of ${formatLocalDate(week, { withYear: true })}` }),
+    ).toBeVisible();
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    venueId = venue.id;
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
+    const ana = await addStaffMember(owner, venueId, { name: 'Ana Ash', roleId: chef.id, email: 'ana@example.com' });
+    await addStaffMember(owner, venueId, { name: 'Bo Birch', roleId: chef.id, email: 'bo@example.com' });
+    context = await browser.newContext({ viewport: phone360, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
+    await logIn(page, owner, venueName);
+    emptyWeek = addDays(await thisWeekShownTo(page, venueId), 7);
+    draftWeek = addDays(emptyWeek, 7);
+    publishedWeek = addDays(emptyWeek, 14);
+    for (const week of [draftWeek, publishedWeek]) {
+      await addShift(
+        owner,
+        { id: venueId, timeZone: 'Europe/London' },
+        {
+          staffMemberId: ana.id,
+          date: addDays(week, 2),
+          startTime: '09:00',
+          endTime: '13:00',
+        },
+      );
+    }
+    await publishWeek(owner, { venueId, weekStart: publishedWeek });
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  test('puts Publish in a bar at the bottom, with tap targets of at least 44 px', async ({ browserName }, testInfo) => {
+    await openWeek(draftWeek);
+    await expect(bar().getByRole('button', { name: 'Publish' })).toBeVisible();
+    await expectTapTarget(bar().getByRole('button', { name: 'Publish' }));
+    await expectTapTarget(moreButton());
+    const box = await bar().boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeCloseTo(phone360.height, 0);
+    await expect(page.getByRole('button', { name: 'Publish' })).toHaveCount(1);
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test('keeps the last row reachable above the bar', async () => {
+    await openWeek(draftWeek);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const barBox = await bar().boundingBox();
+    const lastRow = await page.getByRole('table', { name: 'Rota' }).locator('tbody tr').last().boundingBox();
+    expect((lastRow?.y ?? 0) + (lastRow?.height ?? 0)).toBeLessThanOrEqual(barBox?.y ?? 0);
+  });
+
+  test('opens the Publish confirmation over the bar', async () => {
+    await openWeek(draftWeek);
+    await bar().getByRole('button', { name: 'Publish' }).click();
+    const confirmation = page.getByRole('alertdialog');
+    await expect(confirmation).toBeVisible();
+    await expect(confirmation.getByRole('button', { name: 'Publish' })).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Cancel' }).click();
+    await expect(bar().getByRole('button', { name: 'Publish' })).toBeFocused();
+  });
+
+  test('adds a row from More and returns focus to More when the dialog is closed', async ({
+    browserName,
+  }, testInfo) => {
+    await openWeek(draftWeek);
+    await moreButton().click();
+    await expectTapTarget(page.getByRole('menuitem', { name: 'Add a row' }));
+    await screenshotStep(page, { browserName, testInfo, name: 'menu' });
+    await page.getByRole('menuitem', { name: 'Add a row' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add a row' });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(moreButton()).toBeFocused();
+    await moreButton().click();
+    await page.getByRole('menuitem', { name: 'Add a row' }).click();
+    await page.getByRole('button', { name: 'Add a new Staff Member' }).click();
+    const newStaffMember = page.getByRole('dialog', { name: 'Add a new Staff Member' });
+    await newStaffMember.getByLabel('Name').fill('Cy Cedar');
+    await newStaffMember.getByLabel('Email').fill('cy@example.com');
+    await newStaffMember.getByRole('combobox', { name: 'Role', exact: true }).click();
+    await page.getByRole('option', { name: 'Chef', exact: true }).click();
+    await newStaffMember.getByRole('button', { name: 'Add staff member' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('table', { name: 'Rota' })).toContainText('Cy Cedar');
+    await expect(moreButton()).toBeFocused();
+  });
+
+  test('shows Copy Last Week in the page, not in More, in an empty Week', async () => {
+    await openWeek(emptyWeek);
+    await expect(page.getByRole('main').getByRole('button', { name: 'Copy Last Week' })).toBeVisible();
+    await moreButton().click();
+    await expect(page.getByRole('menuitem', { name: 'Copy Last Week' })).toHaveCount(0);
+    await expect(page.getByRole('menuitem', { name: 'Add a row' })).toBeVisible();
+    await page.keyboard.press('Escape');
+  });
+
+  test('swaps Publish for Send Updates once a Published Shift changes, and has no main button before', async ({
+    browserName,
+  }, testInfo) => {
+    await openWeek(publishedWeek);
+    await expect(bar().getByRole('button', { name: 'Publish' })).toHaveCount(0);
+    await expect(bar().getByRole('button', { name: 'Send Updates' })).toHaveCount(0);
+    await expect(moreButton()).toBeVisible();
+    await page
+      .getByRole('table', { name: 'Rota' })
+      .getByRole('button', { name: /Ana Ash's Shift on .*09:00–13:00/ })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Start').selectOption('10:00');
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await expect(edit).toBeHidden();
+    await expect(bar().getByRole('button', { name: 'Send Updates' })).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo });
+    await bar().getByRole('button', { name: 'Send Updates' }).click();
+    const confirmation = page.getByRole('alertdialog');
+    await confirmation.getByRole('button', { name: 'Send Updates' }).click();
+    await confirmation.getByRole('button', { name: 'Done' }).click();
+    await expect(bar().getByRole('button', { name: 'Send Updates' })).toHaveCount(0);
+  });
+
+  test('leaves the computer layout without the bar', async () => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openWeek(draftWeek);
+    await expect(bar()).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
+    await page.setViewportSize(phone360);
+  });
+});

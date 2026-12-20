@@ -273,7 +273,7 @@ test.describe.serial('Swiping the phone Rota to change Week', () => {
     await page.getByRole('button', { name: 'Draft with AI' }).click();
     await page.locator('#draft-instructions').fill('Sam opens on Friday');
     await swipeAcross(page, {
-      from: await centreOf(page.getByRole('heading', { level: 3, name: 'Draft with AI' })),
+      from: await centreOf(page.getByRole('heading', { name: 'Draft with AI' })),
       sideways: -160,
     });
     await expect(page.locator('#draft-instructions')).toHaveValue('Sam opens on Friday');

@@ -9,13 +9,23 @@ import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/
 import { AddStaffMemberForm } from '@/features/staff-members/components/add-staff-member-form/add-staff-member-form';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
-export function NewStaffMemberRowDialog({ rotaRef }: { rotaRef: RotaRef }) {
+interface NewStaffMemberRowDialogProps {
+  rotaRef: RotaRef;
+  onAdded?: (() => void) | undefined;
+}
+
+export function NewStaffMemberRowDialog({ rotaRef, onAdded }: NewStaffMemberRowDialogProps) {
   const { t } = useTranslation();
   const limitId = useId();
   const { staffMembers } = useRotaWeek(rotaRef);
   const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
   const [open, setOpen] = useState(false);
-  const rowMutation = useAddRow(rotaRef, { onSuccess: () => setOpen(false) });
+  const rowMutation = useAddRow(rotaRef, {
+    onSuccess: () => {
+      setOpen(false);
+      onAdded?.();
+    },
+  });
   const isAtLimit = staffMembers.length >= planAllows[venue.plan].staffMemberLimit;
 
   return (

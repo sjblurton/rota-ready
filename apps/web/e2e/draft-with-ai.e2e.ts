@@ -271,28 +271,19 @@ test.describe.serial('Draft with AI', () => {
     await page.unroute(rotaGet);
   });
 
-  test('keeps the grid on screen when the Owner closes the panel mid-draft, while the Rota is asked for again', async () => {
+  test('keeps drafting when the Owner closes the panel mid-draft, and shows Stop when it is opened again', async () => {
     const lateWeek = addDays(plannedWeek, 35);
-    const rotaGet = `**/rotas/${lateWeek}`;
     await page.goto(`/venues/${venueId}/rota/${lateWeek}`);
     await openPanel();
     await instructionsBox().fill(STUB_HOLD_AFTER_ONE_SHIFT);
     await panel().getByRole('button', { name: 'Draft', exact: true }).click();
     await expect(samsShift({ day: lateWeek })).toBeVisible();
-    const { promise: gate, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
-    await page.route(rotaGet, async (route) => {
-      if (route.request().method() === 'GET') {
-        await gate;
-      }
-      await route.continue();
-    });
-    const asked = page.waitForRequest((request) => request.method() === 'GET' && request.url().endsWith(lateWeek));
     await page.getByRole('button', { name: 'Draft with AI' }).click();
-    await asked;
     await expect(panel()).toHaveCount(0);
     await expect(samsShift({ day: lateWeek })).toBeVisible();
-    release();
-    await expect(samsShift({ day: lateWeek })).toBeVisible();
-    await page.unroute(rotaGet);
+    await openPanel();
+    await expect(panel().getByText('1 Shift added')).toBeVisible();
+    await panel().getByRole('button', { name: 'Stop' }).click();
+    await expect(spokenBy()).toHaveText('Stopped: 1 Shift added');
   });
 });

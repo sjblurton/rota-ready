@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-const PHONE_QUERY = '(max-width: 639.98px)';
+const PHONE_QUERY = '(max-width: 1023.98px)';
 const BELOW_DIALOG_HEADER = { top: '5rem' };
 
 function subscribeToPhoneWidth(onChange: () => void) {

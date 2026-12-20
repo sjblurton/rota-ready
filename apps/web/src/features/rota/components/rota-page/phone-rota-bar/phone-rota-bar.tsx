@@ -1,0 +1,33 @@
+import { useTranslation } from 'react-i18next';
+import { draftStatus } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
+import { useRotaDraft } from '@/features/rota/components/rota-page/use-rota-draft/use-rota-draft';
+import { PhoneMoreMenu } from './phone-more-menu/phone-more-menu';
+import { PublishRotaDialog } from '@/features/rota/components/rota-page/publish-rota-dialog/publish-rota-dialog';
+import { SendUpdatesDialog } from '@/features/rota/components/rota-page/send-updates-dialog/send-updates-dialog';
+import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+
+const swipeOff = { 'data-swipe': 'off' };
+
+interface PhoneRotaBarProps {
+  rotaRef: RotaRef;
+  weekStarted: boolean;
+}
+
+export function PhoneRotaBar({ rotaRef, weekStarted }: PhoneRotaBarProps) {
+  const { t } = useTranslation();
+  const { controls } = useRotaDraft();
+  const isDrafting = controls.state.status === draftStatus.drafting;
+
+  return (
+    <section
+      aria-label={t('rota.phone.actionsBar')}
+      data-slot="phone-rota-bar"
+      {...(isDrafting && swipeOff)}
+      className="fixed inset-x-0 bottom-0 z-40 box-border flex h-(--bottom-bar-height) items-start gap-2 border-t bg-background px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+    >
+      <PhoneMoreMenu rotaRef={rotaRef} weekStarted={weekStarted} />
+      <PublishRotaDialog rotaRef={rotaRef} />
+      <SendUpdatesDialog rotaRef={rotaRef} />
+    </section>
+  );
+}

@@ -1,4 +1,5 @@
 import { formatLocalDate, rotaStatus } from '@rota-ready/shared';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertDialog,
@@ -12,7 +13,9 @@ import {
   AlertDialogTrigger,
 } from '@/shadcn/components/ui/alert-dialog';
 import { HelpLink } from '@/features/help/components/help-link/help-link';
-import { Button } from '@/shadcn/components/ui/button';
+import { RotaActionButton } from '@/features/rota/components/rota-page/rota-action-button/rota-action-button';
+import { draftStatus } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
+import { useRotaDraft } from '@/features/rota/components/rota-page/use-rota-draft/use-rota-draft';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useNotifyDialog } from '@/features/rota/components/rota-page/use-notify-dialog/use-notify-dialog';
 import { usePublishRota } from '@/features/rota/components/rota-page/notify-staff-mutations/notify-staff-mutations';
@@ -26,6 +29,8 @@ interface PublishRotaDialogProps {
 
 export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
   const { t } = useTranslation();
+  const draftingNoticeId = useId();
+  const isDrafting = useRotaDraft().controls.state.status === draftStatus.drafting;
   const isPublished = useRotaWeek(rotaRef).status === rotaStatus.published;
   const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(usePublishRota, rotaRef);
   const { refreshOnOpen, rotaIsFresh } = useRotaRefreshOnOpen(rotaRef);
@@ -44,9 +49,16 @@ export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
         refreshOnOpen(nextOpen);
       }}
     >
+      {!isPublished && isDrafting && (
+        <span id={draftingNoticeId} className="sr-only">
+          {t('rota.publish.waitForDraft')}
+        </span>
+      )}
       {!isPublished && (
         <AlertDialogTrigger asChild>
-          <Button size="sm">{t('rota.publish.button')}</Button>
+          <RotaActionButton disabled={isDrafting} aria-describedby={isDrafting ? draftingNoticeId : undefined}>
+            {t('rota.publish.button')}
+          </RotaActionButton>
         </AlertDialogTrigger>
       )}
       <AlertDialogContent className="data-[size=default]:sm:max-w-md">

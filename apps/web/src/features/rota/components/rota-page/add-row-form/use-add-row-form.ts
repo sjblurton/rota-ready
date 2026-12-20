@@ -18,7 +18,7 @@ type AddRowValues = typeof emptyRow;
 const withoutRoleResolver = zodResolver(rotaRowSchema.extend({ roleId: z.string() }));
 const withRoleResolver = zodResolver(newRotaRowSchema.required({ roleId: true }));
 
-export function useAddRowForm(rotaRef: RotaRef) {
+export function useAddRowForm(rotaRef: RotaRef, onAdded?: () => void) {
   const { staffMembers, staffMembersOnRota } = useRotaWeek(rotaRef);
   const { data: roles } = useSuspenseQuery(rolesQuery(rotaRef.venueId));
   const [showEveryone, setShowEveryone] = useState(false);
@@ -38,7 +38,12 @@ export function useAddRowForm(rotaRef: RotaRef) {
   const chosenId = useWatch({ control: form.control, name: 'staffMemberId' });
   const chosenFromElsewhere = elsewhere.find(({ id }) => id === chosenId);
   const doesAskForRole = doesAskForRoleFor(chosenId);
-  const add = useAddRow(rotaRef, { onSuccess: () => form.reset(emptyRow, { keepFieldsRef: true }) });
+  const add = useAddRow(rotaRef, {
+    onSuccess: () => {
+      form.reset(emptyRow, { keepFieldsRef: true });
+      onAdded?.();
+    },
+  });
 
   const staffMemberField = form.register('staffMemberId', {
     onChange: (event: { target: { value: string } }) => {

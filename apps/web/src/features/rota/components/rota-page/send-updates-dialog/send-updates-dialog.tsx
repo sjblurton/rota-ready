@@ -12,7 +12,7 @@ import {
   AlertDialogTrigger,
 } from '@/shadcn/components/ui/alert-dialog';
 import { HelpLink } from '@/features/help/components/help-link/help-link';
-import { Button } from '@/shadcn/components/ui/button';
+import { RotaActionButton } from '@/features/rota/components/rota-page/rota-action-button/rota-action-button';
 import { useHasUnsentChanges, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useNotifyDialog } from '@/features/rota/components/rota-page/use-notify-dialog/use-notify-dialog';
 import { useSendUpdates } from '@/features/rota/components/rota-page/notify-staff-mutations/notify-staff-mutations';
@@ -37,7 +37,7 @@ export function SendUpdatesDialog({ rotaRef }: SendUpdatesDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={changeOpen}>
       <AlertDialogTrigger asChild>
-        <Button size="sm">{t('rota.sendUpdates.button')}</Button>
+        <RotaActionButton>{t('rota.sendUpdates.button')}</RotaActionButton>
       </AlertDialogTrigger>
       <AlertDialogContent className="data-[size=default]:sm:max-w-md">
         {result && notified ? (

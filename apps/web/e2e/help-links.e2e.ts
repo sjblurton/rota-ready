@@ -245,8 +245,12 @@ test.describe.serial('The How does this work? links', () => {
       await expect(helpLink(page, 'Copy last week')).toBeVisible();
       await expectBelowTabs(helpLink(page, 'Copy last week'));
       await page.getByRole('button', { name: 'Draft with AI' }).click();
-      await screenshotCloseUp(page.getByRole('main'), { name: 'phone-empty-week', browserName, testInfo });
+      const draftDialog = page.getByRole('dialog', { name: 'Draft with AI' });
+      await expectInsideScreen(draftDialog);
+      await screenshotCloseUp(draftDialog, { name: 'phone-draft-dialog', browserName, testInfo });
       await expectNoSidewaysScroll();
+      await draftDialog.getByRole('button', { name: 'Close' }).click();
+      await screenshotCloseUp(page.getByRole('main'), { name: 'phone-empty-week', browserName, testInfo });
       await page.getByRole('button', { name: 'Publish' }).click();
       await expectInsideScreen(page.getByRole('alertdialog'));
       await screenshotCloseUp(page.getByRole('alertdialog'), { name: 'phone-publish-dialog', browserName, testInfo });
