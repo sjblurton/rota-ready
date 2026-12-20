@@ -73,14 +73,16 @@ test.describe.serial('The phone Rota', () => {
   }
 
   async function resizeAcrossTheBreakpoint(size: { width: number; height: number }) {
-    const handled = page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          matchMedia('(min-width: 1024px)').addEventListener('change', () => resolve(), { once: true });
-        }),
-    );
+    await page.evaluate(() => {
+      document.documentElement.removeAttribute('data-breakpoint-crossed');
+      matchMedia('(min-width: 1024px)').addEventListener(
+        'change',
+        () => document.documentElement.setAttribute('data-breakpoint-crossed', ''),
+        { once: true },
+      );
+    });
     await page.setViewportSize(size);
-    await handled;
+    await expect(page.locator('html')).toHaveAttribute('data-breakpoint-crossed', '');
     await page.clock.runFor(1000);
   }
 
