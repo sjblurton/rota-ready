@@ -294,6 +294,19 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
       await expect(bankHolidayLine()).toHaveAttribute('aria-expanded', 'false');
     });
 
+    test('starts closed in a Week already looked at, after being opened in the Week before it', async () => {
+      await page.goto(`/venues/${venueId}/rota/${addDays(thisWeek, 7)}`);
+      const lineBefore = page.getByRole('button', { name: '2 Bank Holidays this week' });
+      await page.getByRole('link', { name: 'Next Week' }).click();
+      await expect(bankHolidayLine()).toBeVisible();
+      await page.getByRole('link', { name: 'Previous Week' }).click();
+      await lineBefore.click();
+      await expect(lineBefore).toHaveAttribute('aria-expanded', 'true');
+      await page.getByRole('link', { name: 'Next Week' }).click();
+      await expect(bankHolidayLine()).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.getByText(easter().title)).toBeHidden();
+    });
+
     test('names a Bank Holiday already gone by without offering the Special Day', async () => {
       await page.goto(`/venues/${venueId}/rota/${addDays(thisWeek, -7)}`);
       await bankHolidayLine().click();
