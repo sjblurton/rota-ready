@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, departmentListSchema, formatLocalDate, type Shift } from '@rota-ready/shared';
 import { openJourneyPage, phoneOptions, screenshotStep } from './journey-page';
 import {
@@ -8,6 +8,7 @@ import {
   createVenue,
   logIn,
   publishWeek,
+  respondAsStaffMember,
   signUpOwner,
   staffLinkOf,
   thisWeekShownTo,
@@ -23,6 +24,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
   let venueId: string;
   let venue: { id: string; timeZone: string };
   let samId: string;
+  let floorId: string;
   let plannedWeek: string;
   let nextWeek: string;
   let tuesday: Shift;
@@ -100,6 +102,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     nextWeek = addDays(plannedWeek, 7);
     const floor = await addRole(owner, { venueId, name: 'Floor' });
     const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
+    floorId = floor.id;
     samId = sam.id;
     const evening = { staffMemberId: sam.id, startTime: '18:00', endTime: '23:00' };
     await addShift(owner, venue, { ...evening, date: plannedWeek });
@@ -298,5 +301,102 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
       `${weekPrefix(weekFour)} No Shifts were confirmed. Reload the page to see the latest Shifts.`,
     );
     await staffLinkPage.unroute(pageRequest);
+  });
+
+  type Colleague = { staffLink: string; shifts: Shift[] };
+  const colleagues = {} as Record<'pat' | 'lee' | 'kim', Colleague>;
+
+  function laterWeek() {
+    return addDays(nextWeek, 21);
+  }
+
+  async function openColleague(browser: Browser, { staffLink }: Colleague) {
+    const context = await browser.newContext(phoneOptions(browser));
+    const colleaguePage = await context.newPage();
+    await colleaguePage.goto(staffLink);
+    return { context, colleaguePage };
+  }
+
+  function colleaguePrefix({ withYear }: { withYear: boolean }) {
+    return `Week of ${formatLocalDate(laterWeek(), { withYear })}:`;
+  }
+
+  test('sets up three more Staff Members with two Shifts each in a later Week', async () => {
+    for (const [key, name] of [
+      ['pat', 'Pat Smith'],
+      ['lee', 'Lee Brown'],
+      ['kim', 'Kim Jones'],
+    ] as const) {
+      const member = await addStaffMember(owner, venueId, {
+        name,
+        roleId: floorId,
+        email: `${key}@example.com`,
+      });
+      const shifts = await Promise.all(
+        [laterWeek(), addDays(laterWeek(), 1)].map((date) =>
+          addShift(owner, venue, { staffMemberId: member.id, startTime: '18:00', endTime: '23:00', date }),
+        ),
+      );
+      colleagues[key] = { staffLink: await staffLinkOf(owner, { venueId, staffMemberId: member.id }), shifts };
+    }
+    await publishWeek(owner, { venueId, weekStart: laterWeek() });
+  });
+
+  test('shows the message and keeps focus on it when no Shifts are left on the page', async ({ browser }) => {
+    const { context, colleaguePage } = await openColleague(browser, colleagues.pat);
+    const confirmAllButton = colleaguePage.getByRole('button', { name: 'Confirm all 2 Shifts' });
+    await expect(confirmAllButton).toBeVisible();
+    await ownerRemovesShiftsAndSendsUpdates(laterWeek(), colleagues.pat.shifts);
+
+    await confirmAllButton.click();
+
+    const message = colleaguePage.getByRole('status').filter({ hasText: 'No Shifts were confirmed.' });
+    await expect(message).toHaveText(`${colleaguePrefix({ withYear: true })} No Shifts were confirmed.`);
+    await expect(message).toBeFocused();
+    await expect(colleaguePage.getByText('You have no upcoming Shifts.')).toBeVisible();
+    await context.close();
+  });
+
+  test('counts Shifts that were confirmed in another tab, not only the ones this reply carried', async ({
+    browser,
+  }) => {
+    const { context, colleaguePage } = await openColleague(browser, colleagues.lee);
+    const confirmAllButton = colleaguePage.getByRole('button', { name: 'Confirm all 2 Shifts' });
+    await expect(confirmAllButton).toBeVisible();
+    for (const { id } of colleagues.lee.shifts) {
+      await respondAsStaffMember(owner, {
+        staffLink: colleagues.lee.staffLink,
+        shiftId: id,
+        response: { response: 'confirmed' },
+      });
+    }
+
+    await confirmAllButton.click();
+
+    await expect(colleaguePage.getByRole('status').filter({ hasText: 'confirmed' })).toHaveText(
+      `${colleaguePrefix({ withYear: false })} 2 Shifts confirmed.`,
+    );
+    await context.close();
+  });
+
+  test('says to reload, rather than staying locked, when the phone goes offline after Confirm all saved', async ({
+    browser,
+  }) => {
+    const { context, colleaguePage } = await openColleague(browser, colleagues.kim);
+    await expect(colleaguePage.getByRole('button', { name: 'Confirm all 2 Shifts' })).toBeVisible();
+    await colleaguePage.route(/\/confirm-shifts$/, async (route) => {
+      const response = await route.fetch();
+      await context.setOffline(true);
+      await route.fulfill({ response });
+    });
+
+    await colleaguePage.getByRole('button', { name: 'Confirm all 2 Shifts' }).click();
+
+    await expect(colleaguePage.getByRole('status').filter({ hasText: 'Reload' })).toHaveText(
+      `${colleaguePrefix({ withYear: false })} 2 Shifts confirmed. Reload the page to see the latest Shifts.`,
+    );
+    await expect(colleaguePage.getByRole('status').filter({ hasText: 'Confirming' })).toBeHidden();
+    await context.setOffline(false);
+    await context.close();
   });
 });

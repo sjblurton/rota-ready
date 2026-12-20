@@ -87,7 +87,12 @@ export function markStaffLinkShiftsConfirmed(queryClient: QueryClient, token: st
 
 export function refetchStaffLinkPage(queryClient: QueryClient, token: string) {
   const { queryKey, queryFn } = staffLinkPageQuery(token);
-  const options = { queryKey: [...queryKey], queryFn: queryFn as QueryFunction, retry: false };
+  const options = {
+    queryKey: [...queryKey],
+    queryFn: queryFn as QueryFunction,
+    retry: false,
+    networkMode: 'always' as const,
+  };
   return queryClient.getQueryCache().build(queryClient, options).fetch(options, { cancelRefetch: true });
 }
 

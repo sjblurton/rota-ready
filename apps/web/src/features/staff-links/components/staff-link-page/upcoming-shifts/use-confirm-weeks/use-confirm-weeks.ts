@@ -1,4 +1,4 @@
-import type { StaffLinkShift } from '@rota-ready/shared';
+import { shiftResponse, type StaffLinkShift } from '@rota-ready/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -10,6 +10,12 @@ import { shiftsToConfirm } from '../shifts-to-confirm/shifts-to-confirm';
 
 function sameTimes(a: StaffLinkShift, b: StaffLinkShift) {
   return a.startsAt === b.startsAt && a.endsAt === b.endsAt && a.untilClose === b.untilClose;
+}
+
+type CountConfirmedArgs = { sent: StaffLinkShift[]; now: StaffLinkShift[] };
+
+function countSentShiftsNowConfirmed({ sent, now }: CountConfirmedArgs) {
+  return sent.filter(({ id }) => now.find((current) => current.id === id)?.response === shiftResponse.confirmed).length;
 }
 
 type CountShiftsWithNewTimesArgs = { sent: StaffLinkShift[]; confirmedShiftIds: string[]; now: StaffLinkShift[] };
@@ -46,7 +52,7 @@ export function useConfirmWeeks(token: string) {
         setOutcome((previous) => ({
           answers: (previous?.answers ?? 0) + 1,
           weekStart,
-          confirmedCount: confirmedShiftIds.length,
+          confirmedCount: refreshed ? countSentShiftsNowConfirmed({ sent, now }) : confirmedShiftIds.length,
           newTimesCount: refreshed ? countShiftsWithNewTimes({ sent, confirmedShiftIds, now }) : 0,
           refreshed,
         }));
