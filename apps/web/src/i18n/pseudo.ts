@@ -75,11 +75,10 @@ function pseudoString(text: string): string {
 
 type Resource = { [key: string]: string | Resource };
 
-export function pseudoLocalise<T extends Resource>(resource: T): T {
-  return Object.fromEntries(
-    Object.entries(resource).map(([key, value]) => [
-      key,
-      typeof value === 'string' ? pseudoString(value) : pseudoLocalise(value),
-    ]),
-  ) as T;
+export function pseudoLocalise(resource: Resource): Resource {
+  const localised: Resource = {};
+  for (const [key, value] of Object.entries(resource)) {
+    localised[key] = typeof value === 'string' ? pseudoString(value) : pseudoLocalise(value);
+  }
+  return localised;
 }

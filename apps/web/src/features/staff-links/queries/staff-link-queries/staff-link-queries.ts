@@ -6,7 +6,7 @@ import {
   type StaffLink,
   type StaffLinkShift,
 } from '@rota-ready/shared';
-import { queryOptions, type QueryClient, type QueryFunction } from '@tanstack/react-query';
+import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import {
   staffMemberPath,
   type StaffMemberRef,
@@ -96,9 +96,10 @@ export function refetchStaffLinkPage(
   { failWhenOffline = false }: RefetchStaffLinkPageOptions = {},
 ) {
   const { queryKey, queryFn } = staffLinkPageQuery(token);
+  if (typeof queryFn !== 'function') return Promise.resolve();
   const options = {
-    queryKey: [...queryKey],
-    queryFn: queryFn as QueryFunction,
+    queryKey,
+    queryFn,
     retry: false,
     ...(failWhenOffline && { networkMode: 'always' as const }),
   };
