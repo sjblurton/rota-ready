@@ -169,6 +169,7 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/no-direct-route',
         'code-style/no-routes-in-modules',
         'code-style/private-children',
+        'code-style/test-placement',
       ],
     ],
     [
@@ -188,7 +189,12 @@ describe('the code-style rules rotaReady turns on', () => {
     [
       'an API lib file',
       'apps/api/src/lib/auth.ts',
-      ['code-style/no-comments', 'code-style/no-direct-route', 'code-style/private-children'],
+      [
+        'code-style/no-comments',
+        'code-style/no-direct-route',
+        'code-style/private-children',
+        'code-style/test-placement',
+      ],
     ],
     ['an API test helper', 'apps/api/__test__/seed.ts', ['code-style/no-comments', 'code-style/private-children']],
     ['a shared package file', 'packages/shared/src/index.ts', ['code-style/no-comments']],

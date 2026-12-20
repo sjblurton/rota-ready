@@ -2,7 +2,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-const repositoryRoot = fileURLToPath(new URL('../../../../..', import.meta.url));
+const repositoryRoot = fileURLToPath(new URL('../../../../../..', import.meta.url));
 const MODULE_FILES = [
   'apps/api/src/modules/shift-notifications/shift-notification.ts',
   'apps/api/src/modules/shift-notifications/shift-notification-data.ts',

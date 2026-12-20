@@ -40,7 +40,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
         ["the feature's router", importing(ENDPOINT_FILE), `${rota}/rota-router.ts`],
         ['the dev seed', importing(ENDPOINT_FILE), 'apps/api/src/dev-seed/dev-seeder.ts'],
         ['the ready-made Venue', importing(ENDPOINT_FILE), 'apps/api/src/ready-made-venue/seeder.ts'],
-        ['a dev seed test', importing(ENDPOINT_FILE), 'apps/api/src/dev-seed/dev-seed.weeks.test.ts'],
+        ['a dev seed test', importing(ENDPOINT_FILE), 'apps/api/src/dev-seed/__test__/dev-seed.weeks.test.ts'],
         [
           "the endpoint's own test in __test__",
           importing(ENDPOINT_FILE),

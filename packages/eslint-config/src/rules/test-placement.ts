@@ -14,14 +14,14 @@ function findCodeFile({ codeFolder, name }: CodeFileBesideArguments) {
 
 export function testPlacement(root: string): Rule.RuleModule {
   const { apiRoutes, apiSrc } = repositoryLayout(root);
-  const inRoutes = (file: string) => path.relative(apiSrc, file);
+  const inSource = (file: string) => path.relative(apiSrc, file);
   return {
     meta: {
       type: 'problem',
       schema: [],
       messages: {
         notBesideItsFile:
-          'A test of a whole endpoint or area lives in a __test__/ folder, and only a unit test of a file in an endpoint folder sits beside it. Move this test to {{destination}} (ADR-0024).',
+          'A test of a whole endpoint, area or module lives in a __test__/ folder beside the code it covers, and only a unit test sits beside the one file it is named for. Move this test to {{destination}} (ADR-0024).',
         notInTestFolder:
           'This test is named for {{codeFile}}, so it is a unit test and sits beside that file. Move it to {{destination}} (ADR-0024).',
       },
@@ -30,8 +30,8 @@ export function testPlacement(root: string): Rule.RuleModule {
       return {
         Program(node) {
           const file = context.filename;
-          const isUnderRoutes = file.startsWith(apiRoutes + path.sep);
-          if (!isUnderRoutes || !file.endsWith(TEST_SUFFIX)) {
+          const isUnderSource = file.startsWith(apiSrc + path.sep);
+          if (!isUnderSource || !file.endsWith(TEST_SUFFIX)) {
             return;
           }
           const folder = path.dirname(file);
@@ -42,7 +42,7 @@ export function testPlacement(root: string): Rule.RuleModule {
             const testedFolder = path.dirname(folder);
             const codeFile = isAreaRoot(testedFolder) ? null : findCodeFile({ codeFolder: testedFolder, name });
             if (codeFile) {
-              const destination = inRoutes(path.join(path.dirname(codeFile), path.basename(file)));
+              const destination = inSource(path.join(path.dirname(codeFile), path.basename(file)));
               context.report({
                 node,
                 messageId: 'notInTestFolder',
@@ -56,11 +56,11 @@ export function testPlacement(root: string): Rule.RuleModule {
           }
           const isInUtilitiesFolder = utilitiesFolderNames.includes(path.basename(folder));
           const codeFolder = isInUtilitiesFolder ? path.dirname(folder) : folder;
-          const hasTestFolderAbove = path.relative(apiRoutes, file).split(path.sep).includes(TEST_FOLDER);
+          const hasTestFolderAbove = path.relative(apiSrc, file).split(path.sep).includes(TEST_FOLDER);
           if (hasTestFolderAbove) {
             return;
           }
-          const destination = inRoutes(path.join(codeFolder, TEST_FOLDER, path.basename(file)));
+          const destination = inSource(path.join(codeFolder, TEST_FOLDER, path.basename(file)));
           context.report({ node, messageId: 'notBesideItsFile', data: { destination } });
         },
       };

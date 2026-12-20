@@ -2,8 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { addDays, weekDays } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { startTestApp, type TestApp } from '#test/test-app.js';
-import { seedBusyVenue } from './seed-busy-venue.js';
-import { reseedVenueOf } from './reseed.js';
+import { seedBusyVenue } from '#src/dev-seed/seed-busy-venue.js';
+import { reseedVenueOf } from '#src/dev-seed/reseed.js';
 import { allowSlowHooks } from '#test/slow-hooks.js';
 
 const DEV_USER = { id: '3b8f2c1a-5d6e-4f70-8a9b-0c1d2e3f4a5b', email: 'dev@seeded.com' };

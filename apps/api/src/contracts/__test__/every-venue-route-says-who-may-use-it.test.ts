@@ -10,7 +10,7 @@ import {
   moveVenueToPro,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
-import { accessErrors, type Access } from './access.js';
+import { accessErrors, type Access } from '#src/contracts/access.js';
 
 type VenueAccess = Exclude<Access, 'public' | 'identity' | 'user' | 'operator' | 'staffLink'>;
 

@@ -30,11 +30,11 @@ routes/<area>/<endpoint>/
 ## What this replaces
 
 - **ADR-0019 rule 2,** "code and tests live next to their one user", for the tests of a whole endpoint. They go in the endpoint's `__test__/`. Unit tests of one file stay beside it. Tests that span an area's endpoints already sit in the area's `__test__/` (ADR-0021).
-- **ADR-0021 rule 6,** "a module's tests sit beside its files", for tests of a whole module. They go in the module's `__test__/`. Unit tests of one file stay beside it. A later pull request moves them, and until then no lint rule covers `modules/`.
+- **ADR-0021 rule 6,** "a module's tests sit beside its files", for tests of a whole module. They go in the module's `__test__/`. Unit tests of one file stay beside it. They moved with the rest of `apps/api/src` in the last pull request.
 
 ## Rollout
 
-The layout rules were turned on area by area, with a list of areas not yet moved in `packages/eslint-config/src/configs/api-layers.ts`. `roles` and `departments` moved first, then every other area under `routes/`, and the list is gone. The rule against importing another layer's utils folder is on everywhere. Tests of a whole module or folder in `modules/`, `contracts/`, `dev-seed/`, `ready-made-venue/`, `dev-tools/` and `lib/` move in a later pull request, and their rule turns on then. 14 tests under `apps/api/src` are already named for a file beside them and stay where they are.
+The layout rules were turned on area by area, with a list of areas not yet moved in `packages/eslint-config/src/configs/api-layers.ts`. `roles` and `departments` moved first, then every other area under `routes/`, and the list is gone. The rule against importing another layer's utils folder is on everywhere. The last pull request moved the tests in `modules/`, `contracts/`, `dev-seed/`, `ready-made-venue/`, `dev-tools/`, `lib/` and the root of `apps/api/src` the same way, and `code-style/test-placement` now covers all of `apps/api/src`. 13 of those tests are unit tests named for a file beside them and stayed where they were. Code files outside `routes/` did not move: they have no four main files, and #779 groups `contracts/` and `dev-seed/`.
 
 ## Considered Options
 

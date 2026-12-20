@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-const SRC = fileURLToPath(new URL('..', import.meta.url));
+const SRC = fileURLToPath(new URL('../..', import.meta.url));
 const ENTRY = path.join(SRC, 'ready-made-venue/build-ready-made-venue.ts');
 const OUTSIDE_SERVICES = [
   { name: 'email', pattern: /email-sender|resend|nodemailer/i },
