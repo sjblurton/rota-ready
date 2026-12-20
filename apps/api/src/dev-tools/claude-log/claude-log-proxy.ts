@@ -1,6 +1,8 @@
 import { appendFile, mkdir } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { dirname } from 'node:path';
+import { buffer } from 'node:stream/consumers';
+import { z } from 'zod';
 
 export const CLAUDE_API_URL = 'https://api.anthropic.com';
 
@@ -15,13 +17,20 @@ const NOT_FORWARDED_RESPONSE_HEADERS = new Set([
   'transfer-encoding',
 ]);
 
-export interface LoggedCall {
-  at: string;
-  method: string;
-  path: string;
-  status: number;
-  request: unknown;
-  response: string;
+const loggedCallSchema = z.object({
+  at: z.string(),
+  method: z.string(),
+  path: z.string(),
+  status: z.number(),
+  request: z.unknown(),
+  response: z.string(),
+});
+
+export type LoggedCall = z.infer<typeof loggedCallSchema>;
+
+export function loggedCallOf(value: unknown): LoggedCall | null {
+  const parsed = loggedCallSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
 }
 
 export interface ClaudeLogProxyOptions {
@@ -44,10 +53,8 @@ function parsedOrText(text: string): unknown {
   }
 }
 
-async function bodyOf(req: IncomingMessage): Promise<Buffer> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
-  return Buffer.concat(chunks);
+function bodyOf(req: IncomingMessage): Promise<Buffer> {
+  return buffer(req);
 }
 
 function forwardedHeaders(req: IncomingMessage): Headers {

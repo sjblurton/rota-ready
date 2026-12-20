@@ -210,3 +210,49 @@ describe('the parameter limit rotaReady sets', () => {
     });
   });
 });
+
+describe('the extra typescript-eslint rules rotaReady turns on', () => {
+  const missedCase = '@typescript-eslint/switch-exhaustiveness-check';
+  const unsafeAssertion = '@typescript-eslint/no-unsafe-type-assertion';
+  const unsortedNumbers = '@typescript-eslint/require-array-sort-compare';
+
+  describe.each([
+    {
+      kind: 'an API service',
+      file: 'apps/api/src/routes/roles/add-role/add-role-service.ts',
+      rules: [missedCase, unsafeAssertion, unsortedNumbers],
+    },
+    { kind: 'a web component', file: noteDialog, rules: [missedCase, unsafeAssertion, unsortedNumbers] },
+    {
+      kind: 'a shared package file',
+      file: 'packages/shared/src/index.ts',
+      rules: [missedCase, unsafeAssertion, unsortedNumbers],
+    },
+    {
+      kind: 'an API test',
+      file: 'apps/api/src/routes/roles/add-role/add-role.test.ts',
+      rules: [missedCase, unsortedNumbers],
+    },
+    {
+      kind: 'a web end-to-end test',
+      file: 'apps/web/e2e/seed.ts',
+      rules: [missedCase, unsortedNumbers],
+    },
+    {
+      kind: 'a shadcn component',
+      file: 'apps/web/src/shadcn/components/ui/dialog.tsx',
+      rules: [missedCase, unsortedNumbers],
+    },
+  ])('when it lints $kind', ({ file, rules }) => {
+    let rulesOn: string[];
+
+    beforeEach(async () => {
+      const configured = await rulesFor(file);
+      rulesOn = [missedCase, unsafeAssertion, unsortedNumbers].filter((rule) => configured[rule]?.[0] === 2);
+    });
+
+    it('turns on as errors exactly the rules that apply to that kind of file', () => {
+      expect(rulesOn).toEqual(rules);
+    });
+  });
+});

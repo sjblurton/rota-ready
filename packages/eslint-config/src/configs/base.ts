@@ -5,6 +5,9 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import { shadcnFiles } from './shadcn-files.ts';
 
+const testFiles = ['**/*.test.{ts,tsx}', '**/__test__/**', 'apps/web/e2e/**'];
+const typeErasedFiles = ['apps/api/src/contracts/endpoint.ts'];
+
 export function base(root: string, codeStyle: ESLint.Plugin) {
   return defineConfig([
     globalIgnores(['**/dist', '**/routeTree.gen.ts', '**/coverage', '**/generated']),
@@ -24,6 +27,8 @@ export function base(root: string, codeStyle: ESLint.Plugin) {
     {
       rules: {
         'no-duplicate-imports': 'error',
+        '@typescript-eslint/switch-exhaustiveness-check': 'error',
+        '@typescript-eslint/require-array-sort-compare': 'error',
         '@typescript-eslint/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
         '@typescript-eslint/restrict-template-expressions': [
           'error',
@@ -49,6 +54,10 @@ export function base(root: string, codeStyle: ESLint.Plugin) {
           },
         ],
       },
+    },
+    {
+      ignores: [shadcnFiles, ...testFiles, ...typeErasedFiles],
+      rules: { '@typescript-eslint/no-unsafe-type-assertion': 'error' },
     },
     {
       files: ['**/*.{js,mjs,cjs}'],

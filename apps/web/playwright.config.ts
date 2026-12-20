@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { createServer, type AddressInfo, type Server } from 'node:net';
+import { createServer, type Server } from 'node:net';
 import { defineConfig, devices } from '@playwright/test';
 import { newRunDatabaseName } from './e2e/run-database';
 
@@ -19,9 +19,15 @@ function listenOnFreePort() {
   });
 }
 
+function portOf(server: Server) {
+  const address = server.address();
+  if (address === null || typeof address === 'string') throw new Error('The test server is not listening on a port');
+  return String(address.port);
+}
+
 async function pickFreePorts() {
   const servers = await Promise.all(Array.from({ length: 4 }, () => listenOnFreePort()));
-  const [api, web, anthropicStub, govUkStub] = servers.map((server) => String((server.address() as AddressInfo).port));
+  const [api, web, anthropicStub, govUkStub] = servers.map(portOf);
   await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
   return {
     E2E_API_PORT: api,
