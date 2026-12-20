@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import path from 'node:path';
 import { CoverageReport } from 'monocart-coverage-reports';
 import {
   builtAssetsDirectory,
@@ -11,12 +11,12 @@ import {
 const INCOMPLETE_FILE = 'incomplete.txt';
 
 function readIncompleteNotes(directory: string) {
-  const file = join(directory, INCOMPLETE_FILE);
+  const file = path.join(directory, INCOMPLETE_FILE);
   return existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : [];
 }
 
 function writeIncompleteNotes(directory: string, notes: string[]) {
-  if (notes.length > 0) writeFileSync(join(directory, INCOMPLETE_FILE), `${notes.join('\n')}\n`);
+  if (notes.length > 0) writeFileSync(path.join(directory, INCOMPLETE_FILE), `${notes.join('\n')}\n`);
 }
 
 function builtChunksWithNothingRun() {
@@ -24,7 +24,7 @@ function builtChunksWithNothingRun() {
   return readdirSync(builtAssetsDirectory)
     .filter((name) => name.endsWith('.js'))
     .map((name) => {
-      const source = readFileSync(join(builtAssetsDirectory, name), 'utf8');
+      const source = readFileSync(path.join(builtAssetsDirectory, name), 'utf8');
       const ranges = [{ startOffset: 0, endOffset: source.length, count: 0 }];
       return { url: `http://localhost/assets/${name}`, source, functions: [{ functionName: '', ranges }] };
     });
@@ -36,7 +36,7 @@ async function writeShardReport(outputDirectory: string) {
   if (chunks.length === 0) recordCoverageFailure(outputDirectory, 'the built chunks are missing on disk');
   await report.add(chunks);
   await report.generate();
-  writeIncompleteNotes(join(outputDirectory, 'raw'), readCoverageFailures(outputDirectory));
+  writeIncompleteNotes(path.join(outputDirectory, 'raw'), readCoverageFailures(outputDirectory));
 }
 
 async function writeMergedReport(outputDirectory: string, inputDirectories: string[]) {
@@ -58,6 +58,6 @@ try {
   if (inputDirectories.length > 0) await writeMergedReport(outputDirectory, inputDirectories);
   else await writeShardReport(outputDirectory);
 } catch (error: unknown) {
-  if (outputDirectory) rmSync(join(outputDirectory, 'coverage-summary.json'), { force: true });
+  if (outputDirectory) rmSync(path.join(outputDirectory, 'coverage-summary.json'), { force: true });
   console.warn(`Journey coverage report skipped: ${error instanceof Error ? error.message : String(error)}`);
 }

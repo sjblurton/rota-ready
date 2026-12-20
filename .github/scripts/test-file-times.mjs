@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import path from 'node:path';
 
 export const WARN_MULTIPLE = 3;
 export const FAIL_MULTIPLE = 8;
@@ -15,10 +15,10 @@ const journeyReportFile = 'apps/web/journey-report.json';
 const journeyDirectory = 'apps/web/e2e';
 
 export function readTestFileTimes(repositoryRoot, reportFile) {
-  const path = resolve(repositoryRoot, reportFile);
-  if (!existsSync(path)) return;
-  return JSON.parse(readFileSync(path, 'utf8')).testResults.map(({ name, startTime, endTime }) => ({
-    file: relative(repositoryRoot, name),
+  const reportPath = path.resolve(repositoryRoot, reportFile);
+  if (!existsSync(reportPath)) return;
+  return JSON.parse(readFileSync(reportPath, 'utf8')).testResults.map(({ name, startTime, endTime }) => ({
+    file: path.relative(repositoryRoot, name),
     seconds: (endTime - startTime) / 1000,
   }));
 }
@@ -32,16 +32,16 @@ function suiteSeconds(suite) {
 }
 
 export function readJourneyFileTimes(repositoryRoot) {
-  const path = resolve(repositoryRoot, journeyReportFile);
-  if (!existsSync(path)) return;
-  return JSON.parse(readFileSync(path, 'utf8')).suites.map((suite) => ({
+  const reportPath = path.resolve(repositoryRoot, journeyReportFile);
+  if (!existsSync(reportPath)) return;
+  return JSON.parse(readFileSync(reportPath, 'utf8')).suites.map((suite) => ({
     file: `${journeyDirectory}/${suite.file}`,
     seconds: suiteSeconds(suite),
   }));
 }
 
 function median(values) {
-  const sorted = [...values].sort((a, b) => a - b);
+  const sorted = [...values].toSorted((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
@@ -60,7 +60,7 @@ export function multiplesOfMedian(times) {
   const medianSeconds = times.length > 0 ? median(times.map(({ seconds }) => seconds)) : 0;
   const files = times
     .map(({ file, seconds }) => ({ file, seconds, multiple: medianSeconds > 0 ? seconds / medianSeconds : 0 }))
-    .sort((a, b) => b.seconds - a.seconds);
+    .toSorted((a, b) => b.seconds - a.seconds);
   return { medianSeconds, files };
 }
 

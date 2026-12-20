@@ -4,5 +4,8 @@ import { listErrorsContract } from './list-errors-contract.js';
 import type { ListErrorsService } from './list-errors-service.js';
 
 export function listErrorsController(listErrors: ListErrorsService) {
-  return handlerFor(listErrorsContract, async () => reply((await listErrors()).map(toErrorGroup)));
+  return handlerFor(listErrorsContract, async () => {
+    const groups = await listErrors();
+    return reply(groups.map(toErrorGroup));
+  });
 }

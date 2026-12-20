@@ -20,7 +20,7 @@ const SIX = '2026-11-23T18:00:00Z';
 const migrationNames = readdirSync(MIGRATIONS, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map(({ name }) => name)
-  .sort();
+  .toSorted();
 
 function databaseUrl(database: string) {
   const url = new URL(process.env.DATABASE_URL ?? '');

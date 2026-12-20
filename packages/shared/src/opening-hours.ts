@@ -50,7 +50,7 @@ export const openingPeriodsSchema = z
   .superRefine((periods, context) => {
     const inOrder = periods
       .map((period, index) => ({ index, ...openingPeriodMinutes(period) }))
-      .sort((a, b) => a.opens - b.opens);
+      .toSorted((a, b) => a.opens - b.opens);
     for (const [position, period] of inOrder.entries()) {
       const earlier = inOrder[position - 1];
       if (earlier && period.opens < earlier.closes) {

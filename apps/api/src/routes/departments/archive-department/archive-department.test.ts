@@ -22,6 +22,8 @@ const LAST_MONDAY_9_TO_5 = { startsAt: '2026-11-16T09:00:00.000Z', endsAt: '2026
 const TODAY_9_TO_5 = { startsAt: '2026-11-25T09:00:00.000Z', endsAt: '2026-11-25T17:00:00.000Z' };
 const FRIDAY_9_TO_5 = { startsAt: '2026-11-27T09:00:00.000Z', endsAt: '2026-11-27T17:00:00.000Z' };
 
+type DepartmentNamesArguments = { ownerVenue?: { id: string }; as?: typeof OWNER };
+
 describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
   let app: TestApp;
   let response: Response;
@@ -41,7 +43,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
     return app.request('POST', archivePath({ ownerVenueId: venue.id, departmentId }), { as: OWNER });
   }
 
-  async function departmentNames(ownerVenue = venue, as = OWNER) {
+  async function departmentNames({ ownerVenue = venue, as = OWNER }: DepartmentNamesArguments = {}) {
     const list = await app.request('GET', `/api/venues/${ownerVenue.id}/departments`, { as });
     return ((await list.json()) as { name: string }[]).map(({ name }) => name);
   }
@@ -109,7 +111,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
     });
 
     it('keeps it', async () => {
-      expect(await departmentNames(otherVenue, OTHER_OWNER)).toEqual(['Kitchen', 'Bar']);
+      expect(await departmentNames({ ownerVenue: otherVenue, as: OTHER_OWNER })).toEqual(['Kitchen', 'Bar']);
     });
   });
 
@@ -216,7 +218,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive', () => {
     });
 
     it('keeps it', async () => {
-      expect(await departmentNames(otherVenue, OTHER_OWNER)).toEqual(['Kitchen']);
+      expect(await departmentNames({ ownerVenue: otherVenue, as: OTHER_OWNER })).toEqual(['Kitchen']);
     });
   });
 

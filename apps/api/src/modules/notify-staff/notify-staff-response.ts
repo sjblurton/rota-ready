@@ -13,5 +13,5 @@ export function toEmails(emails: StaffLinkEmailResult[]) {
       status,
       staffLinkToken,
     }))
-    .sort(byStaffMemberName);
+    .toSorted(byStaffMemberName);
 }

@@ -311,7 +311,7 @@ function shiftsBlock({ weekStart, shifts, venue }: WeekToDraft, context: Context
 function pastWeeksBlock(pastWeeks: PastWeek[], context: Context) {
   const recent = [...pastWeeks]
     .filter(({ shifts }) => shifts.length > 0)
-    .sort((a, b) => b.weekStart.localeCompare(a.weekStart))
+    .toSorted((a, b) => b.weekStart.localeCompare(a.weekStart))
     .slice(0, DRAFT_PAST_WEEKS);
   return linesOr(
     recent.flatMap(({ weekStart, shifts }) => [

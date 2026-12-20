@@ -1,6 +1,6 @@
 import { appendFile, mkdir } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { dirname } from 'node:path';
+import path from 'node:path';
 import { buffer } from 'node:stream/consumers';
 import { z } from 'zod';
 
@@ -132,7 +132,7 @@ export async function startClaudeLogProxy({
 }: ClaudeLogProxyOptions): Promise<ClaudeLogProxy> {
   if (nodeEnv === 'production')
     throw new Error('The Claude log proxy is for local development: NODE_ENV is production.');
-  await mkdir(dirname(logFile), { recursive: true });
+  await mkdir(path.dirname(logFile), { recursive: true });
   const server = createServer((req, res) => {
     void relay(req, res, { upstream, logFile });
   });

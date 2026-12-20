@@ -38,7 +38,7 @@ const YEARS_TO_LOOK_AHEAD = 100;
 
 function bankHolidayDatesFrom({ date, followsBankHoliday }: SpecialDayRule, fromDate: string): string[] {
   const dates = new Set([date, ...(followsBankHoliday?.dates ?? [])]);
-  return [...dates].filter((repeatDate) => repeatDate >= fromDate && repeatDate >= date).sort();
+  return [...dates].filter((repeatDate) => repeatDate >= fromDate && repeatDate >= date).toSorted();
 }
 
 export function repeatDatesFrom(specialDay: SpecialDayRule, fromDate: string, count: number): string[] {

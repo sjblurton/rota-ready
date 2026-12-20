@@ -32,7 +32,7 @@ export function updateStaffMembers(
   update: (staffMembers: StaffMember[]) => StaffMember[],
 ) {
   queryClient.setQueryData(staffMembersQuery(venueId).queryKey, (current = []) =>
-    update(current).sort(byStaffMemberName),
+    update(current).toSorted(byStaffMemberName),
   );
 }
 
@@ -45,7 +45,7 @@ export function addRoleToStaffMember(
   updateStaffMembers(queryClient, venueId, (current) =>
     current.map((staffMember) =>
       staffMember.id === staffMemberId && staffMember.roles.every(({ id }) => id !== role.id)
-        ? { ...staffMember, roles: [...staffMember.roles, role].sort(byRoleName) }
+        ? { ...staffMember, roles: [...staffMember.roles, role].toSorted(byRoleName) }
         : staffMember,
     ),
   );

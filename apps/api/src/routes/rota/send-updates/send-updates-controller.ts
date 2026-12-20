@@ -37,7 +37,7 @@ function toSendUpdatesResult(result: NotifyResult<StaffMemberToUpdate>) {
     notifiedBy: result.notifiedBy,
     staffMembers: result.staffMembers
       .map((each) => ({ ...toStaffMemberToNotify(each), updates: each.updates.map(toShiftUpdate) }))
-      .sort(byStaffMemberName),
+      .toSorted(byStaffMemberName),
   });
 }
 

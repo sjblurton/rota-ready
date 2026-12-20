@@ -1,6 +1,6 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readCoverageFailures, withinTime } from './journey-coverage.ts';
 
@@ -8,7 +8,7 @@ describe('a coverage call', () => {
   let outputDirectory: string;
 
   beforeEach(() => {
-    outputDirectory = join(mkdtempSync(join(tmpdir(), 'journey-coverage-')), 'out');
+    outputDirectory = path.join(mkdtempSync(path.join(tmpdir(), 'journey-coverage-')), 'out');
   });
 
   afterEach(() => {

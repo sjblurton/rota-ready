@@ -20,7 +20,7 @@ export function createListSpecialDaysService({ db, clock }: CreateListSpecialDay
     const today = todayAt(clock, venue);
     const specialDays = await findSpecialDaysFrom(db, venue, today);
     const oneOffDates = oneOffDatesOf(specialDays);
-    return specialDays.map((specialDay) => shownOn(today, oneOffDates, specialDay)).sort(bySpecialDayDate);
+    return specialDays.map((specialDay) => shownOn(today, oneOffDates, specialDay)).toSorted(bySpecialDayDate);
   };
 }
 

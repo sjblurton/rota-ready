@@ -23,8 +23,8 @@ describe('ci-report journey coverage', () => {
     writeFile('apps/web/journey-coverage/coverage-summary.json', JSON.stringify(summary));
   }
 
-  function runReportAgainst(baseRef) {
-    result = spawnSync('node', [script, baseRef, 'ci-report.md'], { cwd: root, encoding: 'utf8' });
+  function runReportAgainstMain() {
+    result = spawnSync('node', [script, 'main', 'ci-report.md'], { cwd: root, encoding: 'utf8' });
     return readFileSync(path.join(root, 'ci-report.md'), 'utf8');
   }
 
@@ -180,7 +180,7 @@ describe('ci-report journey coverage', () => {
       beforeEach(() => {
         rmSync(path.join(root, 'apps/api/coverage'), { recursive: true });
         rmSync(path.join(root, 'apps/web/coverage'), { recursive: true });
-        report = runReportAgainst('main');
+        report = runReportAgainstMain();
       });
 
       it('says coverage is unavailable for a web file', () => {
@@ -205,7 +205,7 @@ describe('ci-report journey coverage', () => {
             [path.join(root, 'apps/api/src/app.ts')]: fileMetrics(metric(5, 10), metric(1, 2)),
           }),
         );
-        report = runReportAgainst('main');
+        report = runReportAgainstMain();
       });
 
       it('says coverage is unavailable for the web file', () => {
@@ -221,7 +221,7 @@ describe('ci-report journey coverage', () => {
       beforeEach(() => {
         writeJourneySummary({ 'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)) });
         writeFile('apps/web/journey-coverage/incomplete.txt', 'stop coverage: took over 10 s\n');
-        report = runReportAgainst('main');
+        report = runReportAgainstMain();
       });
 
       it('says coverage is unavailable for the web file instead of a figure', () => {
@@ -232,7 +232,7 @@ describe('ci-report journey coverage', () => {
     describe('and a changed web file is in no built chunk', () => {
       beforeEach(() => {
         writeJourneySummary({ 'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)) });
-        report = runReportAgainst('main');
+        report = runReportAgainstMain();
       });
 
       it('marks it as not in the production build', () => {
@@ -246,7 +246,7 @@ describe('ci-report journey coverage', () => {
           'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)),
           'src/never-run.tsx': fileMetrics(metric(0, 5), metric(0, 2)),
         });
-        report = runReportAgainst('main');
+        report = runReportAgainstMain();
       });
 
       it('shows the journey figures for a web file it loaded', () => {

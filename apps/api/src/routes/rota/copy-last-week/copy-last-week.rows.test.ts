@@ -58,7 +58,7 @@ describe('Rota Rows of POST /api/venues/:venueId/departments/:departmentId/rotas
     });
 
     it('lists Sam and Jo on this Week, and not Pat', () => {
-      expect(result.rota.rows.map(({ staffMemberId }) => staffMemberId).sort()).toEqual([sam.id, jo.id].sort());
+      expect(result.rota.rows.map(({ staffMemberId }) => staffMemberId).toSorted()).toEqual([sam.id, jo.id].toSorted());
     });
 
     it("copies Jo's Shift", () => {

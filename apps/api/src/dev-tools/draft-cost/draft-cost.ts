@@ -30,7 +30,7 @@ export function costPerDay(runs: DraftRunTokens[]): { day: string; drafts: numbe
     const total = days.get(day) ?? { drafts: 0, cost: 0 };
     days.set(day, { drafts: total.drafts + 1, cost: total.cost + costOfTokens(run) });
   }
-  return [...days].map(([day, total]) => ({ day, ...total })).sort((a, b) => a.day.localeCompare(b.day));
+  return [...days].map(([day, total]) => ({ day, ...total })).toSorted((a, b) => a.day.localeCompare(b.day));
 }
 
 export function dollars(amount: number): string {

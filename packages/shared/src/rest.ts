@@ -31,7 +31,7 @@ function minutesBetween(from: Date, to: Date) {
 export function dailyRestBreaches<Worked extends WorkedTime>(
   shiftsOfOneStaffMember: Worked[],
 ): DailyRestBreach<Worked>[] {
-  const shifts = [...shiftsOfOneStaffMember].sort(byStart);
+  const shifts = [...shiftsOfOneStaffMember].toSorted(byStart);
   const breaches: DailyRestBreach<Worked>[] = [];
   let workingDayStartsAt = shifts[0]?.startsAt;
   for (const [index, after] of shifts.entries()) {
@@ -54,7 +54,7 @@ function longestRestInWeekMinutes({ weekStart, shiftsOfOneStaffMember, timeZone 
   const weekEnds = zonedTimeToUtc({ localDate: addDays(weekStart, 7), time: '00:00', timeZone });
   const inWeek = shiftsOfOneStaffMember
     .filter(({ startsAt, endsAt }) => startsAt < weekEnds && endsAt > weekBegins)
-    .sort(byStart);
+    .toSorted(byStart);
   let restSince = weekBegins;
   let longest = 0;
   for (const { startsAt, endsAt } of inWeek) {

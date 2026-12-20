@@ -7,17 +7,9 @@ const shortNamesWeKeep = ['db', 'tx', 'params', 'env', 'ref', 'props', 'req', 'r
 const rulesStillToTurnOn = [
   'unicorn/consistent-boolean-name',
   'unicorn/consistent-function-scoping',
-  'unicorn/import-style',
   'unicorn/max-nested-calls',
-  'unicorn/no-array-sort',
-  'unicorn/no-await-expression-member',
   'unicorn/no-non-function-verb-prefix',
-  'unicorn/no-unnecessary-parameters',
-  'unicorn/no-unsafe-string-replacement',
-  'unicorn/prefer-options-parameter',
-  'unicorn/prefer-smaller-scope',
   'unicorn/prefer-ternary',
-  'unicorn/try-complexity',
 ];
 
 const off = (rules: string[]) => Object.fromEntries(rules.map((rule) => [rule, 'off' as const]));

@@ -476,7 +476,7 @@ function rotaHistoryBefore({ lastWeek, lastChristmasDay }: RotaHistoryBeforeArgu
   const christmasWeeks = [
     ...new Set([addDays(lastChristmasDay, -1), lastChristmasDay, addDays(lastChristmasDay, 1)].map(weekOf)),
   ];
-  const weekStarts = [...new Set([...varied.map(({ weekStart }) => weekStart), ...christmasWeeks])].sort();
+  const weekStarts = [...new Set([...varied.map(({ weekStart }) => weekStart), ...christmasWeeks])].toSorted();
   const weeks = weekStarts.map((weekStart) => {
     const shiftsOf = varied.find((week) => week.weekStart === weekStart)?.shiftsOf ?? historyShifts(NO_CHANGES);
     return {
@@ -548,8 +548,10 @@ async function setUpVenue(seeder: Seeder, owner: SeedOwner, setUpAt: string): Pr
     [kitchen, KITCHEN_ROLES],
     [bar, BAR_ROLES],
   ] as const) {
-    for (const name of names)
-      roleIds.set(name, (await seeder.addRole(venue, { name, departmentId: department.id })).id);
+    for (const name of names) {
+      const role = await seeder.addRole(venue, { name, departmentId: department.id });
+      roleIds.set(name, role.id);
+    }
   }
   const roleIdOf = (name: string) => {
     const id = roleIds.get(name);

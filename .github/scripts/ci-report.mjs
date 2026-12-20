@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import path from 'node:path';
 import process from 'node:process';
 import {
   FAIL_MULTIPLE,
@@ -27,7 +27,7 @@ const packages = [
 ];
 
 function readSummary(directory) {
-  const file = resolve(repositoryRoot, directory, 'coverage/coverage-summary.json');
+  const file = path.resolve(repositoryRoot, directory, 'coverage/coverage-summary.json');
   if (!existsSync(file)) return;
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
@@ -59,7 +59,7 @@ const fileCoverage = new Map();
 for (const { summary = {} } of summaries) {
   const measuredFiles = Object.entries(summary);
   for (const [file, metrics] of measuredFiles) {
-    if (file !== 'total') fileCoverage.set(relative(repositoryRoot, file), metrics);
+    if (file !== 'total') fileCoverage.set(path.relative(repositoryRoot, file), metrics);
   }
 }
 
@@ -110,7 +110,7 @@ function slowJourneyFileLines() {
 }
 
 function readScreensSummary() {
-  const file = resolve(repositoryRoot, 'screens-summary.json');
+  const file = path.resolve(repositoryRoot, 'screens-summary.json');
   if (!existsSync(file)) return;
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
@@ -224,7 +224,7 @@ function vitestRow({ name, summary }) {
 }
 
 function incompleteLines() {
-  const reasons = [...new Set(journey.incomplete)].sort();
+  const reasons = [...new Set(journey.incomplete)].toSorted();
   return [
     `Journey coverage is incomplete: ${journey.incomplete.length} coverage ${journey.incomplete.length === 1 ? 'call' : 'calls'} failed, timed out or found no source map, so the figures are left out. A slow runner can cause this. Run the CI again; the journey itself passed.`,
     '',
@@ -277,7 +277,8 @@ const runtimeExport =
 
 function holdsRuntimeCode(file) {
   return (
-    existsSync(resolve(repositoryRoot, file)) && runtimeExport.test(readFileSync(resolve(repositoryRoot, file), 'utf8'))
+    existsSync(path.resolve(repositoryRoot, file)) &&
+    runtimeExport.test(readFileSync(path.resolve(repositoryRoot, file), 'utf8'))
   );
 }
 

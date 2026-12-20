@@ -11,7 +11,7 @@ function toPublishResult(result: NotifyResult<StaffMemberToNotify>) {
   }
   return publishResultSchema.parse({
     notifiedBy: result.notifiedBy,
-    staffMembers: result.staffMembers.map(toStaffMemberToNotify).sort(byStaffMemberName),
+    staffMembers: result.staffMembers.map(toStaffMemberToNotify).toSorted(byStaffMemberName),
   });
 }
 
