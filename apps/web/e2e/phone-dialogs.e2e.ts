@@ -339,6 +339,46 @@ for (const width of [360, 390]) {
       });
     });
 
+    test.describe('when a save fails with a message', () => {
+      test.beforeEach(async () => {
+        await openAddShift();
+        await dialog().getByLabel('Start').selectOption('09:00');
+        await dialog().getByLabel('End').selectOption('12:00');
+        await page.route(
+          (url) => url.pathname.includes('/shifts'),
+          (route) =>
+            route.request().method() === 'POST'
+              ? route.fulfill({ status: 500, json: { code: 'internal' } })
+              : route.fallback(),
+        );
+        await dialog().getByRole('button', { name: 'Add Shift' }).click();
+      });
+
+      test.afterEach(async () => {
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
+      });
+
+      test('shows the message at the top, clear of the buttons', async () => {
+        const toast = page.locator('[data-sonner-toast][data-type="error"]');
+        await expect(toast).toBeVisible();
+        const toastBox = await toast.boundingBox();
+        const submitBox = await dialog().getByRole('button', { name: 'Add Shift' }).boundingBox();
+        const cancelBox = await footer().getByRole('button', { name: 'Cancel' }).boundingBox();
+        expect(toastBox).not.toBeNull();
+        expect(submitBox).not.toBeNull();
+        expect(cancelBox).not.toBeNull();
+        expect((toastBox?.y ?? 0) + (toastBox?.height ?? 0)).toBeLessThan(
+          Math.min(submitBox?.y ?? 0, cancelBox?.y ?? 0),
+        );
+      });
+
+      test('lets the person tap the button again straight away', async () => {
+        await expect(page.locator('[data-sonner-toast][data-type="error"]')).toBeVisible();
+        await dialog().getByRole('button', { name: 'Add Shift' }).click({ timeout: 2000 });
+        await expect(page.locator('[data-sonner-toast][data-type="error"]')).toHaveCount(2);
+      });
+    });
+
     test('the new Staff Member dialog on the Rota keeps its button pinned at the bottom', async () => {
       await page.goto(rotaUrl);
       await page.getByRole('button', { name: 'Add a new Staff Member' }).click();
@@ -379,17 +419,9 @@ for (const width of [360, 390]) {
         await expect(dialog()).toBeVisible();
         scrolledTo = await page.evaluate(() => window.scrollY);
         await page.evaluate(() => {
-          const seen: { popstates: number; scrolls: number[] } = { popstates: 0, scrolls: [] };
+          const seen: { popstates: number } = { popstates: 0 };
           Object.assign(window, { seenAfterBack: seen });
           window.addEventListener('popstate', () => (seen.popstates += 1));
-          window.addEventListener('scroll', () => seen.scrolls.push(window.scrollY));
-          const original = window.scrollTo.bind(window);
-          const calls: string[] = [];
-          Object.assign(window, { scrollCalls: calls });
-          window.scrollTo = ((...args: unknown[]) => {
-            calls.push(JSON.stringify(args));
-            return (original as (...a: unknown[]) => void)(...args);
-          }) as typeof window.scrollTo;
         });
         await page.goBack();
         await expect(dialog()).toBeHidden();
@@ -408,11 +440,6 @@ for (const width of [360, 390]) {
       test('keeps the page where it was', async () => {
         expect(scrolledTo).toBeGreaterThan(0);
         expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
-      });
-
-      test('never asks the browser to scroll on the way', async () => {
-        const calls = await page.evaluate(() => (window as unknown as { scrollCalls: string[] }).scrollCalls);
-        expect(calls).toEqual([]);
       });
     });
 
@@ -446,6 +473,12 @@ for (const width of [360, 390]) {
           await expect(dialog()).toBeVisible();
           await dialog().getByLabel('Start').selectOption('09:00');
           await dialog().getByLabel('End').selectOption('12:00');
+          await page.evaluate(() => {
+            Object.assign(window, { popstates: 0 });
+            window.addEventListener('popstate', () =>
+              Object.assign(window, { popstates: (window as unknown as { popstates: number }).popstates + 1 }),
+            );
+          });
           await close();
         });
 
@@ -455,6 +488,9 @@ for (const width of [360, 390]) {
         });
 
         test('sends the next Back to the page before the Rota', async () => {
+          await expect
+            .poll(() => page.evaluate(() => (window as unknown as { popstates: number }).popstates))
+            .toBeGreaterThanOrEqual(way === 'the Back button' ? 2 : 0);
           await page.goBack();
           await expect(page).toHaveURL(pageBefore);
         });

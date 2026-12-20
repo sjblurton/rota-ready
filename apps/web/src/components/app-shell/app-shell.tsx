@@ -9,7 +9,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex-1">{children}</div>
       <AppFooter />
       <ApiStatusAlert />
-      <Toaster />
+      <Toaster className="toaster group max-sm:top-3! max-sm:bottom-auto!" />
     </div>
   );
 }
