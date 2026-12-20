@@ -113,13 +113,13 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await samsShift({ offset: 6, startTime: '09:00', endTime: '17:00' });
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows no rest warnings while Sam has enough rest', async () => {

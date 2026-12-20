@@ -5,6 +5,7 @@ import { base } from './configs/base.ts';
 import { i18n } from './configs/i18n.ts';
 import { maxParams } from './configs/max-params.ts';
 import { namedValues } from './configs/named-values.ts';
+import { playwrightRules } from './configs/playwright.ts';
 import { privateFolders } from './configs/private-folders.ts';
 import { reactHooksRules } from './configs/react-hooks.ts';
 import { reactEffectsRules } from './configs/react-effects.ts';
@@ -25,5 +26,6 @@ export function rotaReady({ root }: { root: string }) {
     webItems,
     i18n,
     privateFolders,
+    playwrightRules,
   ]);
 }

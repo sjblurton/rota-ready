@@ -114,13 +114,13 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
     }
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("shows Sam's one-off Bar Shift last Week and Barista Shift in two Weeks", async () => {

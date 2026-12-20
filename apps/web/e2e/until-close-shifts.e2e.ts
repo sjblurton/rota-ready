@@ -88,14 +88,14 @@ test.describe.serial('Until Close Shifts', () => {
     await logIn(page, owner, venueName);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(pageInView, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await staffLinkWindow?.close();
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(pageInView, { browserName, testInfo });
   });
 
   test('shows when an Until Close Shift will end before it is added', async () => {
@@ -234,13 +234,13 @@ test.describe.serial('Until Close Shifts follow changes to Opening Hours', () =>
     await logIn(page, owner, venueName);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('adds a 17:00–close Shift on a published Week, ending at 23:30', async () => {
@@ -341,13 +341,13 @@ test.describe.serial('The Rota follows Special Days', () => {
     await logIn(page, owner, venueName);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('adds a 17:00–close Shift on Monday, ending at 23:30', async () => {
@@ -466,13 +466,13 @@ test.describe.serial('An Until Close Shift that would overlap another Shift keep
     await addShift(owner, venue, { staffMemberId: sam.id, date: plannedWeek, startTime: '23:45', endTime: '02:00' });
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("adds a 17:00–close Shift before Sam's 23:45 Shift", async () => {

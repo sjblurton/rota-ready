@@ -57,13 +57,13 @@ test.describe.serial('Unavailable time that clashes with Shifts', () => {
     await addShift(owner, venue, { staffMemberId: susan.id, date: shiftDay, startTime: '09:00', endTime: '17:00' });
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('saves a holiday over Susan’s Shift, and lists the Shift as a link', async ({ browserName }, testInfo) => {

@@ -109,13 +109,13 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await susansShiftOn(FRIDAY, porter.id);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("marks Susan's Holiday all day and her Monday mornings part day, both in the key", async ({

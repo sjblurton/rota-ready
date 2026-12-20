@@ -91,13 +91,13 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
     await addClosedSpecialDay(owner, { venueId: venue.id, date: addDays(plannedWeek, 2) });
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('marks one day of this Week as Today', async () => {

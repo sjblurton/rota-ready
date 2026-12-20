@@ -63,13 +63,13 @@ test.describe.serial('Add row brings in anyone at the Venue', () => {
     nextWeek = addDays(await thisWeekShownTo(page, venueId), 7);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("lists only Kitchen's Staff Members in Add row, with Show everyone at the Venue", async () => {

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { openJourneyPage, openPageIn, screenshotStep, phoneOptions } from './journey-page';
+import { required } from './required';
 import { addRole, addShift, createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
 
 const venueName = 'The Rose & Crown';
@@ -27,13 +28,13 @@ test.describe.serial('A Staff Member without an email address', () => {
     await page.goto(`/venues/${venue.id}`);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('adds a Staff Member with only a name and a Role', async () => {
@@ -49,8 +50,8 @@ test.describe.serial('A Staff Member without an email address', () => {
 
   test('gives them a Shift and Publishes the Week', async () => {
     const staffMember = await owner.api.get(`/api/venues/${venue.id}/staff-members`);
-    const [kit] = (await staffMember.json()) as { id: string }[];
-    if (!kit) throw new Error('Kit Quiet was not added');
+    const [maybeKit] = (await staffMember.json()) as { id: string }[];
+    const kit = required(maybeKit, 'Kit Quiet was not added');
     await addShift(owner, venue, { staffMemberId: kit.id, date: shiftWeek, startTime: '09:00', endTime: '17:00' });
     await page.getByRole('tab', { name: 'Rota' }).click();
     await page.waitForURL(rotaWeekUrl);

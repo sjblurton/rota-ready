@@ -74,13 +74,13 @@ test.describe.serial('Draft with AI', () => {
     await expect(page.getByRole('button', { name: 'Copy Last Week' })).toBeVisible();
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows no Draft with AI button while the Venue is on Free', async () => {

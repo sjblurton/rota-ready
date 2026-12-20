@@ -100,13 +100,13 @@ test.describe.serial('Publishing and Staff Links', () => {
     await page.goto(`/venues/${venue.id}`);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('keeps Publish disabled until the Rota asked for on opening has answered', async () => {
@@ -203,8 +203,8 @@ test.describe.serial('Publishing and Staff Links', () => {
     await page.getByRole('button', { name: 'Staff Link for Sam Jones' }).click();
     await expect(page.getByRole('dialog')).toContainText("Sam Jones's Staff Link");
     await expect(page.getByRole('dialog').getByLabel('Link')).toHaveValue(/\/s\/[\w-]{43}$/);
-    samsLink = await page.getByRole('dialog').getByLabel('Link').inputValue();
-    expect(samsLink).toBe(samsPublishedLink);
+    await expect(page.getByRole('dialog').getByLabel('Link')).toHaveValue(samsPublishedLink);
+    samsLink = samsPublishedLink;
   });
 
   test("copies Sam's Staff Link", async () => {

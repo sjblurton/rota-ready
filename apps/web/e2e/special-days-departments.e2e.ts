@@ -102,13 +102,13 @@ test.describe.serial('Special Days with their own hours per Department', () => {
     await addRotaRow(owner, venueId, { departmentName: 'Bar', weekStart: partyWeek, staffMemberId: alex.id });
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('shows each Department as one line following the hours for every Department when adding a Special Day', async () => {

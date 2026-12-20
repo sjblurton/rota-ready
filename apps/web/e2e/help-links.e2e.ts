@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { required } from './required';
 import {
   addRole,
   addShift,
@@ -19,6 +20,14 @@ const venueName = 'The Rose & Crown';
 
 function helpLink(scope: Page | Locator, task: string) {
   return scope.getByRole('link', { name: `How does this work? ${task} (opens in a new tab)` });
+}
+
+function expectGapBesideTabs(
+  screen: 'desktop' | 'phone',
+  place: { gapAfterTabs: number; gapBelowTabs: number } | undefined,
+) {
+  if (screen === 'desktop') expect(place?.gapAfterTabs).toBeGreaterThan(0);
+  else expect(place?.gapBelowTabs).toBeGreaterThanOrEqual(0);
 }
 
 test.describe.serial('The How does this work? links', () => {
@@ -77,13 +86,13 @@ test.describe.serial('The How does this work? links', () => {
     await putVenueOnPlan(venue.id, 'preview');
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('opens Set up your Venue in a new tab from the Settings tab', async ({ browserName }, testInfo) => {
@@ -125,8 +134,7 @@ test.describe.serial('The How does this work? links', () => {
         places.push(await placeBesideTabs(helpLink(page, task)));
       }
       expect(places).toEqual([places[0], places[0], places[0]]);
-      if (screen === 'desktop') expect(places[0]?.gapAfterTabs).toBeGreaterThan(0);
-      else expect(places[0]?.gapBelowTabs).toBeGreaterThanOrEqual(0);
+      expectGapBesideTabs(screen, places[0]);
       await page.setViewportSize({ width: 1280, height: 720 });
     });
   }
@@ -277,9 +285,11 @@ test.describe('The header on a computer with a long email', () => {
     await page.setViewportSize({ width: 700, height: 844 });
     const header = page.getByRole('banner');
     async function logOutAboveEmailBottom() {
-      const email = await header.getByText(owner.email).boundingBox();
-      const logOut = await header.getByRole('button', { name: 'Log out' }).boundingBox();
-      if (!email || !logOut) throw new Error('The header must show the email and Log out');
+      const email = required(await header.getByText(owner.email).boundingBox(), 'The header must show the email');
+      const logOut = required(
+        await header.getByRole('button', { name: 'Log out' }).boundingBox(),
+        'The header must show Log out',
+      );
       return logOut.y < email.y + email.height;
     }
     await expect.poll(logOutAboveEmailBottom).toBe(true);

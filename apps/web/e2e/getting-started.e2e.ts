@@ -99,13 +99,13 @@ test.describe.serial('The Getting started page', () => {
     page = await openJourneyPage(browser);
   });
 
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("opens from the landing page's header and shows the task cards and the Plans card", async () => {
