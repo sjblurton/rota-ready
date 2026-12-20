@@ -31,7 +31,8 @@ async function rotaToRemoveFrom(
 ) {
   const saved = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
   if (saved) return saved;
-  if (!(await startingStaffOf(db, department, weekStart)).includes(staffMemberId)) {
+  const startingStaff = await startingStaffOf(db, department, weekStart);
+  if (!startingStaff.includes(staffMemberId)) {
     return refuse(apiErrorCode.not_found);
   }
   if (weekStart < weekStartOf(now, venue.timeZone)) return refuse(apiErrorCode.rota_week_ended);

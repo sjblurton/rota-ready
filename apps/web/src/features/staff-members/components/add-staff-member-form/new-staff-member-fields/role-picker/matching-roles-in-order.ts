@@ -31,5 +31,7 @@ export function matchingRolesInOrder({
     return afterDepartmentInView + (staffMember?.roles.some(({ id }) => id === role.id) ? 1 : 2);
   }
 
-  return roles.filter((role) => roleNameKey(role.name).includes(typedKey)).sort((a, b) => listOrder(a) - listOrder(b));
+  return roles
+    .filter((role) => roleNameKey(role.name).includes(typedKey))
+    .toSorted((a, b) => listOrder(a) - listOrder(b));
 }

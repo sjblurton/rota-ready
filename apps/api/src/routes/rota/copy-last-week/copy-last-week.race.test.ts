@@ -69,7 +69,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
         where: { rota: { weekStart: new Date(`${THIS_WEEK}T00:00:00Z`) } },
         select: { staffMemberId: true },
       });
-      expect(stored.map(({ staffMemberId }) => staffMemberId).sort()).toEqual([sam.id, jo.id].sort());
+      expect(stored.map(({ staffMemberId }) => staffMemberId).toSorted()).toEqual([sam.id, jo.id].toSorted());
     });
   });
 });

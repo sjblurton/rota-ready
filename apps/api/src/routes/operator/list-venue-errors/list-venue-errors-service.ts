@@ -10,7 +10,8 @@ export function createListVenueErrorsService({ db }: { db: Db }) {
     venueId: string,
   ): Promise<Found<{ groups: ErrorGroup[] }> | Refused<'not_found'>> {
     if (!(await venueExists(db, venueId))) return refuse(apiErrorCode.not_found);
-    return found({ groups: (await findRecentErrorGroupsInVenue(db, venueId)).map(toErrorGroup) });
+    const groups = await findRecentErrorGroupsInVenue(db, venueId);
+    return found({ groups: groups.map(toErrorGroup) });
   };
 }
 

@@ -8,6 +8,9 @@ export function withoutStaffLinkToken({ text, token }: WithoutStaffLinkTokenArgu
   const withoutWholeToken =
     token === ''
       ? text
-      : text.replaceAll(encodeURIComponent(token), TOKEN_PLACEHOLDER).replaceAll(token, TOKEN_PLACEHOLDER);
-  return withoutWholeToken.replaceAll(TOKEN_IN_A_PATH, `$1${TOKEN_PLACEHOLDER}`);
+      : text.replaceAll(encodeURIComponent(token), () => TOKEN_PLACEHOLDER).replaceAll(token, () => TOKEN_PLACEHOLDER);
+  return withoutWholeToken.replaceAll(
+    TOKEN_IN_A_PATH,
+    (_match, pathBeforeToken: string) => `${pathBeforeToken}${TOKEN_PLACEHOLDER}`,
+  );
 }

@@ -32,7 +32,8 @@ interface GetRotaServiceDependencies {
 export type RotaCloses = { departmentId: string } & ReturnType<typeof weekClosesOf>;
 
 async function closesOfOtherDepartments(db: DbClient, venue: Venue, departmentId: string) {
-  const others = (await findActiveDepartments(db, venue.id)).filter(({ id }) => id !== departmentId);
+  const departments = await findActiveDepartments(db, venue.id);
+  const others = departments.filter(({ id }) => id !== departmentId);
   return Promise.all(others.map(async ({ id }) => ({ departmentId: id, close: await closesOf(db, venue, id) })));
 }
 

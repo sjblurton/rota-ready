@@ -16,13 +16,16 @@ const NEXT_WEEK = '2026-01-12';
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
 const TUESDAY_9_TO_5 = { staff_member: 's1', date: '2026-01-13', start: '09:00', end: '17:00', role: 'Chef' };
 
+type StartAppArguments = { draftLimits?: Partial<DraftSettings>; withCover?: boolean };
+type DraftArguments = { weekStart?: string; body?: object };
+
 describe('Draft with AI limits, retrying a stopped draft', () => {
   let app: TestApp;
   let response: Response;
   let venue: { id: string };
   let path: string;
 
-  async function startApp(draftLimits: Partial<DraftSettings> = {}, { withCover = true } = {}) {
+  async function startApp({ draftLimits, withCover = true }: StartAppArguments = {}) {
     app = await startTestApp({ draftLimits: { draftsPerTenMinutes: 100, ...draftLimits } });
     await createUser(app.db, OWNER);
     await createUser(app.db, OTHER_OWNER);
@@ -38,7 +41,7 @@ describe('Draft with AI limits, retrying a stopped draft', () => {
     app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
   }
 
-  function draft(weekStart = NEXT_WEEK, body: object = {}) {
+  function draft({ weekStart = NEXT_WEEK, body = {} }: DraftArguments = {}) {
     return app.request('POST', `${path}/rotas/${weekStart}/draft`, { as: OWNER, body });
   }
 
@@ -64,10 +67,10 @@ describe('Draft with AI limits, retrying a stopped draft', () => {
   afterEach(() => app.close());
   describe('when the Venue has used its drafts and the Owner retries a stopped draft', () => {
     beforeEach(async () => {
-      await startApp({ draftsPerMonth: 1 });
+      await startApp({ draftLimits: { draftsPerMonth: 1 } });
       const running = await startDraftThatWaitsForStop();
       await running.stop();
-      response = await draft(NEXT_WEEK, { retry: true });
+      response = await draft({ body: { retry: true } });
     });
 
     it('carries on without using up another draft, linked to the stopped run', async () => {
@@ -78,7 +81,7 @@ describe('Draft with AI limits, retrying a stopped draft', () => {
     describe('and the Owner retries it a second time', () => {
       beforeEach(async () => {
         await response.text();
-        response = await draft(NEXT_WEEK, { retry: true });
+        response = await draft({ body: { retry: true } });
       });
 
       it('counts as a new draft, so the Venue has none left', () => {

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CDPSession, Page } from '@playwright/test';
 import { CoverageReport, type CoverageReportOptions } from 'monocart-coverage-reports';
@@ -20,13 +20,13 @@ function failuresDirectory(outputDirectory: string) {
 
 export function recordCoverageFailure(outputDirectory: string, what: string) {
   mkdirSync(failuresDirectory(outputDirectory), { recursive: true });
-  writeFileSync(join(failuresDirectory(outputDirectory), `${randomUUID()}.txt`), what);
+  writeFileSync(path.join(failuresDirectory(outputDirectory), `${randomUUID()}.txt`), what);
 }
 
 export function readCoverageFailures(outputDirectory: string) {
   const directory = failuresDirectory(outputDirectory);
   if (!existsSync(directory)) return [];
-  return readdirSync(directory).map((name) => readFileSync(join(directory, name), 'utf8'));
+  return readdirSync(directory).map((name) => readFileSync(path.join(directory, name), 'utf8'));
 }
 
 const NOT_COUNTED = /(^|\/)(shadcn\/|routeTree\.gen\.ts$|[^/]+\.d\.ts$|[^/]+\.test\.tsx?$)/;
@@ -44,9 +44,9 @@ export function journeyCoverageOptions(outputDirectory: string): CoverageReportO
     sourceFilter: isCountedWebSource,
     sourcePath: (sourcePath) => sourcePath.replace(/tsr-split=.*$/, ''),
     sourceMapResolver: (url) => {
-      const file = join(builtAssetsDirectory, basename(new URL(url).pathname));
+      const file = path.join(builtAssetsDirectory, path.basename(new URL(url).pathname));
       if (existsSync(file)) return Promise.resolve(JSON.parse(readFileSync(file, 'utf8')) as unknown);
-      recordCoverageFailure(outputDirectory, `source map missing on disk: ${basename(file)}`);
+      recordCoverageFailure(outputDirectory, `source map missing on disk: ${path.basename(file)}`);
       return Promise.resolve(undefined);
     },
     reports: [['raw']],
@@ -77,7 +77,7 @@ const sourceCache = new Map<string, string>();
 function builtChunkSource(name: string) {
   const cached = sourceCache.get(name);
   if (cached !== undefined) return cached;
-  const source = readFileSync(join(builtAssetsDirectory, name), 'utf8');
+  const source = readFileSync(path.join(builtAssetsDirectory, name), 'utf8');
   sourceCache.set(name, source);
   return source;
 }

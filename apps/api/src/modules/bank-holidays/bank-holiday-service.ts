@@ -31,7 +31,7 @@ const govUkDivisionSchema = z.object({
 });
 
 function bankHolidaysOf({ events }: z.infer<typeof govUkDivisionSchema>): BankHoliday[] {
-  return events.map(({ date, title }) => ({ date, title })).sort((a, b) => a.date.localeCompare(b.date));
+  return events.map(({ date, title }) => ({ date, title })).toSorted((a, b) => a.date.localeCompare(b.date));
 }
 
 const govUkBankHolidaysSchema = z
@@ -92,7 +92,8 @@ export function createBankHolidayService({ db, clock, source, logger }: CreateBa
   }
 
   async function bankHolidaysIn(area: BankHolidayArea): Promise<BankHoliday[]> {
-    return (await bankHolidaysByArea())?.[area] ?? [];
+    const byArea = await bankHolidaysByArea();
+    return byArea?.[area] ?? [];
   }
 
   async function shownTo(venue: BankHolidayVenue): Promise<BankHolidays> {
@@ -105,7 +106,8 @@ export function createBankHolidayService({ db, clock, source, logger }: CreateBa
 
     async inWeek(venue: BankHolidayVenue, weekStart: string): Promise<BankHoliday[]> {
       const days = weekDays(weekStart);
-      return (await bankHolidaysIn(venue.bankHolidayArea)).filter(({ date }) => days.includes(date));
+      const bankHolidays = await bankHolidaysIn(venue.bankHolidayArea);
+      return bankHolidays.filter(({ date }) => days.includes(date));
     },
   };
 }

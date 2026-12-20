@@ -7,17 +7,8 @@ const shortNamesWeKeep = ['db', 'tx', 'params', 'env', 'ref', 'props', 'req', 'r
 const rulesStillToTurnOn = [
   'unicorn/consistent-boolean-name',
   'unicorn/consistent-function-scoping',
-  'unicorn/import-style',
   'unicorn/max-nested-calls',
-  'unicorn/no-array-sort',
-  'unicorn/no-await-expression-member',
   'unicorn/no-non-function-verb-prefix',
-  'unicorn/no-unnecessary-parameters',
-  'unicorn/no-unsafe-string-replacement',
-  'unicorn/prefer-options-parameter',
-  'unicorn/prefer-smaller-scope',
-  'unicorn/prefer-ternary',
-  'unicorn/try-complexity',
 ];
 
 const off = (rules: string[]) => Object.fromEntries(rules.map((rule) => [rule, 'off' as const]));
@@ -30,8 +21,11 @@ const doesNotSuitOurCode = [
   'unicorn/no-top-level-assignment-in-function',
   'unicorn/no-unnecessary-array-flat-map',
   'unicorn/prefer-await',
+  'unicorn/prefer-else-if',
   'unicorn/prefer-iterator-to-array',
   'unicorn/prefer-query-selector',
+  'unicorn/prefer-switch',
+  'unicorn/prefer-ternary',
 ];
 
 export const unicorn = defineConfig([
@@ -51,6 +45,7 @@ export const unicorn = defineConfig([
         },
       ],
       'unicorn/no-barrel-files': 'error',
+      'unicorn/try-complexity': 'error',
       'unicorn/prefer-export-from': ['error', { checkUsedVariables: false }],
       'unicorn/prefer-smaller-scope': ['error', { checkTypeAliases: false }],
       ...off(clashesWithPrettier),

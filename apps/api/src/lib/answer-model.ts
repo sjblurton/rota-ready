@@ -62,57 +62,69 @@ function addUsage(total: TokensUsed, usage: Anthropic.Beta.BetaUsage): TokensUse
   };
 }
 
+type RunTurnsArguments = {
+  client: Anthropic;
+  draftModel: string;
+  request: ToolCallsRequest;
+  tally: { usage: TokensUsed };
+};
+
+async function runTurns({ client, draftModel, request, tally }: RunTurnsArguments) {
+  const { system, prompt, tool, maxTurns, signal, onToolCall } = request;
+  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: prompt }];
+  const tools: Anthropic.Beta.BetaTool[] = [
+    {
+      name: tool.name,
+      description: tool.description,
+      strict: true,
+      input_schema: { type: 'object', ...tool.inputSchema },
+    },
+  ];
+  for (let turn = 0; turn < maxTurns; turn += 1) {
+    const stream = client.beta.messages.stream(
+      {
+        model: draftModel,
+        max_tokens: DRAFT_MAX_TOKENS,
+        betas: [SERVER_SIDE_FALLBACK_BETA],
+        fallbacks: 'default',
+        cache_control: { type: 'ephemeral' },
+        output_config: { effort: 'medium' },
+        system,
+        tools,
+        tool_choice: { type: 'auto' },
+        messages,
+      },
+      { signal },
+    );
+    const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+    let stopping = false;
+    for await (const event of stream) {
+      if (event.type !== 'content_block_stop') continue;
+      const block = stream.currentMessage?.content[event.index];
+      if (block?.type !== 'tool_use' || block.name !== tool.name) continue;
+      const outcome = await onToolCall(block.input);
+      stopping ||= outcome.stop === true;
+      results.push(toolResultOf(block.id, outcome));
+    }
+    const message = await stream.finalMessage();
+    tally.usage = addUsage(tally.usage, message.usage);
+    if (stopping || message.stop_reason !== 'tool_use' || results.length === 0) return;
+    messages.push({ role: 'assistant', content: message.content }, { role: 'user', content: results });
+  }
+}
+
 export function anthropicAnswerModel({ apiKey, draftModel, baseURL }: AnthropicAnswerModelOptions): AnswerModel {
   const client = new Anthropic({ apiKey, ...(baseURL && { baseURL }) });
   return {
     draftModel,
-    async callTool({ system, prompt, tool, maxTurns, signal, onToolCall }) {
-      const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: prompt }];
-      const tools: Anthropic.Beta.BetaTool[] = [
-        {
-          name: tool.name,
-          description: tool.description,
-          strict: true,
-          input_schema: { type: 'object', ...tool.inputSchema },
-        },
-      ];
-      let usage = NO_TOKENS_USED;
+    async callTool(request) {
+      const tally = { usage: NO_TOKENS_USED };
       try {
-        for (let turn = 0; turn < maxTurns; turn += 1) {
-          const stream = client.beta.messages.stream(
-            {
-              model: draftModel,
-              max_tokens: DRAFT_MAX_TOKENS,
-              betas: [SERVER_SIDE_FALLBACK_BETA],
-              fallbacks: 'default',
-              cache_control: { type: 'ephemeral' },
-              output_config: { effort: 'medium' },
-              system,
-              tools,
-              tool_choice: { type: 'auto' },
-              messages,
-            },
-            { signal },
-          );
-          const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
-          let stopping = false;
-          for await (const event of stream) {
-            if (event.type !== 'content_block_stop') continue;
-            const block = stream.currentMessage?.content[event.index];
-            if (block?.type !== 'tool_use' || block.name !== tool.name) continue;
-            const outcome = await onToolCall(block.input);
-            stopping ||= outcome.stop === true;
-            results.push(toolResultOf(block.id, outcome));
-          }
-          const message = await stream.finalMessage();
-          usage = addUsage(usage, message.usage);
-          if (stopping || message.stop_reason !== 'tool_use' || results.length === 0) return { ok: true, usage };
-          messages.push({ role: 'assistant', content: message.content }, { role: 'user', content: results });
-        }
-        return { ok: true, usage };
+        await runTurns({ client, draftModel, request, tally });
       } catch (error) {
-        return { ok: false, error, usage };
+        return { ok: false, error, usage: tally.usage };
       }
+      return { ok: true, usage: tally.usage };
     },
   };
 }

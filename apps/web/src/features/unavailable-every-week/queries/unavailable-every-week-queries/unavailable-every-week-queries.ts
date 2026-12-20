@@ -20,7 +20,7 @@ export function staffMemberUnavailableEveryWeekPath({ venueId, staffMemberId }: 
 
 export function putInUnavailableEveryWeek(queryClient: QueryClient, venueId: string, added: UnavailableEveryWeek) {
   queryClient.setQueryData(unavailableEveryWeekQuery(venueId).queryKey, (current = []) =>
-    [...current, added].sort(byDaysThenTimes),
+    [...current, added].toSorted(byDaysThenTimes),
   );
 }
 

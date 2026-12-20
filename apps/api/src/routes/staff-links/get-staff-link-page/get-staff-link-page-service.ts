@@ -28,7 +28,7 @@ export function createGetStaffLinkPageService({ db, clock }: CreateGetStaffLinkP
     const taken = await findSentRemovalsStartingAfter(db, staffMember.id, clock.now());
     return taken
       .map(({ shiftId, startsAt, endsAt, untilClose }) => ({ id: shiftId, startsAt, endsAt, untilClose }))
-      .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+      .toSorted((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   }
 
   return async function getStaffLinkPage(staffMember: LinkedStaffMember) {
