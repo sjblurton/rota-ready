@@ -9,13 +9,14 @@ function sentBodies(fetchStub: ReturnType<typeof vi.fn>) {
   return fetchStub.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string) as unknown);
 }
 
+const forbidden = () => {
+  throw new Error('Usage recording touched device storage');
+};
+
 describe('recording usage', () => {
   let recordPageView: typeof import('./usage').recordPageView;
   let recordUsageEvent: typeof import('./usage').recordUsageEvent;
   let fetchStub: ReturnType<typeof vi.fn>;
-  const forbidden = () => {
-    throw new Error('Usage recording touched device storage');
-  };
 
   beforeEach(async () => {
     vi.resetModules();

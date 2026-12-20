@@ -18,6 +18,10 @@ interface SpecialDay {
   id: string;
 }
 
+function specialDaysPath(venueId: string) {
+  return `/api/venues/${venueId}/special-days`;
+}
+
 describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
   let app: TestApp;
   let response: Response;
@@ -36,10 +40,6 @@ describe('PUT /api/venues/:venueId/special-days/:specialDayId', () => {
   });
 
   afterEach(() => app.close());
-
-  function specialDaysPath(venueId: string) {
-    return `/api/venues/${venueId}/special-days`;
-  }
 
   type SpecialDayPathArguments = { venueId: string; specialDayId: string };
 

@@ -42,6 +42,28 @@ describe('GET /api/staff-links/:token', () => {
 
   afterEach(() => app.close());
 
+  async function shiftPath(shiftId: string) {
+    return `${await firstDepartmentPath(app.db, venue.id)}/rotas/2026-11-16/shifts/${shiftId}`;
+  }
+
+  async function staffLinkPageOf(staffMemberId: string) {
+    const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${staffMemberId}/staff-link`, {
+      as: OWNER,
+    });
+    const { token: theirToken } = (await link.json()) as { token: string };
+    const page = await app.request('GET', `/api/staff-links/${theirToken}`);
+    return (await page.json()) as {
+      shifts: { id: string; response: string; previous: object | null }[];
+      removedShifts: { id: string }[];
+    };
+  }
+
+  async function sendUpdates() {
+    await app.request('POST', `${await firstDepartmentPath(app.db, venue.id)}/rotas/2026-11-16/send-updates`, {
+      as: OWNER,
+    });
+  }
+
   describe('when Sam was notified about Shifts on Thursday and Friday, and it is Wednesday at noon', () => {
     const THURSDAY_9_TO_5 = {
       startsAt: '2026-11-19T09:00:00.000Z',
@@ -56,28 +78,6 @@ describe('GET /api/staff-links/:token', () => {
     let jo: { id: string };
     let thursday: { id: string };
     let friday: { id: string };
-
-    async function shiftPath(shiftId: string) {
-      return `${await firstDepartmentPath(app.db, venue.id)}/rotas/2026-11-16/shifts/${shiftId}`;
-    }
-
-    async function staffLinkPageOf(staffMemberId: string) {
-      const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${staffMemberId}/staff-link`, {
-        as: OWNER,
-      });
-      const { token: theirToken } = (await link.json()) as { token: string };
-      const page = await app.request('GET', `/api/staff-links/${theirToken}`);
-      return (await page.json()) as {
-        shifts: { id: string; response: string; previous: object | null }[];
-        removedShifts: { id: string }[];
-      };
-    }
-
-    async function sendUpdates() {
-      await app.request('POST', `${await firstDepartmentPath(app.db, venue.id)}/rotas/2026-11-16/send-updates`, {
-        as: OWNER,
-      });
-    }
 
     type PreviousOfArguments = { staffMemberId: string; shiftId: string };
 

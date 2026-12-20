@@ -16,6 +16,10 @@ const ALEX = { name: 'Alex Smith', role: 'Bar', email: 'alex@example.com', phone
 const JO = { name: 'Jo Bloggs', role: 'Floor', email: 'jo@example.com', phone: null };
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: '07700 900123' };
 
+function staffMembersPath(venueId: string) {
+  return `/api/venues/${venueId}/staff-members`;
+}
+
 describe('POST /api/venues/:venueId/staff-members against the Staff Member limit', () => {
   let app: TestApp;
   let response: Response;
@@ -46,10 +50,6 @@ describe('POST /api/venues/:venueId/staff-members against the Staff Member limit
 
   function asRequest({ role, ...details }: AsRequestArguments) {
     return { ...details, roleId: roleNamed(role).id };
-  }
-
-  function staffMembersPath(venueId: string) {
-    return `/api/venues/${venueId}/staff-members`;
   }
 
   async function createActiveStaffMembers(venueId: string, count: number) {

@@ -17,6 +17,18 @@ const timeZone = 'Europe/London';
 
 type OpeningPeriod = { opensAt: string; closesAt: string };
 
+function shown(date: string) {
+  return formatLocalDate(date, { withYear: true });
+}
+
+function yearAfter(date: string) {
+  return yearlyDateIn(date, Number(date.slice(0, 4)) + 1) ?? date;
+}
+
+function weekOf(date: string) {
+  return weekStartOf(new Date(`${date}T12:00:00Z`), 'UTC');
+}
+
 test.describe.serial('Special Days on the Settings tab', () => {
   let page: Page;
   let owner: Owner;
@@ -33,18 +45,6 @@ test.describe.serial('Special Days on the Settings tab', () => {
 
   function specialDays() {
     return page.getByRole('list', { name: 'Special Days' }).getByRole('listitem');
-  }
-
-  function shown(date: string) {
-    return formatLocalDate(date, { withYear: true });
-  }
-
-  function yearAfter(date: string) {
-    return yearlyDateIn(date, Number(date.slice(0, 4)) + 1) ?? date;
-  }
-
-  function weekOf(date: string) {
-    return weekStartOf(new Date(`${date}T12:00:00Z`), 'UTC');
   }
 
   async function openWeekOf(date: string) {

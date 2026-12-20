@@ -4,7 +4,7 @@ import globals from 'globals';
 
 const shortNamesWeKeep = ['db', 'tx', 'params', 'env', 'ref', 'props', 'req', 'res'];
 
-const rulesStillToTurnOn = ['unicorn/consistent-boolean-name', 'unicorn/consistent-function-scoping'];
+const rulesStillToTurnOn = ['unicorn/consistent-boolean-name'];
 
 const off = (rules: string[]) => Object.fromEntries(rules.map((rule) => [rule, 'off' as const]));
 

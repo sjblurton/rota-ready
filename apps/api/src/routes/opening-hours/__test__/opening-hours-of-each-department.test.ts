@@ -9,6 +9,10 @@ const LUNCH = { opensAt: '12:00', closesAt: '15:00' };
 const LATE_BAR = { opensAt: '17:00', closesAt: '01:00' };
 const ALL_DAY = { opensAt: '11:00', closesAt: '23:00' };
 
+function venueHoursPath(venueId: string) {
+  return `/api/venues/${venueId}/opening-hours`;
+}
+
 describe('/api/venues/:venueId/departments/:departmentId/opening-hours', () => {
   let app: TestApp;
   let response: Response;
@@ -35,10 +39,6 @@ describe('/api/venues/:venueId/departments/:departmentId/opening-hours', () => {
 
   function departmentHoursPath({ venueId, departmentId }: DepartmentHoursPathArguments) {
     return `/api/venues/${venueId}/departments/${departmentId}/opening-hours`;
-  }
-
-  function venueHoursPath(venueId: string) {
-    return `/api/venues/${venueId}/opening-hours`;
   }
 
   async function mondayAt(path: string, as = OWNER) {

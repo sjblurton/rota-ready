@@ -11,6 +11,10 @@ const HEADCOUNT_LIMIT = 20;
 type Venue = { id: string };
 type Department = { id: string };
 
+function fridayEvening(roleId: string) {
+  return { weekday: FRIDAY, roleId, startTime: '18:00', endTime: '23:00', headcount: 2 };
+}
+
 describe('POST /api/venues/:venueId/departments/:departmentId/shift-needs', () => {
   let app: TestApp;
   let response: Response;
@@ -57,10 +61,6 @@ describe('POST /api/venues/:venueId/departments/:departmentId/shift-needs', () =
 
   async function shiftNeedsOf({ venueId, departmentId, as = OWNER }: ShiftNeedsOfArguments) {
     return (await app.request('GET', shiftNeedsPath({ venueId, departmentId }), { as })).json();
-  }
-
-  function fridayEvening(roleId: string) {
-    return { weekday: FRIDAY, roleId, startTime: '18:00', endTime: '23:00', headcount: 2 };
   }
 
   describe('when no token is sent', () => {

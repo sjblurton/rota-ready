@@ -65,9 +65,10 @@ function padToTypicalTranslationLength(visibleText: string): string {
   return '~'.repeat(Math.ceil(visibleText.length * TYPICAL_GROWTH_OVER_ENGLISH));
 }
 
+const isPlaceholderOrMarkup = (index: number) => index % 2 === 1;
+
 function pseudoString(text: string): string {
   const parts = text.split(placeholdersAndMarkup);
-  const isPlaceholderOrMarkup = (index: number) => index % 2 === 1;
   const visibleText = parts.filter((_part, index) => !isPlaceholderOrMarkup(index)).join('');
   const body = parts.map((part, index) => (isPlaceholderOrMarkup(index) ? part : accent(part))).join('');
   return `[${body} ${padToTypicalTranslationLength(visibleText)}]`;

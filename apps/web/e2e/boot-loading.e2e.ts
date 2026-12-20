@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openJourneyPage } from './journey-page';
 
+function doNothing() {}
+
 test.describe.serial("When the app's code is still downloading", () => {
   let page: Page;
-  let releaseScripts = () => {};
+  let releaseScripts = doNothing;
 
   function bootSpinner() {
     return page.locator('[data-boot-loading]');

@@ -7,6 +7,11 @@ import { OWNER_PASSWORD } from './seed';
 const email = `e2e-confirm-${randomUUID()}@example.com`;
 const unconfirmedEmail = `e2e-unconfirmed-${randomUUID()}@example.com`;
 
+async function waitForEmails(address: string, count: number) {
+  await expect.poll(async () => (await emailsTo(address)).length).toBeGreaterThanOrEqual(count);
+  return emailsTo(address);
+}
+
 test.describe.serial('Confirming an email address', () => {
   let page: Page;
   let shown: Page;
@@ -14,11 +19,6 @@ test.describe.serial('Confirming an email address', () => {
   const openedPages: Page[] = [];
   let firstLink: string;
   let secondLink: string;
-
-  async function waitForEmails(address: string, count: number) {
-    await expect.poll(async () => (await emailsTo(address)).length).toBeGreaterThanOrEqual(count);
-    return emailsTo(address);
-  }
 
   test.beforeAll(async ({ browser }) => {
     page = await openJourneyPage(browser);

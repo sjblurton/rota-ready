@@ -12,6 +12,15 @@ const OTHER_OWNER = {
 const ALEX = { name: 'Alex Smith', role: 'Bar', email: 'alex@example.com', phone: null };
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: '07700 900123' };
 
+function withUsualRole({ role, ...details }: typeof ALEX | typeof SAM) {
+  const usualRole = { id: expect.any(String), name: role };
+  return { ...details, usualRole, roles: [usualRole], targetHours: null, maximumHours: null, note: null };
+}
+
+function staffMembersPath(venueId: string) {
+  return `/api/venues/${venueId}/staff-members`;
+}
+
 describe('/api/venues/:venueId/staff-members', () => {
   let app: TestApp;
   let response: Response;
@@ -33,15 +42,6 @@ describe('/api/venues/:venueId/staff-members', () => {
   });
 
   afterEach(() => app.close());
-
-  function withUsualRole({ role, ...details }: typeof ALEX | typeof SAM) {
-    const usualRole = { id: expect.any(String), name: role };
-    return { ...details, usualRole, roles: [usualRole], targetHours: null, maximumHours: null, note: null };
-  }
-
-  function staffMembersPath(venueId: string) {
-    return `/api/venues/${venueId}/staff-members`;
-  }
 
   describe.each([{ method: 'GET', route: '/staff-members' }] as const)('$method $route', ({ method, route }) => {
     let ownStaffMemberId: string;

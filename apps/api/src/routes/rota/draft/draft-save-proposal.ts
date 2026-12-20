@@ -94,45 +94,45 @@ type SaveCheckedArguments = {
   startsAt: Date;
 };
 
-export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
-  async function brokenRulesOf(
-    tx: Prisma.TransactionClient,
-    { context: { venue, department, weekStart }, times, roleId }: BrokenRulesOfArguments,
-  ) {
-    const { staffMemberId, startsAt, endsAt } = times;
-    const staffMember = await findStaffMemberForRules(tx, { staffMemberId, roleId });
-    const unavailable = await findUnavailableOfVenueInWeek(tx, { venueId: venue.id, weekStart });
-    const around = await findLiveShiftsOfStaffBetween(tx, {
-      staffMemberIds: [staffMemberId],
-      from: zonedTimeToUtc({
-        localDate: addDays(weekStart, -REST_LOOKAROUND_DAYS),
-        time: '00:00',
-        timeZone: venue.timeZone,
-      }),
-      to: zonedTimeToUtc({
-        localDate: addDays(weekStart, DAYS_IN_WEEK + REST_LOOKAROUND_DAYS),
-        time: '00:00',
-        timeZone: venue.timeZone,
-      }),
-    });
-    const departmentClose = await closesOf(tx, venue, department.id);
-    return brokenShiftRules({
-      shift: { startsAt, endsAt },
+async function brokenRulesOf(
+  tx: Prisma.TransactionClient,
+  { context: { venue, department, weekStart }, times, roleId }: BrokenRulesOfArguments,
+) {
+  const { staffMemberId, startsAt, endsAt } = times;
+  const staffMember = await findStaffMemberForRules(tx, { staffMemberId, roleId });
+  const unavailable = await findUnavailableOfVenueInWeek(tx, { venueId: venue.id, weekStart });
+  const around = await findLiveShiftsOfStaffBetween(tx, {
+    staffMemberIds: [staffMemberId],
+    from: zonedTimeToUtc({
+      localDate: addDays(weekStart, -REST_LOOKAROUND_DAYS),
+      time: '00:00',
       timeZone: venue.timeZone,
-      departmentClose,
-      staffMember: {
-        maximumMinutes: staffMember.maximumMinutes,
-        canWorkRole: staffMember.canWorkRole,
-        unavailable: unavailableOfStaffMember(staffMemberId, unavailable),
-      },
-      otherShifts: around.map(({ startsAt: from, endsAt: to, department: { name } }) => ({
-        startsAt: from,
-        endsAt: to,
-        department: name,
-      })),
-    });
-  }
+    }),
+    to: zonedTimeToUtc({
+      localDate: addDays(weekStart, DAYS_IN_WEEK + REST_LOOKAROUND_DAYS),
+      time: '00:00',
+      timeZone: venue.timeZone,
+    }),
+  });
+  const departmentClose = await closesOf(tx, venue, department.id);
+  return brokenShiftRules({
+    shift: { startsAt, endsAt },
+    timeZone: venue.timeZone,
+    departmentClose,
+    staffMember: {
+      maximumMinutes: staffMember.maximumMinutes,
+      canWorkRole: staffMember.canWorkRole,
+      unavailable: unavailableOfStaffMember(staffMemberId, unavailable),
+    },
+    otherShifts: around.map(({ startsAt: from, endsAt: to, department: { name } }) => ({
+      startsAt: from,
+      endsAt: to,
+      department: name,
+    })),
+  });
+}
 
+export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
   async function saveChecked(
     tx: Prisma.TransactionClient,
     { context, proposal, staffMemberId, startsAt }: SaveCheckedArguments,

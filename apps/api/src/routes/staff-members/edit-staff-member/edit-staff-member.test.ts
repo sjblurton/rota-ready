@@ -18,6 +18,10 @@ const OTHER_OWNER = {
 const ALEX = { name: 'Alex Smith', role: 'Bar', email: 'alex@example.com', phone: null };
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: '07700 900123' };
 
+function staffMembersPath(venueId: string) {
+  return `/api/venues/${venueId}/staff-members`;
+}
+
 describe('/api/venues/:venueId/staff-members', () => {
   let app: TestApp;
   let response: Response;
@@ -65,10 +69,6 @@ describe('/api/venues/:venueId/staff-members', () => {
   function asResponse({ role, ...details }: AsResponseArguments) {
     const usualRole = { id: roleNamed(role).id, name: role };
     return { ...details, usualRole, roles: [usualRole], targetHours: null, maximumHours: null, note: null };
-  }
-
-  function staffMembersPath(venueId: string) {
-    return `/api/venues/${venueId}/staff-members`;
   }
 
   describe.each([{ method: 'PATCH', route: '/staff-members/:staffMemberId' }] as const)(

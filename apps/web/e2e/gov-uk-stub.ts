@@ -13,11 +13,12 @@ interface StubBankHolidays {
   northernIreland: StubBankHoliday[];
 }
 
+const division = (name: string, events: StubBankHoliday[]) => ({
+  division: name,
+  events: events.map((event) => ({ ...event, notes: '', bunting: true })),
+});
+
 function govUkBodyOf({ englandAndWales, scotland, northernIreland }: StubBankHolidays) {
-  const division = (name: string, events: StubBankHoliday[]) => ({
-    division: name,
-    events: events.map((event) => ({ ...event, notes: '', bunting: true })),
-  });
   return {
     'england-and-wales': division('england-and-wales', englandAndWales),
     scotland: division('scotland', scotland),

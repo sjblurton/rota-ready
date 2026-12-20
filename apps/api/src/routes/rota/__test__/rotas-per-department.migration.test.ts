@@ -130,6 +130,15 @@ describe('the Rotas per Department migration', () => {
     );
   });
 
+  async function rotaOfShift(shiftId: string) {
+    const { rows } = await client.query<{ department_id: string; week_start: string; status: string }>(
+      `SELECT r.department_id, to_char(r.week_start, 'YYYY-MM-DD') AS week_start, r.status
+     FROM shifts s JOIN rotas r ON r.id = s.rota_id WHERE s.id = $1`,
+      [shiftId],
+    );
+    return rows[0];
+  }
+
   describe("when a Bar Shift sits on Main's Rota, as #275 left it", () => {
     let main: string;
 
@@ -140,15 +149,6 @@ describe('the Rotas per Department migration', () => {
         migrationNames.filter((name) => name >= ROTAS_PER_DEPARTMENT_MIGRATION),
       );
     });
-
-    async function rotaOfShift(shiftId: string) {
-      const { rows } = await client.query<{ department_id: string; week_start: string; status: string }>(
-        `SELECT r.department_id, to_char(r.week_start, 'YYYY-MM-DD') AS week_start, r.status
-         FROM shifts s JOIN rotas r ON r.id = s.rota_id WHERE s.id = $1`,
-        [shiftId],
-      );
-      return rows[0];
-    }
 
     it("moves it to a Rota of Bar's for the same Week, Published like Main's", async () => {
       expect(await rotaOfShift(BAR_SHIFT)).toEqual({

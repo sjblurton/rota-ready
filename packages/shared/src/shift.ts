@@ -175,9 +175,10 @@ export function shiftTimesIssue(startsAt: Date, endsAt: Date): ValidationMessage
 
 const QUARTER_HOURS_PER_DAY = (24 * 60) / QUARTER_HOUR_MINUTES;
 
+const pad = (value: number) => String(value).padStart(2, '0');
+
 function quarterHourTime(quarterHour: number): string {
   const minutes = (quarterHour % QUARTER_HOURS_PER_DAY) * QUARTER_HOUR_MINUTES;
-  const pad = (value: number) => String(value).padStart(2, '0');
   return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
 }
 

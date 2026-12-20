@@ -564,8 +564,9 @@ describe.each([
   });
 });
 
+const shownHours = (queryClient: QueryClient) => queryClient.getQueryData(queryKey)?.hours[0]?.workedMinutes;
+
 describe('when a drafted Shift is added to a Rota that shows hours', () => {
-  const shownHours = (queryClient: QueryClient) => queryClient.getQueryData(queryKey)?.hours[0]?.workedMinutes;
   const longer: Shift = { ...first, endsAt: '2027-01-05T18:00:00.000Z' };
 
   beforeEach(() => {
@@ -658,10 +659,11 @@ describe('when the panel of a running draft unmounts', () => {
   });
 });
 
+const hoursOf = (staffMemberId: string) =>
+  queryClient.getQueryData(queryKey)?.hours.find((each) => each.staffMemberId === staffMemberId)?.workedMinutes;
+
 describe('when a Shift is edited, deleted or its row removed on a Rota that shows hours', () => {
   const kimId = '3a7c1e52-8b0d-4f6a-9d2e-5c4b1a9e7f30';
-  const hoursOf = (staffMemberId: string) =>
-    queryClient.getQueryData(queryKey)?.hours.find((each) => each.staffMemberId === staffMemberId)?.workedMinutes;
 
   beforeEach(() => {
     queryClient.setQueryData(queryKey, {

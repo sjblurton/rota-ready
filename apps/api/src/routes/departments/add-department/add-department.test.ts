@@ -6,6 +6,10 @@ const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@exampl
 const OTHER_OWNER = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'other@example.com' };
 const ARCHIVED_AT = new Date('2026-01-01T00:00:00.000Z');
 
+function departmentsPath(venueId: string) {
+  return `/api/venues/${venueId}/departments`;
+}
+
 describe('POST /api/venues/:venueId/departments', () => {
   let app: TestApp;
   let response: Response;
@@ -21,10 +25,6 @@ describe('POST /api/venues/:venueId/departments', () => {
   });
 
   afterEach(() => app.close());
-
-  function departmentsPath(venueId: string) {
-    return `/api/venues/${venueId}/departments`;
-  }
 
   async function departmentNamesIn(venueId: string) {
     const departments = await app.db.department.findMany({

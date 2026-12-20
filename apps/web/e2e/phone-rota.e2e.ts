@@ -49,6 +49,10 @@ const departmentNames = [
   'Cleaning and maintenance crew',
 ];
 
+function day(week: string, offset: number) {
+  return addDays(week, offset);
+}
+
 test.describe.serial('The phone Rota', () => {
   let context: BrowserContext;
   let page: Page;
@@ -59,10 +63,6 @@ test.describe.serial('The phone Rota', () => {
   let roleWeek: string;
   let pastWeek: string;
   const staffIds: string[] = [];
-
-  function day(week: string, offset: number) {
-    return addDays(week, offset);
-  }
 
   function grid() {
     return page.getByRole('table', { name: 'Rota' });

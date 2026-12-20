@@ -17,6 +17,26 @@ import {
 const venueName = 'The Thistle';
 const timeZone = 'Europe/London';
 
+function shown({ title, date }: StubBankHoliday) {
+  return `${formatLocalDate(date, { withYear: true })}${title}Make it a Special Day`;
+}
+
+function shownWithoutOffer({ title, date }: StubBankHoliday) {
+  return `${formatLocalDate(date, { withYear: true })}${title}`;
+}
+
+function inAlert({ title, date }: StubBankHoliday) {
+  return `${title}, ${formatLocalDate(date)}Make it a Special Day`;
+}
+
+function inAlertWithoutOffer({ title, date }: StubBankHoliday) {
+  return `${title}, ${formatLocalDate(date)}`;
+}
+
+function weekOf(date: string) {
+  return weekStartOf(new Date(`${date}T12:00:00Z`), 'UTC');
+}
+
 test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
   let page: Page;
   let owner: Owner;
@@ -27,22 +47,6 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     return { title, date: addDays(thisWeek, daysAfterThisWeek) };
   }
 
-  function shown({ title, date }: StubBankHoliday) {
-    return `${formatLocalDate(date, { withYear: true })}${title}Make it a Special Day`;
-  }
-
-  function shownWithoutOffer({ title, date }: StubBankHoliday) {
-    return `${formatLocalDate(date, { withYear: true })}${title}`;
-  }
-
-  function inAlert({ title, date }: StubBankHoliday) {
-    return `${title}, ${formatLocalDate(date)}Make it a Special Day`;
-  }
-
-  function inAlertWithoutOffer({ title, date }: StubBankHoliday) {
-    return `${title}, ${formatLocalDate(date)}`;
-  }
-
   function makeItASpecialDay({ title, date }: StubBankHoliday) {
     return page.getByRole('button', {
       name: `Make it a Special Day: ${title}, ${formatLocalDate(date, { withYear: true })}`,
@@ -51,10 +55,6 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
 
   function dialog() {
     return page.getByRole('dialog');
-  }
-
-  function weekOf(date: string) {
-    return weekStartOf(new Date(`${date}T12:00:00Z`), 'UTC');
   }
 
   function rotaCell(date: string) {
