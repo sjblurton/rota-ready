@@ -80,9 +80,9 @@ function hasFinishedReview(transcriptPath, pullRequest) {
 function reasonToBlock(shellCommand, transcriptPath) {
   const command = withoutHeredocBodies(shellCommand).replaceAll('\\\n', ' ');
   if (apiCall.test(command)) {
-    const opensPullRequest =
+    const doesOpenPullRequest =
       apiPullsEndpoint.test(command) && apiSendsFields.test(command) && !/\bGET\b|draft=true/.test(command);
-    if (opensPullRequest || apiOpensOrReadies.test(command)) {
+    if (doesOpenPullRequest || apiOpensOrReadies.test(command)) {
       return 'open a PR with `gh pr create --draft` and take it out of draft with `gh pr ready <number>`';
     }
   }

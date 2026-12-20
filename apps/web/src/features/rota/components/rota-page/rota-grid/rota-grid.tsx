@@ -9,8 +9,8 @@ interface RotaGridProps {
 }
 
 export function RotaGrid({ rotaRef, today }: RotaGridProps) {
-  const phone = usePhoneLayout();
-  return phone ? (
+  const isPhone = usePhoneLayout();
+  return isPhone ? (
     <PhoneRotaGrid rotaRef={rotaRef} today={today} />
   ) : (
     <ComputerRotaGrid rotaRef={rotaRef} today={today} />

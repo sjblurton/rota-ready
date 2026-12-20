@@ -18,7 +18,7 @@ type FormDialogSize = 'normal' | 'wide' | 'widest';
 
 interface FormDialogProps {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onOpenChange: (isOpen: boolean) => void;
   trigger?: ReactNode;
   title: ReactNode;
   description: ReactNode;

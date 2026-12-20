@@ -48,8 +48,8 @@ interface StaffLinkShiftInput {
   params: { shiftId: string };
 }
 
-function foundIf(exists: boolean) {
-  return exists ? found({ context: {} }) : refuse(apiErrorCode.not_found);
+function foundIf(doesExist: boolean) {
+  return doesExist ? found({ context: {} }) : refuse(apiErrorCode.not_found);
 }
 
 export function recordFinders({ db }: { db: Db }) {

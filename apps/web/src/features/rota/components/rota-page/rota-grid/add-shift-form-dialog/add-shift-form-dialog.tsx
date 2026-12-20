@@ -11,7 +11,7 @@ interface AddShiftFormDialogProps {
   staffMember: StaffMember;
   day: string;
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onOpenChange: (isOpen: boolean) => void;
   trigger?: ReactNode;
   phone: boolean;
 }

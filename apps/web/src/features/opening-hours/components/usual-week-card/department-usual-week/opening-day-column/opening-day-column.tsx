@@ -16,18 +16,18 @@ interface OpeningDayColumnProps {
 export function OpeningDayColumn({ department, weekday, hasShiftNeeds }: OpeningDayColumnProps) {
   const { t } = useTranslation();
   const { periods } = useOpeningDay(department, weekday);
-  const closed = periods.length === 0;
+  const isClosed = periods.length === 0;
 
   return (
     <li
       aria-label={t(`openingHours.weekday.${weekday}`)}
-      className={cn('flex min-w-0 flex-col gap-2 rounded-lg border p-2', closed && 'day-closed border-closed-border')}
+      className={cn('flex min-w-0 flex-col gap-2 rounded-lg border p-2', isClosed && 'day-closed border-closed-border')}
     >
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h3 className="font-semibold break-words">{t(`openingHours.weekday.${weekday}`)}</h3>
         <EditOpeningHoursDialog department={department} weekday={weekday} hasShiftNeeds={hasShiftNeeds} />
       </div>
-      {closed ? (
+      {isClosed ? (
         <p className="flex items-center gap-1 text-sm">
           <Lock aria-hidden className="size-3.5 shrink-0" />
           {t('openingHours.closedEveryWeek')}

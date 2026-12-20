@@ -97,18 +97,18 @@ async function runTurns({ client, draftModel, request, tally }: RunTurnsArgument
       { signal },
     );
     const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
-    let stopping = false;
+    let isStopping = false;
     for await (const event of stream) {
       if (event.type !== 'content_block_stop') continue;
       const block = stream.currentMessage?.content[event.index];
       if (block?.type !== 'tool_use' || block.name !== tool.name) continue;
       const outcome = await onToolCall(block.input);
-      stopping ||= outcome.stop === true;
+      isStopping ||= outcome.stop === true;
       results.push(toolResultOf(block.id, outcome));
     }
     const message = await stream.finalMessage();
     tally.usage = addUsage(tally.usage, message.usage);
-    if (stopping || message.stop_reason !== 'tool_use' || results.length === 0) return;
+    if (isStopping || message.stop_reason !== 'tool_use' || results.length === 0) return;
     messages.push({ role: 'assistant', content: message.content }, { role: 'user', content: results });
   }
 }

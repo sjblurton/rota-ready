@@ -50,9 +50,9 @@ async function splitTheOnlyDepartment(
   only: DepartmentKey & HoursSource,
   { name, currentDepartmentName }: SplitTheOnlyDepartmentArguments,
 ): Promise<SavedDepartment | Refused<'department_name_taken'>> {
-  const namesClash = departmentNameKey(name) === departmentNameKey(currentDepartmentName);
+  const doesNameClash = departmentNameKey(name) === departmentNameKey(currentDepartmentName);
   if (
-    namesClash ||
+    doesNameClash ||
     (await isDepartmentNameTaken(tx, { venueId: only.venueId, name: currentDepartmentName, exceptId: only.id })) ||
     (await isDepartmentNameTaken(tx, { venueId: only.venueId, name, exceptId: only.id }))
   ) {

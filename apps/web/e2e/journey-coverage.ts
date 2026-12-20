@@ -32,8 +32,8 @@ export function readCoverageFailures(outputDirectory: string) {
 const NOT_COUNTED = /(^|\/)(shadcn\/|routeTree\.gen\.ts$|[^/]+\.d\.ts$|[^/]+\.test\.tsx?$)/;
 
 function isCountedWebSource(sourcePath: string) {
-  const inWebApp = /^(apps\/web\/)?src\//.test(sourcePath);
-  return inWebApp && !NOT_COUNTED.test(sourcePath);
+  const isInWebApp = /^(apps\/web\/)?src\//.test(sourcePath);
+  return isInWebApp && !NOT_COUNTED.test(sourcePath);
 }
 
 export function journeyCoverageOptions(outputDirectory: string): CoverageReportOptions {

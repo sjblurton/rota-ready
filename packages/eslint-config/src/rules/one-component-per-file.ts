@@ -1,7 +1,7 @@
 import type { Rule } from 'eslint';
 import { type FunctionOrVariable, namedFunctionOf } from './named-function.ts';
 
-const startsWithCapital = (name: string) => /^[A-Z]/.test(name);
+const doesStartWithCapital = (name: string) => /^[A-Z]/.test(name);
 
 interface Component {
   name: string;
@@ -22,7 +22,7 @@ export const oneComponentPerFile: Rule.RuleModule = {
     const components = new Set<Component>();
     function register(node: FunctionOrVariable) {
       const named = namedFunctionOf(node);
-      if (named && startsWithCapital(named.name)) candidates.set(named.fn, { name: named.name, node });
+      if (named && doesStartWithCapital(named.name)) candidates.set(named.fn, { name: named.name, node });
     }
     function markEnclosingComponents(node: Rule.Node) {
       for (const ancestor of context.sourceCode.getAncestors(node)) {

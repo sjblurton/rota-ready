@@ -14,8 +14,8 @@ export function CopyToOtherDays({ weekday, withShiftNeeds }: CopyToOtherDaysProp
   const copyTo = useController({ control, name: 'copyTo' });
   const chosen = copyTo.field.value;
 
-  function toggle(other: Weekday, checked: boolean) {
-    copyTo.field.onChange(checked ? [...chosen, other] : chosen.filter((day) => day !== other));
+  function toggle(other: Weekday, isChecked: boolean) {
+    copyTo.field.onChange(isChecked ? [...chosen, other] : chosen.filter((day) => day !== other));
   }
 
   return (

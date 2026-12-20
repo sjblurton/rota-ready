@@ -44,7 +44,7 @@ export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
     if (!shift || !onGrid.has(shift.staffMemberId)) return [];
     const warned = shiftOn({ ...shift, department: null });
     const other = shiftOn(warning.otherShift);
-    const comesBefore = warning.otherShiftComes === otherShiftComes.before;
+    const isBefore = warning.otherShiftComes === otherShiftComes.before;
     return [
       {
         key: `${warning.rule}-${warning.shiftId}-${warning.otherShiftComes}`,
@@ -53,8 +53,8 @@ export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
         text: t('rota.restWarning.lineDaily', {
           name: nameOf(shift.staffMemberId),
           rest: restDuration(warning.restMinutes),
-          earlier: comesBefore ? other : warned,
-          later: comesBefore ? warned : other,
+          earlier: isBefore ? other : warned,
+          later: isBefore ? warned : other,
         }),
       },
     ];

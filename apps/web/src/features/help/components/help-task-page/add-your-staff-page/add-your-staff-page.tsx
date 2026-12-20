@@ -7,7 +7,7 @@ import { HelpTaskSteps } from '../help-task-steps/help-task-steps';
 export function AddYourStaffPage({ loggedIn }: { loggedIn: boolean }) {
   const { t } = useTranslation();
   const { data: venues } = useQuery({ ...myVenuesQuery, enabled: loggedIn });
-  const draftsWithAi = !!venues?.some((venue) => planIncludes(venue.plan, feature.draft_rota));
+  const canDraftWithAi = !!venues?.some((venue) => planIncludes(venue.plan, feature.draft_rota));
 
   return (
     <HelpTaskSteps
@@ -16,7 +16,7 @@ export function AddYourStaffPage({ loggedIn }: { loggedIn: boolean }) {
         t('help.addYourStaff.steps.add'),
         t('help.addYourStaff.steps.roles'),
         t('help.addYourStaff.steps.hours'),
-        t(draftsWithAi ? 'help.addYourStaff.steps.note' : 'help.addYourStaff.steps.noteWithoutAi'),
+        t(canDraftWithAi ? 'help.addYourStaff.steps.note' : 'help.addYourStaff.steps.noteWithoutAi'),
         t('help.addYourStaff.steps.unavailable'),
       ]}
       tips={[

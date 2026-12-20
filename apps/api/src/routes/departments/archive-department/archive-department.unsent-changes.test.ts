@@ -118,7 +118,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive when chang
 
     describe('when a Send Updates for that Rota is holding its lock', () => {
       it('waits for it before settling', async () => {
-        let archived = false;
+        let isArchived = false;
         const { promise: held, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
         const holding = app.db.$transaction(async (tx) => {
           await tx.$queryRaw`SELECT 1 FROM rotas WHERE department_id = ${bar.id}::uuid FOR NO KEY UPDATE`;
@@ -126,14 +126,14 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive when chang
         });
         await new Promise((resolve) => setTimeout(resolve, 200));
         const archiving = archive(bar.id).then(() => {
-          archived = true;
+          isArchived = true;
         });
         await new Promise((resolve) => setTimeout(resolve, 500));
-        expect(archived).toBe(false);
+        expect(isArchived).toBe(false);
         release();
         await holding;
         await archiving;
-        expect(archived).toBe(true);
+        expect(isArchived).toBe(true);
       });
     });
   });

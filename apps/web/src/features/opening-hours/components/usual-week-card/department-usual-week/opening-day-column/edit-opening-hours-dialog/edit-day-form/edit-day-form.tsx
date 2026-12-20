@@ -28,27 +28,27 @@ type EditDayFormProps = {
 export function EditDayForm({ department, weekday, shiftNeeds, onDone }: EditDayFormProps) {
   const { t } = useTranslation();
   const { periods } = useOpeningDay(department, weekday);
-  const withShiftNeeds = shiftNeeds !== null;
+  const hasShiftNeeds = shiftNeeds !== null;
   const form = useForm<UsualDayForm, unknown, UsualDayRequest>({
     resolver: zodResolver(usualDayFormSchema(weekday)),
     defaultValues: { periods, shiftNeeds: (shiftNeeds ?? []).map(shiftNeedFieldsOf), copyTo: [] },
   });
-  const closed = useWatch({ control: form.control, name: 'periods' }).length === 0;
-  const save = useSetOpeningHours(department, { withShiftNeeds, onSuccess: onDone });
+  const isClosed = useWatch({ control: form.control, name: 'periods' }).length === 0;
+  const save = useSetOpeningHours(department, { withShiftNeeds: hasShiftNeeds, onSuccess: onDone });
 
   function onSubmit(request: UsualDayRequest) {
-    save.mutate(withShiftNeeds ? request : { weekdays: request.weekdays, periods: request.periods });
+    save.mutate(hasShiftNeeds ? request : { weekdays: request.weekdays, periods: request.periods });
   }
 
   return (
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
         <div className="flex flex-col gap-4">
-          {closed && <p className="text-sm text-muted-foreground">{t('openingHours.closedEveryWeek')}</p>}
+          {isClosed && <p className="text-sm text-muted-foreground">{t('openingHours.closedEveryWeek')}</p>}
           <OpeningPeriodsFields />
         </div>
-        {withShiftNeeds && <DayShiftNeedsFields department={department} />}
-        <CopyToOtherDays weekday={weekday} withShiftNeeds={withShiftNeeds} />
+        {hasShiftNeeds && <DayShiftNeedsFields department={department} />}
+        <CopyToOtherDays weekday={weekday} withShiftNeeds={hasShiftNeeds} />
         <DialogFooter>
           <DialogClose asChild>
             <Button type="button" variant="outline">

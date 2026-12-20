@@ -15,6 +15,6 @@ export function roleAfterStaffMemberChange({
   currentRoleId,
 }: RoleAfterStaffMemberChangeArguments): string | null {
   const choices = chosen ? shiftRoleChoices(chosen, venueRoles, departmentId) : [];
-  const theyWorkTheCurrentRole = choices.some(({ id }) => id === currentRoleId);
-  return theyWorkTheCurrentRole ? null : (choices[0]?.id ?? '');
+  const canWorkTheCurrentRole = choices.some(({ id }) => id === currentRoleId);
+  return canWorkTheCurrentRole ? null : (choices[0]?.id ?? '');
 }

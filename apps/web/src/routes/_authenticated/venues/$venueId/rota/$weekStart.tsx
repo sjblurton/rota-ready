@@ -34,8 +34,8 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
         context.queryClient.query({ ...publishedRotaQuery(rotaRef), retry: false }),
         context.queryClient.query(rotaStatusesQuery({ venueId, weekStart })),
       ]).catch((error: unknown) => {
-        const mayHaveLostIt = departments.length === 0 || departments.some(({ id }) => id === departmentId);
-        if (mayHaveLostIt && hasErrorCode(error, apiErrorCode.not_found)) throw redirect({ to: '/ask-the-owner' });
+        const canHaveLostIt = departments.length === 0 || departments.some(({ id }) => id === departmentId);
+        if (canHaveLostIt && hasErrorCode(error, apiErrorCode.not_found)) throw redirect({ to: '/ask-the-owner' });
         throw error;
       });
     } else {

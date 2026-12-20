@@ -55,17 +55,17 @@ function differsFromNotified(notified: NotifiedShiftTimes, live: NotifiedShiftTi
 
 export function previousShownToStaff(shift: Shift): ShownShiftTimes | null {
   const { notifiedStaffMemberId, previousStaffMemberId, previousStartsAt, previousEndsAt, previousUntilClose } = shift;
-  const sentToTheSameStaffMember = notifiedStaffMemberId !== null && previousStaffMemberId === notifiedStaffMemberId;
-  if (!sentToTheSameStaffMember || !previousStartsAt || !previousEndsAt) return null;
+  const wasSentToTheSameStaffMember = notifiedStaffMemberId !== null && previousStaffMemberId === notifiedStaffMemberId;
+  if (!wasSentToTheSameStaffMember || !previousStartsAt || !previousEndsAt) return null;
   return { startsAt: previousStartsAt, endsAt: previousEndsAt, untilClose: previousUntilClose };
 }
 
 export type ShownToStaff<S extends Shift> = S & { sameStaffMember: boolean };
 
 function shownEndOf(shift: Shift, notified: NotifiedShiftTimes) {
-  const followsClose =
+  const doesFollowClose =
     notified.untilClose && shift.untilClose && shift.startsAt.getTime() === notified.startsAt.getTime();
-  return followsClose ? shift.endsAt : notified.endsAt;
+  return doesFollowClose ? shift.endsAt : notified.endsAt;
 }
 
 export function shownToStaff<S extends Shift>(shift: S): ShownToStaff<S> | null {
@@ -98,12 +98,13 @@ export function liveMatchesNotified(shift: Shift): ShownShiftTimes | null {
 
 export function notificationOf(shift: Shift, rotaStatus: RotaStatus): ShiftNotification {
   const notified = notifiedOf(shift);
-  const live = shift.deletedAt === null;
+  const isLive = shift.deletedAt === null;
   const changed =
-    live &&
+    isLive &&
     rotaStatus === RotaStatus.published &&
     (notified === null || differsFromNotified(notified, liveTimesOf(shift)));
-  const removedFrom = notified !== null && (!live || notified.staffMemberId !== shift.staffMemberId) ? notified : null;
+  const removedFrom =
+    notified !== null && (!isLive || notified.staffMemberId !== shift.staffMemberId) ? notified : null;
   return { notified, changed, removedFrom, previous: changed ? null : previousShownToStaff(shift) };
 }
 

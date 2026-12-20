@@ -34,8 +34,8 @@ function refreshOrForget(queryClient: QueryClient, { venueId, keep }: RefreshOrF
   const rotaQueries = cache.findAll({ queryKey: allRotasKey(venueId) });
   for (const query of rotaQueries) {
     if (query.queryHash === keep) continue;
-    const answeringNow = query.state.fetchStatus === 'fetching';
-    if (answeringNow && (query.state.data === undefined || !query.isActive())) {
+    const isAnsweringNow = query.state.fetchStatus === 'fetching';
+    if (isAnsweringNow && (query.state.data === undefined || !query.isActive())) {
       query
         .fetch()
         .catch(() => undefined)
@@ -43,7 +43,7 @@ function refreshOrForget(queryClient: QueryClient, { venueId, keep }: RefreshOrF
         .catch(() => undefined);
     } else if (query.isActive()) {
       query.fetch(undefined, { cancelRefetch: true }).catch(() => undefined);
-    } else if (!answeringNow) {
+    } else if (!isAnsweringNow) {
       cache.remove(query);
     }
   }

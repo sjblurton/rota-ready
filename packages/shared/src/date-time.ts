@@ -72,8 +72,8 @@ export function formatPreviousShiftTimes(
   options: ShownShiftTimesFormatOptions,
 ): string {
   const times = formatShownShiftTimes(previous, options);
-  const sameDay = localDateOf(previous.startsAt, options.timeZone) === localDateOf(currentStartsAt, options.timeZone);
-  return sameDay ? times : `${formatDate(previous.startsAt, options)}, ${times}`;
+  const isSameDay = localDateOf(previous.startsAt, options.timeZone) === localDateOf(currentStartsAt, options.timeZone);
+  return isSameDay ? times : `${formatDate(previous.startsAt, options)}, ${times}`;
 }
 
 function formatLocalDateWith(localDate: string, options: Intl.DateTimeFormatOptions): string {
@@ -111,8 +111,11 @@ export function formatLocalDateRange(
   { firstDate, lastDate }: LocalDateRange,
   { today }: { today: string },
 ): { first: string; last: string } {
-  const withYear = needsYear({ localDate: firstDate, today }) || needsYear({ localDate: lastDate, today });
-  return { first: formatLocalDate(firstDate, { withYear }), last: formatLocalDate(lastDate, { withYear }) };
+  const shouldShowYear = needsYear({ localDate: firstDate, today }) || needsYear({ localDate: lastDate, today });
+  return {
+    first: formatLocalDate(firstDate, { withYear: shouldShowYear }),
+    last: formatLocalDate(lastDate, { withYear: shouldShowYear }),
+  };
 }
 
 export function formatShortWeekday(localDate: string): string {

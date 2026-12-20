@@ -5,8 +5,8 @@ import { DayKeyList } from './day-key-list/day-key-list';
 
 export function RotaDayKey() {
   const { t } = useTranslation();
-  const phone = usePhoneLayout();
-  if (!phone) return <DayKeyList />;
+  const isPhone = usePhoneLayout();
+  if (!isPhone) return <DayKeyList />;
   return (
     <Accordion type="single" collapsible>
       <AccordionItem value="key" className="rounded-sm border px-3 not-last:border-b">

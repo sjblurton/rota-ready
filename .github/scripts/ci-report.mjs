@@ -207,9 +207,9 @@ const lines = [
 ];
 
 const journey = readJourneyCoverage(repositoryRoot);
-const journeyIsWhole = journey?.incomplete.length === 0;
-const never = journeyIsWhole ? filesWithNoLineRun(journey.files) : [];
-const journeyFiles = journeyIsWhole ? journey.files : [];
+const isJourneyWhole = journey?.incomplete.length === 0;
+const never = isJourneyWhole ? filesWithNoLineRun(journey.files) : [];
+const journeyFiles = isJourneyWhole ? journey.files : [];
 for (const [file, metrics] of journeyFiles) fileCoverage.set(file, metrics);
 
 function journeyRow() {

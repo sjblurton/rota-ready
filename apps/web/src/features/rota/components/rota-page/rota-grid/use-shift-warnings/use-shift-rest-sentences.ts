@@ -23,10 +23,10 @@ function useDailyRestSentence(timeZone: string) {
       day: formatDate(new Date(otherShift.startsAt), { timeZone }),
       times: shiftTimes.times(otherShift),
     };
-    const comesBefore = warning.otherShiftComes === otherShiftComes.before;
+    const isBefore = warning.otherShiftComes === otherShiftComes.before;
     return otherShift.department === null
-      ? t(comesBefore ? 'rota.restWarning.before' : 'rota.restWarning.after', values)
-      : t(comesBefore ? 'rota.restWarning.beforeInDepartment' : 'rota.restWarning.afterInDepartment', {
+      ? t(isBefore ? 'rota.restWarning.before' : 'rota.restWarning.after', values)
+      : t(isBefore ? 'rota.restWarning.beforeInDepartment' : 'rota.restWarning.afterInDepartment', {
           ...values,
           department: otherShift.department,
         });

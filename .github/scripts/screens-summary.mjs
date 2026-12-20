@@ -31,8 +31,8 @@ for (const { path: screenFile } of thisRun) {
   if (existsSync(screenFile)) copyFileSync(screenFile, path.join(changedDirectory, path.basename(screenFile)));
 }
 
-const headIsCiScreensCommit = git('log', '-1', '--format=%ae', headSha).trim() === CI_BOT_EMAIL;
-const outcome = OUTCOME === 'unchanged' && headIsCiScreensCommit ? 'confirmed' : OUTCOME || 'unchanged';
+const isHeadCiScreensCommit = git('log', '-1', '--format=%ae', headSha).trim() === CI_BOT_EMAIL;
+const outcome = OUTCOME === 'unchanged' && isHeadCiScreensCommit ? 'confirmed' : OUTCOME || 'unchanged';
 const commit = COMMIT || (outcome === 'confirmed' ? headSha : null);
 
 writeFileSync(outputFile, JSON.stringify({ outcome, commit, thisRun, sinceBase }, null, 2));

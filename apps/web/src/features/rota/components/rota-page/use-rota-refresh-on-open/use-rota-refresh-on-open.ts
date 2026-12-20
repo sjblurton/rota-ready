@@ -14,9 +14,9 @@ export function useRotaRefreshOnOpen(rotaRef: RotaRef) {
   const [state, setState] = useState<RefreshState>(refreshState.idle);
   const latestAsk = useRef(0);
 
-  function refreshOnOpen(open: boolean) {
+  function refreshOnOpen(isOpen: boolean) {
     latestAsk.current += 1;
-    if (!open) {
+    if (!isOpen) {
       setState(refreshState.idle);
       return;
     }

@@ -147,12 +147,12 @@ export async function freeDateOrRefuse(
   { venue, toSave, exceptId }: FreeDateOrRefuseArguments,
 ): Promise<Refused<'special_day_taken'> | null> {
   const onDate = await findSpecialDayOnDate(tx, { venue, date: toSave.date, exceptId });
-  const oneOffWinsThatYear = !!onDate?.repeatsEveryYear && !toSave.repeatsEveryYear;
-  if (onDate && !oneOffWinsThatYear) return refuse(apiErrorCode.special_day_taken);
+  const doesOneOffWinThatYear = !!onDate?.repeatsEveryYear && !toSave.repeatsEveryYear;
+  if (onDate && !doesOneOffWinThatYear) return refuse(apiErrorCode.special_day_taken);
   if (toSave.repeatsEveryYear) {
     const repeating = await findRepeatingSpecialDaysFrom(tx, venue, toSave.date);
-    const clashes = repeating.some((other) => other.id !== exceptId && repeatsOnSameDay(ruleOf(toSave), other));
-    if (clashes) return refuse(apiErrorCode.special_day_taken);
+    const doesClash = repeating.some((other) => other.id !== exceptId && repeatsOnSameDay(ruleOf(toSave), other));
+    if (doesClash) return refuse(apiErrorCode.special_day_taken);
   }
   if (!onDate) return null;
   const laterDate = await laterFreeDate(tx, venue, onDate);

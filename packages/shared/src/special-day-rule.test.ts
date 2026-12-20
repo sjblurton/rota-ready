@@ -241,14 +241,14 @@ describe('a Special Day that follows Easter Monday every year from 2026', () => 
       },
       { other: sixthOfAprilEveryYear, scenario: '6 April repeats every year', expected: false },
     ])('when $scenario', ({ other, expected }) => {
-      let clashes: boolean;
+      let doesClash: boolean;
 
       beforeEach(() => {
-        clashes = repeatsOnSameDay(followsEasterMonday, other);
+        doesClash = repeatsOnSameDay(followsEasterMonday, other);
       });
 
       it(`is ${String(expected)}`, () => {
-        expect(clashes).toBe(expected);
+        expect(doesClash).toBe(expected);
       });
     });
   });

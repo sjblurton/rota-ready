@@ -17,14 +17,14 @@ interface RespondToShiftProps {
 export function RespondToShift({ token, shift, day, times }: RespondToShiftProps) {
   const { t } = useTranslation();
   const confirm = useRespondToShift(token, shift);
-  const confirmingAll = useIsConfirmingAll(token);
+  const isConfirmingAll = useIsConfirmingAll(token);
 
   if (shift.started) {
     return <p className="text-sm text-muted-foreground">{t('staffLink.page.started')}</p>;
   }
 
   return (
-    <fieldset disabled={confirmingAll} className="m-0 flex min-w-0 gap-2 border-0 p-0">
+    <fieldset disabled={isConfirmingAll} className="m-0 flex min-w-0 gap-2 border-0 p-0">
       {shift.response !== shiftResponse.confirmed && (
         <Button
           size="sm"

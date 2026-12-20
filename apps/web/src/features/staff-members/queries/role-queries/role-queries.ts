@@ -52,11 +52,11 @@ export function replaceRoleEverywhere(
   );
   queryClient.setQueryData(staffMembersQuery(venueId).queryKey, (current) =>
     current?.map((staffMember) => {
-      const worksReplaced = staffMember.roles.some((role) => role.id === replacedId);
+      const hasReplacedRole = staffMember.roles.some((role) => role.id === replacedId);
       return {
         ...staffMember,
         usualRole: staffMember.usualRole.id === replacedId ? replacement : staffMember.usualRole,
-        roles: worksReplaced
+        roles: hasReplacedRole
           ? [
               ...staffMember.roles.filter((role) => role.id !== replacedId && role.id !== replacement.id),
               replacement,

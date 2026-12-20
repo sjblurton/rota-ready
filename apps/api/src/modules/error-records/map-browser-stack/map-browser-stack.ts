@@ -116,14 +116,14 @@ export function createBrowserStackMapper({
         loaded.set(href, await mapFor(new URL(href)));
       }),
     );
-    let mapped = false;
+    let isMapped = false;
     const result = lines.map((line, index) => {
       const frame = frames[index];
       const map = frame && loaded.get(frame.mapUrl.href);
       const mappedLine = frame && map ? readable(line, frame, map) : null;
-      if (mappedLine !== null) mapped = true;
+      if (mappedLine !== null) isMapped = true;
       return mappedLine ?? line;
     });
-    return { stack: result.join('\n').slice(0, ERROR_STACK_MAX_LENGTH), mapped };
+    return { stack: result.join('\n').slice(0, ERROR_STACK_MAX_LENGTH), mapped: isMapped };
   };
 }

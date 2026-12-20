@@ -8,26 +8,36 @@ type UsePhoneShiftMarksArguments = { rotaRef: RotaRef; shift: Shift; warned: boo
 export function usePhoneShiftMarks({ rotaRef, shift, warned }: UsePhoneShiftMarksArguments) {
   const { t } = useTranslation();
   const { status, closedDates, timeZone, staffMembers } = useRotaWeek(rotaRef);
-  const unusualRole = shift.roleId !== staffMembers.find(({ id }) => id === shift.staffMemberId)?.usualRole.id;
-  const published = status === rotaStatus.published;
+  const isUnusualRole = shift.roleId !== staffMembers.find(({ id }) => id === shift.staffMemberId)?.usualRole.id;
+  const isPublished = status === rotaStatus.published;
   const warning = warned || shift.noCloseTime || shift.notFollowingClose;
-  const note = Boolean(shift.notes);
-  const response = published ? shownResponse(shift.response, shift.started) : null;
-  const closed = closedDates.includes(localDateOf(new Date(shift.startsAt), timeZone));
-  const changed = published && shift.changed;
+  const hasNote = Boolean(shift.notes);
+  const response = isPublished ? shownResponse(shift.response, shift.started) : null;
+  const isClosed = closedDates.includes(localDateOf(new Date(shift.startsAt), timeZone));
+  const isChanged = isPublished && shift.changed;
   const words = [
     ...(shift.noCloseTime ? [t('rota.noCloseTime')] : []),
     ...(shift.notFollowingClose ? [t('rota.notFollowingClose')] : []),
     ...(response ? [t(`shiftResponse.${response}`)] : []),
-    ...(closed ? [t('rota.venueClosed')] : []),
-    ...(changed ? [t('rota.changed')] : []),
+    ...(isClosed ? [t('rota.venueClosed')] : []),
+    ...(isChanged ? [t('rota.changed')] : []),
     ...(shift.drafted ? [t('rota.draft.draftedBadge')] : []),
   ];
   const names = [
     ...(warning ? [t('rota.phone.hasWarning')] : []),
     ...words,
-    ...(note ? [t('rota.phone.hasNote')] : []),
-    ...(unusualRole ? [t('rota.phone.role', { role: shift.role })] : []),
+    ...(hasNote ? [t('rota.phone.hasNote')] : []),
+    ...(isUnusualRole ? [t('rota.phone.role', { role: shift.role })] : []),
   ];
-  return { warning, note, response, closed, changed, drafted: shift.drafted, words, names, timeZone };
+  return {
+    warning,
+    note: hasNote,
+    response,
+    closed: isClosed,
+    changed: isChanged,
+    drafted: shift.drafted,
+    words,
+    names,
+    timeZone,
+  };
 }

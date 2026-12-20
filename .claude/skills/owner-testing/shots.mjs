@@ -58,8 +58,8 @@ function scope(page) {
 }
 
 async function runStep(page, step) {
-  const dialogOpen = (await scope(page).count()) > 0;
-  const within = dialogOpen ? scope(page) : page;
+  const isDialogOpen = (await scope(page).count()) > 0;
+  const within = isDialogOpen ? scope(page) : page;
   if (step.click) await within.getByRole('button', { name: step.click, exact: true }).first().click();
   if (step.select) await within.getByLabel(step.select[0], { exact: true }).selectOption(step.select[1]);
   if (step.check) await within.getByRole('checkbox', { name: step.check }).click();

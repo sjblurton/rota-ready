@@ -16,7 +16,7 @@ export function NewStaffMemberRowDialog({ rotaRef }: { rotaRef: RotaRef }) {
   const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
   const [open, setOpen] = useState(false);
   const rowMutation = useAddRow(rotaRef, { onSuccess: () => setOpen(false) });
-  const atLimit = staffMembers.length >= planAllows[venue.plan].staffMemberLimit;
+  const isAtLimit = staffMembers.length >= planAllows[venue.plan].staffMemberLimit;
 
   return (
     <div className="flex flex-col gap-1">
@@ -28,8 +28,8 @@ export function NewStaffMemberRowDialog({ rotaRef }: { rotaRef: RotaRef }) {
             type="button"
             variant="outline"
             className="self-start"
-            disabled={atLimit}
-            aria-describedby={atLimit ? limitId : undefined}
+            disabled={isAtLimit}
+            aria-describedby={isAtLimit ? limitId : undefined}
           >
             {t('rota.addRow.newStaffMember')}
           </Button>
@@ -45,7 +45,7 @@ export function NewStaffMemberRowDialog({ rotaRef }: { rotaRef: RotaRef }) {
           onAdded={(added) => rowMutation.mutate({ staffMemberId: added.id })}
         />
       </FormDialog>
-      {atLimit && (
+      {isAtLimit && (
         <p id={limitId} className="text-sm text-muted-foreground">
           {t('errors.staffMemberLimitReached')}
         </p>

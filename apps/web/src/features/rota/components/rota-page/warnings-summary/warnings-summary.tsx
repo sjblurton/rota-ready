@@ -4,6 +4,6 @@ import { ComputerWarningsSummary } from './computer-warnings-summary/computer-wa
 import { PhoneWarningsSummary } from './phone-warnings-summary/phone-warnings-summary';
 
 export function WarningsSummary({ rotaRef }: { rotaRef: RotaRef }) {
-  const phone = usePhoneLayout();
-  return phone ? <PhoneWarningsSummary rotaRef={rotaRef} /> : <ComputerWarningsSummary rotaRef={rotaRef} />;
+  const isPhone = usePhoneLayout();
+  return isPhone ? <PhoneWarningsSummary rotaRef={rotaRef} /> : <ComputerWarningsSummary rotaRef={rotaRef} />;
 }

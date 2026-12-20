@@ -536,15 +536,15 @@ describe('shiftFormValues', () => {
 });
 
 describe('rotaSchema', () => {
-  let success: boolean;
+  let wasSuccessful: boolean;
 
   describe('when weekStart is a Tuesday', () => {
     beforeEach(() => {
-      success = rotaSchema.safeParse({ weekStart: '2026-11-17', status: 'draft', shifts: [] }).success;
+      wasSuccessful = rotaSchema.safeParse({ weekStart: '2026-11-17', status: 'draft', shifts: [] }).success;
     });
 
     it('rejects it', () => {
-      expect(success).toBe(false);
+      expect(wasSuccessful).toBe(false);
     });
   });
 });
@@ -691,7 +691,7 @@ describe('closedDayOn', () => {
 
 describe('hasShiftStarted', () => {
   const now = new Date('2026-07-15T12:00:00Z');
-  let started: boolean;
+  let hasStarted: boolean;
 
   describe.each([
     { scenario: "it starts on today's morning", date: '2026-07-15', startTime: '09:00', expected: true },
@@ -701,11 +701,11 @@ describe('hasShiftStarted', () => {
     { scenario: 'no start time is chosen yet', date: '2026-07-14', startTime: '', expected: false },
   ])('when $scenario, at 13:00 in London', ({ date, startTime, expected }) => {
     beforeEach(() => {
-      started = hasShiftStarted({ date, startTime }, LONDON, now);
+      hasStarted = hasShiftStarted({ date, startTime }, LONDON, now);
     });
 
     it(`returns ${String(expected)}`, () => {
-      expect(started).toBe(expected);
+      expect(hasStarted).toBe(expected);
     });
   });
 });

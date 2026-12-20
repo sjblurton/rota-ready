@@ -49,8 +49,8 @@ function readStoredViewedWeek(venueId: string, { now, timeZone }: LastViewedWeek
   const parsed = viewedWeekSchema.safeParse(JSON.parse(stored));
   if (!parsed.success) return undefined;
   const { weekStart, departmentId, rememberedAt } = parsed.data;
-  const rememberedThisWeek = weekStartOf(new Date(rememberedAt), timeZone) === weekStartOf(now, timeZone);
-  return rememberedThisWeek ? { weekStart, departmentId } : undefined;
+  const wasRememberedThisWeek = weekStartOf(new Date(rememberedAt), timeZone) === weekStartOf(now, timeZone);
+  return wasRememberedThisWeek ? { weekStart, departmentId } : undefined;
 }
 
 export function lastViewedWeek(venueId: string, viewing: LastViewedWeekArguments) {

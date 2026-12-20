@@ -42,7 +42,7 @@ function isSection(value: string): value is StaffMemberSection {
 export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }: StaffMemberSectionsProps) {
   const { t } = useTranslation();
   const { data: venue } = useSuspenseQuery(venueQuery(venueId));
-  const draftsWithAi = planIncludes(venue.plan, feature.draft_rota);
+  const canDraftWithAi = planIncludes(venue.plan, feature.draft_rota);
   const [open, setOpen] = useState<StaffMemberSection | ''>(openFirst);
   const detailsTrigger = useRef<HTMLButtonElement>(null);
   const rolesTrigger = useRef<HTMLButtonElement>(null);
@@ -117,7 +117,7 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
             <StaffMemberHoursForm
               venueId={venueId}
               staffMember={staffMember}
-              draftsWithAi={draftsWithAi}
+              draftsWithAi={canDraftWithAi}
               onDone={() => collapseTo(hoursTrigger.current)}
             />
           </AccordionContent>
@@ -133,7 +133,7 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
             <StaffMemberNoteForm
               venueId={venueId}
               staffMember={staffMember}
-              draftsWithAi={draftsWithAi}
+              draftsWithAi={canDraftWithAi}
               onDone={() => collapseTo(noteTrigger.current)}
             />
           </AccordionContent>

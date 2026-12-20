@@ -204,11 +204,11 @@ async function setTabVisibility(state: 'hidden' | 'visible') {
   }, state);
 }
 
-async function setBrowserOnline(online: boolean) {
+async function setBrowserOnline(isOnline: boolean) {
   await page.evaluate((isOnline) => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => isOnline });
     dispatchEvent(new Event(isOnline ? 'online' : 'offline'));
-  }, online);
+  }, isOnline);
 }
 
 function isHealthCheck(request: Request) {
@@ -228,12 +228,12 @@ function countHealthChecks() {
   page.on('requestfailed', countAnswered);
 }
 
-function holdApiUntilAnswered(matches: (url: URL) => boolean) {
+function holdApiUntilAnswered(doesMatch: (url: URL) => boolean) {
   const { promise: answered, resolve: answer }: PromiseWithResolvers<void> = Promise.withResolvers();
   return {
     answer,
     hold: () =>
-      page.route(matches, async (route) => {
+      page.route(doesMatch, async (route) => {
         await answered;
         await route.continue();
       }),

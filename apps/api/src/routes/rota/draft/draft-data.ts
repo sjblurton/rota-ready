@@ -168,6 +168,6 @@ export async function findInterruptedDraftRun(
     orderBy: { startedAt: 'desc' },
     select: { id: true, outcome: true, retriedBy: { select: { id: true } } },
   });
-  const interrupted = latest?.outcome === DraftOutcome.stopped || latest?.outcome === DraftOutcome.failed;
-  return latest && interrupted && !latest.retriedBy ? { id: latest.id } : null;
+  const wasInterrupted = latest?.outcome === DraftOutcome.stopped || latest?.outcome === DraftOutcome.failed;
+  return latest && wasInterrupted && !latest.retriedBy ? { id: latest.id } : null;
 }

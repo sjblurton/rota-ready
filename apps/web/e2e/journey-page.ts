@@ -83,8 +83,8 @@ export async function openJourneyPage(browser: Browser, options?: BrowserContext
 const PHONE_SIZE = { width: 390, height: 844 };
 
 export function phoneOptions(browser: Browser): BrowserContextOptions {
-  const supportsMobileEmulation = browser.browserType().name() !== 'firefox';
-  return { viewport: PHONE_SIZE, hasTouch: true, ...(supportsMobileEmulation && { isMobile: true }) };
+  const doesSupportMobileEmulation = browser.browserType().name() !== 'firefox';
+  return { viewport: PHONE_SIZE, hasTouch: true, ...(doesSupportMobileEmulation && { isMobile: true }) };
 }
 
 function screenshotStem(browserName: string, testInfo: TestInfo) {

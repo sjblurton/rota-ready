@@ -105,8 +105,8 @@ async function storedSpecialDaysOf(
   venue: SpecialDayVenueKey,
   rows: SpecialDayRow[],
 ): Promise<StoredSpecialDay[]> {
-  const followsAny = rows.some(({ followsBankHoliday }) => followsBankHoliday !== null);
-  const bankHolidays = followsAny ? await findCopiedBankHolidaysIn(db, venue.bankHolidayArea) : [];
+  const doesFollowAny = rows.some(({ followsBankHoliday }) => followsBankHoliday !== null);
+  const bankHolidays = doesFollowAny ? await findCopiedBankHolidaysIn(db, venue.bankHolidayArea) : [];
   return rows.map((row) => storedSpecialDayOf(row, bankHolidays));
 }
 

@@ -4,13 +4,11 @@ import globals from 'globals';
 
 const shortNamesWeKeep = ['db', 'tx', 'params', 'env', 'ref', 'props', 'req', 'res'];
 
-const rulesStillToTurnOn = ['unicorn/consistent-boolean-name'];
-
 const off = (rules: string[]) => Object.fromEntries(rules.map((rule) => [rule, 'off' as const]));
 
 const clashesWithPrettier = ['unicorn/number-literal-case'];
 const repeatsAnotherRule = ['unicorn/no-nested-ternary', 'unicorn/require-array-sort-compare'];
-const doesNotSuitOurCode = [
+const rulesThatDoNotSuitUs = [
   'unicorn/no-array-callback-reference',
   'unicorn/no-null',
   'unicorn/no-top-level-assignment-in-function',
@@ -39,6 +37,7 @@ export const unicorn = defineConfig([
           },
         },
       ],
+      'unicorn/consistent-boolean-name': ['error', { checkFunctions: 'never' }],
       'unicorn/no-barrel-files': 'error',
       'unicorn/no-non-function-verb-prefix': ['error', { ignore: ['Contract$', 'Schema$'] }],
       'unicorn/try-complexity': 'error',
@@ -46,7 +45,7 @@ export const unicorn = defineConfig([
       'unicorn/prefer-smaller-scope': ['error', { checkTypeAliases: false }],
       ...off(clashesWithPrettier),
       ...off(repeatsAnotherRule),
-      ...off(doesNotSuitOurCode),
+      ...off(rulesThatDoNotSuitUs),
     },
   },
   {
@@ -69,5 +68,4 @@ export const unicorn = defineConfig([
     files: ['**/*.{test,e2e,shots}.{ts,tsx}', '**/__test__/**', 'apps/web/e2e/**'],
     rules: off(['unicorn/no-await-expression-member', 'unicorn/no-unnecessary-parameters']),
   },
-  { rules: off(rulesStillToTurnOn) },
 ]);

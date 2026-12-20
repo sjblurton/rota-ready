@@ -13,10 +13,10 @@ export function createDraftBurstLimit(
     tryToDraft(userId: string): boolean {
       const now = clock.now().getTime();
       const recent = (draftedAtByUser.get(userId) ?? []).filter((draftedAt) => now - draftedAt < TEN_MINUTES_MS);
-      const withinLimit = recent.length < draftsPerTenMinutes;
-      if (withinLimit) recent.push(now);
+      const isWithinLimit = recent.length < draftsPerTenMinutes;
+      if (isWithinLimit) recent.push(now);
       draftedAtByUser.set(userId, recent);
-      return withinLimit;
+      return isWithinLimit;
     },
   };
 }

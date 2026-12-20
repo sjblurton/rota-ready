@@ -16,12 +16,12 @@ export function EndFields({ name }: { name: ShiftNeedName }) {
   const { control } = useFormContext<FormWithShiftNeeds>();
   const endTime = useController({ control, name: `${name}.endTime` });
   const error = endTime.fieldState.error;
-  const untilClose = useFollowsOpeningHours(name, 'end');
+  const isUntilClose = useFollowsOpeningHours(name, 'end');
   const startTime = useChosenStartTime(name);
 
   return (
     <div className="flex flex-col gap-3">
-      {!untilClose && (
+      {!isUntilClose && (
         <Field data-invalid={!!error}>
           <FieldLabel htmlFor={id}>{t('shiftNeeds.form.endTime')}</FieldLabel>
           <NativeSelect

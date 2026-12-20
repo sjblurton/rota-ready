@@ -26,7 +26,7 @@ interface DepartmentTabsProps {
 export function DepartmentTabs({ rotaRef, refreshing = false, children }: DepartmentTabsProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const phone = usePhoneLayout();
+  const isPhone = usePhoneLayout();
   const { venueId, departmentId, weekStart } = rotaRef;
   const requestedDepartment = useRouterState({ select: ({ location }) => location.search.department });
   const { data: departments } = useSuspenseQuery(
@@ -44,7 +44,7 @@ export function DepartmentTabs({ rotaRef, refreshing = false, children }: Depart
 
   return (
     <Tabs value={departmentId} activationMode="manual">
-      {phone ? (
+      {isPhone ? (
         <NativeSelect
           className="w-full"
           aria-label={t('rota.departmentTabs')}
