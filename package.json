@@ -14,7 +14,7 @@
     "db:migrate": "pnpm --filter @rota-ready/api db:migrate",
     "db:check-migrations": "pnpm --filter @rota-ready/api db:check-migrations",
     "db:seed": "pnpm --filter @rota-ready/api db:seed",
-    "dev:seed": "sh -c 'pnpm dev:login check && pnpm db:seed \"$@\" && { pnpm dev:login show \"$@\" & pnpm dev; }' dev:seed",
+    "dev:seed": "sh -c 'pnpm dev:login check && pnpm db:seed \"$@\" && { pnpm dev:login show \"$@\" & login=$!; trap : INT; pnpm dev; code=$?; kill $login 2>/dev/null; exit $code; }' dev:seed",
     "dev:login": "pnpm --filter @rota-ready/api dev:login",
     "dev:claude-log": "pnpm --filter @rota-ready/api claude-log",
     "wt": ".github/scripts/worktree.sh",

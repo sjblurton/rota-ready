@@ -2,12 +2,12 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 const ANSWER_TIMEOUT_MS = 1000;
 
-export async function doesServerAnswer(url: string) {
+export async function isAddressInUse(url: string) {
   try {
     await fetch(url, { signal: AbortSignal.timeout(ANSWER_TIMEOUT_MS) });
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    return error instanceof DOMException && error.name === 'TimeoutError';
   }
 }
 

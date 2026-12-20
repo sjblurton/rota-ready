@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import { createServer as createSocketServer, type AddressInfo, type Socket } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { doesServerAnswer, waitForServers } from './wait-for-servers.js';
+import { isAddressInUse, waitForServers } from './wait-for-servers.js';
 
 let servers: Server[];
 
@@ -109,13 +109,21 @@ describe('when a server accepts the request and never answers', () => {
     expect(waitedMs).toBeLessThan(1500);
   });
 
-  it('is not counted as answering', async () => {
-    expect(await doesServerAnswer(url)).toBe(false);
+  it('counts its address as in use', async () => {
+    expect(await isAddressInUse(url)).toBe(true);
   });
 });
 
 describe('when a server answers with an error status', () => {
-  it('counts as answering', async () => {
-    expect(await doesServerAnswer(await listen(503))).toBe(true);
+  it('counts its address as in use', async () => {
+    expect(await isAddressInUse(await listen(503))).toBe(true);
+  });
+});
+
+describe('when nothing listens at the address', () => {
+  it('is free', async () => {
+    const url = await listen(200);
+    await new Promise((resolve) => servers[0]?.close(resolve));
+    expect(await isAddressInUse(url)).toBe(false);
   });
 });
