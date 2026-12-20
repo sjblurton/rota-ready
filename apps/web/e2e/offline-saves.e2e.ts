@@ -299,6 +299,26 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     await expect(page.getByText(/Something went wrong|Can't reach/)).toHaveCount(0);
   });
 
+  test('loads a new Department again when its tab opens, after its Opening Hours answered with an error', async () => {
+    await page.goto(`/venues/${venueId}`);
+    await page.getByRole('button', { name: 'Add a Department' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Name of the new Department').fill('Terrace');
+    await page.route(
+      (url) => url.pathname.endsWith('/opening-hours'),
+      (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }),
+    );
+
+    await dialog.getByRole('button', { name: 'Add Department' }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    const tabs = page.getByRole('tablist', { name: 'Departments' });
+    await tabs.getByRole('tab', { name: 'Terrace', exact: true }).click();
+    await expect(tabs.getByRole('tab', { name: 'Terrace', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('button', { name: "Edit Monday's Opening Hours" })).toBeVisible();
+  });
+
   test('asks for the Rota when Publish opens with no signal, and fails rather than waiting', async () => {
     await page.goto(`/venues/${venueId}/rota/${week}`);
     await expect(grid()).toBeVisible();

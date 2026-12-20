@@ -48,7 +48,10 @@ export function useAddDepartment(venueId: string, { form, onSuccess }: Departmen
     mutationFn: (request: NewDepartment) => apiPost(departmentsPath(venueId), request, departmentSchema),
     onSuccess: async (department, request) => {
       const openingHours = openingHoursQuery({ venueId, departmentId: department.id });
-      await queryClient.query(openingHours).catch((error: unknown) => toastApiError(t, error));
+      await queryClient.query(openingHours).catch((error: unknown) => {
+        queryClient.removeQueries({ queryKey: openingHours.queryKey, exact: true });
+        toastApiError(t, error);
+      });
       addToDepartments(queryClient, { venueId, added: department, request });
       forgetRotas(queryClient, venueId);
       onSuccess();
