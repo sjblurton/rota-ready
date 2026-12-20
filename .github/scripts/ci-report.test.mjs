@@ -198,11 +198,12 @@ describe('ci-report journey coverage', () => {
 
     describe('and the journey coverage is missing but the API has coverage', () => {
       beforeEach(() => {
+        const appFileMetrics = fileMetrics(metric(5, 10), metric(1, 2));
         writeFile(
           'apps/api/coverage/coverage-summary.json',
           JSON.stringify({
             total: { lines: metric(5, 10), branches: metric(1, 2) },
-            [path.join(root, 'apps/api/src/app.ts')]: fileMetrics(metric(5, 10), metric(1, 2)),
+            [path.join(root, 'apps/api/src/app.ts')]: appFileMetrics,
           }),
         );
         report = runReportAgainst('main');

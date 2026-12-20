@@ -19,14 +19,14 @@ const taskCards: (string | RegExp)[] = [
   'Change a published Week',
   /^Draft a week with AI\s*Paid extra$/,
 ];
-const setUpYourVenueSteps = [
+const venueSetUpSteps = [
   'On the Settings tab, click Manage Roles and add the Roles people work, such as Bar or Floor.',
   'If different people run different parts of your Venue, such as the kitchen and the bar, click Add a Department for each. Each Department has its own Opening Hours.',
   'Click Edit on a day to set its Opening Hours.',
   "For a date you're closed or open different hours, such as Christmas Day, click Add Special Day. Tick Repeat every year if it comes round every year.",
   "Under Bank Holidays, choose your part of the UK, then click Make it a Special Day next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does.",
 ];
-const addYourStaffSteps = [
+const staffAddingSteps = [
   'On the Staff tab, fill in the Name and Role, add an Email if they have one, then click Add staff member.',
   "Click a Staff Member's Roles, tick every Role they can work and choose their usual Role.",
   'Click their Hours to set their Target Hours and Maximum Hours.',
@@ -136,10 +136,10 @@ test.describe.serial('The Getting started page', () => {
     await expect(page).toHaveURL(/\/help\/set-up-your-venue$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Set up your Venue');
     const steps = page.getByRole('main').locator('ol > li');
-    await expect(steps).toHaveText(setUpYourVenueSteps);
-    await expect(page.getByRole('main').getByRole('img')).toHaveCount(setUpYourVenueSteps.length + 1);
-    await expect(page.getByRole('img', { name: overviewOf(setUpYourVenueSteps) })).toBeVisible();
-    for (const step of setUpYourVenueSteps) {
+    await expect(steps).toHaveText(venueSetUpSteps);
+    await expect(page.getByRole('main').getByRole('img')).toHaveCount(venueSetUpSteps.length + 1);
+    await expect(page.getByRole('img', { name: overviewOf(venueSetUpSteps) })).toBeVisible();
+    for (const step of venueSetUpSteps) {
       await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
     }
     const images = page.getByRole('main').getByRole('img');
@@ -164,10 +164,10 @@ test.describe.serial('The Getting started page', () => {
     await expect(page).toHaveURL(/\/help\/add-your-staff$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add your staff');
     const steps = page.getByRole('main').locator('ol > li');
-    await expect(steps).toHaveText(addYourStaffSteps);
-    await expect(page.getByRole('main').getByRole('img')).toHaveCount(addYourStaffSteps.length + 1);
-    await expect(page.getByRole('img', { name: overviewOf(addYourStaffSteps) })).toBeVisible();
-    for (const step of addYourStaffSteps) {
+    await expect(steps).toHaveText(staffAddingSteps);
+    await expect(page.getByRole('main').getByRole('img')).toHaveCount(staffAddingSteps.length + 1);
+    await expect(page.getByRole('img', { name: overviewOf(staffAddingSteps) })).toBeVisible();
+    for (const step of staffAddingSteps) {
       await expect(page.getByRole('img', { name: step, exact: true })).toBeVisible();
     }
     const images = page.getByRole('main').getByRole('img');

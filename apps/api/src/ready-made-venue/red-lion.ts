@@ -517,8 +517,8 @@ async function seedBoxingDay(seeder: Seeder, { venue, departments }: World, boxi
   });
 }
 
-async function setUpVenue(seeder: Seeder, owner: SeedOwner, setUpAt: string): Promise<World> {
-  seeder.setClock(instantAt({ date: setUpAt, time: '10:00' }));
+async function setUpVenue(seeder: Seeder, owner: SeedOwner, venueSetUpDate: string): Promise<World> {
+  seeder.setClock(instantAt({ date: venueSetUpDate, time: '10:00' }));
   const created = await seeder.createVenue(owner, { name: 'The Red Lion', timeZone: TIME_ZONE });
   const venue = await seeder.putOnPlan(created, venuePlan.preview);
   const bar = await seeder.addDepartment(venue, { name: 'Bar', currentDepartmentName: 'Kitchen' });

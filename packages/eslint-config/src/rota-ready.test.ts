@@ -292,6 +292,38 @@ describe('the unicorn rules rotaReady turns on', () => {
   });
 });
 
+describe('unicorn/no-non-function-verb-prefix', () => {
+  const rule = 'unicorn/no-non-function-verb-prefix';
+
+  describe.each([
+    {
+      kind: 'a const object named addRoleContract',
+      code: 'export const addRoleContract = { method: 1 };\n',
+      fails: false,
+    },
+    { kind: 'a const object named addRoleSchema', code: 'export const addRoleSchema = { method: 1 };\n', fails: false },
+    { kind: 'a const string named setUpAt', code: "export const setUpAt = '2026-12-01';\n", fails: true },
+  ])('when it lints $kind', ({ code, fails }) => {
+    let failedRules: (string | null)[];
+
+    beforeEach(async () => {
+      const eslint = new ESLint({
+        cwd: repositoryRoot,
+        overrideConfigFile: true,
+        baseConfig: rotaReady({ root: repositoryRoot }),
+      });
+      const results = await eslint.lintText(code, {
+        filePath: path.join(repositoryRoot, 'apps/api/src/routes/roles/add-role/add-role-contract.ts'),
+      });
+      failedRules = results.flatMap(({ messages }) => messages.map(({ ruleId }) => ruleId));
+    });
+
+    it(fails ? `fails ${rule}` : `passes ${rule}`, () => {
+      expect(failedRules.includes(rule)).toBe(fails);
+    });
+  });
+});
+
 describe('the extra typescript-eslint rules rotaReady turns on', () => {
   const missedCase = '@typescript-eslint/switch-exhaustiveness-check';
   const unsafeAssertion = '@typescript-eslint/no-unsafe-type-assertion';

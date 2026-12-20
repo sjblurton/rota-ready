@@ -53,6 +53,7 @@ describe('seeding the busy Venue for the dev User: its Special Days', () => {
     });
 
     it('opens Boxing Day late, with the Kitchen closing earlier than the Bar', () => {
+      const kitchenId = departmentNamed('Kitchen').id;
       expect(specialDays).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
@@ -61,7 +62,7 @@ describe('seeding the busy Venue for the dev User: its Special Days', () => {
             periods: [{ opensAt: '12:00', closesAt: '01:00' }],
             departments: [
               {
-                departmentId: departmentNamed('Kitchen').id,
+                departmentId: kitchenId,
                 hours: 'open',
                 periods: [{ opensAt: '12:00', closesAt: '20:00' }],
               },

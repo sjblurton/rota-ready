@@ -70,11 +70,10 @@ export type ShiftResponseRequest = z.output<typeof shiftResponseRequestSchema>;
 
 export const MAX_SHIFTS_CONFIRMED_AT_ONCE = 100;
 
+const confirmedShiftSchema = z.object({ shiftId: z.uuid(), shown: shiftTimesResponseSchema });
+
 export const confirmShownShiftsRequestSchema = z.object({
-  shifts: z
-    .array(z.object({ shiftId: z.uuid(), shown: shiftTimesResponseSchema }))
-    .min(1)
-    .max(MAX_SHIFTS_CONFIRMED_AT_ONCE),
+  shifts: z.array(confirmedShiftSchema).min(1).max(MAX_SHIFTS_CONFIRMED_AT_ONCE),
 });
 
 export type ConfirmShownShiftsRequest = z.output<typeof confirmShownShiftsRequestSchema>;

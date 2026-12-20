@@ -249,8 +249,9 @@ test.describe.serial('Draft with AI', () => {
     await expect(samsShift({ day: farWeek })).toBeVisible();
     tooOld = true;
     await page.getByRole('link', { name: 'Next Week' }).click();
+    const weekAfterFarWeek = addDays(farWeek, 7);
     await expect(
-      page.getByRole('heading', { name: `Week of ${formatLocalDate(addDays(farWeek, 7), { withYear: true })}` }),
+      page.getByRole('heading', { name: `Week of ${formatLocalDate(weekAfterFarWeek, { withYear: true })}` }),
     ).toBeVisible();
     tooOld = false;
     await page.getByRole('link', { name: 'Previous Week' }).click();

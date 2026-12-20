@@ -12,6 +12,8 @@ const QUARTERS_PER_HOUR = 4;
 
 const PHONE_NUMBER = /^\+?[\d\s()-]*\d[\d\s()-]*$/;
 
+const emailOrBlankSchema = z.union([z.literal(''), z.email(validationMessage.invalidEmail)]);
+
 export const staffMemberContactSchema = z.object({
   name: z
     .string()
@@ -23,9 +25,10 @@ export const staffMemberContactSchema = z.object({
     .trim()
     .toLowerCase()
     .pipe(
-      z
-        .union([z.literal(''), z.email(validationMessage.invalidEmail)])
-        .refine((email) => email.length <= STAFF_MEMBER_EMAIL_MAX_LENGTH, validationMessage.invalidEmail),
+      emailOrBlankSchema.refine(
+        (email) => email.length <= STAFF_MEMBER_EMAIL_MAX_LENGTH,
+        validationMessage.invalidEmail,
+      ),
     )
     .nullish()
     .transform((email) => email || null),

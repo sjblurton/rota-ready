@@ -40,8 +40,20 @@ export function RolePicker({
   onlyDepartment,
 }: RolePickerProps) {
   const { t } = useTranslation();
-  const { open, setOpen, search, setSearch, chosen, typed, matching, canAdd, departments, addRole, nameOf, choose } =
-    useRolePicker({ venueId, roleId, onChange, staffMember, currentRole, departmentInView, onlyDepartment });
+  const {
+    open,
+    setOpen,
+    search,
+    setSearch,
+    chosen,
+    typed,
+    matching,
+    canAdd,
+    departments,
+    roleMutation,
+    nameOf,
+    choose,
+  } = useRolePicker({ venueId, roleId, onChange, staffMember, currentRole, departmentInView, onlyDepartment });
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -82,8 +94,8 @@ export function RolePicker({
               {canAdd && onlyDepartment && (
                 <CommandItem
                   value={`add ${typed} to ${onlyDepartment}`}
-                  disabled={addRole.isPending}
-                  onSelect={() => addRole.mutate({ name: typed, departmentId: onlyDepartment })}
+                  disabled={roleMutation.isPending}
+                  onSelect={() => roleMutation.mutate({ name: typed, departmentId: onlyDepartment })}
                 >
                   <Plus aria-hidden="true" />
                   {departments.length > 1
@@ -101,8 +113,8 @@ export function RolePicker({
                   <CommandItem
                     key={department.id}
                     value={`add ${typed} to ${department.id}`}
-                    disabled={addRole.isPending}
-                    onSelect={() => addRole.mutate({ name: typed, departmentId: department.id })}
+                    disabled={roleMutation.isPending}
+                    onSelect={() => roleMutation.mutate({ name: typed, departmentId: department.id })}
                   >
                     <Plus aria-hidden="true" />
                     {t('staff.rolePicker.addToDepartment', { name: typed, department: department.name })}
@@ -111,8 +123,8 @@ export function RolePicker({
               {canAdd && !onlyDepartment && departments.length <= 1 && (
                 <CommandItem
                   value={`add ${typed}`}
-                  disabled={addRole.isPending}
-                  onSelect={() => addRole.mutate({ name: typed })}
+                  disabled={roleMutation.isPending}
+                  onSelect={() => roleMutation.mutate({ name: typed })}
                 >
                   <Plus aria-hidden="true" />
                   {t('staff.rolePicker.add', { name: typed })}

@@ -100,7 +100,8 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
 
   test('will not let the last date be before the first', async () => {
     await samsSection().getByLabel('Last date (optional)').click();
-    await expect(calendar().getByRole('button', { name: dayLabelOf(addDays(holidayStart, -1)) })).toBeDisabled();
+    const dayBeforeHoliday = addDays(holidayStart, -1);
+    await expect(calendar().getByRole('button', { name: dayLabelOf(dayBeforeHoliday) })).toBeDisabled();
     await expect(calendar().getByRole('button', { name: dayLabelOf(holidayStart) })).toBeEnabled();
     await page.keyboard.press('Escape');
     await expect(samsSection().getByLabel('Last date (optional)')).toBeFocused();

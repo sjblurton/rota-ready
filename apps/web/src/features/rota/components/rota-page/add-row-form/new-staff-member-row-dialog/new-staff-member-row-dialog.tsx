@@ -15,7 +15,7 @@ export function NewStaffMemberRowDialog({ rotaRef }: { rotaRef: RotaRef }) {
   const { staffMembers } = useRotaWeek(rotaRef);
   const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
   const [open, setOpen] = useState(false);
-  const addRow = useAddRow(rotaRef, { onSuccess: () => setOpen(false) });
+  const rowMutation = useAddRow(rotaRef, { onSuccess: () => setOpen(false) });
   const atLimit = staffMembers.length >= planAllows[venue.plan].staffMemberLimit;
 
   return (
@@ -42,7 +42,7 @@ export function NewStaffMemberRowDialog({ rotaRef }: { rotaRef: RotaRef }) {
           inDialog
           venueId={rotaRef.venueId}
           departmentId={rotaRef.departmentId}
-          onAdded={(added) => addRow.mutate({ staffMemberId: added.id })}
+          onAdded={(added) => rowMutation.mutate({ staffMemberId: added.id })}
         />
       </FormDialog>
       {atLimit && (

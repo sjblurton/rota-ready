@@ -4,7 +4,8 @@ import { getVenueContract } from './get-venue-contract.js';
 import type { GetVenueService } from './get-venue-service.js';
 
 export function getVenueController(getVenue: GetVenueService, features: VenueFeatures) {
-  return handlerFor(getVenueContract, ({ venue, role }) =>
-    Promise.resolve(reply(toVenue(getVenue(venue), features, role))),
-  );
+  return handlerFor(getVenueContract, ({ venue, role }) => {
+    const venueResponse = toVenue(getVenue(venue), features, role);
+    return Promise.resolve(reply(venueResponse));
+  });
 }

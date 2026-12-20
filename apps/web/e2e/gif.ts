@@ -153,13 +153,14 @@ export function encodeGif(frames: RgbaFrame[]) {
       : pixels;
     const disposeInPlace = 1 << 2;
     const usesTransparency = previous ? 1 : 0;
+    const delayInHundredths = Math.max(2, Math.round(frame.delayMs / 10));
     parts.push(
       Buffer.from([
         0x21,
         0xf9,
         0x04,
         disposeInPlace | usesTransparency,
-        ...littleEndian(Math.max(2, Math.round(frame.delayMs / 10))),
+        ...littleEndian(delayInHundredths),
         TRANSPARENT,
         0,
         0x2c,

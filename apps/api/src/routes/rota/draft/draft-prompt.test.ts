@@ -236,6 +236,7 @@ describe('draftPrompt', () => {
   describe('when an archived Staff Member and one in another Department have Shifts around the Week', () => {
     beforeEach(() => {
       const gone = { id: 'e5f6a7b8-c9d0-4e1f-8a2b-3c4d5e6f7a8b', name: 'Gus Gone' };
+      const goneAt = new Date('2026-01-01');
       drafted = draftPrompt(
         weekOf(CHRISTMAS_WEEK, {
           shifts: [
@@ -250,7 +251,7 @@ describe('draftPrompt', () => {
               staffMember: gone,
               startsAt: '2026-12-22T12:00:00Z',
               endsAt: '2026-12-22T20:00:00Z',
-              archivedAt: new Date('2026-01-01'),
+              archivedAt: goneAt,
             }),
             shiftOf({ staffMember: TOM, startsAt: '2026-12-28T12:00:00Z', endsAt: '2026-12-28T20:00:00Z' }),
           ],

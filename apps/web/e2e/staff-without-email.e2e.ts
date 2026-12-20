@@ -56,8 +56,9 @@ test.describe.serial('A Staff Member without an email address', () => {
     await page.getByRole('tab', { name: 'Rota' }).click();
     await page.waitForURL(rotaWeekUrl);
     await page.getByRole('link', { name: 'Next Week' }).click();
+    const weekBeforeShift = addDays(shiftWeek, -7);
     await expect(
-      page.getByRole('heading', { name: `Week of ${formatLocalDate(addDays(shiftWeek, -7), { withYear: true })}` }),
+      page.getByRole('heading', { name: `Week of ${formatLocalDate(weekBeforeShift, { withYear: true })}` }),
     ).toBeVisible();
     await page.getByRole('link', { name: 'Next Week' }).click();
     await expect(

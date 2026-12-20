@@ -14,7 +14,7 @@ type ManagerRowProps = {
 export function ManagerRow({ venueId, manager, departments }: ManagerRowProps) {
   const { t } = useTranslation();
   const [removing, setRemoving] = useState(false);
-  const removeButton = useRef<HTMLButtonElement>(null);
+  const removalButton = useRef<HTMLButtonElement>(null);
   const hasOneDepartment = departments.length === 1;
 
   return (
@@ -22,7 +22,7 @@ export function ManagerRow({ venueId, manager, departments }: ManagerRowProps) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-medium break-all">{manager.email}</span>
         <Button
-          ref={removeButton}
+          ref={removalButton}
           type="button"
           size="sm"
           variant="ghost"
@@ -39,7 +39,7 @@ export function ManagerRow({ venueId, manager, departments }: ManagerRowProps) {
           manager={manager}
           onDone={() => {
             setRemoving(false);
-            removeButton.current?.focus();
+            removalButton.current?.focus();
           }}
         />
       )}

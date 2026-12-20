@@ -293,9 +293,8 @@ describe('POST /api/browser-errors', () => {
     });
 
     it('deletes only a small batch on each save', async () => {
-      expect(
-        await app.db.errorOccurrence.count({ where: { occurredAt: { lt: new Date(NOW.getTime() - 90 * DAY_MS) } } }),
-      ).toBe(10);
+      const cutoff = new Date(NOW.getTime() - 90 * DAY_MS);
+      expect(await app.db.errorOccurrence.count({ where: { occurredAt: { lt: cutoff } } })).toBe(10);
     });
   });
 });

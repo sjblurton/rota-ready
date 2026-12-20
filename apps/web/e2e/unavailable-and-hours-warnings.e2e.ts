@@ -142,8 +142,9 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
   });
 
   test("warns on Susan's Monday Shift that she is Unavailable before 12:00, under the Shift's times", async () => {
+    const mondayDate = day(MONDAY);
     await expect(susansShift(MONDAY, '09:00–17:00')).toHaveAccessibleDescription(
-      new RegExp(`Susan Clarke is Unavailable before 12:00 on ${formatLocalDate(day(MONDAY))}`),
+      new RegExp(`Susan Clarke is Unavailable before 12:00 on ${formatLocalDate(mondayDate)}`),
     );
     await expect(susansCell(MONDAY).getByText('Unavailable', { exact: true })).toBeVisible();
     await expect(susansCell(THURSDAY).getByText('Unavailable', { exact: true })).toHaveCount(0);
@@ -265,8 +266,9 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await susansSection.getByRole('button', { name: 'Add dates' }).click();
     await expect(susansSection.getByRole('status').filter({ hasText: 'while Unavailable' })).toBeVisible();
     await page.getByRole('tab', { name: 'Rota' }).click();
+    const thursdayDate = day(THURSDAY);
     await expect(susansShift(THURSDAY, '09:00–17:00')).toHaveAccessibleDescription(
-      new RegExp(`Susan Clarke is Unavailable on ${formatLocalDate(day(THURSDAY))}`),
+      new RegExp(`Susan Clarke is Unavailable on ${formatLocalDate(thursdayDate)}`),
     );
     await expect(susansCell(THURSDAY).getByRole('button', { name: 'Unavailable', exact: true })).toBeVisible();
   });
@@ -274,7 +276,8 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
   test('warns in the Add a Shift dialog too, before the Shift is saved', async ({ browserName }, testInfo) => {
     await page.getByRole('button', { name: `Add Shift for Susan Clarke, ${formatLocalDate(day(THURSDAY))}` }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
-    await expect(dialog.getByText(`Susan Clarke is Unavailable on ${formatLocalDate(day(THURSDAY))}`)).toBeVisible();
+    const thursdayDate = day(THURSDAY);
+    await expect(dialog.getByText(`Susan Clarke is Unavailable on ${formatLocalDate(thursdayDate)}`)).toBeVisible();
     await screenshotCloseUp(dialog, { name: 'add-shift-unavailable', browserName, testInfo });
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toHaveCount(0);
