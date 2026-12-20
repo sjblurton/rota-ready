@@ -26,6 +26,8 @@ export function UpcomingShifts({ token }: { token: string }) {
 
   const weeks = groupShiftsByWeek(shifts, timeZone);
   const firstYear = weeks[0]?.weekStart.slice(0, 4);
+  const weekLabel = (weekStart: string) =>
+    formatLocalDate(weekStart, { withYear: weekStart.slice(0, 4) !== firstYear });
   const outcomeWeek = weeks.find(({ weekStart }) => weekStart === outcome?.weekStart);
 
   return (
@@ -33,14 +35,13 @@ export function UpcomingShifts({ token }: { token: string }) {
       <ConfirmAllOutcome
         isConfirming={isConfirming}
         outcome={outcome}
+        weekLabel={outcome ? weekLabel(outcome.weekStart) : ''}
         stillPendingCount={shiftsToConfirm(outcomeWeek?.shifts ?? []).length}
       />
       {weeks.map(({ weekStart, shifts: weekShifts }) => (
         <section key={weekStart} aria-labelledby={`week-${weekStart}`} className="flex flex-col gap-3">
           <h3 id={`week-${weekStart}`} className="text-sm font-semibold text-muted-foreground">
-            {t('staffLink.page.weekOf', {
-              date: formatLocalDate(weekStart, { withYear: weekStart.slice(0, 4) !== firstYear }),
-            })}
+            {t('staffLink.page.weekOf', { date: weekLabel(weekStart) })}
           </h3>
           <ConfirmWeekShifts
             weekShifts={weekShifts}

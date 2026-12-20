@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { formatLocalDate } from '@rota-ready/shared';
 import { useOutcomeMessage } from './use-outcome-message';
 import type { ConfirmAllOutcome as Outcome } from '../use-confirm-weeks/use-confirm-weeks';
 
@@ -7,9 +6,10 @@ interface ConfirmAllOutcomeProps {
   isConfirming: boolean;
   outcome: Outcome | null;
   stillPendingCount: number;
+  weekLabel: string;
 }
 
-export function ConfirmAllOutcome({ isConfirming, outcome, stillPendingCount }: ConfirmAllOutcomeProps) {
+export function ConfirmAllOutcome({ isConfirming, outcome, stillPendingCount, weekLabel }: ConfirmAllOutcomeProps) {
   const { t } = useTranslation();
   const message = useOutcomeMessage({ outcome, stillPendingCount });
 
@@ -28,7 +28,7 @@ export function ConfirmAllOutcome({ isConfirming, outcome, stillPendingCount }: 
           ref={(element) => element?.focus()}
           className="text-sm outline-none"
         >
-          {t('staffLink.page.weekOf', { date: formatLocalDate(outcome.weekStart, { withYear: true }) })}: {message}
+          {t('staffLink.page.weekOf', { date: weekLabel })}: {message}
         </p>
       )}
     </>

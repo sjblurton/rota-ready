@@ -67,7 +67,11 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
   }
 
   function weekPrefix(week: string) {
-    return `Week of ${formatLocalDate(week, { withYear: true })}:`;
+    return `Week of ${formatLocalDate(week, { withYear: week.slice(0, 4) !== plannedWeek.slice(0, 4) })}:`;
+  }
+
+  function failureToast() {
+    return staffLinkPage.getByText('Check what you entered and try again.');
   }
 
   function confirmingMessage() {
@@ -154,6 +158,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     await expect(confirmingMessage()).toBeHidden();
     await expect(staffLinkPage.getByRole('button', { name: `Confirm your Shift on ${tuesdayDay}` })).toBeEnabled();
     await expect(staffLinkPage.getByRole('button', { name: `Decline your Shift on ${tuesdayDay}` })).toBeEnabled();
+    await expect(failureToast()).toBeHidden();
     await staffLinkPage.unroute(confirmShiftsRequest);
   });
 
@@ -180,6 +185,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     finish();
 
     await expect(confirmAll(3)).toHaveAttribute('aria-disabled', 'false');
+    await expect(failureToast()).toBeHidden();
     await staffLinkPage.unroute(answerRequest);
     staffLinkPage.off('request', countConfirmAll);
   });
