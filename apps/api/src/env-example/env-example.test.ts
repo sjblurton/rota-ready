@@ -11,6 +11,7 @@ const skippedFolders = new Set(['node_modules', 'dist', 'generated', 'coverage',
 const SET_BY_THE_RUNNER = [
   { reason: 'CI and Render set it', names: ['CI', 'GITHUB_SHA', 'RENDER_GIT_COMMIT'] },
   { reason: 'Node, Vite and Vitest set it', names: ['NODE_ENV', 'DEV', 'VITEST_POOL_ID'] },
+  { reason: 'a terminal sets it to turn colour off', names: ['NO_COLOR'] },
   { reason: 'the Playwright config sets it for the stub servers', names: ['ANTHROPIC_STUB_PORT', 'GOV_UK_STUB_PORT'] },
 ];
 const SET_BY_THE_E2E_HARNESS_PREFIX = 'E2E_';
