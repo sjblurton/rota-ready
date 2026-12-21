@@ -44,9 +44,9 @@
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "^10.17.0",
     "knip": "6.56.2",
-    "prettier": "3.10.2",
-    "squawk-cli": "2.72.0",
-    "supabase": "3.2.0",
+    "prettier": "3.10.3",
+    "squawk-cli": "2.75.0",
+    "supabase": "3.6.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   }
