@@ -1,9 +1,6 @@
 import type { StaffMember } from '@rota-ready/shared';
-import { useTranslation } from 'react-i18next';
-import { Button } from '@/shadcn/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shadcn/components/ui/tooltip';
-import { UnavailableDatesSummary } from '@/features/unavailable-dates/components/unavailable-dates-summary/unavailable-dates-summary';
-import { useUnavailableDatesSummaryText } from '@/features/unavailable-dates/hooks/use-unavailable-dates-summary-text/use-unavailable-dates-summary-text';
+import { UnavailableDatesButton } from './unavailable-dates-button/unavailable-dates-button';
 import { useUnavailableLines } from '@/features/unavailable-dates/hooks/use-unavailable-lines/use-unavailable-lines';
 
 interface UnavailableDatesCellButtonProps {
@@ -13,30 +10,17 @@ interface UnavailableDatesCellButtonProps {
 }
 
 export function UnavailableDatesCellButton({ venueId, staffMember, onEdit }: UnavailableDatesCellButtonProps) {
-  const { t } = useTranslation();
   const lines = useUnavailableLines({ venueId, staffMemberId: staffMember.id });
-  const summary = useUnavailableDatesSummaryText(venueId, staffMember);
-
-  const button = (
-    <Button
-      variant="ghost"
-      aria-label={t('unavailableDates.editLabel', { dates: summary.text, name: staffMember.name })}
-      className="h-auto min-h-12 w-full max-w-56 justify-start rounded-none p-2 font-normal"
-      onClick={onEdit}
-    >
-      <span className="truncate">
-        <UnavailableDatesSummary venueId={venueId} staffMember={staffMember} />
-      </span>
-    </Button>
-  );
 
   if (lines.length === 0) {
-    return button;
+    return <UnavailableDatesButton venueId={venueId} staffMember={staffMember} onEdit={onEdit} />;
   }
   return (
     <TooltipProvider>
       <Tooltip>
-        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        <TooltipTrigger asChild>
+          <UnavailableDatesButton venueId={venueId} staffMember={staffMember} onEdit={onEdit} />
+        </TooltipTrigger>
         <TooltipContent>
           <ul>
             {lines.map(({ key, full }) => (

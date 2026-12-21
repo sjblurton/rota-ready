@@ -25,27 +25,18 @@ export function UpcomingShifts({ token }: { token: string }) {
   const weekLabel = (weekStart: string) =>
     formatLocalDate(weekStart, { withYear: weekStart.slice(0, 4) !== firstYear });
   const outcomeWeek = weeks.find(({ weekStart }) => weekStart === outcome?.weekStart);
-  const confirmAllOutcome = (
-    <ConfirmAllOutcome
-      isConfirming={isConfirming}
-      outcome={outcome}
-      weekLabel={outcome ? weekLabel(outcome.weekStart) : ''}
-      stillPendingCount={shiftsToConfirm(outcomeWeek?.shifts ?? []).length}
-    />
-  );
-
-  if (shifts.length === 0) {
-    return (
-      <div className="flex flex-col gap-6">
-        {confirmAllOutcome}
-        <p className="text-muted-foreground">{t('staffLink.page.noShifts')}</p>
-      </div>
-    );
-  }
+  const outcomeWeekLabel = outcome ? weekLabel(outcome.weekStart) : '';
+  const stillPendingCount = shiftsToConfirm(outcomeWeek?.shifts ?? []).length;
 
   return (
     <div className="flex flex-col gap-6">
-      {confirmAllOutcome}
+      <ConfirmAllOutcome
+        isConfirming={isConfirming}
+        outcome={outcome}
+        weekLabel={outcomeWeekLabel}
+        stillPendingCount={stillPendingCount}
+      />
+      {shifts.length === 0 && <p className="text-muted-foreground">{t('staffLink.page.noShifts')}</p>}
       {weeks.map(({ weekStart, shifts: weekShifts }) => (
         <section key={weekStart} aria-labelledby={`week-${weekStart}`} className="flex flex-col gap-3">
           <h3 id={`week-${weekStart}`} className="text-sm font-semibold text-muted-foreground">
