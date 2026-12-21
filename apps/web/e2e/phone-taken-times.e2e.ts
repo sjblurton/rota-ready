@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
-import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
+import { expectTime, openPageIn, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
   addShift,
@@ -100,6 +100,11 @@ test.describe.serial('Hours someone already works on a phone', () => {
       { id: venueId, timeZone: 'Europe/London' },
       { staffMemberId: staffMember.id, date: day, startTime: '09:00', endTime: '14:00' },
     );
+    await addShift(
+      owner,
+      { id: venueId, timeZone: 'Europe/London' },
+      { staffMemberId: staffMember.id, date: day, startTime: '17:00', endTime: '17:30' },
+    );
   });
 
   test.afterAll(async () => {
@@ -109,50 +114,61 @@ test.describe.serial('Hours someone already works on a phone', () => {
 
   test('blocks the hours already worked and says why, and keeps the gap open', async ({ browserName }, testInfo) => {
     const dialog = await openAddShift();
-    const states = await optionStates(dialog.getByLabel('Start'));
-    expect({ before: states['08:45'], first: states['09:00'], last: states['13:45'], gap: states['14:00'] }).toEqual({
+    const hours = await optionStates(dialog.getByLabel('Start hour'));
+    expect({ before: hours['08'], first: hours['09'], last: hours['13'], gap: hours['14'] }).toEqual({
       before: false,
       first: true,
       last: true,
       gap: false,
     });
     await expect(dialog.getByText('Already working 09:00 to 14:00')).toBeVisible();
-    await screenshotCloseUp(dialog.getByLabel('Start'), { name: 'start-time', browserName, testInfo });
+    await screenshotCloseUp(dialog.getByRole('group', { name: 'Start' }), {
+      name: 'start-time',
+      browserName,
+      testInfo,
+    });
     await screenshotStep(page, { browserName, testInfo });
   });
 
   test('marks Unavailable times and still lets them be picked', async () => {
     const dialog = await openAddShift();
     await expect(dialog.getByText('Unavailable 22:00 to 24:00')).toBeVisible();
-    const start = dialog.getByLabel('Start');
-    expect(await optionStates(start)).toMatchObject({ '22:00': false });
-    await expect(start.locator('option[value="22:00"]')).toHaveText('22:00 · unavailable');
-    await start.selectOption('22:00');
-    await expect(start).toHaveValue('22:00');
+    await dialog.getByLabel('Start hour').selectOption('22');
+    expect(await optionStates(dialog.getByLabel('Start minutes'))).toMatchObject({ '00': false });
+    await expect(dialog.getByLabel('Start minutes').locator('option[value="00"]')).toHaveText('22:00 · unavailable');
+    await expectTime(dialog, 'Start', '22:00');
   });
 
   test('adds a second Shift in the gap, around the first', async () => {
     const dialog = await openAddShift();
-    await dialog.getByLabel('Start').selectOption('14:00');
-    const end = dialog.getByLabel('End');
-    await end.selectOption('18:00');
+    await pickTime(dialog, 'Start', '14:00');
+    await pickTime(dialog, 'End', '16:00');
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
     await expect(dialog).toHaveCount(0);
     const date = formatLocalDate(day);
     await expect(
-      page.getByRole('button', { name: new RegExp(`^Edit ${staffName}'s Shift on ${date}, 14:00–18:00`) }),
+      page.getByRole('button', { name: new RegExp(`^Edit ${staffName}'s Shift on ${date}, 14:00–16:00`) }),
     ).toBeVisible();
   });
 
-  test('stops an end time that would run into the first Shift', async () => {
+  test('stops an end time that would run into the first Shift, but lets it end where the Shift starts', async () => {
     const dialog = await openAddShift();
-    await dialog.getByLabel('Start').selectOption('07:00');
-    const states = await optionStates(dialog.getByLabel('End'));
-    expect({ before: states['08:45'], at: states['09:00'], after: states['09:15'] }).toEqual({
+    await pickTime(dialog, 'Start', '07:00');
+    const hours = await optionStates(dialog.getByLabel('End hour'));
+    expect({ before: hours['08'], at: hours['09'], after: hours['10'] }).toEqual({
       before: false,
       at: false,
       after: true,
     });
+    await dialog.getByLabel('End hour').selectOption('09');
+    const minutes = await optionStates(dialog.getByLabel('End minutes'));
+    expect(minutes).toEqual({ '00': false, '15': true, '30': true, '45': true });
+  });
+
+  test('a Shift starting where another one ends can be picked', async () => {
+    const dialog = await openAddShift();
+    await dialog.getByLabel('Start hour').selectOption('17');
+    await expect(dialog.getByLabel('Start minutes').locator('option[value="30"]')).toBeEnabled();
   });
 
   test('Edit Shift leaves the Shift’s own hours open', async () => {
@@ -160,18 +176,29 @@ test.describe.serial('Hours someone already works on a phone', () => {
     const date = formatLocalDate(day);
     await page.getByRole('button', { name: new RegExp(`^Edit ${staffName}'s Shift on ${date}, 09:00`) }).click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
-    const states = await optionStates(dialog.getByLabel('Start'));
-    expect({ own: states['10:00'], other: states['15:00'] }).toEqual({ own: false, other: true });
-    await expect(dialog.getByText('Already working 14:00 to 18:00')).toBeVisible();
+    const hours = await optionStates(dialog.getByLabel('Start hour'));
+    expect({ own: hours['10'], other: hours['15'] }).toEqual({ own: false, other: true });
+    await expectTime(dialog, 'Start', '09:00');
+    await expect(dialog.getByText('Already working 14:00 to 16:00')).toBeVisible();
     await expect(dialog.getByText('Already working 09:00 to 14:00')).toHaveCount(0);
+  });
+
+  test('a part-taken hour stays open, and the minutes move to the first free quarter', async () => {
+    const dialog = await openAddShift();
+    await pickTime(dialog, 'Start', '18:00');
+    await dialog.getByLabel('Start hour').selectOption('17');
+    const minutes = await optionStates(dialog.getByLabel('Start minutes'));
+    expect(minutes).toEqual({ '00': true, '15': true, '30': false, '45': false });
+    expect((await optionStates(dialog.getByLabel('Start hour')))['17']).toBe(false);
+    await expectTime(dialog, 'Start', '17:30');
   });
 
   test('clears an End that the new Start makes taken', async () => {
     const dialog = await openAddShift();
-    await dialog.getByLabel('Start').selectOption('18:00');
-    await dialog.getByLabel('End').selectOption('20:00');
-    await dialog.getByLabel('Start').selectOption('07:00');
-    await expect(dialog.getByLabel('End')).toHaveValue('');
+    await pickTime(dialog, 'Start', '18:00');
+    await pickTime(dialog, 'End', '20:00');
+    await pickTime(dialog, 'Start', '07:00');
+    await expect(dialog.getByLabel('End hour')).toHaveValue('');
   });
 
   test('marks an end time after midnight that runs into the next day’s Unavailable time', async () => {
@@ -180,32 +207,46 @@ test.describe.serial('Hours someone already works on a phone', () => {
       .getByRole('button', { name: new RegExp(`^Add Shift for ${nightOwlName}, ${formatLocalDate(week)}`) })
       .click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
-    await dialog.getByLabel('Start').selectOption('20:00');
-    await expect(dialog.getByLabel('End').locator('option[value="02:00"]')).toContainText('unavailable');
-    await expect(dialog.getByLabel('End').locator('option[value="23:00"]')).not.toContainText('unavailable');
+    await pickTime(dialog, 'Start', '20:00');
+    await dialog.getByLabel('End hour').selectOption('02');
+    await expect(dialog.getByLabel('End minutes').locator('option[value="00"]')).toContainText('unavailable');
+    await dialog.getByLabel('End hour').selectOption('23');
+    await expect(dialog.getByLabel('End minutes').locator('option[value="00"]')).not.toContainText('unavailable');
   });
 
   test('blocks the end of a Sunday Shift that would run into next Monday’s Shift', async () => {
     await page.goto(`/venues/${venueId}/rota/${week}`);
     await page.getByRole('button', { name: addShiftNamed(nedName, addDays(week, 6)) }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
-    await dialog.getByLabel('Start').selectOption('20:00');
-    const states = await optionStates(dialog.getByLabel('End'));
-    expect({ midnight: states['00:00'], later: states['02:00'] }).toEqual({ midnight: false, later: true });
+    await pickTime(dialog, 'Start', '20:00');
+    await dialog.getByLabel('End hour').selectOption('00');
+    const minutes = await optionStates(dialog.getByLabel('End minutes'));
+    expect({
+      midnight: minutes['00'],
+      quarterPast: minutes['15'],
+      halfPast: minutes['30'],
+      threeQuarters: minutes['45'],
+    }).toEqual({
+      midnight: false,
+      quarterPast: false,
+      halfPast: false,
+      threeQuarters: true,
+    });
+    const hours = await optionStates(dialog.getByLabel('End hour'));
+    expect({ nearly: hours['00'], later: hours['02'] }).toEqual({ nearly: false, later: true });
   });
 
   test('marks every Start on a day the Staff Member is Unavailable all day', async () => {
     await page.goto(`/venues/${venueId}/rota/${week}`);
     await page.getByRole('button', { name: addShiftNamed(nedName, addDays(week, 2)) }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
-    await expect(dialog.getByLabel('Start').locator('option[value="10:00"]')).toHaveText('10:00 · unavailable');
+    await expect(dialog.getByLabel('Start hour').locator('option[value="10"]')).toHaveText('10 · unavailable');
   });
 
   test('marks a Start from which Until close runs into another Shift', async () => {
     const dialog = await openAddShift();
     await dialog.getByLabel('Until close').check();
-    const start = dialog.getByLabel('Start');
-    expect(await optionStates(start)).toMatchObject({ '08:00': true, '19:00': false });
+    expect(await optionStates(dialog.getByLabel('Start hour'))).toMatchObject({ '08': true, '19': false });
   });
 
   test('clears a taken Start and End when the Staff Member changes, and not before', async () => {
@@ -214,10 +255,10 @@ test.describe.serial('Hours someone already works on a phone', () => {
       .getByRole('button', { name: new RegExp(`^Edit ${staffName}'s Shift on ${formatLocalDate(day)}, 09:00`) })
       .click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
-    await expect(dialog.getByLabel('Start')).toHaveValue('09:00');
-    await expect(dialog.getByLabel('End')).toHaveValue('14:00');
+    await expectTime(dialog, 'Start', '09:00');
+    await expectTime(dialog, 'End', '14:00');
     await dialog.getByLabel('Staff Member').selectOption({ label: nedName });
-    await expect(dialog.getByLabel('Start')).toHaveValue('');
-    await expect(dialog.getByLabel('End')).toHaveValue('');
+    await expect(dialog.getByLabel('Start hour')).toHaveValue('');
+    await expect(dialog.getByLabel('End hour')).toHaveValue('');
   });
 });

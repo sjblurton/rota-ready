@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate, weekStartOf } from '@rota-ready/shared';
-import { openJourneyPage, pickDate, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, pickDate, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -161,7 +161,7 @@ test.describe.serial('Special Days with their own hours per Department', () => {
     await expect(partyDayHeader()).toHaveText(formatLocalDate(partyDate));
     await page.getByRole('button', { name: `Add Shift for Alex Smith, ${formatLocalDate(partyDate)}` }).click();
     const form = page.getByRole('dialog', { name: 'Add a Shift' });
-    await form.getByLabel('Start').selectOption('18:00');
+    await pickTime(form, 'Start', '18:00');
     await form.getByRole('checkbox', { name: 'Until close' }).click();
     await expect(form).toContainText("Ends at 02:00: close plus 60 minutes' Close-down Time.");
     await form.getByRole('button', { name: 'Add Shift' }).click();

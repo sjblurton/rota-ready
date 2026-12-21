@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { addDays, daysBetween, formatLocalDate, quarterHourTimes, type Shift } from '@rota-ready/shared';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { addDays, daysBetween, formatLocalDate, type Shift } from '@rota-ready/shared';
+import { openJourneyPage, screenshotStep, pickTime, expectTime } from './journey-page';
 import {
   addRole,
   archiveRole,
@@ -286,23 +286,21 @@ test.describe.serial('Building the Rota', () => {
     );
   });
 
-  test('lists End times from a quarter hour after the Start, running past midnight as the next day', async () => {
-    await addShiftDialog().getByLabel('Start').selectOption('20:00');
-    const endTimes = addShiftDialog().getByLabel('End').getByRole('option');
-    await expect(endTimes.nth(1)).toHaveText('20:15 · 15 min');
-    await expect(endTimes.nth(16)).toHaveText('00:00 (next day) · 4 h');
-    await expect(endTimes.last()).toHaveText('19:45 (next day) · 23 h 45 min');
-  });
-
-  test('moves down the End times with the arrow keys, past midnight into the next day', async () => {
-    await addShiftDialog().getByLabel('End').selectOption({ label: '23:45 · 3 h 45 min' });
-    await addShiftDialog().getByLabel('End').press('ArrowDown');
-    await expect(addShiftDialog().getByLabel('End')).toHaveValue('00:00');
+  test('shows the length of the Shift under End, and next day beside it once End is before Start', async () => {
+    await pickTime(addShiftDialog(), 'Start', '20:00');
+    await pickTime(addShiftDialog(), 'End', '23:45');
+    await expect(addShiftDialog().getByText('Shift length: 3 h 45 min')).toBeVisible();
+    await expect(addShiftDialog().getByText('next day')).toHaveCount(0);
+    await pickTime(addShiftDialog(), 'End', '00:00');
+    await expect(addShiftDialog().getByText('Shift length: 4 h')).toBeVisible();
+    await expect(addShiftDialog().getByText('next day')).toBeVisible();
+    await pickTime(addShiftDialog(), 'End', '21:00');
+    await expect(addShiftDialog().getByText('next day')).toHaveCount(0);
   });
 
   test('adds an Overnight Shift two Weeks ahead and shows it on the day it starts, marked (+1)', async () => {
     const sunday = addDays(plannedWeek, 6);
-    await addShiftDialog().getByLabel('End').selectOption({ label: '02:00 (next day) · 6 h' });
+    await pickTime(addShiftDialog(), 'End', '02:00');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
     await expect(addShiftDialog()).toBeHidden();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: sunday })).toHaveText('20:00–02:00 (+1)');
@@ -322,8 +320,8 @@ test.describe.serial('Building the Rota', () => {
   test("adds a split shift through the + under Sam's Sunday Shift", async () => {
     const sunday = addDays(plannedWeek, 6);
     await addShiftButton({ staffMemberName: 'Sam Jones', day: sunday }).click();
-    await addShiftDialog().getByLabel('Start').selectOption('11:00');
-    await addShiftDialog().getByLabel('End').selectOption('15:00');
+    await pickTime(addShiftDialog(), 'Start', '11:00');
+    await pickTime(addShiftDialog(), 'End', '15:00');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
     await expect(addShiftDialog()).toBeHidden();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: sunday })).toHaveText(
@@ -333,10 +331,12 @@ test.describe.serial('Building the Rota', () => {
 
   test('rejects a 17-hour Shift with the error under the end time', async () => {
     await addShiftButton({ staffMemberName: 'Alex Smith', day: plannedWeek }).click();
-    await addShiftDialog().getByLabel('Start').selectOption('06:00');
-    await addShiftDialog().getByLabel('End').selectOption('23:00');
+    await pickTime(addShiftDialog(), 'Start', '06:00');
+    await pickTime(addShiftDialog(), 'End', '23:00');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
-    await expect(addShiftDialog().getByLabel('End')).toHaveAccessibleDescription('Shifts can be at most 16 hours.');
+    await expect(addShiftDialog().getByLabel('End hour')).toHaveAccessibleDescription(
+      'Shifts can be at most 16 hours.',
+    );
     await addShiftDialog().getByRole('button', { name: 'Cancel' }).click();
     await expect(rotaCell({ staffMemberName: 'Alex Smith', day: plannedWeek })).toHaveText('');
   });
@@ -349,8 +349,8 @@ test.describe.serial('Building the Rota', () => {
     await expect(addShiftButton({ staffMemberName: 'Sam Jones', day: nextWeek })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(addShiftDialog()).toBeVisible();
-    await addShiftDialog().getByLabel('Start').selectOption('09:00');
-    await addShiftDialog().getByLabel('End').selectOption('17:00');
+    await pickTime(addShiftDialog(), 'Start', '09:00');
+    await pickTime(addShiftDialog(), 'End', '17:00');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).press('Enter');
     await expect(addShiftDialog()).toBeHidden();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: nextWeek }, nextWeek)).toHaveText(
@@ -361,33 +361,24 @@ test.describe.serial('Building the Rota', () => {
 
   test('blocks a time inside a Shift the Staff Member already has, and says so', async () => {
     await addShiftButton({ staffMemberName: 'Sam Jones', day: nextWeek }).click();
-    const start = addShiftDialog().getByLabel('Start');
-    await expect(start.locator('option[value="09:00"]')).toBeDisabled();
-    await expect(start.locator('option[value="09:00"]')).toHaveText('09:00 · working');
-    await expect(start.locator('option[value="17:00"]')).toBeEnabled();
+    const hours = addShiftDialog().getByLabel('Start hour');
+    await expect(hours.locator('option[value="09"]')).toBeDisabled();
+    await expect(hours.locator('option[value="09"]')).toHaveText('09 · working');
+    await expect(hours.locator('option[value="17"]')).toBeEnabled();
     await expect(addShiftDialog().getByText('Already working 09:00 to 17:00')).toBeVisible();
   });
 
-  test('offers Start times on the 24-hour clock in quarter-hour steps', async () => {
-    const options = addShiftDialog().getByLabel('Start').getByRole('option');
-    await expect(options).toHaveCount(97);
-    const labels = await options.allTextContents();
-    expect(labels.filter((label) => label !== 'Choose a time').map((label) => label.split(' · ', 1)[0])).toEqual(
-      quarterHourTimes(),
-    );
-  });
-
   test("blocks the early hours of Monday that last Week's Overnight Shift runs into", async () => {
-    const start = addShiftDialog().getByLabel('Start');
-    await expect(start.locator('option[value="01:00"]')).toBeDisabled();
-    await expect(start.locator('option[value="02:00"]')).toBeEnabled();
+    const hours = addShiftDialog().getByLabel('Start hour');
+    await expect(hours.locator('option[value="01"]')).toBeDisabled();
+    await expect(hours.locator('option[value="02"]')).toBeEnabled();
     await addShiftDialog().getByRole('button', { name: 'Cancel' }).click();
   });
 
   test('adds the same times for Alex on Monday', async () => {
     await addShiftButton({ staffMemberName: 'Alex Smith', day: nextWeek }).click();
-    await addShiftDialog().getByLabel('Start').selectOption('09:00');
-    await addShiftDialog().getByLabel('End').selectOption('17:00');
+    await pickTime(addShiftDialog(), 'Start', '09:00');
+    await pickTime(addShiftDialog(), 'End', '17:00');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
     await expect(rotaCell({ staffMemberName: 'Alex Smith', day: nextWeek }, nextWeek)).toHaveText('09:00–17:00');
   });
@@ -397,16 +388,16 @@ test.describe.serial('Building the Rota', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByLabel('Staff Member').locator('option:checked')).toHaveText('Sam Jones');
     await expect(dialog.getByLabel('Day')).toHaveValue(nextWeek);
-    await expect(dialog.getByLabel('Start')).toHaveValue('09:00');
-    await expect(dialog.getByLabel('End')).toHaveValue('17:00');
+    await expectTime(dialog, 'Start', '09:00');
+    await expectTime(dialog, 'End', '17:00');
   });
 
   test('clears the Start and End and marks the time when the new Staff Member is already working that time', async () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Staff Member').selectOption({ label: 'Alex Smith' });
-    await expect(dialog.getByLabel('Start')).toHaveValue('');
-    await expect(dialog.getByLabel('End')).toHaveValue('');
-    await expect(dialog.getByLabel('Start').locator('option[value="09:00"]')).toHaveText('09:00 · working');
+    await expect(dialog.getByLabel('Start hour')).toHaveValue('');
+    await expect(dialog.getByLabel('End hour')).toHaveValue('');
+    await expect(dialog.getByLabel('Start hour').locator('option[value="09"]')).toHaveText('09 · working');
     await expect(dialog.getByText('Already working 09:00 to 17:00')).toBeVisible();
   });
 
@@ -414,8 +405,8 @@ test.describe.serial('Building the Rota', () => {
     const tuesday = addDays(nextWeek, 1);
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Day').selectOption({ label: formatLocalDate(tuesday) });
-    await dialog.getByLabel('Start').selectOption('09:00');
-    await dialog.getByLabel('End').selectOption('17:00');
+    await pickTime(dialog, 'Start', '09:00');
+    await pickTime(dialog, 'End', '17:00');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
     await expect(rotaCell({ staffMemberName: 'Alex Smith', day: tuesday }, nextWeek)).toHaveText('09:00–17:00');
@@ -457,8 +448,8 @@ test.describe.serial('Building the Rota', () => {
     await addShiftButton({ staffMemberName: 'Sam Jones', day: thursday }).click();
     const role = addShiftDialog().getByLabel('Role', { exact: true });
     await expect(role.getByRole('option')).toHaveText(['Floor (usual)', 'Bar', 'Kitchen', 'New Role…']);
-    await addShiftDialog().getByLabel('Start').selectOption('18:00');
-    await addShiftDialog().getByLabel('End').selectOption('23:00');
+    await pickTime(addShiftDialog(), 'Start', '18:00');
+    await pickTime(addShiftDialog(), 'End', '23:00');
     await role.selectOption({ label: 'Bar' });
     await addShiftDialog().getByLabel('Notes (optional)').fill('Cash up at close');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
@@ -810,8 +801,8 @@ test.describe.serial('Building the Rota', () => {
     const lastWeek = addDays(thisWeek, -7);
     await openRota(lastWeek);
     await addShiftButton({ staffMemberName: 'Sam Jones', day: lastWeek }).click();
-    await addShiftDialog().getByLabel('Start').selectOption('09:00');
-    await addShiftDialog().getByLabel('End').selectOption('17:00');
+    await pickTime(addShiftDialog(), 'Start', '09:00');
+    await pickTime(addShiftDialog(), 'End', '17:00');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: lastWeek }, lastWeek)).toHaveText('09:00–17:00');
     await page.getByRole('button', { name: 'Publish' }).click();

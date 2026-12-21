@@ -1,6 +1,13 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
-import { fastForwardOnceApiIsIdle, openJourneyPage, openPageIn, screenshotStep, phoneOptions } from './journey-page';
+import {
+  fastForwardOnceApiIsIdle,
+  openJourneyPage,
+  openPageIn,
+  screenshotStep,
+  phoneOptions,
+  pickTime,
+} from './journey-page';
 import {
   addRole,
   addShift,
@@ -104,8 +111,8 @@ test.describe.serial('Staff Link responses', () => {
       .getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(addDays(nextWeek, 2))}` })
       .click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
-    await dialog.getByLabel('Start').selectOption('12:00');
-    await dialog.getByLabel('End').selectOption('18:00');
+    await pickTime(dialog, 'Start', '12:00');
+    await pickTime(dialog, 'End', '18:00');
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(nextWeek, 2) }, nextWeek)).toHaveText(
       '12:00–18:00',

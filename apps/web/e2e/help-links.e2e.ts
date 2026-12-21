@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import { required } from './required';
 import {
   addRole,
@@ -198,7 +198,7 @@ test.describe.serial('The How does this work? links', () => {
       })
       .click();
     const editDialog = page.getByRole('dialog');
-    await editDialog.getByLabel('Start').selectOption('10:00');
+    await pickTime(editDialog, 'Start', '10:00');
     await editDialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(editDialog).toBeHidden();
     await page.getByRole('button', { name: 'Send Updates' }).click();
