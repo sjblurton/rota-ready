@@ -15,9 +15,32 @@ export interface Occurrence {
   occurredAt: Date;
 }
 
-export async function addErrorOccurrence(db: DbClient, occurrence: Occurrence) {
-  const { source, message, screen, occurredAt, kind, stack, stackMapped, appVersion, browser, venueId, userId } =
-    occurrence;
+type AddErrorOccurrenceArguments = {
+  occurrence: Occurrence;
+  messageBeforeValuesWereReplaced: string;
+};
+
+async function groupKeyMessage(
+  db: DbClient,
+  { occurrence, messageBeforeValuesWereReplaced }: AddErrorOccurrenceArguments,
+) {
+  const { source, message, screen } = occurrence;
+  if (messageBeforeValuesWereReplaced === message) {
+    return message;
+  }
+  if (await db.errorGroup.findUnique({ where: { source_message_screen: { source, message, screen } } })) {
+    return message;
+  }
+  const storedBefore = await db.errorGroup.findUnique({
+    where: { source_message_screen: { source, message: messageBeforeValuesWereReplaced, screen } },
+  });
+  return storedBefore ? messageBeforeValuesWereReplaced : message;
+}
+
+export async function addErrorOccurrence(db: DbClient, arguments_: AddErrorOccurrenceArguments) {
+  const { occurrence } = arguments_;
+  const { source, screen, occurredAt, kind, stack, stackMapped, appVersion, browser, venueId, userId } = occurrence;
+  const message = await groupKeyMessage(db, arguments_);
   const group = await db.errorGroup.upsert({
     where: { source_message_screen: { source, message, screen } },
     create: { source, message, screen, firstSeenAt: occurredAt, lastSeenAt: occurredAt },
@@ -26,7 +49,7 @@ export async function addErrorOccurrence(db: DbClient, occurrence: Occurrence) {
   await db.errorOccurrence.create({
     data: { groupId: group.id, kind, stack, stackMapped, appVersion, browser, venueId, userId, occurredAt },
   });
-  return { isNewGroup: group.count === 1 };
+  return { isNewGroup: group.count === 1, groupMessage: message };
 }
 
 export async function deleteOccurrencesOlderThan(db: DbClient, cutoff: Date, batchSize: number) {

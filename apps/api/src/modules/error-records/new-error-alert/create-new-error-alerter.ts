@@ -21,7 +21,8 @@ export function createNewErrorAlerter({
   clock,
   logger,
 }: CreateNewErrorAlerterArguments): AlertNewError {
-  const askToAlert = createHourlyAlertLimit();
+  const askToAlertAboutApi = createHourlyAlertLimit();
+  const askToAlertAboutBrowser = createHourlyAlertLimit();
 
   async function emailOperators(group: NewErrorGroup, isLastOfTheHour: boolean) {
     const { subject, text } = newErrorEmail({ group, webUrl, isLastOfTheHour });
@@ -35,6 +36,7 @@ export function createNewErrorAlerter({
     if (group === null || operatorEmails.length === 0) {
       return;
     }
+    const askToAlert = group.source === 'api' ? askToAlertAboutApi : askToAlertAboutBrowser;
     const permission = askToAlert(clock.now());
     if (!permission.isAllowed) {
       return;

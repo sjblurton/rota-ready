@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createUser, createVenueFor } from '#test/seed.js';
+import { createActiveStaffMember, createUser, createVenueFor } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
+const MARS_OWNER = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'mars@example.com' };
 const OPERATORS = ['dev@seeded.com', 'second@seeded.com'];
 const NOW = '2026-12-01T09:00:00Z';
 const HOUR_MS = 60 * 60 * 1000;
@@ -112,6 +113,65 @@ describe('the email about a new error', () => {
         where: { message: 'Cannot read properties of undefined' },
       });
       expect(group.count).toBe(6);
+    });
+  });
+
+  describe('when a group stored before values were replaced gets the same error again', () => {
+    const RAW = 'Failed to fetch dynamically imported module: https://rotaready.dev/assets/RotaPage-Dk3j9Xq2.js';
+    let oldGroupId: string;
+
+    beforeEach(async () => {
+      await start(OPERATORS);
+      const old = await app.db.errorGroup.create({
+        data: {
+          source: 'browser',
+          message: RAW,
+          screen: '/venues/:venueId/rota/:weekStart',
+          count: 4,
+          firstSeenAt: new Date('2026-11-01T09:00:00Z'),
+          lastSeenAt: new Date('2026-11-02T09:00:00Z'),
+          mutedAt: new Date('2026-11-03T09:00:00Z'),
+        },
+      });
+      oldGroupId = old.id;
+      await send({ message: RAW });
+      await sendAndWaitForAnotherNewError();
+    });
+
+    it('keeps one group, with its mute, and counts the new occurrence on it', async () => {
+      const groups = await app.db.errorGroup.findMany({ where: { message: { contains: 'RotaPage' } } });
+      expect(groups).toMatchObject([{ id: oldGroupId, count: 5, mutedAt: new Date('2026-11-03T09:00:00Z') }]);
+    });
+
+    it('sends no email about it', () => {
+      expect(app.outbox.sent.filter(({ text }) => text.includes('RotaPage'))).toEqual([]);
+    });
+  });
+
+  describe('when five browser errors have used the browser budget and then an API error happens', () => {
+    beforeEach(async () => {
+      await start(['dev@seeded.com']);
+      for (let index = 1; index <= 5; index += 1) {
+        await send({ message: `Made up error ${String.fromCodePoint(64 + index)}` });
+        await vi.waitFor(() => expect(app.outbox.sent).toHaveLength(index));
+      }
+      await createUser(app.db, MARS_OWNER);
+      const marsVenue = await createVenueFor(app.db, MARS_OWNER.id, { name: 'Mars Bar', timeZone: 'Mars/Phobos' });
+      const staffMember = await createActiveStaffMember(app.db, marsVenue.id, {
+        name: 'Susan Clarke',
+        role: 'Bar',
+        email: 'susan@example.com',
+        phone: null,
+      });
+      await app.request('POST', `/api/venues/${marsVenue.id}/staff-members/${staffMember.id}/unavailable-dates`, {
+        as: MARS_OWNER,
+        body: { firstDate: '2026-08-04', lastDate: '2026-08-10' },
+      });
+    });
+
+    it('still emails about the API error', async () => {
+      await vi.waitFor(() => expect(app.outbox.sent).toHaveLength(6));
+      expect(app.outbox.sent[5]?.subject).toBe('Rota Ready: new error in the API');
     });
   });
 

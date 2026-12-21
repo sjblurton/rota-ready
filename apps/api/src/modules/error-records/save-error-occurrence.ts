@@ -15,11 +15,11 @@ const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export async function saveErrorOccurrence(tx: DbClient, occurrence: Occurrence): Promise<NewErrorGroup | null> {
   const cutoff = new Date(occurrence.occurredAt.getTime() - DATA_RETENTION_DAYS * MILLISECONDS_PER_DAY);
-  const message = withoutChangingValues(withoutEmailAddresses(occurrence.message));
-  const { isNewGroup } = await addErrorOccurrence(tx, {
-    ...occurrence,
-    message,
-    stack: withoutEmailAddresses(occurrence.stack),
+  const messageBeforeValuesWereReplaced = withoutEmailAddresses(occurrence.message);
+  const message = withoutChangingValues(messageBeforeValuesWereReplaced);
+  const { isNewGroup, groupMessage } = await addErrorOccurrence(tx, {
+    occurrence: { ...occurrence, message, stack: withoutEmailAddresses(occurrence.stack) },
+    messageBeforeValuesWereReplaced,
   });
   await deleteOccurrencesOlderThan(tx, cutoff, OLD_OCCURRENCES_DELETED_PER_SAVE);
   await deleteGroupsQuietSince(tx, cutoff, QUIET_GROUPS_DELETED_PER_SAVE);
@@ -27,5 +27,5 @@ export async function saveErrorOccurrence(tx: DbClient, occurrence: Occurrence):
     return null;
   }
   const { source, screen, appVersion, occurredAt } = occurrence;
-  return { source, message, screen, appVersion, occurredAt };
+  return { source, message: groupMessage, screen, appVersion, occurredAt };
 }
