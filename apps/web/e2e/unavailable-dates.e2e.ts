@@ -88,6 +88,12 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
     await expect(samsUnavailableCell()).toHaveAccessibleName("None, edit Sam Jones's Unavailable dates");
   });
 
+  test('keeps a plain button, with no tooltip wiring, while Sam has no Unavailable dates, even on focus', async () => {
+    await samsUnavailableCell().focus();
+    await expect(samsUnavailableCell()).not.toHaveAttribute('aria-describedby', /.*/);
+    await expect(samsUnavailableCell()).not.toHaveAttribute('data-state', /.*/);
+  });
+
   test("opens Sam's Unavailable section from the column, ready for the first date", async () => {
     await samsUnavailableCell().click();
     await expect(samsSection().getByLabel('First date')).toBeFocused();
