@@ -1,4 +1,4 @@
-export const CHOOSE_TIME = '';
+const CHOOSE_TIME = '';
 
 export function startTimeChoices(times: string[], opensAt: string): string[] {
   const index = times.indexOf(opensAt);
