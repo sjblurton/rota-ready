@@ -5,6 +5,8 @@ import { PhoneGridTable, type PhoneGridRow } from '@/features/rota/components/ph
 import { canRemoveFromRota } from '../can-remove-from-rota/can-remove-from-rota';
 import { unavailableDayCellClassName } from '../unavailable-on-rota/unavailable-on-rota';
 import { useRotaGridData } from '../use-rota-grid-data/use-rota-grid-data';
+import { DayHeadButton } from '../day-head-button/day-head-button';
+import { DaySheet } from '../day-sheet/day-sheet';
 import { PhoneAddAnotherDialog, type AnotherShiftTarget } from './phone-add-another-dialog/phone-add-another-dialog';
 import { PhoneDayCell } from './phone-day-cell/phone-day-cell';
 import { PhoneHours } from './phone-hours/phone-hours';
@@ -74,7 +76,18 @@ export function PhoneRotaGrid({ rotaRef, today }: PhoneRotaGridProps) {
 
   return (
     <>
-      <PhoneGridTable days={days} rows={gridRows} />
+      <PhoneGridTable
+        days={days}
+        rows={gridRows}
+        dayButton={(day, content) => (
+          <DaySheet
+            rotaRef={rotaRef}
+            today={today}
+            date={day.date}
+            trigger={<DayHeadButton>{content}</DayHeadButton>}
+          />
+        )}
+      />
       <PhoneAddAnotherDialog rotaRef={rotaRef} target={another} onClose={() => setAnotherOpened(null)} />
     </>
   );

@@ -1,0 +1,249 @@
+import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { openPageIn, screenshotCloseUp, screenshotStep, waitForAnimations } from './journey-page';
+import {
+  addRole,
+  addRotaRow,
+  addShift,
+  addStaffMember,
+  addUnavailableDate,
+  addUnavailableEveryWeek,
+  createVenue,
+  logIn,
+  setStaffMemberHours,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Red Lion';
+const timeZone = 'Europe/London';
+const phone = { width: 390, height: 844 };
+const computer = { width: 1280, height: 900 };
+const MONDAY = 0;
+const TUESDAY = 1;
+const WEDNESDAY = 2;
+
+test.describe.serial('The day sheet', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let owner: Owner;
+  let venueId: string;
+  let week: string;
+  let tuesday: string;
+
+  function grid() {
+    return page.getByRole('table', { name: 'Rota' });
+  }
+
+  function sheet() {
+    return page.getByRole('dialog', { name: formatLocalDate(tuesday) });
+  }
+
+  function working() {
+    return sheet().getByRole('list', { name: 'Working', exact: true }).getByRole('listitem');
+  }
+
+  function notWorking() {
+    return sheet().getByRole('list', { name: 'Not working', exact: true }).getByRole('listitem');
+  }
+
+  async function openTuesday() {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await expect(grid()).toBeVisible();
+    await grid().getByRole('columnheader').nth(TUESDAY).getByRole('button').click();
+    await expect(sheet()).toBeVisible();
+    await waitForAnimations(sheet());
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    venueId = venue.id;
+    const headChef = await addRole(owner, { venueId, name: 'Head Chef' });
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
+    const people = new Map<string, string>();
+    const staff: [name: string, roleId: string][] = [
+      ['Priya Shah', headChef.id],
+      ['Dan Price', chef.id],
+      ['Ellie Ward', chef.id],
+      ['Leo Grant', chef.id],
+      ['Marek Nowak', chef.id],
+      ['Tom Okafor', chef.id],
+      ['Kit Morgan', chef.id],
+    ];
+    for (const [name, roleId] of staff) {
+      const staffMember = await addStaffMember(owner, venueId, { name, roleId });
+      people.set(name, staffMember.id);
+    }
+    const idOf = (name: string) => people.get(name) ?? '';
+    context = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
+    await logIn(page, owner, venueName);
+    week = addDays(await thisWeekShownTo(page, venueId), 7);
+    tuesday = addDays(week, TUESDAY);
+    const venueRef = { id: venueId, timeZone };
+    const shift = (name: string, offset: number, [startTime, endTime]: [string, string]) =>
+      addShift(owner, venueRef, {
+        staffMemberId: idOf(name),
+        date: addDays(week, offset),
+        startTime,
+        endTime,
+      });
+    await shift('Priya Shah', TUESDAY, ['11:00', '19:00']);
+    await shift('Dan Price', TUESDAY, ['11:00', '16:00']);
+    await shift('Ellie Ward', MONDAY, ['08:00', '16:00']);
+    await shift('Marek Nowak', MONDAY, ['08:00', '16:00']);
+    await shift('Tom Okafor', WEDNESDAY, ['14:00', '20:00']);
+    await shift('Kit Morgan', WEDNESDAY, ['14:00', '20:00']);
+    await addRotaRow(owner, venueId, {
+      departmentName: 'Main',
+      weekStart: week,
+      staffMemberId: idOf('Leo Grant'),
+    });
+    const hours: [name: string, target: number, maximum: number][] = [
+      ['Priya Shah', 40, 48],
+      ['Dan Price', 15, 20],
+      ['Ellie Ward', 20, 30],
+      ['Leo Grant', 24, 30],
+      ['Marek Nowak', 8, 8],
+      ['Tom Okafor', 35, 45],
+      ['Kit Morgan', 12, 15],
+    ];
+    for (const [name, targetHours, maximumHours] of hours) {
+      await setStaffMemberHours(owner, {
+        venueId,
+        staffMemberId: idOf(name),
+        hours: { targetHours, maximumHours },
+      });
+    }
+    await addUnavailableEveryWeek(owner, {
+      venueId,
+      staffMemberId: idOf('Tom Okafor'),
+      entry: { days: 'tuesday', time: 'before', endsAt: '12:00' },
+    });
+    await addUnavailableDate(owner, {
+      venueId,
+      staffMemberId: idOf('Kit Morgan'),
+      dates: { firstDate: tuesday, note: 'Holiday' },
+    });
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+    await owner.api.dispose();
+  });
+
+  test('opens from a day heading with who works, in order of start time, and who could', async ({
+    browserName,
+  }, testInfo) => {
+    await openTuesday();
+    await expect(sheet()).toContainText('2 working');
+    await expect(working()).toHaveText([/^Dan Price\s*Chef, 11:00.16:00/, /^Priya Shah\s*Head Chef, 11:00.19:00/]);
+    await screenshotStep(page, { browserName, testInfo });
+    await screenshotCloseUp(sheet(), { name: 'sheet', browserName, testInfo });
+  });
+
+  test('orders who could by free and furthest below target, then partly and all day Unavailable', async () => {
+    await openTuesday();
+    await expect(notWorking()).toHaveText([/^Leo Grant/, /^Ellie Ward/, /^Marek Nowak/, /^Tom Okafor/, /^Kit Morgan/]);
+    await expect(notWorking().nth(0)).toContainText('Chef');
+    await expect(notWorking().nth(0)).toContainText('0h of 24h');
+    await expect(notWorking().nth(1)).toContainText('8h of 20h');
+  });
+
+  test('shows the times someone is Unavailable', async () => {
+    await openTuesday();
+    await expect(notWorking().filter({ hasText: 'Tom Okafor' })).toContainText('Unavailable before 12:00');
+    await expect(notWorking().filter({ hasText: 'Kit Morgan' })).toContainText('Unavailable');
+    await expect(notWorking().filter({ hasText: 'Leo Grant' })).not.toContainText('Unavailable');
+  });
+
+  test('marks someone at their maximum and still lets them be added', async () => {
+    await openTuesday();
+    const marek = notWorking().filter({ hasText: 'Marek Nowak' });
+    await expect(marek).toContainText('At their maximum of 8h');
+    await expect(marek.getByRole('button', { name: /^Add Shift for Marek Nowak/ })).toBeEnabled();
+  });
+
+  test('adds a Shift from the sheet, which moves them to Working and shows on the grid', async () => {
+    await openTuesday();
+    await notWorking()
+      .filter({ hasText: 'Leo Grant' })
+      .getByRole('button', { name: /^Add Shift for/ })
+      .click();
+    const add = page.getByRole('dialog', { name: 'Add a Shift' });
+    await add.getByLabel('Start').selectOption('12:00');
+    await add.getByLabel('End').selectOption('18:00');
+    await add.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(add).toBeHidden();
+    await expect(sheet()).toContainText('3 working');
+    await expect(working().filter({ hasText: 'Leo Grant' })).toContainText('12:00');
+    await expect(notWorking().filter({ hasText: 'Leo Grant' })).toHaveCount(0);
+    await sheet().getByRole('button', { name: 'Close' }).click();
+    const leosShift = new RegExp(`^Edit Leo Grant's Shift on ${formatLocalDate(tuesday)}`);
+    await expect(grid().getByRole('button', { name: leosShift })).toBeVisible();
+    await expect(page.getByText('6h of 24h')).toBeVisible();
+  });
+
+  test('edits a Shift from the sheet', async () => {
+    await openTuesday();
+    await working()
+      .filter({ hasText: 'Dan Price' })
+      .getByRole('button', { name: /^Edit Dan Price/ })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('End').selectOption('17:00');
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await expect(edit).toBeHidden();
+    await expect(working().filter({ hasText: 'Dan Price' })).toContainText('11:00–17:00');
+  });
+
+  test('moves to the previous and next day inside the week', async () => {
+    await openTuesday();
+    await sheet()
+      .getByRole('button', { name: /^Next day/ })
+      .click();
+    const wednesday = page.getByRole('dialog', { name: formatLocalDate(addDays(week, WEDNESDAY)) });
+    await expect(wednesday).toBeVisible();
+    await expect(wednesday.getByRole('list', { name: 'Working', exact: true })).toContainText('Tom Okafor');
+    await wednesday.getByRole('button', { name: /^Previous day/ }).click();
+    await expect(sheet()).toBeVisible();
+    await sheet()
+      .getByRole('button', { name: /^Previous day/ })
+      .click();
+    const monday = page.getByRole('dialog', { name: formatLocalDate(week) });
+    await expect(monday.getByRole('button', { name: /^Previous day/ })).toHaveCount(0);
+  });
+
+  test('the phone Back button closes the sheet and stays on the Rota', async () => {
+    await openTuesday();
+    await page.goBack();
+    await expect(sheet()).toBeHidden();
+    await expect(grid()).toBeVisible();
+  });
+
+  test('opens and closes with a keyboard on a computer', async ({ browserName }, testInfo) => {
+    await page.setViewportSize(computer);
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    const heading = grid()
+      .getByRole('columnheader')
+      .nth(TUESDAY + 1)
+      .getByRole('button');
+    await heading.focus();
+    await page.keyboard.press('Enter');
+    await expect(sheet()).toBeVisible();
+    await expect(working()).toHaveCount(3);
+    const edit = sheet().getByRole('button', { name: /^Edit Dan Price/ });
+    await edit.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeHidden();
+    await expect(edit).toBeFocused();
+    await screenshotStep(page, { browserName, testInfo });
+    await page.keyboard.press('Escape');
+    await expect(sheet()).toBeHidden();
+    await expect(heading).toBeFocused();
+  });
+});

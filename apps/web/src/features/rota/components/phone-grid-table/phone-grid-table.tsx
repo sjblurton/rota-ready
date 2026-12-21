@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
 import { rotaDayCellClassName, type RotaDay } from '@/features/rota/components/rota-days/rota-days';
-import { PhoneDayHead } from './phone-day-head/phone-day-head';
+import { PhoneDayHead, type DayButton } from './phone-day-head/phone-day-head';
 import { PhoneRowHeading } from './phone-row-heading/phone-row-heading';
 
 interface PhoneGridCell {
@@ -21,16 +21,19 @@ export interface PhoneGridRow {
 interface PhoneGridTableProps {
   days: RotaDay[];
   rows: PhoneGridRow[];
+  dayButton?: DayButton;
 }
 
-export function PhoneGridTable({ days, rows }: PhoneGridTableProps) {
+const plainDayHead: DayButton = (_day, content) => content;
+
+export function PhoneGridTable({ days, rows, dayButton = plainDayHead }: PhoneGridTableProps) {
   const { t } = useTranslation();
   return (
     <table aria-label={t('rota.title')} className="w-full table-fixed border-collapse text-sm">
       <thead className="sticky top-0 z-10 bg-card">
         <tr>
           {days.map((day) => (
-            <PhoneDayHead key={day.date} day={day} />
+            <PhoneDayHead key={day.date} day={day} dayButton={dayButton} />
           ))}
         </tr>
       </thead>

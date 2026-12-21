@@ -17,7 +17,7 @@ type EditShiftDialogProps = {
   rotaRef: RotaRef;
   shift: Shift;
   times: string;
-} & ({ layout: 'computer' } | { layout: 'phone'; onAddAnother: (saved: Shift) => void });
+} & ({ layout: 'computer' } | { layout: 'day' } | { layout: 'phone'; onAddAnother: (saved: Shift) => void });
 
 export function EditShiftDialog(props: EditShiftDialogProps) {
   const { rotaRef, shift, times, layout } = props;
@@ -46,41 +46,53 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
   const { date } = shiftFormValues({ shift, timeZone });
   const summary: ShiftSummary = { name: staffMember?.name, day: formatLocalDate(date), times };
 
+  function shiftTrigger() {
+    if (layout === 'phone') {
+      return (
+        <PhoneShiftTrigger
+          rotaRef={rotaRef}
+          shift={shift}
+          label={t('rota.editShift.label', summary)}
+          warned={warnings.sentences.length > 0}
+          id={shiftButtonId(shift.id)}
+          aria-describedby={warnings.describedBy}
+        />
+      );
+    }
+    if (layout === 'day') {
+      return (
+        <Button variant="outline" aria-label={t('rota.editShift.label', summary)}>
+          {t('rota.daySheet.edit')}
+        </Button>
+      );
+    }
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-auto px-1 py-0.5 font-normal"
+        aria-label={t('rota.editShift.label', summary)}
+        id={shiftButtonId(shift.id)}
+        aria-describedby={warnings.describedBy}
+      >
+        {times}
+      </Button>
+    );
+  }
+
   return (
     <>
       <FormDialog
         open={open}
         onOpenChange={changeOpen}
-        trigger={
-          layout === 'phone' ? (
-            <PhoneShiftTrigger
-              rotaRef={rotaRef}
-              shift={shift}
-              label={t('rota.editShift.label', summary)}
-              warned={warnings.sentences.length > 0}
-              id={shiftButtonId(shift.id)}
-              aria-describedby={warnings.describedBy}
-            />
-          ) : (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-auto px-1 py-0.5 font-normal"
-              aria-label={t('rota.editShift.label', summary)}
-              id={shiftButtonId(shift.id)}
-              aria-describedby={warnings.describedBy}
-            >
-              {times}
-            </Button>
-          )
-        }
+        trigger={shiftTrigger()}
         title={t('rota.editShift.title')}
         description={t('rota.editShift.description', summary)}
       >
-        {layout === 'phone' && shift.declineReason && (
+        {layout !== 'computer' && shift.declineReason && (
           <p className="text-sm">{t('rota.editShift.declineReason', { reason: shift.declineReason })}</p>
         )}
-        {layout === 'phone' && <PhoneShiftStatusWords rotaRef={rotaRef} shift={shift} />}
+        {layout !== 'computer' && <PhoneShiftStatusWords rotaRef={rotaRef} shift={shift} />}
         <ShiftWarningNotes sentences={warnings.sentencesTheFormDoesNotShow} />
         <EditShiftForm
           rotaRef={rotaRef}
@@ -88,7 +100,7 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
           summary={summary}
           isOpen={() => shownOpening.current === opening && finishedOpening.current !== opening}
           onDone={finishOpening}
-          showUnavailable={layout === 'phone'}
+          showUnavailable={layout !== 'computer'}
           onAddAnother={
             props.layout === 'phone'
               ? (saved) => {
