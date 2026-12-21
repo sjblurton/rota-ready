@@ -425,6 +425,7 @@ jobs:
     if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
       pull-requests: write
     steps:
@@ -455,6 +456,12 @@ jobs:
         with:
           name: screens-summary
 
+      - name: Fetch the journey coverage that main saved last
+        continue-on-error: true
+        run: .github/scripts/fetch-main-journey-coverage.sh "$GITHUB_REPOSITORY" main-journey-coverage
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - name: Write the CI report
         continue-on-error: true
         run: node .github/scripts/ci-report.mjs "origin/${{ github.base_ref }}" ci-report.md
@@ -463,6 +470,7 @@ jobs:
           CHANGED_SCREENS_URL: ${{ needs.screens.outputs.changed-screens-url }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
       - name: Create the CI report comment, or update it in place
