@@ -31,8 +31,8 @@ function useOpeningHoursSummary(venueId: string) {
     queries: departments.map((department) => openingHoursQuery({ venueId, departmentId: department.id })),
   });
 
-  const everyDepartmentLoaded = hours.every((hour) => hour.data);
-  if (!everyDepartmentLoaded) {
+  const haveAllDepartmentsLoaded = hours.every((hour) => hour.data);
+  if (!haveAllDepartmentsLoaded) {
     return t('settings.onPhone.openingHoursUnknown');
   }
 
