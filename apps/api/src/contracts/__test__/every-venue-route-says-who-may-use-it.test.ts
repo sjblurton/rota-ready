@@ -17,6 +17,7 @@ type VenueAccess = Exclude<Access, 'public' | 'identity' | 'user' | 'operator' |
 const WHAT_A_MANAGER_GETS = {
   venueOwner: 'a 404',
   venueViewer: 'only the Departments they can open',
+  venueEditor: 'a 403 unless they can edit a Department',
   departmentViewer: 'a 404 unless they can open the Department in the path',
 } as const satisfies Record<VenueAccess, string>;
 

@@ -1,0 +1,59 @@
+import type { StaffMember } from '@rota-ready/shared';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { FormDialog } from '@/components/form-dialog/form-dialog';
+import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { Button } from '@/shadcn/components/ui/button';
+import { cn } from '@/shadcn/lib/utils';
+import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
+import { RemoveFromRotaButton } from '../remove-from-rota-button/remove-from-rota-button';
+import { DaysWorkedSections } from './days-worked-sections/days-worked-sections';
+import { PanelSummary } from './panel-summary/panel-summary';
+import { WeekShifts } from './week-shifts/week-shifts';
+
+interface StaffMemberPanelProps {
+  rotaRef: RotaRef;
+  staffMember: StaffMember;
+  isRemoved: boolean;
+  canRemove: boolean;
+}
+
+export function StaffMemberPanel({ rotaRef, staffMember, isRemoved, canRemove }: StaffMemberPanelProps) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <Button
+          variant="link"
+          className={cn(
+            'h-auto min-h-0 p-0 text-left font-[inherit] whitespace-normal text-inherit underline decoration-dotted underline-offset-4 max-sm:py-1',
+            isRemoved && 'text-muted-foreground line-through',
+          )}
+          aria-label={t('rota.staffPanel.open', { name: staffMember.name })}
+        >
+          {staffMember.name}
+        </Button>
+      }
+      title={staffMember.name}
+      description={<PanelSummary rotaRef={rotaRef} staffMember={staffMember} />}
+    >
+      <div className="flex flex-col gap-6">
+        <DaysWorkedSections venueId={rotaRef.venueId} staffMemberId={staffMember.id} weekStart={rotaRef.weekStart} />
+        <WeekShifts rotaRef={rotaRef} staffMemberId={staffMember.id} />
+        {canRemove && (
+          <div className="flex">
+            <RemoveFromRotaButton rotaRef={rotaRef} staffMember={staffMember} layout="phone" />
+          </div>
+        )}
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button>{t('rota.staffPanel.back')}</Button>
+          </DialogClose>
+        </DialogFooter>
+      </div>
+    </FormDialog>
+  );
+}

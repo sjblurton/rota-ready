@@ -8,6 +8,7 @@ import { useRotaGridData } from '../use-rota-grid-data/use-rota-grid-data';
 import { PhoneAddAnotherDialog, type AnotherShiftTarget } from './phone-add-another-dialog/phone-add-another-dialog';
 import { PhoneDayCell } from './phone-day-cell/phone-day-cell';
 import { PhoneHours } from './phone-hours/phone-hours';
+import { StaffMemberPanel } from '../staff-member-panel/staff-member-panel';
 import { PhoneStaffBadges } from './phone-staff-badges/phone-staff-badges';
 
 interface PhoneRotaGridProps {
@@ -37,8 +38,12 @@ export function PhoneRotaGrid({ rotaRef, today }: PhoneRotaGridProps) {
 
   const gridRows = rows.map((staffMember): PhoneGridRow => {
     const isRemoved = removedFromRota.has(staffMember.id);
+    const canRemove = canRemoveFromRota(staffMember, { removedFromRota, weekEnded, shifts });
     return {
       staffMember,
+      name: (
+        <StaffMemberPanel rotaRef={rotaRef} staffMember={staffMember} isRemoved={isRemoved} canRemove={canRemove} />
+      ),
       isRemoved,
       hours: <PhoneHours hours={data.hours.find(({ staffMemberId }) => staffMemberId === staffMember.id)} />,
       badges: (
@@ -47,7 +52,7 @@ export function PhoneRotaGrid({ rotaRef, today }: PhoneRotaGridProps) {
           staffMember={staffMember}
           restWarnings={data.restWarnings}
           isRemoved={isRemoved}
-          canRemove={canRemoveFromRota(staffMember, { removedFromRota, weekEnded, shifts })}
+          canRemove={canRemove}
         />
       ),
       cell: (day) => {

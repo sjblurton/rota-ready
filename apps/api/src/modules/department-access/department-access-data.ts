@@ -12,3 +12,13 @@ export async function findDepartmentIdsWithAccess(
   });
   return rows.map(({ departmentId }) => departmentId);
 }
+
+type CanEditAnyDepartmentArguments = { userId: string; venueId: string };
+
+export async function canEditAnyDepartment(db: DbClient, { userId, venueId }: CanEditAnyDepartmentArguments) {
+  const row = await db.departmentAccess.findFirst({
+    where: { userId, level: 'edit', department: { venueId } },
+    select: { departmentId: true },
+  });
+  return row !== null;
+}

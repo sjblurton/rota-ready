@@ -6,6 +6,7 @@ import { canRemoveFromRota } from '../can-remove-from-rota/can-remove-from-rota'
 import { AddShiftDialog } from '../add-shift-dialog/add-shift-dialog';
 import { EditShiftDialog } from '../edit-shift-dialog/edit-shift-dialog';
 import { RemoveFromRotaButton } from '../remove-from-rota-button/remove-from-rota-button';
+import { StaffMemberPanel } from '../staff-member-panel/staff-member-panel';
 import { StaffHours } from '../staff-hours/staff-hours';
 import { WeeklyRestBadge } from '../weekly-rest-badge/weekly-rest-badge';
 import { weeklyRestWarningsOf } from '../weekly-rest-warnings-of/weekly-rest-warnings-of';
@@ -65,7 +66,12 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
                       : 'font-medium wrap-anywhere'
                   }
                 >
-                  {staffMember.name}
+                  <StaffMemberPanel
+                    rotaRef={rotaRef}
+                    staffMember={staffMember}
+                    isRemoved={removedFromRota.has(staffMember.id)}
+                    canRemove={canRemoveFromRota(staffMember, { removedFromRota, weekEnded, shifts })}
+                  />
                 </span>
                 <span className="text-xs text-muted-foreground">{staffMember.usualRole.name}</span>
                 <StaffHours hours={hours.find(({ staffMemberId }) => staffMemberId === staffMember.id)} />

@@ -1,0 +1,133 @@
+import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  createVenue,
+  logIn,
+  publishWeek,
+  setStaffMemberHours,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Bell';
+const phone360 = { width: 360, height: 740 };
+const minimumTapHeight = 44;
+const SATURDAY = 5;
+
+test.describe.serial('The phone Staff Member panel', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let venueId: string;
+  let publishedWeek: string;
+  let draftWeek: string;
+
+  async function openWeek(week: string) {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await expect(
+      page.getByRole('heading', { name: `Week of ${formatLocalDate(week, { withYear: true })}` }),
+    ).toBeVisible();
+  }
+
+  function panelOf(name: string) {
+    return page.getByRole('dialog', { name });
+  }
+
+  async function openPanelOf(name: string) {
+    await page.getByRole('button', { name: `${name}: weekends and Bank Holidays` }).click();
+    await expect(panelOf(name)).toBeVisible();
+    await expect(panelOf(name).getByText('Loading…')).toHaveCount(0);
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    const owner: Owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    venueId = venue.id;
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
+    const ana = await addStaffMember(owner, venueId, { name: 'Ana Ash', roleId: chef.id, email: 'ana@example.com' });
+    await addStaffMember(owner, venueId, { name: 'Bo Birch', roleId: chef.id, email: 'bo@example.com' });
+    await setStaffMemberHours(owner, { venueId, staffMemberId: ana.id, hours: { targetHours: 10, maximumHours: 20 } });
+    context = await browser.newContext({ viewport: phone360, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
+    await logIn(page, owner, venueName);
+    publishedWeek = addDays(await thisWeekShownTo(page, venueId), 7);
+    draftWeek = addDays(publishedWeek, 7);
+    for (const [week, day] of [
+      [publishedWeek, SATURDAY],
+      [draftWeek, SATURDAY],
+    ] as const) {
+      await addShift(
+        owner,
+        { id: venueId, timeZone: 'Europe/London' },
+        { staffMemberId: ana.id, date: addDays(week, day), startTime: '09:00', endTime: '13:00' },
+      );
+    }
+    await publishWeek(owner, { venueId, weekStart: publishedWeek });
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  test('opens from the name, with the usual Role, hours, weekends, big days and this Week’s Shifts', async ({
+    browserName,
+  }, testInfo) => {
+    await openWeek(publishedWeek);
+    await openPanelOf('Ana Ash');
+    const panel = panelOf('Ana Ash');
+    await expect(panel).toContainText('Chef, 4h this Week. Target 10h, maximum 20h.');
+    await expect(panel.getByRole('heading', { name: 'Weekends' })).toBeVisible();
+    await expect(panel.getByRole('row', { name: /This one/ })).toContainText('Working');
+    await expect(panel.getByRole('row', { name: /This one/ })).toContainText('Off');
+    await expect(panel.getByText('No record for the last 8 weekend days.')).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Bank Holidays and big days' })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'This Week' })).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo });
+    await screenshotCloseUp(panel, { name: 'panel', browserName, testInfo });
+  });
+
+  test('says “No record”, never “Off”, for weekends before there was a Published Rota', async () => {
+    await openWeek(publishedWeek);
+    await openPanelOf('Ana Ash');
+    const weekends = panelOf('Ana Ash').getByRole('table').first();
+    await expect(weekends.getByRole('cell', { name: 'No record', exact: true })).toHaveCount(8);
+    await expect(weekends.getByRole('cell', { name: 'Off', exact: true })).toHaveCount(1);
+  });
+
+  test('opens a Shift from the panel with a tap target of at least 44 px, and returns to the panel', async () => {
+    await openWeek(publishedWeek);
+    await openPanelOf('Ana Ash');
+    const edit = panelOf('Ana Ash').getByRole('button', { name: /Ana Ash's Shift on .*09:00–13:00/ });
+    await expect.poll(async () => (await edit.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(minimumTapHeight);
+    await edit.click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeHidden();
+    await expect(panelOf('Ana Ash')).toBeVisible();
+  });
+
+  test('closes with Back to the Rota', async () => {
+    await openWeek(publishedWeek);
+    await openPanelOf('Ana Ash');
+    await panelOf('Ana Ash').getByRole('button', { name: 'Back to the Rota' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('says no record for a Draft Week, and removes a Staff Member with no Shifts from the Rota', async ({
+    browserName,
+  }, testInfo) => {
+    await openWeek(draftWeek);
+    await openPanelOf('Bo Birch');
+    const panel = panelOf('Bo Birch');
+    await expect(panel.getByText('No Shifts on this Rota this Week.')).toBeVisible();
+    await expect(panel.getByRole('row', { name: /This one/ })).toContainText('No record');
+    await screenshotStep(page, { browserName, testInfo });
+    await panel.getByRole('button', { name: 'Remove Bo Birch from the Rota' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('table', { name: 'Rota' })).not.toContainText('Bo Birch');
+  });
+});
