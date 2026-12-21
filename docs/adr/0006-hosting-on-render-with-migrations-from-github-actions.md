@@ -37,6 +37,18 @@ Neither check proves the migrations build the schema the API was generated from,
 - **What Prisma can't model**, such as raw-SQL `CHECK` constraints, row-level security, policies and grants. Prisma's diff leaves these out on both sides, so they need no filter.
 - **What only removes**: tables, columns, indexes, constraints and enum types the migrations create but `schema.prisma` no longer declares. That's the first half of expand-then-contract, where a column leaves `schema.prisma` one deploy before a migration drops it. The check lists them as waiting to be dropped and passes.
 
+## API changes are checked against the running web app
+
+The same rule covers API responses. On every pull request, CI runs `pnpm check:base-web`: it checks out the base branch in a temporary folder, swaps in the PR's `packages/shared/src`, and runs the web typecheck of the base branch's web app. That's the web app still open in Owners' browsers while the API deploys, so a type error means the PR removed or changed something it still reads. The failure names each file in the base branch's web app and the error, then says what to do.
+
+When it fails, add first and remove later:
+
+1. The PR keeps the old field or endpoint and adds the new one beside it, and the PR's web app uses the new one.
+2. Merge and deploy. The web app still open in browsers keeps working with the old field.
+3. A small follow-up PR removes the old field, once the base branch's web app no longer reads it.
+
+The check types the whole base web app against the whole shared package, not only response types, so a changed request schema or shared helper the base web app uses fails it too. The same three steps apply. It installs with the PR's `packages/shared/package.json` and `pnpm-lock.yaml`, in the temporary folder only, so a dependency bump in `packages/shared` doesn't look like a broken API, and only type errors in `apps/web` fail it: errors elsewhere print as a warning. It only sees what the types show: a field that keeps its type but changes meaning passes. It needs no database, so it runs in parallel with the other jobs and is not part of the deploy.
+
 ## One origin, no CORS
 
 The static site rewrites `/api/*` to the API service, so the browser only ever talks to `https://rota-ready.onrender.com`, just as it talks to the Vite proxy in development. The API needs no CORS configuration and `VITE_API_URL` stays empty.
