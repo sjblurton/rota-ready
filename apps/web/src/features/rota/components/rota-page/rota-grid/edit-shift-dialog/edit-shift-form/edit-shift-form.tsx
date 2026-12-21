@@ -104,6 +104,7 @@ export function EditShiftForm({
             closeOfShiftDepartment={closeOfShiftDepartment}
             currentRole={{ id: shift.roleId, name: shift.role }}
             showUnavailableDay={showUnavailable}
+            ignoredShiftId={shift.id}
           />
           <FieldError errors={[form.formState.errors.root]} />
         </FieldGroup>

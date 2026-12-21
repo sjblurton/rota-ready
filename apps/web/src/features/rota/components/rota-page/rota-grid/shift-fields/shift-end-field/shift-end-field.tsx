@@ -8,9 +8,16 @@ import { Checkbox } from '@/shadcn/components/ui/checkbox';
 import { Field, FieldDescription, FieldLabel, FieldTitle } from '@/shadcn/components/ui/field';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { untilCloseEndsAt } from '@/features/rota/components/rota-page/rota-grid/shift-fields/until-close-ends-at/until-close-ends-at';
+import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { ShiftEndTimeField } from './shift-end-time-field/shift-end-time-field';
 
-export function ShiftEndField({ closeOfShiftDepartment }: { closeOfShiftDepartment: CloseOfShiftDepartment }) {
+type ShiftEndFieldProps = {
+  rotaRef: RotaRef;
+  closeOfShiftDepartment: CloseOfShiftDepartment;
+  ignoredShiftId: string | undefined;
+};
+
+export function ShiftEndField({ rotaRef, closeOfShiftDepartment, ignoredShiftId }: ShiftEndFieldProps) {
   const { t } = useTranslation();
   const id = useId();
   const { control, formState, clearErrors } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
@@ -45,7 +52,7 @@ export function ShiftEndField({ closeOfShiftDepartment }: { closeOfShiftDepartme
           <FieldError id={`${id}-error`} errors={[error]} />
         </Field>
       ) : (
-        <ShiftEndTimeField />
+        <ShiftEndTimeField rotaRef={rotaRef} ignoredShiftId={ignoredShiftId} />
       )}
       <Field orientation="horizontal">
         <Checkbox

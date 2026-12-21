@@ -7,14 +7,21 @@ import { FieldError } from '@/components/field-error/field-error';
 import { EndTimeOptions } from '@/components/end-time-options/end-time-options';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { endTimeState } from '../../taken-times/taken-times';
+import { useDayOfStaffMember } from '../../taken-times/use-day-of-staff-member';
 
-export function ShiftEndTimeField() {
+type ShiftEndTimeFieldProps = { rotaRef: RotaRef; ignoredShiftId: string | undefined };
+
+export function ShiftEndTimeField({ rotaRef, ignoredShiftId }: ShiftEndTimeFieldProps) {
   const { t } = useTranslation();
   const id = useId();
   const { control, clearErrors } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const startTime = useWatch({ control, name: 'startTime' });
   const endTime = useController({ control, name: 'endTime' });
   const error = endTime.fieldState.error;
+  const day = useDayOfStaffMember({ rotaRef, ignoredShiftId });
+  const markedAs = day ? (time: string) => endTimeState({ startTime, time, day }) : undefined;
 
   function onChange(event: ChangeEvent<HTMLSelectElement>) {
     clearErrors('root');
@@ -33,7 +40,7 @@ export function ShiftEndTimeField() {
         onChange={onChange}
       >
         <NativeSelectOption value="">{t('rota.shift.chooseTime')}</NativeSelectOption>
-        <EndTimeOptions startTime={startTime} />
+        <EndTimeOptions startTime={startTime} markedAs={markedAs} />
       </NativeSelect>
       <FieldError id={`${id}-error`} errors={[error]} />
     </Field>
