@@ -49,7 +49,7 @@ async function writeMergedReport(outputDirectory: string, inputDirectories: stri
   const report = new CoverageReport({
     ...journeyCoverageOptions(outputDirectory),
     inputDir: inputDirectories,
-    reports: [['json-summary'], ['v8']],
+    reports: [['json-summary'], ['json'], ['v8']],
   });
   await report.generate();
   writeIncompleteNotes(

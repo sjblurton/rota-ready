@@ -31,7 +31,7 @@ The tests check tokens against a key pair generated in the test, through the sam
 
 **Production builds.** Each shard runs the journey against the production builds, not the dev servers. It runs `pnpm build` with the shard's local Supabase settings, then sets `E2E_BUILDS=true`. Playwright then starts the API from `apps/api/dist/server.mjs` (`pnpm --filter @rota-ready/api start`) and serves `apps/web/dist` with `vite preview`, which proxies `/api` as the dev server does. The CI build sets `VITE_PSEUDO_LOCALE=true` so that the pseudo-locale steps still run. Production builds leave it unset, so the pseudo-locale stays out of the production bundle.
 
-**CI report.** CI posts a "CI report" comment on each PR. It links the `journey-screenshots` download, so a reviewer can see each screen without running the app. It is kept short, and **The CI report** below says what each part shows and how to read it.
+**CI report.** CI posts a "CI report" comment on each PR. It is kept short, and **The CI report** below says what each part shows and how to read it.
 
 **Docs-only changes.** A change is docs only when each changed file passes one of two tests. Either the file is a `*.md`, or the file is under `docs/` or `.claude/` and ESLint doesn't lint it. A docs-only change still runs the `Formatting` job, because `.claude/settings.json` and other non-Markdown files there are formatted. It skips lint, typecheck, build, the tests, the journey and the deploy. The required `Lint, typecheck, test, build, e2e` check still runs and passes in seconds, because `.github/scripts/ci-gate.sh` counts a skipped job as passing only when `.github/scripts/docs-only.sh` found the change was docs only. On `main`, the docs-only check compares with the commit that production last deployed, so a docs-only push after a failed or skipped deploy still deploys the code changes that production doesn't have yet.
 
@@ -39,25 +39,34 @@ The tests check tokens against a key pair generated in the test, through the sam
 
 ## The CI report
 
-The comment has these parts. A part with nothing in it is left out, so a typical PR's report fits on a phone screen or two.
+The comment has these parts, in this order. A part with nothing in it is left out, so a typical PR's report fits on a phone screen or two. Every table shows file names only, with just enough folder added to tell two rows apart.
 
+- **Changed code tested** answers "did the tests keep up with this change?". It counts the lines this PR added or changed (`git diff --unified=0` from the merge base) in `apps/*/src` and `packages/*/src`, and says how many of them ran in a test, such as "38 of 42 lines (90%)". A table lists each file with changed lines no test ran, with the line numbers. Each number links to that line in the PR's **Files changed** tab (the link is `#diff-<SHA-256 of the path>R<line>`, and a run of neighbouring lines links its first line). Ten files show; the rest fold into a block. When every changed line ran, it says "All 42 changed lines ran in tests." 100% is not the aim and nothing blocks a merge.
 - **Slowest API tests** and **Slowest web tests** are two separate tables of the 3 slowest files. The API table covers the API's own test files (`apps/api`). The web app's unit tests and the packages' tests don't count toward the top 3, but one that fails the check below is named too. The web table covers the Playwright journey files. A Vitest file that fails CI's slow-file check is named even when it isn't in the top 3, marked "(fails CI)". A test file fails when it takes over 8× the median file time of the run, or over 30 s. A file over 3× the median only warns, and a slow journey file only warns, so neither is listed unless it is in the top 3. Split a file by area (`.claude/skills/scenario-tests/SKILL.md`) when it fails.
-- A **Warning** line comes first when the web coverage dropped from `main` by more than the noise (see **Comparison with `main`** below).
-- **Coverage** has one line per package, and the web line says how it moved from `main` (see **Comparison with `main`** below).
-- **Less coverage than `main`** lists the web files whose coverage went down, with the figures before and now (lines / branches) and why. A file `main` measured that this run lacks is listed as removed. It has 15 files at most.
-- **Key screens** is one line when no key screen changed. A table of the changed screens appears only when one did.
-- The last line links the run, the journey screenshots and the commit.
+- **Overall coverage** has one line per package, with no comparison with `main`.
+- **Key screens** appears only when a key screen changed: a line saying what CI did with it, and a table of the changed screens.
+- The last line links **How to read it**, the CI run and the commit.
 
-How the figures are measured:
+What counts in **Changed code tested**:
 
-- The API and the packages are measured by their Vitest runs, which count every source file, including ones no test loads.
-- The web app is measured by the Playwright journey (Chromium's V8 coverage, mapped back to `apps/web/src` through source maps). It counts every web source file in the production build, so a file the journey never loaded counts at 0%. A web file that no built chunk includes isn't counted. Web components and pages aren't measured by Vitest.
+- **Counted**: changed lines of code files in `apps/*/src` and `packages/*/src`. **Left out**: tests (`*.test.*`, `__test__/`), `e2e/`, migrations, docs, Markdown, JSON, config and `src/shadcn/`. A line the coverage tools don't treat as code (a type, an import of a type, a blank line) isn't counted either, nor is a file that no coverage run measured.
+- **Any test counts.** A line is tested when any test ran it: API tests, Shared and ESLint config tests, web unit tests or the Playwright journey. For web files the lines from the unit tests and the journey are merged, so a line only the journey ran counts as tested.
+- **Web is lines only.** The journey's coverage counts the React Compiler's cache checks (ADR-0004) as branches that the app never takes, so web branches would show untested code that isn't. API and Shared files use lines and branches: the figure ends with "N branches on changed lines not run" when a branch starting on a changed line had a path no test took. Only lines are listed in the table, so a file whose lines all ran but one branch didn't shows in the figure and not in the table.
+- If the journey's coverage is missing or incomplete, the report says so: web lines only the journey runs show as not run.
+- **Changed CI scripts** (`.github/scripts/`) show as one line, "Changed but not measured: N CI script files", until they have coverage (#814).
+
+The per-line data comes from the `coverage-final.json` that each Vitest run writes (the `coverage` artifact) and the `coverage-final.json` that `e2e-report` writes beside the journey's summary (the `journey-coverage` artifact). The `report` job needs the `test` and `e2e-report` jobs already, so nothing new waits on the deploy path.
+
+How the overall figures are measured:
+
+- The API and the packages are measured by their Vitest runs, which count every source file, including ones no test loads. The web app's Vitest run writes its own coverage for **Changed code tested** only.
+- The web line is measured by the Playwright journey (Chromium's V8 coverage, mapped back to `apps/web/src` through source maps), lines only. It counts every web source file in the production build, so a file the journey never loaded counts at 0%. A web file that no built chunk includes isn't counted.
 - When some coverage calls failed on the run, the web line says it is incomplete and gives no total, with up to 3 of the reasons in a folded block. Run the CI again.
 - Coverage is for information only and fails no build.
 
 ## Journey coverage
 
-The web app has no Vitest coverage figure. The journey is its main test, so the CI report's **Coverage** part has a **Web (journey)** line in place of one, and API and the packages keep their Vitest rows. `pnpm test:coverage` skips coverage for the web app on purpose.
+The journey is the web app's main test, so the CI report's **Overall coverage** part has a **Web (journey)** line, and API and the packages keep their Vitest rows. The web app's Vitest run only feeds **Changed code tested**.
 
 How it is measured, on PRs (and on `main`, see **Comparison with `main`**):
 
@@ -75,7 +84,7 @@ How to read it:
 
 ### Comparison with `main`
 
-The web line in **Coverage** says how each figure moved from `main`, such as "87.2% lines (up 0.4 from `main`)", or "same as `main`" when it moved by no more than the noise. Coverage is still for information only: a drop fails nothing.
+The CI report no longer shows this comparison (diff coverage replaced it), and the code that computes it and the `journey-coverage.yml` workflow stay until a follow-up removes them (#816). What follows describes that code.
 
 Where the `main` figure comes from:
 

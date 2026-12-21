@@ -1,16 +1,17 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { readPackageSummaries } from './ci-report-vitest-coverage.mjs';
-import { coverageLines, dropWarningLines } from './ci-report-coverage.mjs';
+import { readChangedLines } from './ci-report-changed-lines.mjs';
+import { diffCoverageLines } from './ci-report-diff-coverage.mjs';
+import { readLineCoverage } from './ci-report-line-coverage.mjs';
+import { packages, readPackageSummaries } from './ci-report-vitest-coverage.mjs';
+import { coverageLines } from './ci-report-coverage.mjs';
 import { keyScreenLines } from './ci-report-key-screens.mjs';
-import { lessCoverageLines } from './ci-report-less-coverage.mjs';
 import { slowestApiTestLines, slowestWebTestLines } from './ci-report-slowest.mjs';
 import { readJourneyCoverage } from './journey-coverage.mjs';
-import { readMainJourneyCoverage } from './journey-coverage-main.mjs';
 
 const [outputFile] = process.argv.slice(2);
-const { SCREENSHOTS_URL, CHANGED_SCREENS_URL, HEAD_SHA, BASE_SHA, RUN_URL, REPO_URL } = process.env;
+const { CHANGED_SCREENS_URL, HEAD_SHA, BASE_SHA, RUN_URL, REPO_URL, PR_NUMBER } = process.env;
 const repositoryRoot = process.cwd();
 
 function readScreensSummary() {
@@ -25,30 +26,33 @@ function readScreensSummary() {
   }
 }
 
-function linkLine() {
-  const commit = HEAD_SHA && `commit ${HEAD_SHA.slice(0, 7)}`;
-  const links = [
-    RUN_URL && `[CI run](${RUN_URL})`,
-    SCREENSHOTS_URL && `[journey screenshots](${SCREENSHOTS_URL})`,
-    commit,
-  ];
-  return links.filter(Boolean).join(' · ');
-}
-
 const summaries = readPackageSummaries(repositoryRoot);
 const journey = readJourneyCoverage(repositoryRoot);
-const isJourneyWhole = journey?.incomplete.length === 0;
-const main = isJourneyWhole ? readMainJourneyCoverage(repositoryRoot) : undefined;
 
 const documentationUrl = REPO_URL
   ? `${REPO_URL}/blob/main/docs/testing-and-ci.md#the-ci-report`
   : 'docs/testing-and-ci.md';
+
+function footerLine() {
+  const commit = HEAD_SHA && `commit ${HEAD_SHA.slice(0, 7)}`;
+  const links = [`[How to read it](${documentationUrl})`, RUN_URL && `[CI run](${RUN_URL})`, commit];
+  return links.filter(Boolean).join(' · ');
+}
+
 const lines = [
   '<!-- ci-report -->',
   '## CI report',
   '',
-  ...dropWarningLines({ journey, main }),
-  `The slowest test files and coverage against \`main\`. [How to read it](${documentationUrl}).`,
+  ...diffCoverageLines({
+    changed: readChangedLines({ repositoryRoot, baseSha: BASE_SHA, headSha: HEAD_SHA }),
+    coverage: readLineCoverage({
+      repositoryRoot,
+      packageDirectories: [...packages.map(({ dir }) => dir), 'apps/web'],
+    }),
+    repositoryUrl: REPO_URL,
+    pullNumber: PR_NUMBER,
+    hasWholeJourney: journey?.incomplete.length === 0,
+  }),
   '',
   '### Slowest API tests',
   '',
@@ -58,11 +62,10 @@ const lines = [
   '',
   ...slowestWebTestLines(repositoryRoot),
   '',
-  '### Coverage',
+  '### Overall coverage',
   '',
-  ...coverageLines({ summaries, journey, main, baseSha: BASE_SHA }),
+  ...coverageLines({ summaries, journey }),
   '',
-  ...lessCoverageLines({ journey, main }),
   ...keyScreenLines({
     summary: readScreensSummary(),
     repositoryUrl: REPO_URL,
@@ -70,7 +73,7 @@ const lines = [
     changedScreensUrl: CHANGED_SCREENS_URL,
   }),
   '',
-  linkLine(),
+  footerLine(),
   '',
 ];
 

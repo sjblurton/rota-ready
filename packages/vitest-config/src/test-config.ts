@@ -16,7 +16,7 @@ export function testConfig(coveredFiles: CoveredFiles, extras: Extras = {}): Tes
     outputFile: { json: 'test-report.json' },
     coverage: {
       provider: 'v8',
-      reporter: ['text-summary', 'json-summary'],
+      reporter: ['text-summary', 'json-summary', 'json'],
       ...coveredFiles,
     },
   };

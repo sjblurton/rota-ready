@@ -45,12 +45,9 @@ function screenName({ change, ref, repositoryUrl }) {
 }
 
 export function keyScreenLines({ summary, repositoryUrl, headSha, changedScreensUrl }) {
-  if (!summary) {
-    return ["The key screens didn't run on this run."];
-  }
-  const hasChanged = summary.sinceBase.length > 0 || summary.thisRun.length > 0;
+  const hasChanged = summary && (summary.sinceBase.length > 0 || summary.thisRun.length > 0);
   if (!hasChanged) {
-    return ['No key screen changed.'];
+    return [];
   }
   const ref = screensCommittedOutcomes.has(summary.outcome) ? (summary.commit ?? headSha) : undefined;
   return [

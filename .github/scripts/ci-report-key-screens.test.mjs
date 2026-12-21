@@ -10,15 +10,15 @@ function lines(summary) {
 
 describe('keyScreenLines', () => {
   describe('when the key screens did not run', () => {
-    it('says so in one line', () => {
-      expect(keyScreenLines({ summary: undefined })).toEqual(["The key screens didn't run on this run."]);
+    it('shows nothing', () => {
+      expect(keyScreenLines({ summary: undefined })).toEqual([]);
     });
   });
 
   describe('when no key screen changed', () => {
-    it('says so in one line', () => {
+    it('shows nothing', () => {
       const summary = { outcome: 'unchanged', commit: null, thisRun: [], sinceBase: [] };
-      expect(keyScreenLines({ summary })).toEqual(['No key screen changed.']);
+      expect(keyScreenLines({ summary })).toEqual([]);
     });
   });
 
