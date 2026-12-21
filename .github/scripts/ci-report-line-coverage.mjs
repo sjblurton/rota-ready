@@ -18,6 +18,30 @@ function linesOf(coverage) {
   return lines;
 }
 
+function statementsOf(coverage) {
+  return Object.entries(coverage.statementMap).map(([id, { start, end }]) => ({
+    start: start.line,
+    end: end.line,
+    isRun: coverage.s[id] > 0,
+  }));
+}
+
+function innermostAround({ statements, line }) {
+  const around = statements.filter(({ start, end }) => start <= line && line <= end);
+  return around.toSorted((first, second) => first.end - first.start - (second.end - second.start))[0];
+}
+
+function withLinesInsideStatements({ lines, statements, wanted }) {
+  const filled = new Map(lines);
+  for (const line of wanted) {
+    const around = filled.has(line) ? undefined : innermostAround({ statements, line });
+    if (around) {
+      filled.set(line, around.isRun);
+    }
+  }
+  return filled;
+}
+
 function branchesOf(coverage) {
   return Object.entries(coverage.branchMap).flatMap(([id, { locations }]) =>
     coverage.b[id].map((count, index) => ({ line: (locations[index] ?? locations[0]).start.line, isRun: count > 0 })),
@@ -32,6 +56,7 @@ function readFinal({ repositoryRoot, file }) {
     return Object.entries(JSON.parse(readFileSync(file, 'utf8'))).map(([name, coverage]) => ({
       file: repositoryPath({ file: name, repositoryRoot }),
       lines: linesOf(coverage),
+      statements: statementsOf(coverage),
       branches: branchesOf(coverage),
     }));
   } catch {
@@ -42,7 +67,10 @@ function readFinal({ repositoryRoot, file }) {
 function addTo({ files, found }) {
   const earlier = files.get(found.file);
   const lines = new Map(earlier?.lines);
-  for (const [line, isRun] of found.lines) {
+  const foundLines = isWeb(found.file)
+    ? withLinesInsideStatements({ lines: found.lines, statements: found.statements, wanted: lines.keys() })
+    : found.lines;
+  for (const [line, isRun] of foundLines) {
     lines.set(line, lines.get(line) === true || isRun);
   }
   files.set(found.file, {

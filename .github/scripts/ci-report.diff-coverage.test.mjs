@@ -33,6 +33,16 @@ function lines(count) {
   return statements.join('\n');
 }
 
+function spanning(file, statements) {
+  const statementMap = {};
+  const s = {};
+  for (const [index, { start, end, count }] of statements.entries()) {
+    statementMap[index] = { start: { line: start, column: 0 }, end: { line: end, column: 1 } };
+    s[index] = count;
+  }
+  return JSON.stringify({ [file]: { path: file, statementMap, s, branchMap: {}, b: {}, fnMap: {}, f: {} } });
+}
+
 describe('ci-report diff coverage', () => {
   let root;
   let report;
@@ -139,6 +149,34 @@ describe('ci-report diff coverage', () => {
 
     it('names the file with its untested line', () => {
       expect(report).toMatch(/\| `page\.tsx` \| \[2\]\(/);
+    });
+  });
+
+  describe('when the journey maps a statement over lines that start no statement of its own', () => {
+    beforeEach(() => {
+      commitChange({ 'apps/web/src/hook.ts': lines(8) });
+      writeFile(
+        'apps/web/coverage/coverage-final.json',
+        istanbul({ 'apps/web/src/hook.ts': { notRun: [1, 2, 3, 4, 5, 6, 7, 8] } }),
+      );
+      writeFile(
+        'apps/web/journey-coverage/coverage-final.json',
+        spanning('src/hook.ts', [
+          { start: 1, end: 4, count: 3 },
+          { start: 1, end: 2, count: 3 },
+          { start: 5, end: 8, count: 0 },
+          { start: 5, end: 5, count: 0 },
+        ]),
+      );
+      runReport();
+    });
+
+    it('counts the lines inside a statement the journey ran as run', () => {
+      expect(report).toContain('Changed code tested: 4 of 8 lines (50%)');
+    });
+
+    it('still lists the lines inside a statement the journey never ran', () => {
+      expect(report).toMatch(/\| `hook\.ts` \| \[5–8\]\(/);
     });
   });
 
