@@ -12,7 +12,7 @@ function biggerFile(first, second) {
   return second.lines.total > first.lines.total ? second : first;
 }
 
-export function sumMetric(files, metric) {
+function sumMetric(files, metric) {
   const covered = files.reduce((sum, file) => sum + file[metric].covered, 0);
   const total = files.reduce((sum, file) => sum + file[metric].total, 0);
   return { covered, total };
@@ -59,11 +59,4 @@ export function readJourneyCoverage(repositoryRoot) {
   } catch {
     return;
   }
-}
-
-export function filesWithNoLineRun(files) {
-  return [...files]
-    .filter(([, metrics]) => metrics.lines.total > 0 && metrics.lines.covered === 0)
-    .map(([path]) => path)
-    .toSorted();
 }

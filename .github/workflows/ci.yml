@@ -426,7 +426,6 @@ jobs:
     if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     permissions:
-      actions: read
       contents: read
       pull-requests: write
     steps:
@@ -456,12 +455,6 @@ jobs:
         continue-on-error: true
         with:
           name: screens-summary
-
-      - name: Fetch the journey coverage that main saved last
-        continue-on-error: true
-        run: .github/scripts/fetch-main-journey-coverage.sh "$GITHUB_REPOSITORY" main-journey-coverage
-        env:
-          GH_TOKEN: ${{ github.token }}
 
       - name: Write the CI report
         continue-on-error: true

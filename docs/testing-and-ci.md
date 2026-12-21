@@ -68,7 +68,7 @@ How the overall figures are measured:
 
 The journey is the web app's main test, so the CI report's **Overall coverage** part has a **Web (journey)** line, and API and the packages keep their Vitest rows. The web app's Vitest run only feeds **Changed code tested**.
 
-How it is measured, on PRs (and on `main`, see **Comparison with `main`**):
+How it is measured, on PRs:
 
 - `openJourneyPage` and `openPageIn` (`e2e/journey-page.ts`) start V8's precise coverage on their page when `E2E_COVERAGE_DIR` is set, and take it before that page's `goto`, `reload` and `close`, and before its context closes, because Chromium drops a document's counts when a full navigation replaces it. Each take is the change since the last one, and the coverage is never stopped and restarted: a restart loses the block ranges of every function that already ran, which counts its unrun branches as run. The scripts' sources come from `apps/web/dist/assets`, so they aren't copied out of the browser on every take. Use `openPageIn(context)` for a page in a context the test opened itself, such as a Staff Link in a private window. Without the variable, local runs and `main` do nothing extra. The journey's coverage doesn't see extra tabs, Firefox, or a full navigation the app starts itself (such as the redirect that ends a session), so a file or line can show no run although a step ran it.
 - A coverage take is limited to 2 s. When one fails or times out, the page stops recording, or a source map can't be read from `apps/web/dist/assets`, the failure is written down and the journey still passes: coverage never fails a test. The report then says the figure is incomplete and gives no total, so a slow runner can't lower the number without saying so.
@@ -81,23 +81,6 @@ How to read it:
 - **Lines and branches** count every web source file in the production build: a file the journey never loaded counts at 0%. Every file is measured on the same production build: each shard adds every built chunk with nothing run (`e2e/journey-coverage-report.ts`), so a file's total is the same whether or not the journey loaded it. A new journey step that loads a page raises the covered count and never changes the total. Shadcn components, `routeTree.gen.ts`, `*.d.ts`, tests and files that only hold types aren't counted. The API and the packages count every source file through Vitest, as before.
 - Before writing a web unit test, check the journey's own tests (`apps/web/e2e/`) for a step that already shows the file, because the journey's coverage can miss a step that does run it.
 - The figures are for information only and fail no build. Check them before adding a web unit test (`.claude/skills/scenario-tests/SKILL.md`).
-
-### Comparison with `main`
-
-The CI report no longer shows this comparison (diff coverage replaced it), and the code that computes it and the `journey-coverage.yml` workflow stay until a follow-up removes them (#816). What follows describes that code.
-
-Where the `main` figure comes from:
-
-- A separate workflow, `journey-coverage.yml`, runs on every push to `main` except a change to `*.md`, `docs/` or `.claude/`. Its `main-journey-coverage-shard` jobs (one per shard) run the same journey as `e2e` with `E2E_COVERAGE_DIR` set, and `main-journey-coverage` merges the shards and keeps a small summary of each web file's covered and total lines and branches as the `journey-coverage-main` artifact (30 days). It is its own workflow so that `ci.yml`'s `main` run, deploy included, never waits for it: `ci.yml`'s concurrency group is shared by pushes to `main`, and this workflow has its own, which cancels an older coverage run when a newer push arrives. `ci.yml` is exactly as it was on `main`: `e2e` records nothing on `main`. A failed shard, merge or upload fails nothing and saves no summary.
-- A PR's `report` job takes the newest unexpired `journey-coverage-main` artifact from a successful push run of `journey-coverage.yml` on `main` of this repository, through the GitHub API with the workflow's own token (`.github/scripts/fetch-main-journey-coverage.sh`, which needs `actions: read`). A fork's own `main` can't supply it. The report ignores a summary whose commit isn't a full SHA, and any file name that isn't an `apps/web/src` path of plain characters.
-- With no such artifact (none saved yet, or the last one expired), the report says "Nothing to compare the web row with" and shows the figures without a change.
-- The report names the commit it compared against. When that isn't the PR's base commit, it says the artifact is older than the base, or not in it, and that changes which came in between can show as moves.
-
-How to read it:
-
-- **A move** is a change in a figure beyond the noise between two runs of the same code (`NOISE` in `.github/scripts/journey-coverage-comparison.mjs`). Lines didn't differ at all between two runs of the same code, so any change in lines counts. Branches differed by up to 4 in total and up to 3 in one file, so a branch change of that size with the same number of branches is noise. When the number of lines or branches changed, the old count is scaled to the new total first, and only a difference from that beyond the same noise counts. A file `main` measured that the run lacks is listed as removed.
-- **Less coverage than `main`** lists the web files whose figure went down, worst first (15 at most), with what moved: `N new lines not run` (new code the journey doesn't reach, in a new or a changed file), `N lines no longer run` (code it used to reach), or `N more lines run`. Branches are named the same way.
-- A file new in this PR has no figure before, so it is never listed there. A move can also come from a change to the journey's own steps, or from `main` moving on since the figure was saved.
 
 ## Key screens
 
