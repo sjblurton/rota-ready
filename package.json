@@ -31,6 +31,7 @@
     "format:check": "prettier --check .",
     "lint:migrations": ".github/scripts/lint-migrations.sh",
     "test:migrations": ".github/scripts/test-migrations.sh",
+    "check:base-web": ".github/scripts/check-base-web.sh",
     "test:file-times": "node .github/scripts/check-test-file-times.mjs",
     "test:scripts": "vitest run --dir .github/scripts",
     "in-turn": ".github/scripts/in-turn.sh",

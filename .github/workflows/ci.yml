@@ -155,6 +155,21 @@ jobs:
         if: steps.changes.outputs.found == 'true'
         run: pnpm test:migrations "origin/${{ github.base_ref }}"
 
+  base-web:
+    name: Base branch's web app against this PR's shared types
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: jdx/mise-action@v5
+
+      - name: Type-check the base branch's web app against this PR's packages/shared
+        run: pnpm check:base-web "origin/${{ github.base_ref }}"
+
   e2e:
     name: Playwright journey (shard ${{ matrix.shard }} of ${{ strategy.job-total }})
     needs: changes
@@ -404,7 +419,7 @@ jobs:
 
   checks:
     name: Lint, typecheck, test, build, e2e
-    needs: [changes, format, static, test, migrations, e2e, screens]
+    needs: [changes, format, static, test, migrations, base-web, e2e, screens]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
@@ -417,6 +432,7 @@ jobs:
           RESULTS: >-
             ${{ needs.changes.result }} ${{ needs.format.result }} ${{ needs.static.result }} ${{ needs.test.result }}
             ${{ needs.migrations.result }} ${{ needs.e2e.result }}
+            ${{ github.event_name == 'pull_request' && needs.base-web.result || 'success' }}
             ${{ github.event_name == 'pull_request' && needs.screens.result || 'success' }}
 
   report:
