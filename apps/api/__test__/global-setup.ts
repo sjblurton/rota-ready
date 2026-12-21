@@ -1,11 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import type { TestProject } from 'vitest/node';
+import { ensureBusyVenueTemplate } from './busy-venue-template.js';
 import { migrateFreshDatabase } from './fresh-database.js';
 
 const RUN_PREFIX = 'rota_ready_test_run_';
 const TEMPLATE_SUFFIX = '_template';
 const PRISTINE_SUFFIX = '_pristine';
+const COMMON_TEST_TODAY = '2026-01-07';
 const ABANDONED_AFTER_SECONDS = 60 * 60;
 
 function newRunName(startedAtSeconds: number) {
@@ -129,6 +131,7 @@ export default async function setup(project: TestProject) {
     await createTemplate({ adminUrl, template });
     await createPristine({ adminUrl, template, pristine });
     await cloneWorkerDatabases({ adminUrl, template, workers: workerDatabases });
+    await ensureBusyVenueTemplate({ serverUrl: adminUrl, run, today: COMMON_TEST_TODAY });
     await liveRunMarker.connect();
   } catch (error) {
     await disconnectAndDropRunDatabases().catch(() => undefined);
