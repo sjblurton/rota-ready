@@ -33,7 +33,7 @@ describe('ci-report comparison with main', () => {
   }
 
   function runReport(env = {}) {
-    spawnSync('node', [script, 'origin/main', 'ci-report.md'], {
+    spawnSync('node', [script, 'ci-report.md'], {
       cwd: root,
       encoding: 'utf8',
       env: { ...process.env, ...env },
@@ -103,6 +103,10 @@ describe('ci-report comparison with main', () => {
       expect(report).toContain('Compared with `main` at `aaaaaaa`.');
     });
 
+    it('shows no warning', () => {
+      expect(report).not.toContain('Warning');
+    });
+
     it('lists no file with less coverage', () => {
       expect(report).not.toContain('### Less coverage than `main`');
     });
@@ -121,6 +125,12 @@ describe('ci-report comparison with main', () => {
 
     it('shows how far the lines went down', () => {
       expect(report).toContain('- Web (journey): 46.9% lines (down 43.1 from `main`)');
+    });
+
+    it('warns at the top, before the first section', () => {
+      expect(report).toMatch(
+        /^<!-- ci-report -->\n## CI report\n\n\*\*Warning: web coverage dropped from `main`\.\*\*/,
+      );
     });
 
     it('lists the files with less coverage', () => {

@@ -60,6 +60,20 @@ function comparisonLines({ journey, main, baseSha }) {
   return ['', describeMainCommit({ commit: main.commit, baseSha })];
 }
 
+export function dropWarningLines({ journey, main }) {
+  if (!main || journey?.incomplete.length !== 0) {
+    return [];
+  }
+  const mainTotals = mainTotalsOf(main.files);
+  const hasDropped = ['lines', 'branches'].some(
+    (metric) => compareMetric({ now: journey[metric], before: mainTotals[metric], metric, scope: 'total' }).isDrop,
+  );
+  if (!hasDropped) {
+    return [];
+  }
+  return ['**Warning: web coverage dropped from `main`.** The files behind it are below.', ''];
+}
+
 export function coverageLines({ summaries, journey, main, baseSha }) {
   return [
     packageLine(summaries[0]),

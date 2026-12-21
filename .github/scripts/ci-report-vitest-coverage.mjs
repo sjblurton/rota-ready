@@ -2,9 +2,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 export const packages = [
-  { name: 'API', subject: 'the API', dir: 'apps/api' },
-  { name: 'Shared', subject: 'Shared', dir: 'packages/shared' },
-  { name: 'ESLint config', subject: 'ESLint config', dir: 'packages/eslint-config' },
+  { name: 'API', dir: 'apps/api' },
+  { name: 'Shared', dir: 'packages/shared' },
+  { name: 'ESLint config', dir: 'packages/eslint-config' },
 ];
 
 function readSummary({ repositoryRoot, directory }) {
@@ -24,16 +24,4 @@ export function readPackageSummaries(repositoryRoot) {
     ...measuredPackage,
     summary: readSummary({ repositoryRoot, directory: measuredPackage.dir }),
   }));
-}
-
-export function coverageByFile({ repositoryRoot, summaries }) {
-  const byFile = new Map();
-  for (const { summary = {} } of summaries) {
-    for (const [file, metrics] of Object.entries(summary)) {
-      if (file !== 'total') {
-        byFile.set(path.relative(repositoryRoot, file), metrics);
-      }
-    }
-  }
-  return byFile;
 }

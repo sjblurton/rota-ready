@@ -19,26 +19,12 @@ describe('ci-report journey coverage', () => {
     writeFileSync(file, content);
   }
 
-  function apiFile(name) {
-    return path.join(root, 'apps/api/src', name);
-  }
-
-  function writeApiCoverage(files) {
-    const total = { lines: metric(5, 10), branches: metric(1, 2) };
-    writeFile('apps/api/coverage/coverage-summary.json', JSON.stringify({ total, ...files }));
-  }
-
   function writeJourneySummary(summary) {
     writeFile('apps/web/journey-coverage/coverage-summary.json', JSON.stringify(summary));
   }
 
-  function runReportAgainstMain() {
-    result = spawnSync('node', [script, 'main', 'ci-report.md'], { cwd: root, encoding: 'utf8' });
-    return readFileSync(path.join(root, 'ci-report.md'), 'utf8');
-  }
-
   function runReport() {
-    result = spawnSync('node', [script, 'origin/main', 'ci-report.md'], { cwd: root, encoding: 'utf8' });
+    result = spawnSync('node', [script, 'ci-report.md'], { cwd: root, encoding: 'utf8' });
     return readFileSync(path.join(root, 'ci-report.md'), 'utf8');
   }
 
@@ -83,7 +69,7 @@ describe('ci-report journey coverage', () => {
     });
 
     it('leaves out the sections with nothing in them', () => {
-      expect(report).not.toContain('### New test files');
+      expect(report).not.toContain('### Less coverage than `main`');
     });
   });
 
@@ -162,114 +148,6 @@ describe('ci-report journey coverage', () => {
     it('names three reasons at most', () => {
       const report = runReport();
       expect([report.includes('- c'), report.includes('- d')]).toEqual([true, false]);
-    });
-  });
-
-  function git(...gitArguments) {
-    spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...gitArguments], { cwd: root });
-  }
-
-  describe('when the branch adds files', () => {
-    let report;
-
-    beforeEach(() => {
-      git('init', '-q', '-b', 'main');
-      git('add', '.');
-      git('commit', '-q', '-m', 'base');
-      git('switch', '-q', '-c', 'work');
-      writeFile('apps/web/src/tested.tsx', 'export const tested = 1;');
-      writeFile('apps/web/src/never-run.tsx', 'export const neverRun = 1;');
-      writeFile('apps/web/src/not-built.tsx', 'export const notBuilt = 1;');
-      writeFile('apps/web/src/only-types.ts', 'export type Shape = { id: string };');
-      writeFile('apps/web/src/shadcn/button.tsx', 'export const button = 1;');
-      writeFile('apps/web/src/main.test.tsx', 'export const test = 1;');
-      writeFile('apps/web/src/unit-tested.tsx', 'export const unitTested = 1;');
-      writeFile('apps/web/src/unit-tested.test.tsx', 'export const test = 1;');
-      writeFile('apps/api/src/app.ts', 'export const app = 1;');
-      writeFile('apps/api/src/tested.ts', 'export const tested = 1;');
-      writeFile('apps/api/src/tested.test.ts', 'export const test = 1;');
-      writeFile('apps/web/e2e/new-area.e2e.ts', 'export const area = 1;');
-      writeApiCoverage({
-        [apiFile('app.ts')]: fileMetrics(metric(0, 4), metric(0, 0)),
-        [apiFile('tested.ts')]: fileMetrics(metric(4, 4), metric(0, 0)),
-      });
-      writeJourneySummary({
-        'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)),
-        'src/tested.tsx': fileMetrics(metric(3, 4), metric(0, 0)),
-        'src/never-run.tsx': fileMetrics(metric(0, 5), metric(0, 2)),
-        'src/unit-tested.tsx': fileMetrics(metric(0, 5), metric(0, 2)),
-        'src/only-types.ts': fileMetrics(metric(0, 0), metric(0, 0)),
-      });
-      git('add', '.');
-      git('commit', '-q', '-m', 'work');
-      report = runReportAgainstMain();
-    });
-
-    it('lists the test files it adds', () => {
-      expect(report).toContain(
-        '### New test files\n\n- `apps/api/src/tested.test.ts`\n- `apps/web/e2e/new-area.e2e.ts`\n- `apps/web/src/main.test.tsx`\n',
-      );
-    });
-
-    it('lists a web file the journey ran no line of', () => {
-      expect(report).toContain('- `apps/web/src/never-run.tsx`');
-    });
-
-    it('lists a web file that is in no built chunk', () => {
-      expect(report).toContain('- `apps/web/src/not-built.tsx`');
-    });
-
-    it('lists an API file at 0%', () => {
-      expect(report).toContain('- `apps/api/src/app.ts`');
-    });
-
-    it('leaves out a web file the PR adds a unit test beside', () => {
-      expect(report).not.toContain('- `apps/web/src/unit-tested.tsx`');
-    });
-
-    it('says what the web entries mean', () => {
-      expect(report).toContain('the journey ran no line of it');
-    });
-
-    it('does not say any file was left unchecked', () => {
-      expect(report).not.toContain('Not checked');
-    });
-
-    it('leaves out files a test ran', () => {
-      expect(report).not.toContain('- `apps/web/src/tested.tsx`');
-    });
-
-    it('leaves out a file with only types and a shadcn file', () => {
-      expect(report).not.toMatch(/- `apps\/web\/src\/(only-types|shadcn\/button)/);
-    });
-  });
-
-  describe('when no coverage came in and the branch adds a source file', () => {
-    let report;
-
-    beforeEach(() => {
-      git('init', '-q', '-b', 'main');
-      git('add', '.');
-      git('commit', '-q', '-m', 'base');
-      git('switch', '-q', '-c', 'work');
-      writeFile('apps/web/src/new.tsx', 'export const added = 1;');
-      writeFile('apps/api/src/new.ts', 'export const added = 1;');
-      git('add', '.');
-      git('commit', '-q', '-m', 'work');
-      rmSync(path.join(root, 'apps/api/coverage'), { recursive: true });
-      report = runReportAgainstMain();
-    });
-
-    it('does not call the file untested', () => {
-      expect(report).not.toContain('### New files with no tests');
-    });
-
-    it('says the API file was not checked, and why', () => {
-      expect(report).toContain('Not checked: 1 new file in the API (API coverage missing on this run).');
-    });
-
-    it('says the web file was not checked, and why', () => {
-      expect(report).toContain('Not checked: 1 new file in the web app (journey coverage missing on this run).');
     });
   });
 
