@@ -23,11 +23,21 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
   const { rotaRef, shift, times, layout } = props;
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const openNow = useRef(false);
+  const [opening, setOpening] = useState(0);
+  const shownOpening = useRef<number | undefined>(undefined);
+  const finishedOpening = useRef<number | undefined>(undefined);
 
   function changeOpen(isNextOpen: boolean) {
-    openNow.current = isNextOpen;
+    if (isNextOpen) {
+      setOpening(opening + 1);
+    }
+    shownOpening.current = isNextOpen ? opening + 1 : undefined;
     setOpen(isNextOpen);
+  }
+
+  function finishOpening() {
+    finishedOpening.current = opening;
+    setOpen(false);
   }
 
   const { staffMembers, timeZone } = useRotaWeek(rotaRef);
@@ -76,12 +86,13 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
           rotaRef={rotaRef}
           shift={shift}
           summary={summary}
-          onDone={() => setOpen(false)}
+          isOpen={() => shownOpening.current === opening && finishedOpening.current !== opening}
+          onDone={finishOpening}
           showUnavailable={layout === 'phone'}
           onAddAnother={
             props.layout === 'phone'
               ? (saved) => {
-                  if (!openNow.current) {
+                  if (shownOpening.current !== opening) {
                     return;
                   }
                   setOpen(false);

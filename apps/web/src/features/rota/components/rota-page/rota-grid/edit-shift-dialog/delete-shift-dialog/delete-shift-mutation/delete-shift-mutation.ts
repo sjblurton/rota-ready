@@ -1,3 +1,4 @@
+import { apiErrorCode, type Shift } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -7,19 +8,28 @@ import {
   shiftPath,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
-import { apiDelete } from '@/lib/api/api';
+import { apiDelete, hasErrorCode } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
-export function useDeleteShift(rotaRef: RotaRef, shiftId: string) {
+type UseDeleteShiftArguments = {
+  rotaRef: RotaRef;
+  shift: Shift;
+  onRefusedAsChanged: (error: unknown) => Promise<void>;
+};
+
+export function useDeleteShift({ rotaRef, shift, onRefusedAsChanged }: UseDeleteShiftArguments) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => apiDelete(shiftPath(rotaRef, shiftId), z.undefined()),
+    mutationFn: () => apiDelete(shiftPath(rotaRef, shift.id), z.undefined(), { version: shift.version }),
     onSuccess: () => {
-      removeShiftFromRota(queryClient, rotaRef, shiftId);
+      removeShiftFromRota(queryClient, rotaRef, shift.id);
       refetchRotaAfterShiftsChange(queryClient, rotaRef);
     },
     onError: (error) => {
+      if (hasErrorCode(error, apiErrorCode.shift_out_of_date) || hasErrorCode(error, apiErrorCode.not_found)) {
+        return onRefusedAsChanged(error);
+      }
       toastApiError(t, error);
     },
   });

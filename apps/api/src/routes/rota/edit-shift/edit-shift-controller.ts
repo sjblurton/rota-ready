@@ -25,7 +25,7 @@ export function editShiftController(editShift: EditShiftService, clock: Clock) {
         weekStart: params.weekStart,
         shiftId: params.shiftId,
         request: body,
-        saveCheck: { version: body.version, saveOverChanges: body.saveOverChanges },
+        saveCheck: { version: body.version },
       }),
     ),
   };

@@ -227,6 +227,6 @@ export function apiPatch<Schema extends z.ZodType>(path: string, body: unknown, 
   return apiRequest({ method: 'PATCH', path, schema, body });
 }
 
-export function apiDelete<Schema extends z.ZodType>(path: string, schema: Schema) {
-  return apiRequest({ method: 'DELETE', path, schema });
+export function apiDelete<Schema extends z.ZodType>(path: string, schema: Schema, body?: unknown) {
+  return apiRequest({ method: 'DELETE', path, schema, body });
 }

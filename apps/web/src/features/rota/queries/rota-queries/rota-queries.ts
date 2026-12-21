@@ -238,6 +238,13 @@ export function replaceShiftInRota(queryClient: QueryClient, rotaRef: RotaRef, s
   );
 }
 
+type FetchShiftNowArguments = { rotaRef: RotaRef; shiftId: string };
+
+export async function fetchShiftNow({ rotaRef, shiftId }: FetchShiftNowArguments) {
+  const rota = await apiGet(rotaPath(rotaRef), rotaSchema);
+  return rota.shifts.find((shift) => shift.id === shiftId);
+}
+
 export function removeShiftFromRota(queryClient: QueryClient, rotaRef: RotaRef, shiftId: string) {
   setRota(queryClient, rotaRef, (rota) =>
     withShifts(
