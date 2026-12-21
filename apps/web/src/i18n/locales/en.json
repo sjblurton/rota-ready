@@ -34,6 +34,7 @@
     "venueAlreadyExists": "You already have a venue. Reload the page to open it.",
     "rotaAlreadyPublished": "This Week's Rota is already Published.",
     "shiftChanged": "This Shift was just updated. The page now shows the new version, so please answer again.",
+    "shiftOutOfDate": "Someone else changed this Shift while you had it open.",
     "shiftChangedReload": "This Shift was just updated, but the new version didn't load. Reload the page to see it.",
     "shiftStarted": "This Shift has already started, so you can't change your answer.",
     "staffMemberHasUpcomingShifts": "They still have upcoming Shifts. Delete those Shifts from the Rota first, then archive them.",

@@ -32,6 +32,7 @@ describe("the edit Shift contract's errors", () => {
           shift_overlaps: 409;
           shift_overlaps_other_department: 409;
           shift_no_close: 409;
+          shift_out_of_date: 409;
           staff_member_email_taken: 409;
         }>,
         Handler

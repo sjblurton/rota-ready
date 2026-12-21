@@ -1,4 +1,4 @@
-import { departmentWeekShiftPathSchema, shiftRequestSchema, shiftSchema } from '@rota-ready/shared';
+import { departmentWeekShiftPathSchema, shiftEditRequestSchema, shiftSchema } from '@rota-ready/shared';
 import { contract } from '#src/contracts/endpoint.js';
 
 const editShiftErrors = {
@@ -7,6 +7,7 @@ const editShiftErrors = {
   shift_overlaps: 409,
   shift_overlaps_other_department: 409,
   shift_no_close: 409,
+  shift_out_of_date: 409,
 } as const;
 
 export const editShiftContract = contract({
@@ -15,10 +16,10 @@ export const editShiftContract = contract({
   access: 'venueOwner',
   summary: "Edit a Shift on a Department's Rota",
   description:
-    "The Shift keeps its Department, whatever the new Role's Department is. Moving it to another Staff Member or another start or end resets the Staff Member's response to pending.",
+    "The Shift keeps its Department, whatever the new Role's Department is. Moving it to another Staff Member or another start or end resets the Staff Member's response to pending. The body carries the version of the Shift the person saw: when the Shift has changed since, the save is refused with shift_out_of_date and nothing is saved, unless the body says saveOverChanges. A body with neither saves as before.",
   params: departmentWeekShiftPathSchema,
   records: ['activeDepartmentInPath', 'shiftInPath'],
-  body: shiftRequestSchema,
+  body: shiftEditRequestSchema,
   response: { status: 200, schema: shiftSchema },
   errors: editShiftErrors,
 });

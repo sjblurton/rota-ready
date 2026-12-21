@@ -18,6 +18,7 @@ type ShiftArguments = {
 function shift({ id, staffMemberId, startsAt, endsAt, untilClose = false }: ShiftArguments): Shift {
   return {
     id,
+    version: 1,
     staffMemberId,
     startsAt,
     endsAt,

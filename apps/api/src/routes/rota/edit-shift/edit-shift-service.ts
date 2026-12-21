@@ -1,13 +1,16 @@
-import { apiErrorCode, type ShiftRequest } from '@rota-ready/shared';
+import { apiErrorCode, type ShiftRequest, type ShiftSaveCheck } from '@rota-ready/shared';
 import { RotaHistoryKind, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
-import { refuse } from '#src/lib/service-result.js';
+import { refuse, type Refused } from '#src/lib/service-result.js';
 import { recordRotaHistory, shiftSnapshotOf } from '#src/modules/rota-history/rota-history.js';
 import { addRotaRows, findRotaOfWeek, lockRotaUntilCommit, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { checkShift, type SavedShiftResult } from '#src/modules/shifts/shift-check.js';
 import { findShiftInWeek } from '#src/modules/shifts/shift-data.js';
+import { wasChangedSinceSeen } from '#src/modules/shifts/shift-version.js';
 import { updateLiveShift } from './edit-shift-data.js';
+
+type EditShiftResult = SavedShiftResult | Refused<'shift_out_of_date'>;
 
 type CreateEditShiftServiceArguments = { db: Db; clock: Clock };
 
@@ -18,6 +21,7 @@ type EditShiftArguments = {
   weekStart: string;
   shiftId: string;
   request: ShiftRequest;
+  saveCheck: ShiftSaveCheck;
 };
 
 export function createEditShiftService({ db, clock }: CreateEditShiftServiceArguments) {
@@ -28,16 +32,20 @@ export function createEditShiftService({ db, clock }: CreateEditShiftServiceArgu
     weekStart,
     shiftId,
     request,
-  }: EditShiftArguments): Promise<SavedShiftResult> {
+    saveCheck,
+  }: EditShiftArguments): Promise<EditShiftResult> {
     const rota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
     if (!rota) {
       return refuse(apiErrorCode.not_found);
     }
-    return db.$transaction(async (tx): Promise<SavedShiftResult> => {
+    return db.$transaction(async (tx): Promise<EditShiftResult> => {
       await lockRotaUntilCommit(tx, rota.id);
       const existing = await findShiftInWeek(tx, { id: shiftId, departmentId: department.id, weekStart });
       if (!existing) {
         return refuse(apiErrorCode.not_found);
+      }
+      if (wasChangedSinceSeen(existing, saveCheck)) {
+        return refuse(apiErrorCode.shift_out_of_date);
       }
       const checked = await checkShift(tx, { venue, weekStart, request, existing });
       if (!checked.ok) {
