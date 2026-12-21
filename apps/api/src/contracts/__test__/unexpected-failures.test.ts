@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleUnexpectedError } from '#src/lib/http-errors.js';
 import { createDb, type Db } from '#src/lib/db.js';
 import { refuse } from '#src/lib/service-result.js';
+import { createNewErrorAlerter } from '#src/modules/error-records/new-error-alert/create-new-error-alerter.js';
 import { createApiErrorRecorder } from '#src/modules/error-records/api-error-recorder.js';
 import { workerDatabaseUrl } from '#test/worker-database.js';
 import { accessGuards } from '#src/contracts/checks/access.js';
@@ -44,11 +45,19 @@ describe('recording an error code the endpoint contract does not list', () => {
     db = createDb(workerDatabaseUrl());
     await db.errorGroup.deleteMany();
     const clock = { now: () => new Date('2026-12-01T09:00:00Z') };
+    const logger = pino({ level: 'silent' });
     const recordApiFailure = createApiErrorRecorder({
       db,
       clock,
-      logger: pino({ level: 'silent' }),
+      logger,
       appVersion: 'v1',
+      alertNewError: createNewErrorAlerter({
+        emailSender: { send: () => Promise.resolve({ ok: true }) },
+        operatorEmails: [],
+        webUrl: 'http://web.test',
+        clock,
+        logger,
+      }),
     });
     const router = endpointRouter(
       [

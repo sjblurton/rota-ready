@@ -26,6 +26,7 @@ export async function addErrorOccurrence(db: DbClient, occurrence: Occurrence) {
   await db.errorOccurrence.create({
     data: { groupId: group.id, kind, stack, stackMapped, appVersion, browser, venueId, userId, occurredAt },
   });
+  return { isNewGroup: group.count === 1 };
 }
 
 export async function deleteOccurrencesOlderThan(db: DbClient, cutoff: Date, batchSize: number) {
