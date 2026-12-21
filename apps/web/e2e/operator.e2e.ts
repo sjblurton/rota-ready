@@ -207,6 +207,22 @@ test.describe.serial('The Operator page', () => {
     await screenshotCloseUp(dialog, { name: 'details', browserName, testInfo });
   });
 
+  test('mutes an error into the Muted list, and unmutes it', async ({ browserName }, testInfo) => {
+    const dialog = page.getByRole('dialog', { name: 'Error details' });
+    await dialog.getByRole('button', { name: 'Mute', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    const muted = page.getByRole('heading', { level: 3, name: 'Muted' }).locator('xpath=..');
+    const mutedRow = muted.getByRole('row', { name: new RegExp(errorMessage) });
+    await expect(mutedRow).toBeVisible();
+    await expect(page.getByRole('row', { name: new RegExp(errorMessage) })).toHaveCount(1);
+    await screenshotCloseUp(section('Errors'), { name: 'muted', browserName, testInfo });
+    await mutedRow.getByRole('button', { name: 'View' }).click();
+    await dialog.getByRole('button', { name: 'Unmute' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('heading', { level: 3, name: 'Muted' })).toHaveCount(0);
+    await expect(page.getByRole('row', { name: new RegExp(errorMessage) })).toBeVisible();
+  });
+
   test('lists the Staff Link error under its Venue without the link in it', async () => {
     await page.keyboard.press('Escape');
     const row = page.getByRole('row', { name: new RegExp(staffLinkErrorMessage) });

@@ -1,36 +1,27 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { errorGroupsQuery } from '@/features/operator/queries/error-queries/error-queries';
-import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/shadcn/components/ui/table';
-import { ErrorGroupRow } from './error-group-row/error-group-row';
-
-const columns = ['message', 'screen', 'count', 'firstSeen', 'lastSeen', 'source'] as const;
+import { ErrorGroupTable } from './error-group-table/error-group-table';
 
 export function ErrorsSection({ venueId }: { venueId: string | null }) {
   const { t } = useTranslation();
   const { data: groups } = useSuspenseQuery(errorGroupsQuery(venueId));
-
-  if (groups.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t('operator.errors.empty')}</p>;
-  }
+  const unmuted = groups.filter((group) => group.mutedAt === null);
+  const muted = groups.filter((group) => group.mutedAt !== null);
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          {columns.map((column) => (
-            <TableHead key={column}>{t(`operator.errors.columns.${column}`)}</TableHead>
-          ))}
-          <TableHead>
-            <span className="sr-only">{t('operator.errors.columns.actions')}</span>
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {groups.map((group) => (
-          <ErrorGroupRow key={group.id} group={group} />
-        ))}
-      </TableBody>
-    </Table>
+    <div className="flex flex-col gap-6">
+      {unmuted.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t('operator.errors.empty')}</p>
+      ) : (
+        <ErrorGroupTable groups={unmuted} />
+      )}
+      {muted.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-lg font-medium">{t('operator.errors.muted.title')}</h3>
+          <ErrorGroupTable groups={muted} />
+        </section>
+      )}
+    </div>
   );
 }

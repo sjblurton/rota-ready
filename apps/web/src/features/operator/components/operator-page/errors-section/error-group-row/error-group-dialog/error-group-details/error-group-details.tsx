@@ -1,21 +1,16 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { errorGroupDetailSchema } from '@rota-ready/shared';
-import { apiGet } from '@/lib/api/api';
+import { errorGroupQuery } from '@/features/operator/queries/error-queries/error-queries';
+import { useSetErrorMuted } from './error-mutations/error-mutations';
 import { seenAt } from '@/features/operator/components/operator-page/seen-at/seen-at';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
-
-function errorGroupQuery(groupId: string) {
-  return queryOptions({
-    queryKey: ['operator', 'errors', groupId],
-    queryFn: () => apiGet(`/api/operator/errors/${groupId}`, errorGroupDetailSchema),
-  });
-}
+import { Button } from '@/shadcn/components/ui/button';
 
 export function ErrorGroupDetails({ groupId }: { groupId: string }) {
   const { t } = useTranslation();
   const { data: detail, error } = useQuery(errorGroupQuery(groupId));
+  const changeMute = useSetErrorMuted(groupId);
 
   if (error) {
     return (
@@ -30,6 +25,22 @@ export function ErrorGroupDetails({ groupId }: { groupId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
+      <section className="flex flex-col gap-2">
+        <p className="text-sm text-muted-foreground">
+          {detail.mutedAt
+            ? t('operator.errors.dialog.mutedAt', { at: seenAt(detail.mutedAt) })
+            : t('operator.errors.dialog.notMuted')}
+        </p>
+        <Button
+          variant="outline"
+          size="sm"
+          className="self-start"
+          disabled={changeMute.isPending}
+          onClick={() => changeMute.mutate(detail.mutedAt === null)}
+        >
+          {detail.mutedAt ? t('operator.errors.dialog.unmute') : t('operator.errors.dialog.mute')}
+        </Button>
+      </section>
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-medium">{t('operator.errors.dialog.stack')}</h3>
         <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs">

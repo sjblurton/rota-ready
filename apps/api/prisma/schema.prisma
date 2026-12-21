@@ -474,6 +474,7 @@ model ErrorGroup {
   count       Int               @default(1)
   firstSeenAt DateTime          @map("first_seen_at") @db.Timestamptz
   lastSeenAt  DateTime          @map("last_seen_at") @db.Timestamptz
+  mutedAt     DateTime?         @map("muted_at") @db.Timestamptz
   occurrences ErrorOccurrence[]
 
   @@unique([source, message, screen])

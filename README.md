@@ -95,7 +95,7 @@ It never Publishes, edits or deletes a Shift. It only adds Shifts that passed th
 
 ### Usage and errors
 
-Rota Ready records how it is used and the errors people hit in its own Postgres database, with no third-party service and no analytics script. The Operator, whoever's email is in `OPERATOR_EMAILS`, reads them on one read-only page, `/operator`. Everyone else gets a 404.
+Rota Ready records how it is used and the errors people hit in its own Postgres database, with no third-party service and no analytics script. The Operator, whoever's email is in `OPERATOR_EMAILS`, reads them on one page, `/operator`, and can mute an error that is only noise. Everyone else gets a 404.
 
 - **Usage** is a page view or a named event. A page view records the screen as its route pattern, such as `/venues/:venueId/rota/:weekStart`, never the IDs in it. Named events come from one closed list in `packages/shared`, each with its own schema, so free text can't be logged by accident. A record holds the Venue, the User, the Plan and the time, and never a name, an email or anything typed.
 - **Errors** are crashes, 5xx responses and network failures from the browser and the Staff Link pages, plus the API's own 5xx errors. They are grouped by message and screen, with a count, first seen and last seen. The API maps a browser stack through the build's source map when it saves it, so the Operator reads the source file and line instead of a minified bundle.

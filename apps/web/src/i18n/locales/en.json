@@ -1119,6 +1119,9 @@
       "title": "Errors",
       "empty": "No errors recorded.",
       "open": "View",
+      "muted": {
+        "title": "Muted"
+      },
       "columns": {
         "message": "Message",
         "screen": "Screen",
@@ -1143,6 +1146,10 @@
       "dialog": {
         "title": "Error details",
         "loading": "Loading the error.",
+        "notMuted": "This error is in the main list.",
+        "mutedAt": "Muted since {{at}}. It stays in the Muted list and keeps counting.",
+        "mute": "Mute",
+        "unmute": "Unmute",
         "stack": "Stack",
         "minifiedStack": "This stack is minified: the source map for this version could not be read, so the frames point at the built bundle.",
         "noStack": "No stack was recorded.",

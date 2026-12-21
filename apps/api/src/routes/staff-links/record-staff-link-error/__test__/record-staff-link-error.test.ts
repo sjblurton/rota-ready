@@ -76,6 +76,7 @@ describe('POST /api/staff-links/:token/errors', () => {
           source: 'staff_link',
           message: 'Cannot read properties of undefined',
           screen: STAFF_LINK_SCREEN,
+          mutedAt: null,
           count: 1,
           firstSeenAt: NOW,
           lastSeenAt: NOW,
