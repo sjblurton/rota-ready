@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { errorGroupQuery } from '@/features/operator/queries/error-queries/error-queries';
-import { useSetErrorMuted } from '@/features/operator/queries/error-mutations/error-mutations';
+import { useSetErrorMuted } from './error-mutations/error-mutations';
 import { seenAt } from '@/features/operator/components/operator-page/seen-at/seen-at';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
