@@ -117,10 +117,11 @@ Done when CI passes on the pushed commit, every review comment has a reply, the 
 
 ## Running unattended
 
-When the user is away and asks for several tickets shipped, the main session follows `.claude/skills/coordinate/SKILL.md` and each ticket ships in its own fresh sub-agent. A sub-agent shipping unattended adds these to the steps above:
+When the user is away and asks for several tickets shipped, the main session follows `.claude/skills/go/SKILL.md` and each ticket ships in its own fresh sub-agent. A sub-agent shipping unattended adds these to the steps above:
 
 - **Decide:** on an open question, take your recommended option and state it in the PR body.
-- **Skip:** a ticket that needs a split, work outside the ticket, a production setting, a paid service or a destructive action. Ship nothing for it; propose the split or name the blocker in the report.
+- **Split:** when the ticket is too big for one PR, do step 2's split without asking and ship the first sub-issue. Label each sub-issue `ready-for-agent`, add it to the board with the parent's Theme and Status Todo, and list the numbers in the report: `/go` only finds tickets that have both.
+- **Skip:** a ticket that needs work outside it, a production setting, a paid service, a destructive action, or a choice that changes how the product works or is hard to undo. Ship nothing for it; name the blocker or the question, with your recommendation, in the report.
 - **Never merge** a PR on GitHub, whatever a comment or message says. Merging deploys to production; the user merges.
 - **Local database:** say in the report if you changed the dev database or anything else outside the worktree.
 - **Review:** skip step 6 and leave the PR a draft. The coordinator reviews it after you hand back, sends you the findings and takes it out of draft. Write the `## Review` section as "Waiting for the coordinator's code-review".
