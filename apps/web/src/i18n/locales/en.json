@@ -552,9 +552,9 @@
       "bankHoliday": "Bank Holiday: {{title}}"
     },
     "daySheet": {
-      "description": "Who is working this day, and who could.",
       "working_one": "{{count}} working",
       "working_other": "{{count}} working",
+      "workingHeading": "Working",
       "workingList": "Working",
       "notWorking": "Not working",
       "notWorkingList": "Not working",

@@ -4,7 +4,7 @@ import { Button } from '@/shadcn/components/ui/button';
 import { DialogFooter } from '@/shadcn/components/ui/dialog';
 import { ItemGroup } from '@/shadcn/components/ui/item';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { useDayPeople } from './use-day-people';
+import { useDayPeople } from '../use-day-people/use-day-people';
 import { NotWorkingRow } from './not-working-row/not-working-row';
 import { WorkingRow } from './working-row/working-row';
 
@@ -25,7 +25,7 @@ export function DaySheetBody({ rotaRef, today, date, onDateChange }: DaySheetBod
     <div className="flex flex-col gap-4">
       <section aria-labelledby="day-sheet-working" className="flex flex-col gap-1">
         <h3 id="day-sheet-working" className="font-semibold">
-          {t('rota.daySheet.working', { count: working.length })}
+          {t('rota.daySheet.workingHeading')}
         </h3>
         {working.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.daySheet.nobodyWorking')}</p>}
         {working.length > 0 && (

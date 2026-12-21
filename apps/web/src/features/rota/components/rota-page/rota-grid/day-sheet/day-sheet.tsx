@@ -1,8 +1,8 @@
 import { formatLocalDate } from '@rota-ready/shared';
 import { useState, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { WorkingCount } from './working-count/working-count';
 import { DaySheetBody } from './day-sheet-body/day-sheet-body';
 
 interface DaySheetProps {
@@ -13,7 +13,6 @@ interface DaySheetProps {
 }
 
 export function DaySheet({ rotaRef, today, date, trigger }: DaySheetProps) {
-  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [shownDate, setShownDate] = useState(date);
 
@@ -28,7 +27,7 @@ export function DaySheet({ rotaRef, today, date, trigger }: DaySheetProps) {
       onOpenChange={changeOpen}
       trigger={trigger}
       title={formatLocalDate(shownDate)}
-      description={t('rota.daySheet.description')}
+      description={<WorkingCount rotaRef={rotaRef} today={today} date={shownDate} />}
     >
       <DaySheetBody rotaRef={rotaRef} today={today} date={shownDate} onDateChange={setShownDate} />
     </FormDialog>
