@@ -27,6 +27,7 @@ export function StaffPhoneRow({ venueId, staffMember }: StaffPhoneRowProps) {
       <FormDialog
         open={open}
         onOpenChange={setOpen}
+        fullScreenUntil="lg"
         trigger={
           <Button
             variant="ghost"

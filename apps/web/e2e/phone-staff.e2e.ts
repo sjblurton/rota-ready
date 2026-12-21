@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { openPageIn, screenshotStep } from './journey-page';
 import {
   addRole,
@@ -14,6 +14,11 @@ import {
 const venueName = 'The Bell';
 const phone360 = { width: 360, height: 740 };
 const names = ['Ana Ash', 'Bo Birch', 'Cy Cole', 'Di Dunn', 'Ed East', 'Flo Fox', 'Gus Gray', 'Hal Hunt'];
+
+async function expectFillsTheScreen(dialog: Locator) {
+  await expect.poll(async () => (await dialog.boundingBox())?.width).toBe(820);
+  await expect.poll(async () => (await dialog.boundingBox())?.height).toBe(1180);
+}
 
 test.describe.serial('The phone Staff page', () => {
   let context: BrowserContext;
@@ -176,5 +181,24 @@ test.describe.serial('The phone Staff page', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(list().getByRole('button', { name: /Bo Birchall/ })).toHaveCount(0);
+  });
+
+  test('fills the screen with a person and a form on a tablet 820 px wide too', async () => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await expect(list()).toBeVisible();
+    await list()
+      .getByRole('button', { name: /Ana Ash/ })
+      .click();
+    const ana = page.getByRole('dialog', { name: 'Ana Ash' });
+    await expect(ana).toBeVisible();
+    await expectFillsTheScreen(ana);
+    await ana.getByRole('button', { name: /^Roles/ }).click();
+    const roles = page.getByRole('dialog', { name: 'Roles' });
+    await expect(roles).toBeVisible();
+    await expectFillsTheScreen(roles);
+    await page.goBack();
+    await expect(roles).toBeHidden();
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 });
