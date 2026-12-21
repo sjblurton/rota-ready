@@ -16,6 +16,7 @@ import {
 
 const venueName = 'The Mill';
 const staffName = 'Pat Split';
+const nightOwlName = 'Nia Night';
 const phone390 = { width: 390, height: 844 };
 
 async function optionStates(select: Locator) {
@@ -62,6 +63,17 @@ test.describe.serial('Hours someone already works on a phone', () => {
     await logIn(page, owner, venueName);
     week = addDays(await thisWeekShownTo(page, venueId), 7);
     day = addDays(week, 1);
+    const nightOwl = await addStaffMember(owner, venueId, { name: nightOwlName, roleId: role.id });
+    await addShift(
+      owner,
+      { id: venueId, timeZone: 'Europe/London' },
+      { staffMemberId: nightOwl.id, date: addDays(week, 4), startTime: '10:00', endTime: '12:00' },
+    );
+    await addUnavailableEveryWeek(owner, {
+      venueId,
+      staffMemberId: nightOwl.id,
+      entry: { days: 'tuesday', time: 'before', endsAt: '06:00' },
+    });
     await addUnavailableEveryWeek(owner, {
       venueId,
       staffMemberId: staffMember.id,
@@ -136,5 +148,24 @@ test.describe.serial('Hours someone already works on a phone', () => {
     expect({ own: states['10:00'], other: states['15:00'] }).toEqual({ own: false, other: true });
     await expect(dialog.getByText('Already working 14:00 to 18:00')).toBeVisible();
     await expect(dialog.getByText('Already working 09:00 to 14:00')).toHaveCount(0);
+  });
+
+  test('clears an End that the new Start makes taken', async () => {
+    const dialog = await openAddShift();
+    await dialog.getByLabel('Start').selectOption('18:00');
+    await dialog.getByLabel('End').selectOption('20:00');
+    await dialog.getByLabel('Start').selectOption('07:00');
+    await expect(dialog.getByLabel('End')).toHaveValue('');
+  });
+
+  test('marks an end time after midnight that runs into the next day’s Unavailable time', async () => {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await page
+      .getByRole('button', { name: new RegExp(`^Add Shift for ${nightOwlName}, ${formatLocalDate(week)}`) })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
+    await dialog.getByLabel('Start').selectOption('20:00');
+    await expect(dialog.getByLabel('End').locator('option[value="02:00"]')).toContainText('unavailable');
+    await expect(dialog.getByLabel('End').locator('option[value="23:00"]')).not.toContainText('unavailable');
   });
 });

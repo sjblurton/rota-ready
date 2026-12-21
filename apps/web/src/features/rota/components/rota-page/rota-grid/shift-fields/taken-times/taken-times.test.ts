@@ -6,6 +6,7 @@ const day: DayOfStaffMember = {
   timeZone: 'Europe/London',
   shifts: [{ startsAt: new Date('2026-12-22T09:00:00Z'), endsAt: new Date('2026-12-22T14:00:00Z') }],
   unavailableTimes: [{ startsAt: '20:00', endsAt: null }],
+  nextDayUnavailableTimes: [],
 };
 
 describe('start times on a day with a Shift 09:00 to 14:00 and Unavailable from 20:00', () => {
@@ -45,5 +46,76 @@ describe('the notes', () => {
       working: [{ from: '09:00', to: '14:00' }],
       unavailable: [{ from: '20:00', to: '24:00' }],
     });
+  });
+});
+
+describe('an overnight Shift', () => {
+  const tuesdayBefore0600 = {
+    ...day,
+    shifts: [],
+    unavailableTimes: [],
+    nextDayUnavailableTimes: [{ startsAt: null, endsAt: '06:00' }],
+  };
+
+  it('marks an end time after midnight that falls in the next day’s Unavailable time', () => {
+    expect(endTimeState({ startTime: '20:00', time: '02:00', day: tuesdayBefore0600 })).toBe('unavailable');
+  });
+
+  it('leaves an end time before midnight free', () => {
+    expect(endTimeState({ startTime: '20:00', time: '23:00', day: tuesdayBefore0600 })).toBe('free');
+  });
+});
+
+describe('on a day the clocks change', () => {
+  const unavailableFrom2000 = { ...day, shifts: [], unavailableTimes: [{ startsAt: '20:00', endsAt: null }] };
+
+  it('keeps Unavailable after 20:00 running to the end of a 25-hour day', () => {
+    expect(startTimeState('23:15', { ...unavailableFrom2000, date: '2026-10-25' })).toBe('unavailable');
+  });
+
+  it('does not run Unavailable after 20:00 into the next day on a 23-hour day', () => {
+    const shiftAfterMidnight = {
+      startsAt: new Date('2027-03-28T23:30:00Z'),
+      endsAt: new Date('2027-03-29T00:00:00Z'),
+    };
+    expect(workingRanges({ ...day, date: '2027-03-28', shifts: [shiftAfterMidnight] })).toEqual([]);
+  });
+
+  it('lists a Shift late on a 25-hour day', () => {
+    const lateShift = { startsAt: new Date('2026-10-25T23:15:00Z'), endsAt: new Date('2026-10-25T23:45:00Z') };
+    expect(workingRanges({ ...day, date: '2026-10-25', shifts: [lateShift] })).toEqual([
+      { from: '23:15', to: '23:45' },
+    ]);
+  });
+});
+
+describe('a Shift from the day before running past midnight', () => {
+  it('blocks the early hours', () => {
+    const early = {
+      ...day,
+      shifts: [{ startsAt: new Date('2026-12-21T20:00:00Z'), endsAt: new Date('2026-12-22T02:00:00Z') }],
+    };
+    expect([startTimeState('01:45', early), startTimeState('02:00', early)]).toEqual(['working', 'free']);
+  });
+});
+
+describe('a Shift that touches another Shift', () => {
+  it('can start where the other ends', () => {
+    expect(startTimeState('14:00', day)).toBe('free');
+  });
+
+  it('can end where the other starts', () => {
+    expect(endTimeState({ startTime: '08:00', time: '09:00', day })).toBe('free');
+  });
+
+  it('can fill the gap exactly', () => {
+    const twoShifts = {
+      ...day,
+      shifts: [
+        { startsAt: new Date('2026-12-22T09:00:00Z'), endsAt: new Date('2026-12-22T14:00:00Z') },
+        { startsAt: new Date('2026-12-22T17:00:00Z'), endsAt: new Date('2026-12-22T22:00:00Z') },
+      ],
+    };
+    expect(endTimeState({ startTime: '14:00', time: '17:00', day: twoShifts })).toBe('free');
   });
 });

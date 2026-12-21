@@ -1,7 +1,14 @@
-import { formatTime, quarterHourTimes, shiftEndsAt, zonedTimeToUtc, type Interval } from '@rota-ready/shared';
+import {
+  addDays,
+  formatTime,
+  quarterHourTimes,
+  shiftEndsAt,
+  wholeDaysOf,
+  zonedTimeToUtc,
+  type Interval,
+} from '@rota-ready/shared';
 
 const QUARTER_HOUR_MS = 15 * 60_000;
-const DAY_MS = 24 * 60 * 60_000;
 const QUARTER_HOURS = quarterHourTimes();
 
 export const timeState = { free: 'free', working: 'working', unavailable: 'unavailable' } as const;
@@ -12,20 +19,32 @@ export interface DayOfStaffMember {
   date: string;
   timeZone: string;
   shifts: Interval[];
-  unavailableTimes: { startsAt: string | null; endsAt: string | null }[];
+  unavailableTimes: UnavailableTime[];
+  nextDayUnavailableTimes: UnavailableTime[];
 }
+
+type UnavailableTime = { startsAt: string | null; endsAt: string | null };
 
 function overlap(a: Interval, b: Interval) {
   return a.startsAt < b.endsAt && b.startsAt < a.endsAt;
 }
 
-function unavailableIntervals({ date, timeZone, unavailableTimes }: DayOfStaffMember): Interval[] {
-  return unavailableTimes.map(({ startsAt, endsAt }) => ({
-    startsAt: zonedTimeToUtc({ localDate: date, time: startsAt ?? '00:00', timeZone }),
-    endsAt: endsAt
-      ? zonedTimeToUtc({ localDate: date, time: endsAt, timeZone })
-      : new Date(zonedTimeToUtc({ localDate: date, time: '00:00', timeZone }).getTime() + DAY_MS),
-  }));
+type IntervalOfArguments = { date: string; timeZone: string; time: UnavailableTime };
+
+function intervalOf({ date, timeZone, time }: IntervalOfArguments): Interval {
+  const wholeDay = wholeDaysOf({ firstDate: date, lastDate: date, timeZone });
+  return {
+    startsAt: time.startsAt ? zonedTimeToUtc({ localDate: date, time: time.startsAt, timeZone }) : wholeDay.startsAt,
+    endsAt: time.endsAt ? zonedTimeToUtc({ localDate: date, time: time.endsAt, timeZone }) : wholeDay.endsAt,
+  };
+}
+
+function unavailableIntervals({ date, timeZone, unavailableTimes, nextDayUnavailableTimes }: DayOfStaffMember) {
+  const nextDate = addDays(date, 1);
+  return [
+    ...unavailableTimes.map((time) => intervalOf({ date, timeZone, time })),
+    ...nextDayUnavailableTimes.map((time) => intervalOf({ date: nextDate, timeZone, time })),
+  ];
 }
 
 function stateOfInterval(interval: Interval, day: DayOfStaffMember): TimeState {
@@ -61,8 +80,7 @@ export interface TimeRange {
 }
 
 export function workingRanges({ date, timeZone, shifts }: DayOfStaffMember): TimeRange[] {
-  const startsAt = zonedTimeToUtc({ localDate: date, time: '00:00', timeZone });
-  const wholeDay = { startsAt, endsAt: new Date(startsAt.getTime() + DAY_MS) };
+  const wholeDay = wholeDaysOf({ firstDate: date, lastDate: date, timeZone });
   return shifts
     .filter((shift) => overlap(shift, wholeDay))
     .toSorted((a, b) => a.startsAt.getTime() - b.startsAt.getTime())

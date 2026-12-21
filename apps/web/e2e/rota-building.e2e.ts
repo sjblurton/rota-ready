@@ -359,31 +359,28 @@ test.describe.serial('Building the Rota', () => {
     await expect(addShiftButton({ staffMemberName: 'Sam Jones', day: nextWeek })).toBeFocused();
   });
 
-  test('rejects a Shift that overlaps one the Staff Member already has', async () => {
+  test('blocks a time inside a Shift the Staff Member already has, and says so', async () => {
     await addShiftButton({ staffMemberName: 'Sam Jones', day: nextWeek }).click();
-    await addShiftDialog().getByLabel('Start').selectOption('09:00');
-    await addShiftDialog().getByLabel('End').selectOption('17:00');
-    await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
-    await expect(addShiftDialog().getByText('This Staff Member already has a Shift at that time.')).toBeVisible();
+    const start = addShiftDialog().getByLabel('Start');
+    await expect(start.locator('option[value="09:00"]')).toBeDisabled();
+    await expect(start.locator('option[value="09:00"]')).toHaveText('09:00 · working');
+    await expect(start.locator('option[value="17:00"]')).toBeEnabled();
+    await expect(addShiftDialog().getByText('Already working 09:00 to 17:00')).toBeVisible();
   });
 
   test('offers Start times on the 24-hour clock in quarter-hour steps', async () => {
     const options = addShiftDialog().getByLabel('Start').getByRole('option');
     await expect(options).toHaveCount(97);
     const labels = await options.allTextContents();
-    expect(labels.filter((label) => label !== 'Choose a time')).toEqual(quarterHourTimes());
+    expect(labels.filter((label) => label !== 'Choose a time').map((label) => label.split(' · ', 1)[0])).toEqual(
+      quarterHourTimes(),
+    );
   });
 
-  test("rejects a Shift that overlaps last Week's Overnight Shift running into Monday", async () => {
-    await addShiftDialog().getByLabel('Start').selectOption('01:00');
-    await addShiftDialog().getByLabel('End').selectOption('05:00');
-    await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
-    await expect(addShiftDialog().getByText('This Staff Member already has a Shift at that time.')).toBeVisible();
-  });
-
-  test('clears the overlap message once the Start changes', async () => {
-    await addShiftDialog().getByLabel('Start').selectOption('06:00');
-    await expect(addShiftDialog().getByText('This Staff Member already has a Shift at that time.')).toBeHidden();
+  test("blocks the early hours of Monday that last Week's Overnight Shift runs into", async () => {
+    const start = addShiftDialog().getByLabel('Start');
+    await expect(start.locator('option[value="01:00"]')).toBeDisabled();
+    await expect(start.locator('option[value="02:00"]')).toBeEnabled();
     await addShiftDialog().getByRole('button', { name: 'Cancel' }).click();
   });
 
@@ -404,17 +401,19 @@ test.describe.serial('Building the Rota', () => {
     await expect(dialog.getByLabel('End')).toHaveValue('17:00');
   });
 
-  test('refuses to move a Shift onto a time its new Staff Member is already working', async () => {
+  test('clears the End and marks the Start when the new Staff Member is already working that time', async () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Staff Member').selectOption({ label: 'Alex Smith' });
-    await dialog.getByRole('button', { name: 'Save changes' }).click();
-    await expect(dialog.getByText('This Staff Member already has a Shift at that time.')).toBeVisible();
+    await expect(dialog.getByLabel('End')).toHaveValue('');
+    await expect(dialog.getByLabel('Start').locator('option[value="09:00"]')).toHaveText('09:00 · working');
+    await expect(dialog.getByText('Already working 09:00 to 17:00')).toBeVisible();
   });
 
   test('moves the Shift to another Staff Member and another day', async () => {
     const tuesday = addDays(nextWeek, 1);
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Day').selectOption({ label: formatLocalDate(tuesday) });
+    await dialog.getByLabel('End').selectOption('17:00');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
     await expect(rotaCell({ staffMemberName: 'Alex Smith', day: tuesday }, nextWeek)).toHaveText('09:00–17:00');
