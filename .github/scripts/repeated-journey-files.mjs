@@ -26,9 +26,12 @@ export function journeyFilesChangedSince({ repositoryRoot, base }) {
     .toSorted();
 }
 
+function toWebPath(file) {
+  return path.relative('apps/web', file);
+}
+
 export function planRepeats(changedFiles) {
   const repeats = repeatsFor(changedFiles.length);
-  const toWebPath = (file) => path.relative('apps/web', file);
   const onTheirOwn = changedFiles.filter((file) => FILES_RUN_ON_THEIR_OWN.includes(file));
   const together = changedFiles.filter((file) => !FILES_RUN_ON_THEIR_OWN.includes(file));
   return {
@@ -36,7 +39,7 @@ export function planRepeats(changedFiles) {
     files: repeats > 0 ? together.map(toWebPath) : [],
     filesOnTheirOwn: repeats > 0 ? onTheirOwn.map(toWebPath) : [],
     warning:
-      changedFiles.length > 0 && repeats === 0
+      repeats === 0 && changedFiles.length > 0
         ? `${changedFiles.length} journey files changed, too many to repeat each ${FEWEST_REPEATS} times within ${FILE_RUN_BUDGET} file runs, so none are repeated. Run them with --repeat-each yourself.`
         : '',
   };
@@ -56,5 +59,6 @@ function writeOutputs({ repeats, files, filesOnTheirOwn, warning }) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  writeOutputs(planRepeats(journeyFilesChangedSince({ repositoryRoot: process.cwd(), base: process.argv[2] })));
+  const changedFiles = journeyFilesChangedSince({ repositoryRoot: process.cwd(), base: process.argv[2] });
+  writeOutputs(planRepeats(changedFiles));
 }
