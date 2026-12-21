@@ -137,8 +137,8 @@ describe('ci-report comparison with main', () => {
       expect(report).toContain('### Less coverage than `main`');
     });
 
-    it('leaves out a new file, which has no coverage before', () => {
-      expect(report).not.toContain('new-page.tsx');
+    it('lists a new file with lines not run, because the total dropped', () => {
+      expect(report).toContain('| `new-page.tsx` | new | 0.0% / 0.0% | new, 0 of 12 lines run |');
     });
 
     it('names the code it no longer reaches', () => {
@@ -234,6 +234,26 @@ describe('ci-report comparison with main', () => {
     });
 
     it('leaves the name out of the report', () => {
+      expect(report).not.toContain('<img>');
+    });
+  });
+
+  describe('when this run has a web file name that could break the table', () => {
+    beforeEach(() => {
+      writeMain();
+      writeJourney({
+        'src/steady.ts': fileMetrics(metric(8, 10), metric(4, 6)),
+        'src/shrinking.ts': fileMetrics(metric(10, 10), metric(2, 2)),
+        'src/a|b`<img>.ts': fileMetrics(metric(0, 5), metric(0, 0)),
+      });
+      runReport({ BASE_SHA: MAIN_COMMIT });
+    });
+
+    it('lists the new file, which has lines not run', () => {
+      expect(report).toContain('| `a_b__img_.ts` |');
+    });
+
+    it('keeps the unsafe characters out of the report', () => {
       expect(report).not.toContain('<img>');
     });
   });

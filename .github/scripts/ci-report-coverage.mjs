@@ -1,5 +1,6 @@
 import { compareMetric, describeChange } from './journey-coverage-comparison.mjs';
 import { describeMainCommit } from './journey-coverage-main.mjs';
+import { droppedFiles, hasTotalDropped } from './ci-report-dropped-files.mjs';
 import { mainTotalsOf } from './ci-report-measures.mjs';
 
 export function formatPercent({ covered, total }) {
@@ -90,20 +91,13 @@ function joined(names) {
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
-function hasDropped(measure) {
-  if (!measure.isMeasured || !measure.mainFiles) {
-    return false;
-  }
-  const metrics = measure.doesCountBranchDrops ? ['lines', 'branches'] : ['lines'];
-  return metrics.some((metric) => change({ measure, metric }).isDrop);
-}
-
 export function dropWarningLines({ measures }) {
-  const dropped = measures.filter(hasDropped).map(({ name }) => name);
+  const dropped = measures.filter(hasTotalDropped).map(({ name }) => name);
   if (dropped.length === 0) {
     return [];
   }
-  return [`**Warning: coverage dropped from \`main\` in ${joined(dropped)}.** The files behind it are below.`, ''];
+  const pointer = droppedFiles(measures).length > 0 ? ' The files behind it are below.' : '';
+  return [`**Warning: coverage dropped from \`main\` in ${joined(dropped)}.**${pointer}`, ''];
 }
 
 export function coverageLines({ measures, journey, main, mainPackages, baseSha }) {

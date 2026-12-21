@@ -1,6 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
+export function isSafeFileName(path) {
+  return safeFileName.test(path);
+}
+
+const safeFileName = /^(apps|packages)\/[\w-]+\/[\w@$()[\]./+-]+$/;
+
 export const packages = [
   { name: 'API', dir: 'apps/api' },
   { name: 'Shared', dir: 'packages/shared' },
@@ -41,7 +47,7 @@ export function packageFiles({ summary, dir }) {
   const files = new Map();
   for (const [file, { lines, branches }] of Object.entries(summary)) {
     const path = file === 'total' ? undefined : repositoryPath({ file, dir });
-    if (path) {
+    if (path && safeFileName.test(path)) {
       files.set(path, { lines, branches });
     }
   }

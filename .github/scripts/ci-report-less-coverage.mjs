@@ -1,4 +1,5 @@
-import { MOVED_FILES_SHOWN, movedFiles } from './journey-coverage-comparison.mjs';
+import { MOVED_FILES_SHOWN } from './journey-coverage-comparison.mjs';
+import { droppedFiles } from './ci-report-dropped-files.mjs';
 import { formatPercent } from './ci-report-coverage.mjs';
 import { shortNames } from './ci-report-file-names.mjs';
 
@@ -6,18 +7,10 @@ function figures({ metrics }) {
   return `${formatPercent(metrics.lines)} / ${formatPercent(metrics.branches)}`;
 }
 
-function row({ before, now, reason, isRemoved, name }) {
+function row({ before, now, reason, isRemoved, isNew, name }) {
+  const beforeCell = isNew ? 'new' : figures({ metrics: before });
   const nowCell = isRemoved ? 'removed' : figures({ metrics: now });
-  return `| \`${name}\` | ${figures({ metrics: before })} | ${nowCell} | ${reason} |`;
-}
-
-function droppedFiles(measures) {
-  return measures
-    .filter(({ isMeasured, mainFiles }) => isMeasured && mainFiles)
-    .flatMap(({ files, mainFiles, noise, doesCountBranchDrops }) =>
-      movedFiles({ files, mainFiles, noise, doesCountBranchDrops }).filter(({ isDrop }) => isDrop),
-    )
-    .toSorted((first, second) => second.increase - first.increase || first.file.localeCompare(second.file));
+  return `| \`${name}\` | ${beforeCell} | ${nowCell} | ${reason} |`;
 }
 
 export function lessCoverageLines({ measures }) {

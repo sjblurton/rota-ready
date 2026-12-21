@@ -30,4 +30,11 @@ describe('shortNames', () => {
       expect([...names.values()]).toEqual(['x/src/index.ts', 'y/src/index.ts']);
     });
   });
+
+  describe('when a name holds characters that break a markdown table', () => {
+    it('leaves them out', () => {
+      const names = shortNames(['apps/web/src/a|b`<img>.ts']);
+      expect([...names.values()]).toEqual(['a_b__img_.ts']);
+    });
+  });
 });

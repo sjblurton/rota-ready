@@ -109,7 +109,7 @@ describe('ci-report comparison of the API and packages with main', () => {
       writeSummary({
         dir: 'apps/api',
         files: {
-          'src/users.ts': fileMetrics(metric(10, 10), metric(1, 4)),
+          'src/users.ts': fileMetrics(metric(10, 10), metric(0, 4)),
           'src/index.ts': fileMetrics(metric(10, 10), metric(2, 2)),
         },
       });
@@ -124,15 +124,154 @@ describe('ci-report comparison of the API and packages with main', () => {
     });
 
     it('shows how far the API branches went down', () => {
-      expect(report).toContain('- API: 100.0% lines (same as `main`), 50.0% branches (down 50.0 from `main`)');
+      expect(report).toContain('- API: 100.0% lines (same as `main`), 33.3% branches (down 66.7 from `main`)');
     });
 
     it('lists the file of each package that dropped, by file name', () => {
-      expect(report).toContain('| `users.ts` | 100.0% / 100.0% | 100.0% / 25.0% | 3 branches no longer run |');
+      expect(report).toContain('| `users.ts` | 100.0% / 100.0% | 100.0% / 0.0% | 4 branches no longer run |');
     });
 
     it('lists the Shared file too', () => {
       expect(report).toContain('| `dates.ts` | 100.0% / 100.0% | 90.0% / 100.0% | 1 lines no longer run |');
+    });
+  });
+
+  describe('when the API gets a file that main left out of its summary because of its name', () => {
+    beforeEach(() => {
+      writeMain({ 'apps/api': apiMain });
+      writeSummary({
+        dir: 'apps/api',
+        files: {
+          'src/users.ts': fileMetrics(metric(10, 10), metric(4, 4)),
+          'src/index.ts': fileMetrics(metric(10, 10), metric(2, 2)),
+          'src/odd name.ts': fileMetrics(metric(0, 40), metric(0, 10)),
+        },
+      });
+      runReport({ BASE_SHA: MAIN_COMMIT });
+    });
+
+    it('totals both sides from the same files, so shows no warning', () => {
+      expect(report).not.toContain('Warning');
+    });
+  });
+
+  describe('when the API loses a couple of lines, as a run on another day can', () => {
+    beforeEach(() => {
+      writeMain({ 'apps/api': apiMain });
+      writeSummary({
+        dir: 'apps/api',
+        files: {
+          'src/users.ts': fileMetrics(metric(8, 10), metric(4, 4)),
+          'src/index.ts': fileMetrics(metric(10, 10), metric(2, 2)),
+        },
+      });
+      runReport({ BASE_SHA: MAIN_COMMIT });
+    });
+
+    it('calls it the same as main', () => {
+      expect(report).toContain('- API: 90.0% lines (same as `main`), 100.0% branches (same as `main`)');
+    });
+
+    it('shows no warning', () => {
+      expect(report).not.toContain('Warning');
+    });
+  });
+
+  describe('when a new file is not fully covered and the API total drops', () => {
+    beforeEach(() => {
+      writeMain({ 'apps/api': apiMain });
+      writeSummary({
+        dir: 'apps/api',
+        files: {
+          'src/users.ts': fileMetrics(metric(10, 10), metric(4, 4)),
+          'src/index.ts': fileMetrics(metric(10, 10), metric(2, 2)),
+          'src/new-feature.ts': fileMetrics(metric(2, 10), metric(0, 0)),
+        },
+      });
+      runReport({ BASE_SHA: MAIN_COMMIT });
+    });
+
+    it('lists the new file with how much of it runs', () => {
+      expect(report).toContain('| `new-feature.ts` | new | 20.0% / n/a | new, 2 of 10 lines run |');
+    });
+
+    it('says the files are below', () => {
+      expect(report).toContain('The files behind it are below.');
+    });
+  });
+
+  describe('when a new file is fully covered', () => {
+    beforeEach(() => {
+      writeMain({ 'apps/api': apiMain });
+      writeSummary({
+        dir: 'apps/api',
+        files: {
+          'src/users.ts': fileMetrics(metric(10, 10), metric(4, 4)),
+          'src/index.ts': fileMetrics(metric(10, 10), metric(2, 2)),
+          'src/new-feature.ts': fileMetrics(metric(10, 10), metric(0, 0)),
+        },
+      });
+      runReport({ BASE_SHA: MAIN_COMMIT });
+    });
+
+    it('leaves it out', () => {
+      expect(report).not.toContain('new-feature.ts');
+    });
+  });
+
+  describe('when the total dropped but no file moved by more than its own noise', () => {
+    beforeEach(() => {
+      writeMain({
+        'apps/api': {
+          'apps/api/src/a.ts': savedMetrics([10, 10], [0, 0]),
+          'apps/api/src/b.ts': savedMetrics([10, 10], [0, 0]),
+          'apps/api/src/c.ts': savedMetrics([10, 10], [0, 0]),
+        },
+      });
+      writeSummary({
+        dir: 'apps/api',
+        files: {
+          'src/a.ts': fileMetrics(metric(9, 10), metric(0, 0)),
+          'src/b.ts': fileMetrics(metric(9, 10), metric(0, 0)),
+          'src/c.ts': fileMetrics(metric(9, 10), metric(0, 0)),
+        },
+      });
+      runReport({ BASE_SHA: MAIN_COMMIT });
+    });
+
+    it('still warns', () => {
+      expect(report).toContain('**Warning: coverage dropped from `main` in API.**');
+    });
+
+    it('does not say files are below', () => {
+      expect(report).not.toContain('The files behind it are below.');
+    });
+  });
+
+  describe('when a file moved to another folder and another file really dropped', () => {
+    beforeEach(() => {
+      writeMain({
+        'apps/api': {
+          'apps/api/src/old/users.ts': savedMetrics([10, 10], [4, 4]),
+          'apps/api/src/index.ts': savedMetrics([10, 10], [2, 2]),
+        },
+      });
+      writeSummary({
+        dir: 'apps/api',
+        files: {
+          'src/new/users.ts': fileMetrics(metric(10, 10), metric(4, 4)),
+          'src/index.ts': fileMetrics(metric(5, 10), metric(2, 2)),
+        },
+      });
+      runReport({ BASE_SHA: MAIN_COMMIT });
+    });
+
+    it('lists the real drop', () => {
+      expect(report).toContain('| `index.ts` |');
+    });
+
+    it('does not list the moved file as removed', () => {
+      expect(report).not.toContain('users.ts');
     });
   });
 

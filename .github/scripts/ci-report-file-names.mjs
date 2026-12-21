@@ -1,5 +1,9 @@
 function tail({ path, depth }) {
-  return path.split('/').slice(-depth).join('/');
+  return path
+    .split('/')
+    .slice(-depth)
+    .join('/')
+    .replaceAll(/[^\w@$()[\]./+-]/g, '_');
 }
 
 export function shortNames(paths) {

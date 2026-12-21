@@ -2,13 +2,18 @@ import { NOISE, NO_NOISE } from './journey-coverage-comparison.mjs';
 import { sumMetric } from './journey-coverage.mjs';
 import { packageFiles } from './ci-report-vitest-coverage.mjs';
 
+const API_NOISE = {
+  lines: { total: 2, file: 1 },
+  branches: { total: 3, file: 2 },
+};
+
 const noiseByDirectory = {
-  'apps/api': NO_NOISE,
+  'apps/api': API_NOISE,
   'packages/shared': NO_NOISE,
   'packages/eslint-config': NO_NOISE,
 };
 
-function totalsOf({ lines, branches }) {
+function journeyTotalsOf({ lines, branches }) {
   return {
     lines: { covered: lines.covered, total: lines.total },
     branches: { covered: branches.covered, total: branches.total },
@@ -24,11 +29,12 @@ function packageMeasure({ name, dir, summary }, mainPackages) {
   if (!summary) {
     return { name, isMeasured: false };
   }
+  const files = packageFiles({ summary, dir });
   return {
     name,
     isMeasured: true,
-    totals: totalsOf(summary.total),
-    files: packageFiles({ summary, dir }),
+    totals: mainTotalsOf(files),
+    files,
     mainFiles: mainFilesOf({ mainPackages, dir }),
     noise: noiseByDirectory[dir],
     doesCountBranchDrops: true,
@@ -42,7 +48,7 @@ function webMeasure({ journey, main }) {
   return {
     name: 'Web',
     isMeasured: true,
-    totals: totalsOf(journey),
+    totals: journeyTotalsOf(journey),
     files: journey.files,
     mainFiles: main?.files,
     noise: NOISE,

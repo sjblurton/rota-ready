@@ -1,12 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { packages } from './ci-report-vitest-coverage.mjs';
+import { isSafeFileName, packages } from './ci-report-vitest-coverage.mjs';
 import { isSafeCommit } from './journey-coverage-main.mjs';
 
 export const mainPackageCoverageDirectory = 'main-package-coverage';
 export const mainPackageSummaryFile = 'package-coverage-main.json';
-
-const safeFileName = /^(apps|packages)\/[\w-]+\/[\w@$()[\]./+-]+$/;
 
 function readSummary(file) {
   try {
@@ -28,9 +26,7 @@ export function readMainPackageCoverage(repositoryRoot) {
   const files = new Map(
     packages.map(({ dir }) => [
       dir,
-      new Map(
-        Object.entries(saved[dir] ?? {}).filter(([name]) => name.startsWith(`${dir}/`) && safeFileName.test(name)),
-      ),
+      new Map(Object.entries(saved[dir] ?? {}).filter(([name]) => name.startsWith(`${dir}/`) && isSafeFileName(name))),
     ]),
   );
   if (files.values().every((measured) => measured.size === 0)) {

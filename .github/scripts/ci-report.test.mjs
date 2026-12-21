@@ -34,7 +34,10 @@ describe('ci-report journey coverage', () => {
     writeFile('apps/web/src/types.d.ts', '');
     writeFile(
       'apps/api/coverage/coverage-summary.json',
-      JSON.stringify({ total: { lines: metric(5, 10), branches: metric(1, 2) } }),
+      JSON.stringify({
+        total: { lines: metric(5, 10), branches: metric(1, 2) },
+        '/work/apps/api/src/users.ts': { lines: metric(5, 10), branches: metric(1, 2) },
+      }),
     );
     writeFile(
       'apps/web/coverage/coverage-summary.json',
