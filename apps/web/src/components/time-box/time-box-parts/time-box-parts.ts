@@ -32,10 +32,10 @@ export function markOfHour(hour: string, markOf: MarkOf | undefined): TimeMark {
   if (marks.has('free')) {
     return 'free';
   }
-  if (marks.has('working')) {
-    return 'working';
+  if (marks.has('unavailable')) {
+    return 'unavailable';
   }
-  return marks.has('blocked') ? 'blocked' : 'unavailable';
+  return marks.has('working') ? 'working' : 'blocked';
 }
 
 type MinutesToKeepArguments = { hour: string; minutes: string; markOf: MarkOf | undefined };
@@ -44,5 +44,10 @@ export function minutesToKeep({ hour, minutes, markOf }: MinutesToKeepArguments)
   if (isPickable(markOfMinutes(hour, minutes, markOf))) {
     return minutes;
   }
-  return minutesOfHour.find((other) => isPickable(markOfMinutes(hour, other, markOf))) ?? minutes;
+  const marked = (other: string) => markOfMinutes(hour, other, markOf);
+  return (
+    minutesOfHour.find((other) => marked(other) === 'free') ??
+    minutesOfHour.find((other) => isPickable(marked(other))) ??
+    minutes
+  );
 }

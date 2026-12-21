@@ -77,17 +77,43 @@ const nineThirtyShiftThenUnavailable: MarkOf = (time) => {
 
 const noNineOClock: MarkOf = (time) => (time === '09:00' ? 'blocked' : 'free');
 
+const endCase: MarkOf = (time) => {
+  if (time === '09:00') {
+    return 'blocked';
+  }
+  return time.startsWith('09:') ? 'unavailable' : 'free';
+};
+
 describe('markOfHour with a mix of taken quarters', () => {
-  it('is marked working when some quarters are working and none are free', () => {
-    expect(markOfHour('21', nineThirtyShiftThenUnavailable)).toBe('working');
+  it('is unavailable, and open, when 21:00 to 21:30 is working and the rest is Unavailable', () => {
+    expect(markOfHour('21', nineThirtyShiftThenUnavailable)).toBe('unavailable');
+    expect(isPickable(markOfHour('21', nineThirtyShiftThenUnavailable))).toBe(true);
   });
 
-  it('is marked unavailable when no quarter is free and none are working', () => {
+  it('is unavailable, and open, for an End hour of blocked and Unavailable quarters', () => {
+    expect(markOfHour('09', endCase)).toBe('unavailable');
+  });
+
+  it('is working only when every quarter is working or blocked', () => {
+    expect(markOfHour('21', (time) => (time === '21:45' ? 'blocked' : 'working'))).toBe('working');
+  });
+
+  it('is unavailable when no quarter is free and none are working', () => {
     expect(markOfHour('21', () => 'unavailable')).toBe('unavailable');
   });
 
   it('stays unmarked while one quarter is free', () => {
     expect(markOfHour('21', (time) => (time === '21:45' ? 'free' : 'working'))).toBe('free');
+  });
+});
+
+describe('minutesToKeep in an hour with Unavailable quarters', () => {
+  it('moves to the first pickable quarter after the Shift, at 30', () => {
+    expect(minutesToKeep({ hour: '21', minutes: '00', markOf: nineThirtyShiftThenUnavailable })).toBe('30');
+  });
+
+  it('moves to the first Unavailable quarter when none is free', () => {
+    expect(minutesToKeep({ hour: '09', minutes: '00', markOf: endCase })).toBe('15');
   });
 });
 
@@ -98,7 +124,6 @@ describe('a time that can never be picked', () => {
   });
 
   it('disables the hour when every quarter is blocked or working', () => {
-    expect(markOfHour('09', (time) => (time === '09:00' ? 'blocked' : 'working'))).toBe('working');
     expect(markOfHour('09', noNineOClock)).toBe('free');
   });
 });
