@@ -13,7 +13,7 @@ function departmentCloseWith(
   return {
     timeZone: LONDON,
     closeDownMinutes: 30,
-    days: [{ date: '2026-07-20', closedDay, closesAt: [] }],
+    days: [{ date: '2026-07-20', closedDay, opensAt: [], closesAt: [] }],
     departmentNameIfSeveral,
   };
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { addDays, daysBetween, formatLocalDate, type Shift } from '@rota-ready/shared';
+import { addDays, daysBetween, formatLocalDate, quarterHourTimes, type Shift } from '@rota-ready/shared';
 import { openJourneyPage, screenshotStep } from './journey-page';
 import {
   addRole,
@@ -370,10 +370,8 @@ test.describe.serial('Building the Rota', () => {
   test('offers Start times on the 24-hour clock in quarter-hour steps', async () => {
     const options = addShiftDialog().getByLabel('Start').getByRole('option');
     await expect(options).toHaveCount(97);
-    await expect(options.nth(1)).toHaveText('00:00');
-    await expect(options.nth(2)).toHaveText('00:15');
-    await expect(options.nth(53)).toHaveText('13:00');
-    await expect(options.last()).toHaveText('23:45');
+    const labels = await options.allTextContents();
+    expect(labels.filter((label) => label !== 'Choose a time')).toEqual(quarterHourTimes());
   });
 
   test("rejects a Shift that overlaps last Week's Overnight Shift running into Monday", async () => {

@@ -95,7 +95,7 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole, show
           />
         )}
       </Field>
-      <ShiftStartField />
+      <ShiftStartField closeOfShiftDepartment={closeOfShiftDepartment} />
       <ShiftEndField closeOfShiftDepartment={closeOfShiftDepartment} />
       <Field data-invalid={!!errors.notes} className="sm:col-span-2">
         <FieldLabel htmlFor={`${id}-notes`}>{t('rota.shift.notes')}</FieldLabel>

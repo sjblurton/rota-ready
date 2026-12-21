@@ -14,6 +14,7 @@ const SATURDAY_NIGHT_CLOSE = '2026-11-22T02:00:00.000Z';
 interface DayCloses {
   date: string;
   closedDay: { closedBy: string; weekday?: number } | null;
+  opensAt: string[];
   closesAt: string[];
 }
 
@@ -102,6 +103,7 @@ describe("GET a Rota with each Department's closes", () => {
       expect(dayOf({ departmentId: kitchen.id, date: MONDAY })).toEqual({
         date: MONDAY,
         closedDay: null,
+        opensAt: ['12:00', '18:00'],
         closesAt: ['2026-11-16T15:00:00.000Z', '2026-11-16T22:00:00.000Z'],
       });
     });
@@ -114,6 +116,7 @@ describe("GET a Rota with each Department's closes", () => {
       expect(dayOf({ departmentId: kitchen.id, date: WEDNESDAY })).toEqual({
         date: WEDNESDAY,
         closedDay: null,
+        opensAt: ['18:00'],
         closesAt: ['2026-11-18T21:00:00.000Z'],
       });
     });
@@ -122,6 +125,7 @@ describe("GET a Rota with each Department's closes", () => {
       expect(dayOf({ departmentId: kitchen.id, date: THURSDAY })).toEqual({
         date: THURSDAY,
         closedDay: { closedBy: 'specialDay' },
+        opensAt: [],
         closesAt: [],
       });
     });
@@ -134,6 +138,7 @@ describe("GET a Rota with each Department's closes", () => {
       expect(dayOf({ departmentId: kitchen.id, date: SUNDAY })).toEqual({
         date: SUNDAY,
         closedDay: { closedBy: 'usualWeek', weekday: 7 },
+        opensAt: [],
         closesAt: [SATURDAY_NIGHT_CLOSE],
       });
     });
