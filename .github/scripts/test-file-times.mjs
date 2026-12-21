@@ -84,6 +84,14 @@ export function changedFilesSince({ repositoryRoot, base }) {
   return new Set(names.split('\n').filter(Boolean));
 }
 
+export function changedFilesOrNone({ repositoryRoot, base }) {
+  try {
+    return changedFilesSince({ repositoryRoot, base });
+  } catch {
+    return new Set();
+  }
+}
+
 function failsOnlyWhenChanged({ file, verdict: judged }, changedFiles) {
   if (judged !== verdict.fail || changedFiles.has(file)) {
     return judged;

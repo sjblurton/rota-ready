@@ -50,7 +50,7 @@ for (const judged of files) {
     process.exitCode = 1;
   } else if (judged.isOverLimit) {
     print(
-      `::warning file=${judged.file}::${took}, ${failReason(judged)}. It only warns because this change doesn't touch it. ${SPLIT_ADVICE}`,
+      `::warning file=${judged.file}::${took}, ${failReason(judged)}. It only warns here: no pull request in this run changes it. ${SPLIT_ADVICE}`,
     );
   } else if (judged.verdict === verdict.warn) {
     print(
