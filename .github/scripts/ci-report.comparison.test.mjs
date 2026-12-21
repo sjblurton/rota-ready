@@ -95,8 +95,8 @@ describe('ci-report comparison with main', () => {
       expect(report).toContain('- Web (journey): 90.0% lines (same as `main`)');
     });
 
-    it('treats a branch moving by one as noise', () => {
-      expect(report).toContain('62.5% branches (same as `main`)');
+    it("says the branch figure counts the React Compiler's checks, with no comparison", () => {
+      expect(report).toContain("62.5% branches, counting the React Compiler's checks");
     });
 
     it('names the commit it compared with', () => {
@@ -129,7 +129,7 @@ describe('ci-report comparison with main', () => {
 
     it('warns at the top, before the first section', () => {
       expect(report).toMatch(
-        /^<!-- ci-report -->\n## CI report\n\n\*\*Warning: web coverage dropped from `main`\.\*\*/,
+        /^<!-- ci-report -->\n## CI report\n\n\*\*Warning: coverage dropped from `main` in Web\.\*\*/,
       );
     });
 
@@ -142,13 +142,63 @@ describe('ci-report comparison with main', () => {
     });
 
     it('names the code it no longer reaches', () => {
-      expect(report).toContain(
-        '| `apps/web/src/shrinking.ts` | 100.0% / 100.0% | 70.0% / 100.0% | 3 lines no longer run |',
-      );
+      expect(report).toContain('| `shrinking.ts` | 100.0% / 100.0% | 70.0% / 100.0% | 3 lines no longer run |');
     });
 
     it('leaves out a file that did not move', () => {
-      expect(report).not.toContain('| `apps/web/src/steady.ts` |');
+      expect(report).not.toContain('| `steady.ts` |');
+    });
+  });
+
+  describe("when the React Compiler's checks add branches to a file whose lines all still run (#792)", () => {
+    const alert = 'bank-holidays-this-week-alert.tsx';
+
+    beforeEach(() => {
+      writeFile(
+        'main-journey-coverage/journey-coverage-main.json',
+        JSON.stringify({
+          commit: MAIN_COMMIT,
+          files: { [`apps/web/src/${alert}`]: fileMetrics({ covered: 14, total: 14 }, { covered: 9, total: 14 }) },
+        }),
+      );
+      writeJourney({ [`src/${alert}`]: fileMetrics(metric(14, 14), metric(7, 18)) });
+      runReport({ BASE_SHA: MAIN_COMMIT });
+    });
+
+    it('shows no warning', () => {
+      expect(report).not.toContain('Warning');
+    });
+
+    it('lists no file with less coverage', () => {
+      expect(report).not.toContain('### Less coverage than `main`');
+    });
+
+    it('still shows the branch figure, marked', () => {
+      expect(report).toContain("38.9% branches, counting the React Compiler's checks");
+    });
+  });
+
+  describe('when two files that dropped share a name', () => {
+    beforeEach(() => {
+      writeFile(
+        'main-journey-coverage/journey-coverage-main.json',
+        JSON.stringify({
+          commit: MAIN_COMMIT,
+          files: {
+            'apps/web/src/a/index.ts': fileMetrics({ covered: 5, total: 5 }, { covered: 0, total: 0 }),
+            'apps/web/src/b/index.ts': fileMetrics({ covered: 5, total: 5 }, { covered: 0, total: 0 }),
+          },
+        }),
+      );
+      writeJourney({
+        'src/a/index.ts': fileMetrics(metric(1, 5), metric(0, 0)),
+        'src/b/index.ts': fileMetrics(metric(2, 5), metric(0, 0)),
+      });
+      runReport({ BASE_SHA: MAIN_COMMIT });
+    });
+
+    it('shows each with its folder', () => {
+      expect(report).toMatch(/\| `a\/index\.ts` \|[^\n]*\n\| `b\/index\.ts` \|/);
     });
   });
 
@@ -160,9 +210,7 @@ describe('ci-report comparison with main', () => {
     });
 
     it('lists the removed file with how many lines were run', () => {
-      expect(report).toContain(
-        '| `apps/web/src/shrinking.ts` | 100.0% / 100.0% | removed | removed, 10 lines were run |',
-      );
+      expect(report).toContain('| `shrinking.ts` | 100.0% / 100.0% | removed | removed, 10 lines were run |');
     });
   });
 

@@ -1,3 +1,4 @@
+import { shortNames } from './ci-report-file-names.mjs';
 import {
   judgeTestFileTimes,
   multiplesOfMedian,
@@ -24,11 +25,13 @@ export function apiTestFilesToShow({ files }) {
 }
 
 function table({ heading, shown }) {
+  const names = shortNames(shown.map(({ file }) => file));
   return [
     `| ${heading} | Time |`,
     '|---|---|',
     ...shown.map(
-      ({ file, seconds, doesFailCi }) => `| \`${file}\` | ${seconds.toFixed(1)} s${doesFailCi ? ' (fails CI)' : ''} |`,
+      ({ file, seconds, doesFailCi }) =>
+        `| \`${names.get(file)}\` | ${seconds.toFixed(1)} s${doesFailCi ? ' (fails CI)' : ''} |`,
     ),
   ];
 }

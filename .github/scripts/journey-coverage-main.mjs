@@ -6,6 +6,10 @@ export const mainCoverageDirectory = 'main-journey-coverage';
 export const mainSummaryFile = 'journey-coverage-main.json';
 
 const safeCommit = /^[0-9a-f]{40}$/;
+
+export function isSafeCommit(commit) {
+  return safeCommit.test(commit);
+}
 const safeFileName = /^apps\/web\/src\/[\w@$()[\]./+-]+$/;
 
 function readSummary(file) {
@@ -23,7 +27,7 @@ export function readMainJourneyCoverage(repositoryRoot) {
   }
   const { commit, files = {} } = readSummary(file) ?? {};
   const safeFiles = Object.entries(files).filter(([name]) => safeFileName.test(name));
-  if (!safeCommit.test(commit) || safeFiles.length === 0) {
+  if (!isSafeCommit(commit) || safeFiles.length === 0) {
     return;
   }
   return { commit, files: new Map(safeFiles) };
@@ -38,11 +42,12 @@ function isAncestor({ commit, descendant }) {
   }
 }
 
-export function describeMainCommit({ commit, baseSha }) {
+export function describeMainCommit({ commit, baseSha, subject }) {
   const short = commit.slice(0, 7);
+  const start = subject ? `${subject} compared with` : 'Compared with';
   if (!baseSha || commit === baseSha) {
-    return `Compared with \`main\` at \`${short}\`.`;
+    return `${start} \`main\` at \`${short}\`.`;
   }
   const relation = isAncestor({ commit, descendant: baseSha }) ? "older than this PR's base" : "not in this PR's base";
-  return `Compared with \`main\` at \`${short}\`, which is ${relation} (\`${baseSha.slice(0, 7)}\`).`;
+  return `${start} \`main\` at \`${short}\`, which is ${relation} (\`${baseSha.slice(0, 7)}\`).`;
 }

@@ -1,0 +1,48 @@
+name: Package coverage on main
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.claude/**'
+
+concurrency:
+  group: package-coverage-main
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  main-package-coverage:
+    name: Save main's API and package coverage for PRs to compare with
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/install-and-start-supabase
+
+      - name: Apply migrations to a fresh Supabase database
+        run: pnpm db:migrate
+
+      - name: Run the tests with coverage
+        id: coverage
+        run: pnpm test:coverage
+
+      - name: Keep a small summary of each file's coverage
+        if: ${{ steps.coverage.outcome == 'success' }}
+        continue-on-error: true
+        run: node .github/scripts/package-coverage-summary.mjs package-coverage-main.json "$GITHUB_SHA"
+
+      - name: Save the summary where PRs can fetch it
+        if: ${{ steps.coverage.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-coverage-main
+          path: package-coverage-main.json
+          if-no-files-found: ignore
+          retention-days: 30

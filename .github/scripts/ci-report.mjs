@@ -4,10 +4,12 @@ import process from 'node:process';
 import { readPackageSummaries } from './ci-report-vitest-coverage.mjs';
 import { coverageLines, dropWarningLines } from './ci-report-coverage.mjs';
 import { keyScreenLines } from './ci-report-key-screens.mjs';
+import { measuresOf } from './ci-report-measures.mjs';
 import { lessCoverageLines } from './ci-report-less-coverage.mjs';
 import { slowestApiTestLines, slowestWebTestLines } from './ci-report-slowest.mjs';
 import { readJourneyCoverage } from './journey-coverage.mjs';
 import { readMainJourneyCoverage } from './journey-coverage-main.mjs';
+import { readMainPackageCoverage } from './package-coverage-main.mjs';
 
 const [outputFile] = process.argv.slice(2);
 const { SCREENSHOTS_URL, CHANGED_SCREENS_URL, HEAD_SHA, BASE_SHA, RUN_URL, REPO_URL } = process.env;
@@ -39,6 +41,8 @@ const summaries = readPackageSummaries(repositoryRoot);
 const journey = readJourneyCoverage(repositoryRoot);
 const isJourneyWhole = journey?.incomplete.length === 0;
 const main = isJourneyWhole ? readMainJourneyCoverage(repositoryRoot) : undefined;
+const mainPackages = readMainPackageCoverage(repositoryRoot);
+const measures = measuresOf({ summaries, journey, main, mainPackages });
 
 const documentationUrl = REPO_URL
   ? `${REPO_URL}/blob/main/docs/testing-and-ci.md#the-ci-report`
@@ -47,7 +51,7 @@ const lines = [
   '<!-- ci-report -->',
   '## CI report',
   '',
-  ...dropWarningLines({ journey, main }),
+  ...dropWarningLines({ measures }),
   `The slowest test files and coverage against \`main\`. [How to read it](${documentationUrl}).`,
   '',
   '### Slowest API tests',
@@ -60,9 +64,9 @@ const lines = [
   '',
   '### Coverage',
   '',
-  ...coverageLines({ summaries, journey, main, baseSha: BASE_SHA }),
+  ...coverageLines({ measures, journey, main, mainPackages, baseSha: BASE_SHA }),
   '',
-  ...lessCoverageLines({ journey, main }),
+  ...lessCoverageLines({ measures }),
   ...keyScreenLines({
     summary: readScreensSummary(),
     repositoryUrl: REPO_URL,

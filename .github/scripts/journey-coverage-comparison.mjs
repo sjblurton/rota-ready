@@ -3,6 +3,11 @@ export const NOISE = {
   branches: { total: 4, file: 3 },
 };
 
+export const NO_NOISE = {
+  lines: { total: 0, file: 0 },
+  branches: { total: 0, file: 0 },
+};
+
 export const MOVED_FILES_SHOWN = 15;
 
 const NOTHING = { covered: 0, total: 0 };
@@ -23,8 +28,8 @@ function hasMoved({ now, before, allowedCoveredChange }) {
   return scaledChange > allowedCoveredChange * before.total;
 }
 
-export function compareMetric({ now, before, metric, scope }) {
-  const isMoved = hasMoved({ now, before, allowedCoveredChange: NOISE[metric][scope] });
+export function compareMetric({ now, before, metric, scope, noise = NOISE }) {
+  const isMoved = hasMoved({ now, before, allowedCoveredChange: noise[metric][scope] });
   const points = (ratio(now) - ratio(before)) * 100;
   return { isMoved, points, isDrop: isMoved && points < 0 };
 }
@@ -87,18 +92,24 @@ function removedFiles({ files, mainFiles }) {
     }));
 }
 
-export function movedFiles({ files, mainFiles }) {
+export function movedFiles({ files, mainFiles, noise = NOISE, doesCountBranchDrops = true }) {
   const moved = removedFiles({ files, mainFiles });
   for (const [file, now] of files) {
     const before = mainFiles.get(file) ?? NO_METRICS;
-    const lines = compareMetric({ now: now.lines, before: before.lines, metric: 'lines', scope: 'file' });
-    const branches = compareMetric({ now: now.branches, before: before.branches, metric: 'branches', scope: 'file' });
+    const lines = compareMetric({ now: now.lines, before: before.lines, metric: 'lines', scope: 'file', noise });
+    const branches = compareMetric({
+      now: now.branches,
+      before: before.branches,
+      metric: 'branches',
+      scope: 'file',
+      noise,
+    });
     if (lines.isMoved || branches.isMoved) {
       moved.push({
         file,
         now,
         before,
-        isDrop: lines.isDrop || branches.isDrop,
+        isDrop: lines.isDrop || (doesCountBranchDrops && branches.isDrop),
         increase: unrunIncrease({ now, before }),
         reason: describeFile({ now, before, isNewFile: !mainFiles.has(file) }),
       });

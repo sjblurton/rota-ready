@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareMetric, describeChange, movedFiles } from './journey-coverage-comparison.mjs';
+import { compareMetric, describeChange, movedFiles, NO_NOISE } from './journey-coverage-comparison.mjs';
 
 const metrics = (lines, branches) => ({
   lines: { covered: lines[0], total: lines[1] },
@@ -169,5 +169,20 @@ describe('movedFiles', () => {
   it('names code that now runs', () => {
     moved = movedFiles({ files, mainFiles });
     expect(reasonOf('apps/web/src/better.ts')).toBe('4 more lines run');
+  });
+});
+
+describe('movedFiles with its own noise and branch rule', () => {
+  const mainFiles = new Map([['apps/web/src/steady.ts', metrics([10, 10], [4, 4])]]);
+  const files = new Map([['apps/web/src/steady.ts', metrics([10, 10], [3, 4])]]);
+
+  it('counts a one-branch drop when the package allows no noise', () => {
+    const [moved] = movedFiles({ files, mainFiles, noise: NO_NOISE });
+    expect(moved.isDrop).toBe(true);
+  });
+
+  it('does not call a branch-only drop a drop when branches are not counted', () => {
+    const [moved] = movedFiles({ files, mainFiles, noise: NO_NOISE, doesCountBranchDrops: false });
+    expect(moved.isDrop).toBe(false);
   });
 });

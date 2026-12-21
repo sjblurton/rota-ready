@@ -5,7 +5,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-const script = path.join(import.meta.dirname, 'fetch-main-journey-coverage.sh');
+const script = path.join(import.meta.dirname, 'fetch-main-coverage.sh');
 
 const fakeGh = String.raw`#!/usr/bin/env bash
 if [ "$1" = api ] && [[ "$2" == *"/artifacts"* ]]; then
@@ -16,12 +16,12 @@ if [ "$1" = api ]; then echo "$RUNS" | tr ' ' '\n'; echo "$*" > "$LIST_LOG"; exi
 echo "$*" > "$DOWNLOAD_LOG"
 `;
 
-describe('fetch-main-journey-coverage', () => {
+describe('fetch-main-coverage', () => {
   let root;
   let result;
 
-  function fetchFor({ runs, withArtifact }) {
-    result = spawnSync(script, ['owner/repo', 'main-journey-coverage'], {
+  function fetchFor({ runs, withArtifact, workflow = 'journey-coverage.yml', artifact = 'journey-coverage-main' }) {
+    result = spawnSync(script, ['owner/repo', workflow, artifact, 'main-journey-coverage'], {
       encoding: 'utf8',
       env: {
         ...process.env,
@@ -60,6 +60,27 @@ describe('fetch-main-journey-coverage', () => {
     it('downloads the artifact of the newest run that has one', () => {
       expect(readFileSync(path.join(root, 'download.log'), 'utf8').trim()).toBe(
         'run download 4242 --repo owner/repo --name journey-coverage-main --dir main-journey-coverage',
+      );
+    });
+  });
+
+  describe('when asked for the package coverage', () => {
+    beforeEach(() => {
+      fetchFor({
+        runs: '4243 4242',
+        withArtifact: '4243',
+        workflow: 'package-coverage.yml',
+        artifact: 'package-coverage-main',
+      });
+    });
+
+    it('lists the runs of its own workflow', () => {
+      expect(readFileSync(path.join(root, 'list.log'), 'utf8')).toContain('workflows/package-coverage.yml/runs?');
+    });
+
+    it('downloads its own artifact', () => {
+      expect(readFileSync(path.join(root, 'download.log'), 'utf8').trim()).toBe(
+        'run download 4243 --repo owner/repo --name package-coverage-main --dir main-journey-coverage',
       );
     });
   });

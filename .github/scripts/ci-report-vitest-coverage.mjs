@@ -25,3 +25,25 @@ export function readPackageSummaries(repositoryRoot) {
     summary: readSummary({ repositoryRoot, directory: measuredPackage.dir }),
   }));
 }
+
+function repositoryPath({ file, dir }) {
+  if (file.startsWith(`${dir}/`)) {
+    return file;
+  }
+  const index = file.indexOf(`/${dir}/`);
+  if (index === -1) {
+    return;
+  }
+  return file.slice(index + 1);
+}
+
+export function packageFiles({ summary, dir }) {
+  const files = new Map();
+  for (const [file, { lines, branches }] of Object.entries(summary)) {
+    const path = file === 'total' ? undefined : repositoryPath({ file, dir });
+    if (path) {
+      files.set(path, { lines, branches });
+    }
+  }
+  return files;
+}

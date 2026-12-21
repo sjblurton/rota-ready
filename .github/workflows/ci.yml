@@ -458,7 +458,13 @@ jobs:
 
       - name: Fetch the journey coverage that main saved last
         continue-on-error: true
-        run: .github/scripts/fetch-main-journey-coverage.sh "$GITHUB_REPOSITORY" main-journey-coverage
+        run: .github/scripts/fetch-main-coverage.sh "$GITHUB_REPOSITORY" journey-coverage.yml journey-coverage-main main-journey-coverage
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Fetch the package coverage that main saved last
+        continue-on-error: true
+        run: .github/scripts/fetch-main-coverage.sh "$GITHUB_REPOSITORY" package-coverage.yml package-coverage-main main-package-coverage
         env:
           GH_TOKEN: ${{ github.token }}
 
