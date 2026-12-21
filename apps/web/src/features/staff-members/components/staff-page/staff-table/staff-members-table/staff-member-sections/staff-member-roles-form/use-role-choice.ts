@@ -1,7 +1,7 @@
 import { staffMemberRolesSchema, type Role, type StaffMember, type StaffMemberRoles } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useController, useForm } from 'react-hook-form';
+import { useController, useForm, type UseFormReturn } from 'react-hook-form';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 
 function activeRoleIds(staffMember: StaffMember, activeRoles: Role[]) {
@@ -15,12 +15,16 @@ function usualRoleAfterTicking(roleIds: string[], usualRoleId: string) {
   return roleIds.includes(usualRoleId) ? usualRoleId : '';
 }
 
-export function useRoleChoice(venueId: string, staffMember: StaffMember) {
+function useRolesForm(venueId: string, staffMember: StaffMember) {
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
   const form = useForm<StaffMemberRoles>({
     resolver: zodResolver(staffMemberRolesSchema),
     defaultValues: { roleIds: activeRoleIds(staffMember, roles), usualRoleId: staffMember.usualRole.id },
   });
+  return { form, roles };
+}
+
+function useTicking(form: UseFormReturn<StaffMemberRoles>) {
   const roleIds = useController({ control: form.control, name: 'roleIds' });
   const usualRole = useController({ control: form.control, name: 'usualRoleId' });
 
@@ -36,13 +40,11 @@ export function useRoleChoice(venueId: string, staffMember: StaffMember) {
     usualRole.field.onChange(usualRoleAfterTicking(next, usualRole.field.value));
   }
 
-  return {
-    form,
-    roles,
-    ticked: roles.filter((role) => isTicked(role.id)),
-    isTicked,
-    tick,
-    roleIdsRef: roleIds.field.ref,
-    usualRole: usualRole.field,
-  };
+  return { isTicked, tick, roleIdsRef: roleIds.field.ref, usualRole: usualRole.field };
+}
+
+export function useRoleChoice(venueId: string, staffMember: StaffMember) {
+  const { form, roles } = useRolesForm(venueId, staffMember);
+  const { isTicked, tick, roleIdsRef, usualRole } = useTicking(form);
+  return { form, roles, ticked: roles.filter((role) => isTicked(role.id)), isTicked, tick, roleIdsRef, usualRole };
 }
