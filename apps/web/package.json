@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
-    "@hookform/resolvers": "^7.0.7",
+    "@hookform/resolvers": "^7.0.21",
     "@rota-ready/shared": "workspace:*",
     "@supabase/supabase-js": "^2.120.1",
     "@tanstack/react-query": "^5.108.7",
@@ -32,7 +32,7 @@
     "react": "^19.3.1",
     "react-day-picker": "^10.0.3",
     "react-dom": "^19.3.1",
-    "react-hook-form": "^7.92.0",
+    "react-hook-form": "^7.93.0",
     "react-i18next": "^18.0.2",
     "shadcn": "^4.24.1",
     "sonner": "^2.0.8",
