@@ -123,8 +123,7 @@ test.describe.serial('Settings on a phone', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
     await expect(dialog('Cellar')).toBeHidden();
     await expect(dialog('Departments').getByRole('button', { name: 'Cellar' })).toBeHidden();
-    await page.waitForTimeout(1000);
-    await page.goBack();
+    await dialog('Departments').getByRole('button', { name: 'Close' }).click();
     await expect(line('Departments')).toContainText('Kitchen, Taproom');
   });
 
