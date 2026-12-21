@@ -3,6 +3,7 @@ import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import type { MapBrowserStack } from '#src/modules/error-records/map-browser-stack/map-browser-stack.js';
 import { saveErrorOccurrence } from '#src/modules/error-records/save-error-occurrence.js';
+import type { AlertNewError } from '#src/modules/error-records/new-error-alert/create-new-error-alerter.js';
 import type { StaffLinkReportLimit } from '#src/modules/staff-link-reports/staff-link-report-limit.js';
 import { withoutStaffLinkToken } from '#src/modules/staff-link-reports/without-staff-link-token.js';
 import type { LinkedStaffMember } from '#src/modules/staff-links/staff-link-service.js';
@@ -12,6 +13,7 @@ type CreateRecordStaffLinkErrorServiceArguments = {
   clock: Clock;
   mapBrowserStack: MapBrowserStack;
   reportLimit: StaffLinkReportLimit;
+  alertNewError: AlertNewError;
 };
 
 export function createRecordStaffLinkErrorService({
@@ -19,6 +21,7 @@ export function createRecordStaffLinkErrorService({
   clock,
   mapBrowserStack,
   reportLimit,
+  alertNewError,
 }: CreateRecordStaffLinkErrorServiceArguments) {
   return async function recordStaffLinkError(
     staffMember: LinkedStaffMember,
@@ -29,7 +32,7 @@ export function createRecordStaffLinkErrorService({
       return { ok: true };
     }
     const { stack, mapped } = await mapBrowserStack(withoutStaffLinkToken({ text: report.stack, token }));
-    await db.$transaction((tx) =>
+    const newGroup = await db.$transaction((tx) =>
       saveErrorOccurrence(tx, {
         kind: report.kind,
         message: withoutStaffLinkToken({ text: report.message, token }),
@@ -44,6 +47,7 @@ export function createRecordStaffLinkErrorService({
         occurredAt: clock.now(),
       }),
     );
+    alertNewError(newGroup);
     return { ok: true };
   };
 }

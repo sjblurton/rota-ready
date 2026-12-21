@@ -3,6 +3,7 @@ import type { Logger } from 'pino';
 import { ERROR_MESSAGE_MAX_LENGTH, ERROR_SCREEN_MAX_LENGTH, ERROR_STACK_MAX_LENGTH } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
+import type { AlertNewError } from '#src/modules/error-records/new-error-alert/create-new-error-alerter.js';
 import { saveErrorOccurrence } from './save-error-occurrence.js';
 
 interface ApiFailure {
@@ -32,6 +33,7 @@ type CreateApiErrorRecorderArguments = {
   clock: Clock;
   logger: Logger;
   appVersion: string;
+  alertNewError: AlertNewError;
 };
 
 export function createApiErrorRecorder({
@@ -39,6 +41,7 @@ export function createApiErrorRecorder({
   clock,
   logger,
   appVersion,
+  alertNewError,
 }: CreateApiErrorRecorderArguments): RecordApiFailure {
   return (req, { message, stack }) => {
     const screen = `${req.method} ${routePathOf(req)}`;
@@ -56,6 +59,8 @@ export function createApiErrorRecorder({
         userId: null,
         occurredAt: clock.now(),
       }),
-    ).catch((error: unknown) => logger.error({ err: error }, 'Could not record an API error'));
+    )
+      .then(alertNewError)
+      .catch((error: unknown) => logger.error({ err: error }, 'Could not record an API error'));
   };
 }

@@ -85,6 +85,36 @@ describe('API error responses', () => {
     });
   });
 
+  describe('when a route throws for the first time and an Operator is set', () => {
+    beforeEach(async () => {
+      app = await startTestApp({ operatorEmails: ['dev@seeded.com'] });
+      await createUser(app.db, USER);
+      const venue = await createVenueFor(app.db, USER.id, { name: 'The Crown', timeZone: 'Mars/Phobos' });
+      const staffMember = await createActiveStaffMember(app.db, venue.id, {
+        name: 'Susan Clarke',
+        role: 'Bar',
+        email: 'susan@example.com',
+        phone: null,
+      });
+      await app.request('POST', `/api/venues/${venue.id}/staff-members/${staffMember.id}/unavailable-dates`, {
+        as: USER,
+        body: { firstDate: '2026-08-04', lastDate: '2026-08-10' },
+      });
+      await vi.waitFor(() => expect(app.outbox.sent).toHaveLength(1));
+    });
+
+    it('emails the Operator that it came from the API, with the route', () => {
+      expect(app.outbox.sent[0]).toMatchObject({ to: 'dev@seeded.com', subject: 'Rota Ready: new error in the API' });
+      expect(app.outbox.sent[0]?.text).toContain(
+        'POST /api/venues/:venueId/staff-members/:staffMemberId/unavailable-dates',
+      );
+    });
+
+    it('holds no Venue or Staff Member detail', () => {
+      expect(app.outbox.sent[0]?.text).not.toMatch(/Susan|Crown|susan@/);
+    });
+  });
+
   describe('when a route throws and the error cannot be recorded', () => {
     beforeEach(async () => {
       app = await startTestApp({ databaseUrl: UNREACHABLE_DATABASE_URL });
