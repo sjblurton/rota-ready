@@ -563,6 +563,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     const answered = colleaguePage.waitForResponse((response) => answerRequest.test(response.url()));
     await singleConfirm.click();
     await answered;
+    await expect(colleaguePage.getByText("That Shift changed, so your answer wasn't saved.")).toBeVisible();
     await fastForwardOnceApiIsIdle(colleaguePage, 1000);
 
     await expect(colleaguePage.getByRole('listitem').first()).toBeVisible();

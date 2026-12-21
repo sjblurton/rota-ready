@@ -23,12 +23,9 @@ function operatorEmail() {
   return email;
 }
 
-async function theOperator(baseURL: string | undefined, isRetry: boolean) {
+async function theOperator(baseURL: string | undefined) {
   const email = operatorEmail();
-  if (isRetry) {
-    return signInOwner(baseURL, { email, password: OWNER_PASSWORD });
-  }
-  return signUpOwner(baseURL, { email });
+  return signInOwner(baseURL, { email, password: OWNER_PASSWORD }).catch(() => signUpOwner(baseURL, { email }));
 }
 
 async function logInAs(page: Page, owner: Owner) {
@@ -175,7 +172,7 @@ test.describe.serial('The Operator page', () => {
     baseURL,
     browserName,
   }, testInfo) => {
-    const operator = await theOperator(baseURL, testInfo.retry > 0);
+    const operator = await theOperator(baseURL);
     await page.goto(`/venues/${venueId}`);
     await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
