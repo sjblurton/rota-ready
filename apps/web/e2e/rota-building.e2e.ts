@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate, type Shift } from '@rota-ready/shared';
 import { openJourneyPage, screenshotStep } from './journey-page';
 import {
@@ -25,6 +25,26 @@ function anHourLater(isoTime: string) {
 }
 
 type StaffMemberDay = { staffMemberName: string; day: string };
+
+function holdWhenArmed(isHeld: (method: string, pathname: string) => boolean) {
+  let release: (() => void) | undefined;
+  let isArmed = false;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  return {
+    arm: () => {
+      isArmed = true;
+    },
+    release: () => release?.(),
+    route: async (route: Route) => {
+      if (isArmed && isHeld(route.request().method(), new URL(route.request().url()).pathname)) {
+        await held;
+      }
+      await route.continue();
+    },
+  };
+}
+
+const isRotaLookup = (method: string, pathname: string) => method === 'GET' && /\/rotas\/[\d-]+$/.test(pathname);
 
 test.describe.serial('Building the Rota', () => {
   let page: Page;
@@ -574,6 +594,119 @@ test.describe.serial('Building the Rota', () => {
     await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(dialog).toBeHidden();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: saturday }, nextWeek)).toHaveText('12:00–16:00Theirs');
+  });
+
+  async function openSundayShift() {
+    const sunday = addDays(nextWeek, 6);
+    const sam = await staffMemberNamed(owner, { venueId, name: 'Sam Jones' });
+    const shift = await addShift(
+      owner,
+      { id: venueId, timeZone: 'Europe/London' },
+      { staffMemberId: sam.id, date: sunday, startTime: '12:00', endTime: '16:00' },
+    );
+    await page.reload();
+    await editShiftButton({ staffMemberName: 'Sam Jones', day: sunday }, '12:00–16:00').click();
+    return { sunday, shift, dialog: page.getByRole('dialog', { name: 'Edit Shift' }) };
+  }
+
+  test('says someone else changed the Shift when the Owner closed Edit Shift before the refusal came back', async () => {
+    const { sunday, shift, dialog } = await openSundayShift();
+    await dialog.getByLabel('Notes (optional)').fill('Mine');
+    await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
+    const slowSave = holdWhenArmed((method, pathname) => method === 'PATCH' && pathname.includes('/shifts/'));
+    await page.route(() => true, slowSave.route);
+    slowSave.arm();
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    slowSave.release();
+    await expect(page.getByText('Someone else changed this Shift while you had it open.')).toBeVisible();
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: sunday }, nextWeek)).toHaveText('12:00–16:00Theirs');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await deleteShift(owner, { venueId, shift });
+  });
+
+  test('keeps Save changes off while the Owner waits to hear what the other person changed', async () => {
+    const { shift, dialog } = await openSundayShift();
+    await dialog.getByLabel('Notes (optional)').fill('Mine');
+    await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
+    const slowLookup = holdWhenArmed(isRotaLookup);
+    await page.route(() => true, slowLookup.route);
+    slowLookup.arm();
+    const refused = page.waitForResponse(
+      (response) => response.request().method() === 'PATCH' && response.status() === 409,
+    );
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await refused;
+    await expect(dialog.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    slowLookup.release();
+    await expect(page.getByRole('alertdialog', { name: 'Someone else changed this Shift' })).toBeVisible();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
+    await deleteShift(owner, { venueId, shift });
+  });
+
+  test('keeps Delete off and the confirmation open while the Owner waits to hear what the other person changed', async () => {
+    const { shift, dialog } = await openSundayShift();
+    await dialog.getByRole('button', { name: 'Delete Shift' }).click();
+    await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
+    const slowLookup = holdWhenArmed(isRotaLookup);
+    await page.route(() => true, slowLookup.route);
+    slowLookup.arm();
+    const refused = page.waitForResponse(
+      (response) => response.request().method() === 'DELETE' && response.status() === 409,
+    );
+    const confirm = page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true });
+    await confirm.click();
+    await refused;
+    await expect(confirm).toBeDisabled();
+    slowLookup.release();
+    await expect(page.getByRole('alertdialog', { name: 'Someone else changed this Shift' })).toBeVisible();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
+    await deleteShift(owner, { venueId, shift });
+  });
+
+  test('still says someone else changed the Shift when looking up the new version fails', async () => {
+    const { shift, dialog } = await openSundayShift();
+    await dialog.getByLabel('Notes (optional)').fill('Mine');
+    await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
+    await page.route(
+      (url) => /\/rotas\/[\d-]+$/.test(url.pathname),
+      (route) => (route.request().method() === 'GET' ? route.abort() : route.continue()),
+    );
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Someone else changed this Shift while you had it open.')).toBeVisible();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await deleteShift(owner, { venueId, shift });
+  });
+
+  test('closes Edit Shift as saved when a retry finds the first save already went through', async () => {
+    const { sunday, shift, dialog } = await openSundayShift();
+    await dialog.getByLabel('Notes (optional)').fill('Mine');
+    let isResponseLost = true;
+    await page.route(
+      (url) => url.pathname.includes('/shifts/'),
+      async (route) => {
+        if (isResponseLost && route.request().method() === 'PATCH') {
+          isResponseLost = false;
+          await route.fetch();
+          await route.abort();
+          return;
+        }
+        await route.continue();
+      },
+    );
+    const save = dialog.getByRole('button', { name: 'Save changes' });
+    await save.click();
+    await expect.poll(() => isResponseLost).toBe(false);
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: sunday }, nextWeek)).toHaveText('12:00–16:00Mine');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await deleteShift(owner, { venueId, shift });
   });
 
   test('does not say the Shift was deleted when the save was refused because the chosen Role was archived', async () => {

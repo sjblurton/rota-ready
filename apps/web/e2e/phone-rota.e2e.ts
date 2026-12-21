@@ -526,6 +526,36 @@ test.describe.serial('The phone Rota', () => {
     await deleteShift(owner, { venueId, shift });
   });
 
+  test('keeps OK on the screen at 390 px when the Shift has two 500-character notes', async () => {
+    const fifth = longNames[4] ?? '';
+    const saturday = formatLocalDate(day(draftWeek, 5));
+    const shift = await addShift(
+      owner,
+      { id: venueId, timeZone },
+      {
+        staffMemberId: staffIds[4] ?? '',
+        date: day(draftWeek, 5),
+        startTime: '09:00',
+        endTime: '12:00',
+        notes: 'word '.repeat(100).trim().padEnd(500, 'x'),
+      },
+    );
+    await openWeek(draftWeek);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${fifth}'s Shift on ${saturday}, 09:00–12:00`) })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Notes (optional)').fill('Mine');
+    await changeShift(owner, { venueId, shift, changes: { notes: 'x'.repeat(500) } });
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    const changed = page.getByRole('alertdialog', { name: 'Someone else changed this Shift' });
+    await expect(changed).toBeVisible();
+    await expect(changed.getByRole('button', { name: 'OK' })).toBeInViewport({ ratio: 1 });
+    expect(await changed.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    await changed.getByRole('button', { name: 'OK' }).click();
+    await deleteShift(owner, { venueId, shift });
+  });
+
   test('adds a second Shift on a day from Edit Shift, saving the changes to the first', async () => {
     await openWeek(draftWeek);
     const fifth = longNames[4] ?? '';

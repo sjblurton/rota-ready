@@ -76,6 +76,7 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
           rotaRef={rotaRef}
           shift={shift}
           summary={summary}
+          isOpen={() => openNow.current}
           onDone={() => setOpen(false)}
           showUnavailable={layout === 'phone'}
           onAddAnother={

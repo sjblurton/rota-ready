@@ -16,3 +16,7 @@ const fieldsInDialogOrder: ChangedShiftField[] = ['staffMember', 'times', 'role'
 export function changedShiftFields({ seen, now }: ChangedShiftFieldsArguments) {
   return fieldsInDialogOrder.filter((field) => !sameFieldChecks[field](seen, now));
 }
+
+export function onlyTheEndOfAnUntilCloseShiftDiffers({ seen, now }: ChangedShiftFieldsArguments) {
+  return seen.untilClose && now.untilClose && seen.startsAt === now.startsAt && seen.endsAt !== now.endsAt;
+}

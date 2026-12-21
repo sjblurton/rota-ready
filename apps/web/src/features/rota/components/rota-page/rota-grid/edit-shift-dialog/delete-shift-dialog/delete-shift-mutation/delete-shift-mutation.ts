@@ -14,7 +14,7 @@ import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 type UseDeleteShiftArguments = {
   rotaRef: RotaRef;
   shift: Shift;
-  onRefusedAsChanged: (error: unknown) => void;
+  onRefusedAsChanged: (error: unknown) => Promise<void>;
 };
 
 export function useDeleteShift({ rotaRef, shift, onRefusedAsChanged }: UseDeleteShiftArguments) {
@@ -28,8 +28,7 @@ export function useDeleteShift({ rotaRef, shift, onRefusedAsChanged }: UseDelete
     },
     onError: (error) => {
       if (hasErrorCode(error, apiErrorCode.shift_out_of_date) || hasErrorCode(error, apiErrorCode.not_found)) {
-        onRefusedAsChanged(error);
-        return;
+        return onRefusedAsChanged(error);
       }
       toastApiError(t, error);
     },

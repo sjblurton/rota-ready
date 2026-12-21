@@ -1,6 +1,6 @@
 import type { Shift } from '@rota-ready/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { changedShiftFields, type ChangedShiftField } from './shift-changes';
+import { changedShiftFields, onlyTheEndOfAnUntilCloseShiftDiffers, type ChangedShiftField } from './shift-changes';
 
 const SEEN: Shift = {
   id: '6f1b1c2e-8f6a-4a43-9a53-1d5f0c7d3a01',
@@ -137,5 +137,33 @@ describe('changedShiftFields', () => {
     it('reports each, in the order the dialog shows them', () => {
       expect(fields).toEqual(['times', 'role', 'notes']);
     });
+  });
+});
+
+describe('onlyTheEndOfAnUntilCloseShiftDiffers', () => {
+  const untilClose: Shift = { ...SEEN, untilClose: true };
+
+  it('is true when both run until close and only the end moved', () => {
+    expect(
+      onlyTheEndOfAnUntilCloseShiftDiffers({
+        seen: untilClose,
+        now: { ...untilClose, endsAt: '2027-01-12T18:00:00.000Z' },
+      }),
+    ).toBe(true);
+  });
+
+  it('is false when the start moved too', () => {
+    expect(
+      onlyTheEndOfAnUntilCloseShiftDiffers({
+        seen: untilClose,
+        now: { ...untilClose, startsAt: '2027-01-12T10:00:00.000Z', endsAt: '2027-01-12T18:00:00.000Z' },
+      }),
+    ).toBe(false);
+  });
+
+  it('is false when the Shift has a fixed end', () => {
+    expect(
+      onlyTheEndOfAnUntilCloseShiftDiffers({ seen: SEEN, now: { ...SEEN, endsAt: '2027-01-12T18:00:00.000Z' } }),
+    ).toBe(false);
   });
 });

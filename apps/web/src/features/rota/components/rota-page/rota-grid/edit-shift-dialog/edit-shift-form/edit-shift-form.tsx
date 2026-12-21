@@ -31,12 +31,21 @@ interface EditShiftFormProps {
   rotaRef: RotaRef;
   shift: Shift;
   summary: ShiftSummary;
+  isOpen: () => boolean;
   onDone: () => void;
   onAddAnother: ((saved: Shift) => void) | undefined;
   showUnavailable: boolean;
 }
 
-export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, showUnavailable }: EditShiftFormProps) {
+export function EditShiftForm({
+  rotaRef,
+  shift,
+  summary,
+  isOpen,
+  onDone,
+  onAddAnother,
+  showUnavailable,
+}: EditShiftFormProps) {
   const { t } = useTranslation();
   const [seen] = useState(shift);
   const { shifts, timeZone } = useRotaWeek(rotaRef);
@@ -47,12 +56,18 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, s
     resolver: zodResolver(shiftFormSchema(closeOfShiftDepartment, otherShifts)),
     defaultValues: shiftFormValues({ shift, timeZone }),
   });
-  const { conflict, onRefused, showTheirs } = useShiftConflict({ rotaRef, shift: seen, onDone });
   function onSuccess(updated: Shift) {
     replaceShiftInRota(queryClient, rotaRef, updated);
     refetchRotaAfterShiftsChange(queryClient, rotaRef);
     onDone();
   }
+  const { conflict, onRefused, showTheirs } = useShiftConflict({
+    rotaRef,
+    shift: seen,
+    isOpen,
+    onDone,
+    onAlreadySaved: onSuccess,
+  });
   const edit = useShiftMutation({
     form,
     timeZone,
@@ -98,7 +113,7 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, s
               {t('rota.editShift.addAnother')}
             </Button>
           )}
-          <DeleteShiftDialog rotaRef={rotaRef} shift={seen} summary={summary} onDone={onDone} />
+          <DeleteShiftDialog rotaRef={rotaRef} shift={seen} summary={summary} isOpen={isOpen} onDone={onDone} />
           <DialogClose asChild>
             <Button type="button" variant="outline">
               {t('rota.editShift.cancel')}
