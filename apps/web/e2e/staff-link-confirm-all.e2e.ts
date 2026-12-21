@@ -566,6 +566,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     await fastForwardOnceApiIsIdle(colleaguePage, 1000);
 
     await expect(colleaguePage.getByRole('listitem').first()).toBeVisible();
+    await expect(colleaguePage.getByText("That Shift changed, so your answer wasn't saved.")).toBeVisible();
 
     await colleaguePage.unroute(answerRequest);
     await context.setOffline(false);

@@ -263,6 +263,48 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
+  e2e-repeat:
+    name: Repeat the journey files this PR adds or changes
+    needs: changes
+    if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Find the journey files this PR adds or changes
+        id: files
+        run: node .github/scripts/repeated-journey-files.mjs "origin/${{ github.base_ref }}"
+
+      - uses: ./.github/actions/install-and-start-supabase
+        if: ${{ steps.files.outputs.files != '' }}
+
+      - name: Install Playwright's Chromium and Firefox and their system libraries
+        if: ${{ steps.files.outputs.files != '' }}
+        run: pnpm --filter @rota-ready/web exec playwright install --with-deps chromium firefox
+
+      - name: Build the API and web app as production does, pointed at this job's local Supabase
+        if: ${{ steps.files.outputs.files != '' }}
+        run: pnpm build
+        env:
+          VITE_PSEUDO_LOCALE: 'true'
+
+      - name: Run each of those files several times, with no retries, so one failure fails the PR
+        if: ${{ steps.files.outputs.files != '' }}
+        run: pnpm --filter @rota-ready/web e2e ${{ steps.files.outputs.files }} --repeat-each=${{ steps.files.outputs.repeats }} --retries=0
+        env:
+          E2E_BUILDS: 'true'
+
+      - name: Keep the failure's traces
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: repeat-test-results
+          path: apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
   e2e-report:
     name: Merge the journey shards' reports
     needs: e2e
@@ -427,7 +469,7 @@ jobs:
 
   checks:
     name: Lint, typecheck, test, build, e2e
-    needs: [changes, format, static, test, migrations, base-web, e2e, screens]
+    needs: [changes, format, static, test, migrations, base-web, e2e, e2e-repeat, screens]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
@@ -442,6 +484,7 @@ jobs:
             ${{ needs.migrations.result }} ${{ needs.e2e.result }}
             ${{ github.event_name == 'pull_request' && needs.base-web.result || 'success' }}
             ${{ github.event_name == 'pull_request' && needs.screens.result || 'success' }}
+            ${{ github.event_name == 'pull_request' && needs.e2e-repeat.result || 'success' }}
 
   report:
     name: Post the CI report

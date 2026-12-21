@@ -31,7 +31,9 @@ for (const width of phoneWidths) {
         await reachTheRotaByLinks();
         await editShiftButton().click();
         await phone.page.getByRole('button', { name: 'Delete Shift' }).click();
-        await expect(phone.page.getByRole('alertdialog', { name: 'Delete this Shift?' })).toBeVisible();
+        const confirmation = phone.page.getByRole('alertdialog', { name: 'Delete this Shift?' });
+        await expect(confirmation).toBeVisible();
+        await expect(confirmation.getByRole('button', { name: 'Keep it' })).toBeFocused();
         await phone.page.goBack();
       });
 
