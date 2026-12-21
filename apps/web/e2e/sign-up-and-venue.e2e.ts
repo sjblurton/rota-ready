@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { emailsTo, newestConfirmationLink } from './mailpit';
 import {
@@ -7,7 +8,7 @@ import {
   mostToastsShownWhileTimePasses,
 } from './journey-page';
 
-const email = `e2e-${Date.now()}@example.com`;
+const email = `e2e-${randomUUID()}@example.com`;
 const password = 'correct-horse-battery-staple';
 const venueName = 'The Crown';
 const renamedVenue = 'The Rose & Crown';
