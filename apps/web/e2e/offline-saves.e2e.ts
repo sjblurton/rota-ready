@@ -50,6 +50,14 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     return page.getByRole('table', { name: 'Rota' });
   }
 
+  async function openSettingsPart(name: string) {
+    await page.goto(`/venues/${venueId}`);
+    await page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: new RegExp(`^${name}`) })
+      .click();
+  }
+
   function managerAccess() {
     return page.getByRole('group', { name: manager.email }).getByLabel('Access');
   }
@@ -170,7 +178,7 @@ test.describe.serial('Saving with no signal, on a phone', () => {
   });
 
   test("says a Manager's access wasn't saved and puts it back", async () => {
-    await page.goto(`/venues/${venueId}`);
+    await openSettingsPart('Managers');
     await expect(managerAccess()).toHaveValue('none');
     await goOffline();
 
@@ -180,11 +188,12 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     await expect(managerAccess()).toHaveValue('none');
     await comeBackOnline();
     await page.reload();
+    await openSettingsPart('Managers');
     await expect(managerAccess()).toHaveValue('none');
   });
 
   test('says a setting and a Staff Member were not saved, and keeps what was typed', async () => {
-    await page.goto(`/venues/${venueId}`);
+    await openSettingsPart('Opening Hours');
     const closeDown = page.getByLabel('Close-down Time');
     await expect(closeDown).toBeVisible();
     await closeDown.fill('45');
@@ -270,9 +279,9 @@ test.describe.serial('Saving with no signal, on a phone', () => {
   });
 
   test('closes Add a Department and lists it when the signal drops right after it saved', async () => {
-    await page.goto(`/venues/${venueId}`);
+    await openSettingsPart('Departments');
     await page.getByRole('button', { name: 'Add a Department' }).click();
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: 'Add a Department' });
     await dialog.getByLabel('Name of the new Department').fill('Bar');
     await page.route(
       (url) => url.pathname.endsWith('/departments'),
@@ -294,15 +303,20 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await comeBackOnline();
     await expect(page.getByRole('list', { name: 'Departments' })).toContainText('Bar');
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Opening Hours/ })
+      .click();
     await page.getByRole('tablist', { name: 'Departments' }).getByRole('tab', { name: 'Bar', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'A usual week' })).toBeVisible();
     await expect(page.getByText(/Something went wrong|Can't reach/)).toHaveCount(0);
   });
 
   test('loads a new Department again when its tab opens, after its Opening Hours answered with an error', async () => {
-    await page.goto(`/venues/${venueId}`);
+    await openSettingsPart('Departments');
     await page.getByRole('button', { name: 'Add a Department' }).click();
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: 'Add a Department' });
     await dialog.getByLabel('Name of the new Department').fill('Terrace');
     await page.route(
       (url) => url.pathname.endsWith('/opening-hours'),
@@ -313,6 +327,11 @@ test.describe.serial('Saving with no signal, on a phone', () => {
 
     await expect(dialog).toHaveCount(0);
     await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Opening Hours/ })
+      .click();
     const tabs = page.getByRole('tablist', { name: 'Departments' });
     await tabs.getByRole('tab', { name: 'Terrace', exact: true }).click();
     await expect(tabs.getByRole('tab', { name: 'Terrace', exact: true })).toHaveAttribute('aria-selected', 'true');
@@ -377,9 +396,9 @@ test.describe.serial('Saving with no signal, on a phone', () => {
   });
 
   test('shows the error, and still closes, when only the Shift Needs reload fails after Opening Hours saved', async () => {
-    await page.goto(`/venues/${venueId}`);
+    await openSettingsPart('Opening Hours');
     await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: "Monday's Opening Hours" });
     await page.route(
       (url) => url.pathname.endsWith('/shift-needs'),
       (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }),

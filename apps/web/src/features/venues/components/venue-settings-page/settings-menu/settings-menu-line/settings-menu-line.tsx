@@ -17,6 +17,7 @@ export function SettingsMenuLine({ heading, summary, children }: SettingsMenuLin
     <Item role="listitem" className="rounded-none border-0 p-0">
       <FormDialog
         open={open}
+        fullScreenUntil="lg"
         onOpenChange={setOpen}
         trigger={
           <Button

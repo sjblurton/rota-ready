@@ -46,6 +46,10 @@ for (const width of phoneWidths) {
       test.beforeEach(async () => {
         await phone.page.goto(`/venues/${phone.venue.id}`);
         await phone.page.getByRole('tab', { name: 'Settings' }).click();
+        await phone.page
+          .getByRole('list', { name: 'Settings' })
+          .getByRole('button', { name: /^Roles/ })
+          .click();
         await phone.page.getByRole('button', { name: 'Manage Roles' }).click();
         await expect(dialog()).toBeVisible();
         await setScreen({ width, height: 240 });

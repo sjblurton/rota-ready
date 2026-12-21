@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
-import { BankHolidaysSection } from '@/features/bank-holidays/components/bank-holidays-section/bank-holidays-section';
 import { DepartmentsPhoneList } from '@/features/departments/components/departments-phone-list/departments-phone-list';
 import { ManagersCard } from '@/features/managers/components/managers-card/managers-card';
 import { UsualWeekCard } from '@/features/opening-hours/components/usual-week-card/usual-week-card';
@@ -34,11 +33,8 @@ export function SettingsMenu({ venueId }: { venueId: string }) {
         <SettingsMenuLine heading={t('settings.onPhone.openingHours')} summary={summaries.openingHours}>
           {() => <UsualWeekCard venueId={venueId} />}
         </SettingsMenuLine>
-        <SettingsMenuLine heading={t('specialDays.title')} summary={summaries.specialDays}>
+        <SettingsMenuLine heading={t('specialDays.cardTitle')} summary={summaries.specialDays}>
           {() => <SpecialDaysCard venueId={venueId} />}
-        </SettingsMenuLine>
-        <SettingsMenuLine heading={t('bankHolidays.title')} summary={summaries.bankHolidays}>
-          {() => <BankHolidaysSection venueId={venueId} />}
         </SettingsMenuLine>
       </ItemGroup>
     </div>

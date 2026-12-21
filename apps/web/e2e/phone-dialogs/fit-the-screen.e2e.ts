@@ -37,6 +37,10 @@ for (const width of phoneWidths) {
     test('Manage Roles, a list, fills the screen', async () => {
       await phone.page.goto(`/venues/${phone.venue.id}`);
       await phone.page.getByRole('tab', { name: 'Settings' }).click();
+      await phone.page
+        .getByRole('list', { name: 'Settings' })
+        .getByRole('button', { name: /^Roles/ })
+        .click();
       await phone.page.getByRole('button', { name: 'Manage Roles' }).click();
       await expect(dialog()).toBeVisible();
       await expectFillsTheScreen();
@@ -80,6 +84,10 @@ for (const width of phoneWidths) {
     test('a dialog whose buttons are not directly in a form still pins them at the bottom', async () => {
       await phone.page.goto(`/venues/${phone.venue.id}`);
       await phone.page.getByRole('tab', { name: 'Settings' }).click();
+      await phone.page
+        .getByRole('list', { name: 'Settings' })
+        .getByRole('button', { name: /^Opening Hours/ })
+        .click();
       await phone.page.getByRole('tab', { name: 'Kitchen' }).click();
       await phone.page.getByRole('button', { name: 'Add a Shift Need on Friday' }).click();
       await expect(dialog()).toContainText('This Department has no Roles yet');

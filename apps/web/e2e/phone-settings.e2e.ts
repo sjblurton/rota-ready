@@ -4,7 +4,7 @@ import { addDepartment, addRole, createVenue, logIn, setDepartmentHours, signUpO
 
 const venueName = 'The Bell';
 const phone390 = { width: 390, height: 844 };
-const menuLines = ['Venue name', 'Departments', 'Roles', 'Managers', 'Opening Hours', 'Special Days', 'Bank Holidays'];
+const menuLines = ['Venue name', 'Departments', 'Roles', 'Managers', 'Opening Hours', 'Special Days and Bank Holidays'];
 
 test.describe.serial('Settings on a phone', () => {
   let context: BrowserContext;
@@ -66,6 +66,9 @@ test.describe.serial('Settings on a phone', () => {
     await expect(line('Departments')).toContainText('Kitchen, Bar');
     await expect(line('Roles')).toContainText('1 Role');
     await expect(line('Opening Hours')).toContainText('Kitchen closed Monday');
+    await expect(line('Special Days and Bank Holidays')).toContainText(
+      '0 Special Days · Bank Holidays: England and Wales',
+    );
     expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(
       0,
     );
@@ -123,8 +126,19 @@ test.describe.serial('Settings on a phone', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
     await expect(dialog('Cellar')).toBeHidden();
     await expect(dialog('Departments').getByRole('button', { name: 'Cellar' })).toBeHidden();
-    await dialog('Departments').getByRole('button', { name: 'Close' }).click();
+    await page.goBack();
     await expect(line('Departments')).toContainText('Kitchen, Taproom');
+  });
+
+  test('keeps the Archive button above the pinned Save and Cancel on a Department page', async () => {
+    await line('Departments').click();
+    await dialog('Departments').getByRole('button', { name: 'Kitchen' }).click();
+    const archive = await dialog('Kitchen').getByRole('button', { name: 'Archive Kitchen' }).boundingBox();
+    const save = await dialog('Kitchen').getByRole('button', { name: 'Save' }).boundingBox();
+    expect((archive?.y ?? 0) + (archive?.height ?? 0)).toBeLessThan(save?.y ?? 0);
+    await page.goBack();
+    await page.goBack();
+    await expect(menu()).toBeVisible();
   });
 
   test('opens the other parts full screen and Back returns to the menu', async () => {
@@ -132,8 +146,7 @@ test.describe.serial('Settings on a phone', () => {
       ['Roles', 'Manage Roles'],
       ['Managers', 'Managers'],
       ['Opening Hours', 'A usual week'],
-      ['Special Days', 'Special Days and Bank Holidays'],
-      ['Bank Holidays', 'Part of the UK'],
+      ['Special Days and Bank Holidays', 'Part of the UK'],
     ] as const) {
       await line(name).click();
       await expect(dialog(name)).toBeVisible();
@@ -141,5 +154,25 @@ test.describe.serial('Settings on a phone', () => {
       await page.goBack();
       await expect(dialog(name)).toBeHidden();
     }
+  });
+});
+
+test.describe('Settings on a tablet', () => {
+  test('opens each part over the whole screen', async ({ browser, baseURL }) => {
+    const owner = await signUpOwner(baseURL);
+    await createVenue(owner, { name: 'The Anchor', timeZone: 'Europe/London' });
+    const tablet = { width: 820, height: 1180 };
+    const context = await browser.newContext({ viewport: tablet, hasTouch: true, reducedMotion: 'reduce' });
+    const page = await openPageIn(context);
+    await logIn(page, owner, 'The Anchor');
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Roles/ })
+      .click();
+    await expect
+      .poll(() => page.getByRole('dialog', { name: 'Roles', exact: true }).boundingBox())
+      .toMatchObject({ x: 0, y: 0, width: tablet.width, height: tablet.height });
+    await context.close();
   });
 });

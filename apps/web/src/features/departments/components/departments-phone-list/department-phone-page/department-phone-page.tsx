@@ -6,9 +6,8 @@ type DepartmentPhonePageProps = { venueId: string; department: Department; onDon
 
 export function DepartmentPhonePage({ venueId, department, onDone }: DepartmentPhonePageProps) {
   return (
-    <div className="flex flex-col gap-6">
-      <RenameDepartmentForm venueId={venueId} department={department} layout="dialog" onDone={onDone} />
+    <RenameDepartmentForm venueId={venueId} department={department} layout="dialog" onDone={onDone}>
       <ArchiveDepartmentDialog venueId={venueId} department={department} onDone={onDone} />
-    </div>
+    </RenameDepartmentForm>
   );
 }

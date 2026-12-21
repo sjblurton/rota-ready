@@ -77,7 +77,7 @@ export function onAPhone(width: number) {
   }
 
   function dialog() {
-    return page.getByRole('dialog');
+    return page.getByRole('dialog').last();
   }
 
   async function setScreen({ width: screenWidth, height }: Screen) {

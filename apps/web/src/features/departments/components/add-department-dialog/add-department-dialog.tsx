@@ -15,6 +15,7 @@ export function AddDepartmentDialog({ venueId }: { venueId: string }) {
   return (
     <FormDialog
       open={open}
+      fullScreenUntil="lg"
       onOpenChange={setOpen}
       trigger={
         <Button size="sm" variant="outline" disabled={departments.length >= DEPARTMENT_LIMIT}>

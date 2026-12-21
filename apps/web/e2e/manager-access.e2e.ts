@@ -159,7 +159,11 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
 
   test('fits a phone screen without scrolling sideways', async ({ browserName }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await openManagersCard();
+    await page.goto(`/venues/${venueId}`);
+    await page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Managers/ })
+      .click();
     await expect(managerRow().getByLabel('Bar')).toBeVisible();
     const scrollsSideways = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,

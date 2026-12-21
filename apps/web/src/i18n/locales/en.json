@@ -1459,7 +1459,8 @@
       "closedOn": "Closed {{days}}",
       "departmentClosedOn": "{{department}} closed {{days}}",
       "openEveryDay": "Open every day",
-      "noOpeningHours": "{{department}} has no Opening Hours"
+      "noOpeningHours": "{{department}} has no Opening Hours",
+      "specialDaysAndBankHolidays": "{{specialDays}} · Bank Holidays: {{area}}"
     }
   }
 }

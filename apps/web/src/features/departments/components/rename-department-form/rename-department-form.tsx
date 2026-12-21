@@ -1,6 +1,6 @@
 import { renameDepartmentSchema, type Department } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
@@ -15,10 +15,11 @@ type RenameDepartmentFormProps = {
   venueId: string;
   department: Department;
   layout: 'row' | 'dialog';
+  children?: ReactNode;
   onDone: () => void;
 };
 
-export function RenameDepartmentForm({ venueId, department, layout, onDone }: RenameDepartmentFormProps) {
+export function RenameDepartmentForm({ venueId, department, layout, children, onDone }: RenameDepartmentFormProps) {
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(renameDepartmentSchema), defaultValues: { name: department.name } });
@@ -49,6 +50,7 @@ export function RenameDepartmentForm({ venueId, department, layout, onDone }: Re
         <Input id={id} aria-invalid={!!error} aria-describedby={`${id}-error`} {...form.register('name')} />
         <FieldError id={`${id}-error`} errors={[error]} />
       </Field>
+      {children}
       {layout === 'row' && <div className="flex justify-end gap-2">{buttons}</div>}
       {layout === 'dialog' && <DialogFooter>{buttons}</DialogFooter>}
     </form>
