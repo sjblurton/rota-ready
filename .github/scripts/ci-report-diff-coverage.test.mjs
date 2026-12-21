@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { parseChangedLines, isMeasuredFile, isCiScript } from './ci-report-changed-lines.mjs';
+import { parseChangedLines, parseHunks, headlineOf, isMeasuredFile, isCiScript } from './ci-report-changed-lines.mjs';
 import { diffCoverage, lineLink, untestedLineCells } from './ci-report-diff-coverage.mjs';
 
 describe('parseChangedLines', () => {
@@ -9,16 +9,85 @@ describe('parseChangedLines', () => {
     '--- a/apps/api/src/a.ts',
     '+++ b/apps/api/src/a.ts',
     '@@ -3,2 +3,3 @@ function x',
+    '-a',
+    '-b',
+    '+c',
+    '+d',
+    '+e',
     '@@ -10 +11 @@',
+    '-f',
+    '+g',
     '@@ -20,2 +22,0 @@',
+    '-h',
+    '-i',
     'diff --git a/gone.ts b/gone.ts',
     '--- a/gone.ts',
     '+++ /dev/null',
     '@@ -1,4 +0,0 @@',
+    '-a',
+    '-b',
+    '-c',
+    '-d',
   ].join('\n');
 
   it('lists the added or changed lines of each file', () => {
     expect(parseChangedLines(diff)).toEqual(new Map([['apps/api/src/a.ts', [3, 4, 5, 11]]]));
+  });
+});
+
+const header = (file) => [`diff --git a/${file} b/${file}`, `--- a/${file}`, `+++ b/${file}`];
+
+describe('parseChangedLines headers', () => {
+  describe('when an added line starts with "++ "', () => {
+    const diff = [...header('apps/api/src/a.ts'), '@@ -1 +1,2 @@', '+x', '+++ step'].join('\n');
+
+    it('keeps it as a line of the file, not a new file', () => {
+      expect(parseChangedLines(diff)).toEqual(new Map([['apps/api/src/a.ts', [1, 2]]]));
+    });
+  });
+
+  describe('when a path has a space', () => {
+    const diff = [
+      ...header('apps/api/src/a b.ts').slice(0, 2),
+      '+++ b/apps/api/src/a b.ts\t',
+      '@@ -0,0 +1 @@',
+      '+x',
+    ].join('\n');
+
+    it('reads the path without the trailing tab', () => {
+      expect([...parseChangedLines(diff).keys()]).toEqual(['apps/api/src/a b.ts']);
+    });
+  });
+
+  describe('when git quotes a path with a quote and a tab', () => {
+    const diff = [
+      String.raw`diff --git "a/x\"y\tz.ts" "b/x\"y\tz.ts"`,
+      String.raw`+++ "b/x\"y\tz.ts"`,
+      '@@ -0,0 +1 @@',
+      '+x',
+    ].join('\n');
+
+    it('unquotes it', () => {
+      expect([...parseChangedLines(diff).keys()]).toEqual(['x"y\tz.ts']);
+    });
+  });
+});
+
+describe('headlineOf', () => {
+  const hunks = parseHunks(
+    ['+++ b/f.ts', '@@ -2,0 +2,2 @@', '+m', '+m', '@@ -9,3 +11,1 @@', '-a', '-b', '-c', '+n'].join('\n'),
+  ).get('f.ts');
+
+  it.each([
+    [1, 1],
+    [2, undefined],
+    [3, undefined],
+    [4, 2],
+    [10, 8],
+    [11, undefined],
+    [12, 12],
+  ])('merge line %i is head line %s', (line, expected) => {
+    expect(headlineOf({ hunks, line })).toBe(expected);
   });
 });
 
@@ -60,6 +129,10 @@ describe('untestedLineCells', () => {
   it('joins neighbouring lines into one range linking the first', () => {
     const cells = untestedLineCells({ lines: [3, 4, 5, 9], linkTo: (line) => `u${line}` });
     expect(cells).toBe('[3–5](u3), [9](u9)');
+  });
+
+  it('shows a range without a link when its first line has none', () => {
+    expect(untestedLineCells({ lines: [3, 4], linkTo: () => {} })).toBe('3–4');
   });
 });
 

@@ -25,7 +25,11 @@ function ranges(lines) {
 
 export function untestedLineCells({ lines, linkTo }) {
   return ranges(lines)
-    .map(({ start, end }) => `[${start === end ? start : `${start}–${end}`}](${linkTo(start)})`)
+    .map(({ start, end }) => {
+      const label = start === end ? String(start) : `${start}–${end}`;
+      const link = linkTo(start);
+      return link ? `[${label}](${link})` : label;
+    })
     .join(', ');
 }
 
@@ -115,12 +119,15 @@ function measuredLines({ result, linkTo }) {
   return untestedLines({ result, linkTo });
 }
 
-export function diffCoverageLines({ changed, coverage, repositoryUrl, pullNumber, hasWholeJourney }) {
-  if (!changed) {
+export function diffCoverageLines({ changes, coverage, repositoryUrl, pullNumber, hasWholeJourney }) {
+  if (!changes) {
     return ["Changed code tested: the PR's diff couldn't be read on this run."];
   }
-  const result = diffCoverage({ changed, coverage });
-  const linkTo = ({ path, line }) => lineLink({ repositoryUrl, pullNumber, path, firstLine: line });
+  const result = diffCoverage({ changed: changes.changed, coverage });
+  const linkTo = ({ path, line }) => {
+    const firstLine = changes.headlineOf({ path, line });
+    return firstLine && lineLink({ repositoryUrl, pullNumber, path, firstLine });
+  };
   return [
     ...measuredLines({ result, linkTo }),
     ...(hasWholeJourney

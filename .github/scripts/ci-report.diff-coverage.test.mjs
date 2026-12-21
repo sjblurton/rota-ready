@@ -56,13 +56,17 @@ describe('ci-report diff coverage', () => {
   }
 
   function runReport() {
+    runReportAt(git('rev-parse', 'HEAD'));
+  }
+
+  function runReportAt(headSha) {
     spawnSync('node', [script, 'ci-report.md'], {
       cwd: root,
       encoding: 'utf8',
       env: {
         ...process.env,
         BASE_SHA: base,
-        HEAD_SHA: git('rev-parse', 'HEAD'),
+        HEAD_SHA: headSha,
         PR_NUMBER: '7',
         REPO_URL: repositoryUrl,
       },
@@ -190,6 +194,33 @@ describe('ci-report diff coverage', () => {
 
     it('adds the folder to tell them apart', () => {
       expect(report).toMatch(/`a\/index\.ts`[\s\S]*`b\/index\.ts`/);
+    });
+  });
+
+  describe('when the tests ran on a merge commit and main added lines above the PR change', () => {
+    beforeEach(() => {
+      commitChange({ 'apps/api/src/a.ts': 'one\ntwo\nthree\n' });
+      const before = git('rev-parse', 'HEAD');
+      git('checkout', '-q', '-b', 'pr');
+      commitChange({ 'apps/api/src/a.ts': 'one\ntwo\nthree\nfour\n' });
+      git('checkout', '-q', before);
+      git('checkout', '-q', '-b', 'main-moved');
+      commitChange({ 'apps/api/src/a.ts': 'top1\ntop2\none\ntwo\nthree\n' });
+      git('-c', 'user.name=t', '-c', 'user.email=t@t', 'merge', '--no-ff', '-q', '-m', 'merge', 'pr');
+      writeFile(
+        'apps/api/coverage/coverage-final.json',
+        istanbul({ 'apps/api/src/a.ts': { ran: [1, 2, 3, 4, 5], notRun: [6] } }),
+      );
+      base = before;
+      runReportAt(git('rev-parse', 'pr'));
+    });
+
+    it('looks the changed line up in the merge commit numbering', () => {
+      expect(report).toContain('Changed code tested: 0 of 1 lines (0%)');
+    });
+
+    it('links it by the PR own line number', () => {
+      expect(report).toMatch(/\| `a\.ts` \| \[6\]\(.*#diff-[0-9a-f]{64}R4\) \|/);
     });
   });
 

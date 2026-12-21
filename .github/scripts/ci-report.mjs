@@ -44,7 +44,7 @@ const lines = [
   '## CI report',
   '',
   ...diffCoverageLines({
-    changed: readChangedLines({ repositoryRoot, baseSha: BASE_SHA, headSha: HEAD_SHA }),
+    changes: readChangedLines({ repositoryRoot, baseSha: BASE_SHA, headSha: HEAD_SHA }),
     coverage: readLineCoverage({
       repositoryRoot,
       packageDirectories: [...packages.map(({ dir }) => dir), 'apps/web'],
