@@ -3,7 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
-import { AddDepartmentDialog } from './add-department-dialog/add-department-dialog';
+import { AddDepartmentDialog } from '@/features/departments/components/add-department-dialog/add-department-dialog';
 import { DepartmentRow, type DepartmentEditAction } from './department-row/department-row';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 

@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
+import { DialogFooter } from '@/shadcn/components/ui/dialog';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { useRenameDepartment } from '@/features/departments/queries/department-mutations/department-mutations';
@@ -13,10 +14,11 @@ import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 type RenameDepartmentFormProps = {
   venueId: string;
   department: Department;
+  layout: 'row' | 'dialog';
   onDone: () => void;
 };
 
-export function RenameDepartmentForm({ venueId, department, onDone }: RenameDepartmentFormProps) {
+export function RenameDepartmentForm({ venueId, department, layout, onDone }: RenameDepartmentFormProps) {
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(renameDepartmentSchema), defaultValues: { name: department.name } });
@@ -24,6 +26,17 @@ export function RenameDepartmentForm({ venueId, department, onDone }: RenameDepa
   const error = form.formState.errors.name;
 
   useFocusOnMount(form.setFocus, 'name', { shouldSelect: true });
+
+  const buttons = (
+    <>
+      <Button type="button" variant="outline" onClick={onDone}>
+        {t('departments.rename.cancel')}
+      </Button>
+      <Button type="submit" disabled={rename.isPending}>
+        {t('departments.rename.save')}
+      </Button>
+    </>
+  );
 
   return (
     <form
@@ -36,14 +49,8 @@ export function RenameDepartmentForm({ venueId, department, onDone }: RenameDepa
         <Input id={id} aria-invalid={!!error} aria-describedby={`${id}-error`} {...form.register('name')} />
         <FieldError id={`${id}-error`} errors={[error]} />
       </Field>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onDone}>
-          {t('departments.rename.cancel')}
-        </Button>
-        <Button type="submit" disabled={rename.isPending}>
-          {t('departments.rename.save')}
-        </Button>
-      </div>
+      {layout === 'row' && <div className="flex justify-end gap-2">{buttons}</div>}
+      {layout === 'dialog' && <DialogFooter>{buttons}</DialogFooter>}
     </form>
   );
 }

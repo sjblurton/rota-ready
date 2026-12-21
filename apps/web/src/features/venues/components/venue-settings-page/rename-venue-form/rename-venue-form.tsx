@@ -4,23 +4,36 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
+import { DialogFooter } from '@/shadcn/components/ui/dialog';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 import { VenueNameField } from '@/features/venues/components/venue-name-field/venue-name-field';
 import { useRenameVenue } from '@/features/venues/queries/venue-mutations/venue-mutations';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
-export function RenameVenueForm({ venueId }: { venueId: string }) {
+type RenameVenueFormProps = {
+  venueId: string;
+  layout: 'card' | 'dialog';
+  onDone?: () => void;
+};
+
+export function RenameVenueForm({ venueId, layout, onDone }: RenameVenueFormProps) {
   const { t } = useTranslation();
   const { data: venue } = useSuspenseQuery(venueQuery(venueId));
   const form = useForm({
     resolver: zodResolver(renameVenueRequestSchema),
     defaultValues: { name: venue.name },
   });
-  const rename = useRenameVenue(venueId);
+  const rename = useRenameVenue(venueId, { onSuccess: onDone });
 
   function onSubmit(request: RenameVenueRequest) {
     rename.mutate(request);
   }
+
+  const save = (
+    <Button type="submit" disabled={rename.isPending}>
+      {t('venue.rename.submit')}
+    </Button>
+  );
 
   return (
     <FormProvider {...form}>
@@ -28,9 +41,8 @@ export function RenameVenueForm({ venueId }: { venueId: string }) {
         <FieldGroup>
           <VenueNameField />
         </FieldGroup>
-        <Button type="submit" disabled={rename.isPending}>
-          {t('venue.rename.submit')}
-        </Button>
+        {layout === 'card' && save}
+        {layout === 'dialog' && <DialogFooter>{save}</DialogFooter>}
       </form>
     </FormProvider>
   );
