@@ -18,6 +18,7 @@ const openedComponents: Record<string, OpenedComponent> = {
     shown: (page) => page.getByRole('alertdialog'),
   },
   dialog: { open: (page) => page.getByRole('button').click(), shown: (page) => page.getByRole('dialog') },
+  'dropdown-menu': { open: (page) => page.getByRole('button').click(), shown: (page) => page.getByRole('menu') },
   popover: { open: (page) => page.getByRole('button').click(), shown: (page) => page.getByText('A popover') },
   sonner: { open: (page) => page.getByRole('button').click(), shown: (page) => page.getByText('Shift saved') },
   tooltip: { open: (page) => page.getByRole('button').hover(), shown: (page) => page.getByRole('tooltip') },
