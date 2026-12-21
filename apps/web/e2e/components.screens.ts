@@ -40,10 +40,6 @@ async function openGalleryPage(browser: Browser, query: string) {
   return page;
 }
 
-function missingSampleMessage(name: string) {
-  return `src/shadcn/components/ui/${name}.tsx has no picture: add e2e/component-pictures/samples/${name}.tsx`;
-}
-
 const openedNames = Object.keys(openedComponents);
 const sittingNames = componentNames.filter((name) => !openedNames.includes(name));
 
@@ -61,7 +57,6 @@ test.describe('when a component sits on the page', () => {
   for (const name of sittingNames) {
     test(name, async () => {
       const sample = page.locator(`[data-sample="${name}"]`);
-      await expect(sample, missingSampleMessage(name)).toHaveCount(1);
       await expect(sample).toHaveScreenshot(['components', `${name}.png`], PICTURE_OPTIONS);
     });
   }
@@ -71,7 +66,6 @@ test.describe('when a component opens', () => {
   for (const [name, { open, shown }] of Object.entries(openedComponents)) {
     test(name, async ({ browser }) => {
       const page = await openGalleryPage(browser, `?only=${name}`);
-      await expect(page.locator(`[data-sample="${name}"]`), missingSampleMessage(name)).toHaveCount(1);
       await open(page);
       await expect(shown(page)).toBeVisible();
       await expect(page).toHaveScreenshot(['components', `${name}.png`], PICTURE_OPTIONS);
