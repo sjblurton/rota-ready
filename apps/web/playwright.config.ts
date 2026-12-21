@@ -9,9 +9,11 @@ if (existsSync(envFile)) {
   process.loadEnvFile(envFile);
 }
 
-const isIsolated = process.env.E2E_ISOLATED === 'true';
+const isInCi = !!process.env.CI;
+const isUsingDevelopmentServers = process.env.E2E_USE_DEV_SERVERS === 'true' && !isInCi;
+const isIsolated = !isUsingDevelopmentServers;
 const isAgainstBuilds = process.env.E2E_BUILDS === 'true';
-const shouldReuseExistingServer = !process.env.CI && !isIsolated;
+const shouldReuseExistingServer = isUsingDevelopmentServers;
 
 function listenOnFreePort() {
   return new Promise<Server>((resolve, reject) => {
@@ -109,11 +111,11 @@ export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.e2e.ts',
   ...(!shouldReuseExistingServer && { globalTeardown: './e2e/global-teardown.ts' }),
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
-  failOnFlakyTests: !!process.env.CI,
-  ...(process.env.CI && { workers: 4 }),
-  reporter: process.env.CI ? [['github'], ['blob']] : 'list',
+  forbidOnly: isInCi,
+  retries: isInCi ? 1 : 0,
+  failOnFlakyTests: isInCi,
+  ...(isInCi && { workers: 4 }),
+  reporter: isInCi ? [['github'], ['blob']] : 'list',
   use: {
     baseURL: `http://localhost:${webPort}`,
     trace: 'retain-on-failure',

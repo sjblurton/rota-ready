@@ -4,8 +4,8 @@ services:
     runtime: node
     plan: free
     region: frankfurt
-    buildCommand: npm install -g pnpm@12.21.0 && pnpm install --frozen-lockfile && pnpm --filter @rota-ready/api build
-    startCommand: pnpm --filter @rota-ready/api start
+    buildCommand: npx --yes pnpm@12.21.0 install --frozen-lockfile && npx --yes pnpm@12.21.0 --filter @rota-ready/api build
+    startCommand: cd apps/api && node --env-file-if-exists=../../.env dist/server.mjs
     healthCheckPath: /api/health
     # GitHub Actions deploys through the deploy hook once migrations have run.
     autoDeployTrigger: off
@@ -24,7 +24,7 @@ services:
   - type: web
     name: rota-ready
     runtime: static
-    buildCommand: npm install -g pnpm@12.21.0 && pnpm install --frozen-lockfile && pnpm --filter @rota-ready/web build
+    buildCommand: npx --yes pnpm@12.21.0 install --frozen-lockfile && npx --yes pnpm@12.21.0 --filter @rota-ready/web build
     staticPublishPath: apps/web/dist
     autoDeployTrigger: off
     routes:
