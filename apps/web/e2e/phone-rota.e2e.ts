@@ -8,6 +8,8 @@ import {
   addRole,
   addShift,
   addStaffMember,
+  changeShift,
+  deleteShift,
   addUnavailableDate,
   setStaffMemberRoles,
   addUnavailableEveryWeek,
@@ -460,6 +462,45 @@ test.describe.serial('The phone Rota', () => {
       .click();
     await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Delete Shift' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(grid().getByRole('button', { name: `Add Shift for ${fifth}, ${emptyDay}` })).toBeVisible();
+  });
+
+  test('tells the Owner what changed on a phone, and saves their change over it when asked', async () => {
+    await openWeek(draftWeek);
+    const fifth = longNames[4] ?? '';
+    const emptyDay = formatLocalDate(day(draftWeek, 0));
+    let shift = await addShift(
+      owner,
+      { id: venueId, timeZone },
+      { staffMemberId: staffIds[4] ?? '', date: day(draftWeek, 0), startTime: '10:00', endTime: '14:00' },
+    );
+    await openWeek(draftWeek);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${fifth}'s Shift on ${emptyDay}, 10:00–14:00`) })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Notes (optional)').fill('Mine');
+    shift = await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    const changed = page.getByRole('alertdialog', { name: 'Someone else changed this Shift' });
+    await expect(changed).toContainText('Notes: Theirs (was no notes)');
+    await expect(page.getByLabel('Notes (optional)')).toHaveValue('Mine');
+    await changed.getByRole('button', { name: 'Save my change over it' }).click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(edit).toHaveCount(0);
+    await expect(
+      grid().getByRole('button', {
+        name: new RegExp(`^Edit ${fifth}'s Shift on ${emptyDay}, 10:00–14:00.*has a note`),
+      }),
+    ).toBeVisible();
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${fifth}'s Shift on ${emptyDay}`) })
+      .click();
+    await deleteShift(owner, { venueId, shift });
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Delete Shift' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page.getByText('Someone else deleted this Shift. It is gone from the Rota.')).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
     await expect(grid().getByRole('button', { name: `Add Shift for ${fifth}, ${emptyDay}` })).toBeVisible();
   });
 

@@ -16,6 +16,7 @@ import {
   venueSchema,
   weekStartOf,
   type Plan,
+  type Shift,
 } from '@rota-ready/shared';
 import { createClient } from '@supabase/supabase-js';
 import pg from 'pg';
@@ -345,6 +346,23 @@ export async function addShift(owner: Owner, venue: AddShiftArguments, details: 
   return shiftSchema.parse(
     await ok(await owner.api.post(`${departmentPath}/rotas/${weekStart}/shifts`, { data: shift })),
   );
+}
+
+type ChangeShiftArguments = { venueId: string; shift: Shift; changes: { endsAt?: string; notes?: string } };
+
+function shiftPathFor({ venueId, shift }: Pick<ChangeShiftArguments, 'venueId' | 'shift'>) {
+  return `/api/venues/${venueId}/departments/${shift.departmentId}/rotas/${weekStartOf(new Date(shift.startsAt), 'UTC')}/shifts/${shift.id}`;
+}
+
+export async function changeShift(owner: Owner, { venueId, shift, changes }: ChangeShiftArguments) {
+  const { staffMemberId, startsAt, endsAt, untilClose, roleId, notes } = shift;
+  const data = { staffMemberId, startsAt, endsAt, untilClose, roleId, notes: notes ?? '', ...changes };
+  const response = await owner.api.patch(shiftPathFor({ venueId, shift }), { data });
+  return shiftSchema.parse(await ok(response));
+}
+
+export async function deleteShift(owner: Owner, details: Pick<ChangeShiftArguments, 'venueId' | 'shift'>) {
+  await ok(await owner.api.delete(shiftPathFor(details)));
 }
 
 type PublishWeekArguments = { venueId: string; weekStart: string };

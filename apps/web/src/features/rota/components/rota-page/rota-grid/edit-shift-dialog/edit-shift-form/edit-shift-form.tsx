@@ -22,6 +22,8 @@ import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/r
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
 import { apiPatch } from '@/lib/api/api';
+import { ShiftChangedDialog } from '../shift-changed-dialog/shift-changed-dialog';
+import { useShiftConflict } from '../use-shift-conflict/use-shift-conflict';
 import { ShiftPersonAndDayFields } from './shift-person-and-day-fields/shift-person-and-day-fields';
 
 interface EditShiftFormProps {
@@ -43,21 +45,37 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, s
     resolver: zodResolver(shiftFormSchema(closeOfShiftDepartment, otherShifts)),
     defaultValues: shiftFormValues({ shift, timeZone }),
   });
+  const { conflict, onOutOfDate, onGone, keepTheirs, clear } = useShiftConflict({ rotaRef, shift, onDone });
+  function onSuccess(updated: Shift) {
+    replaceShiftInRota(queryClient, rotaRef, updated);
+    refetchRotaAfterShiftsChange(queryClient, rotaRef);
+    onDone();
+  }
   const edit = useShiftMutation({
     form,
     timeZone,
-    send: (request) => apiPatch(shiftPath(rotaRef, shift.id), request, shiftSchema),
-    onSuccess: (updated) => {
-      replaceShiftInRota(queryClient, rotaRef, updated);
-      refetchRotaAfterShiftsChange(queryClient, rotaRef);
-      onDone();
-    },
+    send: (request) => apiPatch(shiftPath(rotaRef, shift.id), { ...request, version: shift.version }, shiftSchema),
+    onSuccess,
+    onOutOfDate,
+    onGone,
+  });
+  const saveOverChanges = useShiftMutation({
+    form,
+    timeZone,
+    send: (request) => apiPatch(shiftPath(rotaRef, shift.id), { ...request, saveOverChanges: true }, shiftSchema),
+    onSuccess,
+    onGone,
   });
 
   const { isDirty } = form.formState;
 
   function onSubmit(request: ShiftRequest) {
     edit.mutate(request);
+  }
+
+  function saveMine() {
+    clear();
+    void form.handleSubmit((request) => saveOverChanges.mutate(request))();
   }
 
   function addAnother() {
@@ -90,7 +108,7 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, s
               {t('rota.editShift.addAnother')}
             </Button>
           )}
-          <DeleteShiftDialog rotaRef={rotaRef} shiftId={shift.id} summary={summary} />
+          <DeleteShiftDialog rotaRef={rotaRef} shift={shift} summary={summary} onDone={onDone} />
           <DialogClose asChild>
             <Button type="button" variant="outline">
               {t('rota.editShift.cancel')}
@@ -101,6 +119,15 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, s
           </Button>
         </DialogFooter>
       </form>
+      {conflict && (
+        <ShiftChangedDialog
+          rotaRef={rotaRef}
+          conflict={conflict}
+          action="save"
+          onKeepTheirs={keepTheirs}
+          onSaveMine={saveMine}
+        />
+      )}
     </FormProvider>
   );
 }

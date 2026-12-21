@@ -20,16 +20,26 @@ interface UseShiftMutationOptions {
   form: ShiftForm;
   send: (request: ShiftRequest) => Promise<Shift>;
   onSuccess: (shift: Shift) => void;
+  onOutOfDate?: () => void;
+  onGone?: () => void;
   timeZone: string;
 }
 
-export function useShiftMutation({ form, send, onSuccess, timeZone }: UseShiftMutationOptions) {
+export function useShiftMutation({ form, send, onSuccess, onOutOfDate, onGone, timeZone }: UseShiftMutationOptions) {
   const { t } = useTranslation();
   const shiftTimes = useShiftTimesFormat(timeZone);
   return useMutation({
     mutationFn: send,
     onSuccess,
     onError: (error) => {
+      if (onOutOfDate && hasErrorCode(error, apiErrorCode.shift_out_of_date)) {
+        onOutOfDate();
+        return;
+      }
+      if (onGone && hasErrorCode(error, apiErrorCode.not_found)) {
+        onGone();
+        return;
+      }
       if (error instanceof ApiError && error.otherDepartmentShift) {
         const clash = error.otherDepartmentShift;
         const clashDay = formatDate(new Date(clash.startsAt), { timeZone });

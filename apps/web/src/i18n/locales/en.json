@@ -643,6 +643,30 @@
       "confirm": "Remove",
       "cancel": "Keep them"
     },
+    "shiftChanged": {
+      "title": "Someone else changed this Shift",
+      "description": "They saved it while you had it open. This is what is different now.",
+      "nothingShown": "They saved it again, but nothing shown here is different.",
+      "line": "{{field}}: {{now}} (was {{was}})",
+      "noNotes": "no notes",
+      "deleted": "Someone else deleted this Shift. It is gone from the Rota.",
+      "field": {
+        "staffMember": "Staff Member",
+        "times": "When",
+        "role": "Role",
+        "notes": "Notes"
+      },
+      "save": {
+        "note": "What you typed is still in the form.",
+        "keepTheirs": "Keep their change",
+        "saveMine": "Save my change over it"
+      },
+      "delete": {
+        "note": "You haven't deleted it yet.",
+        "keepTheirs": "Keep the Shift",
+        "saveMine": "Delete it anyway"
+      }
+    },
     "deleteShift": {
       "button": "Delete Shift",
       "title": "Delete this Shift?",
