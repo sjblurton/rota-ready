@@ -13,11 +13,13 @@ export function DepartmentsPhoneList({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const [opened, setOpened] = useState<Department | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
   const rowThatOpened = useRef<HTMLElement | null>(null);
 
   function open(department: Department, row: HTMLElement) {
     rowThatOpened.current = row;
     setOpened(department);
+    setIsOpen(true);
   }
 
   return (
@@ -37,8 +39,8 @@ export function DepartmentsPhoneList({ venueId }: { venueId: string }) {
       )}
       <AddDepartmentDialog venueId={venueId} />
       <FormDialog
-        open={opened !== null}
-        onOpenChange={(isOpen) => !isOpen && setOpened(null)}
+        open={isOpen}
+        onOpenChange={setIsOpen}
         fullScreenUntil="lg"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
@@ -47,7 +49,7 @@ export function DepartmentsPhoneList({ venueId }: { venueId: string }) {
         title={opened?.name}
         description={t('departments.onPhone.pageDescription')}
       >
-        {opened && <DepartmentPhonePage venueId={venueId} department={opened} onDone={() => setOpened(null)} />}
+        {opened && <DepartmentPhonePage venueId={venueId} department={opened} onDone={() => setIsOpen(false)} />}
       </FormDialog>
     </div>
   );

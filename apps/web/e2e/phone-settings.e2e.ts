@@ -124,6 +124,7 @@ test.describe.serial('Settings on a phone', () => {
     await dialog('Departments').getByRole('button', { name: 'Cellar' }).click();
     await dialog('Cellar').getByRole('button', { name: 'Archive Cellar' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(dialog('Cellar')).toBeHidden();
     await expect(dialog('Departments').getByRole('button', { name: 'Cellar' })).toBeHidden();
     await page.goBack();
@@ -137,8 +138,29 @@ test.describe.serial('Settings on a phone', () => {
     const save = await dialog('Kitchen').getByRole('button', { name: 'Save' }).boundingBox();
     expect((archive?.y ?? 0) + (archive?.height ?? 0)).toBeLessThan(save?.y ?? 0);
     await page.goBack();
+    await expect(dialog('Kitchen')).toBeHidden();
     await page.goBack();
     await expect(menu()).toBeVisible();
+  });
+
+  test('still shows and opens every line when Opening Hours fail to load', async () => {
+    await line('Departments').click();
+    await page.route(
+      (url) => url.pathname.endsWith('/opening-hours'),
+      (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }),
+    );
+    await dialog('Departments').getByRole('button', { name: 'Add a Department' }).click();
+    await dialog('Add a Department').getByLabel('Name of the new Department').fill('Terrace');
+    await dialog('Add a Department').getByRole('button', { name: 'Add Department' }).click();
+    await expect(dialog('Add a Department')).toBeHidden();
+    await expect(dialog('Departments').getByRole('button', { name: 'Terrace' })).toBeVisible();
+    await dialog('Departments').getByRole('button', { name: 'Close' }).click();
+    await expect(line('Opening Hours')).toContainText('The usual week');
+    await line('Roles').click();
+    await expect(dialog('Roles')).toBeVisible();
+    await page.goBack();
+    await expect(dialog('Roles')).toBeHidden();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
   test('opens the other parts full screen and Back returns to the menu', async () => {

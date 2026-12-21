@@ -1,5 +1,5 @@
 import { planAllows, WEEKDAYS } from '@rota-ready/shared';
-import { useQuery, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { bankHolidaysQuery } from '@/features/bank-holidays/queries/bank-holiday-queries/bank-holiday-queries';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
@@ -27,9 +27,14 @@ function useVenueAndDepartmentsSummaries(venueId: string) {
 function useOpeningHoursSummary(venueId: string) {
   const { t } = useTranslation();
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
-  const hours = useSuspenseQueries({
+  const hours = useQueries({
     queries: departments.map((department) => openingHoursQuery({ venueId, departmentId: department.id })),
   });
+
+  const everyDepartmentLoaded = hours.every((hour) => hour.data);
+  if (!everyDepartmentLoaded) {
+    return t('settings.onPhone.openingHoursUnknown');
+  }
 
   const closures = departments.flatMap((department, index) => {
     const openingHours = hours[index]?.data;
