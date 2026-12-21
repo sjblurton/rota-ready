@@ -25,7 +25,7 @@ Done when the top of Todo matches the goal.
 1. `git fetch`, then `pnpm ci:wait --main`, and check that the live site and its API answer. Broken main comes before everything else.
 2. Read what merged, and every comment, inline comment and review on the open PRs that has no reply.
 3. Finish half-done work: draft PRs, review findings, failed CI.
-4. Remove worktrees and phone links whose PR has merged, with `pnpm wt:done` and `pnpm phone-test:stop`. Run `git status --porcelain` in each worktree first, because `wt:done` deletes untracked files without a word. Keep any with untracked, uncommitted or unpushed work, and report it.
+4. Clean up after each PR that has merged (step 6): its worktree, phone link and branches. Remove worktrees and phone links with `pnpm wt:done` and `pnpm phone-test:stop`. Run `git status --porcelain` in each worktree first, because `wt:done` deletes untracked files without a word. Keep any with untracked, uncommitted or unpushed work, and report it.
 5. Start the watcher (step 6).
 6. Tell the Owner in a few lines: PRs to test, PRs to read, and the tickets you are starting. Then start them without waiting for an answer.
 
@@ -84,7 +84,7 @@ Swap only when the Owner merges that PR, asks for a change on it, or comments "l
 
 Run `pnpm pr:activity <since>` in the background. It ends at the next merge, close, comment or review by the Owner, and its last line, `NEXT <time>`, is the `<since>` for the next run. Start that run at once, then handle what it printed. The first `<since>` of a session is the time step 2 began reading. Comments come before new tickets.
 
-- **Merged**: watch `pnpm ci:wait --main`, move the ticket to Done, and pick the next one. Merge `origin/main` into another open PR only when it conflicts. A re-run of main's failed jobs deploys, so ask before starting one.
+- **Merged**: watch `pnpm ci:wait --main`, move the ticket to Done, clean up (below), and pick the next one. Merge `origin/main` into another open PR only when it conflicts. A re-run of main's failed jobs deploys, so ask before starting one.
 - **A comment asking for a change**: reply with what will change, put the PR back to draft, and send it to an agent. When it is ready again, notify.
 - **A question**: answer it on the PR.
 - **You disagree**, or it is a much bigger job than the PR: say why on the PR and wait for the answer. The Owner wants you to push back.
@@ -92,6 +92,14 @@ Run `pnpm pr:activity <since>` in the background. It ends at the next merge, clo
 - **Feedback given in the chat**: post it on the PR with what will change.
 
 Notify the phone only for a PR that is ready, a decision you need, or a broken main.
+
+### Clean up after a merge
+
+1. Point any open PR based on the merged branch at `main` first, because GitHub closes a PR when its base branch is deleted.
+2. Remove the PR's worktree and phone link, as in step 2.
+3. `git fetch origin`, then delete the branch on GitHub (`git push origin --delete <branch>`) and any local copy (`git branch -D <branch>`). Delete each one only when `git merge-base --is-ancestor <its tip> origin/main` passes. Otherwise it holds work that didn't merge, so keep it and report it.
+
+`main` and `pr-screenshots` always stay: every picture in an old PR points at `pr-screenshots`.
 
 ## 7. Wait, pause, report
 
