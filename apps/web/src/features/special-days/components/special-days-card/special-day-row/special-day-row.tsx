@@ -2,6 +2,7 @@ import { departmentHours, type Department, type SpecialDay } from '@rota-ready/s
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shadcn/components/ui/badge';
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/shadcn/components/ui/item';
 import { periodsText } from '@/features/special-days/utils/special-day-hours-text/special-day-hours-text';
 import { shownDateOf } from './special-day-shown-date/special-day-shown-date';
 import { EditSpecialDayDialog } from './edit-special-day-dialog/edit-special-day-dialog';
@@ -36,27 +37,29 @@ export function SpecialDayRow({ venueId, specialDay, departments }: SpecialDayRo
   const differingDepartments = departmentsThatDiffer(t, specialDay, departments);
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <span className="font-medium">{shownDateOf(specialDay)}</span>
+    <Item role="listitem" variant="outline" size="sm" className="justify-between">
+      <ItemContent className="min-w-0 flex-row flex-wrap items-baseline gap-x-2">
+        <ItemTitle className="line-clamp-none">{shownDateOf(specialDay)}</ItemTitle>
         {specialDay.repeatsEveryYear && (
-          <span className="text-muted-foreground">
+          <ItemDescription className="line-clamp-none">
             {specialDay.followsBankHoliday
               ? t('specialDays.everyYearOn', { title: specialDay.followsBankHoliday.title })
               : t('specialDays.everyYear')}
-          </span>
+          </ItemDescription>
         )}
-        {specialDay.note && <span className="break-words text-muted-foreground">{specialDay.note}</span>}
+        {specialDay.note && (
+          <ItemDescription className="line-clamp-none break-words">{specialDay.note}</ItemDescription>
+        )}
         {differingDepartments.length > 0 && (
-          <span className="basis-full text-sm text-muted-foreground">{differingDepartments.join(' · ')}</span>
+          <ItemDescription className="line-clamp-none basis-full">{differingDepartments.join(' · ')}</ItemDescription>
         )}
-      </span>
-      <span className="flex items-center gap-2">
+      </ItemContent>
+      <ItemActions>
         <Badge variant={isClosed ? 'destructive' : 'secondary'}>
           {isClosed ? t('specialDays.closed') : t('specialDays.openFor', { periods })}
         </Badge>
         <EditSpecialDayDialog venueId={venueId} specialDay={specialDay} />
-      </span>
-    </li>
+      </ItemActions>
+    </Item>
   );
 }
