@@ -32,21 +32,21 @@ describe('shiftIsAsRequested', () => {
   const saved: Shift = { ...SEEN, version: 2, notes: 'Mine' };
 
   it('is true when the Shift already holds what was sent', () => {
-    expect(shiftIsAsRequested(saved, request)).toBe(true);
+    expect(shiftIsAsRequested(saved, request, undefined)).toBe(true);
   });
 
   it('is false when the notes differ', () => {
-    expect(shiftIsAsRequested({ ...saved, notes: 'Theirs' }, request)).toBe(false);
+    expect(shiftIsAsRequested({ ...saved, notes: 'Theirs' }, request, undefined)).toBe(false);
   });
 
   it('is false when the end differs', () => {
-    expect(shiftIsAsRequested({ ...saved, endsAt: '2027-01-12T18:00:00.000Z' }, request)).toBe(false);
+    expect(shiftIsAsRequested({ ...saved, endsAt: '2027-01-12T18:00:00.000Z' }, request, undefined)).toBe(false);
   });
 
   it('is false when the Staff Member differs', () => {
-    expect(shiftIsAsRequested({ ...saved, staffMemberId: '1b2c3d4e-0000-4000-8000-000000000000' }, request)).toBe(
-      false,
-    );
+    expect(
+      shiftIsAsRequested({ ...saved, staffMemberId: '1b2c3d4e-0000-4000-8000-000000000000' }, request, undefined),
+    ).toBe(false);
   });
 
   it('is true for an until close request when the Shift runs until close from the same start', () => {
@@ -60,7 +60,20 @@ describe('shiftIsAsRequested', () => {
           roleId: request.roleId,
           notes: 'Mine',
         },
+        undefined,
       ),
     ).toBe(true);
+  });
+
+  it("is true when no Role was sent and the Shift has the Staff Member's usual Role", () => {
+    expect(shiftIsAsRequested(saved, { ...request, roleId: null }, SEEN.roleId)).toBe(true);
+  });
+
+  it("is false when no Role was sent and the Shift has another Role than the Staff Member's usual one", () => {
+    expect(shiftIsAsRequested(saved, { ...request, roleId: null }, '5e6f7a8b-0000-4000-8000-000000000000')).toBe(false);
+  });
+
+  it("is false when no Role was sent and the Staff Member's usual Role is not known", () => {
+    expect(shiftIsAsRequested(saved, { ...request, roleId: null }, undefined)).toBe(false);
   });
 });

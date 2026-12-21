@@ -29,10 +29,11 @@ interface DeleteShiftDialogProps {
   shift: Shift;
   summary: ShiftSummary;
   isOpen: () => boolean;
+  isDisabled: boolean;
   onDone: () => void;
 }
 
-export function DeleteShiftDialog({ rotaRef, shift, summary, isOpen, onDone }: DeleteShiftDialogProps) {
+export function DeleteShiftDialog({ rotaRef, shift, summary, isOpen, isDisabled, onDone }: DeleteShiftDialogProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { conflict, onRefused, showTheirs } = useShiftConflict({ rotaRef, shift, isOpen, onDone });
@@ -50,7 +51,7 @@ export function DeleteShiftDialog({ rotaRef, shift, summary, isOpen, onDone }: D
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button type="button" variant="destructive" className="sm:mr-auto">
+        <Button type="button" variant="destructive" className="sm:mr-auto" disabled={isDisabled}>
           {t('rota.deleteShift.button')}
         </Button>
       </AlertDialogTrigger>

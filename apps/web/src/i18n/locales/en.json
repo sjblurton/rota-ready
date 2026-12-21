@@ -652,7 +652,7 @@
       "line": "{{field}}: {{now}} (was {{was}})",
       "noNotes": "no notes",
       "unknownStaffMember": "a Staff Member not shown here",
-      "deleted": "Someone else deleted this Shift. It is gone from the Rota.",
+      "deleted": "This Shift has already been deleted. It is gone from the Rota.",
       "field": {
         "staffMember": "Staff Member",
         "times": "When",

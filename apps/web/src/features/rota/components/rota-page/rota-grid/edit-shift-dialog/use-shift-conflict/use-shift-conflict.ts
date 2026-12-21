@@ -7,6 +7,7 @@ import {
   fetchShiftNow,
   refetchRotaAfterShiftsChange,
   replaceShiftInRota,
+  useRotaWeek,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
 import { hasErrorCode } from '@/lib/api/api';
@@ -29,6 +30,7 @@ type UseShiftConflictArguments = {
 export function useShiftConflict({ rotaRef, shift, isOpen, onDone, onAlreadySaved }: UseShiftConflictArguments) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { staffMembers } = useRotaWeek(rotaRef);
   const [conflict, setConflict] = useState<ShiftConflict>();
 
   function sayGone() {
@@ -48,7 +50,8 @@ export function useShiftConflict({ rotaRef, shift, isOpen, onDone, onAlreadySave
           toastApiError(t, error);
           return;
         }
-        if (request && onAlreadySaved && shiftIsAsRequested(now, request)) {
+        const usualRoleId = staffMembers.find(({ id }) => id === request?.staffMemberId)?.usualRole.id;
+        if (request && onAlreadySaved && shiftIsAsRequested(now, request, usualRoleId)) {
           onAlreadySaved(now);
           return;
         }
@@ -59,7 +62,10 @@ export function useShiftConflict({ rotaRef, shift, isOpen, onDone, onAlreadySave
         }
         setConflict({ seen: shift, now });
       })
-      .catch(() => toastApiError(t, error));
+      .catch(() => {
+        toastApiError(t, error);
+        refetchRotaAfterShiftsChange(queryClient, rotaRef);
+      });
   }
 
   function showTheirs() {

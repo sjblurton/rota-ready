@@ -499,7 +499,7 @@ test.describe.serial('The phone Rota', () => {
     await deleteShift(owner, { venueId, shift });
     await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Delete Shift' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
-    await expect(page.getByText('Someone else deleted this Shift. It is gone from the Rota.')).toBeVisible();
+    await expect(page.getByText('This Shift has already been deleted. It is gone from the Rota.')).toBeVisible();
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
     await expect(grid().getByRole('button', { name: `Add Shift for ${fifth}, ${emptyDay}` })).toBeVisible();
   });

@@ -113,7 +113,14 @@ export function EditShiftForm({
               {t('rota.editShift.addAnother')}
             </Button>
           )}
-          <DeleteShiftDialog rotaRef={rotaRef} shift={seen} summary={summary} isOpen={isOpen} onDone={onDone} />
+          <DeleteShiftDialog
+            rotaRef={rotaRef}
+            shift={seen}
+            summary={summary}
+            isOpen={isOpen}
+            isDisabled={isSaving}
+            onDone={onDone}
+          />
           <DialogClose asChild>
             <Button type="button" variant="outline">
               {t('rota.editShift.cancel')}
