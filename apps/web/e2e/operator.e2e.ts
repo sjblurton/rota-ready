@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { addDays } from '@rota-ready/shared';
 import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
@@ -49,14 +49,18 @@ function browserErrorBodies(request: Request) {
   return request.url().endsWith('/api/browser-errors') ? [request.postData() ?? ''] : [];
 }
 
+function uniqueLetters() {
+  return Array.from({ length: 12 }, () => String.fromCodePoint(97 + randomInt(26))).join('');
+}
+
 test.describe.serial('The Operator page', () => {
   let page: Page;
   let venueId: string;
   let venueOwner: Owner;
   let samId: string;
   let staffLinkUrl: string;
-  const errorMessage = `Test error ${randomUUID()}`;
-  const staffLinkErrorMessage = `Staff Link test error ${randomUUID()}`;
+  const errorMessage = `Test error ${uniqueLetters()}`;
+  const staffLinkErrorMessage = `Staff Link test error ${uniqueLetters()}`;
   const venueName = `The Rose & Crown ${randomUUID().slice(0, 8)}`;
 
   function section(name: string) {
