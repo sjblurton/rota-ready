@@ -13,11 +13,11 @@ How the test databases, the journey's ports, CI and the key screens work. The [R
 
 The tests check tokens against a key pair generated in the test, through the same verifier production uses.
 
-**The journey** creates a database named after the run when it starts its own API (`e2e:isolated`, and `e2e` in CI). The name is `rota_ready_e2e_run_<start seconds>_<random hex>`. The journey applies this checkout's migrations to it and drops it when the run ends, so the journey's Venues, Staff Members and Roles never land in the dev database. A run that is killed leaves its database behind. The next run drops any run database that is older than an hour and has no connections. Supabase Auth still keeps its users in the stack's own database. The API never reads that database. It only checks tokens against Auth's public keys.
+**The journey** creates a database named after the run when it starts its own API, which is the default for `e2e`, `e2e:isolated`, `screens` and `screenshots`, and what CI does. Only `e2e:dev-servers` skips it and runs against the dev servers and the dev database. The name is `rota_ready_e2e_run_<start seconds>_<random hex>`. The journey applies this checkout's migrations to it and drops it when the run ends, so the journey's Venues, Staff Members and Roles never land in the dev database. A run that is killed leaves its database behind. The next run drops any run database that is older than an hour and has no connections. Supabase Auth still keeps its users in the stack's own database. The API never reads that database. It only checks tokens against Auth's public keys.
 
 ## Ports
 
-| What | `pnpm dev` | `e2e` | `e2e:isolated` |
+| What | `pnpm dev` | `e2e:dev-servers` | `e2e`, `e2e:isolated`, `screens`, `screenshots` |
 | --- | --- | --- | --- |
 | Web app | `5173` | `5173` | A free port from the OS |
 | API | `3000` | `3000` | A free port from the OS |

@@ -60,7 +60,7 @@ Run up to two at once, on tickets that change different files. The next starts a
 
 The brief is one line plus what ship-ticket can't know: "Read `.claude/skills/ship-ticket/SKILL.md` from `origin/main` (`git fetch -q && git show origin/main:.claude/skills/ship-ticket/SKILL.md`) and follow it for #<n>, running unattended." Add the scratchpad path, answers the Owner already gave, the open PRs it may overlap, and a stacked base if it has one. Use `model: "sonnet"`.
 
-When two run, tell both: "Another sub-agent is building #<m>. Run heavy tests through `pnpm in-turn`, and pass `--workers=2` to `e2e:isolated`." Two browser runs at once fill the machine's 8 threads. When the Owner says the computer is slow, pause the agent with the most left to do.
+When two run, tell both: "Another sub-agent is building #<m>. Run heavy tests through `pnpm in-turn`, and pass `--workers=2` to `e2e`." Two browser runs at once fill the machine's 8 threads. When the Owner says the computer is slow, pause the agent with the most left to do.
 
 Move the ticket to In Progress.
 
