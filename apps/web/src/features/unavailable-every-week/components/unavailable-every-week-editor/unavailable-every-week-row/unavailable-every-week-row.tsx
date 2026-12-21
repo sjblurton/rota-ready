@@ -1,6 +1,7 @@
 import type { UnavailableEveryWeek } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
+import { Item, ItemActions, ItemContent, ItemTitle } from '@/shadcn/components/ui/item';
 import { useUnavailableEveryWeekText } from '@/features/unavailable-every-week/hooks/unavailable-every-week-text/unavailable-every-week-text';
 import { useRemoveUnavailableEveryWeek } from '../unavailable-every-week-mutations/unavailable-every-week-mutations';
 
@@ -13,17 +14,21 @@ export function UnavailableEveryWeekRow({ venueId, entry }: UnavailableEveryWeek
   const summary = summaryOf(entry);
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-      <span className="font-medium">{summary}</span>
-      <Button
-        variant="ghost"
-        size="sm"
-        aria-label={t('unavailableEveryWeek.removeLabel', { summary })}
-        disabled={remove.isPending}
-        onClick={() => remove.mutate()}
-      >
-        {t('unavailableEveryWeek.remove')}
-      </Button>
-    </li>
+    <Item role="listitem" variant="outline" size="sm" className="justify-between">
+      <ItemContent className="min-w-0">
+        <ItemTitle className="line-clamp-none">{summary}</ItemTitle>
+      </ItemContent>
+      <ItemActions>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={t('unavailableEveryWeek.removeLabel', { summary })}
+          disabled={remove.isPending}
+          onClick={() => remove.mutate()}
+        >
+          {t('unavailableEveryWeek.remove')}
+        </Button>
+      </ItemActions>
+    </Item>
   );
 }

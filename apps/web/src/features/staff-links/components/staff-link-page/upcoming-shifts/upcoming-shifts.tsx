@@ -1,7 +1,15 @@
 import { formatDate, formatLocalDate } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent } from '@/shadcn/components/ui/card';
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemFooter,
+  ItemGroup,
+  ItemHeader,
+  ItemTitle,
+} from '@/shadcn/components/ui/item';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { ConfirmAllOutcome } from './confirm-all-outcome/confirm-all-outcome';
 import { ConfirmWeekShifts } from './confirm-week-shifts/confirm-week-shifts';
@@ -42,42 +50,44 @@ export function UpcomingShifts({ token }: { token: string }) {
           <h3 id={`week-${weekStart}`} className="text-sm font-semibold text-muted-foreground">
             {t('staffLink.page.weekOf', { date: weekLabel(weekStart) })}
           </h3>
-          <ul aria-labelledby={`week-${weekStart}`} className="flex flex-col gap-2">
+          <ItemGroup aria-labelledby={`week-${weekStart}`} className="gap-2">
             {weekShifts.map((shift) => {
               const day = formatDate(new Date(shift.startsAt), { timeZone });
               const times = shiftTimes.times(shift);
               const previousTimes = shift.previous && shiftTimes.previousTimes(shift.previous, shift.startsAt);
               return (
-                <li key={shift.id}>
-                  <Card size="sm">
-                    <CardContent className="flex flex-col gap-3">
-                      <div className="flex items-baseline justify-between gap-4">
-                        <span className="font-medium">{day}</span>
-                        <span className="tabular-nums">{times}</span>
-                      </div>
+                <Item key={shift.id} role="listitem" variant="outline" size="sm">
+                  <ItemHeader className="items-baseline gap-4">
+                    <ItemTitle className="line-clamp-none">{day}</ItemTitle>
+                    <span className="text-sm tabular-nums">{times}</span>
+                  </ItemHeader>
+                  {(showsDepartments || previousTimes) && (
+                    <ItemContent className="basis-full">
                       {showsDepartments && (
-                        <p className="text-sm text-muted-foreground">
+                        <ItemDescription className="line-clamp-none">
                           {shift.role
                             ? t('staffLink.page.departmentRole', { department: shift.department, role: shift.role })
                             : shift.department}
-                        </p>
+                        </ItemDescription>
                       )}
                       {previousTimes && (
-                        <p className="text-right text-sm text-muted-foreground tabular-nums">
+                        <ItemDescription className="line-clamp-none text-right tabular-nums">
                           {t('staffLink.page.previousTimes', { times: previousTimes })}
-                        </p>
+                        </ItemDescription>
                       )}
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <ShiftResponseBadge response={shift.response} started={shift.started} />
-                        <RespondToShift token={token} shift={shift} day={day} times={times} />
-                      </div>
-                      {shift.declineReason && <p className="text-sm text-muted-foreground">{shift.declineReason}</p>}
-                    </CardContent>
-                  </Card>
-                </li>
+                    </ItemContent>
+                  )}
+                  <ItemFooter className="flex-wrap">
+                    <ShiftResponseBadge response={shift.response} started={shift.started} />
+                    <RespondToShift token={token} shift={shift} day={day} times={times} />
+                  </ItemFooter>
+                  {shift.declineReason && (
+                    <ItemDescription className="line-clamp-none basis-full">{shift.declineReason}</ItemDescription>
+                  )}
+                </Item>
               );
             })}
-          </ul>
+          </ItemGroup>
           <ConfirmWeekShifts
             weekShifts={weekShifts}
             weekHeadingId={`week-${weekStart}`}

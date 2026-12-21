@@ -2,7 +2,7 @@ import { formatDate } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shadcn/components/ui/badge';
-import { Card, CardContent } from '@/shadcn/components/ui/card';
+import { Item, ItemFooter, ItemGroup, ItemHeader, ItemTitle } from '@/shadcn/components/ui/item';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { staffLinkPageQuery } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 
@@ -21,21 +21,19 @@ export function RemovedShifts({ token }: { token: string }) {
     <section className="flex flex-col gap-3">
       <h2 className="font-semibold">{t('staffLink.page.removedShifts')}</h2>
       <p className="text-sm text-muted-foreground">{t('staffLink.page.removedDescription')}</p>
-      <ul aria-label={t('staffLink.page.removedShifts')} className="flex flex-col gap-2">
+      <ItemGroup aria-label={t('staffLink.page.removedShifts')} className="gap-2">
         {removedShifts.map((shift) => (
-          <li key={shift.id}>
-            <Card size="sm">
-              <CardContent className="flex flex-col gap-3">
-                <div className="flex items-baseline justify-between gap-4 text-muted-foreground line-through">
-                  <span className="font-medium">{formatDate(new Date(shift.startsAt), { timeZone })}</span>
-                  <span className="tabular-nums">{shiftTimes.times(shift)}</span>
-                </div>
-                <Badge variant="secondary">{t('staffLink.page.removed')}</Badge>
-              </CardContent>
-            </Card>
-          </li>
+          <Item key={shift.id} role="listitem" variant="outline" size="sm">
+            <ItemHeader className="items-baseline gap-4 text-muted-foreground line-through">
+              <ItemTitle className="line-clamp-none">{formatDate(new Date(shift.startsAt), { timeZone })}</ItemTitle>
+              <span className="text-sm tabular-nums">{shiftTimes.times(shift)}</span>
+            </ItemHeader>
+            <ItemFooter>
+              <Badge variant="secondary">{t('staffLink.page.removed')}</Badge>
+            </ItemFooter>
+          </Item>
         ))}
-      </ul>
+      </ItemGroup>
     </section>
   );
 }
