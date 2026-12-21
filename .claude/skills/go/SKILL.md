@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 You coordinate; each ticket ships in a fresh sub-agent that follows `.claude/skills/ship-ticket/SKILL.md`. You never build a ticket yourself. Three things stay true all session: **main is green**, every PR is **reviewed**, and every PR's CI is **watched to the end**. Only the Owner merges.
 
-The Owner is often on their phone, so PRs, the board and phone notifications carry the conversation. Start every PR or issue comment you post with `> *Written by Claude Code.*`.
+The Owner is often on their phone, so PRs, the board and phone notifications carry the conversation. Start every PR or issue comment you post with a line that holds only `> *Written by Claude Code.*`, then a blank line: the watcher skips those comments.
 
 ## 1. Set the goal
 
@@ -25,7 +25,7 @@ Done when the top of Todo matches the goal.
 1. `git fetch`, then `pnpm ci:wait --main`, and check that the live site and its API answer. Broken main comes before everything else.
 2. Read what merged, and every comment, inline comment and review on the open PRs that has no reply.
 3. Finish half-done work: draft PRs, review findings, failed CI.
-4. Remove worktrees and phone links whose PR has merged, with `pnpm wt:done` and `pnpm phone-test:stop`. Keep any with uncommitted or unpushed work, and report it.
+4. Remove worktrees and phone links whose PR has merged, with `pnpm wt:done` and `pnpm phone-test:stop`. Run `git status --porcelain` in each worktree first, because `wt:done` deletes untracked files without a word. Keep any with untracked, uncommitted or unpushed work, and report it.
 5. Start the watcher (step 6).
 6. Tell the Owner in a few lines: PRs to test, PRs to read, and the tickets you are starting. Then start them without waiting for an answer.
 
@@ -45,7 +45,7 @@ A PR is **big** when any of these is true. Everything else is **small**.
 
 When a ticket isn't clear-cut:
 
-- **Too big for one PR**: split it into sub-issues the Owner can test one at a time (ship-ticket step 2), without asking.
+- **Too big for one PR**: split it into sub-issues the Owner can test one at a time (ship-ticket step 2), without asking. Check that each one is on the board.
 - **A small choice**, such as wording, layout or a default: take your recommendation and say so at the top of the PR.
 - **A big choice**, which changes how the product works or is hard to undo: ask in a comment on the ticket with your recommendation, notify, and take the next ticket.
 - **Money or a production setting**: ask first, always. Draft with AI's live tests are agreed, up to the key's own spending limit.
@@ -82,7 +82,7 @@ Swap only when the Owner merges that PR, asks for a change on it, or comments "l
 
 ## 6. Watch the PRs
 
-Run `pnpm pr:activity <since>` in the background, where `<since>` is the time of the last event you handled. It ends at the next merge, close, comment or review by the Owner. Handle it, then start it again. Comments come before new tickets.
+Run `pnpm pr:activity <since>` in the background. It ends at the next merge, close, comment or review by the Owner, and its last line, `NEXT <time>`, is the `<since>` for the next run. Start that run at once, then handle what it printed. The first `<since>` of a session is the time step 2 began reading. Comments come before new tickets.
 
 - **Merged**: watch `pnpm ci:wait --main`, move the ticket to Done, and pick the next one. Merge `origin/main` into another open PR only when it conflicts. A re-run of main's failed jobs deploys, so ask before starting one.
 - **A comment asking for a change**: reply with what will change, put the PR back to draft, and send it to an agent. When it is ready again, notify.

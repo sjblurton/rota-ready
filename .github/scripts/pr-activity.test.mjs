@@ -19,8 +19,9 @@ for argument; do
   case $argument in
     *state=closed*) answer=closed ;;
     *issues/comments*) answer=comments ;;
-    *pulls/comments*) answer=inline ;;
-    *pulls/7/reviews*) answer=reviews ;;
+    */reviews/*/comments*) answer=inline-\${argument#*pulls/}; answer=\${answer%%/*} ;;
+    */reviews/*) answer=review-\${argument#*pulls/}; answer=\${answer%%/*} ;;
+    */reviews*) answer=reviews-\${argument#*pulls/}; answer=\${answer%%/*} ;;
   esac
   previous=$argument
 done
@@ -55,6 +56,12 @@ describe('pr-activity', () => {
     return { status, stdout, stderr };
   }
 
+  function review(number, { state, body }) {
+    const submitted = { id: 1, user: { login: 'owner' }, submitted_at: AFTER, state, body };
+    answer(`reviews-${number}`, [submitted]);
+    answer(`review-${number}`, submitted);
+  }
+
   beforeEach(() => {
     root = mkdtempSync(path.join(tmpdir(), 'pr-activity-'));
     mkdirSync(path.join(root, 'answers'));
@@ -73,7 +80,7 @@ describe('pr-activity', () => {
     ]);
     expect(watch()).toMatchObject({
       status: 0,
-      stdout: 'MERGED #5 Merged one\nCLOSED #6 Closed one\n',
+      stdout: expect.stringMatching(/^MERGED #5 Merged one\nCLOSED #6 Closed one\nNEXT .*\n$/),
     });
   });
 
@@ -87,22 +94,34 @@ describe('pr-activity', () => {
     ]);
     expect(watch()).toMatchObject({
       status: 0,
-      stdout: 'COMMENT https://example.test/c\nPlease change this\n',
+      stdout: expect.stringMatching(/^COMMENT https:\/\/example\.test\/c\nPlease change this\nNEXT .*\n$/),
     });
   });
 
-  it('prints an inline comment with its file and line', () => {
-    answer('inline', [{ ...comment('Why this?'), path: 'src/a.ts', line: 3 }]);
-    expect(watch().stdout).toBe('INLINE https://example.test/c src/a.ts:3\nWhy this?\n');
+  it('still prints a quote reply to one of those', () => {
+    const body = '> *Written by Claude Code.*\n> \n> A reply\n\nNo, change it';
+    answer('comments', [comment(body)]);
+    expect(watch().stdout).toContain('No, change it');
   });
 
-  it('prints a review with a summary, and skips one that only holds inline comments', () => {
-    const review = { user: { login: 'owner' }, submitted_at: AFTER };
-    answer('reviews', [
-      { ...review, state: 'COMMENTED', body: '' },
-      { ...review, state: 'APPROVED', body: 'Nice' },
-    ]);
-    expect(watch().stdout).toBe('REVIEW #7 APPROVED\nNice\n');
+  it('prints an inline comment drafted before the time, once its review is submitted', () => {
+    review(7, { state: 'COMMENTED', body: '' });
+    answer('inline-7', [{ ...comment('Why this?', { at: BEFORE }), path: 'src/a.ts' }]);
+    expect(watch().stdout).toMatch(/^INLINE https:\/\/example\.test\/c src\/a\.ts\nWhy this\?\nNEXT /);
+  });
+
+  it('prints a review of a PR that was merged straight after it', () => {
+    answer('closed', [{ number: 5, title: 'Merged one', closed_at: AFTER, merged_at: AFTER }]);
+    review(5, { state: 'APPROVED', body: 'Rename it in a follow-up' });
+    expect(watch().stdout).toMatch(/^MERGED #5 Merged one\nREVIEW #5 APPROVED\nRename it in a follow-up\nNEXT /);
+  });
+
+  it('ends with the time its last look started, for the next run', () => {
+    const started = Math.floor(Date.now() / 1000) * 1000;
+    answer('comments', [comment('Hello')]);
+    const next = Date.parse(/\nNEXT (.*)\n$/.exec(watch().stdout)?.[1]);
+    expect(next).toBeGreaterThanOrEqual(started);
+    expect(next).toBeLessThanOrEqual(Date.now());
   });
 
   it('refuses a time it cannot compare', () => {

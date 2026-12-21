@@ -2,7 +2,7 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
-`gh` posts as the user, so start every comment or reply an agent writes on an issue or pull request with `> *Written by Claude Code.*`. Skills with their own opening line, such as triage, use theirs instead.
+`gh` posts as the user, so start every comment or reply an agent writes on an issue or pull request with a line that holds only `> *Written by Claude Code.*`, then a blank line. `pnpm pr:activity` skips those comments, so a skill with its own opening line, such as triage, puts it after this one.
 
 ## Conventions
 
