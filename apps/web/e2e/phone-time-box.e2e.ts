@@ -108,6 +108,23 @@ test.describe.serial('Picking a Shift’s times by hour and minutes on a phone',
     await expect(dialog.getByText('next day')).toHaveCount(0);
   });
 
+  test('does not let End equal Start', async () => {
+    const dialog = await openAddShift();
+    await pickTime(dialog, 'Start', '09:00');
+    await dialog.getByLabel('End hour').selectOption('09');
+    await expect(dialog.getByLabel('End minutes').locator('option[value="00"]')).toBeDisabled();
+    await expect(dialog.getByLabel('End minutes').locator('option[value="00"]')).toHaveText('00');
+    await expectTime(dialog, 'End', '09:15');
+  });
+
+  test('takes the Owner to the End box when only Start is picked and Add Shift is tapped', async () => {
+    const dialog = await openAddShift();
+    await pickTime(dialog, 'Start', '09:00');
+    await dialog.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(dialog.getByLabel('End hour')).toBeFocused();
+    await expect(dialog.getByLabel('End hour')).toBeInViewport();
+  });
+
   test('keeps the minutes when only the hour changes', async () => {
     const dialog = await openAddShift();
     await pickTime(dialog, 'Start', '10:45');

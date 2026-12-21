@@ -11,7 +11,7 @@ import {
 const QUARTER_HOUR_MS = 15 * 60_000;
 const QUARTER_HOURS = quarterHourTimes();
 
-export const timeState = { free: 'free', working: 'working', unavailable: 'unavailable' } as const;
+const timeState = { free: 'free', working: 'working', unavailable: 'unavailable' } as const;
 
 export type TimeState = (typeof timeState)[keyof typeof timeState];
 

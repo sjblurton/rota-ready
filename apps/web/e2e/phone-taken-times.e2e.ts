@@ -130,13 +130,22 @@ test.describe.serial('Hours someone already works on a phone', () => {
     await screenshotStep(page, { browserName, testInfo });
   });
 
-  test('marks Unavailable times and still lets them be picked', async () => {
+  test('marks Unavailable times and still lets them be picked', async ({ browserName }, testInfo) => {
     const dialog = await openAddShift();
     await expect(dialog.getByText('Unavailable 22:00 to 24:00')).toBeVisible();
     await dialog.getByLabel('Start hour').selectOption('22');
     expect(await optionStates(dialog.getByLabel('Start minutes'))).toMatchObject({ '00': false });
-    await expect(dialog.getByLabel('Start minutes').locator('option[value="00"]')).toHaveText('22:00 · unavailable');
+    await expect(dialog.getByLabel('Start hour').locator('option:checked')).toHaveText('22');
+    await expect(dialog.getByLabel('Start minutes').locator('option:checked')).toHaveText('00');
+    await expect(dialog.getByLabel('Start hour').locator('option[value="23"]')).toHaveText('23 · unavailable');
+    await expect(dialog.getByLabel('Start minutes').locator('option[value="15"]')).toHaveText('22:15 · unavailable');
     await expectTime(dialog, 'Start', '22:00');
+    await screenshotCloseUp(dialog.getByRole('group', { name: 'Start' }), {
+      name: 'unavailable-start',
+      browserName,
+      testInfo,
+    });
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('adds a second Shift in the gap, around the first', async () => {
@@ -209,9 +218,9 @@ test.describe.serial('Hours someone already works on a phone', () => {
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     await pickTime(dialog, 'Start', '20:00');
     await dialog.getByLabel('End hour').selectOption('02');
-    await expect(dialog.getByLabel('End minutes').locator('option[value="00"]')).toContainText('unavailable');
+    await expect(dialog.getByLabel('End minutes').locator('option[value="15"]')).toContainText('unavailable');
     await dialog.getByLabel('End hour').selectOption('23');
-    await expect(dialog.getByLabel('End minutes').locator('option[value="00"]')).not.toContainText('unavailable');
+    await expect(dialog.getByLabel('End minutes').locator('option[value="15"]')).not.toContainText('unavailable');
   });
 
   test('blocks the end of a Sunday Shift that would run into next Monday’s Shift', async () => {

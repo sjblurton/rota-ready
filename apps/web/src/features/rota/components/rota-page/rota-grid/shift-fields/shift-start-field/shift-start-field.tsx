@@ -53,6 +53,8 @@ export function ShiftStartField({ rotaRef, closeOfShiftDepartment, ignoredShiftI
         name={t('rota.shift.startTime')}
         value={startTime.field.value}
         onChange={onChange}
+        hourRef={startTime.field.ref}
+        onBlur={startTime.field.onBlur}
         markOf={markedAs}
         invalid={!!error}
         describedBy={`${id}-error`}

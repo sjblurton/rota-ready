@@ -1,4 +1,4 @@
-export type TimeMark = 'free' | 'working' | 'unavailable';
+export type TimeMark = 'free' | 'working' | 'unavailable' | 'blocked';
 
 export type MarkOf = (time: string) => TimeMark;
 
@@ -23,22 +23,26 @@ export function markOfMinutes(hour: string, minutes: string, markOf: MarkOf | un
   return markOf?.(`${hour}:${minutes}`) ?? 'free';
 }
 
+export function isPickable(mark: TimeMark): boolean {
+  return mark !== 'working' && mark !== 'blocked';
+}
+
 export function markOfHour(hour: string, markOf: MarkOf | undefined): TimeMark {
-  const marks = minutesOfHour.map((minutes) => markOfMinutes(hour, minutes, markOf));
-  if (marks.every((mark) => mark === 'working')) {
+  const marks = new Set(minutesOfHour.map((minutes) => markOfMinutes(hour, minutes, markOf)));
+  if (marks.has('free')) {
+    return 'free';
+  }
+  if (marks.has('working')) {
     return 'working';
   }
-  if (marks.every((mark) => mark === 'unavailable')) {
-    return 'unavailable';
-  }
-  return 'free';
+  return marks.has('blocked') ? 'blocked' : 'unavailable';
 }
 
 type MinutesToKeepArguments = { hour: string; minutes: string; markOf: MarkOf | undefined };
 
 export function minutesToKeep({ hour, minutes, markOf }: MinutesToKeepArguments): string {
-  if (markOfMinutes(hour, minutes, markOf) !== 'working') {
+  if (isPickable(markOfMinutes(hour, minutes, markOf))) {
     return minutes;
   }
-  return minutesOfHour.find((other) => markOfMinutes(hour, other, markOf) !== 'working') ?? minutes;
+  return minutesOfHour.find((other) => isPickable(markOfMinutes(hour, other, markOf))) ?? minutes;
 }

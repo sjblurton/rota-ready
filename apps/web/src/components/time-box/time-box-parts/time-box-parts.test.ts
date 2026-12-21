@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markOfHour, markOfMinutes, minutesToKeep, splitTime, type MarkOf } from './time-box-parts';
+import { isPickable, markOfHour, markOfMinutes, minutesToKeep, splitTime, type MarkOf } from './time-box-parts';
 
 const nineToTenThirty: MarkOf = (time) => {
   if (['09:00', '09:15', '09:30', '09:45', '10:00', '10:15'].includes(time)) {
@@ -65,5 +65,40 @@ describe('minutesToKeep', () => {
     it('moves to the first free quarter', () => {
       expect(minutesToKeep({ hour: '10', minutes: '00', markOf: nineToTenThirty })).toBe('30');
     });
+  });
+});
+
+const nineThirtyShiftThenUnavailable: MarkOf = (time) => {
+  if (['21:00', '21:15'].includes(time)) {
+    return 'working';
+  }
+  return time.startsWith('21:') ? 'unavailable' : 'free';
+};
+
+const noNineOClock: MarkOf = (time) => (time === '09:00' ? 'blocked' : 'free');
+
+describe('markOfHour with a mix of taken quarters', () => {
+  it('is marked working when some quarters are working and none are free', () => {
+    expect(markOfHour('21', nineThirtyShiftThenUnavailable)).toBe('working');
+  });
+
+  it('is marked unavailable when no quarter is free and none are working', () => {
+    expect(markOfHour('21', () => 'unavailable')).toBe('unavailable');
+  });
+
+  it('stays unmarked while one quarter is free', () => {
+    expect(markOfHour('21', (time) => (time === '21:45' ? 'free' : 'working'))).toBe('free');
+  });
+});
+
+describe('a time that can never be picked', () => {
+  it('is not pickable, and its minutes move on', () => {
+    expect(isPickable(markOfMinutes('09', '00', noNineOClock))).toBe(false);
+    expect(minutesToKeep({ hour: '09', minutes: '00', markOf: noNineOClock })).toBe('15');
+  });
+
+  it('disables the hour when every quarter is blocked or working', () => {
+    expect(markOfHour('09', (time) => (time === '09:00' ? 'blocked' : 'working'))).toBe('working');
+    expect(markOfHour('09', noNineOClock)).toBe('free');
   });
 });

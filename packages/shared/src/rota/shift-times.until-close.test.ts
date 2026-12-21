@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { type DepartmentClose, type WeekCloses, closesOn, untilCloseEndIn, untilCloseEndsAt } from './shift-times.js';
+import {
+  type DepartmentClose,
+  type WeekCloses,
+  closesOn,
+  startTimeToOpenAt,
+  untilCloseEndIn,
+  untilCloseEndsAt,
+} from './shift-times.js';
 
 const LONDON = 'Europe/London';
 const WEDNESDAY = 3;
@@ -233,6 +240,7 @@ describe('untilCloseEndIn', () => {
       {
         date: '2026-07-15',
         closedDay: null,
+        opensAt: [],
         closesAt: ['2026-07-15T01:00:00.000Z', '2026-07-15T14:00:00.000Z', '2026-07-15T22:00:00.000Z'],
       },
     ],
@@ -285,6 +293,77 @@ describe('untilCloseEndIn', () => {
 
     it('has no close to end at', () => {
       expect(endsAt).toBeNull();
+    });
+  });
+});
+
+type Day = WeekCloses['days'][number];
+
+function weekWith(day: Partial<Day>): WeekCloses {
+  return {
+    timeZone: LONDON,
+    closeDownMinutes: 0,
+    days: [{ date: '2026-07-15', closedDay: null, opensAt: [], closesAt: [], ...day }],
+  };
+}
+
+describe('startTimeToOpenAt', () => {
+  let startTime: string;
+
+  describe('when the day is open from 11:30', () => {
+    beforeEach(() => {
+      startTime = startTimeToOpenAt('2026-07-15', weekWith({ opensAt: ['11:30', '18:00'] }));
+    });
+
+    it('is the first opening time', () => {
+      expect(startTime).toBe('11:30');
+    });
+  });
+
+  describe('when the day is closed by a Special Day that still lists opening times', () => {
+    beforeEach(() => {
+      startTime = startTimeToOpenAt(
+        '2026-07-15',
+        weekWith({ closedDay: { closedBy: 'specialDay' }, opensAt: ['11:30'] }),
+      );
+    });
+
+    it('is 09:00', () => {
+      expect(startTime).toBe('09:00');
+    });
+  });
+
+  describe('when the day has no opening hours', () => {
+    beforeEach(() => {
+      startTime = startTimeToOpenAt('2026-07-15', weekWith({}));
+    });
+
+    it('is 09:00', () => {
+      expect(startTime).toBe('09:00');
+    });
+  });
+
+  describe('when the API sent no opening times, as an older one does', () => {
+    beforeEach(() => {
+      startTime = startTimeToOpenAt('2026-07-15', {
+        timeZone: LONDON,
+        closeDownMinutes: 0,
+        days: [{ date: '2026-07-15', closedDay: null, closesAt: [] }],
+      });
+    });
+
+    it('is 09:00', () => {
+      expect(startTime).toBe('09:00');
+    });
+  });
+
+  describe('when the date is outside the week', () => {
+    beforeEach(() => {
+      startTime = startTimeToOpenAt('2026-07-22', weekWith({ opensAt: ['11:30'] }));
+    });
+
+    it('is 09:00', () => {
+      expect(startTime).toBe('09:00');
     });
   });
 });

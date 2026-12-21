@@ -59,6 +59,12 @@ export function openingPeriodsOn(localDate: string, departmentClose: DepartmentC
   );
 }
 
+export function openingTimesOn(localDate: string, departmentClose: DepartmentClose): string[] {
+  return openingPeriodsOn(localDate, departmentClose)
+    .map((period) => period.opensAt)
+    .toSorted();
+}
+
 export function firstOpeningTimeOn(localDate: string, departmentClose: DepartmentClose): string | null {
   const opensAt = openingPeriodsOn(localDate, departmentClose).map((period) => period.opensAt);
   return opensAt.toSorted()[0] ?? null;
@@ -124,6 +130,13 @@ export function untilCloseEndIn(startsAt: Date, weekCloses: WeekCloses): Date | 
   const day = closesOfDay(localDateOf(startsAt, weekCloses.timeZone), weekCloses);
   const closesAt = (day?.closesAt ?? []).map((closeAt) => new Date(closeAt));
   return endAfterFirstClose(startsAt, closesAt, weekCloses.closeDownMinutes);
+}
+
+export const DEFAULT_START_TIME = '09:00';
+
+export function startTimeToOpenAt(localDate: string, weekCloses: WeekCloses): string {
+  const day = closesOfDay(localDate, weekCloses);
+  return (!day?.closedDay && day?.opensAt?.[0]) || DEFAULT_START_TIME;
 }
 
 export function closedDayIn(localDate: string, weekCloses: WeekCloses): ClosedDay | null {

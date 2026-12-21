@@ -1,7 +1,9 @@
+import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import {
   hours,
+  isPickable,
   markOfHour,
   markOfMinutes,
   minutesOfHour,
@@ -18,10 +20,11 @@ type TimeBoxProps = {
   markOf?: MarkOf | undefined;
   invalid?: boolean | undefined;
   describedBy?: string | undefined;
-  hourId?: string | undefined;
+  hourRef?: Ref<HTMLSelectElement> | undefined;
+  onBlur?: (() => void) | undefined;
 };
 
-export function TimeBox({ name, value, onChange, markOf, invalid, describedBy, hourId }: TimeBoxProps) {
+export function TimeBox({ name, value, onChange, markOf, invalid, describedBy, hourRef, onBlur }: TimeBoxProps) {
   const { t } = useTranslation();
   const { hour, minutes } = splitTime(value);
 
@@ -33,8 +36,8 @@ export function TimeBox({ name, value, onChange, markOf, invalid, describedBy, h
     onChange(`${newHour}:${minutesToKeep({ hour: newHour, minutes, markOf })}`);
   }
 
-  function labelOf({ shown, time, mark }: { shown: string; time: string; mark: string }) {
-    if (mark === 'free') {
+  function labelOf({ shown, time, mark, selected }: { shown: string; time: string; mark: string; selected: boolean }) {
+    if (mark === 'free' || mark === 'blocked' || selected) {
       return shown;
     }
     return t(mark === 'working' ? 'rota.shift.timeWorking' : 'rota.shift.timeUnavailable', { time });
@@ -48,8 +51,9 @@ export function TimeBox({ name, value, onChange, markOf, invalid, describedBy, h
         className="flex h-10 w-fit max-w-full items-center rounded-lg border border-input px-1 tabular-nums focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-[select[aria-invalid=true]]:border-destructive"
       >
         <NativeSelect
-          id={hourId}
-          className="w-auto min-w-0 [&_[data-slot=native-select-icon]]:hidden [&_select]:h-8 [&_select]:border-0 [&_select]:bg-transparent [&_select]:px-2 [&_select]:text-base [&_select]:font-semibold [&_select]:ring-0 dark:[&_select]:bg-transparent"
+          ref={hourRef}
+          onBlur={onBlur}
+          className="w-14 shrink-0 [&_[data-slot=native-select-icon]]:hidden [&_select]:h-8 [&_select]:border-0 [&_select]:bg-transparent [&_select]:px-2 [&_select]:text-base [&_select]:font-semibold [&_select]:ring-0 dark:[&_select]:bg-transparent"
           aria-label={t('timeBox.hour', { name })}
           aria-invalid={invalid}
           aria-describedby={describedBy}
@@ -60,8 +64,8 @@ export function TimeBox({ name, value, onChange, markOf, invalid, describedBy, h
           {hours.map((option) => {
             const mark = markOfHour(option, markOf);
             return (
-              <NativeSelectOption key={option} value={option} disabled={mark === 'working'}>
-                {labelOf({ shown: option, time: option, mark })}
+              <NativeSelectOption key={option} value={option} disabled={!isPickable(mark)}>
+                {labelOf({ shown: option, time: option, mark, selected: option === hour })}
               </NativeSelectOption>
             );
           })}
@@ -70,19 +74,25 @@ export function TimeBox({ name, value, onChange, markOf, invalid, describedBy, h
           :
         </span>
         <NativeSelect
-          className="w-auto min-w-0 [&_[data-slot=native-select-icon]]:hidden [&_select]:h-8 [&_select]:border-0 [&_select]:bg-transparent [&_select]:px-2 [&_select]:text-base [&_select]:font-semibold [&_select]:ring-0 dark:[&_select]:bg-transparent"
+          className="w-14 shrink-0 [&_[data-slot=native-select-icon]]:hidden [&_select]:h-8 [&_select]:border-0 [&_select]:bg-transparent [&_select]:px-2 [&_select]:text-base [&_select]:font-semibold [&_select]:ring-0 dark:[&_select]:bg-transparent"
           aria-label={t('timeBox.minutes', { name })}
           aria-invalid={invalid}
           aria-describedby={describedBy}
           disabled={hour === NO_HOUR}
+          onBlur={onBlur}
           value={minutes}
           onChange={(event) => onChange(`${hour}:${event.target.value}`)}
         >
           {minutesOfHour.map((option) => {
             const mark = markOfMinutes(hour, option, markOf);
             return (
-              <NativeSelectOption key={option} value={option} disabled={mark === 'working'}>
-                {labelOf({ shown: option, time: hour === NO_HOUR ? option : `${hour}:${option}`, mark })}
+              <NativeSelectOption key={option} value={option} disabled={!isPickable(mark)}>
+                {labelOf({
+                  shown: option,
+                  time: hour === NO_HOUR ? option : `${hour}:${option}`,
+                  mark,
+                  selected: option === minutes,
+                })}
               </NativeSelectOption>
             );
           })}

@@ -21,7 +21,12 @@ export function ShiftEndTimeField({ rotaRef, ignoredShiftId }: ShiftEndTimeField
   const endTime = useController({ control, name: 'endTime' });
   const error = endTime.fieldState.error;
   const day = useDayOfStaffMember({ rotaRef, ignoredShiftId });
-  const markedAs = day ? (time: string) => endTimeState({ startTime, time, day }) : undefined;
+  function markOf(time: string) {
+    if (time === startTime) {
+      return 'blocked';
+    }
+    return day ? endTimeState({ startTime, time, day }) : 'free';
+  }
   const chosen = endTimeOptions(startTime).find((option) => option.time === endTime.field.value);
 
   function onChange(time: string) {
@@ -37,7 +42,9 @@ export function ShiftEndTimeField({ rotaRef, ignoredShiftId }: ShiftEndTimeField
           name={t('rota.shift.endTime')}
           value={endTime.field.value}
           onChange={onChange}
-          markOf={markedAs}
+          markOf={markOf}
+          hourRef={endTime.field.ref}
+          onBlur={endTime.field.onBlur}
           invalid={!!error}
           describedBy={`${id}-error`}
         />
