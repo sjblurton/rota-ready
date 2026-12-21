@@ -12,6 +12,7 @@ import { CopyLastWeekButton } from './copy-last-week-button/copy-last-week-butto
 import { DraftWithAi } from './draft-with-ai/draft-with-ai';
 import { DepartmentTabs } from '@/features/rota/components/department-tabs/department-tabs';
 import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
+import { PublishBlockNote } from './publish-block-note/publish-block-note';
 import { PublishRotaDialog } from './publish-rota-dialog/publish-rota-dialog';
 import { SendUpdatesDialog } from './send-updates-dialog/send-updates-dialog';
 import { SwipeWeeks } from '@/features/rota/components/swipe-weeks/swipe-weeks';
@@ -50,6 +51,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
         {!isPhone && <DraftWithAi rotaRef={rotaRef} weekStarted={hasWeekStarted} />}
         {isPhone && isWeekEmpty && <PhoneDraftButton rotaRef={rotaRef} weekStarted={hasWeekStarted} />}
       </div>
+      <PublishBlockNote rotaRef={rotaRef} />
       <Card className="overflow-visible lg:overflow-hidden">
         <CardContent className="flex flex-col gap-4">
           <BankHolidaysThisWeekAlert rotaRef={rotaRef} today={today} />

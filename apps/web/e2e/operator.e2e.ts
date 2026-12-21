@@ -1,14 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page, type Request } from '@playwright/test';
+import { addDays } from '@rota-ready/shared';
 import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
+  addShift,
   addStaffMember,
   createVenue,
   OWNER_PASSWORD,
   signInOwner,
   signUpOwner,
   staffLinkOf,
+  thisWeekShownTo,
   type Owner,
 } from './seed';
 
@@ -49,6 +52,8 @@ function browserErrorBodies(request: Request) {
 test.describe.serial('The Operator page', () => {
   let page: Page;
   let venueId: string;
+  let venueOwner: Owner;
+  let samId: string;
   let staffLinkUrl: string;
   const errorMessage = `Test error ${randomUUID()}`;
   const staffLinkErrorMessage = `Staff Link test error ${randomUUID()}`;
@@ -72,9 +77,11 @@ test.describe.serial('The Operator page', () => {
 
   test('shows an Owner the not-found screen at /operator', async ({ baseURL }) => {
     const owner = await signUpOwner(baseURL);
+    venueOwner = owner;
     venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
     const role = await addRole(owner, { venueId, name: 'Kitchen' });
     const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: role.id, email: 'sam@example.com' });
+    samId = sam.id;
     staffLinkUrl = await staffLinkOf(owner, { venueId, staffMemberId: sam.id });
     const recordedErrors: string[] = [];
     const noteRecording = (request: Request) => {
@@ -131,6 +138,13 @@ test.describe.serial('The Operator page', () => {
     await page.goto(`/venues/${venueId}`);
     await page.getByRole('tab', { name: 'Rota' }).click();
     await pageViewRecorded;
+    const week = addDays(await thisWeekShownTo(page, venueId), 14);
+    await addShift(
+      venueOwner,
+      { id: venueId, timeZone: 'Europe/London' },
+      { staffMemberId: samId, date: addDays(week, 1), startTime: '09:00', endTime: '17:00' },
+    );
+    await page.goto(`/venues/${venueId}/rota/${week}`);
     const publishedRecorded = page.waitForResponse(
       (response) =>
         response.url().endsWith('/api/usage') && response.request().postData()?.includes('rota_published') === true,

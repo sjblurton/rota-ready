@@ -6,7 +6,7 @@ import { notifiedOf } from './notified-of';
 
 type NotifyMutationHook<Result> = (
   rotaRef: RotaRef,
-  options: { onAlreadyPublished: () => void },
+  options: { closeDialog: () => void },
 ) => UseMutationResult<Result, Error, void>;
 
 export function useNotifyDialog<Result extends PublishResult | SendUpdatesResult>(
@@ -14,7 +14,7 @@ export function useNotifyDialog<Result extends PublishResult | SendUpdatesResult
   rotaRef: RotaRef,
 ) {
   const [open, setOpen] = useState(false);
-  const mutation = useNotifyMutation(rotaRef, { onAlreadyPublished: () => setOpen(false) });
+  const mutation = useNotifyMutation(rotaRef, { closeDialog: () => setOpen(false) });
   const result = mutation.data;
   const notified = result && notifiedOf(result);
 

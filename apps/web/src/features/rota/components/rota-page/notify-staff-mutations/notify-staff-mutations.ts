@@ -6,6 +6,7 @@ import {
   markRotaPublished,
   publishPath,
   refetchRota,
+  refetchRotaAfterShiftsChange,
   sendUpdatesPath,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -14,10 +15,10 @@ import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { recordUsageEvent } from '@/lib/usage/usage';
 
 interface UsePublishRotaOptions {
-  onAlreadyPublished: () => void;
+  closeDialog: () => void;
 }
 
-export function usePublishRota(rotaRef: RotaRef, { onAlreadyPublished }: UsePublishRotaOptions) {
+export function usePublishRota(rotaRef: RotaRef, { closeDialog }: UsePublishRotaOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
@@ -31,10 +32,15 @@ export function usePublishRota(rotaRef: RotaRef, { onAlreadyPublished }: UsePubl
       if (hasErrorCode(error, apiErrorCode.rota_already_published)) {
         markRotaPublished(queryClient, rotaRef);
         forgetOtherRotas(queryClient, rotaRef);
-        onAlreadyPublished();
-      } else {
-        toastApiError(t, error);
+        closeDialog();
+        return;
       }
+      toastApiError(t, error);
+      if (!hasErrorCode(error, apiErrorCode.rota_has_no_shifts)) {
+        return;
+      }
+      refetchRotaAfterShiftsChange(queryClient, rotaRef);
+      closeDialog();
     },
   });
 }

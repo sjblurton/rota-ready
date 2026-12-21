@@ -26,7 +26,12 @@ describe("the publish contract's errors", () => {
   it('must not list a code the handler never returns', () => {
     expectTypeOf<
       ErrorsMismatch<
-        ContractWithErrors<{ not_found: 404; rota_already_published: 409; staff_member_email_taken: 409 }>,
+        ContractWithErrors<{
+          not_found: 404;
+          rota_already_published: 409;
+          rota_has_no_shifts: 409;
+          staff_member_email_taken: 409;
+        }>,
         Handler
       >
     >().toEqualTypeOf<['the contract lists codes the handler never returns: staff_member_email_taken']>();

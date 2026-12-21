@@ -1,6 +1,6 @@
 import { apiErrorCode } from '@rota-ready/shared';
 import type { Logger } from 'pino';
-import { RotaHistoryKind, type Venue } from '#src/generated/prisma/client.js';
+import { RotaHistoryKind, RotaStatus, type Prisma, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
@@ -13,9 +13,10 @@ import {
   type StaffMemberToNotify,
 } from '#src/modules/notify-staff/notify-staff-service.js';
 import { recordRotaHistory } from '#src/modules/rota-history/rota-history.js';
-import { findOrStartRota, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
+import { findOrStartRota, findRota, lockRotaUntilCommit, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { markShiftsOfRotaNotified } from '#src/modules/shift-notifications/shift-notification-data.js';
-import { findActiveStaffMembersOnRota, publishDraftRota } from './publish-data.js';
+import { hasLiveShifts } from '#src/modules/shifts/shift-data.js';
+import { findActiveStaffMembersOnRota, markRotaPublished } from './publish-data.js';
 
 interface PublishDependencies {
   db: Db;
@@ -24,6 +25,17 @@ interface PublishDependencies {
   emailSender: EmailSender;
   webUrl: string;
   logger: Logger;
+}
+
+async function refuseUnlessDraftWithShifts(tx: Prisma.TransactionClient, rotaId: string) {
+  const rota = await findRota(tx, rotaId);
+  if (rota.status !== RotaStatus.draft) {
+    return refuse(apiErrorCode.rota_already_published);
+  }
+  if (!(await hasLiveShifts(tx, rotaId))) {
+    return refuse(apiErrorCode.rota_has_no_shifts);
+  }
+  return null;
 }
 
 type PublishArguments = {
@@ -42,14 +54,17 @@ export function createPublishService({ db, clock, staffLinkKey, emailSender, web
     department,
     weekStart,
   }: PublishArguments): Promise<
-    ({ ok: true } & NotifyResult<StaffMemberToNotify>) | Refused<'rota_already_published'>
+    ({ ok: true } & NotifyResult<StaffMemberToNotify>) | Refused<'rota_already_published' | 'rota_has_no_shifts'>
   > {
     const rota = await findOrStartRota(db, department, weekStart);
-    const published = await db.$transaction(async (tx) => {
-      const now = clock.now();
-      if (!(await publishDraftRota(tx, rota.id, now))) {
-        return false;
+    const refused = await db.$transaction(async (tx) => {
+      await lockRotaUntilCommit(tx, rota.id);
+      const notPublishable = await refuseUnlessDraftWithShifts(tx, rota.id);
+      if (notPublishable) {
+        return notPublishable;
       }
+      const now = clock.now();
+      await markRotaPublished(tx, rota.id, now);
       await markShiftsOfRotaNotified(tx, rota.id);
       await recordRotaHistory(tx, now, {
         venueId: venue.id,
@@ -57,10 +72,10 @@ export function createPublishService({ db, clock, staffLinkKey, emailSender, web
         userId,
         kind: RotaHistoryKind.published,
       });
-      return true;
+      return null;
     });
-    if (!published) {
-      return refuse(apiErrorCode.rota_already_published);
+    if (refused) {
+      return refused;
     }
     const onRota = await findActiveStaffMembersOnRota(db, rota.id);
     const notified = await notifyStaff(

@@ -8,10 +8,6 @@ import {
   type RotaDepartment,
 } from '#src/modules/rotas/rota-data.js';
 
-export function findRota(db: DbClient, rotaId: string) {
-  return db.rota.findUniqueOrThrow({ where: { id: rotaId } });
-}
-
 export async function findRowsOfWeek(db: DbClient, department: RotaDepartment, weekStart: string) {
   const saved = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
   return saved ? findRowsOfRota(db, saved.id) : startingStaffOf(db, department, weekStart);
@@ -42,8 +38,4 @@ export type ShiftToCopy = Awaited<ReturnType<typeof findLiveShiftsOfActiveStaffI
 
 export function createShifts(db: DbClient, data: Prisma.ShiftCreateManyInput[]) {
   return db.shift.createMany({ data });
-}
-
-export async function hasLiveShifts(db: DbClient, rotaId: string) {
-  return (await db.shift.count({ where: { rotaId, deletedAt: null } })) > 0;
 }

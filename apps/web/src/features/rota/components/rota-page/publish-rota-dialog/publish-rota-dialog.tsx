@@ -14,8 +14,10 @@ import {
 } from '@/shadcn/components/ui/alert-dialog';
 import { HelpLink } from '@/features/help/components/help-link/help-link';
 import { RotaActionButton } from '@/features/rota/components/rota-page/rota-action-button/rota-action-button';
-import { draftStatus } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
-import { useRotaDraft } from '@/features/rota/components/rota-page/use-rota-draft/use-rota-draft';
+import {
+  publishBlockNoteId,
+  usePublishBlock,
+} from '@/features/rota/components/rota-page/use-publish-block/use-publish-block';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useNotifyDialog } from '@/features/rota/components/rota-page/use-notify-dialog/use-notify-dialog';
 import { usePublishRota } from '@/features/rota/components/rota-page/notify-staff-mutations/notify-staff-mutations';
@@ -29,8 +31,8 @@ interface PublishRotaDialogProps {
 
 export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
   const { t } = useTranslation();
-  const draftingNoticeId = useId();
-  const isDrafting = useRotaDraft().controls.state.status === draftStatus.drafting;
+  const confirmNoteId = useId();
+  const { isBlocked, noteKey } = usePublishBlock(rotaRef);
   const isPublished = useRotaWeek(rotaRef).status === rotaStatus.published;
   const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(usePublishRota, rotaRef);
   const { refreshOnOpen, rotaIsFresh } = useRotaRefreshOnOpen(rotaRef);
@@ -49,14 +51,9 @@ export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
         refreshOnOpen(nextOpen);
       }}
     >
-      {!isPublished && isDrafting && (
-        <span id={draftingNoticeId} className="sr-only">
-          {t('rota.publish.waitForDraft')}
-        </span>
-      )}
       {!isPublished && (
         <AlertDialogTrigger asChild>
-          <RotaActionButton disabled={isDrafting} aria-describedby={isDrafting ? draftingNoticeId : undefined}>
+          <RotaActionButton disabled={isBlocked} aria-describedby={isBlocked ? publishBlockNoteId : undefined}>
             {t('rota.publish.button')}
           </RotaActionButton>
         </AlertDialogTrigger>
@@ -85,10 +82,19 @@ export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
               <AlertDialogDescription>{t('rota.publish.description')}</AlertDialogDescription>
             </AlertDialogHeader>
             <PublishWarnings rotaRef={rotaRef} />
+            {noteKey && (
+              <p id={confirmNoteId} className="text-sm">
+                {t(noteKey)}
+              </p>
+            )}
             <HelpLink task="publish-and-send-staff-links" />
             <AlertDialogFooter>
               <AlertDialogCancel>{t('rota.publish.cancel')}</AlertDialogCancel>
-              <AlertDialogAction disabled={isPending || !rotaIsFresh} onClick={confirm}>
+              <AlertDialogAction
+                disabled={isPending || !rotaIsFresh || isBlocked}
+                aria-describedby={isBlocked ? confirmNoteId : undefined}
+                onClick={confirm}
+              >
                 {t('rota.publish.confirm')}
               </AlertDialogAction>
             </AlertDialogFooter>

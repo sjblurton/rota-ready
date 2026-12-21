@@ -454,7 +454,12 @@ test.describe.serial('Building the Rota', () => {
   test('fills the empty Week after next with Copy Last Week, keeping times, Role and notes', async () => {
     const weekAfter = addDays(nextWeek, 7);
     await openRota(weekAfter);
+    await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Publish' })).toHaveAccessibleDescription(
+      'Add a Shift before you Publish.',
+    );
     await page.getByRole('button', { name: 'Copy Last Week' }).click();
+    await expect(page.getByRole('button', { name: 'Publish' })).toBeEnabled();
     await expect(rotaCell({ staffMemberName: 'Alex Smith', day: weekAfter }, weekAfter)).toHaveText('09:00–17:00');
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(weekAfter, 3) }, weekAfter)).toHaveText(
       '18:00–23:00KitchenOpen up at 17:45',

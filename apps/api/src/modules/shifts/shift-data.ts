@@ -8,6 +8,10 @@ interface ShiftInWeekKey {
   weekStart: string;
 }
 
+export async function hasLiveShifts(db: DbClient, rotaId: string) {
+  return (await db.shift.count({ where: { rotaId, deletedAt: null } })) > 0;
+}
+
 export type ShiftTimes = Pick<Shift, 'staffMemberId' | 'startsAt' | 'endsAt'>;
 
 export type NotifiedShiftTimes = ShiftTimes & Pick<Shift, 'untilClose'>;

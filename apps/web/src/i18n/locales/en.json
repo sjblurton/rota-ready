@@ -39,6 +39,7 @@
     "staffMemberHasUpcomingShifts": "They still have upcoming Shifts. Delete those Shifts from the Rota first, then archive them.",
     "rotaNotPublished": "Publish this Week's Rota before sending updates.",
     "rotaHasShifts": "This Week already has Shifts, so Copy Last Week can only fill an empty Week.",
+    "rotaHasNoShifts": "This Week has no Shifts. Add a Shift before you Publish.",
     "rotaWeekEnded": "This Week has ended, so its Rota stays as a record of who worked.",
     "rotaRowShiftStarted": "One of their Shifts on this Rota has started, so they stay on it.",
     "staffMemberLimitReached": "This Venue has reached its Staff Member limit. Archive someone who has left to add someone new.",
@@ -655,6 +656,7 @@
     "publish": {
       "button": "Publish",
       "waitForDraft": "Publish is off while the AI is drafting this Week.",
+      "addAShift": "Add a Shift before you Publish.",
       "title": "Publish the Week of {{date}}?",
       "description": "You can still change Shifts afterwards, but you can't unpublish a Rota.",
       "warnings_one": "{{count}} warning is open. You can still Publish.",
@@ -1258,7 +1260,7 @@
     "publishAndSendStaffLinks": {
       "title": "Publish and send Staff Links",
       "steps": {
-        "publish": "Click **Publish**, once the Week looks right.",
+        "publish": "Click **Publish**, once the Week has Shifts and looks right.",
         "confirm": "Click **Publish** again to confirm.",
         "copy": "Click **Copy link** next to a Staff Member, then send it to them, for example on WhatsApp. Do this for each one.",
         "later": "To find a link again, click **Staff Link** on their row on the Staff tab."

@@ -147,28 +147,6 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
     });
   });
 
-  describe('when the Owner publishes a Week that has not been opened', () => {
-    beforeEach(async () => {
-      response = await app.request('POST', await publishPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START }), {
-        as: OWNER,
-      });
-    });
-
-    it('responds with 200 and no Staff Members for the Owner to notify', async () => {
-      expect([response.status, await response.json()]).toEqual([200, { notifiedBy: 'owner', staffMembers: [] }]);
-    });
-
-    it('stores a Published Rota for that Week', async () => {
-      expect(await app.db.rota.findMany({ select: { venueId: true, weekStart: true, status: true } })).toEqual([
-        {
-          venueId: ownVenue.id,
-          weekStart: new Date('2026-11-16T00:00:00.000Z'),
-          status: 'published',
-        },
-      ]);
-    });
-  });
-
   describe('when the Owner publishes the same Draft Rota from two tabs at once', () => {
     let responses: Response[];
 

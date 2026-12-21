@@ -112,20 +112,6 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
       await moveVenueToPro(app.db, ownVenue.id);
     });
 
-    describe('when the Owner publishes a Week that has not been opened', () => {
-      beforeEach(async () => {
-        response = await app.request(
-          'POST',
-          await publishPath(app.db, { venueId: ownVenue.id, weekStart: WEEK_START }),
-          { as: OWNER },
-        );
-      });
-
-      it('responds with 200 and nobody emailed by Rota Ready', async () => {
-        expect([response.status, await response.json()]).toEqual([200, { notifiedBy: 'rota_ready', emails: [] }]);
-      });
-    });
-
     describe('when the Owner publishes a Draft Rota with a Shift twice', () => {
       beforeEach(async () => {
         const rota = await createRotaFor(app.db, { venueId: ownVenue.id, weekStart: WEEK_START });
