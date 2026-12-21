@@ -47,7 +47,7 @@ When it fails, add first and remove later:
 2. Merge and deploy. The web app still open in browsers keeps working with the old field.
 3. A small follow-up PR removes the old field, once the base branch's web app no longer reads it.
 
-The check types the whole base web app against the whole shared package, not only response types, so a changed request schema or shared helper the base web app uses fails it too. The same three steps apply. It only sees what the types show: a field that keeps its type but changes meaning passes. It needs no database, so it runs in parallel with the other jobs and is not part of the deploy.
+The check types the whole base web app against the whole shared package, not only response types, so a changed request schema or shared helper the base web app uses fails it too. The same three steps apply. It installs with the PR's `packages/shared/package.json` and `pnpm-lock.yaml`, in the temporary folder only, so a dependency bump in `packages/shared` doesn't look like a broken API, and only type errors in `apps/web` fail it: errors elsewhere print as a warning. It only sees what the types show: a field that keeps its type but changes meaning passes. It needs no database, so it runs in parallel with the other jobs and is not part of the deploy.
 
 ## One origin, no CORS
 
