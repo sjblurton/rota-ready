@@ -4,6 +4,7 @@ import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
   addShift,
+  addUnavailableDate,
   addStaffMember,
   addUnavailableEveryWeek,
   createVenue,
@@ -17,7 +18,12 @@ import {
 const venueName = 'The Mill';
 const staffName = 'Pat Split';
 const nightOwlName = 'Nia Night';
+const nedName = 'Ned Sunday';
 const phone390 = { width: 390, height: 844 };
+
+function addShiftNamed(name: string, date: string) {
+  return new RegExp(`^Add Shift for ${name}, ${formatLocalDate(date)}`);
+}
 
 async function optionStates(select: Locator) {
   return select
@@ -69,6 +75,16 @@ test.describe.serial('Hours someone already works on a phone', () => {
       { id: venueId, timeZone: 'Europe/London' },
       { staffMemberId: nightOwl.id, date: addDays(week, 4), startTime: '10:00', endTime: '12:00' },
     );
+    const ned = await addStaffMember(owner, venueId, { name: nedName, roleId: role.id });
+    const mill = { id: venueId, timeZone: 'Europe/London' };
+    await addShift(owner, mill, { staffMemberId: ned.id, date: day, startTime: '09:00', endTime: '14:00' });
+    await addShift(owner, mill, {
+      staffMemberId: ned.id,
+      date: addDays(week, 7),
+      startTime: '00:30',
+      endTime: '08:00',
+    });
+    await addUnavailableDate(owner, { venueId, staffMemberId: ned.id, dates: { firstDate: addDays(week, 2) } });
     await addUnavailableEveryWeek(owner, {
       venueId,
       staffMemberId: nightOwl.id,
@@ -167,5 +183,41 @@ test.describe.serial('Hours someone already works on a phone', () => {
     await dialog.getByLabel('Start').selectOption('20:00');
     await expect(dialog.getByLabel('End').locator('option[value="02:00"]')).toContainText('unavailable');
     await expect(dialog.getByLabel('End').locator('option[value="23:00"]')).not.toContainText('unavailable');
+  });
+
+  test('blocks the end of a Sunday Shift that would run into next Monday’s Shift', async () => {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await page.getByRole('button', { name: addShiftNamed(nedName, addDays(week, 6)) }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
+    await dialog.getByLabel('Start').selectOption('20:00');
+    const states = await optionStates(dialog.getByLabel('End'));
+    expect({ midnight: states['00:00'], later: states['02:00'] }).toEqual({ midnight: false, later: true });
+  });
+
+  test('marks every Start on a day the Staff Member is Unavailable all day', async () => {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await page.getByRole('button', { name: addShiftNamed(nedName, addDays(week, 2)) }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
+    await expect(dialog.getByLabel('Start').locator('option[value="10:00"]')).toHaveText('10:00 · unavailable');
+  });
+
+  test('marks a Start from which Until close runs into another Shift', async () => {
+    const dialog = await openAddShift();
+    await dialog.getByLabel('Until close').check();
+    const start = dialog.getByLabel('Start');
+    expect(await optionStates(start)).toMatchObject({ '08:00': true, '19:00': false });
+  });
+
+  test('clears a taken Start and End when the Staff Member changes, and not before', async () => {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await page
+      .getByRole('button', { name: new RegExp(`^Edit ${staffName}'s Shift on ${formatLocalDate(day)}, 09:00`) })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(dialog.getByLabel('Start')).toHaveValue('09:00');
+    await expect(dialog.getByLabel('End')).toHaveValue('14:00');
+    await dialog.getByLabel('Staff Member').selectOption({ label: nedName });
+    await expect(dialog.getByLabel('Start')).toHaveValue('');
+    await expect(dialog.getByLabel('End')).toHaveValue('');
   });
 });

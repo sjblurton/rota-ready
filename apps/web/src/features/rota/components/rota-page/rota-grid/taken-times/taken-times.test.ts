@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { endTimeState, startTimeState, unavailableRanges, workingRanges, type DayOfStaffMember } from './taken-times';
+import {
+  endTimeState,
+  startTimeState,
+  timesToKeep,
+  unavailableRanges,
+  workingRanges,
+  type DayOfStaffMember,
+} from './taken-times';
 
 const day: DayOfStaffMember = {
   date: '2026-12-22',
@@ -33,10 +40,12 @@ describe('end times', () => {
     expect(endTimeState({ startTime, time, day })).toBe(state);
   });
 
-  it('blocks only inside the Shift when no start is chosen', () => {
-    expect(
-      [9, 10, 14].map((hour) => endTimeState({ startTime: '', time: `${String(hour).padStart(2, '0')}:00`, day })),
-    ).toEqual(['free', 'working', 'working']);
+  it('marks nothing when no start is chosen', () => {
+    const lastNight = {
+      ...day,
+      shifts: [{ startsAt: new Date('2026-12-21T20:00:00Z'), endsAt: new Date('2026-12-22T02:00:00Z') }],
+    };
+    expect(endTimeState({ startTime: '', time: '01:00', day: lastNight })).toBe('free');
   });
 });
 
@@ -117,5 +126,69 @@ describe('a Shift that touches another Shift', () => {
       ],
     };
     expect(endTimeState({ startTime: '14:00', time: '17:00', day: twoShifts })).toBe('free');
+  });
+});
+
+describe('an Until Close Shift', () => {
+  const evening = {
+    ...day,
+    shifts: [{ startsAt: new Date('2026-12-22T18:00:00Z'), endsAt: new Date('2026-12-22T22:00:00Z') }],
+    unavailableTimes: [],
+  };
+  const closesAt = new Date('2026-12-22T23:00:00Z');
+
+  it('is taken from a Start that runs into another Shift before close', () => {
+    expect(startTimeState('14:00', evening, closesAt)).toBe('working');
+  });
+
+  it('is free from a Start after the other Shift', () => {
+    expect(startTimeState('22:00', evening, closesAt)).toBe('free');
+  });
+});
+
+describe('a day the Staff Member is Unavailable all day', () => {
+  const holiday = { ...day, shifts: [], unavailableTimes: [{ startsAt: null, endsAt: null }] };
+
+  it('marks every Start', () => {
+    expect(startTimeState('10:00', holiday)).toBe('unavailable');
+  });
+
+  it('leaves the all-day notice to the existing one', () => {
+    expect(unavailableRanges(holiday)).toEqual([]);
+  });
+});
+
+const closesAfter = () => new Date('2026-12-22T23:00:00Z');
+
+describe('which times to keep after a change', () => {
+  const times = { untilClose: false, day, closesAfter };
+
+  it('clears the Start and the End when the Start is taken', () => {
+    expect(timesToKeep({ ...times, startTime: '09:00', endTime: '17:00' })).toEqual({ startTime: '', endTime: '' });
+  });
+
+  it('clears only the End when the End is taken', () => {
+    expect(timesToKeep({ ...times, startTime: '07:00', endTime: '18:00' })).toEqual({
+      startTime: '07:00',
+      endTime: '',
+    });
+  });
+
+  it('keeps times that are free', () => {
+    expect(timesToKeep({ ...times, startTime: '14:00', endTime: '18:00' })).toEqual({
+      startTime: '14:00',
+      endTime: '18:00',
+    });
+  });
+
+  it('clears an Until Close Start that runs into another Shift', () => {
+    const evening = {
+      ...day,
+      shifts: [{ startsAt: new Date('2026-12-22T18:00:00Z'), endsAt: new Date('2026-12-22T22:00:00Z') }],
+    };
+    expect(timesToKeep({ ...times, day: evening, untilClose: true, startTime: '14:00', endTime: '' })).toEqual({
+      startTime: '',
+      endTime: '',
+    });
   });
 });

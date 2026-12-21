@@ -401,9 +401,10 @@ test.describe.serial('Building the Rota', () => {
     await expect(dialog.getByLabel('End')).toHaveValue('17:00');
   });
 
-  test('clears the End and marks the Start when the new Staff Member is already working that time', async () => {
+  test('clears the Start and End and marks the time when the new Staff Member is already working that time', async () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Staff Member').selectOption({ label: 'Alex Smith' });
+    await expect(dialog.getByLabel('Start')).toHaveValue('');
     await expect(dialog.getByLabel('End')).toHaveValue('');
     await expect(dialog.getByLabel('Start').locator('option[value="09:00"]')).toHaveText('09:00 · working');
     await expect(dialog.getByText('Already working 09:00 to 17:00')).toBeVisible();
@@ -413,6 +414,7 @@ test.describe.serial('Building the Rota', () => {
     const tuesday = addDays(nextWeek, 1);
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Day').selectOption({ label: formatLocalDate(tuesday) });
+    await dialog.getByLabel('Start').selectOption('09:00');
     await dialog.getByLabel('End').selectOption('17:00');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();

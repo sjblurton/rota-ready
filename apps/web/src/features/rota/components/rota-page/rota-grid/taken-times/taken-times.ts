@@ -57,21 +57,42 @@ function stateOfInterval(interval: Interval, day: DayOfStaffMember): TimeState {
   return timeState.free;
 }
 
-export function startTimeState(time: string, day: DayOfStaffMember): TimeState {
+export function startTimeState(time: string, day: DayOfStaffMember, endsAt?: Date | null): TimeState {
   const startsAt = zonedTimeToUtc({ localDate: day.date, time, timeZone: day.timeZone });
-  return stateOfInterval({ startsAt, endsAt: new Date(startsAt.getTime() + QUARTER_HOUR_MS) }, day);
+  return stateOfInterval({ startsAt, endsAt: endsAt ?? new Date(startsAt.getTime() + QUARTER_HOUR_MS) }, day);
 }
 
 type EndTimeStateArguments = { startTime: string; time: string; day: DayOfStaffMember };
 
 export function endTimeState({ startTime, time, day }: EndTimeStateArguments): TimeState {
   if (!QUARTER_HOURS.includes(startTime)) {
-    const endsAt = zonedTimeToUtc({ localDate: day.date, time, timeZone: day.timeZone });
-    return stateOfInterval({ startsAt: new Date(endsAt.getTime() - QUARTER_HOUR_MS), endsAt }, day);
+    return timeState.free;
   }
   const startsAt = zonedTimeToUtc({ localDate: day.date, time: startTime, timeZone: day.timeZone });
   const endsAt = shiftEndsAt({ localDate: day.date, startTime, endTime: time, timeZone: day.timeZone });
   return stateOfInterval({ startsAt, endsAt }, day);
+}
+
+type TimesToKeepArguments = {
+  startTime: string;
+  endTime: string;
+  untilClose: boolean;
+  day: DayOfStaffMember;
+  closesAfter: (startTime: string) => Date | null;
+};
+
+export function timesToKeep({ startTime, endTime, untilClose, day, closesAfter }: TimesToKeepArguments) {
+  const isStartTaken =
+    QUARTER_HOURS.includes(startTime) &&
+    startTimeState(startTime, day, untilClose ? closesAfter(startTime) : null) === timeState.working;
+  if (isStartTaken) {
+    return { startTime: '', endTime: '' };
+  }
+  const isEndTaken =
+    !untilClose &&
+    QUARTER_HOURS.includes(endTime) &&
+    endTimeState({ startTime, time: endTime, day }) === timeState.working;
+  return { startTime, endTime: isEndTaken ? '' : endTime };
 }
 
 export interface TimeRange {
@@ -91,5 +112,7 @@ export function workingRanges({ date, timeZone, shifts }: DayOfStaffMember): Tim
 }
 
 export function unavailableRanges({ unavailableTimes }: DayOfStaffMember): TimeRange[] {
-  return unavailableTimes.map(({ startsAt, endsAt }) => ({ from: startsAt ?? '00:00', to: endsAt ?? '24:00' }));
+  return unavailableTimes
+    .filter(({ startsAt, endsAt }) => startsAt !== null || endsAt !== null)
+    .map(({ startsAt, endsAt }) => ({ from: startsAt ?? '00:00', to: endsAt ?? '24:00' }));
 }

@@ -11,7 +11,7 @@ import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/
 import {
   shiftStartsAt,
   untilCloseEndsAt,
-} from '@/features/rota/components/rota-page/rota-grid/shift-fields/until-close-ends-at/until-close-ends-at';
+} from '@/features/rota/components/rota-page/rota-grid/until-close-ends-at/until-close-ends-at';
 import type { ShiftDepartmentClose } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 
 interface ShiftFormTimes {
