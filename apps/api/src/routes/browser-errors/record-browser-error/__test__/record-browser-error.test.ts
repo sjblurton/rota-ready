@@ -267,6 +267,70 @@ describe('POST /api/browser-errors', () => {
     });
   });
 
+  describe('when a muted group has been quiet for 90 days and the same error comes again', () => {
+    let mutedGroupId: string;
+
+    beforeEach(async () => {
+      const longAgo = new Date(NOW.getTime() - 120 * DAY_MS);
+      const muted = await app.db.errorGroup.create({
+        data: {
+          source: 'browser',
+          message: 'Cannot read properties of undefined',
+          screen: '/venues/:venueId/rota/:weekStart',
+          count: 7,
+          firstSeenAt: longAgo,
+          lastSeenAt: longAgo,
+          mutedAt: longAgo,
+        },
+      });
+      await app.db.errorOccurrence.create({
+        data: {
+          groupId: muted.id,
+          kind: 'crash',
+          stack: '',
+          appVersion: 'v1',
+          browser: 'Chrome 1',
+          occurredAt: longAgo,
+        },
+      });
+      mutedGroupId = muted.id;
+      response = await app.request('POST', '/api/browser-errors', { as: OWNER, body: report() });
+    });
+
+    it('keeps counting the muted group and leaves it muted', async () => {
+      const stored = await app.db.errorGroup.findUnique({ where: { id: mutedGroupId } });
+      expect([stored?.count, stored?.lastSeenAt, stored?.mutedAt === null]).toEqual([8, NOW, false]);
+    });
+
+    it('deletes its old occurrences', async () => {
+      expect(await app.db.errorOccurrence.count({ where: { groupId: mutedGroupId, occurredAt: { lt: NOW } } })).toBe(0);
+    });
+  });
+
+  describe('when a muted group has been quiet for 90 days and nothing new arrives for it', () => {
+    let mutedGroupId: string;
+
+    beforeEach(async () => {
+      const longAgo = new Date(NOW.getTime() - 120 * DAY_MS);
+      const muted = await app.db.errorGroup.create({
+        data: {
+          source: 'browser',
+          message: 'A muted noise',
+          screen: '/a',
+          firstSeenAt: longAgo,
+          lastSeenAt: longAgo,
+          mutedAt: longAgo,
+        },
+      });
+      mutedGroupId = muted.id;
+      response = await app.request('POST', '/api/browser-errors', { as: OWNER, body: report() });
+    });
+
+    it('keeps the muted group', async () => {
+      expect(await app.db.errorGroup.findUnique({ where: { id: mutedGroupId } })).not.toBeNull();
+    });
+  });
+
   describe('when more than a batch of occurrences is old', () => {
     beforeEach(async () => {
       const longAgo = new Date(NOW.getTime() - 91 * DAY_MS);

@@ -39,7 +39,7 @@ export async function deleteOccurrencesOlderThan(db: DbClient, cutoff: Date, bat
 
 export async function deleteGroupsQuietSince(db: DbClient, cutoff: Date, batchSize: number) {
   const quiet = await db.errorGroup.findMany({
-    where: { lastSeenAt: { lt: cutoff } },
+    where: { lastSeenAt: { lt: cutoff }, mutedAt: null },
     select: { id: true },
     take: batchSize,
   });

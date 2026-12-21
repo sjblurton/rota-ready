@@ -9,6 +9,12 @@ import { createGetErrorService } from '#src/routes/operator/get-error/get-error-
 import { listErrorsContract } from '#src/routes/operator/list-errors/list-errors-contract.js';
 import { listErrorsController } from '#src/routes/operator/list-errors/list-errors-controller.js';
 import { createListErrorsService } from '#src/routes/operator/list-errors/list-errors-service.js';
+import { muteErrorContract } from '#src/routes/operator/mute-error/mute-error-contract.js';
+import { muteErrorController } from '#src/routes/operator/mute-error/mute-error-controller.js';
+import { createMuteErrorService } from '#src/routes/operator/mute-error/mute-error-service.js';
+import { unmuteErrorContract } from '#src/routes/operator/unmute-error/unmute-error-contract.js';
+import { unmuteErrorController } from '#src/routes/operator/unmute-error/unmute-error-controller.js';
+import { createUnmuteErrorService } from '#src/routes/operator/unmute-error/unmute-error-service.js';
 import { getUsageContract } from '#src/routes/operator/get-usage/get-usage-contract.js';
 import { getUsageController } from '#src/routes/operator/get-usage/get-usage-controller.js';
 import { createGetUsageService } from '#src/routes/operator/get-usage/get-usage-service.js';
@@ -31,6 +37,8 @@ export function operatorEndpoints({ db, clock }: OperatorEndpointsArguments): En
       endpoint(checkOperatorContract, checkOperatorController()),
       endpoint(listErrorsContract, listErrorsController(createListErrorsService({ db }))),
       endpoint(getErrorContract, getErrorController(createGetErrorService({ db }))),
+      endpoint(muteErrorContract, muteErrorController(createMuteErrorService({ db, clock }))),
+      endpoint(unmuteErrorContract, unmuteErrorController(createUnmuteErrorService({ db }))),
       endpoint(getUsageContract, getUsageController(createGetUsageService({ db, clock }))),
       endpoint(listVenuesContract, listVenuesController(createListVenuesService({ db, clock }))),
       endpoint(getVenueUsageContract, getVenueUsageController(createGetVenueUsageService({ db, clock }))),

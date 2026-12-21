@@ -14,6 +14,7 @@ export function toErrorGroup(group: ErrorGroup): ErrorGroupResponse {
     count: group.count,
     firstSeenAt: group.firstSeenAt.toISOString(),
     lastSeenAt: group.lastSeenAt.toISOString(),
+    mutedAt: group.mutedAt?.toISOString() ?? null,
   };
 }
 

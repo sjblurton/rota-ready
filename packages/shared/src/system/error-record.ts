@@ -49,6 +49,7 @@ export const errorGroupSchema = z.object({
   count: z.number().int(),
   firstSeenAt: z.iso.datetime(),
   lastSeenAt: z.iso.datetime(),
+  mutedAt: z.iso.datetime().nullable(),
 });
 
 export type ErrorGroup = z.infer<typeof errorGroupSchema>;
