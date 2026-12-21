@@ -905,6 +905,10 @@
       "placeholder": "Prefers not to close two nights running",
       "count": "{{length}} / {{max}}",
       "submit": "Save note"
+    },
+    "onPhone": {
+      "personDescription": "Tap a line to change it.",
+      "unavailable": "Unavailable {{dates}}"
     }
   },
   "datePicker": {
