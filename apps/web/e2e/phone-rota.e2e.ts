@@ -669,6 +669,10 @@ test.describe.serial('The phone Rota', () => {
       .getByRole('button', { name: new RegExp(`^Edit ${longNames[2] ?? ''}'s Shift on`) })
       .click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(dialog).toBeVisible();
+    await dialog.evaluate((element) =>
+      Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+    );
     const box = await dialog.boundingBox();
     const buttons = dialog.getByRole('button');
     for (let index = 0; index < (await buttons.count()); index++) {
