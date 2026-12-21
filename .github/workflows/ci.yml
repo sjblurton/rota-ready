@@ -112,6 +112,7 @@ jobs:
           mkdir -p coverage-summaries
           for file in apps/api apps/web packages/shared packages/eslint-config; do
             [ -f "$file/coverage/coverage-summary.json" ] && cp --parents "$file/coverage/coverage-summary.json" coverage-summaries/
+            [ -f "$file/coverage/coverage-final.json" ] && cp --parents "$file/coverage/coverage-final.json" coverage-summaries/
             [ -f "$file/test-report.json" ] && cp --parents "$file/test-report.json" coverage-summaries/
           done
           true
@@ -466,11 +467,11 @@ jobs:
         continue-on-error: true
         run: node .github/scripts/ci-report.mjs ci-report.md
         env:
-          SCREENSHOTS_URL: ${{ needs.e2e-report.outputs.screenshots-url }}
           CHANGED_SCREENS_URL: ${{ needs.screens.outputs.changed-screens-url }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
       - name: Create the CI report comment, or update it in place

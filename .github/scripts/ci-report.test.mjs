@@ -104,8 +104,8 @@ describe('ci-report journey coverage', () => {
       report = runReport();
     });
 
-    it('shows the web line from the journey, with a file it never loaded counted at 0%', () => {
-      expect(report).toContain('- Web (journey): 33.3% lines, 25.0% branches');
+    it('shows the web line from the journey as lines only, with a file it never loaded counted at 0%', () => {
+      expect(report).toContain('- Web (journey): 33.3% lines\n');
     });
 
     it('leaves out a file with no lines', () => {
