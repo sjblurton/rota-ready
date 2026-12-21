@@ -9,7 +9,7 @@ runs:
         sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
         sysctl net.ipv4.ip_local_port_range
 
-    - uses: jdx/mise-action@v4
+    - uses: jdx/mise-action@v5
 
     - shell: bash
       run: pnpm install --frozen-lockfile
