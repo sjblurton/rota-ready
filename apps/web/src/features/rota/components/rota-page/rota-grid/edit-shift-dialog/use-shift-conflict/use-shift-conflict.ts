@@ -46,7 +46,7 @@ export function useShiftConflict({ rotaRef, shift, onDone }: UseShiftConflictArg
       .catch((lookupError: unknown) => toastApiError(t, lookupError));
   }
 
-  function keepTheirs() {
+  function showTheirs() {
     if (!conflict) {
       return;
     }
@@ -56,9 +56,5 @@ export function useShiftConflict({ rotaRef, shift, onDone }: UseShiftConflictArg
     onDone();
   }
 
-  function clear() {
-    setConflict(undefined);
-  }
-
-  return { conflict, onRefused, keepTheirs, clear };
+  return { conflict, onRefused, showTheirs };
 }

@@ -82,14 +82,18 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
     });
   });
 
-  describe('when the Owner chooses to delete it anyway', () => {
+  describe('when the body of a stale delete still carries the saveOverChanges flag an old version of the web app might send', () => {
     beforeEach(async () => {
       await someoneElseEditsMonday();
       await deleteMonday({ version: 1, saveOverChanges: true });
     });
 
-    it('responds with 204 and deletes the Shift', async () => {
-      expect([response.status, await mondayIsStillThere()]).toEqual([204, 0]);
+    it('responds with 409 and the shift_out_of_date code', async () => {
+      expect([response.status, await response.json()]).toEqual([409, { code: 'shift_out_of_date' }]);
+    });
+
+    it('keeps the Shift', async () => {
+      expect(await mondayIsStillThere()).toBe(1);
     });
   });
 

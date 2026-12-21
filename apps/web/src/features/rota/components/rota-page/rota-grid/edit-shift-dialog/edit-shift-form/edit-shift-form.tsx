@@ -39,7 +39,6 @@ interface EditShiftFormProps {
 export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, showUnavailable }: EditShiftFormProps) {
   const { t } = useTranslation();
   const [seen] = useState(shift);
-  const [isAddingAnother, setIsAddingAnother] = useState(false);
   const { shifts, timeZone } = useRotaWeek(rotaRef);
   const closeOfShiftDepartment = useCloseOfRotaDepartment(rotaRef);
   const queryClient = useQueryClient();
@@ -48,7 +47,7 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, s
     resolver: zodResolver(shiftFormSchema(closeOfShiftDepartment, otherShifts)),
     defaultValues: shiftFormValues({ shift, timeZone }),
   });
-  const { conflict, onRefused, keepTheirs, clear } = useShiftConflict({ rotaRef, shift: seen, onDone });
+  const { conflict, onRefused, showTheirs } = useShiftConflict({ rotaRef, shift: seen, onDone });
   function onSuccess(updated: Shift) {
     replaceShiftInRota(queryClient, rotaRef, updated);
     refetchRotaAfterShiftsChange(queryClient, rotaRef);
@@ -61,26 +60,12 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, s
     onSuccess,
     onRefusedAsChanged: onRefused,
   });
-  const saveOverChanges = useShiftMutation({
-    form,
-    timeZone,
-    send: (request) => apiPatch(shiftPath(rotaRef, shift.id), { ...request, saveOverChanges: true }, shiftSchema),
-    onSuccess,
-    onRefusedAsChanged: onRefused,
-  });
 
   const { isDirty } = form.formState;
-  const isSaving = edit.isPending || saveOverChanges.isPending;
+  const isSaving = edit.isPending;
 
   function onSubmit(request: ShiftRequest) {
-    setIsAddingAnother(false);
     edit.mutate(request);
-  }
-
-  function saveMine() {
-    clear();
-    const afterSaving = isAddingAnother && onAddAnother ? { onSuccess: onAddAnother } : undefined;
-    void form.handleSubmit((request) => saveOverChanges.mutate(request, afterSaving))();
   }
 
   function addAnother() {
@@ -91,7 +76,6 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, s
       onAddAnother(shift);
       return;
     }
-    setIsAddingAnother(true);
     void form.handleSubmit((request) => edit.mutate(request, { onSuccess: onAddAnother }))();
   }
 
@@ -125,15 +109,7 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, s
           </Button>
         </DialogFooter>
       </form>
-      {conflict && (
-        <ShiftChangedDialog
-          rotaRef={rotaRef}
-          conflict={conflict}
-          action="save"
-          onKeepTheirs={keepTheirs}
-          onSaveMine={saveMine}
-        />
-      )}
+      {conflict && <ShiftChangedDialog rotaRef={rotaRef} conflict={conflict} action="save" onOk={showTheirs} />}
     </FormProvider>
   );
 }

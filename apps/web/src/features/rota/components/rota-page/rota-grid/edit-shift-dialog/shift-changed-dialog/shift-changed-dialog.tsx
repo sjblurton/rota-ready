@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import {
   AlertDialog,
   AlertDialogAction,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -19,11 +18,10 @@ interface ShiftChangedDialogProps {
   rotaRef: RotaRef;
   conflict: ShiftConflict;
   action: 'save' | 'delete';
-  onKeepTheirs: () => void;
-  onSaveMine: () => void;
+  onOk: () => void;
 }
 
-export function ShiftChangedDialog({ rotaRef, conflict, action, onKeepTheirs, onSaveMine }: ShiftChangedDialogProps) {
+export function ShiftChangedDialog({ rotaRef, conflict, action, onOk }: ShiftChangedDialogProps) {
   const { t } = useTranslation();
   const { staffMembers, timeZone } = useRotaWeek(rotaRef);
   const shiftTimes = useShiftTimesFormat(timeZone);
@@ -37,8 +35,8 @@ export function ShiftChangedDialog({ rotaRef, conflict, action, onKeepTheirs, on
   };
 
   return (
-    <AlertDialog open>
-      <AlertDialogContent onEscapeKeyDown={(event) => event.preventDefault()}>
+    <AlertDialog open onOpenChange={onOk}>
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t('rota.shiftChanged.title')}</AlertDialogTitle>
           <AlertDialogDescription>{t('rota.shiftChanged.description')}</AlertDialogDescription>
@@ -57,14 +55,7 @@ export function ShiftChangedDialog({ rotaRef, conflict, action, onKeepTheirs, on
         </ul>
         <p className="text-sm">{t(`rota.shiftChanged.${action}.note`)}</p>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={onKeepTheirs}>{t(`rota.shiftChanged.${action}.keepTheirs`)}</AlertDialogCancel>
-          <AlertDialogAction
-            variant={action === 'delete' ? 'destructive' : 'default'}
-
-            onClick={onSaveMine}
-          >
-            {t(`rota.shiftChanged.${action}.saveMine`)}
-          </AlertDialogAction>
+          <AlertDialogAction>{t('rota.shiftChanged.ok')}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

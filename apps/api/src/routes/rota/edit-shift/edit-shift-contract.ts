@@ -16,7 +16,7 @@ export const editShiftContract = contract({
   access: 'venueOwner',
   summary: "Edit a Shift on a Department's Rota",
   description:
-    "The Shift keeps its Department, whatever the new Role's Department is. Moving it to another Staff Member or another start or end resets the Staff Member's response to pending. The body carries the version of the Shift the person saw: when the Shift has changed since, the save is refused with shift_out_of_date and nothing is saved, unless the body says saveOverChanges. A body with neither saves as before.",
+    "The Shift keeps its Department, whatever the new Role's Department is. Moving it to another Staff Member or another start or end resets the Staff Member's response to pending. The body carries the version of the Shift the person saw: when the Shift has changed since, the save is refused with shift_out_of_date and nothing is saved. A body with no version saves as before.",
   params: departmentWeekShiftPathSchema,
   records: ['activeDepartmentInPath', 'shiftInPath'],
   body: shiftEditRequestSchema,

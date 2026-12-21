@@ -465,7 +465,7 @@ test.describe.serial('The phone Rota', () => {
     await expect(grid().getByRole('button', { name: `Add Shift for ${fifth}, ${emptyDay}` })).toBeVisible();
   });
 
-  test('tells the Owner what changed on a phone, and saves their change over it when asked', async () => {
+  test('tells the Owner what changed on a phone, and closes both dialogs on OK showing theirs', async () => {
     await openWeek(draftWeek);
     const fifth = longNames[4] ?? '';
     const emptyDay = formatLocalDate(day(draftWeek, 0));
@@ -484,8 +484,8 @@ test.describe.serial('The phone Rota', () => {
     await edit.getByRole('button', { name: 'Save changes' }).click();
     const changed = page.getByRole('alertdialog', { name: 'Someone else changed this Shift' });
     await expect(changed).toContainText('Notes: Theirs (was no notes)');
-    await expect(page.getByLabel('Notes (optional)')).toHaveValue('Mine');
-    await changed.getByRole('button', { name: 'Save my change over it' }).click();
+    await expect(changed).toContainText("Your change wasn't saved.");
+    await changed.getByRole('button', { name: 'OK' }).click();
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
     await expect(edit).toHaveCount(0);
     await expect(
@@ -504,7 +504,7 @@ test.describe.serial('The phone Rota', () => {
     await expect(grid().getByRole('button', { name: `Add Shift for ${fifth}, ${emptyDay}` })).toBeVisible();
   });
 
-  test('opens Add a Shift after Save my change over it when the save came from Add another Shift', async () => {
+  test('does not open Add a Shift after OK when the save came from Add another Shift', async () => {
     const fifth = longNames[4] ?? '';
     const thursday = formatLocalDate(day(draftWeek, 3));
     const shift = await addShift(
@@ -520,9 +520,9 @@ test.describe.serial('The phone Rota', () => {
     await edit.getByLabel('Notes (optional)').fill('Mine');
     await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
     await edit.getByRole('button', { name: 'Add another Shift' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Save my change over it' }).click();
-    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
-    await page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await deleteShift(owner, { venueId, shift });
   });
 

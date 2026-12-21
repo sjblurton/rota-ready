@@ -176,7 +176,7 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await expect(page.getByRole('alertdialog', { name: 'Someone else changed this Shift' })).toContainText(
       'Notes: Theirs (was no notes)',
     );
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Keep their change' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
     await expect(dialog).toBeHidden();
     await deleteShift(owner, { venueId, shift });
     await fastForwardOnceApiIsIdle(page, 5000);

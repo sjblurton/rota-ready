@@ -34,7 +34,7 @@ interface DeleteShiftDialogProps {
 export function DeleteShiftDialog({ rotaRef, shift, summary, onDone }: DeleteShiftDialogProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const { conflict, onRefused, keepTheirs, clear } = useShiftConflict({ rotaRef, shift, onDone });
+  const { conflict, onRefused, showTheirs } = useShiftConflict({ rotaRef, shift, onDone });
   const remove = useDeleteShift({
     rotaRef,
     shift,
@@ -46,12 +46,7 @@ export function DeleteShiftDialog({ rotaRef, shift, summary, onDone }: DeleteShi
 
   function confirm(event: MouseEvent) {
     event.preventDefault();
-    remove.mutate({});
-  }
-
-  function deleteAnyway() {
-    clear();
-    remove.mutate({ saveOverChanges: true });
+    remove.mutate();
   }
 
   return (
@@ -73,15 +68,7 @@ export function DeleteShiftDialog({ rotaRef, shift, summary, onDone }: DeleteShi
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
-      {conflict && (
-        <ShiftChangedDialog
-          rotaRef={rotaRef}
-          conflict={conflict}
-          action="delete"
-          onKeepTheirs={keepTheirs}
-          onSaveMine={deleteAnyway}
-        />
-      )}
+      {conflict && <ShiftChangedDialog rotaRef={rotaRef} conflict={conflict} action="delete" onOk={showTheirs} />}
     </AlertDialog>
   );
 }

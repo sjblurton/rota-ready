@@ -465,7 +465,7 @@ test.describe.serial('Building the Rota', () => {
     );
   });
 
-  test('tells the Owner what changed when someone else saved the Shift first, and keeps what they typed', async () => {
+  test("tells the Owner what changed when someone else saved the Shift first, and that their change wasn't saved", async () => {
     const friday = addDays(nextWeek, 4);
     const sam = await staffMemberNamed(owner, { venueId, name: 'Sam Jones' });
     fridayShift = await addShift(
@@ -488,32 +488,29 @@ test.describe.serial('Building the Rota', () => {
       `When: ${formatLocalDate(friday)}, 12:00–17:00 (was ${formatLocalDate(friday)}, 12:00–16:00)`,
     );
     await expect(changed).toContainText('Notes: Theirs (was no notes)');
-    await expect(changed).toContainText('What you typed is still in the form.');
-    await expect(page.getByLabel('Notes (optional)')).toHaveValue('Mine');
+    await expect(changed).toContainText("Your change wasn't saved.");
+    await expect(changed.getByRole('button')).toHaveText(['OK']);
   });
 
-  test("keeps the other person's change when the Owner chooses Keep their change", async () => {
+  test("closes both dialogs and shows the other person's version when the Owner chooses OK", async () => {
     const friday = addDays(nextWeek, 4);
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Keep their change' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
     await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: friday }, nextWeek)).toHaveText('12:00–17:00Theirs');
   });
 
-  test("saves the Owner's change over the other one when the Owner chooses Save my change over it", async () => {
+  test('saves the change when the Owner opens the Shift again and redoes it', async () => {
     const friday = addDays(nextWeek, 4);
     await editShiftButton({ staffMemberName: 'Sam Jones', day: friday }, '12:00–17:00').click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await dialog.getByLabel('Notes (optional)').fill('Mine again');
-    fridayShift = await changeShift(owner, { venueId, shift: fridayShift, changes: { notes: 'Theirs again' } });
     await dialog.getByRole('button', { name: 'Save changes' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Save my change over it' }).click();
-    await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(dialog).toBeHidden();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: friday }, nextWeek)).toHaveText('12:00–17:00Mine again');
   });
 
-  test('asks again before deleting a Shift someone else changed, and deletes it when the Owner insists', async () => {
+  test("tells the Owner the Shift wasn't deleted when someone else changed it, and closes both dialogs on OK", async () => {
     const friday = addDays(nextWeek, 4);
     await editShiftButton({ staffMemberName: 'Sam Jones', day: friday }, '12:00–17:00').click();
     await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Delete Shift' }).click();
@@ -521,8 +518,21 @@ test.describe.serial('Building the Rota', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
     const changed = page.getByRole('alertdialog', { name: 'Someone else changed this Shift' });
     await expect(changed).toContainText('Notes: Changed again (was Mine again)');
-    await expect(changed).toContainText("You haven't deleted it yet.");
-    await changed.getByRole('button', { name: 'Delete it anyway' }).click();
+    await expect(changed).toContainText("The Shift wasn't deleted.");
+    await expect(changed.getByRole('button')).toHaveText(['OK']);
+    await changed.getByRole('button', { name: 'OK' }).click();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: friday }, nextWeek)).toHaveText(
+      '12:00–17:00Changed again',
+    );
+  });
+
+  test('deletes the Shift when the Owner opens it again and deletes it', async () => {
+    const friday = addDays(nextWeek, 4);
+    await editShiftButton({ staffMemberName: 'Sam Jones', day: friday }, '12:00–17:00').click();
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Delete Shift' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: friday }, nextWeek)).toHaveText('');
@@ -545,7 +555,7 @@ test.describe.serial('Building the Rota', () => {
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: saturday }, nextWeek)).toHaveText('');
   });
 
-  test("disables Save changes while the Owner's change is saving over the other one", async () => {
+  test('treats Escape on the changed dialog like OK', async () => {
     const saturday = addDays(nextWeek, 5);
     const sam = await staffMemberNamed(owner, { venueId, name: 'Sam Jones' });
     saturdayShift = await addShift(
@@ -559,22 +569,11 @@ test.describe.serial('Building the Rota', () => {
     await dialog.getByLabel('Notes (optional)').fill('Mine');
     await changeShift(owner, { venueId, shift: saturdayShift, changes: { notes: 'Theirs' } });
     await dialog.getByRole('button', { name: 'Save changes' }).click();
-    let release: (() => void) | undefined;
-    const held = new Promise<void>((resolve) => (release = resolve));
-    await page.route(
-      (url) => url.pathname.includes('/shifts/'),
-      async (route) => {
-        if (route.request().method() === 'PATCH') {
-          await held;
-        }
-        await route.continue();
-      },
-    );
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Save my change over it' }).click();
-    await expect(dialog.getByRole('button', { name: 'Save changes' })).toBeDisabled();
-    release?.();
+    await expect(page.getByRole('alertdialog', { name: 'Someone else changed this Shift' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(dialog).toBeHidden();
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: saturday }, nextWeek)).toHaveText('12:00–16:00Theirs');
   });
 
   test('does not say the Shift was deleted when the save was refused because the chosen Role was archived', async () => {

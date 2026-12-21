@@ -58,7 +58,6 @@ export type ShiftRequest = z.output<typeof shiftRequestSchema>;
 
 export const shiftSaveCheckSchema = z.object({
   version: z.int().positive().optional(),
-  saveOverChanges: z.literal(true).optional(),
 });
 
 export type ShiftSaveCheck = z.output<typeof shiftSaveCheckSchema>;

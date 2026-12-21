@@ -1,4 +1,4 @@
-import { apiErrorCode, type Shift, type ShiftSaveCheck } from '@rota-ready/shared';
+import { apiErrorCode, type Shift } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -21,8 +21,7 @@ export function useDeleteShift({ rotaRef, shift, onRefusedAsChanged }: UseDelete
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (check: Pick<ShiftSaveCheck, 'saveOverChanges'>) =>
-      apiDelete(shiftPath(rotaRef, shift.id), z.undefined(), { version: shift.version, ...check }),
+    mutationFn: () => apiDelete(shiftPath(rotaRef, shift.id), z.undefined(), { version: shift.version }),
     onSuccess: () => {
       removeShiftFromRota(queryClient, rotaRef, shift.id);
       refetchRotaAfterShiftsChange(queryClient, rotaRef);
