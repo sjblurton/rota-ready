@@ -29,6 +29,10 @@ if [ "$answer" = closed ]; then polls=$((polls + 1)); echo "$polls" > "$ANSWERS/
 if [ "$polls" -lt 2 ] || [ ! -f "$ANSWERS/$answer.json" ]; then echo '[]'; else cat "$ANSWERS/$answer.json"; fi | jq -r "$filter"
 `;
 
+function comment(body, { login = 'owner', at = AFTER } = {}) {
+  return { user: { login }, created_at: at, html_url: 'https://example.test/c', body };
+}
+
 describe('pr-activity', () => {
   let root;
 
@@ -36,8 +40,8 @@ describe('pr-activity', () => {
     writeFileSync(path.join(root, 'answers', `${name}.json`), JSON.stringify(items));
   }
 
-  function watch(scriptArguments = [SINCE], env = {}) {
-    const { status, stdout, stderr } = spawnSync(script, scriptArguments, {
+  function watch({ since = SINCE, env = {} } = {}) {
+    const { status, stdout, stderr } = spawnSync(script, [since], {
       encoding: 'utf8',
       timeout: 10_000,
       env: {
@@ -49,10 +53,6 @@ describe('pr-activity', () => {
       },
     });
     return { status, stdout, stderr };
-  }
-
-  function comment(body, { login = 'owner', at = AFTER } = {}) {
-    return { user: { login }, created_at: at, html_url: 'https://example.test/c', body };
   }
 
   beforeEach(() => {
@@ -106,14 +106,14 @@ describe('pr-activity', () => {
   });
 
   it('refuses a time it cannot compare', () => {
-    expect(watch(['yesterday'])).toMatchObject({
+    expect(watch({ since: 'yesterday' })).toMatchObject({
       status: 64,
       stderr: expect.stringContaining('Usage: pnpm pr:activity'),
     });
   });
 
   it('gives up and shows the error when GitHub keeps failing', () => {
-    expect(watch([SINCE], { GH_FAILS: 'yes' })).toMatchObject({
+    expect(watch({ env: { GH_FAILS: 'yes' } })).toMatchObject({
       status: 2,
       stderr: expect.stringContaining('gh: not logged in'),
     });
