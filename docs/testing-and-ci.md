@@ -31,15 +31,33 @@ The tests check tokens against a key pair generated in the test, through the sam
 
 **Production builds.** Each shard runs the journey against the production builds, not the dev servers. It runs `pnpm build` with the shard's local Supabase settings, then sets `E2E_BUILDS=true`. Playwright then starts the API from `apps/api/dist/server.mjs` (`pnpm --filter @rota-ready/api start`) and serves `apps/web/dist` with `vite preview`, which proxies `/api` as the dev server does. The CI build sets `VITE_PSEUDO_LOCALE=true` so that the pseudo-locale steps still run. Production builds leave it unset, so the pseudo-locale stays out of the production bundle.
 
-**CI report.** CI posts a "CI report" comment on each PR. It links the `journey-screenshots` download, so a reviewer can see each screen without running the app. It also shows test coverage (see **Journey coverage** below) and lists the test files and journey files that run slowest against their run's median. A slow journey file only warns. A test file far over its median fails CI.
+**CI report.** CI posts a "CI report" comment on each PR. It links the `journey-screenshots` download, so a reviewer can see each screen without running the app. It is kept short, and **The CI report** below says what each part shows and how to read it.
 
 **Docs-only changes.** A change is docs only when each changed file passes one of two tests. Either the file is a `*.md`, or the file is under `docs/` or `.claude/` and ESLint doesn't lint it. A docs-only change still runs the `Formatting` job, because `.claude/settings.json` and other non-Markdown files there are formatted. It skips lint, typecheck, build, the tests, the journey and the deploy. The required `Lint, typecheck, test, build, e2e` check still runs and passes in seconds, because `.github/scripts/ci-gate.sh` counts a skipped job as passing only when `.github/scripts/docs-only.sh` found the change was docs only. On `main`, the docs-only check compares with the commit that production last deployed, so a docs-only push after a failed or skipped deploy still deploys the code changes that production doesn't have yet.
 
 **Deploy gate.** On `main`, the `Production deploy ran` job fails the run when code changed but the deploy didn't succeed (`.github/scripts/deploy-gate.sh`). So a run never passes when code changed and the deploy was skipped. The deploy job checks `needs.checks.result` itself, because GitHub's default `success()` is false whenever any job further up its chain was skipped, such as the PR-only `Key screens` job.
 
+## The CI report
+
+The comment has these parts. A part with nothing in it is left out, so a typical PR's report fits on a phone screen or two.
+
+- **Slowest API tests** and **Slowest web tests** are two separate tables of the 3 slowest files. The API table covers the API's own test files (`apps/api`). The web app's unit tests and the packages' tests don't count toward the top 3, but one that fails the check below is named too. The web table covers the Playwright journey files. A Vitest file that fails CI's slow-file check is named even when it isn't in the top 3, marked "(fails CI)". A test file fails when it takes over 8× the median file time of the run, or over 30 s. A file over 3× the median only warns, and a slow journey file only warns, so neither is listed unless it is in the top 3. Split a file by area (`.claude/skills/scenario-tests/SKILL.md`) when it fails.
+- A **Warning** line comes first when the web coverage dropped from `main` by more than the noise (see **Comparison with `main`** below).
+- **Coverage** has one line per package, and the web line says how it moved from `main` (see **Comparison with `main`** below).
+- **Less coverage than `main`** lists the web files whose coverage went down, with the figures before and now (lines / branches) and why. A file `main` measured that this run lacks is listed as removed. It has 15 files at most.
+- **Key screens** is one line when no key screen changed. A table of the changed screens appears only when one did.
+- The last line links the run, the journey screenshots and the commit.
+
+How the figures are measured:
+
+- The API and the packages are measured by their Vitest runs, which count every source file, including ones no test loads.
+- The web app is measured by the Playwright journey (Chromium's V8 coverage, mapped back to `apps/web/src` through source maps). It counts every web source file in the production build, so a file the journey never loaded counts at 0%. A web file that no built chunk includes isn't counted. Web components and pages aren't measured by Vitest.
+- When some coverage calls failed on the run, the web line says it is incomplete and gives no total, with up to 3 of the reasons in a folded block. Run the CI again.
+- Coverage is for information only and fails no build.
+
 ## Journey coverage
 
-The web app has no Vitest coverage figure. The journey is its main test, so the CI report's **Coverage** table has a **Web (journey)** row in place of one, and API and the packages keep their Vitest rows. `pnpm test:coverage` skips coverage for the web app on purpose.
+The web app has no Vitest coverage figure. The journey is its main test, so the CI report's **Coverage** part has a **Web (journey)** line in place of one, and API and the packages keep their Vitest rows. `pnpm test:coverage` skips coverage for the web app on purpose.
 
 How it is measured, on PRs (and on `main`, see **Comparison with `main`**):
 
@@ -52,26 +70,25 @@ How it is measured, on PRs (and on `main`, see **Comparison with `main`**):
 How to read it:
 
 - **Lines and branches** count every web source file in the production build: a file the journey never loaded counts at 0%. Every file is measured on the same production build: each shard adds every built chunk with nothing run (`e2e/journey-coverage-report.ts`), so a file's total is the same whether or not the journey loaded it. A new journey step that loads a page raises the covered count and never changes the total. Shadcn components, `routeTree.gen.ts`, `*.d.ts`, tests and files that only hold types aren't counted. The API and the packages count every source file through Vitest, as before.
-- **Not seen by the journey's coverage** lists the web source files with no line run, which is where the holes are. Before writing a unit test because of this list, check the journey's own tests (`apps/web/e2e/`) for a step that already shows the file.
-- **Files this PR changed** shows the journey's coverage for each changed web file, at 0% when the journey never loaded it. A changed web file that no built chunk includes (so nothing can run it) shows "not in the production build"; a file with only types gets no row.
+- Before writing a web unit test, check the journey's own tests (`apps/web/e2e/`) for a step that already shows the file, because the journey's coverage can miss a step that does run it.
 - The figures are for information only and fail no build. Check them before adding a web unit test (`.claude/skills/scenario-tests/SKILL.md`).
 
 ### Comparison with `main`
 
-Each web figure in the **Coverage** table says how it moved from `main`, such as "87.2% (3817/4378), up 0.4 from `main`", or "same as `main`" when it moved by no more than the noise. Coverage is still for information only: a drop fails nothing.
+The web line in **Coverage** says how each figure moved from `main`, such as "87.2% lines (up 0.4 from `main`)", or "same as `main`" when it moved by no more than the noise. Coverage is still for information only: a drop fails nothing.
 
 Where the `main` figure comes from:
 
 - A separate workflow, `journey-coverage.yml`, runs on every push to `main` except a change to `*.md`, `docs/` or `.claude/`. Its `main-journey-coverage-shard` jobs (one per shard) run the same journey as `e2e` with `E2E_COVERAGE_DIR` set, and `main-journey-coverage` merges the shards and keeps a small summary of each web file's covered and total lines and branches as the `journey-coverage-main` artifact (30 days). It is its own workflow so that `ci.yml`'s `main` run, deploy included, never waits for it: `ci.yml`'s concurrency group is shared by pushes to `main`, and this workflow has its own, which cancels an older coverage run when a newer push arrives. `ci.yml` is exactly as it was on `main`: `e2e` records nothing on `main`. A failed shard, merge or upload fails nothing and saves no summary.
 - A PR's `report` job takes the newest unexpired `journey-coverage-main` artifact from a successful push run of `journey-coverage.yml` on `main` of this repository, through the GitHub API with the workflow's own token (`.github/scripts/fetch-main-journey-coverage.sh`, which needs `actions: read`). A fork's own `main` can't supply it. The report ignores a summary whose commit isn't a full SHA, and any file name that isn't an `apps/web/src` path of plain characters.
-- With no such artifact (none saved yet, or the last one expired), the report says "Nothing to compare the web row with" and shows the figures as before.
+- With no such artifact (none saved yet, or the last one expired), the report says "Nothing to compare the web row with" and shows the figures without a change.
 - The report names the commit it compared against. When that isn't the PR's base commit, it says the artifact is older than the base, or not in it, and that changes which came in between can show as moves.
 
 How to read it:
 
 - **A move** is a change in a figure beyond the noise between two runs of the same code (`NOISE` in `.github/scripts/journey-coverage-comparison.mjs`). Lines didn't differ at all between two runs of the same code, so any change in lines counts. Branches differed by up to 4 in total and up to 3 in one file, so a branch change of that size with the same number of branches is noise. When the number of lines or branches changed, the old count is scaled to the new total first, and only a difference from that beyond the same noise counts. A file `main` measured that the run lacks is listed as removed.
-- When a web figure drops, **The files behind it** lists the web files whose figure moved, worst first (15 at most), with what moved: `N new lines not run` (new code the journey doesn't reach, in a new or a changed file), `N lines no longer run` (code it used to reach), or `N more lines run`. Branches are named the same way.
-- A move can also come from a change to the journey's own steps, or from `main` moving on since the figure was saved.
+- **Less coverage than `main`** lists the web files whose figure went down, worst first (15 at most), with what moved: `N new lines not run` (new code the journey doesn't reach, in a new or a changed file), `N lines no longer run` (code it used to reach), or `N more lines run`. Branches are named the same way.
+- A file new in this PR has no figure before, so it is never listed there. A move can also come from a change to the journey's own steps, or from `main` moving on since the figure was saved.
 
 ## Key screens
 

@@ -23,24 +23,15 @@ describe('ci-report journey coverage', () => {
     writeFile('apps/web/journey-coverage/coverage-summary.json', JSON.stringify(summary));
   }
 
-  function runReportAgainstMain() {
-    result = spawnSync('node', [script, 'main', 'ci-report.md'], { cwd: root, encoding: 'utf8' });
-    return readFileSync(path.join(root, 'ci-report.md'), 'utf8');
-  }
-
   function runReport() {
-    result = spawnSync('node', [script, 'origin/main', 'ci-report.md'], { cwd: root, encoding: 'utf8' });
+    result = spawnSync('node', [script, 'ci-report.md'], { cwd: root, encoding: 'utf8' });
     return readFileSync(path.join(root, 'ci-report.md'), 'utf8');
   }
 
   beforeEach(() => {
     root = mkdtempSync(path.join(tmpdir(), 'ci-report-'));
-    writeFile('apps/web/src/main.tsx', '');
-    writeFile('apps/web/src/never-run.tsx', 'export const neverRun = 1;');
-    writeFile('apps/web/src/only-types.ts', 'export type Shape = { id: string };');
-    writeFile('apps/web/src/shadcn/button.tsx', '');
+    writeFile('apps/web/src/main.tsx', 'export const main = 1;');
     writeFile('apps/web/src/types.d.ts', '');
-    writeFile('apps/web/src/main.test.tsx', '');
     writeFile(
       'apps/api/coverage/coverage-summary.json',
       JSON.stringify({ total: { lines: metric(5, 10), branches: metric(1, 2) } }),
@@ -65,16 +56,20 @@ describe('ci-report journey coverage', () => {
       expect(result.status).toBe(0);
     });
 
-    it('says the web row has no journey coverage', () => {
-      expect(report).toContain('| Web (journey) | no journey coverage on this run |');
+    it('says the web line has no journey coverage', () => {
+      expect(report).toContain('- Web (journey): no journey coverage on this run');
     });
 
     it('does not fall back to the web Vitest figure', () => {
-      expect(report).not.toContain('1.0% (1/100)');
+      expect(report).not.toContain('1.0% lines');
     });
 
-    it('keeps the API row', () => {
-      expect(report).toContain('| API | 50.0% (5/10) | 50.0% (1/2) |');
+    it('keeps the API line', () => {
+      expect(report).toContain('- API: 50.0% lines, 50.0% branches');
+    });
+
+    it('leaves out the sections with nothing in them', () => {
+      expect(report).not.toContain('### Less coverage than `main`');
     });
   });
 
@@ -92,8 +87,8 @@ describe('ci-report journey coverage', () => {
       expect(result.status).toBe(0);
     });
 
-    it('says the web row has no journey coverage', () => {
-      expect(report).toContain('| Web (journey) | no journey coverage on this run |');
+    it('says the web line has no journey coverage', () => {
+      expect(report).toContain('- Web (journey): no journey coverage on this run');
     });
   });
 
@@ -109,12 +104,8 @@ describe('ci-report journey coverage', () => {
       report = runReport();
     });
 
-    it('shows the web row from the journey, with a file it never loaded counted at 0%', () => {
-      expect(report).toContain('| Web (journey) | 33.3% (3/9) | 25.0% (1/4) |');
-    });
-
-    it("lists the file the journey's coverage didn't see", () => {
-      expect(report).toContain('- `apps/web/src/never-run.tsx`');
+    it('shows the web line from the journey, with a file it never loaded counted at 0%', () => {
+      expect(report).toContain('- Web (journey): 33.3% lines, 25.0% branches');
     });
 
     it('leaves out a file with no lines', () => {
@@ -125,10 +116,7 @@ describe('ci-report journey coverage', () => {
   describe('when some coverage calls failed during the journey', () => {
     let report;
     beforeEach(() => {
-      writeJourneySummary({
-        'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)),
-        'src/never-run.tsx': fileMetrics(metric(0, 5), metric(0, 2)),
-      });
+      writeJourneySummary({ 'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)) });
       writeFile(
         'apps/web/journey-coverage/incomplete.txt',
         'stop coverage: took over 10 s\nsource map missing on disk: login-AbC.js.map\nstop coverage: took over 10 s\n',
@@ -140,123 +128,26 @@ describe('ci-report journey coverage', () => {
       expect(result.status).toBe(0);
     });
 
-    it('says the web row is incomplete and gives no total', () => {
-      expect(report).toContain('| Web (journey) | incomplete, not a total | incomplete, not a total |');
+    it('says the web line is incomplete, gives no total and counts the failed calls', () => {
+      expect(report).toContain('- Web (journey): incomplete, so no total (3 coverage calls failed)');
     });
 
-    it('counts the failed calls', () => {
-      expect(report).toContain('3 coverage calls failed, timed out or found no source map');
-    });
-
-    it('lists each reason once', () => {
-      expect(report.split('- stop coverage: took over 10 s').length).toBe(2);
-    });
-
-    it('lists no file as having no line run', () => {
-      expect(report).not.toContain('- `apps/web/src/never-run.tsx`');
+    it('names each reason once, in a folded block', () => {
+      expect(report).toContain(
+        '<details><summary>Why</summary>\n\n- source map missing on disk: login-AbC.js.map\n- stop coverage: took over 10 s\n\n</details>',
+      );
     });
   });
 
-  function git(...gitArguments) {
-    spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...gitArguments], { cwd: root });
-  }
-
-  describe('when source files changed on the branch', () => {
-    let report;
-
+  describe('when many different coverage calls failed', () => {
     beforeEach(() => {
-      git('init', '-q', '-b', 'main');
-      git('add', '.');
-      git('commit', '-q', '-m', 'base');
-      git('switch', '-q', '-c', 'work');
-      writeFile('apps/web/src/main.tsx', 'changed');
-      writeFile('apps/web/src/never-run.tsx', 'export const neverRun = 2;');
-      writeFile('apps/api/src/app.ts', 'changed');
-      git('add', '.');
-      git('commit', '-q', '-m', 'work');
+      writeJourneySummary({ 'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)) });
+      writeFile('apps/web/journey-coverage/incomplete.txt', 'a\nb\nc\nd\ne\n');
     });
 
-    describe('and no coverage came in at all', () => {
-      beforeEach(() => {
-        rmSync(path.join(root, 'apps/api/coverage'), { recursive: true });
-        rmSync(path.join(root, 'apps/web/coverage'), { recursive: true });
-        report = runReportAgainstMain();
-      });
-
-      it('says coverage is unavailable for a web file', () => {
-        expect(report).toContain('| `apps/web/src/main.tsx` | coverage unavailable on this run |');
-      });
-
-      it('says coverage is unavailable for an API file', () => {
-        expect(report).toContain('| `apps/api/src/app.ts` | coverage unavailable on this run |');
-      });
-
-      it('does not claim that no source file changed', () => {
-        expect(report).not.toContain('No source files with coverage changed.');
-      });
-    });
-
-    describe('and the journey coverage is missing but the API has coverage', () => {
-      beforeEach(() => {
-        const appFileMetrics = fileMetrics(metric(5, 10), metric(1, 2));
-        writeFile(
-          'apps/api/coverage/coverage-summary.json',
-          JSON.stringify({
-            total: { lines: metric(5, 10), branches: metric(1, 2) },
-            [path.join(root, 'apps/api/src/app.ts')]: appFileMetrics,
-          }),
-        );
-        report = runReportAgainstMain();
-      });
-
-      it('says coverage is unavailable for the web file', () => {
-        expect(report).toContain('| `apps/web/src/main.tsx` | coverage unavailable on this run |');
-      });
-
-      it('shows the API file from Vitest', () => {
-        expect(report).toContain('| `apps/api/src/app.ts` | 50.0% (5/10) | 50.0% (1/2) |');
-      });
-    });
-
-    describe('and the journey coverage is incomplete', () => {
-      beforeEach(() => {
-        writeJourneySummary({ 'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)) });
-        writeFile('apps/web/journey-coverage/incomplete.txt', 'stop coverage: took over 10 s\n');
-        report = runReportAgainstMain();
-      });
-
-      it('says coverage is unavailable for the web file instead of a figure', () => {
-        expect(report).toContain('| `apps/web/src/main.tsx` | coverage unavailable on this run |');
-      });
-    });
-
-    describe('and a changed web file is in no built chunk', () => {
-      beforeEach(() => {
-        writeJourneySummary({ 'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)) });
-        report = runReportAgainstMain();
-      });
-
-      it('marks it as not in the production build', () => {
-        expect(report).toContain('| `apps/web/src/never-run.tsx` | not in the production build |');
-      });
-    });
-
-    describe('and the journey ran', () => {
-      beforeEach(() => {
-        writeJourneySummary({
-          'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)),
-          'src/never-run.tsx': fileMetrics(metric(0, 5), metric(0, 2)),
-        });
-        report = runReportAgainstMain();
-      });
-
-      it('shows the journey figures for a web file it loaded', () => {
-        expect(report).toContain('| `apps/web/src/main.tsx` | 75.0% (3/4) | 50.0% (1/2) |');
-      });
-
-      it("shows a changed web file the journey's coverage didn't see at 0%", () => {
-        expect(report).toContain('| `apps/web/src/never-run.tsx` | 0.0% (0/5) | 0.0% (0/2) |');
-      });
+    it('names three reasons at most', () => {
+      const report = runReport();
+      expect([report.includes('- c'), report.includes('- d')]).toEqual([true, false]);
     });
   });
 
@@ -271,12 +162,8 @@ describe('ci-report journey coverage', () => {
       report = runReport();
     });
 
-    it('counts the route file as loaded', () => {
-      expect(report).not.toContain('- `apps/web/src/routes/login.tsx`');
-    });
-
     it('counts the lines once', () => {
-      expect(report).toContain('| Web (journey) | 75.0% (3/4) |');
+      expect(report).toContain('- Web (journey): 75.0% lines');
     });
   });
 });

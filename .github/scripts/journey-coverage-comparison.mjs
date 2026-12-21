@@ -79,6 +79,7 @@ function removedFiles({ files, mainFiles }) {
     .filter(([file, before]) => !files.has(file) && before.lines.total + before.branches.total > 0)
     .map(([file, before]) => ({
       file,
+      before,
       isRemoved: true,
       isDrop: true,
       increase: before.lines.covered,
@@ -96,6 +97,7 @@ export function movedFiles({ files, mainFiles }) {
       moved.push({
         file,
         now,
+        before,
         isDrop: lines.isDrop || branches.isDrop,
         increase: unrunIncrease({ now, before }),
         reason: describeFile({ now, before, isNewFile: !mainFiles.has(file) }),

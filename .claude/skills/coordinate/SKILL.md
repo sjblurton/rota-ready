@@ -32,7 +32,7 @@ Done when two sub-agents are running, or no other ticket can start beside the on
 
 1. Stop the sub-agent if it left background work running.
 2. **Review** the PR: run the `code-review` skill with the PR number as its target. Reading the diff yourself doesn't replace it. Send every finding back to the same sub-agent to fix, and have it fill the PR's `## Review` section. Check each unverified product gap before proposing a ticket for it.
-3. **Watch** its CI: `pnpm ci:wait <n>` in the background. On a failure, read the failing job's log (`gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<id>/logs`) and send the cause to the sub-agent. A file the CI report lists under **Slow test files** only warns: leave it. Split only a file that fails CI.
+3. **Watch** its CI: `pnpm ci:wait <n>` in the background. On a failure, read the failing job's log (`gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<id>/logs`) and send the cause to the sub-agent. A file the CI report lists under **Slowest API tests** only warns: leave it. Split only a file that fails CI.
 4. **Take it out of draft** with `gh pr ready <n>` once the findings are dealt with, CI is green and no PR it is stacked on is still open. A hook refuses until `code-review` has finished on that PR in this session.
 5. Move the ticket's board Status to In Review.
 

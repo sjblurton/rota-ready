@@ -44,5 +44,5 @@ export function describeMainCommit({ commit, baseSha }) {
     return `Compared with \`main\` at \`${short}\`.`;
   }
   const relation = isAncestor({ commit, descendant: baseSha }) ? "older than this PR's base" : "not in this PR's base";
-  return `Compared with \`main\` at \`${short}\`, which is ${relation} (\`${baseSha.slice(0, 7)}\`). Changes that came in between can show here as moves.`;
+  return `Compared with \`main\` at \`${short}\`, which is ${relation} (\`${baseSha.slice(0, 7)}\`).`;
 }

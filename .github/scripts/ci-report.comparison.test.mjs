@@ -33,7 +33,7 @@ describe('ci-report comparison with main', () => {
   }
 
   function runReport(env = {}) {
-    spawnSync('node', [script, 'origin/main', 'ci-report.md'], {
+    spawnSync('node', [script, 'ci-report.md'], {
       cwd: root,
       encoding: 'utf8',
       env: { ...process.env, ...env },
@@ -65,7 +65,7 @@ describe('ci-report comparison with main', () => {
     });
 
     it('keeps the figures without a change', () => {
-      expect(report).toContain('| Web (journey) | 80.0% (8/10) | 66.7% (4/6) |');
+      expect(report).toContain('- Web (journey): 80.0% lines, 66.7% branches');
     });
   });
 
@@ -92,19 +92,23 @@ describe('ci-report comparison with main', () => {
     });
 
     it('says the lines are the same as main', () => {
-      expect(report).toContain('| Web (journey) | 90.0% (18/20), same as `main` |');
+      expect(report).toContain('- Web (journey): 90.0% lines (same as `main`)');
     });
 
     it('treats a branch moving by one as noise', () => {
-      expect(report).toContain('62.5% (5/8), same as `main` |');
+      expect(report).toContain('62.5% branches (same as `main`)');
     });
 
     it('names the commit it compared with', () => {
       expect(report).toContain('Compared with `main` at `aaaaaaa`.');
     });
 
-    it('lists no moved file', () => {
-      expect(report).toContain("No web file's coverage moved from `main`");
+    it('shows no warning', () => {
+      expect(report).not.toContain('Warning');
+    });
+
+    it('lists no file with less coverage', () => {
+      expect(report).not.toContain('### Less coverage than `main`');
     });
   });
 
@@ -120,21 +124,27 @@ describe('ci-report comparison with main', () => {
     });
 
     it('shows how far the lines went down', () => {
-      expect(report).toContain('| Web (journey) | 46.9% (15/32), down 43.1 from `main`');
+      expect(report).toContain('- Web (journey): 46.9% lines (down 43.1 from `main`)');
     });
 
-    it('says coverage dropped', () => {
-      expect(report).toContain('Web coverage dropped from `main`. The files behind it come first:');
-    });
-
-    it('names the new code the journey does not reach', () => {
-      expect(report).toContain(
-        '| `apps/web/src/new-page.tsx` | 0.0% (0/12) | 0.0% (0/4) | new file, 12 new lines not run, 4 new branches not run |',
+    it('warns at the top, before the first section', () => {
+      expect(report).toMatch(
+        /^<!-- ci-report -->\n## CI report\n\n\*\*Warning: web coverage dropped from `main`\.\*\*/,
       );
     });
 
+    it('lists the files with less coverage', () => {
+      expect(report).toContain('### Less coverage than `main`');
+    });
+
+    it('leaves out a new file, which has no coverage before', () => {
+      expect(report).not.toContain('new-page.tsx');
+    });
+
     it('names the code it no longer reaches', () => {
-      expect(report).toContain('| `apps/web/src/shrinking.ts` | 70.0% (7/10) | 100.0% (2/2) | 3 lines no longer run |');
+      expect(report).toContain(
+        '| `apps/web/src/shrinking.ts` | 100.0% / 100.0% | 70.0% / 100.0% | 3 lines no longer run |',
+      );
     });
 
     it('leaves out a file that did not move', () => {
@@ -149,16 +159,10 @@ describe('ci-report comparison with main', () => {
       runReport({ BASE_SHA: MAIN_COMMIT });
     });
 
-    it('says coverage dropped', () => {
-      expect(report).toContain('down');
-    });
-
     it('lists the removed file with how many lines were run', () => {
-      expect(report).toContain('| `apps/web/src/shrinking.ts` | removed | removed | removed, 10 lines were run |');
-    });
-
-    it('does not say no file moved', () => {
-      expect(report).not.toContain("No web file's coverage moved");
+      expect(report).toContain(
+        '| `apps/web/src/shrinking.ts` | 100.0% / 100.0% | removed | removed, 10 lines were run |',
+      );
     });
   });
 
