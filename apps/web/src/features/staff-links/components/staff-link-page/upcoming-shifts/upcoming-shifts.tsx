@@ -58,7 +58,7 @@ export function UpcomingShifts({ token }: { token: string }) {
               return (
                 <Item key={shift.id} role="listitem" variant="outline" size="sm">
                   <ItemHeader className="items-baseline gap-4">
-                    <ItemTitle>{day}</ItemTitle>
+                    <ItemTitle className="line-clamp-none">{day}</ItemTitle>
                     <span className="text-sm tabular-nums">{times}</span>
                   </ItemHeader>
                   {(showsDepartments || previousTimes) && (

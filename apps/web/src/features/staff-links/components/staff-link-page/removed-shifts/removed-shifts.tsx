@@ -25,7 +25,7 @@ export function RemovedShifts({ token }: { token: string }) {
         {removedShifts.map((shift) => (
           <Item key={shift.id} role="listitem" variant="outline" size="sm">
             <ItemHeader className="items-baseline gap-4 text-muted-foreground line-through">
-              <ItemTitle>{formatDate(new Date(shift.startsAt), { timeZone })}</ItemTitle>
+              <ItemTitle className="line-clamp-none">{formatDate(new Date(shift.startsAt), { timeZone })}</ItemTitle>
               <span className="text-sm tabular-nums">{shiftTimes.times(shift)}</span>
             </ItemHeader>
             <ItemFooter>
