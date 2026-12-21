@@ -93,25 +93,18 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     });
   });
 
-  describe('when the Owner chooses to save over the other change', () => {
+  describe('when the body of a stale save still carries the saveOverChanges flag an old version of the web app might send', () => {
     beforeEach(async () => {
       await editShift(monday, { ...MONDAY_10_TO_6, version: 1 });
       response = await editShift(monday, { ...MONDAY_11_TO_7, version: 1, saveOverChanges: true });
     });
 
-    it('responds with 200 and the Shift at the next version', async () => {
-      expect([response.status, await response.json()]).toEqual([
-        200,
-        expect.objectContaining({ id: monday.id, version: 3, ...MONDAY_11_TO_7 }),
-      ]);
+    it('responds with 409 and the shift_out_of_date code', async () => {
+      expect([response.status, await response.json()]).toEqual([409, { code: 'shift_out_of_date' }]);
     });
 
-    it('has both edits in the Rota History', async () => {
-      const entries = await app.db.rotaHistoryEntry.findMany({
-        where: { kind: 'shift_edited' },
-        orderBy: { occurredAt: 'asc' },
-      });
-      expect(entries).toHaveLength(2);
+    it("keeps the first person's change, at the version it had", async () => {
+      expect(await stored(monday)).toMatchObject({ startsAt: new Date(MONDAY_10_TO_6.startsAt), version: 2 });
     });
   });
 
