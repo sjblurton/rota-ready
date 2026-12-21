@@ -145,6 +145,24 @@ describe('ci-report journey coverage', () => {
     it('says the web line is incomplete, gives no total and counts the failed calls', () => {
       expect(report).toContain('- Web (journey): incomplete, so no total (3 coverage calls failed)');
     });
+
+    it('names each reason once, in a folded block', () => {
+      expect(report).toContain(
+        '<details><summary>Why</summary>\n\n- source map missing on disk: login-AbC.js.map\n- stop coverage: took over 10 s\n\n</details>',
+      );
+    });
+  });
+
+  describe('when many different coverage calls failed', () => {
+    beforeEach(() => {
+      writeJourneySummary({ 'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)) });
+      writeFile('apps/web/journey-coverage/incomplete.txt', 'a\nb\nc\nd\ne\n');
+    });
+
+    it('names three reasons at most', () => {
+      const report = runReport();
+      expect([report.includes('- c'), report.includes('- d')]).toEqual([true, false]);
+    });
   });
 
   function git(...gitArguments) {
@@ -165,6 +183,8 @@ describe('ci-report journey coverage', () => {
       writeFile('apps/web/src/only-types.ts', 'export type Shape = { id: string };');
       writeFile('apps/web/src/shadcn/button.tsx', 'export const button = 1;');
       writeFile('apps/web/src/main.test.tsx', 'export const test = 1;');
+      writeFile('apps/web/src/unit-tested.tsx', 'export const unitTested = 1;');
+      writeFile('apps/web/src/unit-tested.test.tsx', 'export const test = 1;');
       writeFile('apps/api/src/app.ts', 'export const app = 1;');
       writeFile('apps/api/src/tested.ts', 'export const tested = 1;');
       writeFile('apps/api/src/tested.test.ts', 'export const test = 1;');
@@ -177,6 +197,7 @@ describe('ci-report journey coverage', () => {
         'src/main.tsx': fileMetrics(metric(3, 4), metric(1, 2)),
         'src/tested.tsx': fileMetrics(metric(3, 4), metric(0, 0)),
         'src/never-run.tsx': fileMetrics(metric(0, 5), metric(0, 2)),
+        'src/unit-tested.tsx': fileMetrics(metric(0, 5), metric(0, 2)),
         'src/only-types.ts': fileMetrics(metric(0, 0), metric(0, 0)),
       });
       git('add', '.');
@@ -202,6 +223,18 @@ describe('ci-report journey coverage', () => {
       expect(report).toContain('- `apps/api/src/app.ts`');
     });
 
+    it('leaves out a web file the PR adds a unit test beside', () => {
+      expect(report).not.toContain('- `apps/web/src/unit-tested.tsx`');
+    });
+
+    it('says what the web entries mean', () => {
+      expect(report).toContain('the journey ran no line of it');
+    });
+
+    it('does not say any file was left unchecked', () => {
+      expect(report).not.toContain('Not checked');
+    });
+
     it('leaves out files a test ran', () => {
       expect(report).not.toContain('- `apps/web/src/tested.tsx`');
     });
@@ -220,6 +253,7 @@ describe('ci-report journey coverage', () => {
       git('commit', '-q', '-m', 'base');
       git('switch', '-q', '-c', 'work');
       writeFile('apps/web/src/new.tsx', 'export const added = 1;');
+      writeFile('apps/api/src/new.ts', 'export const added = 1;');
       git('add', '.');
       git('commit', '-q', '-m', 'work');
       rmSync(path.join(root, 'apps/api/coverage'), { recursive: true });
@@ -228,6 +262,14 @@ describe('ci-report journey coverage', () => {
 
     it('does not call the file untested', () => {
       expect(report).not.toContain('### New files with no tests');
+    });
+
+    it('says the API file was not checked, and why', () => {
+      expect(report).toContain('Not checked: 1 new file in the API (API coverage missing on this run).');
+    });
+
+    it('says the web file was not checked, and why', () => {
+      expect(report).toContain('Not checked: 1 new file in the web app (journey coverage missing on this run).');
     });
   });
 

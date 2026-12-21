@@ -43,6 +43,13 @@ function journeyLine({ journey, mainFiles }) {
   return `- Web (journey): ${lines}, ${branches}`;
 }
 
+const REASONS_SHOWN = 3;
+
+function reasonLines(journey) {
+  const reasons = [...new Set(journey.incomplete)].toSorted().slice(0, REASONS_SHOWN);
+  return ['', '<details><summary>Why</summary>', '', ...reasons.map((reason) => `- ${reason}`), '', '</details>'];
+}
+
 function comparisonLines({ journey, main, baseSha }) {
   if (journey?.incomplete.length !== 0) {
     return [];
@@ -58,6 +65,7 @@ export function coverageLines({ summaries, journey, main, baseSha }) {
     packageLine(summaries[0]),
     journeyLine({ journey, mainFiles: main?.files }),
     ...summaries.slice(1).map(packageLine),
+    ...(journey?.incomplete.length > 0 ? reasonLines(journey) : []),
     ...comparisonLines({ journey, main, baseSha }),
   ];
 }

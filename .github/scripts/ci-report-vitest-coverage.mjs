@@ -2,9 +2,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 export const packages = [
-  { name: 'API', dir: 'apps/api' },
-  { name: 'Shared', dir: 'packages/shared' },
-  { name: 'ESLint config', dir: 'packages/eslint-config' },
+  { name: 'API', subject: 'the API', dir: 'apps/api' },
+  { name: 'Shared', subject: 'Shared', dir: 'packages/shared' },
+  { name: 'ESLint config', subject: 'ESLint config', dir: 'packages/eslint-config' },
 ];
 
 function readSummary({ repositoryRoot, directory }) {

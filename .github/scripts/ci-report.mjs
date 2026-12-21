@@ -5,6 +5,7 @@ import { coverageByFile, readPackageSummaries } from './ci-report-vitest-coverag
 import { coverageLines } from './ci-report-coverage.mjs';
 import { keyScreenLines } from './ci-report-key-screens.mjs';
 import { lessCoverageLines } from './ci-report-less-coverage.mjs';
+import { uncheckedLines } from './ci-report-unchecked.mjs';
 import { addedFiles, addedFilesWithoutTests, addedTestFiles } from './ci-report-new-files.mjs';
 import { slowestApiTestLines, slowestWebTestLines } from './ci-report-slowest.mjs';
 import { readJourneyCoverage } from './journey-coverage.mjs';
@@ -47,7 +48,7 @@ function linkLine() {
   return links.filter(Boolean).join(' · ');
 }
 
-function newFileLines({ journey, fileCoverage }) {
+function newFileLines({ summaries, journey, fileCoverage }) {
   const added = addedFiles({ baseRef });
   if (!added) {
     return [`Couldn't diff against \`${baseRef}\`.`, ''];
@@ -58,13 +59,15 @@ function newFileLines({ journey, fileCoverage }) {
     fileCoverage,
     isWebMeasured: journey?.incomplete.length === 0,
   });
+  const unchecked = uncheckedLines({ added, summaries, journey });
   return [
     ...section({ heading: '### New test files', items: addedTestFiles({ added }) }),
     ...section({
       heading: '### New files with no tests',
-      intro: 'Source files this PR adds that no test ran.',
+      intro: 'Source files this PR adds that no test ran. For a web file, the journey ran no line of it.',
       items: withoutTests,
     }),
+    ...unchecked.flatMap((line) => [line, '']),
   ];
 }
 
@@ -100,7 +103,7 @@ const lines = [
   ...coverageLines({ summaries, journey, main, baseSha: BASE_SHA }),
   '',
   ...lessCoverageLines({ journey, main }),
-  ...newFileLines({ journey, fileCoverage }),
+  ...newFileLines({ summaries, journey, fileCoverage }),
   ...keyScreenLines({
     summary: readScreensSummary(),
     repositoryUrl: REPO_URL,

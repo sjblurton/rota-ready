@@ -45,7 +45,7 @@ The comment has these parts. A part with nothing in it is left out, so a typical
 - **Coverage** has one line per package, and the web line says how it moved from `main` (see **Comparison with `main`** below).
 - **Less coverage than `main`** lists the web files whose coverage went down, with the figures before and now (lines / branches) and why. A file `main` measured that this run lacks is listed as removed. It has 15 files at most.
 - **New test files** lists the files this PR adds that are Vitest tests (`*.test.ts`, `*.test.tsx`, `*.test.mjs`) or journey files (`*.e2e.ts`).
-- **New files with no tests** lists the source files this PR adds, from the PR's diff with its base, that no test ran. A web file counts when the journey ran no line of it or no built chunk includes it. An API or package file counts when its Vitest coverage is 0%. Tests, `*.d.ts`, `routeTree.gen.ts`, generated files, shadcn components and files with only types are left out. When a package's coverage is missing from the run, its files are not listed. Check the journey's own tests (`apps/web/e2e/`) before writing a unit test for a listed web file, because the journey's coverage can miss a step that does run it (see **Journey coverage**).
+- **New files with no tests** lists the source files this PR adds, from the PR's diff with its base, that no test ran. A web file counts when the journey ran no line of it or no built chunk includes it. An API or package file counts when its Vitest coverage is 0%. Tests, `*.d.ts`, `routeTree.gen.ts`, generated files, shadcn components and files with only types are left out. A web file the PR adds a unit test beside (`<name>.test.ts` or `<name>.test.tsx`) is left out. When a package's coverage, or the journey's, is missing or incomplete on the run, its new files can't be judged, and a line says so ("Not checked: 2 new files in the API (API coverage missing on this run)."), so an empty list never means all are tested. Check the journey's own tests (`apps/web/e2e/`) before writing a unit test for a listed web file, because the journey's coverage can miss a step that does run it (see **Journey coverage**).
 - **Key screens** is one line when no key screen changed. A table of the changed screens appears only when one did.
 - The last line links the run, the journey screenshots and the commit.
 
@@ -53,7 +53,7 @@ How the figures are measured:
 
 - The API and the packages are measured by their Vitest runs, which count every source file, including ones no test loads.
 - The web app is measured by the Playwright journey (Chromium's V8 coverage, mapped back to `apps/web/src` through source maps). It counts every web source file in the production build, so a file the journey never loaded counts at 0%. A web file that no built chunk includes isn't counted. Web components and pages aren't measured by Vitest.
-- When some coverage calls failed on the run, the web line says it is incomplete and gives no total, and the web files are not judged. Run the CI again.
+- When some coverage calls failed on the run, the web line says it is incomplete and gives no total, with up to 3 of the reasons in a folded block, and the web files are not judged. Run the CI again.
 - Coverage is for information only and fails no build.
 
 ## Journey coverage

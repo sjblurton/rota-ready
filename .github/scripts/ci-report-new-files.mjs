@@ -31,6 +31,19 @@ function hasNoLineRun(metrics) {
   return metrics.lines.total > 0 && metrics.lines.covered === 0;
 }
 
+export function isCountedSource(file) {
+  return sourceFile.test(file) && !notCounted.test(file);
+}
+
+function hasUnitTestBeside({ added, file }) {
+  const withoutExtension = file.replace(/\.tsx?$/, '');
+  return added.includes(`${withoutExtension}.test.ts`) || added.includes(`${withoutExtension}.test.tsx`);
+}
+
+export function isWebFileToJudge({ added, file }) {
+  return file.startsWith('apps/web/') && isCountedSource(file) && !hasUnitTestBeside({ added, file });
+}
+
 function isWithoutTest({ repositoryRoot, file, fileCoverage, isWebMeasured }) {
   const metrics = fileCoverage.get(file);
   if (!file.startsWith('apps/web/')) {
@@ -47,6 +60,6 @@ function isWithoutTest({ repositoryRoot, file, fileCoverage, isWebMeasured }) {
 
 export function addedFilesWithoutTests({ added, repositoryRoot, fileCoverage, isWebMeasured }) {
   return added
-    .filter((file) => sourceFile.test(file) && !notCounted.test(file))
+    .filter((file) => isCountedSource(file) && (!file.startsWith('apps/web/') || isWebFileToJudge({ added, file })))
     .filter((file) => isWithoutTest({ repositoryRoot, file, fileCoverage, isWebMeasured }));
 }
