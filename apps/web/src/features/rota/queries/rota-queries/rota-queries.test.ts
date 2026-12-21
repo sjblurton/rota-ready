@@ -47,6 +47,7 @@ function rotaWith(shifts: Shift[], status: Rota['status'] = rotaStatus.published
 function shiftNumber(index: number): Shift {
   return {
     id: `00000000-0000-4000-8000-00000000000${index}`,
+    version: 1,
     staffMemberId: samId,
     startsAt: '2027-01-05T09:00:00.000Z',
     endsAt: '2027-01-05T17:00:00.000Z',
