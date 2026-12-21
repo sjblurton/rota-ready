@@ -446,8 +446,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm test:migrations` | Runs `main`'s API tests against this branch's migrations. |
 | `pnpm test` | Unit and integration tests (Vitest) in every package. Needs `.env` and the local Supabase stack running. |
 | `pnpm test:coverage` | The same tests with V8 coverage, written to each package's `coverage/`, except the web app, which has no Vitest coverage: the journey measures it (see `docs/testing-and-ci.md`, **Journey coverage**). The figures count every source file, including ones no test loads. |
-| `pnpm --filter @rota-ready/web e2e` | The Playwright journey against the real stack, on the dev ports. Starts the API and web dev servers, or reuses running ones. With `E2E_BUILDS=true`, it starts the production builds instead, as CI does. Needs the local Supabase stack. |
-| `pnpm --filter @rota-ready/web e2e` | The journey on its own servers and its own database. `e2e:isolated` is the same. |
+| `pnpm --filter @rota-ready/web e2e` | The Playwright journey against the real stack, on its own servers and its own database. `e2e:isolated` is the same. With `E2E_BUILDS=true`, it starts the production builds instead, as CI does. Needs the local Supabase stack. |
 | `pnpm --filter @rota-ready/web e2e:dev-servers` | The journey on the dev servers and the dev database. Use it on purpose only. |
 | `pnpm --filter @rota-ready/web screens` | Takes the key screens on their own servers and database, as `e2e` does, and compares each with its committed PNG in `apps/web/e2e/__screens__/`. Never rewrites a PNG unless you add `--update-snapshots=changed`. |
 | `pnpm screenshots` | Seeds the busy Venue into a database of its own on its own servers, as `e2e` does, then saves the README's and landing page's screenshots to `docs/images/` as WebP, and the Draft with AI GIF. Fails if any image is 200 KB or more. |
