@@ -28,12 +28,12 @@ async function groupKeyMessage(
   if (messageBeforeValuesWereReplaced === message) {
     return message;
   }
-  if (await db.errorGroup.findUnique({ where: { source_message_screen: { source, message, screen } } })) {
-    return message;
-  }
-  const storedBefore = await db.errorGroup.findUnique({
-    where: { source_message_screen: { source, message: messageBeforeValuesWereReplaced, screen } },
-  });
+  const current = await db.errorGroup.findUnique({ where: { source_message_screen: { source, message, screen } } });
+  const storedBefore = current
+    ? null
+    : await db.errorGroup.findUnique({
+        where: { source_message_screen: { source, message: messageBeforeValuesWereReplaced, screen } },
+      });
   return storedBefore ? messageBeforeValuesWereReplaced : message;
 }
 
