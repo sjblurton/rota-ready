@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page, type Response } from '@playwright/test';
-import { fastForwardOnceApiIsIdle, openPageIn, screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openPageIn, screenshotStep, waitForAnimations } from './journey-page';
 import {
   addClosedSpecialDay,
   addDepartment,
@@ -670,9 +670,7 @@ test.describe.serial('The phone Rota', () => {
       .click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await expect(dialog).toBeVisible();
-    await dialog.evaluate((element) =>
-      Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)),
-    );
+    await waitForAnimations(dialog);
     const box = await dialog.boundingBox();
     const buttons = dialog.getByRole('button');
     for (let index = 0; index < (await buttons.count()); index++) {
