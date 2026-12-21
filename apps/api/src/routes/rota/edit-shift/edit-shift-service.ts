@@ -7,7 +7,7 @@ import { recordRotaHistory, shiftSnapshotOf } from '#src/modules/rota-history/ro
 import { addRotaRows, findRotaOfWeek, lockRotaUntilCommit, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { checkShift, type SavedShiftResult } from '#src/modules/shifts/shift-check.js';
 import { findShiftInWeek } from '#src/modules/shifts/shift-data.js';
-import { wasChangedSinceSeen } from '#src/modules/shifts/shift-version.js';
+import { versionToHold, wasChangedSinceSeen } from '#src/modules/shifts/shift-version.js';
 import { updateLiveShift } from './edit-shift-data.js';
 
 type EditShiftResult = SavedShiftResult | Refused<'shift_out_of_date'>;
@@ -52,14 +52,16 @@ export function createEditShiftService({ db, clock }: CreateEditShiftServiceArgu
         return checked;
       }
       const { role, times } = checked;
+      const heldVersion = versionToHold(saveCheck);
+      const shift = await updateLiveShift(
+        tx,
+        { id: existing.id, heldVersion },
+        { ...times, untilClose: request.untilClose, roleId: role.id, notes: request.notes, draftRunId: null },
+      );
+      if (!shift) {
+        return refuse(heldVersion === undefined ? apiErrorCode.not_found : apiErrorCode.shift_out_of_date);
+      }
       const addedRow = await addRotaRows(tx, existing.rotaId, [times.staffMemberId]);
-      const shift = await updateLiveShift(tx, existing.id, {
-        ...times,
-        untilClose: request.untilClose,
-        roleId: role.id,
-        notes: request.notes,
-        draftRunId: null,
-      });
       await recordRotaHistory(
         tx,
         clock.now(),

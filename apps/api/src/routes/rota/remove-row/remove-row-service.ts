@@ -82,7 +82,7 @@ export function createRemoveRowService({ db, clock }: CreateRemoveRowServiceArgu
         return refuse(apiErrorCode.rota_row_shift_started);
       }
       for (const shift of shifts) {
-        await deleteShift(tx, shift, now);
+        await deleteShift(tx, shift, { now });
       }
       await deleteRotaRow(tx, { rotaId: rota.id, staffMemberId });
       await recordRotaHistory(tx, now, {

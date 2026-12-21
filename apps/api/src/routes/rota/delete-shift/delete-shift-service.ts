@@ -7,7 +7,7 @@ import { recordRotaHistory, shiftSnapshotOf } from '#src/modules/rota-history/ro
 import { findRotaOfWeek, lockRotaUntilCommit, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { findShiftInWeek } from '#src/modules/shifts/shift-data.js';
 import { deleteShift } from '#src/modules/shifts/shift-deletion.js';
-import { wasChangedSinceSeen } from '#src/modules/shifts/shift-version.js';
+import { versionToHold, wasChangedSinceSeen } from '#src/modules/shifts/shift-version.js';
 
 type CreateDeleteShiftServiceArguments = { db: Db; clock: Clock };
 
@@ -43,7 +43,9 @@ export function createDeleteShiftService({ db, clock }: CreateDeleteShiftService
         return refuse(apiErrorCode.shift_out_of_date);
       }
       const now = clock.now();
-      await deleteShift(tx, shift, now);
+      if (!(await deleteShift(tx, shift, { now, heldVersion: versionToHold(saveCheck) }))) {
+        return refuse(apiErrorCode.shift_out_of_date);
+      }
       await recordRotaHistory(tx, now, {
         venueId,
         rotaId: rota.id,

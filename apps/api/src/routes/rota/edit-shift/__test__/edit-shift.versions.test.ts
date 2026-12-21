@@ -7,7 +7,7 @@ import {
   createVenueFor,
   firstDepartmentPath,
 } from '#test/seed.js';
-import { startTestApp, type RotaLock, type TestApp } from '#test/test-app.js';
+import { startTestApp, type RotaLock, type ShiftLock, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const WEEK_START = '2026-11-16';
@@ -171,6 +171,32 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
 
     it('keeps the one that went first', async () => {
       expect(await stored(monday)).toMatchObject({ startsAt: new Date(MONDAY_10_TO_6.startsAt), version: 2 });
+    });
+  });
+
+  describe('when a Role merge changes the Shift after the version check but before the save', () => {
+    let lock: ShiftLock;
+    let pending: Promise<Response>;
+
+    beforeEach(async () => {
+      lock = await app.holdShiftLock(monday.id);
+      pending = editShift(monday, { ...MONDAY_10_TO_6, version: 1 });
+      await lock.waitForBlockedRequest();
+      await lock.commitAfter((tx) =>
+        tx.shift.update({ where: { id: monday.id }, data: { notes: 'Merged', version: { increment: 1 } } }),
+      );
+      response = await pending;
+    });
+
+    it('responds with 409 and the shift_out_of_date code', async () => {
+      expect([response.status, await response.json()]).toEqual([409, { code: 'shift_out_of_date' }]);
+    });
+
+    it('saves none of the edit, in the Shift or the Rota History', async () => {
+      expect([await stored(monday), await app.db.rotaHistoryEntry.count()]).toMatchObject([
+        { startsAt: new Date(MONDAY_9_TO_5.startsAt), notes: 'Merged', version: 2 },
+        0,
+      ]);
     });
   });
 });
