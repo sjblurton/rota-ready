@@ -100,6 +100,22 @@ describe('openTunnelBehindAccess', () => {
     it('serves nothing from the address behind the tunnel while it checks', () => {
       expect(appStatusDuringCheck).toEqual([503, 503, 503]);
     });
+
+    it('keeps serving nothing from the address until the app takes it over', async () => {
+      const response = await fetch(`http://127.0.0.1:${ports.publicPort}/`);
+      await result.releasePublicPort();
+      expect(response.status).toBe(503);
+    });
+
+    it('frees the address for the app when it is released', async () => {
+      await result.releasePublicPort();
+      const server = http.createServer();
+      await new Promise((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(ports.publicPort, '127.0.0.1', resolve);
+      });
+      server.close();
+    });
   });
 
   describe('when the address is open to the web', () => {

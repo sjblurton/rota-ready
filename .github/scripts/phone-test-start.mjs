@@ -6,7 +6,7 @@ import { OUTSIDE_SERVICES_OFF, problemWithLocalServices, tunnelSettings, wifiAdd
 import { isPortOwnedBySession } from './phone-test-listeners.mjs';
 import { startProcess } from './phone-test-processes.mjs';
 import { logFile, readRecord, saveRecord, tunnelConfigFile } from './phone-test-records.mjs';
-import { pickFreePort, run } from './phone-test-run.mjs';
+import { pickFreePort, pickFreePorts, run } from './phone-test-run.mjs';
 import { stopPhoneTest } from './phone-test-stop.mjs';
 import { openTunnelBehindAccess, tunnelConfig } from './phone-test-tunnel.mjs';
 
@@ -33,8 +33,9 @@ function openPullRequest({ pr, repoRoot, env }) {
 
 async function openTunnel({ context, settings }) {
   const { pr, stateDir, env, record, ports } = context;
-  ports.publicPort = await pickFreePort();
-  ports.metricsPort = await pickFreePort();
+  const [publicPort, metricsPort] = await pickFreePorts(2);
+  ports.publicPort = publicPort;
+  ports.metricsPort = metricsPort;
   const configFile = tunnelConfigFile({ stateDir, pr });
   writeFileSync(configFile, tunnelConfig({ ...settings, publicPort: ports.publicPort }), { mode: 0o600 });
   const startTunnel = () => {
@@ -74,7 +75,7 @@ function requireOwnPort({ context, name, port }) {
   }
 }
 
-async function buildStack({ context, branch, originOf, bindHost }) {
+async function buildStack({ context, branch, originOf, bindHost, releasePublicPort = async () => {} }) {
   const { pr, stateDir, repoRoot, env, record, ports } = context;
   const databaseUrl = new URL(env.DATABASE_URL);
   const { worktreeDirectory, databaseName } = context;
@@ -171,6 +172,7 @@ async function buildStack({ context, branch, originOf, bindHost }) {
   }
   requireOwnPort({ context, name: 'api', port: ports.apiPort });
   requireOwnPort({ context, name: 'web', port: ports.webPort });
+  await releasePublicPort();
   startRecorded({
     context,
     name: 'proxy',
@@ -217,13 +219,18 @@ async function startAndOpen({ context, branch, settings }) {
       ],
     };
   }
-  const origin = await buildStack({
-    context,
-    branch,
-    originOf: () => `https://${settings.hostname}`,
-    bindHost: '127.0.0.1',
-  });
-  return { isStarted: true, origin };
+  try {
+    const origin = await buildStack({
+      context,
+      branch,
+      originOf: () => `https://${settings.hostname}`,
+      bindHost: '127.0.0.1',
+      releasePublicPort: tunnel.releasePublicPort,
+    });
+    return { isStarted: true, origin };
+  } finally {
+    await tunnel.releasePublicPort();
+  }
 }
 
 async function cleanUpAfter({ failure, cleanup }) {

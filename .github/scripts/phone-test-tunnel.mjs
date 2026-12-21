@@ -29,6 +29,9 @@ function listenWithPlaceholder(port) {
 }
 
 function closeServer(server) {
+  if (!server.listening) {
+    return Promise.resolve();
+  }
   server.closeAllConnections();
   return new Promise((resolve) => server.close(resolve));
 }
@@ -77,10 +80,10 @@ export async function openTunnelBehindAccess({ publicPort, metricsPort, outsideO
     throw error;
   }
   const reason = await whyNotOpen({ metricsPort, tunnelProcess, outsideOrigin });
-  await closeServer(placeholder);
   if (reason) {
+    await closeServer(placeholder);
     await stopProcess(tunnelProcess);
     return { isOpen: false, reason };
   }
-  return { isOpen: true, tunnelProcess };
+  return { isOpen: true, tunnelProcess, releasePublicPort: () => closeServer(placeholder) };
 }
