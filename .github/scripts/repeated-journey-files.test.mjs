@@ -4,23 +4,56 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  FILE_RUN_BUDGET,
+  FILES_RUN_ON_THEIR_OWN,
   journeyFilesChangedSince,
-  MANY_FILES,
-  REPEATS,
-  REPEATS_FOR_MANY_FILES,
+  MOST_REPEATS,
+  planRepeats,
   repeatsFor,
 } from './repeated-journey-files.mjs';
 
 describe('repeatsFor', () => {
   describe('when a few journey files changed', () => {
-    it('repeats each the full number of times', () => {
-      expect(repeatsFor(MANY_FILES - 1)).toBe(REPEATS);
+    it('repeats each the most times', () => {
+      expect(repeatsFor(2)).toBe(MOST_REPEATS);
     });
   });
 
-  describe('when many journey files changed', () => {
-    it('repeats each fewer times, so the job stays about as long', () => {
-      expect(repeatsFor(MANY_FILES)).toBe(REPEATS_FOR_MANY_FILES);
+  describe('when more files changed', () => {
+    it('repeats each fewer times, so the file runs stay within the budget', () => {
+      expect(repeatsFor(8) * 8).toBeLessThanOrEqual(FILE_RUN_BUDGET);
+      expect(repeatsFor(8)).toBeLessThan(MOST_REPEATS);
+    });
+  });
+
+  describe('when there are too many files for two repeats each', () => {
+    it('repeats none', () => {
+      expect(repeatsFor(FILE_RUN_BUDGET / 2 + 1)).toBe(0);
+    });
+  });
+});
+
+describe('planRepeats', () => {
+  describe('when a file shares global state with its repeats', () => {
+    it('keeps it out of the shared run', () => {
+      const [alone] = FILES_RUN_ON_THEIR_OWN;
+      const plan = planRepeats([alone, 'apps/web/e2e/other.e2e.ts']);
+      expect(plan).toMatchObject({ files: ['e2e/other.e2e.ts'], filesOnTheirOwn: ['e2e/operator.e2e.ts'] });
+    });
+  });
+
+  describe('when there are too many files', () => {
+    it('plans no run and warns', () => {
+      const many = Array.from({ length: FILE_RUN_BUDGET }, (_, index) => `apps/web/e2e/f${index}.e2e.ts`);
+      const plan = planRepeats(many);
+      expect(plan.files).toEqual([]);
+      expect(plan.warning).toContain('none are repeated');
+    });
+  });
+
+  describe('when no journey file changed', () => {
+    it('plans nothing and says nothing', () => {
+      expect(planRepeats([])).toMatchObject({ files: [], repeats: 0, warning: '' });
     });
   });
 });
@@ -47,6 +80,7 @@ describe('journeyFilesChangedSince', () => {
     write('apps/web/e2e/kept.txt');
     write('apps/web/e2e/phone-dialogs/new.e2e.ts');
     write('apps/web/e2e/journey-page.ts');
+    write('apps/web/e2e/bad name;.e2e.ts');
     write('apps/web/e2e/key-screens.screens.ts');
     write('apps/web/src/thing.ts');
     git('add', '-A');

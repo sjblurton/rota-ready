@@ -268,6 +268,7 @@ jobs:
     needs: changes
     if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
         with:
@@ -278,23 +279,33 @@ jobs:
         run: node .github/scripts/repeated-journey-files.mjs "origin/${{ github.base_ref }}"
 
       - uses: ./.github/actions/install-and-start-supabase
-        if: ${{ steps.files.outputs.files != '' }}
+        if: ${{ steps.files.outputs.repeats != '0' }}
 
       - name: Install Playwright's Chromium and Firefox and their system libraries
-        if: ${{ steps.files.outputs.files != '' }}
+        if: ${{ steps.files.outputs.repeats != '0' }}
         run: pnpm --filter @rota-ready/web exec playwright install --with-deps chromium firefox
 
       - name: Build the API and web app as production does, pointed at this job's local Supabase
-        if: ${{ steps.files.outputs.files != '' }}
+        if: ${{ steps.files.outputs.repeats != '0' }}
         run: pnpm build
         env:
           VITE_PSEUDO_LOCALE: 'true'
 
-      - name: Run each of those files several times, with no retries, so one failure fails the PR
+      - name: Run those files several times together, with no retries, so one failure fails the PR
         if: ${{ steps.files.outputs.files != '' }}
-        run: pnpm --filter @rota-ready/web e2e ${{ steps.files.outputs.files }} --repeat-each=${{ steps.files.outputs.repeats }} --retries=0
+        run: pnpm --filter @rota-ready/web e2e $FILES --repeat-each="$REPEATS" --retries=0
         env:
           E2E_BUILDS: 'true'
+          FILES: ${{ steps.files.outputs.files }}
+          REPEATS: ${{ steps.files.outputs.repeats }}
+
+      - name: Run the files that share global state one repeat at a time, in a run of their own
+        if: ${{ steps.files.outputs.files_on_their_own != '' }}
+        run: pnpm --filter @rota-ready/web e2e $FILES --repeat-each="$REPEATS" --retries=0 --workers=1
+        env:
+          E2E_BUILDS: 'true'
+          FILES: ${{ steps.files.outputs.files_on_their_own }}
+          REPEATS: ${{ steps.files.outputs.repeats }}
 
       - name: Keep the failure's traces
         if: ${{ failure() }}
