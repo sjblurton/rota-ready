@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { onAPhone, phoneWidths, expectAbove, keyboardOpenHeight, phoneHeight } from './phone-dialogs-setup';
+import { onAPhone, phoneWidths, expectAbove, keyboardOpenHeight, phoneHeight } from './setup';
 
 for (const width of phoneWidths) {
   test.describe.serial(`Dialogs on a ${width} px wide phone with a short screen`, () => {

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { onAPhone, phoneWidths, settledBox, expectAbove, zIndexOf, phoneHeight } from './phone-dialogs-setup';
+import { onAPhone, phoneWidths, settledBox, expectAbove, zIndexOf, phoneHeight } from './setup';
 
 for (const width of phoneWidths) {
   test.describe.serial(`Dialog errors on a ${width} px wide phone`, () => {

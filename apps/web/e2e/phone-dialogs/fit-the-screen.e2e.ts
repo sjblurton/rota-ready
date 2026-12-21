@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays } from '@rota-ready/shared';
-import { openJourneyPage } from './journey-page';
-import { addRole, addStaffMember, createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
-import { onAPhone, phoneWidths, venueName, expectAbove, phoneHeight } from './phone-dialogs-setup';
+import { openJourneyPage } from '../journey-page';
+import { addRole, addStaffMember, createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from '../seed';
+import { onAPhone, phoneWidths, venueName, expectAbove, phoneHeight } from './setup';
 
 for (const width of phoneWidths) {
   test.describe.serial(`Dialogs on a ${width} px wide phone fill the screen`, () => {

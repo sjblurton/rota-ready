@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addDays, formatLocalDate, plan, type Venue } from '@rota-ready/shared';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotStep } from '../journey-page';
 import {
   addDepartment,
   addRole,
@@ -13,7 +13,7 @@ import {
   signUpOwner,
   thisWeekShownTo,
   type Owner,
-} from './seed';
+} from '../seed';
 
 export const venueName = 'The Rose & Crown';
 export const phoneWidths = [360, 390];

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { onAPhone, phoneWidths } from './phone-dialogs-setup';
+import { onAPhone, phoneWidths } from './setup';
 
 for (const width of phoneWidths) {
   test.describe.serial(`The Back button with dialogs on a ${width} px wide phone`, () => {
