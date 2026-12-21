@@ -48,6 +48,7 @@ export type StaffMemberLock = Awaited<ReturnType<TestApp['holdStaffMemberLock']>
 export type VenueLock = Awaited<ReturnType<TestApp['holdVenueLock']>>;
 export type UserLock = Awaited<ReturnType<TestApp['holdUserLock']>>;
 export type RotaLock = Awaited<ReturnType<TestApp['holdRotaLock']>>;
+export type ShiftLock = Awaited<ReturnType<TestApp['holdShiftLock']>>;
 type CompetingChange = (tx: Prisma.TransactionClient) => Promise<unknown>;
 
 function createEmailOutbox() {
@@ -376,6 +377,13 @@ export async function startTestApp({
     return holdRowLock('Rota', (tx) => tx.$queryRaw`SELECT 1 FROM rotas WHERE id = ${rotaId}::uuid FOR NO KEY UPDATE`);
   }
 
+  function holdShiftLock(shiftId: string) {
+    return holdRowLock(
+      'Shift',
+      (tx) => tx.$queryRaw`SELECT 1 FROM shifts WHERE id = ${shiftId}::uuid FOR NO KEY UPDATE`,
+    );
+  }
+
   function holdUserLock(userId: string) {
     return holdRowLock('User', (tx) => tx.$queryRaw`SELECT 1 FROM users WHERE id = ${userId}::uuid FOR NO KEY UPDATE`);
   }
@@ -410,6 +418,7 @@ export async function startTestApp({
     holdVenueLock,
     holdUserLock,
     holdRotaLock,
+    holdShiftLock,
     signToken,
     signTokenWithAnotherKey,
     signExpiredToken,

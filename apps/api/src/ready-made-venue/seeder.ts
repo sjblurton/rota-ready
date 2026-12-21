@@ -259,6 +259,7 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArguments) {
           weekStart,
           shiftId: shift.id,
           request,
+          saveCheck: {},
         }),
       );
     },
@@ -272,6 +273,7 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArguments) {
           department: departmentOf(shift),
           weekStart,
           shiftId: shift.id,
+          saveCheck: {},
         }),
       );
     },

@@ -19,6 +19,7 @@ const messageKeys = {
   rota_week_ended: 'errors.rotaWeekEnded',
   rota_row_shift_started: 'errors.rotaRowShiftStarted',
   shift_changed: 'errors.shiftChanged',
+  shift_out_of_date: 'errors.shiftOutOfDate',
   shift_started: 'errors.shiftStarted',
   staff_member_has_upcoming_shifts: 'errors.staffMemberHasUpcomingShifts',
   staff_member_limit_reached: 'errors.staffMemberLimitReached',

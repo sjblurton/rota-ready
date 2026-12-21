@@ -123,6 +123,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
     it("returns the Shift, Pending, with Sam's usual Role and no notes or Decline Reason", async () => {
       expect(await response.json()).toEqual({
         id: expect.any(String),
+        version: 1,
         staffMemberId: sam.id,
         startsAt: '2026-11-22T20:00:00.000Z',
         endsAt: '2026-11-23T02:00:00.000Z',

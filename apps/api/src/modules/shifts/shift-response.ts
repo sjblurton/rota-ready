@@ -9,6 +9,7 @@ import type { SavedShiftResult } from './shift-check.js';
 export function shiftFields(
   {
     id,
+    version,
     staffMemberId,
     startsAt,
     endsAt,
@@ -24,6 +25,7 @@ export function shiftFields(
 ) {
   return {
     id,
+    version,
     staffMemberId,
     startsAt: startsAt.toISOString(),
     endsAt: endsAt.toISOString(),

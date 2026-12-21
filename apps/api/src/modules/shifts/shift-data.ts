@@ -63,7 +63,7 @@ export function findUntilCloseShiftsStartingAfter(db: DbClient, hoursOwner: Hour
 }
 
 export function moveShiftEnd(db: DbClient, id: string, endsAt: Date) {
-  return db.shift.update({ where: { id }, data: { endsAt } });
+  return db.shift.update({ where: { id }, data: { endsAt, version: { increment: 1 } } });
 }
 
 type FindLiveShiftsOfStaffMemberOnRotaArguments = { rotaId: string; staffMemberId: string };

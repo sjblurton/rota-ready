@@ -8,6 +8,7 @@ export type ShiftResponse = z.infer<typeof shiftResponseSchema>;
 
 export const shiftSchema = z.object({
   id: z.uuid(),
+  version: z.int().positive(),
   staffMemberId: z.uuid(),
   startsAt: z.iso.datetime(),
   endsAt: z.iso.datetime(),

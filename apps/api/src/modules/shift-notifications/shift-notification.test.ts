@@ -23,6 +23,7 @@ const NINE_TO_FIVE_FOR_ALEX = { staffMemberId: ALEX, startsAt: NINE, endsAt: FIV
 function shiftOf(record: Partial<Shift>): Shift {
   return {
     id: '00000000-0000-4000-8000-000000000001',
+    version: 1,
     venueId: '00000000-0000-4000-8000-000000000002',
     rotaId: '00000000-0000-4000-8000-000000000003',
     departmentId: '00000000-0000-4000-8000-000000000004',

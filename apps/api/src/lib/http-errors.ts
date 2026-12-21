@@ -19,6 +19,7 @@ export const apiErrorStatus = {
   rota_week_ended: 409,
   rota_row_shift_started: 409,
   shift_changed: 409,
+  shift_out_of_date: 409,
   shift_started: 409,
   staff_member_has_upcoming_shifts: 409,
   staff_member_limit_reached: 409,

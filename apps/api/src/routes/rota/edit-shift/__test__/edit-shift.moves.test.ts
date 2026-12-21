@@ -89,6 +89,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
         200,
         {
           id: shift.id,
+          version: 2,
           staffMemberId: jo.id,
           startsAt: '2026-11-18T12:00:00.000Z',
           endsAt: '2026-11-18T20:00:00.000Z',

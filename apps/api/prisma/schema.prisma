@@ -211,6 +211,7 @@ model Shift {
   deletedAt             DateTime?      @map("deleted_at") @db.Timestamptz
   createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz
   draftRunId            String?        @map("draft_run_id") @db.Uuid
+  version               Int            @default(1)
   venue                 Venue          @relation(fields: [venueId], references: [id], onDelete: Cascade)
   rota                  Rota           @relation(fields: [rotaId], references: [id], onDelete: Cascade)
   department            Department     @relation(fields: [departmentId], references: [id], onDelete: Restrict)

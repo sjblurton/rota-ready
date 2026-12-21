@@ -77,12 +77,22 @@ export async function writeSentUpdate(
   });
 }
 
-export function hardDeleteShift(db: DbClient, id: string) {
-  return db.shift.delete({ where: { id } });
+type ShiftAtVersion = { id: string; heldVersion?: number | undefined };
+
+function shiftAtVersion({ id, heldVersion }: ShiftAtVersion) {
+  return { id, ...(heldVersion !== undefined && { version: heldVersion }) };
 }
 
-export function softDeleteShift(db: DbClient, id: string, deletedAt: Date) {
-  return db.shift.update({ where: { id }, data: { deletedAt } });
+export async function hardDeleteShift(db: DbClient, shift: ShiftAtVersion) {
+  const { count } = await db.shift.deleteMany({ where: shiftAtVersion(shift) });
+  return count === 1;
+}
+
+type SoftDeleteShiftArguments = ShiftAtVersion & { deletedAt: Date };
+
+export async function softDeleteShift(db: DbClient, { deletedAt, ...shift }: SoftDeleteShiftArguments) {
+  const { count } = await db.shift.updateMany({ where: shiftAtVersion(shift), data: { deletedAt } });
+  return count === 1;
 }
 
 export function findSentRemovalsStartingAfter(db: DbClient, staffMemberId: string, instant: Date) {
