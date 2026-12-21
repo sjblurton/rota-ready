@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -72,7 +73,43 @@ export function multiplesOfMedian(times) {
   return { medianSeconds, files };
 }
 
-export function judgeTestFileTimes(times) {
+export function changedFilesSince({ repositoryRoot, base }) {
+  if (!base) {
+    return new Set();
+  }
+  const names = execFileSync('git', ['diff', '--name-only', '--no-renames', `${base}...HEAD`], {
+    cwd: repositoryRoot,
+    encoding: 'utf8',
+  });
+  return new Set(names.split('\n').filter(Boolean));
+}
+
+export function changedFilesOrNone({ repositoryRoot, base }) {
+  try {
+    return changedFilesSince({ repositoryRoot, base });
+  } catch {
+    return new Set();
+  }
+}
+
+function failsOnlyWhenChanged({ file, verdict: judged }, changedFiles) {
+  if (judged !== verdict.fail || changedFiles.has(file)) {
+    return judged;
+  }
+  return verdict.warn;
+}
+
+export function judgeTestFileTimes(times, changedFiles = new Set()) {
   const { medianSeconds, files } = multiplesOfMedian(times);
-  return { medianSeconds, files: files.map((timed) => ({ ...timed, verdict: verdictFor(timed) })) };
+  return {
+    medianSeconds,
+    files: files.map((timed) => {
+      const limitVerdict = verdictFor(timed);
+      return {
+        ...timed,
+        isOverLimit: limitVerdict === verdict.fail,
+        verdict: failsOnlyWhenChanged({ file: timed.file, verdict: limitVerdict }, changedFiles),
+      };
+    }),
+  };
 }

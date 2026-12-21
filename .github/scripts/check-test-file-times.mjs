@@ -3,6 +3,7 @@ import {
   FAIL_MULTIPLE,
   FAIL_SECONDS,
   WARN_MULTIPLE,
+  changedFilesSince,
   judgeTestFileTimes,
   readTestFileTimes,
   testReportFiles,
@@ -39,13 +40,18 @@ function failReason({ multiple }) {
   return `over the ${FAIL_SECONDS} s limit that holds however slow the runner is`;
 }
 
-const { medianSeconds, files } = judgeTestFileTimes(testReportFiles.flatMap(readOrFlagMissing));
+const changedFiles = changedFilesSince({ repositoryRoot, base: process.argv[2] });
+const { medianSeconds, files } = judgeTestFileTimes(testReportFiles.flatMap(readOrFlagMissing), changedFiles);
 
 for (const judged of files) {
   const took = `${judged.file} took ${describeTime(judged)}`;
   if (judged.verdict === verdict.fail) {
     print(`::error file=${judged.file}::${took}, ${failReason(judged)}. ${SPLIT_ADVICE}`);
     process.exitCode = 1;
+  } else if (judged.isOverLimit) {
+    print(
+      `::warning file=${judged.file}::${took}, ${failReason(judged)}. It only warns here: no pull request in this run changes it. ${SPLIT_ADVICE}`,
+    );
   } else if (judged.verdict === verdict.warn) {
     print(
       `::warning file=${judged.file}::${took}, over the ${WARN_MULTIPLE}× budget, and CI fails at ${FAIL_MULTIPLE}×. ${SPLIT_ADVICE}`,
@@ -56,6 +62,6 @@ for (const judged of files) {
 const slowest = files[0];
 if (slowest) {
   print(
-    `Checked ${files.length} test files against their median of ${medianSeconds.toFixed(1)} s: warn over ${WARN_MULTIPLE}×, fail over ${FAIL_MULTIPLE}× or ${FAIL_SECONDS} s. Slowest: ${slowest.file} at ${slowest.seconds.toFixed(1)} s, ${slowest.multiple.toFixed(1)}×.`,
+    `Checked ${files.length} test files against their median of ${medianSeconds.toFixed(1)} s: warn over ${WARN_MULTIPLE}×, fail over ${FAIL_MULTIPLE}× or ${FAIL_SECONDS} s when a pull request adds or changes the file. Slowest: ${slowest.file} at ${slowest.seconds.toFixed(1)} s, ${slowest.multiple.toFixed(1)}×.`,
   );
 }
