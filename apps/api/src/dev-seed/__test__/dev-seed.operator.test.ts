@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { UsageSummary } from '@rota-ready/shared';
 import { DEV_USER, startTestAppOnBusyVenue } from '#test/busy-venue-app.js';
 import type { TestApp } from '#test/test-app.js';
@@ -16,17 +16,17 @@ describe('seeding the busy Venue for the dev User: what the Operator sees in usa
     return (await app.request('GET', path, { as: DEV_USER })).json();
   }
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     app = await startTestAppOnBusyVenue(TODAY, { operatorEmails: [DEV_USER.email] });
     app.setClock(NOW);
   });
 
-  afterEach(() => app.close());
+  afterAll(() => app.close());
 
   describe('when the dev User is the Operator', () => {
     let usage: UsageSummary;
 
-    beforeEach(async () => {
+    beforeAll(async () => {
       usage = (await asTheOperator('/api/operator/usage')) as UsageSummary;
     });
 
