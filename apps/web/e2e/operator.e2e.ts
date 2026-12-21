@@ -192,6 +192,8 @@ test.describe.serial('The Operator page', () => {
   });
 
   test('lists the recorded error as a group and opens its stack', async ({ browserName }, testInfo) => {
+    await page.getByRole('button', { name: `Filter ${venueName}` }).click();
+    await expect(page.getByRole('button', { name: `Show all ${venueName}` })).toBeVisible();
     const row = page.getByRole('row', { name: new RegExp(errorMessage) });
     await expect(row).toContainText('/venues/:venueId');
     await expect(row).toContainText('Browser');
@@ -225,6 +227,8 @@ test.describe.serial('The Operator page', () => {
     await expect(dialog).toBeHidden();
     await expect(page.getByRole('heading', { level: 3, name: 'Muted' })).toHaveCount(0);
     await expect(page.getByRole('row', { name: new RegExp(errorMessage) })).toBeVisible();
+    await page.getByRole('button', { name: `Show all ${venueName}` }).click();
+    await expect(page.getByRole('button', { name: `Filter ${venueName}` })).toBeVisible();
   });
 
   test('lists the Staff Link error under its Venue without the link in it', async () => {
