@@ -15,11 +15,19 @@ export function slowestToShow({ files }) {
   return [...slowest, ...failing];
 }
 
-function table({ heading, files }) {
+export function apiTestFilesToShow({ files }) {
+  const own = files.filter(({ file }) => file.startsWith('apps/api/'));
+  const failingElsewhere = files.filter(({ file, doesFailCi }) => doesFailCi && !file.startsWith('apps/api/'));
+  return [...slowestToShow({ files: own }), ...failingElsewhere].toSorted(
+    (first, second) => second.seconds - first.seconds,
+  );
+}
+
+function table({ heading, shown }) {
   return [
     `| ${heading} | Time |`,
     '|---|---|',
-    ...slowestToShow({ files }).map(
+    ...shown.map(
       ({ file, seconds, doesFailCi }) => `| \`${file}\` | ${seconds.toFixed(1)} s${doesFailCi ? ' (fails CI)' : ''} |`,
     ),
   ];
@@ -31,10 +39,8 @@ export function slowestApiTestLines(repositoryRoot) {
     return ["The tests didn't report their times on this run."];
   }
   const { files } = judgeTestFileTimes(reports.flatMap((times = []) => times));
-  return table({
-    heading: 'Test file',
-    files: files.map((judged) => ({ ...judged, doesFailCi: judged.verdict === verdict.fail })),
-  });
+  const judged = files.map((file) => ({ ...file, doesFailCi: file.verdict === verdict.fail }));
+  return table({ heading: 'Test file', shown: apiTestFilesToShow({ files: judged }) });
 }
 
 export function slowestWebTestLines(repositoryRoot) {
@@ -43,5 +49,5 @@ export function slowestWebTestLines(repositoryRoot) {
     return ["The journey didn't report its times on this run."];
   }
   const { files } = multiplesOfMedian(times);
-  return table({ heading: 'Journey file', files });
+  return table({ heading: 'Journey file', shown: slowestToShow({ files }) });
 }
