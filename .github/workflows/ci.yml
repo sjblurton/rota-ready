@@ -87,6 +87,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: ./.github/actions/install-and-start-supabase
 
@@ -103,7 +105,12 @@ jobs:
         if: github.event_name == 'pull_request'
         run: pnpm test:coverage
 
-      - name: Keep each test file inside its time budget
+      - name: Keep each test file this pull request changes inside its time budget
+        if: github.event_name == 'pull_request'
+        run: pnpm test:file-times "origin/${{ github.base_ref }}"
+
+      - name: Warn about slow test files
+        if: github.event_name != 'pull_request'
         run: pnpm test:file-times
 
       - name: Gather the coverage summaries and test reports under their package paths

@@ -469,7 +469,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm pr:activity <since>` | Waits until a PR is merged or closed, or you comment on or review one, then prints it. Skips Claude's own comments. `<since>` is a UTC time such as `2026-12-21T16:56:00Z`. |
 | `pnpm prove-red <file> <old> <new> -- <command>` | Breaks one line, runs the command to show a test goes red, then puts the file back. |
 | `pnpm test:scripts`, `pnpm test:hooks` | Tests for the CI scripts in `.github/scripts/` and the agent hooks in `.claude/hooks/`. |
-| `pnpm test:file-times` | Fails when a test file runs far over its run's median, as CI does. |
+| `pnpm test:file-times` | Fails when a test file you changed runs far over its run's median, as CI does. Pass the base ref (`origin/main`) to say what you changed; without one every file only warns. |
 | `pnpm dev:claude-log`, `pnpm dev:claude-log read [--last <n>]` | Logs the Claude API calls the API makes to `.claude-log/`, and prints the logged drafts readably. See [Read the Claude API calls](#read-the-claude-api-calls). |
 | `pnpm --filter @rota-ready/api draft:cost` | Lists what each Draft with AI run cost, from the tokens it used. |
 

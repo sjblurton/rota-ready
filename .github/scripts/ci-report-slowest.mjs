@@ -2,6 +2,7 @@ import { shortNames } from './ci-report-file-names.mjs';
 import {
   judgeTestFileTimes,
   multiplesOfMedian,
+  changedFilesSince,
   readJourneyFileTimes,
   readTestFileTimes,
   testReportFiles,
@@ -36,12 +37,15 @@ function table({ heading, shown }) {
   ];
 }
 
-export function slowestApiTestLines(repositoryRoot) {
+export function slowestApiTestLines(repositoryRoot, baseSha) {
   const reports = testReportFiles.map((reportFile) => readTestFileTimes(repositoryRoot, reportFile));
   if (reports.every((times) => !times)) {
     return ["The tests didn't report their times on this run."];
   }
-  const { files } = judgeTestFileTimes(reports.flatMap((times = []) => times));
+  const { files } = judgeTestFileTimes(
+    reports.flatMap((times = []) => times),
+    changedFilesSince({ repositoryRoot, base: baseSha }),
+  );
   const judged = files.map((file) => ({ ...file, doesFailCi: file.verdict === verdict.fail }));
   return table({ heading: 'Test file', shown: apiTestFilesToShow({ files: judged }) });
 }

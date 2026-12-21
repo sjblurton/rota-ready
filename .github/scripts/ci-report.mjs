@@ -56,7 +56,7 @@ const lines = [
   '',
   '### Slowest API tests',
   '',
-  ...slowestApiTestLines(repositoryRoot),
+  ...slowestApiTestLines(repositoryRoot, BASE_SHA),
   '',
   '### Slowest web tests',
   '',
