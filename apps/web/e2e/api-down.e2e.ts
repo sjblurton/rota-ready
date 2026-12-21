@@ -312,6 +312,7 @@ test.describe.serial('When the API is down', () => {
     for (const viewport of [{ width: 390, height: 844 }, desktop]) {
       await page.setViewportSize(viewport);
       await page.clock.fastForward(300);
+      await expect(staffTable()).toHaveCount(viewport.width < 1024 ? 0 : 1);
       const before = required(await logOutButton().boundingBox(), 'Log out is not on the page');
       await failToSave();
       await expectLogOutAt(before);

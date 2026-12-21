@@ -8,11 +8,12 @@ import { StaffPersonLine } from './staff-person-line/staff-person-line';
 interface StaffPhonePersonProps {
   venueId: string;
   staffMember: StaffMember;
+  onArchived: () => void;
 }
 
 const sections = Object.values(staffMemberSection);
 
-export function StaffPhonePerson({ venueId, staffMember }: StaffPhonePersonProps) {
+export function StaffPhonePerson({ venueId, staffMember, onArchived }: StaffPhonePersonProps) {
   return (
     <>
       <div className="flex flex-col divide-y border-b">
@@ -21,7 +22,7 @@ export function StaffPhonePerson({ venueId, staffMember }: StaffPhonePersonProps
         ))}
       </div>
       <DialogFooter className="max-sm:flex-row max-sm:*:flex-1 max-sm:**:data-[slot=button]:h-11">
-        <ArchiveStaffMemberDialog venueId={venueId} staffMember={staffMember} />
+        <ArchiveStaffMemberDialog venueId={venueId} staffMember={staffMember} onArchived={onArchived} />
         <StaffLinkDialog venueId={venueId} staffMember={staffMember} />
       </DialogFooter>
     </>

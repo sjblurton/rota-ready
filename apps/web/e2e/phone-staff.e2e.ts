@@ -181,6 +181,14 @@ test.describe.serial('The phone Staff page', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(list().getByRole('button', { name: /Bo Birchall/ })).toHaveCount(0);
+    await expect(list()).toBeFocused();
+    expect(await page.evaluate(() => getComputedStyle(document.body).pointerEvents)).not.toBe('none');
+    await list()
+      .getByRole('button', { name: /Cy Cole/ })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Cy Cole' })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   test('fills the screen with a person and a form on a tablet 820 px wide too', async () => {

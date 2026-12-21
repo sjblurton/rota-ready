@@ -1,6 +1,6 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { ChevronRightIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { Button } from '@/shadcn/components/ui/button';
@@ -13,11 +13,13 @@ import { StaffPhonePerson } from './staff-phone-person/staff-phone-person';
 interface StaffPhoneRowProps {
   venueId: string;
   staffMember: StaffMember;
+  focusList: () => void;
 }
 
-export function StaffPhoneRow({ venueId, staffMember }: StaffPhoneRowProps) {
+export function StaffPhoneRow({ venueId, staffMember, focusList }: StaffPhoneRowProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const archived = useRef(false);
   const rolesText = useStaffMemberRolesText(venueId, staffMember);
   const hoursText = useStaffMemberHoursText(staffMember).text;
   const unavailable = useUnavailableDatesSummaryText(venueId, staffMember);
@@ -28,6 +30,13 @@ export function StaffPhoneRow({ venueId, staffMember }: StaffPhoneRowProps) {
         open={open}
         onOpenChange={setOpen}
         fullScreenUntil="lg"
+        onCloseAutoFocus={(event) => {
+          if (!archived.current) {
+            return;
+          }
+          event.preventDefault();
+          focusList();
+        }}
         trigger={
           <Button
             variant="ghost"
@@ -49,7 +58,14 @@ export function StaffPhoneRow({ venueId, staffMember }: StaffPhoneRowProps) {
         title={staffMember.name}
         description={t('staff.onPhone.personDescription')}
       >
-        <StaffPhonePerson venueId={venueId} staffMember={staffMember} />
+        <StaffPhonePerson
+          venueId={venueId}
+          staffMember={staffMember}
+          onArchived={() => {
+            archived.current = true;
+            setOpen(false);
+          }}
+        />
       </FormDialog>
     </Item>
   );
