@@ -21,6 +21,7 @@
     "claude-log": "tsx scripts/claude-log.ts",
     "dev:login": "tsx --env-file-if-exists=../../.env scripts/dev-login.ts",
     "draft:cost": "tsx --env-file-if-exists=../../.env scripts/draft-cost.ts",
+    "phone-test:database": "tsx --env-file-if-exists=../../.env scripts/phone-test-database.ts",
     "db:seed": "prisma generate && tsx --env-file-if-exists=../../.env src/dev-seed/run-dev-seed.ts"
   },
   "dependencies": {

@@ -65,6 +65,10 @@ Prettier formats the code (`.prettierrc.json`). Run `pnpm format` before you com
 
 Code carries its own meaning, and TS/JS has no comments (ADR-0011, enforced by `code-style/no-comments`). When something needs explaining, rename it, split it, restructure so the constraint can't be broken, or add a test that goes red when it is. Put any reason the code can't hold in the PR description or `docs/`. New migrations add no comments beyond Prisma's generated headers.
 
+## Phone testing
+
+When the Owner asks for a link to test a PR on their phone, read `docs/phone-testing.md`: run `pnpm phone-test <pr> --wifi`, then send the link, the sign-in and numbered test steps. Never open the app to the internet by hand, and stop it with `pnpm phone-test:stop <pr>` when the Owner is done.
+
 ## Coding standards
 
 Read `CODING_STANDARDS.md` before you write or review code: the judgement calls reviewers check in every diff, such as how functions take arguments.

@@ -63,7 +63,7 @@ export function base(root: string, codeStyle: ESLint.Plugin) {
       extends: [tseslint.configs.disableTypeChecked],
     },
     {
-      files: ['apps/api/**/*.ts', 'packages/**/*.ts', '*.config.{js,ts}'],
+      files: ['apps/api/**/*.ts', 'packages/**/*.ts', '*.config.{js,ts}', '.github/scripts/**/*.mjs'],
       languageOptions: { globals: globals.node },
     },
   ]);
