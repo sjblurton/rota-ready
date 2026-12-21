@@ -9,7 +9,7 @@ describe('shiftFormSchema with Until Close', () => {
   const weekCloses: WeekCloses = {
     timeZone: LONDON,
     closeDownMinutes: 60,
-    days: [{ date: '2026-07-15', closedDay: null, closesAt: ['2026-07-15T22:00:00.000Z'] }],
+    days: [{ date: '2026-07-15', closedDay: null, opensAt: [], closesAt: ['2026-07-15T22:00:00.000Z'] }],
   };
   let result: ReturnType<ReturnType<typeof shiftFormSchema>['safeParse']>;
 
@@ -103,7 +103,7 @@ describe('shiftFormSchema with Until Close', () => {
     const kitchenClose: WeekCloses = {
       ...weekCloses,
       closeDownMinutes: 30,
-      days: [{ date: '2026-07-15', closedDay: null, closesAt: ['2026-07-15T21:00:00.000Z'] }],
+      days: [{ date: '2026-07-15', closedDay: null, opensAt: [], closesAt: ['2026-07-15T21:00:00.000Z'] }],
     };
     const lateShift = {
       staffMemberId: STAFF_MEMBER_ID,

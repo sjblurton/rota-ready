@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { WALL_CLOCK_TIME } from '../time/wall-clock-time.js';
 import { isLocalDate } from '../time/week.js';
 import { closedBy } from './shift-times.js';
 
@@ -10,6 +11,7 @@ const closedDaySchema = z.discriminatedUnion('closedBy', [
 const dayClosesSchema = z.object({
   date: z.string().refine(isLocalDate),
   closedDay: closedDaySchema.nullable(),
+  opensAt: z.array(z.string().regex(WALL_CLOCK_TIME)),
   closesAt: z.array(z.iso.datetime()),
 });
 

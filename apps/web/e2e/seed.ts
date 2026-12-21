@@ -339,7 +339,7 @@ export async function addShift(owner: Owner, venue: AddShiftArguments, details: 
     timeZone: venue.timeZone,
     closeDownMinutes: 0,
     days: details.untilClose
-      ? [{ date: details.date, closedDay: null, closesAt: [`${details.date}T23:00:00.000Z`] }]
+      ? [{ date: details.date, closedDay: null, opensAt: [], closesAt: [`${details.date}T23:00:00.000Z`] }]
       : [],
   })).parse({
     roleId: '',
