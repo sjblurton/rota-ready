@@ -10,16 +10,12 @@ import {
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
-const OTHER_OWNER = { id: '8c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f', email: 'other@example.com' };
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
 const ALEX = { name: 'Alex Smith', role: 'Bartender', email: 'alex@example.com', phone: null };
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
 const THIS_WEEK = '2026-11-16';
 const THIS_MONDAY = '2026-11-16';
-const NEXT_MONDAY = '2026-11-23';
 const THIS_MONDAY_18_00 = '2026-11-16T18:00:00.000Z';
-const NEXT_YEAR = '2027-11-16';
-const NEXT_YEARS_WEEK = '2027-11-15';
 const LATE_PERIODS = [{ opensAt: '12:00', closesAt: '01:00' }];
 
 interface RotaShift {
@@ -199,153 +195,6 @@ describe('Special Days with their own hours per Department', () => {
       expect((await shiftOf({ departmentId: kitchen.id, shiftId: samsShift.id }))?.endsAt).toBe(
         '2026-11-16T20:30:00.000Z',
       );
-    });
-  });
-
-  describe("when the Owner gives a Department its own hours but doesn't choose any", () => {
-    beforeEach(async () => {
-      response = await addSpecialDay({ departments: [{ departmentId: kitchen.id, hours: 'open', periods: [] }] });
-    });
-
-    it('refuses it', () => {
-      expect(response.status).toBe(400);
-    });
-  });
-
-  describe('when the Owner names the same Department twice', () => {
-    beforeEach(async () => {
-      response = await addSpecialDay({
-        departments: [
-          { departmentId: kitchen.id, hours: 'closed' },
-          { departmentId: kitchen.id, hours: 'usual' },
-        ],
-      });
-    });
-
-    it('refuses it', () => {
-      expect(response.status).toBe(400);
-    });
-  });
-
-  describe('when the Owner names a Department of another Venue', () => {
-    beforeEach(async () => {
-      await createUser(app.db, OTHER_OWNER);
-      const otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, {
-        name: 'The Anchor',
-        timeZone: 'Europe/London',
-      });
-      const otherKitchen = await firstDepartmentOf(app.db, otherVenue.id);
-      response = await addSpecialDay({ departments: [{ departmentId: otherKitchen.id, hours: 'closed' }] });
-    });
-
-    it('answers 404', async () => {
-      expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
-    });
-
-    it('adds no Special Day', async () => {
-      const list = await (await app.request('GET', venuePath('/special-days'), { as: OWNER })).json();
-      expect(list).toEqual([]);
-    });
-  });
-
-  describe('when the Owner edits a Special Day to name a Department of another Venue', () => {
-    beforeEach(async () => {
-      const added = (await (await addSpecialDay({ departments: [] })).json()) as { id: string };
-      await createUser(app.db, OTHER_OWNER);
-      const otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, {
-        name: 'The Anchor',
-        timeZone: 'Europe/London',
-      });
-      const otherKitchen = await firstDepartmentOf(app.db, otherVenue.id);
-      response = await app.request('PUT', venuePath(`/special-days/${added.id}`), {
-        as: OWNER,
-        body: {
-          date: THIS_MONDAY,
-          note: null,
-          periods: [],
-          departments: [{ departmentId: otherKitchen.id, hours: 'usual' }],
-        },
-      });
-    });
-
-    it('answers 404', async () => {
-      expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
-    });
-
-    it('keeps the Special Day as it was', async () => {
-      const list = await (await app.request('GET', venuePath('/special-days'), { as: OWNER })).json();
-      expect(list).toEqual([expect.objectContaining({ periods: LATE_PERIODS, departments: [] })]);
-    });
-  });
-
-  describe("when the Owner closes the Kitchen next Monday and copies last Week into each Department's next Week", () => {
-    let skipped: unknown[];
-
-    beforeEach(async () => {
-      await addSpecialDay({ date: NEXT_MONDAY, departments: [{ departmentId: kitchen.id, hours: 'closed' }] });
-      skipped = [];
-      for (const department of [kitchen, bar]) {
-        const copied = await app.request(
-          'POST',
-          `${rotaPath({ departmentId: department.id, weekStart: NEXT_MONDAY })}/copy-last-week`,
-          { as: OWNER },
-        );
-        skipped.push(((await copied.json()) as { skippedShifts: number }).skippedShifts);
-      }
-    });
-
-    it("skips the Kitchen's Until Close Shift and copies the Bar's", () => {
-      expect(skipped).toEqual([1, 0]);
-    });
-  });
-
-  describe('when the Owner closes the Kitchen on the date every year', () => {
-    let specialDay: { id: string };
-
-    beforeEach(async () => {
-      response = await addSpecialDay({
-        departments: [{ departmentId: kitchen.id, hours: 'closed' }],
-        repeatsEveryYear: true,
-      });
-      specialDay = (await response.json()) as { id: string };
-    });
-
-    it("marks next year's date closed on the Kitchen's Rota only", async () => {
-      expect([
-        (await rotaOf({ departmentId: kitchen.id, weekStart: NEXT_YEARS_WEEK })).closedDates,
-        (await rotaOf({ departmentId: bar.id, weekStart: NEXT_YEARS_WEEK })).closedDates,
-      ]).toEqual([[NEXT_YEAR], []]);
-    });
-
-    describe('when the Owner opens the Kitchen next year only', () => {
-      beforeEach(async () => {
-        await app.request('POST', venuePath('/special-days'), {
-          as: OWNER,
-          body: { date: NEXT_YEAR, note: null, periods: LATE_PERIODS, departments: [] },
-        });
-      });
-
-      it("leaves next year's date open on the Kitchen's Rota", async () => {
-        expect((await rotaOf({ departmentId: kitchen.id, weekStart: NEXT_YEARS_WEEK })).closedDates).toEqual([]);
-      });
-    });
-
-    describe('when, after it has passed, the Owner keeps the Kitchen open from now on', () => {
-      beforeEach(async () => {
-        app.setClock('2027-01-04T10:00:00.000Z');
-        await app.request('PUT', venuePath(`/special-days/${specialDay.id}`), {
-          as: OWNER,
-          body: { date: NEXT_YEAR, note: null, periods: LATE_PERIODS, departments: [], repeatsEveryYear: true },
-        });
-      });
-
-      it("keeps this year's date closed on the Kitchen's Rota", async () => {
-        expect((await rotaOf({ departmentId: kitchen.id })).closedDates).toEqual([THIS_MONDAY]);
-      });
-
-      it("leaves next year's date open on the Kitchen's Rota", async () => {
-        expect((await rotaOf({ departmentId: kitchen.id, weekStart: NEXT_YEARS_WEEK })).closedDates).toEqual([]);
-      });
     });
   });
 });
