@@ -1,6 +1,7 @@
 import { shiftFormSchema, shiftFormValues, shiftSchema, type Shift, type ShiftRequest } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
@@ -37,6 +38,8 @@ interface EditShiftFormProps {
 
 export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, showUnavailable }: EditShiftFormProps) {
   const { t } = useTranslation();
+  const [seen] = useState(shift);
+  const [isAddingAnother, setIsAddingAnother] = useState(false);
   const { shifts, timeZone } = useRotaWeek(rotaRef);
   const closeOfShiftDepartment = useCloseOfRotaDepartment(rotaRef);
   const queryClient = useQueryClient();
@@ -45,7 +48,7 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, s
     resolver: zodResolver(shiftFormSchema(closeOfShiftDepartment, otherShifts)),
     defaultValues: shiftFormValues({ shift, timeZone }),
   });
-  const { conflict, onOutOfDate, onGone, keepTheirs, clear } = useShiftConflict({ rotaRef, shift, onDone });
+  const { conflict, onRefused, keepTheirs, clear } = useShiftConflict({ rotaRef, shift: seen, onDone });
   function onSuccess(updated: Shift) {
     replaceShiftInRota(queryClient, rotaRef, updated);
     refetchRotaAfterShiftsChange(queryClient, rotaRef);
@@ -54,28 +57,30 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, s
   const edit = useShiftMutation({
     form,
     timeZone,
-    send: (request) => apiPatch(shiftPath(rotaRef, shift.id), { ...request, version: shift.version }, shiftSchema),
+    send: (request) => apiPatch(shiftPath(rotaRef, shift.id), { ...request, version: seen.version }, shiftSchema),
     onSuccess,
-    onOutOfDate,
-    onGone,
+    onRefusedAsChanged: onRefused,
   });
   const saveOverChanges = useShiftMutation({
     form,
     timeZone,
     send: (request) => apiPatch(shiftPath(rotaRef, shift.id), { ...request, saveOverChanges: true }, shiftSchema),
     onSuccess,
-    onGone,
+    onRefusedAsChanged: onRefused,
   });
 
   const { isDirty } = form.formState;
+  const isSaving = edit.isPending || saveOverChanges.isPending;
 
   function onSubmit(request: ShiftRequest) {
+    setIsAddingAnother(false);
     edit.mutate(request);
   }
 
   function saveMine() {
     clear();
-    void form.handleSubmit((request) => saveOverChanges.mutate(request))();
+    const afterSaving = isAddingAnother && onAddAnother ? { onSuccess: onAddAnother } : undefined;
+    void form.handleSubmit((request) => saveOverChanges.mutate(request, afterSaving))();
   }
 
   function addAnother() {
@@ -86,6 +91,7 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, s
       onAddAnother(shift);
       return;
     }
+    setIsAddingAnother(true);
     void form.handleSubmit((request) => edit.mutate(request, { onSuccess: onAddAnother }))();
   }
 
@@ -104,17 +110,17 @@ export function EditShiftForm({ rotaRef, shift, summary, onDone, onAddAnother, s
         </FieldGroup>
         <DialogFooter className="sm:flex-wrap">
           {onAddAnother && (
-            <Button type="button" variant="outline" disabled={edit.isPending} onClick={addAnother}>
+            <Button type="button" variant="outline" disabled={isSaving} onClick={addAnother}>
               {t('rota.editShift.addAnother')}
             </Button>
           )}
-          <DeleteShiftDialog rotaRef={rotaRef} shift={shift} summary={summary} onDone={onDone} />
+          <DeleteShiftDialog rotaRef={rotaRef} shift={seen} summary={summary} onDone={onDone} />
           <DialogClose asChild>
             <Button type="button" variant="outline">
               {t('rota.editShift.cancel')}
             </Button>
           </DialogClose>
-          <Button type="submit" disabled={edit.isPending}>
+          <Button type="submit" disabled={isSaving}>
             {t('rota.editShift.submit')}
           </Button>
         </DialogFooter>

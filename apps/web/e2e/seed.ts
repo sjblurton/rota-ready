@@ -144,6 +144,10 @@ export async function addRole(owner: Owner, { venueId, name }: NamedInVenue) {
   return roleSchema.parse(await ok(await owner.api.post(`/api/venues/${venueId}/roles`, { data: { name } })));
 }
 
+export async function archiveRole(owner: Owner, { venueId, roleId }: { venueId: string; roleId: string }) {
+  await ok(await owner.api.post(`/api/venues/${venueId}/roles/${roleId}/archive`));
+}
+
 type AddDepartmentArguments = { name: string; currentDepartmentName?: string };
 
 export async function addDepartment(owner: Owner, venueId: string, details: AddDepartmentArguments) {

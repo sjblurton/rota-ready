@@ -14,11 +14,10 @@ import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 type UseDeleteShiftArguments = {
   rotaRef: RotaRef;
   shift: Shift;
-  onOutOfDate: () => void;
-  onGone: () => void;
+  onRefusedAsChanged: (error: unknown) => void;
 };
 
-export function useDeleteShift({ rotaRef, shift, onOutOfDate, onGone }: UseDeleteShiftArguments) {
+export function useDeleteShift({ rotaRef, shift, onRefusedAsChanged }: UseDeleteShiftArguments) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
@@ -29,12 +28,8 @@ export function useDeleteShift({ rotaRef, shift, onOutOfDate, onGone }: UseDelet
       refetchRotaAfterShiftsChange(queryClient, rotaRef);
     },
     onError: (error) => {
-      if (hasErrorCode(error, apiErrorCode.shift_out_of_date)) {
-        onOutOfDate();
-        return;
-      }
-      if (hasErrorCode(error, apiErrorCode.not_found)) {
-        onGone();
+      if (hasErrorCode(error, apiErrorCode.shift_out_of_date) || hasErrorCode(error, apiErrorCode.not_found)) {
+        onRefusedAsChanged(error);
         return;
       }
       toastApiError(t, error);

@@ -34,15 +34,14 @@ interface DeleteShiftDialogProps {
 export function DeleteShiftDialog({ rotaRef, shift, summary, onDone }: DeleteShiftDialogProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const { conflict, onOutOfDate, onGone, keepTheirs, clear } = useShiftConflict({ rotaRef, shift, onDone });
+  const { conflict, onRefused, keepTheirs, clear } = useShiftConflict({ rotaRef, shift, onDone });
   const remove = useDeleteShift({
     rotaRef,
     shift,
-    onOutOfDate: () => {
+    onRefusedAsChanged: (error) => {
       setOpen(false);
-      onOutOfDate();
+      onRefused(error);
     },
-    onGone,
   });
 
   function confirm(event: MouseEvent) {

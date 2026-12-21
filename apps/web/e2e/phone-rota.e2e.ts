@@ -504,6 +504,28 @@ test.describe.serial('The phone Rota', () => {
     await expect(grid().getByRole('button', { name: `Add Shift for ${fifth}, ${emptyDay}` })).toBeVisible();
   });
 
+  test('opens Add a Shift after Save my change over it when the save came from Add another Shift', async () => {
+    const fifth = longNames[4] ?? '';
+    const thursday = formatLocalDate(day(draftWeek, 3));
+    const shift = await addShift(
+      owner,
+      { id: venueId, timeZone },
+      { staffMemberId: staffIds[4] ?? '', date: day(draftWeek, 3), startTime: '09:00', endTime: '12:00' },
+    );
+    await openWeek(draftWeek);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^Edit ${fifth}'s Shift on ${thursday}, 09:00–12:00`) })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Notes (optional)').fill('Mine');
+    await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
+    await edit.getByRole('button', { name: 'Add another Shift' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Save my change over it' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
+    await page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('button', { name: 'Cancel' }).click();
+    await deleteShift(owner, { venueId, shift });
+  });
+
   test('adds a second Shift on a day from Edit Shift, saving the changes to the first', async () => {
     await openWeek(draftWeek);
     const fifth = longNames[4] ?? '';

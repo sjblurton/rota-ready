@@ -1,4 +1,4 @@
-import type { Shift } from '@rota-ready/shared';
+import { apiErrorCode, type Shift } from '@rota-ready/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import {
   replaceShiftInRota,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
+import { hasErrorCode } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 export interface ShiftConflict {
@@ -23,22 +24,26 @@ export function useShiftConflict({ rotaRef, shift, onDone }: UseShiftConflictArg
   const queryClient = useQueryClient();
   const [conflict, setConflict] = useState<ShiftConflict>();
 
-  function onGone() {
+  function sayGone() {
     toast.error(t('rota.shiftChanged.deleted'));
     refetchRotaAfterShiftsChange(queryClient, rotaRef);
     onDone();
   }
 
-  function onOutOfDate() {
+  function onRefused(error: unknown) {
     fetchShiftNow({ rotaRef, shiftId: shift.id })
       .then((now) => {
         if (!now) {
-          onGone();
+          sayGone();
           return;
         }
-        setConflict({ seen: shift, now });
+        if (hasErrorCode(error, apiErrorCode.shift_out_of_date)) {
+          setConflict({ seen: shift, now });
+          return;
+        }
+        toastApiError(t, error);
       })
-      .catch((error: unknown) => toastApiError(t, error));
+      .catch((lookupError: unknown) => toastApiError(t, lookupError));
   }
 
   function keepTheirs() {
@@ -55,5 +60,5 @@ export function useShiftConflict({ rotaRef, shift, onDone }: UseShiftConflictArg
     setConflict(undefined);
   }
 
-  return { conflict, onOutOfDate, onGone, keepTheirs, clear };
+  return { conflict, onRefused, keepTheirs, clear };
 }

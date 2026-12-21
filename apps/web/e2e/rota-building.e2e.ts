@@ -3,6 +3,7 @@ import { addDays, daysBetween, formatLocalDate, type Shift } from '@rota-ready/s
 import { openJourneyPage, screenshotStep } from './journey-page';
 import {
   addRole,
+  archiveRole,
   addRotaRow,
   addShift,
   addStaffMember,
@@ -34,6 +35,9 @@ test.describe.serial('Building the Rota', () => {
   let venueId: string;
   let kitchenRoleId: string;
   let fridayShift: Shift;
+  let saturdayShift: Shift;
+  let floorRoleId: string;
+  let barRoleId: string;
 
   function weekHeading(weekStart: string) {
     return page.getByRole('heading', {
@@ -89,6 +93,8 @@ test.describe.serial('Building the Rota', () => {
     kitchenRoleId = (await addRole(owner, { venueId: venue.id, name: 'Kitchen' })).id;
     const floor = await addRole(owner, { venueId: venue.id, name: 'Floor' });
     const bar = await addRole(owner, { venueId: venue.id, name: 'Bar' });
+    floorRoleId = floor.id;
+    barRoleId = bar.id;
     const sam = await addStaffMember(owner, venue.id, {
       name: 'Sam Jones',
       roleId: floor.id,
@@ -537,6 +543,66 @@ test.describe.serial('Building the Rota', () => {
     await expect(page.getByText('Someone else deleted this Shift. It is gone from the Rota.')).toBeVisible();
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: saturday }, nextWeek)).toHaveText('');
+  });
+
+  test("disables Save changes while the Owner's change is saving over the other one", async () => {
+    const saturday = addDays(nextWeek, 5);
+    const sam = await staffMemberNamed(owner, { venueId, name: 'Sam Jones' });
+    saturdayShift = await addShift(
+      owner,
+      { id: venueId, timeZone: 'Europe/London' },
+      { staffMemberId: sam.id, date: saturday, startTime: '12:00', endTime: '16:00' },
+    );
+    await page.reload();
+    await editShiftButton({ staffMemberName: 'Sam Jones', day: saturday }, '12:00–16:00').click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await dialog.getByLabel('Notes (optional)').fill('Mine');
+    await changeShift(owner, { venueId, shift: saturdayShift, changes: { notes: 'Theirs' } });
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    let release: (() => void) | undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(
+      (url) => url.pathname.includes('/shifts/'),
+      async (route) => {
+        if (route.request().method() === 'PATCH') {
+          await held;
+        }
+        await route.continue();
+      },
+    );
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Save my change over it' }).click();
+    await expect(dialog.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    release?.();
+    await expect(dialog).toBeHidden();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test('does not say the Shift was deleted when the save was refused because the chosen Role was archived', async () => {
+    const saturday = addDays(nextWeek, 5);
+    const sam = await staffMemberNamed(owner, { venueId, name: 'Sam Jones' });
+    const temporary = await addRole(owner, { venueId, name: 'Temporary' });
+    const roleIds = [floorRoleId, barRoleId, kitchenRoleId];
+    await setStaffMemberRoles(owner, {
+      venueId,
+      staffMemberId: sam.id,
+      roles: { roleIds: [...roleIds, temporary.id], usualRoleId: floorRoleId },
+    });
+    await page.reload();
+    await editShiftButton({ staffMemberName: 'Sam Jones', day: saturday }, '12:00–16:00').click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await dialog.getByLabel('Role', { exact: true }).selectOption({ label: 'Temporary' });
+    await archiveRole(owner, { venueId, roleId: temporary.id });
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText("We couldn't find what you were looking for.")).toBeVisible();
+    await expect(page.getByText('Someone else deleted this Shift')).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await setStaffMemberRoles(owner, {
+      venueId,
+      staffMemberId: sam.id,
+      roles: { roleIds, usualRoleId: floorRoleId },
+    });
+    await deleteShift(owner, { venueId, shift: saturdayShift });
   });
 
   test('fills the empty Week after next with Copy Last Week, keeping times, Role and notes', async () => {
