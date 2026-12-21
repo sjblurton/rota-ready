@@ -73,15 +73,22 @@ export function useRenameRole({ venueId, roleId }: RoleRef, { form, onSuccess }:
   });
 }
 
-export function useMergeRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSuccess: () => void }) {
+function useReplaceRoleEverywhere({ venueId, roleId }: RoleRef) {
   const queryClient = useQueryClient();
+  return (replacement: Role) => {
+    replaceRoleEverywhere(queryClient, { venueId, replacedId: roleId, replacement });
+    moveRoleShiftNeeds(queryClient, { venueId, fromRoleId: roleId, into: replacement });
+    forgetRotas(queryClient, venueId);
+  };
+}
+
+export function useMergeRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSuccess: () => void }) {
+  const replaceWith = useReplaceRoleEverywhere({ venueId, roleId });
   const showError = useShowRoleError();
   return useMutation({
     mutationFn: (request: MergeRole) => apiPost(`${rolePath({ venueId, roleId })}/merge`, request, roleSchema),
     onSuccess: (kept) => {
-      replaceRoleEverywhere(queryClient, { venueId, replacedId: roleId, replacement: kept });
-      moveRoleShiftNeeds(queryClient, { venueId, fromRoleId: roleId, into: kept });
-      forgetRotas(queryClient, venueId);
+      replaceWith(kept);
       onSuccess();
     },
     onError: showError,
@@ -89,14 +96,12 @@ export function useMergeRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSu
 }
 
 export function useMoveRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSuccess: () => void }) {
-  const queryClient = useQueryClient();
+  const replaceWith = useReplaceRoleEverywhere({ venueId, roleId });
   const showError = useShowRoleError();
   return useMutation({
     mutationFn: (request: MoveRole) => apiPost(`${rolePath({ venueId, roleId })}/move`, request, roleSchema),
     onSuccess: (moved) => {
-      replaceRoleEverywhere(queryClient, { venueId, replacedId: roleId, replacement: moved });
-      moveRoleShiftNeeds(queryClient, { venueId, fromRoleId: roleId, into: moved });
-      forgetRotas(queryClient, venueId);
+      replaceWith(moved);
       onSuccess();
     },
     onError: showError,

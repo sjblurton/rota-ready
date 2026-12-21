@@ -8,6 +8,7 @@ import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-q
 import { roleLabel } from '@/features/staff-members/utils/role-label/role-label';
 import { canAddRole } from './can-add-role';
 import { matchingRolesInOrder } from './matching-roles-in-order';
+import { activeRolesToOffer, rolesToOffer } from './roles-to-offer';
 
 interface UseRolePickerInput {
   venueId: string;
@@ -17,6 +18,47 @@ interface UseRolePickerInput {
   currentRole: StaffMemberRole | undefined;
   departmentInView: string | undefined;
   onlyDepartment: string | undefined;
+}
+
+type RoleOptionsInput = Pick<
+  UseRolePickerInput,
+  'venueId' | 'roleId' | 'staffMember' | 'currentRole' | 'departmentInView' | 'onlyDepartment'
+> & { typed: string };
+
+function useRoleOptions({
+  venueId,
+  roleId,
+  staffMember,
+  currentRole,
+  departmentInView,
+  onlyDepartment,
+  typed,
+}: RoleOptionsInput) {
+  const { data: venueRoles } = useSuspenseQuery(rolesQuery(venueId));
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const activeRoles = activeRolesToOffer({ venueRoles, onlyDepartment });
+  const roles = rolesToOffer({ venueRoles, onlyDepartment, currentRole });
+  const usualRole = staffMember?.usualRole;
+  return {
+    departments,
+    usualRole,
+    chosen: roles.find((role) => role.id === roleId) ?? (roleId ? undefined : usualRole),
+    matching: matchingRolesInOrder({ typed, roles, activeRoles, staffMember, departmentInView }),
+    canAdd: canAddRole({ typed, roles, venueRoles }),
+  };
+}
+
+function usePickerSearch(onChange: (roleId: string) => void) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+
+  function choose(chosenId: string) {
+    onChange(chosenId);
+    setSearch('');
+    setOpen(false);
+  }
+
+  return { open, setOpen, search, setSearch, typed: search.trim(), choose };
 }
 
 export function useRolePicker({
@@ -29,34 +71,21 @@ export function useRolePicker({
   onlyDepartment,
 }: UseRolePickerInput) {
   const { t } = useTranslation();
-  const { data: venueRoles } = useSuspenseQuery(rolesQuery(venueId));
-  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const activeRoles = onlyDepartment
-    ? venueRoles.filter(({ departmentId }) => departmentId === onlyDepartment)
-    : venueRoles;
-  const roles: StaffMemberRole[] =
-    currentRole && activeRoles.every((role) => role.id !== currentRole.id)
-      ? [...activeRoles, currentRole]
-      : activeRoles;
-  const usualRole = staffMember?.usualRole;
-  const chosen = roles.find((role) => role.id === roleId) ?? (roleId ? undefined : usualRole);
-  const typed = search.trim();
-  const matching = matchingRolesInOrder({ typed, roles, activeRoles, staffMember, departmentInView });
-  const canAdd = canAddRole({ typed, roles, venueRoles });
+  const { open, setOpen, search, setSearch, typed, choose } = usePickerSearch(onChange);
+  const { departments, usualRole, chosen, matching, canAdd } = useRoleOptions({
+    venueId,
+    roleId,
+    staffMember,
+    currentRole,
+    departmentInView,
+    onlyDepartment,
+    typed,
+  });
+  const roleMutation = useAddRole(venueId, { onSuccess: (role) => choose(role.id) });
 
   function nameOf(role: StaffMemberRole) {
     return roleLabel(t, role, usualRole);
   }
-
-  function choose(chosenId: string) {
-    onChange(chosenId);
-    setSearch('');
-    setOpen(false);
-  }
-
-  const roleMutation = useAddRole(venueId, { onSuccess: (role) => choose(role.id) });
 
   return {
     open,
