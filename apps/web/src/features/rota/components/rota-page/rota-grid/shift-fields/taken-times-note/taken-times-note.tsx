@@ -23,13 +23,16 @@ export function TakenTimesNote({ rotaRef, ignoredShiftId }: TakenTimesNoteProps)
   return (
     <ul className="flex flex-col gap-1 text-sm sm:col-span-2">
       {working.map((range) => (
-        <li key={`working-${range.from}`} className="flex items-start gap-2 text-muted-foreground">
+        <li key={`working-${range.from}-${range.to}`} className="flex items-start gap-2 text-muted-foreground">
           <UserCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {t('rota.shift.alreadyWorking', { from: range.from, to: range.to })}
         </li>
       ))}
       {unavailable.map((range) => (
-        <li key={`unavailable-${range.from}`} className="flex items-start gap-2 text-unavailable-foreground">
+        <li
+          key={`unavailable-${range.from}-${range.to}`}
+          className="flex items-start gap-2 text-unavailable-foreground"
+        >
           <Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {t('rota.shift.unavailableTimes', { from: range.from, to: range.to })}
         </li>

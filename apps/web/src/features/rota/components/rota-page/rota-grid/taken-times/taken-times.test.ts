@@ -192,3 +192,39 @@ describe('which times to keep after a change', () => {
     });
   });
 });
+
+function rangesOf(unavailableTimes: DayOfStaffMember['unavailableTimes']) {
+  return unavailableRanges({ ...day, unavailableTimes });
+}
+
+describe('the Unavailable ranges of a day', () => {
+  it('merges overlapping ranges, so "before 10:00" and "before 12:00" read once', () => {
+    expect(
+      rangesOf([
+        { startsAt: null, endsAt: '10:00' },
+        { startsAt: null, endsAt: '12:00' },
+      ]),
+    ).toEqual([{ from: '00:00', to: '12:00' }]);
+  });
+
+  it('merges identical ranges', () => {
+    expect(
+      rangesOf([
+        { startsAt: '20:00', endsAt: null },
+        { startsAt: '20:00', endsAt: null },
+      ]),
+    ).toEqual([{ from: '20:00', to: '24:00' }]);
+  });
+
+  it('sorts separate ranges', () => {
+    expect(
+      rangesOf([
+        { startsAt: '20:00', endsAt: null },
+        { startsAt: null, endsAt: '10:00' },
+      ]),
+    ).toEqual([
+      { from: '00:00', to: '10:00' },
+      { from: '20:00', to: '24:00' },
+    ]);
+  });
+});
