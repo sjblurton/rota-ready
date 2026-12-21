@@ -1,0 +1,140 @@
+import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  addUnavailableEveryWeek,
+  createVenue,
+  logIn,
+  setOpeningHours,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Mill';
+const staffName = 'Pat Split';
+const phone390 = { width: 390, height: 844 };
+
+async function optionStates(select: Locator) {
+  return select
+    .locator('option')
+    .evaluateAll((options) =>
+      Object.fromEntries(
+        options.map((option) => [(option as HTMLOptionElement).value, (option as HTMLOptionElement).disabled]),
+      ),
+    );
+}
+
+test.describe.serial('Hours someone already works on a phone', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let owner: Owner;
+  let venueId: string;
+  let week: string;
+  let day: string;
+
+  async function openAddShift() {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await page
+      .getByRole('button', { name: new RegExp(`^Edit ${staffName}'s Shift on ${formatLocalDate(day)}, 09:00`) })
+      .click();
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Add another' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
+    await expect(dialog).toBeVisible();
+    return dialog;
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    venueId = venue.id;
+    const role = await addRole(owner, { venueId, name: 'Cook' });
+    const staffMember = await addStaffMember(owner, venueId, { name: staffName, roleId: role.id });
+    await setOpeningHours(owner, venueId, {
+      weekdays: [1, 2, 3, 4, 5],
+      periods: [{ opensAt: '08:00', closesAt: '23:00' }],
+    });
+    context = await browser.newContext({ viewport: phone390, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
+    await logIn(page, owner, venueName);
+    week = addDays(await thisWeekShownTo(page, venueId), 7);
+    day = addDays(week, 1);
+    await addUnavailableEveryWeek(owner, {
+      venueId,
+      staffMemberId: staffMember.id,
+      entry: { days: 'every_day', time: 'after', startsAt: '22:00' },
+    });
+    await addShift(
+      owner,
+      { id: venueId, timeZone: 'Europe/London' },
+      { staffMemberId: staffMember.id, date: day, startTime: '09:00', endTime: '14:00' },
+    );
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+    await owner.api.dispose();
+  });
+
+  test('blocks the hours already worked and says why, and keeps the gap open', async ({ browserName }, testInfo) => {
+    const dialog = await openAddShift();
+    const states = await optionStates(dialog.getByLabel('Start'));
+    expect({ before: states['08:45'], first: states['09:00'], last: states['13:45'], gap: states['14:00'] }).toEqual({
+      before: false,
+      first: true,
+      last: true,
+      gap: false,
+    });
+    await expect(dialog.getByText('Already working 09:00 to 14:00')).toBeVisible();
+    await screenshotCloseUp(dialog.getByLabel('Start'), { name: 'start-time', browserName, testInfo });
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test('marks Unavailable times and still lets them be picked', async () => {
+    const dialog = await openAddShift();
+    await expect(dialog.getByText('Unavailable 22:00 to 24:00')).toBeVisible();
+    const start = dialog.getByLabel('Start');
+    expect(await optionStates(start)).toMatchObject({ '22:00': false });
+    await expect(start.locator('option[value="22:00"]')).toHaveText('22:00 · unavailable');
+    await start.selectOption('22:00');
+    await expect(start).toHaveValue('22:00');
+  });
+
+  test('adds a second Shift in the gap, around the first', async () => {
+    const dialog = await openAddShift();
+    await dialog.getByLabel('Start').selectOption('14:00');
+    const end = dialog.getByLabel('End');
+    await end.selectOption('18:00');
+    await dialog.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(dialog).toHaveCount(0);
+    const date = formatLocalDate(day);
+    await expect(
+      page.getByRole('button', { name: new RegExp(`^Edit ${staffName}'s Shift on ${date}, 14:00–18:00`) }),
+    ).toBeVisible();
+  });
+
+  test('stops an end time that would run into the first Shift', async () => {
+    const dialog = await openAddShift();
+    await dialog.getByLabel('Start').selectOption('07:00');
+    const states = await optionStates(dialog.getByLabel('End'));
+    expect({ before: states['08:45'], at: states['09:00'], after: states['09:15'] }).toEqual({
+      before: false,
+      at: false,
+      after: true,
+    });
+  });
+
+  test('Edit Shift leaves the Shift’s own hours open', async () => {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    const date = formatLocalDate(day);
+    await page.getByRole('button', { name: new RegExp(`^Edit ${staffName}'s Shift on ${date}, 09:00`) }).click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    const states = await optionStates(dialog.getByLabel('Start'));
+    expect({ own: states['10:00'], other: states['15:00'] }).toEqual({ own: false, other: true });
+    await expect(dialog.getByText('Already working 14:00 to 18:00')).toBeVisible();
+    await expect(dialog.getByText('Already working 09:00 to 14:00')).toHaveCount(0);
+  });
+});

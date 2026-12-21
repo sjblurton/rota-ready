@@ -2,7 +2,7 @@ import { unavailableOn, unavailableOfStaffMember, isLocalDate, type shiftFormSch
 import { useFormContext, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import type { DayOfStaffMember } from './taken-times';
+import type { DayOfStaffMember } from '../taken-times/taken-times';
 
 type UseDayOfStaffMemberArguments = { rotaRef: RotaRef; ignoredShiftId: string | undefined };
 
@@ -13,7 +13,7 @@ export function useDayOfStaffMember({
   const { control } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const [date, staffMemberId] = useWatch({ control, name: ['date', 'staffMemberId'] });
   const { shifts, unavailable, timeZone } = useRotaWeek(rotaRef);
-  if (!isLocalDate(date) || !staffMemberId) {
+  if (!staffMemberId || !isLocalDate(date)) {
     return null;
   }
   const unavailableToday = unavailableOn(date, unavailableOfStaffMember(staffMemberId, unavailable));

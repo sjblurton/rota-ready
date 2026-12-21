@@ -9,7 +9,7 @@ import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { startTimeState, timeState } from '../taken-times/taken-times';
-import { useDayOfStaffMember } from '../taken-times/use-day-of-staff-member';
+import { useDayOfStaffMember } from '../use-day-of-staff-member/use-day-of-staff-member';
 import { startTimeChoices } from './start-time-choices/start-time-choices';
 
 const times = quarterHourTimes();

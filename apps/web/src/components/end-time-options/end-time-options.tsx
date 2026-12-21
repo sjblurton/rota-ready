@@ -25,7 +25,10 @@ function optionLabel(t: TFunction, { time, nextDay, lengthMinutes }: EndTimeOpti
   return nextDay ? t('endTimeOption.nextDay', { time, length }) : t('endTimeOption.sameDay', { time, length });
 }
 
-type EndTimeOptionsProps = { startTime: string; markedAs?: (time: string) => 'free' | 'working' | 'unavailable' };
+type EndTimeOptionsProps = {
+  startTime: string;
+  markedAs?: ((time: string) => 'free' | 'working' | 'unavailable') | undefined;
+};
 
 export function EndTimeOptions({ startTime, markedAs }: EndTimeOptionsProps) {
   const { t } = useTranslation();

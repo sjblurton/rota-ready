@@ -9,7 +9,7 @@ import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { endTimeState } from '../../taken-times/taken-times';
-import { useDayOfStaffMember } from '../../taken-times/use-day-of-staff-member';
+import { useDayOfStaffMember } from '../../use-day-of-staff-member/use-day-of-staff-member';
 
 type ShiftEndTimeFieldProps = { rotaRef: RotaRef; ignoredShiftId: string | undefined };
 

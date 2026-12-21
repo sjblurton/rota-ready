@@ -1,8 +1,8 @@
 import { Clock, UserCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { unavailableRanges, workingRanges } from './taken-times';
-import { useDayOfStaffMember } from './use-day-of-staff-member';
+import { unavailableRanges, workingRanges } from '../taken-times/taken-times';
+import { useDayOfStaffMember } from '../use-day-of-staff-member/use-day-of-staff-member';
 
 type TakenTimesNoteProps = { rotaRef: RotaRef; ignoredShiftId: string | undefined };
 

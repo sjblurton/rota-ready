@@ -15,7 +15,7 @@ import { ShiftEndField } from './shift-end-field/shift-end-field';
 import { FormUnavailableNotice } from './form-unavailable-notice/form-unavailable-notice';
 import { ShiftNotices } from './shift-notices/shift-notices';
 import { ShiftStartField } from './shift-start-field/shift-start-field';
-import { TakenTimesNote } from './taken-times/taken-times-note';
+import { TakenTimesNote } from './taken-times-note/taken-times-note';
 import { NEW_ROLE, useShiftFields } from './use-shift-fields';
 
 interface ShiftFieldsProps {
