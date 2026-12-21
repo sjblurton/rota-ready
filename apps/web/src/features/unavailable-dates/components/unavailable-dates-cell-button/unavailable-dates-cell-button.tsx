@@ -17,33 +17,30 @@ export function UnavailableDatesCellButton({ venueId, staffMember, onEdit }: Una
   const lines = useUnavailableLines({ venueId, staffMemberId: staffMember.id });
   const summary = useUnavailableDatesSummaryText(venueId, staffMember);
 
-  const button = (
-    <Button
-      variant="ghost"
-      aria-label={t('unavailableDates.editLabel', { dates: summary.text, name: staffMember.name })}
-      className="h-auto min-h-12 w-full max-w-56 justify-start rounded-none p-2 font-normal"
-      onClick={onEdit}
-    >
-      <span className="truncate">
-        <UnavailableDatesSummary venueId={venueId} staffMember={staffMember} />
-      </span>
-    </Button>
-  );
-
-  if (lines.length === 0) {
-    return button;
-  }
   return (
     <TooltipProvider>
       <Tooltip>
-        <TooltipTrigger asChild>{button}</TooltipTrigger>
-        <TooltipContent>
-          <ul>
-            {lines.map(({ key, full }) => (
-              <li key={key}>{full}</li>
-            ))}
-          </ul>
-        </TooltipContent>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            aria-label={t('unavailableDates.editLabel', { dates: summary.text, name: staffMember.name })}
+            className="h-auto min-h-12 w-full max-w-56 justify-start rounded-none p-2 font-normal"
+            onClick={onEdit}
+          >
+            <span className="truncate">
+              <UnavailableDatesSummary venueId={venueId} staffMember={staffMember} />
+            </span>
+          </Button>
+        </TooltipTrigger>
+        {lines.length > 0 && (
+          <TooltipContent>
+            <ul>
+              {lines.map(({ key, full }) => (
+                <li key={key}>{full}</li>
+              ))}
+            </ul>
+          </TooltipContent>
+        )}
       </Tooltip>
     </TooltipProvider>
   );

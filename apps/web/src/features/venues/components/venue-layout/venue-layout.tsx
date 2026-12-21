@@ -4,7 +4,7 @@ import { Link, useMatchRoute } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shadcn/components/ui/tabs';
-import { WeekAnnouncement } from '@/features/rota/components/week-announcement/week-announcement';
+import { VenueHeading } from './venue-heading/venue-heading';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
 type VenueLayoutProps = { venueId: string; children: ReactNode };
@@ -26,18 +26,10 @@ export function VenueLayout({ venueId, children }: VenueLayoutProps) {
     tab = 'staff';
   }
 
-  const heading = (
-    <div className="flex flex-col gap-1">
-      <h1 className="text-2xl font-semibold">{venue.name}</h1>
-      <p className="text-sm text-muted-foreground">{t('venue.timeZoneValue', { timeZone: venue.timeZone })}</p>
-      <WeekAnnouncement />
-    </div>
-  );
-
   if (venue.memberRole === memberRole.manager) {
     return (
       <main className="mx-auto flex max-w-app flex-col gap-6 p-4 sm:p-10">
-        {heading}
+        <VenueHeading venueId={venueId} />
         {children}
       </main>
     );
@@ -45,7 +37,7 @@ export function VenueLayout({ venueId, children }: VenueLayoutProps) {
 
   return (
     <main className="mx-auto flex max-w-app flex-col gap-6 p-6 sm:p-10">
-      {heading}
+      <VenueHeading venueId={venueId} />
       <Tabs value={tab} activationMode="manual" className="relative">
         <TabsList aria-label={t('venue.nav.label')}>
           <TabsTrigger value="rota" asChild>
