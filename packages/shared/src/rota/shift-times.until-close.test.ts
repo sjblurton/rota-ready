@@ -343,6 +343,20 @@ describe('startTimeToOpenAt', () => {
     });
   });
 
+  describe('when the API sent no opening times, as an older one does', () => {
+    beforeEach(() => {
+      startTime = startTimeToOpenAt('2026-07-15', {
+        timeZone: LONDON,
+        closeDownMinutes: 0,
+        days: [{ date: '2026-07-15', closedDay: null, closesAt: [] }],
+      });
+    });
+
+    it('is 09:00', () => {
+      expect(startTime).toBe('09:00');
+    });
+  });
+
   describe('when the date is outside the week', () => {
     beforeEach(() => {
       startTime = startTimeToOpenAt('2026-07-22', weekWith({ opensAt: ['11:30'] }));

@@ -99,15 +99,33 @@ test.describe.serial('Where the start time opens on a phone', () => {
     await dialog.getByLabel('Start').selectOption('11:30');
     const end = dialog.getByLabel('End');
     await expect(end).toHaveValue('');
-    expect((await end.locator('option').allTextContents()).slice(0, 2)).toEqual([
-      'Choose a time',
-      '11:45 · 15 min',
-    ]);
+    expect((await end.locator('option').allTextContents()).slice(0, 2)).toEqual(['Choose a time', '11:45 · 15 min']);
   });
+
+  for (const { name, offset, start, end } of [
+    { name: 'before the opening time on an open day', offset: 0, start: '10:00', end: '14:00' },
+    { name: 'before 09:00 on a closed day', offset: 1, start: '08:00', end: '12:00' },
+  ]) {
+    test(`keeps a start time picked ${name}, through leaving the field and saving`, async () => {
+      const dialog = await openAddShift(offset);
+      const startSelect = dialog.getByLabel('Start');
+      await startSelect.selectOption(start);
+      await dialog.getByLabel('Notes (optional)').focus();
+      await expect(startSelect).toHaveValue(start);
+      await dialog.getByLabel('End').selectOption(end);
+      await dialog.getByRole('button', { name: 'Add Shift' }).click();
+      await expect(dialog).toHaveCount(0);
+      const day = formatLocalDate(addDays(week, offset));
+      await expect(
+        page.getByRole('button', { name: new RegExp(`^Edit ${staffName}'s Shift on ${day}, ${start}–${end}`) }),
+      ).toBeVisible();
+    });
+  }
 
   test('opens Edit Shift at the Shift’s own start time', async () => {
     await page.goto(`/venues/${venueId}/rota/${week}`);
-    await page.getByRole('button', { name: new RegExp(`^Edit ${staffName}'s Shift on`) }).click();
+    const thursday = formatLocalDate(addDays(week, 3));
+    await page.getByRole('button', { name: new RegExp(`^Edit ${staffName}'s Shift on ${thursday}`) }).click();
     await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Start')).toHaveValue('08:00');
   });
 });

@@ -136,7 +136,7 @@ export const DEFAULT_START_TIME = '09:00';
 
 export function startTimeToOpenAt(localDate: string, weekCloses: WeekCloses): string {
   const day = closesOfDay(localDate, weekCloses);
-  return (!day?.closedDay && day?.opensAt[0]) || DEFAULT_START_TIME;
+  return (!day?.closedDay && day?.opensAt?.[0]) || DEFAULT_START_TIME;
 }
 
 export function closedDayIn(localDate: string, weekCloses: WeekCloses): ClosedDay | null {

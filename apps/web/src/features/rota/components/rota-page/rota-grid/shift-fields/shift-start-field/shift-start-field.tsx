@@ -17,12 +17,12 @@ export function ShiftStartField({ closeOfShiftDepartment }: { closeOfShiftDepart
   const { register, control, formState, clearErrors, getValues, setValue } =
     useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const error = formState.errors.startTime;
-  const [date, startTime, staffMemberId, roleId] = useWatch({
+  const [date, staffMemberId, roleId] = useWatch({
     control,
-    name: ['date', 'startTime', 'staffMemberId', 'roleId'],
+    name: ['date', 'staffMemberId', 'roleId'],
   });
   const opensAt = startTimeToOpenAt(date, closeOfShiftDepartment({ staffMemberId, roleId: roleId || null }));
-  const { before, after } = startTimeChoices(times, startTime ? '' : opensAt);
+  const choices = startTimeChoices(times, opensAt);
 
   function onChange(event: ChangeEvent<HTMLSelectElement>) {
     clearErrors('root');
@@ -41,15 +41,9 @@ export function ShiftStartField({ closeOfShiftDepartment }: { closeOfShiftDepart
         aria-describedby={`${id}-error`}
         {...register('startTime', { onChange })}
       >
-        {before.map((time) => (
-          <NativeSelectOption key={time} value={time}>
-            {time}
-          </NativeSelectOption>
-        ))}
-        <NativeSelectOption value="">{t('rota.shift.chooseTime')}</NativeSelectOption>
-        {after.map((time) => (
-          <NativeSelectOption key={time} value={time}>
-            {time}
+        {choices.map((time) => (
+          <NativeSelectOption key={time || 'choose'} value={time}>
+            {time || t('rota.shift.chooseTime')}
           </NativeSelectOption>
         ))}
       </NativeSelect>

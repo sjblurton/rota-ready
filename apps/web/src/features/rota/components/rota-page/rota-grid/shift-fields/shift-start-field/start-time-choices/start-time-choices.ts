@@ -1,9 +1,9 @@
-export type StartTimeChoices = { before: string[]; after: string[] };
+export const CHOOSE_TIME = '';
 
-export function startTimeChoices(times: string[], opensAt: string): StartTimeChoices {
+export function startTimeChoices(times: string[], opensAt: string): string[] {
   const index = times.indexOf(opensAt);
   if (index === -1) {
-    return { before: [], after: times };
+    return [CHOOSE_TIME, ...times];
   }
-  return { before: times.slice(0, index), after: times.slice(index) };
+  return [...times.slice(0, index), CHOOSE_TIME, ...times.slice(index)];
 }
