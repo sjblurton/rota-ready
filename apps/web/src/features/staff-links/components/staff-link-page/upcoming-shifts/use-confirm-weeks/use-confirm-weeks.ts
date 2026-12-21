@@ -26,30 +26,66 @@ export type ConfirmAllOutcome = {
 
 type ConfirmWeekArguments = { weekStart: string; weekShifts: StaffLinkShift[] };
 
-export function useConfirmWeeks(token: string) {
+type ConfirmResult = { confirmedShiftIds: string[]; refreshed: boolean };
+
+type OutcomeOf = {
+  previous: ConfirmAllOutcome | null;
+  weekStart: string;
+  result: ConfirmResult;
+  sent: StaffLinkShift[];
+  now: StaffLinkShift[];
+  dataUpdatedAt: number;
+};
+
+function outcomeOf({ previous, weekStart, result, sent, now, dataUpdatedAt }: OutcomeOf): ConfirmAllOutcome {
+  const { confirmedShiftIds, refreshed } = result;
+  return {
+    answers: (previous?.answers ?? 0) + 1,
+    weekStart,
+    confirmedCount: refreshed ? countSentShiftsNowConfirmed({ sent, now }) : confirmedShiftIds.length,
+    newTimesCount: refreshed ? countShiftsWithNewTimes({ sent, confirmedShiftIds, now }) : 0,
+    refreshed,
+    dataUpdatedAt,
+  };
+}
+
+function useConfirmOutcome(token: string) {
   const queryClient = useQueryClient();
-  const confirmShifts = useConfirmShownShifts(token);
-  const isAnswering = useIsAnsweringShift(token);
   const { dataUpdatedAt } = useSuspenseQuery(staffLinkPageQuery(token));
   const [outcome, setOutcome] = useState<ConfirmAllOutcome | null>(null);
+
+  function clearOutcome() {
+    setOutcome(null);
+  }
+
+  function recordOutcome({ weekStart, result, sent }: Omit<OutcomeOf, 'previous' | 'now' | 'dataUpdatedAt'>) {
+    const queryKey = staffLinkPageQuery(token).queryKey;
+    const now = queryClient.getQueryData(queryKey)?.shifts ?? [];
+    const updatedAt = queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0;
+    setOutcome((previous) => outcomeOf({ previous, weekStart, result, sent, now, dataUpdatedAt: updatedAt }));
+  }
+
+  return {
+    clearOutcome,
+    recordOutcome,
+    shownOutcome: outcome?.dataUpdatedAt === dataUpdatedAt ? outcome : null,
+  };
+}
+
+export function useConfirmWeeks(token: string) {
+  const confirmShifts = useConfirmShownShifts(token);
+  const isAnswering = useIsAnsweringShift(token);
+  const { clearOutcome, recordOutcome, shownOutcome } = useConfirmOutcome(token);
   const isBusy = confirmShifts.isPending || isAnswering;
 
   function confirmWeek({ weekStart, weekShifts }: ConfirmWeekArguments) {
     if (isBusy) {
       return;
     }
-    setOutcome(null);
+    clearOutcome();
     confirmShifts.mutate(shiftsToConfirm(weekShifts), {
-      onSuccess: ({ confirmedShiftIds, refreshed }, sent) => {
-        const now = queryClient.getQueryData(staffLinkPageQuery(token).queryKey)?.shifts ?? [];
-        setOutcome((previous) => ({
-          answers: (previous?.answers ?? 0) + 1,
-          weekStart,
-          confirmedCount: refreshed ? countSentShiftsNowConfirmed({ sent, now }) : confirmedShiftIds.length,
-          newTimesCount: refreshed ? countShiftsWithNewTimes({ sent, confirmedShiftIds, now }) : 0,
-          refreshed,
-          dataUpdatedAt: queryClient.getQueryState(staffLinkPageQuery(token).queryKey)?.dataUpdatedAt ?? 0,
-        }));
+      onSuccess: (result, sent) => {
+        recordOutcome({ weekStart, result, sent });
       },
     });
   }
@@ -61,6 +97,6 @@ export function useConfirmWeeks(token: string) {
     isBusy,
     isConfirming: confirmShifts.isPending,
     confirmingShiftIds,
-    outcome: outcome?.dataUpdatedAt === dataUpdatedAt ? outcome : null,
+    outcome: shownOutcome,
   };
 }
