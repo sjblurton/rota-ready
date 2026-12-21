@@ -33,9 +33,11 @@ export function BankHolidaysThisWeekAlert({ rotaRef, today }: BankHolidaysThisWe
   );
   if (isPhone) {
     return (
-      <AccordionLine tone="info" icon={<Flag aria-hidden="true" className="size-4 shrink-0" />} label={title}>
-        {list}
-      </AccordionLine>
+      <div role="status">
+        <AccordionLine tone="info" icon={<Flag aria-hidden="true" className="size-4 shrink-0" />} label={title}>
+          {list}
+        </AccordionLine>
+      </div>
     );
   }
   return (
