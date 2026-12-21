@@ -30,6 +30,11 @@ export function saveRecord({ stateDir, pr }, record) {
   writeFileSync(recordFile({ stateDir, pr }), JSON.stringify(record), { mode: 0o600 });
 }
 
+export function tunnelConfigFile({ stateDir, pr }) {
+  return path.join(stateDir, `pr-${pr}-cloudflared.yml`);
+}
+
 export function removeRecord({ stateDir, pr }) {
   rmSync(recordFile({ stateDir, pr }), { force: true });
+  rmSync(tunnelConfigFile({ stateDir, pr }), { force: true });
 }

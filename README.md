@@ -393,17 +393,25 @@ To see what Draft with AI sent to Claude and what came back, put a logging proxy
 
 ### Test a PR on your phone
 
-`pnpm phone-test <pr> --wifi` puts a PR's dev app on a link your phone can open on the home Wi-Fi. It makes a copy of the PR's branch beside this checkout, a database of its own (`rota_ready_phone_<pr>`, seeded like `pnpm db:seed`), and the API and web app on free ports, so it runs beside your own copy of the app and never touches your dev Venue. It prints the link and the seeded sign-in.
+`pnpm phone-test <pr>` puts a PR's dev app on a web address you can open on your phone, at home or away. It makes a copy of the PR's branch beside this checkout, a database of its own (`rota_ready_phone_<pr>`, seeded like `pnpm db:seed`), and the API and web app on free ports, so it runs beside your own copy of the app and never touches your dev Venue. It prints the link and the seeded sign-in.
 
 One address serves everything. A small proxy sends `/auth/v1` to the local Supabase sign-in service and everything else to the web app, so a phone needs nothing from your computer but that address. It works for any PR, because it doesn't depend on the PR's own `vite.config.ts`.
 
 It only runs against the local database and the local sign-in service. If `DATABASE_URL` or `SUPABASE_URL` points anywhere else, it stops.
 
-There is no tunnel and no sign-in in front of the Wi-Fi link, so anyone on your network can open it. Use it only at home. `PHONE_TEST_WIFI_ADDRESS` picks the address when the command finds the wrong one. A link that works away from home, through a Cloudflare Tunnel behind Cloudflare Access, is a later part of #744.
+**Through a Cloudflare Tunnel (the default).** The link is a subdomain of your own domain, behind Cloudflare Access, so only your email can open it. The seeded password is in this public repo and Draft with AI can spend money, so the command never opens the tunnel unprotected:
+
+1. It starts the tunnel with a placeholder behind it that serves nothing.
+2. From outside, with no sign-in, it asks for `/`, `/api/health` and `/auth/v1/health`. Each must be sent to the Cloudflare Access login.
+3. Only then does it start the app. Any other answer, a timeout included, closes the tunnel, says why and exits with an error.
+
+The one-off setup needs your Cloudflare account. Run `pnpm phone-test:setup` and follow it: it installs nothing for you, but walks you through `cloudflared tunnel login`, a tunnel of its own, the subdomain, and the Access application with one Allow rule for your email. It saves `PHONE_TEST_HOSTNAME`, `PHONE_TEST_TUNNEL` and `PHONE_TEST_CREDENTIALS_FILE` to `.env`. See `.env.example`.
+
+**On the home Wi-Fi.** `pnpm phone-test <pr> --wifi` gives a link on your computer's home network address, with no tunnel and no Access. Anyone on that network can open it, so use it only at home. `PHONE_TEST_WIFI_ADDRESS` picks the address when the command finds the wrong one.
 
 The copy reaches no outside service except gov.uk's public Bank Holiday list, whatever `.env` says. The command forces `DRAFT_ENABLED=false` and empties `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL`, so nothing spends money on Claude. It sends email (`SMTP_URL`) to the local Supabase mail inbox. The gov.uk list is a public read-only request that sends nothing of ours, so it is left on. The database and the sign-in service must be local, or it refuses to start. After the servers are up, it checks that each port is answered by a process it started, and stops if not.
 
-`pnpm phone-test:stop <pr>` stops the processes the start command recorded, removes the PR's copy and drops its database. It stops a process only when its id and its start time, read from `/proc`, still match the record, and it stops everything started in its session (pnpm gives each script a process group of its own), with a forced stop for anything that ignores the first signal. If an id now belongs to something else, it touches nothing, keeps the record, the copy and the database, and exits with an error. After a restart it treats the old processes as gone. If you are sure the old process is gone, `pnpm phone-test:stop <pr> --forget` leaves that process alone and finishes the cleanup. The record and logs are in `~/.local/state/rota-ready-phone-test/`, outside the repo. The computer has to stay on and awake while you test.
+**Stop it.** `pnpm phone-test:stop <pr>` stops the processes the start command recorded, removes the PR's copy and drops its database. It stops a process only when its id and its start time, read from `/proc`, still match the record, and it stops the whole process group, with a forced stop for anything that ignores the first one. If an id now belongs to something else, it touches nothing, keeps the record, the copy and the database, and exits with an error. After a restart it treats the old processes as gone. If you are sure the old process is gone, `pnpm phone-test:stop <pr> --forget` leaves that process alone and finishes the cleanup. The record and logs are in `~/.local/state/rota-ready-phone-test/`, outside the repo. The computer has to stay on and awake while you test.
 
 `docs/phone-testing.md` is the page an agent follows to send you the link.
 
@@ -452,8 +460,9 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm in-turn <command>` | Runs a heavy test command, such as the journey, once no other checkout on this computer is running one, and leaves two processor threads free. |
 | `pnpm wt <dir> [<branch>]` | Adds a worktree at `<dir>`, detached on `origin/<branch>` (default `main`), copies `.env` into it and installs. |
 | `pnpm wt:done <dir>` | Removes the worktree once everything in it is committed and pushed. |
-| `pnpm phone-test <pr> --wifi` | Opens a PR's dev app on a link for your phone on the home Wi-Fi. See [Test a PR on your phone](#test-a-pr-on-your-phone). |
+| `pnpm phone-test <pr> [--wifi]` | Opens a PR's dev app on a link for your phone, through a Cloudflare Tunnel behind Cloudflare Access, or on the home Wi-Fi with `--wifi`. See [Test a PR on your phone](#test-a-pr-on-your-phone). |
 | `pnpm phone-test:stop <pr> [--forget]` | Stops what `pnpm phone-test` started for the PR, removes its copy and drops its database. |
+| `pnpm phone-test:setup` | Walks you through the one-off Cloudflare setup for the tunnel. |
 | `pnpm ci:wait <pr>` | Waits for CI on a PR's head commit (or `--main` for `main`), then prints every check and fails if any failed. |
 | `pnpm pr:shot <pr> <png>...` | Commits screenshots to the permanent `pr-screenshots` branch and prints an image line for each, for a PR body. |
 | `pnpm pr:wait [<pr>]` | Waits until a PR is merged, or any open PR when none is named, then lists the PRs still open. |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OUTSIDE_SERVICES_OFF, problemWithLocalServices, wifiAddress } from './phone-test-config.mjs';
+import { OUTSIDE_SERVICES_OFF, problemWithLocalServices, tunnelSettings, wifiAddress } from './phone-test-config.mjs';
 
 const LOCAL = {
   DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres',
@@ -32,6 +32,32 @@ describe('problemWithLocalServices', () => {
   describe('when an address is missing', () => {
     it('refuses', () => {
       expect(problemWithLocalServices({ DATABASE_URL: LOCAL.DATABASE_URL })).toContain('SUPABASE_URL must');
+    });
+  });
+});
+
+describe('tunnelSettings', () => {
+  describe('when a setting is missing', () => {
+    it('names it', () => {
+      expect(tunnelSettings({ PHONE_TEST_HOSTNAME: 'phone.example.com' }).problem).toContain(
+        'PHONE_TEST_TUNNEL, PHONE_TEST_CREDENTIALS_FILE',
+      );
+    });
+  });
+
+  describe('when the three settings are there', () => {
+    it('uses cloudflared from the path by default', () => {
+      const settings = tunnelSettings({
+        PHONE_TEST_HOSTNAME: 'phone.example.com',
+        PHONE_TEST_TUNNEL: 'tunnel-id',
+        PHONE_TEST_CREDENTIALS_FILE: '/credentials.json',
+      });
+      expect(settings).toEqual({
+        hostname: 'phone.example.com',
+        tunnel: 'tunnel-id',
+        credentialsFile: '/credentials.json',
+        cloudflared: 'cloudflared',
+      });
     });
   });
 });

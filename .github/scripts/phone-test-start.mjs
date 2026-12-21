@@ -1,13 +1,14 @@
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DEV_EMAIL, SEEDED_PASSWORD } from '../../apps/api/src/dev-seed/accounts/seeded-logins.ts';
 import { waitForServers } from '../../apps/api/src/dev-tools/dev-login/wait-for-servers.ts';
-import { OUTSIDE_SERVICES_OFF, problemWithLocalServices, wifiAddress } from './phone-test-config.mjs';
+import { OUTSIDE_SERVICES_OFF, problemWithLocalServices, tunnelSettings, wifiAddress } from './phone-test-config.mjs';
 import { isPortOwnedBySession } from './phone-test-listeners.mjs';
 import { startProcess } from './phone-test-processes.mjs';
-import { logFile, readRecord, saveRecord } from './phone-test-records.mjs';
-import { pickFreePort, run } from './phone-test-run.mjs';
+import { logFile, readRecord, saveRecord, tunnelConfigFile } from './phone-test-records.mjs';
+import { pickFreePort, pickFreePorts, run } from './phone-test-run.mjs';
 import { stopPhoneTest } from './phone-test-stop.mjs';
+import { openTunnelBehindAccess, tunnelConfig } from './phone-test-tunnel.mjs';
 
 const SERVER_TIMEOUT_MS = 180_000;
 
@@ -30,6 +31,34 @@ function openPullRequest({ pr, repoRoot, env }) {
   return { branch: headRefName };
 }
 
+async function openTunnel({ context, settings }) {
+  const { pr, stateDir, env, record, ports } = context;
+  const [publicPort, metricsPort] = await pickFreePorts(2);
+  ports.publicPort = publicPort;
+  ports.metricsPort = metricsPort;
+  const configFile = tunnelConfigFile({ stateDir, pr });
+  writeFileSync(configFile, tunnelConfig({ ...settings, publicPort: ports.publicPort }), { mode: 0o600 });
+  const startTunnel = () => {
+    const started = startProcess({
+      name: 'cloudflared',
+      command: settings.cloudflared,
+      args: ['tunnel', '--config', configFile, '--metrics', `127.0.0.1:${ports.metricsPort}`, '--no-autoupdate', 'run'],
+      cwd: stateDir,
+      env,
+      logFile: logFile({ stateDir, pr, name: 'cloudflared' }),
+    });
+    record.processes.push(started);
+    saveRecord({ stateDir, pr }, record);
+    return started;
+  };
+  return openTunnelBehindAccess({
+    publicPort: ports.publicPort,
+    metricsPort: ports.metricsPort,
+    outsideOrigin: `https://${settings.hostname}`,
+    startTunnel,
+  });
+}
+
 function startRecorded({ context, name, command, args, cwd, env }) {
   const { pr, stateDir, record } = context;
   const started = startProcess({ name, command, args, cwd, env, logFile: logFile({ stateDir, pr, name }) });
@@ -46,7 +75,7 @@ function requireOwnPort({ context, name, port }) {
   }
 }
 
-async function buildStack({ context, branch, originOf, bindHost }) {
+async function buildStack({ context, branch, originOf, bindHost, releasePublicPort = async () => {} }) {
   const { pr, stateDir, repoRoot, env, record, ports } = context;
   const databaseUrl = new URL(env.DATABASE_URL);
   const { worktreeDirectory, databaseName } = context;
@@ -143,6 +172,7 @@ async function buildStack({ context, branch, originOf, bindHost }) {
   }
   requireOwnPort({ context, name: 'api', port: ports.apiPort });
   requireOwnPort({ context, name: 'web', port: ports.webPort });
+  await releasePublicPort();
   startRecorded({
     context,
     name: 'proxy',
@@ -169,15 +199,38 @@ async function buildStack({ context, branch, originOf, bindHost }) {
   return publicOrigin;
 }
 
-async function startAndOpen({ context, branch }) {
+async function startAndOpen({ context, branch, settings }) {
   const { address } = context;
-  const origin = await buildStack({
-    context,
-    branch,
-    originOf: (publicPort) => `http://${address}:${publicPort}`,
-    bindHost: address,
-  });
-  return { isStarted: true, origin };
+  if (address) {
+    const origin = await buildStack({
+      context,
+      branch,
+      originOf: (publicPort) => `http://${address}:${publicPort}`,
+      bindHost: address,
+    });
+    return { isStarted: true, origin };
+  }
+  const tunnel = await openTunnel({ context, settings });
+  if (!tunnel.isOpen) {
+    return {
+      isStarted: false,
+      lines: [
+        `Cloudflare Access is not protecting https://${settings.hostname}, so no tunnel was opened: ${tunnel.reason}`,
+      ],
+    };
+  }
+  try {
+    const origin = await buildStack({
+      context,
+      branch,
+      originOf: () => `https://${settings.hostname}`,
+      bindHost: '127.0.0.1',
+      releasePublicPort: tunnel.releasePublicPort,
+    });
+    return { isStarted: true, origin };
+  } finally {
+    await tunnel.releasePublicPort();
+  }
 }
 
 async function cleanUpAfter({ failure, cleanup }) {
@@ -213,18 +266,19 @@ function problemBeforeStart({ pr, stateDir, repoRoot, env, worktreeDirectory, da
 }
 
 export async function startPhoneTest({ pr, isWifi, stateDir, repoRoot, env }) {
-  if (!isWifi) {
-    return refusal('Only --wifi works so far: the Cloudflare Tunnel is a later part of #744.');
-  }
   const worktreeDirectory = path.resolve(repoRoot, '..', `rota-ready-phone-${pr}`);
   const databaseName = `rota_ready_phone_${pr}`;
   const problem = problemBeforeStart({ pr, stateDir, repoRoot, env, worktreeDirectory, databaseName });
   if (problem) {
     return refusal(problem);
   }
-  const address = wifiAddress({ env });
-  if (!address) {
+  const address = isWifi ? wifiAddress({ env }) : undefined;
+  if (isWifi && !address) {
     return refusal('Found no home network address. Set PHONE_TEST_WIFI_ADDRESS in .env.');
+  }
+  const settings = tunnelSettings(env);
+  if (!isWifi && settings.problem) {
+    return refusal(settings.problem);
   }
   const pullRequest = openPullRequest({ pr, repoRoot, env });
   if (pullRequest.problem) {
@@ -247,10 +301,14 @@ export async function startPhoneTest({ pr, isWifi, stateDir, repoRoot, env }) {
   const cleanup = () => stopPhoneTest({ pr, stateDir, repoRoot, env });
   let result;
   try {
-    result = await startAndOpen({ context, branch: pullRequest.branch });
+    result = await startAndOpen({ context, branch: pullRequest.branch, settings });
   } catch (error) {
     await cleanUpAfter({ failure: error, cleanup });
     throw error;
+  }
+  if (!result.isStarted) {
+    await cleanUpAfter({ failure: new Error(result.lines.join('\n')), cleanup });
+    return result;
   }
   return {
     isStarted: true,
