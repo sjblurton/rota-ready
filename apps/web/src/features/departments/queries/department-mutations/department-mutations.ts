@@ -41,15 +41,17 @@ function useShowDepartmentError(form: DepartmentNameForm) {
 type DepartmentNameOptions = { form: DepartmentNameForm; onSuccess: () => void };
 
 export function useAddDepartment(venueId: string, { form, onSuccess }: DepartmentNameOptions) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const showError = useShowDepartmentError(form);
   return useMutation({
-    mutationFn: async (request: NewDepartment) => {
-      const department = await apiPost(departmentsPath(venueId), request, departmentSchema);
-      await queryClient.query(openingHoursQuery({ venueId, departmentId: department.id }));
-      return department;
-    },
-    onSuccess: (department, request) => {
+    mutationFn: (request: NewDepartment) => apiPost(departmentsPath(venueId), request, departmentSchema),
+    onSuccess: async (department, request) => {
+      const openingHours = openingHoursQuery({ venueId, departmentId: department.id });
+      await queryClient.query(openingHours).catch((error: unknown) => {
+        queryClient.removeQueries({ queryKey: openingHours.queryKey, exact: true });
+        toastApiError(t, error);
+      });
       addToDepartments(queryClient, { venueId, added: department, request });
       forgetRotas(queryClient, venueId);
       onSuccess();

@@ -25,7 +25,7 @@ export function useSetOpeningHours(
       queryClient.setQueryData(openingHoursQuery(department).queryKey, openingHours);
       forgetRotas(queryClient, department.venueId);
       if (withShiftNeeds) {
-        await reloadShiftNeeds(queryClient, department);
+        await reloadShiftNeeds(queryClient, department).catch((error: unknown) => toastApiError(t, error));
       }
       onSuccess();
     },
