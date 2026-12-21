@@ -5,7 +5,7 @@ import { addDays } from '@rota-ready/shared';
 import { encodeGif, type RgbaFrame } from './gif';
 import { answerGovUkWith } from './gov-uk-stub';
 import { required } from './required';
-import { logIn, signInOwner, staffLinkOf, staffMemberNamed, thisWeekShownTo, type Owner } from './seed';
+import { logIn, putVenueOnPlan, signInOwner, staffLinkOf, staffMemberNamed, thisWeekShownTo, type Owner } from './seed';
 
 const IMAGES = new URL('../../../docs/images/', import.meta.url);
 const SEEDED_OWNER = { email: 'dev@seeded.com', password: 'seeded' };
@@ -147,13 +147,30 @@ test.describe.serial('README and landing page images', () => {
   });
 
   test('Send Updates listing who to tell, with what changed', async () => {
-    await page.getByRole('button', { name: 'Send Updates' }).click();
+    await test.step('put the Venue on Free, which lists who to tell instead of emailing', async () => {
+      await putVenueOnPlan(venueId, 'free');
+      await page.reload();
+    });
+
     const dialog = page.getByRole('alertdialog');
-    await dialog.getByRole('button', { name: 'Send Updates' }).click();
-    await expect(dialog.getByRole('list', { name: 'Staff Members to notify' })).toBeVisible();
+
+    await test.step('open the Send Updates confirmation', async () => {
+      await page.getByRole('button', { name: 'Send Updates' }).click();
+      await expect(dialog, 'the Send Updates confirmation did not open').toBeVisible();
+    });
+
+    await test.step('send the updates', async () => {
+      await dialog.getByRole('button', { name: 'Send Updates' }).click();
+      await expect(
+        dialog.getByRole('list', { name: 'Staff Members to notify' }),
+        'the Updates dialog on Free did not list the Staff Members to notify',
+      ).toBeVisible();
+    });
+
     await shoot(browser, page, { name: 'send-updates', element: dialog });
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
+    await putVenueOnPlan(venueId, 'preview');
   });
 
   test('the Staff tab with Hours and Unavailable dates', async () => {
