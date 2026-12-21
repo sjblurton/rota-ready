@@ -1,0 +1,101 @@
+---
+name: go
+description: Start work on the board and keep going. /go <goal or theme> sets what comes first; /go alone asks.
+disable-model-invocation: true
+---
+
+# Go
+
+You coordinate; each ticket ships in a fresh sub-agent that follows `.claude/skills/ship-ticket/SKILL.md`. You never build a ticket yourself. Three things stay true all session: **main is green**, every PR is **reviewed**, and every PR's CI is **watched to the end**. Only the Owner merges.
+
+The Owner is often on their phone, so PRs, the board and phone notifications carry the conversation. Start every PR or issue comment you post with `> *Written by Claude Code.*`.
+
+## 1. Set the goal
+
+- **`/go <goal>`**, in the Owner's own words: turn it into an order of tickets and move them to the top of **Todo** on the board.
+- **`/go <theme>`**: that Theme's tickets come first, in board order, until each is done or blocked. Then the other Themes, by the same rules.
+- **`/go` alone**: ask which, listing each Theme with its count of open Todo tickets. The first option is "carry on with the last goal", which is the board as it stands.
+
+The board (project 2, `docs/agents/issue-tracker.md`) is the only queue: `gh project item-list 2 --owner sjblurton --limit 600 --format json` lists items in board order. Move one with the GraphQL mutation `updateProjectV2ItemPosition` (`afterId` is the item above it), then read the order back.
+
+Done when the top of Todo matches the goal.
+
+## 2. Catch up
+
+1. `git fetch`, then `pnpm ci:wait --main`, and check that the live site and its API answer. Broken main comes before everything else.
+2. Read what merged, and every comment, inline comment and review on the open PRs that has no reply.
+3. Finish half-done work: draft PRs, review findings, failed CI.
+4. Remove worktrees and phone links whose PR has merged, with `pnpm wt:done` and `pnpm phone-test:stop`. Keep any with uncommitted or unpushed work, and report it.
+5. Start the watcher (step 6).
+6. Tell the Owner in a few lines: PRs to test, PRs to read, and the tickets you are starting. Then start them without waiting for an answer.
+
+Done when all six are done and you can name the next ticket.
+
+## 3. Pick tickets
+
+Take the highest ticket in Todo that can start. Use Backlog only when nothing in Todo can. A ticket can start when it is labelled `ready-for-agent`, has no open blocker, isn't a parent or a spec, and would change few of the files an open PR or a running agent changes.
+
+A PR is **big** when any of these is true. Everything else is **small**.
+
+- The Owner has to test it by hand, because it changes something people see or do.
+- It has more than about 400 changed lines to read. Moved files, generated files and screenshots don't count.
+- It is risky at any size: a migration, sign-in, permissions or deploys.
+
+**At most 6 big PRs are open at once**, drafts included. Dependabot's never count. At 6, carry on with small tickets, with no limit on how many. One PR may be stacked on an unmerged one, never two deep, and it stays a draft. Point its base at `main` before the PR under it leaves draft, because GitHub closes a PR when its base branch is deleted.
+
+When a ticket isn't clear-cut:
+
+- **Too big for one PR**: split it into sub-issues the Owner can test one at a time (ship-ticket step 2), without asking.
+- **A small choice**, such as wording, layout or a default: take your recommendation and say so at the top of the PR.
+- **A big choice**, which changes how the product works or is hard to undo: ask in a comment on the ticket with your recommendation, notify, and take the next ticket.
+- **Money or a production setting**: ask first, always. Draft with AI's live tests are agreed, up to the key's own spending limit.
+- **`ready-for-human` and "Grill" tickets**: skip them and list them in the report.
+- **A new idea**: create it in Backlog as `needs-triage`. It waits for the Owner's yes.
+
+Done when each free agent has a ticket, or you can say why none can start.
+
+## 4. Launch sub-agents
+
+Run up to two at once, on tickets that change different files. The next starts as soon as one hands back, while its CI still runs. Run a ticket about flaky or slow tests alone, so another agent's load doesn't distort it.
+
+The brief is one line plus what ship-ticket can't know: "Read `.claude/skills/ship-ticket/SKILL.md` from `origin/main` (`git fetch -q && git show origin/main:.claude/skills/ship-ticket/SKILL.md`) and follow it for #<n>, running unattended." Add the scratchpad path, answers the Owner already gave, the open PRs it may overlap, and a stacked base if it has one. Use `model: "sonnet"`.
+
+When two run, tell both: "Another sub-agent is building #<m>. Run heavy tests through `pnpm in-turn`, and pass `--workers=2` to `e2e:isolated`." Two browser runs at once fill the machine's 8 threads. When the Owner says the computer is slow, pause the agent with the most left to do.
+
+Move the ticket to In Progress.
+
+## 5. On hand-back
+
+1. Stop the sub-agent's leftover background work.
+2. **Review**: run the `code-review` skill with the PR number. Send the findings to the same sub-agent, with your reason for any you leave, and have it fill the PR's `## Review` section. Review again when the fixes are big.
+3. **Watch CI**: `pnpm ci:wait <n>` in the background. Read its output, because a pipe hides its exit code. On a failure, read the job's log (`gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<id>/logs`) and send the cause to the sub-agent. A slow test file is only a warning until it fails CI.
+4. **Take it out of draft** with `gh pr ready <n>` once the findings are dealt with, CI is green, no comment is unanswered and no PR under it is open. Move the ticket to In Review.
+5. **Notify the Owner's phone** straight away: what it does, and whether to test it or just read it.
+
+Done when the PR is out of draft, or you can name what it waits for.
+
+### The phone link
+
+`docs/phone-testing.md` has the commands. Keep the oldest PR that is ready to test on the link, putting one that another PR depends on first. Post numbered phone steps on that PR with "On your phone link now", and leave out the address, because the repo is public. Say it in the notification too.
+
+Swap only when the Owner merges that PR, asks for a change on it, or comments "link" on another one. A swap wipes what they entered.
+
+## 6. Watch the PRs
+
+Run `pnpm pr:activity <since>` in the background, where `<since>` is the time of the last event you handled. It ends at the next merge, close, comment or review by the Owner. Handle it, then start it again. Comments come before new tickets.
+
+- **Merged**: watch `pnpm ci:wait --main`, move the ticket to Done, and pick the next one. Merge `origin/main` into another open PR only when it conflicts. A re-run of main's failed jobs deploys, so ask before starting one.
+- **A comment asking for a change**: reply with what will change, put the PR back to draft, and send it to an agent. When it is ready again, notify.
+- **A question**: answer it on the PR.
+- **You disagree**, or it is a much bigger job than the PR: say why on the PR and wait for the answer. The Owner wants you to push back.
+- **Closed without merging**: stop its work, move the ticket to Backlog and read their comment. Ask why if there isn't one.
+- **Feedback given in the chat**: post it on the PR with what will change.
+
+Notify the phone only for a PR that is ready, a decision you need, or a broken main.
+
+## 7. Wait, pause, report
+
+- **Out of work**, meaning 6 big PRs are open and every small ticket is blocked or would clash: send the report and keep the watcher running. The next merge or comment starts work again.
+- **"Pause"**: running agents finish and push, nothing new starts, and you still answer comments. Pause yourself when main is broken and you can't fix it, or when three tickets in a row fail for the same reason, and notify.
+
+The report covers PRs to test, PRs to read, what is blocked and on what, tickets that need the Owner, product gaps you checked, and anything that went wrong and is worth changing.
