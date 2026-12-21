@@ -25,6 +25,8 @@
     "waitingForApi": "This page will load when Rota Ready is back."
   },
   "errors": {
+    "shiftChangedNotSaved": "That Shift changed, so your answer wasn't saved.",
+    "offlineNotSaved": "You're offline, so that wasn't saved.",
     "generic": "Something went wrong. Please try again.",
     "invalidRequest": "Check what you entered and try again.",
     "notFound": "We couldn't find what you were looking for.",

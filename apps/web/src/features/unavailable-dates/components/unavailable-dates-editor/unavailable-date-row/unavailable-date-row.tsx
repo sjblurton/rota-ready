@@ -1,6 +1,7 @@
 import type { UnavailableDate } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/shadcn/components/ui/item';
 import { useUnavailableDateText } from '@/features/unavailable-dates/hooks/unavailable-date-text/unavailable-date-text';
 import { useRemoveUnavailableDate } from '../unavailable-date-mutations/unavailable-date-mutations';
 
@@ -16,20 +17,24 @@ export function UnavailableDateRow({ venueId, unavailableDate }: UnavailableDate
   const dates = datesOf(unavailableDate);
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <span className="font-medium">{dates}</span>
-        {unavailableDate.note && <span className="break-words text-muted-foreground">{unavailableDate.note}</span>}
-      </span>
-      <Button
-        variant="ghost"
-        size="sm"
-        aria-label={t('unavailableDates.removeLabel', { dates })}
-        disabled={remove.isPending}
-        onClick={() => remove.mutate()}
-      >
-        {t('unavailableDates.remove')}
-      </Button>
-    </li>
+    <Item role="listitem" variant="outline" size="sm" className="justify-between">
+      <ItemContent className="min-w-0 flex-row flex-wrap items-baseline gap-x-2">
+        <ItemTitle className="line-clamp-none">{dates}</ItemTitle>
+        {unavailableDate.note && (
+          <ItemDescription className="line-clamp-none break-words">{unavailableDate.note}</ItemDescription>
+        )}
+      </ItemContent>
+      <ItemActions>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={t('unavailableDates.removeLabel', { dates })}
+          disabled={remove.isPending}
+          onClick={() => remove.mutate()}
+        >
+          {t('unavailableDates.remove')}
+        </Button>
+      </ItemActions>
+    </Item>
   );
 }

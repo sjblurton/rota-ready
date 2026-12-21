@@ -141,7 +141,7 @@ export async function screenshotCloseUp(element: Locator, { name, browserName, t
   await element.screenshot({ path: `${stem}-close-up-${name}.png` });
 }
 
-async function waitForAnimations(inside: Locator) {
+export async function waitForAnimations(inside: Locator) {
   await inside.evaluate((element) =>
     Promise.allSettled(
       element

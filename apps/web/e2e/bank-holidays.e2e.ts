@@ -77,6 +77,10 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     return bankHolidaysThisWeek().getByRole('listitem');
   }
 
+  function bankHolidayLine() {
+    return page.getByRole('button', { name: '1 Bank Holiday this week' });
+  }
+
   function bankHolidaysSection() {
     return page.getByRole('region', { name: 'Bank Holidays' });
   }
@@ -254,5 +258,67 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
       inAlertWithoutOffer(stAndrews()),
       inAlertWithoutOffer(spring()),
     ]);
+  });
+
+  test.describe('on a phone', () => {
+    test.beforeAll(async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+    });
+
+    test.afterAll(async () => {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    });
+
+    test('shows the Bank Holiday box as one closed line, at least 44 px tall', async ({ browserName }, testInfo) => {
+      await page.goto(`/venues/${venueId}/rota/${addDays(thisWeek, 42)}`);
+      await expect(bankHolidayLine()).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.getByText(summer().title)).toBeHidden();
+      expect((await bankHolidayLine().boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+      await screenshotCloseUp(page.getByRole('main'), { name: 'phone-bank-holiday-line', browserName, testInfo });
+    });
+
+    test('opens from the keyboard to the name, the date and the button that makes it a Special Day', async ({
+      browserName,
+    }, testInfo) => {
+      await bankHolidayLine().focus();
+      await page.keyboard.press('Enter');
+      await expect(bankHolidayLine()).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByRole('listitem').filter({ hasText: summer().title })).toHaveText(inAlert(summer()));
+      await expect(makeItASpecialDay(summer())).toBeVisible();
+      await screenshotCloseUp(page.getByRole('main'), { name: 'phone-bank-holiday-open', browserName, testInfo });
+    });
+
+    test('closes again when the line is pressed', async () => {
+      await bankHolidayLine().focus();
+      await page.keyboard.press('Enter');
+      await expect(bankHolidayLine()).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    test('starts closed in a Week already looked at, after being opened in the Week before it', async () => {
+      await page.goto(`/venues/${venueId}/rota/${addDays(thisWeek, 7)}`);
+      const lineBefore = page.getByRole('button', { name: '2 Bank Holidays this week' });
+      await page.getByRole('link', { name: 'Next Week' }).click();
+      await expect(bankHolidayLine()).toBeVisible();
+      await page.getByRole('link', { name: 'Previous Week' }).click();
+      await lineBefore.click();
+      await expect(lineBefore).toHaveAttribute('aria-expanded', 'true');
+      await page.getByRole('link', { name: 'Next Week' }).click();
+      await expect(bankHolidayLine()).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.getByText(easter().title)).toBeHidden();
+    });
+
+    test('names a Bank Holiday already gone by without offering the Special Day', async () => {
+      await page.goto(`/venues/${venueId}/rota/${addDays(thisWeek, -7)}`);
+      await bankHolidayLine().click();
+      const gone = inAlertWithoutOffer(victoriaDay());
+      await expect(page.getByText(gone)).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Make it a Special Day/ })).toHaveCount(0);
+    });
+
+    test('shows nothing in a Week without a Bank Holiday', async () => {
+      await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
+      await expect(page.getByRole('heading', { name: /^Week of/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: /Bank Holidays? this week/ })).toHaveCount(0);
+    });
   });
 });

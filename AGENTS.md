@@ -67,7 +67,7 @@ Code carries its own meaning, and TS/JS has no comments (ADR-0011, enforced by `
 
 ## Phone testing
 
-When the Owner asks for a link to test a PR on their phone, read `docs/phone-testing.md`: run `pnpm phone-test <pr> --wifi`, then send the link, the sign-in and numbered test steps. Never open the app to the internet by hand, and stop it with `pnpm phone-test:stop <pr>` when the Owner is done.
+When the Owner asks for a link to test a PR on their phone, read `docs/phone-testing.md`: run `pnpm phone-test <pr>`, then send the link, the sign-in and numbered test steps. Never open the link unprotected, and stop it with `pnpm phone-test:stop <pr>` when the Owner is done.
 
 ## Coding standards
 

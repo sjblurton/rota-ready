@@ -43,9 +43,12 @@ export class ApiError extends Error {
 }
 
 class ApiDownError extends Error {
-  constructor() {
+  readonly wasOfflineBeforeSending: boolean;
+
+  constructor(wasOfflineBeforeSending = false) {
     super('The API is down');
     this.name = 'ApiDownError';
+    this.wasOfflineBeforeSending = wasOfflineBeforeSending;
   }
 }
 
@@ -62,6 +65,17 @@ export function isReportedApiFailure(error: unknown) {
 
 export function isApiDown(error: unknown) {
   return error instanceof ApiDownError;
+}
+
+export function wasNotSentBecauseOffline(error: unknown) {
+  return error instanceof ApiDownError && error.wasOfflineBeforeSending;
+}
+
+export function asFailureAfterEarlierRequest(error: unknown) {
+  if (wasNotSentBecauseOffline(error)) {
+    return new ApiDownError(false);
+  }
+  return error;
 }
 
 export function retryUnlessNotFound(failures: number, error: unknown) {
@@ -93,9 +107,9 @@ function cancelledByCaller(signal: AbortSignal) {
   return signal.aborted && signal.reason !== gaveUpWaiting;
 }
 
-function outageFound(outage: ApiOutage): never {
+function outageFound(outage: ApiOutage, wasOfflineBeforeSending = false): never {
   reportApiOutage(outage);
-  throw new ApiDownError();
+  throw new ApiDownError(wasOfflineBeforeSending);
 }
 
 async function failureOf(response: Response, method: Method, path: string) {
@@ -135,12 +149,13 @@ async function apiFetch({ method, path, signal, body }: ApiFetchArguments) {
     init.body = JSON.stringify(body);
   }
   noteApiCalled();
+  const wasOfflineBeforeSending = !navigator.onLine;
   const response = await fetch(`${apiBaseUrl}${path}`, init).catch((error: unknown) => {
     if (cancelledByCaller(signal)) {
       throw error;
     }
     reportApiNetworkFailure({ method, path });
-    return outageFound(unreachableOutage());
+    return outageFound(unreachableOutage(), wasOfflineBeforeSending);
   });
   if (!response.ok) {
     return failureOf(response, method, path);

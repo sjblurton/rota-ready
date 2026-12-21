@@ -2,6 +2,7 @@ import { endpoint, type EndpointGroup } from '#src/contracts/endpoint.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import type { MapBrowserStack } from '#src/modules/error-records/map-browser-stack/map-browser-stack.js';
+import type { AlertNewError } from '#src/modules/error-records/new-error-alert/create-new-error-alerter.js';
 import { createStaffLinkReportLimit } from '#src/modules/staff-link-reports/staff-link-report-limit.js';
 import { confirmShownShiftsContract } from '#src/routes/staff-links/confirm-shown-shifts/confirm-shown-shifts-contract.js';
 import { confirmShownShiftsController } from '#src/routes/staff-links/confirm-shown-shifts/confirm-shown-shifts-controller.js';
@@ -23,9 +24,15 @@ type StaffLinkEndpointsArguments = {
   db: Db;
   clock: Clock;
   mapBrowserStack: MapBrowserStack;
+  alertNewError: AlertNewError;
 };
 
-export function staffLinkEndpoints({ db, clock, mapBrowserStack }: StaffLinkEndpointsArguments): EndpointGroup {
+export function staffLinkEndpoints({
+  db,
+  clock,
+  mapBrowserStack,
+  alertNewError,
+}: StaffLinkEndpointsArguments): EndpointGroup {
   const reportLimit = createStaffLinkReportLimit(clock);
   return {
     tag: 'Staff Links',
@@ -41,7 +48,9 @@ export function staffLinkEndpoints({ db, clock, mapBrowserStack }: StaffLinkEndp
       ),
       endpoint(
         recordStaffLinkErrorContract,
-        recordStaffLinkErrorController(createRecordStaffLinkErrorService({ db, clock, mapBrowserStack, reportLimit })),
+        recordStaffLinkErrorController(
+          createRecordStaffLinkErrorService({ db, clock, mapBrowserStack, reportLimit, alertNewError }),
+        ),
       ),
       endpoint(
         recordStaffLinkPageViewContract,

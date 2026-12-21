@@ -24,6 +24,7 @@ import { specialDayEndpoints } from '#src/routes/special-days/special-day-router
 import { staffMemberEndpoints } from '#src/routes/staff-members/staff-member-router.js';
 import { shiftNeedEndpoints } from '#src/routes/shift-needs/shift-need-router.js';
 import { staffLinkEndpoints } from '#src/routes/staff-links/staff-link-router.js';
+import { createNewErrorAlerter } from '#src/modules/error-records/new-error-alert/create-new-error-alerter.js';
 import { createApiErrorRecorder } from '#src/modules/error-records/api-error-recorder.js';
 import { withoutStaffLinkToken } from '#src/modules/staff-links/staff-link-token.js';
 import { unavailableDateEndpoints } from '#src/routes/unavailable-dates/unavailable-date-router.js';
@@ -87,7 +88,8 @@ export function createApp(dependencies: AppDependencies): Express {
   );
   app.use(express.json());
 
-  const recordApiFailure = createApiErrorRecorder({ db, clock, logger, appVersion });
+  const alertNewError = createNewErrorAlerter({ emailSender, operatorEmails, webUrl, clock, logger });
+  const recordApiFailure = createApiErrorRecorder({ db, clock, logger, appVersion, alertNewError });
 
   const mapBrowserStack = createBrowserStackMapper({ webUrl, source: sourceMapSource, clock });
   const isDraftAvailableFor = draftAvailability(answerModel, draftEnabled);
@@ -96,7 +98,7 @@ export function createApp(dependencies: AppDependencies): Express {
     roleEndpoints({ db, clock }),
     healthEndpoints({ db }),
     userEndpoints({ db }),
-    browserErrorEndpoints({ db, clock, mapBrowserStack }),
+    browserErrorEndpoints({ db, clock, mapBrowserStack, alertNewError }),
     usageEndpoints({ db, clock }),
     operatorEndpoints({ db, clock }),
     venueEndpoints({
@@ -114,7 +116,7 @@ export function createApp(dependencies: AppDependencies): Express {
     managerEndpoints({ db }),
     specialDayEndpoints({ db, clock }),
     staffMemberEndpoints({ db, clock, staffLinkKey }),
-    staffLinkEndpoints({ db, clock, mapBrowserStack }),
+    staffLinkEndpoints({ db, clock, mapBrowserStack, alertNewError }),
     shiftEndpoints({ db, clock }),
     rotaEndpoints({
       db,

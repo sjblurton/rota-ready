@@ -16,16 +16,10 @@ function bankHolidayFollowedBy(specialDay: SpecialDay): BankHoliday | null {
   return specialDay.followsBankHoliday && { title: specialDay.followsBankHoliday.title, date: specialDay.date };
 }
 
-export function useEditSpecialDayForm(venueId: string, specialDay: SpecialDay, onDone: () => void) {
-  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
-  const form = useSpecialDayForm(specialDayFormValues(specialDay, departments));
-  const bankHoliday = bankHolidayFollowedBy(specialDay);
+type SpecialDayFormReturn = ReturnType<typeof useSpecialDayForm>;
+
+function useChangeScope(form: SpecialDayFormReturn, specialDay: SpecialDay) {
   const [scope, setScope] = useState<ChangeScope>(changeScope.everyYear);
-  const edit = useEditSpecialDay({ venueId, specialDayId: specialDay.id }, { form, onSuccess: onDone });
-  const oneYearMutation = useAddSpecialDay(venueId, { form, onSuccess: onDone });
-  const remove = useRemoveSpecialDay({ venueId, specialDayId: specialDay.id }, { onSuccess: onDone });
-  const isSaving = edit.isPending || oneYearMutation.isPending || remove.isPending;
-  const isOneYearOnly = scope === changeScope.oneYear;
 
   function chooseScope(nextScope: ChangeScope) {
     setScope(nextScope);
@@ -33,6 +27,38 @@ export function useEditSpecialDayForm(venueId: string, specialDay: SpecialDay, o
     form.setValue('date', specialDay.date);
     form.setValue('repeatsEveryYear', nextScope === changeScope.everyYear);
   }
+
+  return { scope, isOneYearOnly: scope === changeScope.oneYear, chooseScope };
+}
+
+function useSpecialDayChanges({
+  venueId,
+  specialDay,
+  form,
+  onDone,
+}: {
+  venueId: string;
+  specialDay: SpecialDay;
+  form: SpecialDayFormReturn;
+  onDone: () => void;
+}) {
+  const edit = useEditSpecialDay({ venueId, specialDayId: specialDay.id }, { form, onSuccess: onDone });
+  const oneYearMutation = useAddSpecialDay(venueId, { form, onSuccess: onDone });
+  const remove = useRemoveSpecialDay({ venueId, specialDayId: specialDay.id }, { onSuccess: onDone });
+  return {
+    edit,
+    oneYearMutation,
+    remove,
+    isSaving: edit.isPending || oneYearMutation.isPending || remove.isPending,
+  };
+}
+
+export function useEditSpecialDayForm(venueId: string, specialDay: SpecialDay, onDone: () => void) {
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const form = useSpecialDayForm(specialDayFormValues(specialDay, departments));
+  const bankHoliday = bankHolidayFollowedBy(specialDay);
+  const { scope, isOneYearOnly, chooseScope } = useChangeScope(form, specialDay);
+  const { edit, oneYearMutation, remove, isSaving } = useSpecialDayChanges({ venueId, specialDay, form, onDone });
 
   function save(request: SpecialDayRequest) {
     if (isOneYearOnly) {

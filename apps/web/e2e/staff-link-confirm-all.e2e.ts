@@ -584,13 +584,13 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
 
     await confirmAllButton.click();
 
-    await expect(colleaguePage.getByText(apiDownLine)).toBeVisible();
+    await expect(colleaguePage.getByText(apiDownLine).first()).toBeVisible();
     await expect(colleaguePage.getByRole('status').filter({ hasText: 'Confirming' })).toBeHidden();
     await expect(colleaguePage.getByRole('button', { name: /^Confirm your Shift/ }).first()).toBeEnabled();
     await expect(colleaguePage.getByText('Confirmed', { exact: true })).toHaveCount(0);
 
     await context.setOffline(false);
-    await expect(colleaguePage.getByText(apiDownLine)).toBeHidden({ timeout: 20_000 });
+    await expect(colleaguePage.getByText(apiDownLine).first()).toBeHidden({ timeout: 20_000 });
     await confirmAllButton.click();
 
     await expect(colleaguePage.getByRole('status').filter({ hasText: 'confirmed' })).toHaveText(
@@ -615,7 +615,7 @@ test.describe.serial('Staff Link: confirm all of a Week at once, on a phone', ()
     await expect(colleaguePage.getByText('Confirmed', { exact: true })).toHaveCount(0);
 
     await colleaguePage.unroute(confirmShiftsRequest);
-    await expect(colleaguePage.getByText(apiDownLine)).toBeHidden({ timeout: 20_000 });
+    await expect(colleaguePage.getByText(apiDownLine).first()).toBeHidden({ timeout: 20_000 });
     await confirmAllButton.click();
 
     await expect(colleaguePage.getByRole('status').filter({ hasText: 'confirmed' })).toHaveText(

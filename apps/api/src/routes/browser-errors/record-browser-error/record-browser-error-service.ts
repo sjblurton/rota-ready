@@ -3,6 +3,7 @@ import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import type { MapBrowserStack } from '#src/modules/error-records/map-browser-stack/map-browser-stack.js';
+import type { AlertNewError } from '#src/modules/error-records/new-error-alert/create-new-error-alerter.js';
 import { saveErrorOccurrence } from '#src/modules/error-records/save-error-occurrence.js';
 import { findVenueMembership } from '#src/modules/venues/venue-data.js';
 
@@ -10,12 +11,14 @@ type CreateRecordBrowserErrorServiceArguments = {
   db: Db;
   clock: Clock;
   mapBrowserStack: MapBrowserStack;
+  alertNewError: AlertNewError;
 };
 
 export function createRecordBrowserErrorService({
   db,
   clock,
   mapBrowserStack,
+  alertNewError,
 }: CreateRecordBrowserErrorServiceArguments) {
   return async function recordBrowserError(
     userId: string,
@@ -25,17 +28,18 @@ export function createRecordBrowserErrorService({
       return refuse(apiErrorCode.not_found);
     }
     const { stack, mapped } = await mapBrowserStack(report.stack);
-    return db.$transaction(async (tx) => {
-      await saveErrorOccurrence(tx, {
+    const newGroup = await db.$transaction((tx) =>
+      saveErrorOccurrence(tx, {
         ...report,
         stack,
         stackMapped: mapped,
         source: 'browser',
         userId,
         occurredAt: clock.now(),
-      });
-      return { ok: true };
-    });
+      }),
+    );
+    alertNewError(newGroup);
+    return { ok: true };
   };
 }
 

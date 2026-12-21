@@ -33,6 +33,27 @@ function lines(count) {
   return statements.join('\n');
 }
 
+function location({ start, end }) {
+  return { start: { line: start, column: 0 }, end: { line: end, column: 1 } };
+}
+
+function spanning(files) {
+  const entries = Object.entries(files).map(([file, { statements = [], functions = [], branches = [] }]) => {
+    const statementMap = Object.fromEntries(statements.map((statement, index) => [index, location(statement)]));
+    const s = Object.fromEntries(statements.map(({ count }, index) => [index, count]));
+    const functionMap = Object.fromEntries(
+      functions.map((function_, index) => [index, { name: 'f', decl: location(function_), loc: location(function_) }]),
+    );
+    const f = Object.fromEntries(functions.map(({ count }, index) => [index, count]));
+    const branchMap = Object.fromEntries(
+      branches.map((branch, index) => [index, { type: 'if', loc: location(branch), locations: [location(branch)] }]),
+    );
+    const b = Object.fromEntries(branches.map(({ count }, index) => [index, [count]]));
+    return [file, { path: file, statementMap, s, branchMap, b, fnMap: functionMap, f }];
+  });
+  return JSON.stringify(Object.fromEntries(entries));
+}
+
 describe('ci-report diff coverage', () => {
   let root;
   let report;
@@ -72,6 +93,13 @@ describe('ci-report diff coverage', () => {
       },
     });
     report = readFileSync(path.join(root, 'ci-report.md'), 'utf8');
+  }
+
+  function reportWith(journey) {
+    commitChange({ 'apps/web/src/hook.ts': lines(10) });
+    writeFile('apps/web/coverage/coverage-final.json', istanbul({ 'apps/web/src/hook.ts': { notRun: [3, 5, 8] } }));
+    writeFile('apps/web/journey-coverage/coverage-final.json', spanning({ 'src/hook.ts': journey }));
+    runReport();
   }
 
   let base;
@@ -139,6 +167,95 @@ describe('ci-report diff coverage', () => {
 
     it('names the file with its untested line', () => {
       expect(report).toMatch(/\| `page\.tsx` \| \[2\]\(/);
+    });
+  });
+
+  describe('when the journey maps a statement over lines that start no statement of its own', () => {
+    beforeEach(() => {
+      commitChange({ 'apps/web/src/hook.ts': lines(8) });
+      writeFile(
+        'apps/web/coverage/coverage-final.json',
+        istanbul({ 'apps/web/src/hook.ts': { notRun: [1, 2, 3, 4, 5, 6, 7, 8] } }),
+      );
+      writeFile(
+        'apps/web/journey-coverage/coverage-final.json',
+        spanning({
+          'src/hook.ts': {
+            statements: [
+              { start: 1, end: 4, count: 3 },
+              { start: 1, end: 2, count: 3 },
+              { start: 5, end: 8, count: 0 },
+              { start: 5, end: 5, count: 0 },
+            ],
+          },
+        }),
+      );
+      runReport();
+    });
+
+    it('counts the lines inside a statement the journey ran as run', () => {
+      expect(report).toContain('Changed code tested: 4 of 8 lines (50%)');
+    });
+
+    it('still lists the lines inside a statement the journey never ran', () => {
+      expect(report).toMatch(/\| `hook\.ts` \| \[5–8\]\(/);
+    });
+  });
+
+  describe('when an unmapped line sits inside a smaller location the journey did or did not run', () => {
+    const outer = { start: 1, end: 10, count: 3 };
+
+    describe('inside a branch arm that never ran, within a statement that ran', () => {
+      beforeEach(() => {
+        reportWith({ statements: [outer], branches: [{ start: 4, end: 6, count: 0 }] });
+      });
+
+      it('leaves that line not run', () => {
+        expect(report).toContain('Changed code tested: 3 of 4 lines (75%)');
+      });
+
+      it('lists the line', () => {
+        expect(report).toMatch(/\| `hook\.ts` \| \[5\]\(/);
+      });
+    });
+
+    describe('inside a function that never ran, within a statement that ran', () => {
+      beforeEach(() => {
+        reportWith({ statements: [outer], functions: [{ start: 4, end: 6, count: 0 }] });
+      });
+
+      it('leaves that line not run', () => {
+        expect(report).toContain('Changed code tested: 3 of 4 lines (75%)');
+      });
+    });
+
+    describe('inside a branch arm that ran', () => {
+      beforeEach(() => {
+        reportWith({ statements: [outer], branches: [{ start: 4, end: 6, count: 2 }] });
+      });
+
+      it('counts every line as run', () => {
+        expect(report).toContain('All 4 changed lines ran in tests.');
+      });
+    });
+  });
+
+  describe('when one journey entry lists a line as not run and another entry of the file spans it', () => {
+    beforeEach(() => {
+      commitChange({ 'apps/web/src/x.tsx': lines(6) });
+      writeFile('apps/web/coverage/coverage-final.json', istanbul({ 'apps/web/src/x.tsx': { notRun: [2, 3] } }));
+      writeFile(
+        'apps/web/journey-coverage/coverage-final.json',
+        spanning({
+          'src/x.tsx': { statements: [{ start: 2, end: 2, count: 0 }] },
+          'src/x.tsxtsr-split=component': { statements: [{ start: 1, end: 6, count: 4 }] },
+        }),
+      );
+      runReport();
+    });
+
+    it('keeps the listed line at not run and fills the unlisted one', () => {
+      expect(report).toContain('Changed code tested: 2 of 3 lines (67%)');
     });
   });
 

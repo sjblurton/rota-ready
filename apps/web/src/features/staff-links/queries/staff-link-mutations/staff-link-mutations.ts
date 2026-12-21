@@ -79,10 +79,12 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
           await refetchStaffLinkPage(queryClient, token);
           toast(t('errors.shiftChanged'));
         } catch (refetchError) {
-          void resetStaffLinkPage(queryClient, token);
-          if (!isApiDown(refetchError)) {
-            toast.error(t('errors.shiftChangedReload'));
+          if (isApiDown(refetchError)) {
+            toast.error(t('errors.shiftChangedNotSaved'));
+            return;
           }
+          void resetStaffLinkPage(queryClient, token);
+          toast.error(t('errors.shiftChangedReload'));
         }
         onSuccess?.();
         return;
@@ -107,7 +109,6 @@ export function useConfirmShownShifts(token: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: confirmAllMutationKey(token),
-    networkMode: 'always',
     mutationFn: async (shifts: StaffLinkShift[]) => {
       const { confirmedShiftIds } = await apiPost(
         confirmShiftsPath(token),
