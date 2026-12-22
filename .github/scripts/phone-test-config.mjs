@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { networkInterfaces } from 'node:os';
 import { isLocalUrl } from '../../apps/api/src/dev-seed/local-only.ts';
 
@@ -52,4 +53,8 @@ export function wifiAddress({ env, interfaces = networkInterfaces() }) {
     .filter((entry) => entry && entry.family === 'IPv4' && !entry.internal)
     .map((entry) => entry.address);
   return addresses.find((address) => PRIVATE_ADDRESS.test(address));
+}
+
+export function proxyScript({ worktreeDirectory }) {
+  return path.join(worktreeDirectory, '.github/scripts/phone-test-proxy.mjs');
 }

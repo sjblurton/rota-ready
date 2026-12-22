@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -24,6 +24,12 @@ export function readRecord({ stateDir, pr }) {
     return;
   }
   return JSON.parse(readFileSync(file, 'utf8'));
+}
+
+export function readAllRecords({ stateDir }) {
+  return readdirSync(stateDir)
+    .filter((name) => /^pr-[^-]+\.json$/.test(name))
+    .map((name) => JSON.parse(readFileSync(path.join(stateDir, name), 'utf8')));
 }
 
 export function saveRecord({ stateDir, pr }, record) {

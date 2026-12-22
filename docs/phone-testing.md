@@ -6,7 +6,8 @@ Most people will use Rota Ready on a phone, so the Owner tests each PR on one. W
 
 1. Run `pnpm phone-test <pr>` from the main checkout, or `pnpm phone-test <pr> --wifi` when the Owner is on the home Wi-Fi and asks for it.
 2. If it exits with an error, send the Owner its message and stop. Never work around it. In particular, when it says Cloudflare Access is not protecting the address, do not open the tunnel by hand and do not send the link: the seeded password is public and Draft with AI can spend money.
-3. Run only one phone test per PR. Another PR can run beside it. Run `pnpm phone-test:stop <pr>` first for a PR that is already running.
+3. Run only one phone link at a time. Every link is served at the same address, so with two running, Cloudflare sends each request to one copy or the other at random: the page mixes files from both, some requests fail and it spins forever. `pnpm phone-test` refuses to start while another PR's link is running and names it. Run `pnpm phone-test:stop <that pr>` first, but only after the Owner is done with it. Never stop a link you didn't start.
+4. The proxy runs from the PR's own copy, so a PR that changes the proxy is what the Owner tests.
 
 ## What to reply
 
