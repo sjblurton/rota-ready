@@ -109,6 +109,7 @@ test.describe.serial('A Manager who can view a Department', () => {
     }
     await expect(page.getByRole('tab', { name: 'Staff' })).toHaveCount(0);
     await expect(page.getByRole('tab', { name: 'Settings' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /weekends and Bank Holidays/ })).toHaveCount(0);
     await expect(page.getByText('sam@example.com')).toHaveCount(0);
     await expect(page.getByText('07700 900123')).toHaveCount(0);
   });
@@ -160,6 +161,8 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(shift).toBeVisible();
     expect((await shift.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await expect(grid.getByRole('button', { name: /Add|Edit|Remove/ })).toHaveCount(0);
+    await expect(grid.getByRole('button', { name: /^Sam Jones/ })).toHaveCount(0);
+    await expect(grid.getByText('Opens their weekends and Bank Holidays')).toHaveCount(0);
     await expect(grid.getByText(/hours|warning|max/i)).toHaveCount(0);
     await page.getByRole('button', { name: 'Key' }).click();
     await expect(page.getByRole('list', { name: 'Key' }).getByText(/Unavailable|Off/)).toHaveCount(0);

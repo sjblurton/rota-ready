@@ -647,9 +647,51 @@
       "addAnother": "Add another Shift",
       "cancel": "Cancel"
     },
+    "staffPanel": {
+      "open": "{{name}}: weekends and Bank Holidays",
+      "back": "Back to the Rota",
+      "opensDescription": "Opens their weekends and Bank Holidays",
+      "tryAgain": "Try again",
+      "summary": {
+        "roleOnly": "{{role}}.",
+        "noLimits": "{{role}}, {{worked}} this Week.",
+        "targetOnly": "{{role}}, {{worked}} this Week. Target {{target}}.",
+        "maximumOnly": "{{role}}, {{worked}} this Week. Maximum {{maximum}}.",
+        "targetAndMaximum": "{{role}}, {{worked}} this Week. Target {{target}}, maximum {{maximum}}."
+      },
+      "state": {
+        "worked": "Worked",
+        "working": "Working",
+        "off": "Off",
+        "no_record": "No record"
+      },
+      "weekends": {
+        "heading": "Weekends",
+        "weekend": "Weekend",
+        "saturday": "Saturday",
+        "sunday": "Sunday",
+        "thisOne": "This one",
+        "total": "Worked {{worked}} of the last 8 weekend days.",
+        "totalOnRecord": "Worked {{worked}} of the {{recorded}} weekend days on record, out of the last 8.",
+        "noRecord": "No record for the last 8 weekend days."
+      },
+      "bigDays": {
+        "heading": "Bank Holidays and big days",
+        "day": "Day",
+        "lastTime": "Last time",
+        "thisWeek": "(this Week)",
+        "christmas_eve": "Christmas Eve",
+        "new_years_eve": "New Year's Eve"
+      },
+      "thisWeek": {
+        "heading": "This Week",
+        "none": "No Shifts on this Rota this Week."
+      }
+    },
     "removeRow": {
       "button": "Remove",
       "label": "Remove {{name}} from the Rota",
+      "fromWeek": "Remove {{name}} from this week",
       "removedFromRota": "Removed from Rota",
       "title_one": "Remove {{name}} and their {{count}} Shift?",
       "title_other": "Remove {{name}} and their {{count}} Shifts?",
