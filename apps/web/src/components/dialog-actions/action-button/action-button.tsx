@@ -28,6 +28,7 @@ export function ActionButton({
   return (
     <Button
       {...slotProps}
+      data-action={isMain ? 'main' : 'second'}
       type={action.isSubmit ? 'submit' : 'button'}
       variant={variantOf(action, isMain)}
       disabled={action.isDisabled ?? false}

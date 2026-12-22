@@ -22,12 +22,8 @@ export function StaffPhonePerson({ venueId, staffMember, onArchived }: StaffPhon
         ))}
       </div>
       <DialogActions
-        openers={
-          <>
-            <ArchiveStaffMemberDialog venueId={venueId} staffMember={staffMember} onArchived={onArchived} />
-            <StaffLinkDialog venueId={venueId} staffMember={staffMember} />
-          </>
-        }
+        openers={<ArchiveStaffMemberDialog venueId={venueId} staffMember={staffMember} onArchived={onArchived} />}
+        mainOpener={<StaffLinkDialog venueId={venueId} staffMember={staffMember} />}
       />
     </>
   );

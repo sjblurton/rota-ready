@@ -5,26 +5,34 @@ import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
 
 interface DialogActionsProps {
   main?: MainDialogAction;
+  mainOpener?: ReactNode;
   second?: DialogAction;
   more?: DialogAction[];
   openers?: ReactNode;
   isBesideFields?: boolean;
 }
 
-export function DialogActions({ main, second, more = [], openers, isBesideFields = false }: DialogActionsProps) {
+export function DialogActions({
+  main,
+  mainOpener,
+  second,
+  more = [],
+  openers,
+  isBesideFields = false,
+}: DialogActionsProps) {
   const isPhone = usePhoneLayout();
-  const hasLeadingActions = more.length > 0 || openers !== undefined;
-
-  return (
+  const hasExtras = more.length > 0 || openers !== undefined;
+  const extras = hasExtras && (
+    <div className={isPhone ? 'flex flex-col gap-3 [&_button]:min-h-12 [&_button]:w-full' : 'mr-auto flex gap-2'}>
+      {openers}
+      {more.map((action) => (
+        <ActionButton key={action.label} action={action} />
+      ))}
+    </div>
+  );
+  const bar = (
     <DialogFooter className={`flex-wrap ${isBesideFields && !isPhone ? 'contents *:w-fit' : ''}`}>
-      {hasLeadingActions && (
-        <div className={isPhone ? 'contents' : 'mr-auto flex gap-2'}>
-          {openers}
-          {more.map((action) => (
-            <ActionButton key={action.label} action={action} />
-          ))}
-        </div>
-      )}
+      {!isPhone && extras}
       {second &&
         (second.onClick ? (
           <ActionButton action={second} />
@@ -33,7 +41,22 @@ export function DialogActions({ main, second, more = [], openers, isBesideFields
             <ActionButton action={second} />
           </DialogClose>
         ))}
+      {mainOpener && (
+        <div data-action="main-opener" className="contents">
+          {mainOpener}
+        </div>
+      )}
       {main && <ActionButton action={main} isMain />}
     </DialogFooter>
   );
+
+  if (isPhone) {
+    return (
+      <>
+        {extras}
+        {bar}
+      </>
+    );
+  }
+  return bar;
 }

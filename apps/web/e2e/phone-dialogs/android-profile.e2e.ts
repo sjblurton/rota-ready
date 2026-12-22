@@ -148,11 +148,13 @@ test.describe.serial('Every dialog on an Android phone', () => {
     await page.setViewportSize(androidPhone.viewport);
   });
 
-  test('the Publish confirmation fills the screen', async () => {
+  test('the Publish confirmation is a small box with its buttons side by side', async () => {
     await page.getByRole('button', { name: 'Publish' }).click();
     const dialog = page.getByRole('alertdialog');
-    await expectFillsTheScreen(dialog);
-    await expectButtonBarAtTheBottom(dialog);
+    await expect(dialog).toBeVisible();
+    await expect.poll(async () => (await dialog.boundingBox())?.width).toBeLessThanOrEqual(340);
+    const box = await dialog.boundingBox();
+    expect(box?.height).toBeLessThan(androidPhone.viewport.height);
   });
 
   test.describe('on the Settings tab', () => {

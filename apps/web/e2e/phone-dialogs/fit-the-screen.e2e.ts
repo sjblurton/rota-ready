@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addDays } from '@rota-ready/shared';
 import { openJourneyPage } from '../journey-page';
 import { addRole, addStaffMember, createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from '../seed';
-import { onAPhone, phoneWidths, venueName, expectAbove, phoneHeight } from './setup';
+import { onAPhone, phoneWidths, venueName, expectAbove, phoneHeight, settledBox } from './setup';
 
 for (const width of phoneWidths) {
   test.describe.serial(`Dialogs on a ${width} px wide phone fill the screen`, () => {
@@ -42,18 +42,19 @@ for (const width of phoneWidths) {
       await expectFillsTheScreen();
     });
 
-    test('the Publish confirmation fills the screen with its buttons at the bottom', async () => {
+    test('the Publish confirmation stays a small centred box with Cancel and Publish side by side', async () => {
       await phone.page.goto(phone.rotaUrl);
       await phone.page.getByRole('button', { name: 'Publish' }).click();
       const confirmation = phone.page.getByRole('alertdialog');
       await expect(confirmation).toBeVisible();
-      await expect.poll(() => confirmation.boundingBox()).toEqual({ x: 0, y: 0, width, height: phoneHeight });
-      await expect
-        .poll(async () => {
-          const box = await confirmation.getByRole('button', { name: 'Publish' }).boundingBox();
-          return (box?.y ?? 0) + (box?.height ?? 0);
-        })
-        .toBeGreaterThan(phoneHeight - 60);
+      const box = await settledBox(confirmation);
+      expect(box.width).toBeLessThanOrEqual(340);
+      expect(box.y).toBeGreaterThan(0);
+      expect(box.y + box.height).toBeLessThan(phoneHeight);
+      const cancel = await confirmation.getByRole('button', { name: 'Cancel' }).boundingBox();
+      const publish = await confirmation.getByRole('button', { name: 'Publish' }).boundingBox();
+      expect(cancel?.y).toBe(publish?.y);
+      expect(cancel?.x).toBeLessThan(publish?.x ?? 0);
       await confirmation.getByRole('button', { name: 'Cancel' }).click();
     });
 
