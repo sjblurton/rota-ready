@@ -129,17 +129,47 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     await owner.api.dispose();
   });
 
-  test('offers one Seen all at the top, counting every new Shift, and no Confirm buttons', async ({
+  test('offers one Seen all in a bar pinned to the bottom of the phone, counting every new Shift, and no Confirm buttons', async ({
     browserName,
   }, testInfo) => {
     await expect(seenAll()).toHaveCount(1);
     await expect(staffLinkPage.getByText('6 new or changed')).toBeVisible();
     await expect(staffLinkPage.getByRole('button', { name: /^Confirm/ })).toHaveCount(0);
+    const viewportHeight = required(staffLinkPage.viewportSize(), 'No viewport').height;
     const buttonBox = required(await seenAll().boundingBox(), 'The button is not on the page');
-    const firstShiftBox = required(await staffLinkShift(plannedWeek).boundingBox(), 'The Shift is not on the page');
-    expect(buttonBox.y).toBeLessThan(firstShiftBox.y);
+    expect(buttonBox.y + buttonBox.height).toBeGreaterThan(viewportHeight - 80);
+    expect(buttonBox.y + buttonBox.height).toBeLessThanOrEqual(viewportHeight);
+    await staffLinkPage.mouse.wheel(0, 100_000);
+    await expect(staffLinkShift(addDays(nextWeek, 1))).toBeInViewport({ ratio: 1 });
+    const lastShiftBox = required(
+      await staffLinkShift(addDays(nextWeek, 1)).boundingBox(),
+      'The last Shift is not on the page',
+    );
+    const barBox = required(await staffLinkPage.locator('[data-slot=seen-all-footer]').boundingBox(), 'No bar');
+    expect(lastShiftBox.y + lastShiftBox.height).toBeLessThanOrEqual(barBox.y);
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
-    await screenshotCloseUp(staffLinkPage.getByRole('main'), { name: 'top', browserName, testInfo });
+    await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link-viewport', viewportOnly: true });
+    await staffLinkPage.evaluate(() => window.scrollTo(0, 0));
+    await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link-top-viewport', viewportOnly: true });
+    await screenshotCloseUp(staffLinkPage.locator('[data-slot=seen-all-footer]'), {
+      name: 'bar',
+      browserName,
+      testInfo,
+    });
+  });
+
+  test('puts Seen all at the bottom of the list, not pinned, on a computer', async ({ browserName }, testInfo) => {
+    await staffLinkPage.setViewportSize({ width: 1280, height: 500 });
+    await expect(staffLinkPage.locator('[data-slot=seen-all-footer]')).toHaveCount(0);
+    await staffLinkPage.evaluate(() => window.scrollTo(0, 0));
+    const buttonBox = required(await seenAll().boundingBox(), 'The button is not on the page');
+    const lastShiftBox = required(
+      await staffLinkShift(addDays(nextWeek, 1)).boundingBox(),
+      'The last Shift is not on the page',
+    );
+    expect(buttonBox.y).toBeGreaterThan(lastShiftBox.y + lastShiftBox.height);
+    await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link-computer' });
+    await staffLinkPage.setViewportSize({ width: 390, height: 844 });
   });
 
   for (const width of PHONE_WIDTHS) {
@@ -152,6 +182,12 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
       const buttonBox = required(await seenAll().boundingBox(), 'The button is not on the page');
       expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(width);
       await screenshotStep(staffLinkPage, { browserName, testInfo, name: `staff-link-${width}` });
+      await screenshotStep(staffLinkPage, {
+        browserName,
+        testInfo,
+        name: `staff-link-${width}-viewport`,
+        viewportOnly: true,
+      });
     });
   }
 

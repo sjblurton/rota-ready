@@ -12,6 +12,7 @@ import {
 } from '@/shadcn/components/ui/item';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { SeenAllButton } from './seen-all-button/seen-all-button';
+import { SeenAllFooter } from './seen-all-footer/seen-all-footer';
 import { SeenAllOutcome } from './seen-all-outcome/seen-all-outcome';
 import { groupShiftsByWeek } from './group-shifts-by-week/group-shifts-by-week';
 import { RespondToShift } from './respond-to-shift/respond-to-shift';
@@ -36,10 +37,6 @@ export function UpcomingShifts({ token }: { token: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      {unseenCount > 0 && (
-        <SeenAllButton count={unseenCount} isBusy={isBusy} isMarking={isMarking} onSeenAll={() => seenAll(shifts)} />
-      )}
-      <SeenAllOutcome isMarking={isMarking} outcome={outcome} stillUnseenCount={unseenCount} />
       {shifts.length === 0 && <p className="text-muted-foreground">{t('staffLink.page.noShifts')}</p>}
       {weeks.map(({ weekStart, shifts: weekShifts }) => (
         <section key={weekStart} aria-labelledby={`week-${weekStart}`} className="flex flex-col gap-3">
@@ -86,6 +83,12 @@ export function UpcomingShifts({ token }: { token: string }) {
           </ItemGroup>
         </section>
       ))}
+      <SeenAllFooter>
+        <SeenAllOutcome isMarking={isMarking} outcome={outcome} stillUnseenCount={unseenCount} />
+        {unseenCount > 0 && (
+          <SeenAllButton count={unseenCount} isBusy={isBusy} isMarking={isMarking} onSeenAll={() => seenAll(shifts)} />
+        )}
+      </SeenAllFooter>
     </div>
   );
 }
