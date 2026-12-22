@@ -17,12 +17,23 @@ type EditShiftDialogProps = {
   rotaRef: RotaRef;
   shift: Shift;
   times: string;
-} & ({ layout: 'computer' } | { layout: 'day' } | { layout: 'phone'; onAddAnother: (saved: Shift) => void });
+} & (
+  | { layout: 'computer' }
+  | {
+      layout: 'day';
+      isOpen: boolean;
+      onOpenChange: (isOpen: boolean) => void;
+      onCloseAutoFocus: (event: Event) => void;
+    }
+  | { layout: 'phone'; onAddAnother: (saved: Shift) => void }
+);
 
 export function EditShiftDialog(props: EditShiftDialogProps) {
   const { rotaRef, shift, times, layout } = props;
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = props.layout === 'day' ? props.isOpen : ownOpen;
+  const setOpen = props.layout === 'day' ? props.onOpenChange : setOwnOpen;
   const [opening, setOpening] = useState(0);
   const shownOpening = useRef<number | undefined>(undefined);
   const finishedOpening = useRef<number | undefined>(undefined);
@@ -60,11 +71,7 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
       );
     }
     if (layout === 'day') {
-      return (
-        <Button variant="outline" aria-label={t('rota.editShift.label', summary)}>
-          {t('rota.daySheet.edit')}
-        </Button>
-      );
+      return undefined;
     }
     return (
       <Button
@@ -86,6 +93,7 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
         open={open}
         onOpenChange={changeOpen}
         trigger={shiftTrigger()}
+        {...(props.layout === 'day' ? { onCloseAutoFocus: props.onCloseAutoFocus } : {})}
         title={t('rota.editShift.title')}
         description={t('rota.editShift.description', summary)}
       >
@@ -98,7 +106,9 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
           rotaRef={rotaRef}
           shift={shift}
           summary={summary}
-          isOpen={() => shownOpening.current === opening && finishedOpening.current !== opening}
+          isOpen={() =>
+            (props.layout === 'day' ? open : shownOpening.current === opening) && finishedOpening.current !== opening
+          }
           onDone={finishOpening}
           showUnavailable={layout !== 'computer'}
           onAddAnother={

@@ -1,25 +1,22 @@
 import { formatLocalDate } from '@rota-ready/shared';
 import { CalendarX, Clock } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
+import { dayAddButtonId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/shadcn/components/ui/item';
 import { cn } from '@/shadcn/lib/utils';
-import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { AddShiftFormDialog } from '../../../add-shift-form-dialog/add-shift-form-dialog';
 import { useUnavailableDayLabel } from '../../../unavailable-day-label/unavailable-day-label';
 import type { DayPerson } from '../../day-people/day-people';
 import { DayHours } from '../day-hours/day-hours';
 
 interface NotWorkingRowProps {
-  rotaRef: RotaRef;
   person: DayPerson;
   date: string;
+  onAdd: () => void;
 }
 
-export function NotWorkingRow({ rotaRef, person: { staffMember, unavailable, hours }, date }: NotWorkingRowProps) {
+export function NotWorkingRow({ person: { staffMember, unavailable, hours }, date, onAdd }: NotWorkingRowProps) {
   const { t } = useTranslation();
-  const [isAdding, setIsAdding] = useState(false);
   const unavailableLabel = useUnavailableDayLabel();
   const UnavailableIcon = unavailable?.allDay ? CalendarX : Clock;
   return (
@@ -45,21 +42,15 @@ export function NotWorkingRow({ rotaRef, person: { staffMember, unavailable, hou
         )}
       </ItemContent>
       <ItemActions>
-        <AddShiftFormDialog
-          rotaRef={rotaRef}
-          staffMember={staffMember}
-          day={date}
-          open={isAdding}
-          onOpenChange={setIsAdding}
-          trigger={
-            <Button
-              variant="outline"
-              aria-label={t('rota.addShift.label', { name: staffMember.name, day: formatLocalDate(date) })}
-            >
-              {t('rota.daySheet.add')}
-            </Button>
-          }
-        />
+        <Button
+          type="button"
+          variant="outline"
+          id={dayAddButtonId(staffMember.id)}
+          aria-label={t('rota.addShift.label', { name: staffMember.name, day: formatLocalDate(date) })}
+          onClick={onAdd}
+        >
+          {t('rota.daySheet.add')}
+        </Button>
       </ItemActions>
     </Item>
   );

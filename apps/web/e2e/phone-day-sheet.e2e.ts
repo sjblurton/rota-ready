@@ -1,5 +1,5 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { openPageIn, screenshotCloseUp, screenshotStep, waitForAnimations } from './journey-page';
 import {
   addRole,
@@ -46,6 +46,13 @@ test.describe.serial('The day sheet', () => {
 
   function notWorking() {
     return sheet().getByRole('list', { name: 'Not working', exact: true }).getByRole('listitem');
+  }
+
+  type Times = { start: string; end: string };
+
+  async function chooseTimes(dialog: Locator, { start, end }: Times) {
+    await dialog.getByLabel('Start').selectOption(start);
+    await dialog.getByLabel('End').selectOption(end);
   }
 
   async function openTuesday() {
@@ -173,13 +180,17 @@ test.describe.serial('The day sheet', () => {
       .getByRole('button', { name: /^Add Shift for/ })
       .click();
     const add = page.getByRole('dialog', { name: 'Add a Shift' });
-    await add.getByLabel('Start').selectOption('12:00');
-    await add.getByLabel('End').selectOption('18:00');
+    await chooseTimes(add, { start: '12:00', end: '18:00' });
     await add.getByRole('button', { name: 'Add Shift' }).click();
     await expect(add).toBeHidden();
     await expect(sheet()).toContainText('3 working');
     await expect(working().filter({ hasText: 'Leo Grant' })).toContainText('12:00');
     await expect(notWorking().filter({ hasText: 'Leo Grant' })).toHaveCount(0);
+    await expect(working().filter({ hasText: 'Leo Grant' }).getByRole('button', { name: /^Edit/ })).toBeFocused();
+    expect(await sheet().evaluate((element) => getComputedStyle(element).pointerEvents)).not.toBe('none');
+    await page.getByRole('button', { name: /^Next day/ }).click();
+    await page.getByRole('button', { name: /^Previous day/ }).click();
+    await expect(sheet()).toBeVisible();
     await sheet().getByRole('button', { name: 'Close' }).click();
     const leosShift = new RegExp(`^Edit Leo Grant's Shift on ${formatLocalDate(tuesday)}`);
     await expect(grid().getByRole('button', { name: leosShift })).toBeVisible();
@@ -193,7 +204,7 @@ test.describe.serial('The day sheet', () => {
       .getByRole('button', { name: /^Edit Dan Price/ })
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
-    await edit.getByLabel('End').selectOption('17:00');
+    await chooseTimes(edit, { start: '11:00', end: '17:00' });
     await edit.getByRole('button', { name: 'Save changes' }).click();
     await expect(edit).toBeHidden();
     await expect(working().filter({ hasText: 'Dan Price' })).toContainText('11:00–17:00');
@@ -245,5 +256,26 @@ test.describe.serial('The day sheet', () => {
     await page.keyboard.press('Escape');
     await expect(sheet()).toBeHidden();
     await expect(heading).toBeFocused();
+  });
+
+  test('puts focus on the Working heading after an edit moves a Shift to another day', async () => {
+    await page.setViewportSize(phone);
+    await openTuesday();
+    await working()
+      .filter({ hasText: 'Dan Price' })
+      .getByRole('button', { name: /^Edit Dan Price/ })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Day').selectOption({ label: formatLocalDate(addDays(week, WEDNESDAY)) });
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await expect(edit).toBeHidden();
+    await expect(working().filter({ hasText: 'Dan Price' })).toHaveCount(0);
+    await expect(sheet().getByRole('heading', { name: 'Working', exact: true })).toBeFocused();
+    expect(await sheet().evaluate((element) => getComputedStyle(element).pointerEvents)).not.toBe('none');
+    await sheet()
+      .getByRole('button', { name: /^Next day/ })
+      .click();
+    const wednesdaySheet = page.getByRole('dialog', { name: formatLocalDate(addDays(week, WEDNESDAY)) });
+    await expect(wednesdaySheet).toBeVisible();
   });
 });

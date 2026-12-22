@@ -14,6 +14,7 @@ interface AddShiftFormDialogProps {
   open: boolean;
   onOpenChange: (isOpen: boolean) => void;
   trigger?: ReactNode;
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 export function AddShiftFormDialog({
@@ -23,6 +24,7 @@ export function AddShiftFormDialog({
   open,
   onOpenChange,
   trigger,
+  onCloseAutoFocus,
 }: AddShiftFormDialogProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
@@ -34,7 +36,7 @@ export function AddShiftFormDialog({
       open={open}
       onOpenChange={onOpenChange}
       trigger={trigger}
-      {...(isPhone ? { onCloseAutoFocus: focusAfter } : {})}
+      {...(onCloseAutoFocus || isPhone ? { onCloseAutoFocus: onCloseAutoFocus ?? focusAfter } : {})}
       title={t('rota.addShift.title')}
       description={t('rota.addShift.description', where)}
     >
