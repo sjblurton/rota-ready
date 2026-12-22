@@ -151,7 +151,7 @@ describe('the phone test proxy', () => {
     });
 
     it('does not ask again once the browser sends the mark back', async () => {
-      const mark = first.headers.get('set-cookie').split(';')[0];
+      const mark = first.headers.get('set-cookie').split(';', 1)[0];
       const second = await fetch(`${proxyOrigin}/`, { headers: { accept: 'text/html', cookie: mark } });
       expect(second.headers.get('clear-site-data')).toBeNull();
     });
