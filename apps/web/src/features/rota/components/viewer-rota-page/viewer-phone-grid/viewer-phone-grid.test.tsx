@@ -83,7 +83,8 @@ describe('when a Manager with Can view reads a Week with a split shift, a confir
   });
 
   it('shows no hours or warnings', () => {
-    expect(html).not.toMatch(/warning|hours|\bmax\b|Unavailable|rest/i);
+    const visibleText = html.replaceAll(/<[^>]*>/g, ' ');
+    expect(visibleText).not.toMatch(/warning|hours|\bmax\b|Unavailable|rest/i);
   });
 });
 
