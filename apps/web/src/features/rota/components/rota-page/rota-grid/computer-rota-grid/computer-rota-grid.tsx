@@ -6,10 +6,10 @@ import { canRemoveFromRota } from '../can-remove-from-rota/can-remove-from-rota'
 import { AddShiftDialog } from '../add-shift-dialog/add-shift-dialog';
 import { ComputerShift } from './computer-shift/computer-shift';
 import { RemoveFromRotaButton } from '../remove-from-rota-button/remove-from-rota-button';
+import { StaffMemberPanel } from '../staff-member-panel/staff-member-panel';
 import { StaffHours } from '../staff-hours/staff-hours';
 import { WeeklyRestBadge } from '../weekly-rest-badge/weekly-rest-badge';
 import { weeklyRestWarningsOf } from '../weekly-rest-warnings-of/weekly-rest-warnings-of';
-import { rotaRowNameId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
 import { RotaDayHead } from '../rota-day-head/rota-day-head';
 import { rotaDayCellClassName } from '@/features/rota/components/rota-days/rota-days';
 import { UnavailableDayCue } from '../unavailable-day-cue/unavailable-day-cue';
@@ -39,7 +39,7 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
   } = useRotaGridData({ rotaRef, today });
 
   return (
-    <Table aria-label={t('rota.title')} className="h-px">
+    <Table aria-label={t('rota.title')} tabIndex={-1} className="h-px">
       <TableHeader>
         <TableRow>
           <TableHead>{t('rota.staffMember')}</TableHead>
@@ -54,15 +54,18 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
             <TableCell className="max-w-44 align-top whitespace-normal">
               <div className="flex flex-col items-start gap-1">
                 <span
-                  id={rotaRowNameId(staffMember.id)}
-                  tabIndex={-1}
                   className={
                     removedFromRota.has(staffMember.id)
                       ? 'font-medium wrap-anywhere text-muted-foreground line-through'
                       : 'font-medium wrap-anywhere'
                   }
                 >
-                  {staffMember.name}
+                  <StaffMemberPanel
+                    rotaRef={rotaRef}
+                    staffMember={staffMember}
+                    isRemoved={removedFromRota.has(staffMember.id)}
+                    canRemove={canRemoveFromRota(staffMember, { removedFromRota, weekEnded, shifts })}
+                  />
                 </span>
                 <span className="text-xs text-muted-foreground">{staffMember.usualRole.name}</span>
                 <StaffHours hours={hours.find(({ staffMemberId }) => staffMemberId === staffMember.id)} />

@@ -162,7 +162,7 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
 
   test('tells the Owner to use More, then Add a row, when nobody is on the Rota', async () => {
     await openWeek(otherWeek);
-    await page.getByRole('button', { name: 'Remove Sam Jones from the Rota' }).click();
+    await page.getByRole('button', { name: 'Remove Sam Jones from this week' }).click();
     await expect(page.getByText('Nobody is on this Rota yet. Select More, then Add a row')).toBeVisible();
     await expect(page.getByText(/Add a row below/)).toHaveCount(0);
   });
