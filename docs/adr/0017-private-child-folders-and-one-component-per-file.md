@@ -25,11 +25,11 @@ The owner's import path doesn't change. A folder appears only when there is some
 
 ## Rollout
 
-All three rules are errors, and no file is exempt: ADR-0011 rules out `eslint-disable` comments, so a file that breaks a rule is split. Test files are the one exclusion. The files that broke a rule when it landed were let off by name in two lists, which clean-up tickets #424–#430 emptied and #476 deleted.
+All three rules are errors, and no file is exempt: `noInlineConfig` is on, so `eslint-disable` comments don't work, so a file that breaks a rule is split. Test files are the one exclusion. The files that broke a rule when it landed were let off by name in two lists, which clean-up tickets #424–#430 emptied and #476 deleted.
 
 ## Considered Options
 
 - **Keep feature folders flat and accept long files:** no new rules. But a sixteen-component file is hard to review, and splitting it into flat siblings would make each private child importable from anywhere. Rejected.
 - **A child folder holding the owner too (`special-day-dialog/index.tsx`):** keeps a component in one place. But it needs barrel files, which ADR-0008 rules out, and every owner's import path would change. Rejected.
 - **`react/no-multi-comp` from `eslint-plugin-react`:** a ready-made rule. But it adds a plugin for one rule, and we already keep small rules in the local `code-style` plugin. Rejected.
-- **`eslint-disable` comments for today's files:** the usual way. But ADR-0011 bans comments and `noInlineConfig` is on, and a named list is easier to shrink and review. Rejected.
+- **`eslint-disable` comments for today's files:** the usual way. But `noInlineConfig` is on, and a named list is easier to shrink and review. Rejected.
