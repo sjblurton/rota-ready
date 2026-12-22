@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  hoursFrom,
-  isNextDay,
+  hourOptions,
+  isNextDayTime,
+  markOfOption,
+  selectedHourOption,
   isPickable,
   markOfHour,
   markOfMinutes,
@@ -137,9 +139,13 @@ describe('a time that can never be picked', () => {
   });
 });
 
-describe('hoursFrom', () => {
-  it('runs from the first hour on past midnight', () => {
-    expect(hoursFrom('06')).toEqual([
+function values(runsFrom?: string) {
+  return hourOptions(runsFrom).map(({ value }) => value);
+}
+
+describe('hourOptions', () => {
+  it('runs from the Start hour on past midnight when Start is on the hour', () => {
+    expect(values('06:00')).toEqual([
       ...Array.from({ length: 18 }, (_, index) => String(index + 6).padStart(2, '0')),
       '00',
       '01',
@@ -150,20 +156,67 @@ describe('hoursFrom', () => {
     ]);
   });
 
-  it('runs 00 to 23 with no first hour', () => {
-    expect(hoursFrom(undefined)).toHaveLength(24);
-    expect(hoursFrom(undefined)[0]).toBe('00');
+  it('offers the Start hour again at the end, as the next day, when Start is not on the hour', () => {
+    expect(values('06:45').slice(0, 2)).toEqual(['06', '07']);
+    expect(values('06:45').slice(-2)).toEqual(['05', '06+']);
+    expect(hourOptions('06:45').at(-1)).toEqual({ value: '06+', hour: '06', nextDay: true });
+    expect(hourOptions('06:45')[0]).toEqual({ value: '06', hour: '06', nextDay: false });
+  });
+
+  it('runs 00 to 23 with no Start', () => {
+    expect(values()).toHaveLength(24);
+    expect(values()[0]).toBe('00');
+  });
+
+  it('marks the hours after midnight as the next day', () => {
+    expect(
+      hourOptions('06:00')
+        .map(({ nextDay }) => nextDay)
+        .filter(Boolean),
+    ).toHaveLength(6);
   });
 });
 
-describe('isNextDay', () => {
+describe('isNextDayTime', () => {
   it.each([
-    ['05', '06', true],
-    ['06', '06', false],
-    ['23', '06', false],
-    ['00', undefined, false],
-  ])('hour %s after %s is %s', (hour, firstHour, expected) => {
-    expect(isNextDay(hour, firstHour)).toBe(expected);
+    ['05:59', '06:45', true],
+    ['06:30', '06:45', true],
+    ['06:45', '06:45', false],
+    ['07:00', '06:45', false],
+    ['00:00', undefined, false],
+  ])('%s after Start %s is %s', (time, runsFrom, expected) => {
+    expect(isNextDayTime(time, runsFrom)).toBe(expected);
+  });
+});
+
+describe('the Start hour offered twice', () => {
+  const first = { value: '06', hour: '06', nextDay: false };
+  const second = { value: '06+', hour: '06', nextDay: true };
+
+  it('offers only the quarters after Start the first time', () => {
+    const marked = markOfOption(first, '06:15', undefined);
+    expect(['00', '15', '30', '45'].map((m) => markOfMinutes('06', m, marked))).toEqual([
+      'blocked',
+      'free',
+      'free',
+      'free',
+    ]);
+  });
+
+  it('offers only the quarters before Start the second time', () => {
+    const marked = markOfOption(second, '06:15', undefined);
+    expect(['00', '15', '30', '45'].map((m) => markOfMinutes('06', m, marked))).toEqual([
+      'free',
+      'blocked',
+      'blocked',
+      'blocked',
+    ]);
+  });
+
+  it('knows which one a time belongs to', () => {
+    expect(selectedHourOption('06:00', '06:15')).toBe('06+');
+    expect(selectedHourOption('06:30', '06:15')).toBe('06');
+    expect(selectedHourOption('09:00', '06:15')).toBe('09');
   });
 });
 

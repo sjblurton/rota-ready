@@ -102,6 +102,30 @@ test.describe.serial('Picking a Shift’s times by hour and minutes on a phone',
     });
   });
 
+  test('offers the Start hour twice when Start is not on the hour: later quarters, then next-day ones', async () => {
+    const dialog = await openAddShift();
+    await pickTime(dialog, 'Start', '06:30');
+    const endHour = dialog.getByLabel('End hour');
+    const options = endHour.getByRole('option');
+    await expect(options.nth(1)).toHaveText('06');
+    await expect(options.last()).toHaveText('06 · next day');
+    await endHour.selectOption('06');
+    await expect(dialog.getByLabel('End minutes').locator('option[value="00"]')).toBeDisabled();
+    await expect(dialog.getByLabel('End minutes').locator('option[value="30"]')).toBeDisabled();
+    await expect(dialog.getByLabel('End minutes').locator('option[value="45"]')).toBeEnabled();
+    await expectTime(dialog, 'End', '06:45');
+    await expect(dialog.getByText('next day', { exact: true })).toHaveCount(0);
+    await endHour.selectOption('06+');
+    await expect(dialog.getByLabel('End minutes').locator('option[value="00"]')).toBeEnabled();
+    await expect(dialog.getByLabel('End minutes').locator('option[value="15"]')).toBeEnabled();
+    await expect(dialog.getByLabel('End minutes').locator('option[value="30"]')).toBeDisabled();
+    await expect(dialog.getByLabel('End minutes').locator('option[value="45"]')).toBeDisabled();
+    await expect(endHour).toHaveValue('06+');
+    await expect(dialog.getByLabel('End minutes')).toHaveValue('00');
+    await expect(dialog.getByText('next day', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('Shift length: 23 h 30 min')).toBeVisible();
+  });
+
   test('looks like the prototype: no chevron, a 44 px box, 20 px semibold digits', async () => {
     const dialog = await openAddShift();
     const box = dialog.getByRole('group', { name: 'Start' });

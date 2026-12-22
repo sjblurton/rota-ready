@@ -44,7 +44,7 @@ export function ShiftEndTimeField({ rotaRef, ignoredShiftId }: ShiftEndTimeField
           value={endTime.field.value}
           onChange={onChange}
           markOf={markOf}
-          runsFromHour={startTime ? startTime.slice(0, 2) : undefined}
+          runsFrom={startTime || undefined}
           hourRef={endTime.field.ref}
           onBlur={endTime.field.onBlur}
           invalid={!!error}
