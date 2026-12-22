@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import query from '@tanstack/eslint-plugin-query';
 import { ESLint } from 'eslint';
+import tseslint from 'typescript-eslint';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { rotaReady } from './rota-ready.ts';
 
@@ -196,6 +197,7 @@ async function tsCommentProblemsIn(comment: string) {
     cwd: repositoryRoot,
     overrideConfigFile: true,
     baseConfig: rotaReady({ root: repositoryRoot }),
+    overrideConfig: tseslint.configs.disableTypeChecked,
   });
   const [result] = await eslint.lintText(`${comment}\nexport const total: number = 1;\n`, {
     filePath: path.join(repositoryRoot, 'packages/shared/src/index.ts'),
