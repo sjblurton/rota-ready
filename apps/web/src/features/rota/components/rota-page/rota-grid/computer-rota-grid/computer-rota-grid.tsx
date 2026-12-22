@@ -42,7 +42,7 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
   } = useRotaGridData({ rotaRef, today });
 
   return (
-    <Table aria-label={t('rota.title')} className="h-px">
+    <Table aria-label={t('rota.title')} tabIndex={-1} className="h-px">
       <TableHeader>
         <TableRow>
           <TableHead>{t('rota.staffMember')}</TableHead>

@@ -55,6 +55,7 @@ test.describe.serial('The phone Staff Member panel', () => {
     longName = 'Bartholomew Featherstonehaugh-Cholmondeley';
     const long = await addStaffMember(owner, venueId, { name: longName, roleId: chef.id, email: 'long@example.com' });
     await setStaffMemberHours(owner, { venueId, staffMemberId: long.id, hours: { targetHours: 10, maximumHours: 20 } });
+    await addStaffMember(owner, venueId, { name: 'Cai Cole', roleId: chef.id, email: 'cai@example.com' });
     const cy = await addStaffMember(owner, venueId, { name: 'Cy Cole', roleId: chef.id, email: 'cy@example.com' });
     await setStaffMemberHours(owner, { venueId, staffMemberId: ana.id, hours: { targetHours: 10, maximumHours: 20 } });
     context = await browser.newContext({ viewport: phone360, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
@@ -157,7 +158,7 @@ test.describe.serial('The phone Staff Member panel', () => {
     await panel.getByRole('button', { name: 'Remove Bo Birch from the Rota' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('table', { name: 'Rota' })).not.toContainText('Bo Birch');
-    await expect(page.getByRole('button', { name: /^Cy Cole/ })).toBeFocused();
+    await expect(page.getByRole('button', { name: /^Cai Cole/ })).toBeFocused();
   });
 
   test('opens from the details beside the name, not only the name', async () => {
@@ -258,6 +259,22 @@ test.describe.serial('The phone Staff Member panel', () => {
     await grid.getByText(longName, { exact: true }).hover();
     await expect(mousePage.getByRole('tooltip')).toHaveText(longName);
     await mouseContext.close();
+  });
+
+  test('on a computer, removing from the panel puts focus on the next row’s name', async ({ browser }) => {
+    const computerContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const computerPage = await openPageIn(computerContext);
+    await logIn(computerPage, owner, venueName);
+    await computerPage.goto(`/venues/${venueId}/rota/${draftWeek}`);
+    await computerPage.getByRole('button', { name: 'Cai Cole: weekends and Bank Holidays' }).click();
+    await computerPage
+      .getByRole('dialog', { name: 'Cai Cole' })
+      .getByRole('button', { name: 'Remove Cai Cole from the Rota' })
+      .click();
+    await expect(computerPage.getByRole('dialog')).toHaveCount(0);
+    await expect(computerPage.getByRole('table', { name: 'Rota' })).not.toContainText('Cai Cole');
+    await expect(computerPage.getByRole('button', { name: 'Cy Cole: weekends and Bank Holidays' })).toBeFocused();
+    await computerContext.close();
   });
 
   test('removes a Staff Member from the week with the icon button, after the confirmation', async () => {

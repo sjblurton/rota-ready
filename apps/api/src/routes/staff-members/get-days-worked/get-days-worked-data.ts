@@ -1,4 +1,4 @@
-import { RotaStatus } from '#src/generated/prisma/client.js';
+import { RotaStatus, ShiftResponse } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { localDateColumn, localDateOfColumn } from '#src/lib/local-date-column.js';
 import { activeStaffMember, type StaffMemberKey } from '#src/modules/staff-members/staff-member-data.js';
@@ -46,4 +46,27 @@ export async function findPublishedWeeksListing(db: DbClient, { key, weeks }: Fi
     select: { rota: { select: { weekStart: true } } },
   });
   return rows.map(({ rota }) => localDateOfColumn(rota.weekStart));
+}
+
+type FindStartsOfShiftsWorkedArguments = {
+  key: StaffMemberKey;
+  startingBetween: { from: Date; to: Date };
+};
+
+export async function findStartsOfShiftsWorked(
+  db: DbClient,
+  { key, startingBetween }: FindStartsOfShiftsWorkedArguments,
+) {
+  const shifts = await db.shift.findMany({
+    where: {
+      staffMemberId: key.id,
+      venueId: key.venueId,
+      deletedAt: null,
+      response: { not: ShiftResponse.declined },
+      rota: { status: RotaStatus.published },
+      startsAt: { gte: startingBetween.from, lt: startingBetween.to },
+    },
+    select: { startsAt: true },
+  });
+  return shifts.map(({ startsAt }) => startsAt);
 }

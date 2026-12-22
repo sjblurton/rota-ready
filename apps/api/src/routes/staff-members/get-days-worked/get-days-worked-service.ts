@@ -4,8 +4,12 @@ import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
-import { findStartsOfShiftsLastToldTo } from '#src/modules/shift-notifications/shift-notification-data.js';
-import { findActiveStaffMember, findStaffMemberEditableBy, findPublishedWeeksListing } from './get-days-worked-data.js';
+import {
+  findActiveStaffMember,
+  findPublishedWeeksListing,
+  findStaffMemberEditableBy,
+  findStartsOfShiftsWorked,
+} from './get-days-worked-data.js';
 import {
   chooseDays,
   daysWorkedOf,
@@ -42,7 +46,7 @@ export function createGetDaysWorkedService({ db, clock, bankHolidays }: GetDaysW
     const { weeks, startingBetween } = rangeToLookUp({ chosen, timeZone: venue.timeZone });
     const [publishedWeeksListing, shiftStarts] = await Promise.all([
       findPublishedWeeksListing(db, { key, weeks }),
-      findStartsOfShiftsLastToldTo(db, { staffMemberId: key.id, venueId: key.venueId, startingBetween }),
+      findStartsOfShiftsWorked(db, { key, startingBetween }),
     ]);
     const dayWorked = whatWeKnowOf({
       timeZone: venue.timeZone,

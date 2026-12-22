@@ -206,38 +206,36 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:wee
   });
 
   describe('when a Shift is added after the Rota was published and staff have not been told', () => {
-    let shiftId: string;
-
     beforeEach(async () => {
       const rota = await publishedRotaWith(THIS_WEEK);
-      ({ id: shiftId } = await createShift(app.db, {
+      await createShift(app.db, {
         rota,
         staffMemberId: sam.id,
         startsAt: '2027-01-03T18:00:00.000Z',
         endsAt: '2027-01-03T23:00:00.000Z',
         notified: false,
-      }));
+      });
+    });
+
+    it('counts it, like the Shift list does', async () => {
+      expect(thisWeekend((await daysWorkedIn(THIS_WEEK)).body)).toEqual(['off', 'working']);
+    });
+  });
+
+  describe('when a Shift was deleted after the Rota was published and staff have not been told', () => {
+    beforeEach(async () => {
+      const rota = await publishedRotaWith(THIS_WEEK);
+      const shift = await createShift(app.db, {
+        rota,
+        staffMemberId: sam.id,
+        startsAt: '2027-01-03T18:00:00.000Z',
+        endsAt: '2027-01-03T23:00:00.000Z',
+      });
+      await app.db.shift.update({ where: { id: shift.id }, data: { deletedAt: new Date(NOW) } });
     });
 
     it('does not count it', async () => {
       expect(thisWeekend((await daysWorkedIn(THIS_WEEK)).body)).toEqual(['off', 'off']);
-    });
-
-    describe('when Send Updates tells them', () => {
-      beforeEach(async () => {
-        await app.db.shift.update({
-          where: { id: shiftId },
-          data: {
-            notifiedStaffMemberId: sam.id,
-            notifiedStartsAt: new Date('2027-01-03T18:00:00.000Z'),
-            notifiedEndsAt: new Date('2027-01-03T23:00:00.000Z'),
-          },
-        });
-      });
-
-      it('counts it', async () => {
-        expect(thisWeekend((await daysWorkedIn(THIS_WEEK)).body)).toEqual(['off', 'working']);
-      });
     });
   });
 
