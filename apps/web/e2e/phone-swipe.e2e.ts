@@ -339,6 +339,20 @@ test.describe.serial('Swiping the phone Rota to change Week', () => {
     await expect(viewer).toHaveURL(new RegExp(`/rota/${thisWeek}`));
   });
 
+  test('shows the day and times of a viewed Shift inside the phone dialog', async () => {
+    const viewer = viewerPage;
+    await viewer.goto(`/venues/${venueId}/rota/${thisWeek}`);
+    await grid(viewer)
+      .getByRole('button', { name: /^View Sam Jones's Shift/ })
+      .click();
+    const dialog = viewer.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { name: 'Shift' })).toBeVisible();
+    const summary = dialog.getByText(/^Sam Jones, .*\d{1,2}:\d{2}/);
+    await expect(summary).toBeVisible();
+    await expect(summary).toHaveCSS('font-size', '14px');
+    expect((await summary.boundingBox())?.height).toBeGreaterThan(10);
+  });
+
   test('lets a Manager with Can view swipe into a Week that is not published yet, and back', async () => {
     const viewer = viewerPage;
     const draftWeek = addDays(nextWeek, 7);

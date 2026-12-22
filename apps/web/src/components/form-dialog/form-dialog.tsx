@@ -2,7 +2,7 @@ import { ArrowLeftIcon, XIcon } from 'lucide-react';
 import { use, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiStatusMessage } from '@/components/api-status-message/api-status-message';
-import { DialogDepthContext } from '@/lib/dialog-depth-context/dialog-depth-context';
+import { DialogDepthContext } from './dialog-depth-context/dialog-depth-context';
 import { usePhoneLayout } from '@/hooks/phone-layout/phone-layout';
 import { dialogScreen } from '@/utils/dialog-screen/dialog-screen';
 import { Button } from '@/shadcn/components/ui/button';
@@ -72,10 +72,9 @@ export function FormDialog({
                 </Button>
               </DialogClose>
             )}
-            <div className="flex min-w-0 flex-1 flex-col">
-              <DialogTitle className="text-xl leading-tight font-semibold break-words">{title}</DialogTitle>
-              <DialogDescription className="sr-only">{description}</DialogDescription>
-            </div>
+            <DialogTitle className="min-w-0 flex-1 text-xl leading-tight font-semibold break-words">
+              {title}
+            </DialogTitle>
             <DialogClose asChild>
               <Button variant="ghost" className="size-11 shrink-0 p-0">
                 <XIcon aria-hidden="true" className="size-6" />
@@ -90,6 +89,9 @@ export function FormDialog({
           </DialogHeader>
         )}
         <div className={screen.body}>
+          {isPhone && (
+            <DialogDescription className="text-sm break-words text-muted-foreground">{description}</DialogDescription>
+          )}
           <DialogDepthContext value={depth + 1}>{children}</DialogDepthContext>
         </div>
         <div className={screen.status}>
