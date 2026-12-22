@@ -29,7 +29,7 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
 
   function changeOpen(isNextOpen: boolean) {
     if (isNextOpen) {
-      setOpening(opening + 1);
+      setOpening((count) => count + 1);
     }
     shownOpening.current = isNextOpen ? opening + 1 : undefined;
     setOpen(isNextOpen);

@@ -80,6 +80,7 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/no-native-date-input',
         'code-style/one-component-per-file',
         'code-style/private-children',
+        'code-style/state-updater-function',
       ],
     ],
     [
@@ -93,6 +94,7 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/no-native-date-input',
         'code-style/one-component-per-file',
         'code-style/private-children',
+        'code-style/state-updater-function',
       ],
     ],
     [
@@ -104,12 +106,18 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/no-comments',
         'code-style/no-native-date-input',
         'code-style/private-children',
+        'code-style/state-updater-function',
       ],
     ],
     [
       'a feature .ts file',
       'apps/web/src/features/special-days/components/note-dialog/use-open.ts',
-      ['code-style/item-folders', 'code-style/no-comments', 'code-style/private-children'],
+      [
+        'code-style/item-folders',
+        'code-style/no-comments',
+        'code-style/private-children',
+        'code-style/state-updater-function',
+      ],
     ],
     [
       'a route',
@@ -119,6 +127,7 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/no-comments',
         'code-style/no-native-date-input',
         'code-style/private-children',
+        'code-style/state-updater-function',
       ],
     ],
     ['a journey file', 'apps/web/e2e/journey-page.ts', ['code-style/no-comments', 'code-style/private-children']],
