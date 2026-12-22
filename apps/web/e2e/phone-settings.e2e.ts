@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type CDPSession, type Locator, type Page } from '@playwright/test';
-import { openPageIn, screenshotStep } from './journey-page';
+import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addClosedSpecialDay,
   addDepartment,
@@ -132,6 +132,24 @@ test.describe.serial('Settings on a phone', () => {
     await expect(menu()).toBeVisible();
   });
 
+  test('keeps Add a Department at the bottom of the screen, where a thumb reaches it', async ({
+    browserName,
+  }, testInfo) => {
+    await line('Departments').click();
+    const footer = dialog('Departments').locator('[data-slot="dialog-footer"]');
+    const add = footer.getByRole('button', { name: 'Add a Department' });
+    await expect
+      .poll(async () => {
+        const box = await footer.boundingBox();
+        return (box?.y ?? 0) + (box?.height ?? 0);
+      })
+      .toBe(phone390.height);
+    expect((await add.boundingBox())?.height).toBe(50);
+    await screenshotCloseUp(dialog('Departments'), { name: 'departments-dialog', browserName, testInfo });
+    await page.goBack();
+    await expect(dialog('Departments')).toBeHidden();
+  });
+
   test('renames a Department and the menu line lists the new name', async () => {
     await line('Departments').click();
     await dialog('Departments').getByRole('button', { name: 'Bar' }).click();
@@ -143,10 +161,11 @@ test.describe.serial('Settings on a phone', () => {
     await expect(line('Departments')).toContainText('Kitchen, Taproom');
   });
 
-  test('adds a Department and archives it from its page', async () => {
+  test('adds a Department and archives it from its page', async ({ browserName }, testInfo) => {
     await line('Departments').click();
     await dialog('Departments').getByRole('button', { name: 'Add a Department' }).click();
     await dialog('Add a Department').getByLabel('Name of the new Department').fill('Cellar');
+    await screenshotCloseUp(dialog('Add a Department'), { name: 'add-department', browserName, testInfo });
     await dialog('Add a Department').getByRole('button', { name: 'Add Department' }).click();
     await expect(dialog('Add a Department')).toBeHidden();
     await dialog('Departments').getByRole('button', { name: 'Cellar' }).click();
@@ -191,7 +210,7 @@ test.describe.serial('Settings on a phone', () => {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
-  test('opens the other parts full screen and Back returns to the menu', async () => {
+  test('opens the other parts full screen and Back returns to the menu', async ({ browserName }, testInfo) => {
     for (const [name, content] of [
       ['Roles', 'Manage Roles'],
       ['Managers', 'Managers'],
@@ -201,6 +220,7 @@ test.describe.serial('Settings on a phone', () => {
       await line(name).click();
       await expect(dialog(name)).toBeVisible();
       await expect(dialog(name)).toContainText(content);
+      await screenshotCloseUp(dialog(name), { name: name.split(' ', 1)[0] ?? name, browserName, testInfo });
       await page.goBack();
       await expect(dialog(name)).toBeHidden();
     }

@@ -1,11 +1,10 @@
 import { ChevronRightIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { FormDialog } from '@/components/form-dialog/form-dialog';
+import { Dialog } from '@/components/dialog/dialog';
+import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { Button } from '@/shadcn/components/ui/button';
+import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { Item } from '@/shadcn/components/ui/item';
-
-const flatCard =
-  'contents max-lg:[&>*:has([data-slot=dialog-footer])]:flex-1 **:data-[slot=card]:shrink-0 **:data-[slot=card]:rounded-none **:data-[slot=card]:bg-transparent **:data-[slot=card]:ring-0 **:data-[slot=card]:[--card-spacing:0px] **:data-[slot=card]:gap-4';
 
 type SettingsMenuLineProps = {
   heading: string;
@@ -18,11 +17,8 @@ export function SettingsMenuLine({ heading, summary, children }: SettingsMenuLin
 
   return (
     <Item role="listitem" className="rounded-none border-0 p-0">
-      <FormDialog
-        open={open}
-        fullScreenUntil="lg"
-        onOpenChange={setOpen}
-        trigger={
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
           <Button
             variant="ghost"
             className="h-auto min-h-14 w-full justify-between gap-3 rounded-none px-1 py-3 text-left font-normal whitespace-normal"
@@ -33,12 +29,15 @@ export function SettingsMenuLine({ heading, summary, children }: SettingsMenuLin
             </span>
             <ChevronRightIcon aria-hidden="true" className="shrink-0 text-muted-foreground" />
           </Button>
-        }
-        title={heading}
-        description={summary}
-      >
-        <div className={flatCard}>{children(() => setOpen(false))}</div>
-      </FormDialog>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{heading}</DialogTitle>
+            <DialogDescription className="break-words">{summary}</DialogDescription>
+          </DialogHeader>
+          {children(() => setOpen(false))}
+        </DialogContent>
+      </Dialog>
     </Item>
   );
 }

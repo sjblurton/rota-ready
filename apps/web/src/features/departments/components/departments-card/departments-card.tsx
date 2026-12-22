@@ -20,7 +20,7 @@ export function DepartmentsCard({ venueId }: { venueId: string }) {
           <h2>{t('departments.card.title')}</h2>
         </CardTitle>
         <CardAction>
-          <AddDepartmentDialog venueId={venueId} />
+          <AddDepartmentDialog venueId={venueId} layout="card" />
         </CardAction>
       </CardHeader>
       {departments.length > 1 && (

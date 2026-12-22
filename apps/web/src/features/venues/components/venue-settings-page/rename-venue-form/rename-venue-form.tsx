@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogFooter } from '@/shadcn/components/ui/dialog';
 import { FieldGroup } from '@/shadcn/components/ui/field';
@@ -35,14 +36,27 @@ export function RenameVenueForm({ venueId, layout, onDone }: RenameVenueFormProp
     </Button>
   );
 
+  const field = (
+    <FieldGroup>
+      <VenueNameField />
+    </FieldGroup>
+  );
+
   return (
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
-        <FieldGroup>
-          <VenueNameField />
-        </FieldGroup>
-        {layout === 'card' && save}
-        {layout === 'dialog' && <DialogFooter>{save}</DialogFooter>}
+        {layout === 'card' && (
+          <>
+            {field}
+            {save}
+          </>
+        )}
+        {layout === 'dialog' && (
+          <>
+            <DialogBody>{field}</DialogBody>
+            <DialogFooter>{save}</DialogFooter>
+          </>
+        )}
       </form>
     </FormProvider>
   );
