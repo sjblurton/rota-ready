@@ -17,9 +17,20 @@ const venueName = 'The Bell';
 const phone360 = { width: 360, height: 740 };
 const names = ['Ana Ash', 'Bo Birch', 'Cy Cole', 'Di Dunn', 'Ed East', 'Flo Fox', 'Gus Gray', 'Hal Hunt'];
 
+const screens = [
+  { name: 'a small phone', width: 360, height: 740 },
+  { name: 'a phone', width: 390, height: 844 },
+  { name: 'a large phone', width: 412, height: 915 },
+  { name: 'a phone on its side', width: 844, height: 390 },
+  { name: 'a large phone on its side', width: 1000, height: 430 },
+  { name: 'a tablet', width: 820, height: 1180 },
+];
+
 async function expectFillsTheScreen(dialog: Locator) {
-  await expect.poll(async () => (await dialog.boundingBox())?.width).toBe(820);
-  await expect.poll(async () => (await dialog.boundingBox())?.height).toBe(1180);
+  const viewport = dialog.page().viewportSize();
+  await expect.poll(async () => (await dialog.boundingBox())?.width).toBe(viewport?.width);
+  await expect.poll(async () => (await dialog.boundingBox())?.height).toBe(viewport?.height);
+  expect(await dialog.boundingBox()).toMatchObject({ x: 0, y: 0 });
 }
 
 test.describe.serial('The phone Staff page', () => {
@@ -250,22 +261,32 @@ test.describe.serial('The phone Staff page', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  test('fills the screen with a person and a form on a tablet 820 px wide too', async () => {
-    await page.setViewportSize({ width: 820, height: 1180 });
-    await expect(list()).toBeVisible();
-    await list()
-      .getByRole('button', { name: /Ana Ash/ })
-      .click();
-    const ana = page.getByRole('dialog', { name: 'Ana Ash' });
-    await expect(ana).toBeVisible();
-    await expectFillsTheScreen(ana);
-    await ana.getByRole('button', { name: /^Roles/ }).click();
-    const roles = page.getByRole('dialog', { name: 'Roles' });
-    await expect(roles).toBeVisible();
-    await expectFillsTheScreen(roles);
-    await page.goBack();
-    await expect(roles).toBeHidden();
-    await page.goBack();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-  });
+  for (const screen of screens) {
+    test(`fills ${screen.name} (${screen.width} x ${screen.height}) with the person, each form and Staff Link`, async () => {
+      await page.setViewportSize({ width: screen.width, height: screen.height });
+      await expect(list()).toBeVisible();
+      await list()
+        .getByRole('button', { name: /Ana Ash/ })
+        .click();
+      const ana = page.getByRole('dialog', { name: 'Ana Ash' });
+      await expect(ana).toBeVisible();
+      await expectFillsTheScreen(ana);
+      for (const line of ['Details', 'Roles', 'Hours', 'Note', 'Unavailable']) {
+        await ana.getByRole('button', { name: new RegExp(`^${line}`) }).click();
+        const open = page.getByRole('dialog', { name: line });
+        await expect(open).toBeVisible();
+        await expectFillsTheScreen(open);
+        await page.goBack();
+        await expect(open).toBeHidden();
+      }
+      await ana.getByRole('button', { name: 'Staff Link' }).click();
+      const staffLink = page.getByRole('dialog', { name: /Staff Link/ });
+      await expectFillsTheScreen(staffLink);
+      await page.goBack();
+      await expect(staffLink).toBeHidden();
+      await expect(ana).toBeVisible();
+      await page.goBack();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    });
+  }
 });
