@@ -290,12 +290,12 @@ test.describe.serial('Building the Rota', () => {
     await pickTime(addShiftDialog(), 'Start', '20:00');
     await pickTime(addShiftDialog(), 'End', '23:45');
     await expect(addShiftDialog().getByText('Shift length: 3 h 45 min')).toBeVisible();
-    await expect(addShiftDialog().getByText('next day')).toHaveCount(0);
+    await expect(addShiftDialog().getByText('next day', { exact: true })).toHaveCount(0);
     await pickTime(addShiftDialog(), 'End', '00:00');
     await expect(addShiftDialog().getByText('Shift length: 4 h')).toBeVisible();
-    await expect(addShiftDialog().getByText('next day')).toBeVisible();
+    await expect(addShiftDialog().getByText('next day', { exact: true })).toBeVisible();
     await pickTime(addShiftDialog(), 'End', '21:00');
-    await expect(addShiftDialog().getByText('next day')).toHaveCount(0);
+    await expect(addShiftDialog().getByText('next day', { exact: true })).toHaveCount(0);
   });
 
   test('adds an Overnight Shift two Weeks ahead and shows it on the day it starts, marked (+1)', async () => {

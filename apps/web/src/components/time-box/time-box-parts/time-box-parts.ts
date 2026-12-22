@@ -4,7 +4,7 @@ export type MarkOf = (time: string) => TimeMark;
 
 export const NO_HOUR = '';
 
-export const hours = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '0'));
+const hours = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '0'));
 
 export const minutesOfHour = ['00', '15', '30', '45'];
 
