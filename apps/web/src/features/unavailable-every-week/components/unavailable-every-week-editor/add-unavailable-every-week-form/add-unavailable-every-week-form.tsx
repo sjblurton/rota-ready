@@ -20,6 +20,7 @@ import { UnavailableClashList } from '@/features/unavailable-dates/components/un
 import { useAddUnavailableEveryWeek } from '../unavailable-every-week-mutations/unavailable-every-week-mutations';
 import { EndsAtField } from './ends-at-field/ends-at-field';
 import { StartsAtField } from './starts-at-field/starts-at-field';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 
 interface AddUnavailableEveryWeekFormProps {
   venueId: string;
@@ -37,6 +38,7 @@ export function AddUnavailableEveryWeekForm({ venueId, staffMember }: AddUnavail
   });
   const { errors } = form.formState;
   const time = useWatch({ control: form.control, name: 'time' });
+  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
   const add = useAddUnavailableEveryWeek(
     { venueId, staffMemberId: staffMember.id },
     {
@@ -53,6 +55,7 @@ export function AddUnavailableEveryWeekForm({ venueId, staffMember }: AddUnavail
 
   return (
     <form
+      ref={unsavedChangesRef}
       noValidate
       className="flex flex-col gap-4"
       onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request))(event)}

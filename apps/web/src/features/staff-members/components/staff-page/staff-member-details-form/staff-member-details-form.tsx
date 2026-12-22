@@ -10,6 +10,7 @@ import {
   type StaffMemberFormLayout,
 } from '../staff-member-form-buttons/staff-member-form-buttons';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 
 interface StaffMemberDetailsFormProps {
   venueId: string;
@@ -28,6 +29,7 @@ export function StaffMemberDetailsForm({ venueId, staffMember, layout, onDone }:
       phone: staffMember.phone ?? '',
     },
   });
+  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
   const edit = useEditStaffMemberContact({ venueId, staffMemberId: staffMember.id }, { form, onSuccess: onDone });
 
   useFocusOnMount(form.setFocus, 'name');
@@ -38,7 +40,12 @@ export function StaffMemberDetailsForm({ venueId, staffMember, layout, onDone }:
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
+      <form
+        ref={unsavedChangesRef}
+        noValidate
+        className="flex flex-col gap-6"
+        onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+      >
         <FieldGroup>
           <div className="grid gap-4 sm:grid-cols-3">
             <StaffMemberContactFields />

@@ -2,16 +2,9 @@ import { firstNameOf, type StaffMember } from '@rota-ready/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { Button } from '@/shadcn/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/shadcn/components/ui/dialog';
+import { DialogFooter } from '@/shadcn/components/ui/dialog';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { useCopyStaffLink } from '@/features/staff-links/hooks/copy-staff-link/copy-staff-link';
@@ -63,19 +56,19 @@ export function StaffLinkDialog({ venueId, staffMember }: StaffLinkDialogProps) 
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
+    <FormDialog
+      open={open}
+      onOpenChange={setOpen}
+      fullScreenUntil="lg"
+      trigger={
         <Button variant="outline" size="sm" aria-label={t('staffLink.label', { name: staffMember.name })}>
           {t('staffLink.button')}
         </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('staffLink.title', { name: staffMember.name })}</DialogTitle>
-          <DialogDescription>{t('staffLink.description', { firstName })}</DialogDescription>
-        </DialogHeader>
-        {renderLink()}
-      </DialogContent>
-    </Dialog>
+      }
+      title={t('staffLink.title', { name: staffMember.name })}
+      description={t('staffLink.description', { firstName })}
+    >
+      {renderLink()}
+    </FormDialog>
   );
 }

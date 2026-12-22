@@ -12,6 +12,7 @@ import {
 } from '../staff-member-form-buttons/staff-member-form-buttons';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 import { useRoleChoice } from './use-role-choice';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 
 interface StaffMemberRolesFormProps {
   venueId: string;
@@ -25,12 +26,14 @@ export function StaffMemberRolesForm({ venueId, staffMember, layout, onDone }: S
   const id = useId();
   const { form, roles, ticked, isTicked, tick, roleIdsRef, usualRole } = useRoleChoice(venueId, staffMember);
   const { errors } = form.formState;
+  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
   const rolesMutation = useSetStaffMemberRoles({ venueId, staffMemberId: staffMember.id }, { onSuccess: onDone });
 
   useFocusOnMount(form.setFocus, 'roleIds');
 
   return (
     <form
+      ref={unsavedChangesRef}
       noValidate
       className="flex flex-col gap-6"
       onSubmit={(event) => void form.handleSubmit((chosen) => rolesMutation.mutate(chosen))(event)}
