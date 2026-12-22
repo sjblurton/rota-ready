@@ -2,7 +2,7 @@ import type { Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shadcn/components/ui/badge';
 import { EditShiftDialog } from '../../edit-shift-dialog/edit-shift-dialog';
-import { ComputerShiftButton } from './computer-shift-button/computer-shift-button';
+import { ComputerShiftButton } from '../../computer-shift-button/computer-shift-button';
 import { ShiftWarningBadges } from '../../shift-warning-badges/shift-warning-badges';
 import { WarningBadge } from '@/features/rota/components/rota-page/warning-badge/warning-badge';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';

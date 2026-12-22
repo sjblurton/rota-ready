@@ -15,7 +15,7 @@ type EditShiftDialogProps = {
   rotaRef: RotaRef;
   shift: Shift;
   times: string;
-  onAddAnother?: (saved: Shift) => void;
+  onAddAnother?: ((saved: Shift) => void) | undefined;
   onCloseAutoFocus?: (event: Event) => void;
   children: ReactNode;
 };
