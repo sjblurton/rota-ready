@@ -879,6 +879,7 @@
     "actions": "Actions",
     "add": {
       "title": "Add a staff member",
+      "cancel": "Cancel",
       "submit": "Add staff member"
     },
     "limit": {
