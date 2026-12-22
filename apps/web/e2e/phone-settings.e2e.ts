@@ -1,6 +1,19 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type CDPSession, type Locator, type Page } from '@playwright/test';
 import { openPageIn, screenshotStep } from './journey-page';
-import { addDepartment, addRole, createVenue, logIn, setDepartmentHours, signUpOwner, type Owner } from './seed';
+import {
+  addClosedSpecialDay,
+  addDepartment,
+  addRole,
+  createVenue,
+  logIn,
+  setDepartmentHours,
+  signUpOwner,
+  type Owner,
+} from './seed';
+
+function everything(screen: { width: number; height: number }) {
+  return { x: 0, y: 0, width: screen.width, height: screen.height };
+}
 
 const venueName = 'The Bell';
 const phone390 = { width: 390, height: 844 };
@@ -21,6 +34,12 @@ test.describe.serial('Settings on a phone', () => {
 
   function dialog(name: string) {
     return page.getByRole('dialog', { name, exact: true });
+  }
+
+  async function expectFillsTheScreen(name: string, screen: { width: number; height: number }) {
+    await expect
+      .poll(() => dialog(name).boundingBox())
+      .toMatchObject({ x: 0, y: 0, width: screen.width, height: screen.height });
   }
 
   async function sidewaysScroll() {
@@ -46,6 +65,9 @@ test.describe.serial('Settings on a phone', () => {
       },
     });
     await addRole(owner, { venueId, name: 'Chef' });
+    for (const month of ['01', '02', '03', '04', '05', '06', '07', '08']) {
+      await addClosedSpecialDay(owner, { venueId, date: `2027-${month}-10` });
+    }
     context = await browser.newContext({ viewport: phone390, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     page = await openPageIn(context);
     await logIn(page, owner, venueName);
@@ -67,7 +89,7 @@ test.describe.serial('Settings on a phone', () => {
     await expect(line('Roles')).toContainText('1 Role');
     await expect(line('Opening Hours')).toContainText('Kitchen closed Monday');
     await expect(line('Special Days and Bank Holidays')).toContainText(
-      '0 Special Days · Bank Holidays: England and Wales',
+      '8 Special Days · Bank Holidays: England and Wales',
     );
     expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(
       0,
@@ -265,6 +287,107 @@ test.describe.serial('Settings on a phone', () => {
       await expect(dialog(name)).toBeHidden();
     }
   });
+
+  const screens = [
+    { label: '390 by 844', width: 390, height: 844 },
+    { label: '412 by 915', width: 412, height: 915 },
+    { label: 'landscape 844 by 390', width: 844, height: 390 },
+  ];
+
+  function nextFrame() {
+    return page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  }
+
+  async function dragUp(touch: CDPSession, width: number, height: number) {
+    const steps = 10;
+    const x = width / 2;
+    const from = height * 0.8;
+    const to = height * 0.3;
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: from }] });
+    for (let step = 1; step <= steps; step += 1) {
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x, y: from + ((to - from) * step) / steps }],
+      });
+      await nextFrame();
+    }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await nextFrame();
+  }
+
+  async function scrollByTouchUntilInView(last: Locator, screenHeight: number) {
+    const touch = await page.context().newCDPSession(page);
+    await expect
+      .poll(async () => {
+        const box = await last.boundingBox();
+        if (box && box.y + box.height <= screenHeight) {
+          return true;
+        }
+        const viewport = page.viewportSize();
+        await dragUp(touch, viewport?.width ?? 0, viewport?.height ?? 0);
+        return false;
+      })
+      .toBe(true);
+  }
+
+  for (const screen of screens) {
+    test.describe(`on a ${screen.label} screen`, () => {
+      test.beforeAll(async () => {
+        await page.setViewportSize(screen);
+      });
+
+      test.afterAll(async () => {
+        await page.setViewportSize(phone390);
+      });
+
+      for (const name of menuLines) {
+        test(`${name} fills the screen`, async () => {
+          await line(name).click();
+          await expectFillsTheScreen(name, screen);
+          await page.goBack();
+          await expect(dialog(name)).toBeHidden();
+        });
+      }
+
+      test('the dialogs opened from Opening Hours and Special Days fill the screen', async () => {
+        const opened = () => page.getByRole('dialog');
+        await line('Opening Hours').click();
+        await dialog('Opening Hours').getByRole('button', { name: "Edit Monday's Opening Hours" }).first().click();
+        await expect.poll(() => opened().boundingBox()).toMatchObject(everything(screen));
+        await page.goBack();
+        await expect(dialog('Opening Hours')).toBeVisible();
+        await page.goBack();
+        await expect(menu()).toBeVisible();
+        await line('Special Days and Bank Holidays').click();
+        await dialog('Special Days and Bank Holidays').getByRole('button', { name: 'Add Special Day' }).click();
+        await expect.poll(() => opened().boundingBox()).toMatchObject(everything(screen));
+        await page.goBack();
+        await expect(dialog('Special Days and Bank Holidays')).toBeVisible();
+        await dialog('Special Days and Bank Holidays').getByRole('button', { name: /^Edit/ }).first().click();
+        await expect.poll(() => opened().boundingBox()).toMatchObject(everything(screen));
+        await page.goBack();
+        await expect(dialog('Special Days and Bank Holidays')).toBeVisible();
+        await page.goBack();
+        await expect(menu()).toBeVisible();
+      });
+
+      test('Opening Hours scrolls by touch to its last day', async () => {
+        await line('Opening Hours').click();
+        const lastDay = dialog('Opening Hours').getByRole('heading', { name: 'Sunday' });
+        await scrollByTouchUntilInView(lastDay, screen.height);
+        await expect(lastDay).toBeInViewport();
+        await page.goBack();
+      });
+
+      test('Special Days scrolls by touch to the last item', async () => {
+        await line('Special Days and Bank Holidays').click();
+        const lastItem = dialog('Special Days and Bank Holidays').getByText('Part of the UK');
+        await scrollByTouchUntilInView(lastItem, screen.height);
+        await expect(lastItem).toBeInViewport();
+        await page.goBack();
+      });
+    });
+  }
 });
 
 test.describe('Settings on a tablet', () => {
