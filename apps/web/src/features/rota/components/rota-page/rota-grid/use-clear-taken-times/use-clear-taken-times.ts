@@ -1,6 +1,8 @@
-import type { shiftFormSchema } from '@rota-ready/shared';
+import { isLocalDate, type shiftFormSchema } from '@rota-ready/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { useFormContext } from 'react-hook-form';
 import type { z } from 'zod';
+import { busyTimesQuery } from '@/features/rota/queries/busy-times-queries/busy-times-queries';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { timesToKeep } from '@/features/rota/components/rota-page/rota-grid/taken-times/taken-times';
@@ -17,11 +19,22 @@ type Changes = { date?: string; staffMemberId?: string; startTime?: string };
 
 export function useClearTakenTimes({ rotaRef, ignoredShiftId, closeOfShiftDepartment }: UseClearTakenTimesArguments) {
   const { getValues, setValue } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
+  const queryClient = useQueryClient();
   const dayFor = useDayOfStaffMemberFor({ rotaRef, ignoredShiftId });
 
-  return function clearTakenTimes(changes: Changes) {
+  return async function clearTakenTimes(changes: Changes) {
+    const asked = { ...getValues(), ...changes };
+    if (!asked.staffMemberId || !isLocalDate(asked.date)) {
+      return;
+    }
+    const busyTimes = await queryClient
+      .query(busyTimesQuery({ venueId: rotaRef.venueId, staffMemberId: asked.staffMemberId, date: asked.date }))
+      .catch(() => undefined);
     const values = { ...getValues(), ...changes };
-    const day = dayFor({ date: values.date, staffMemberId: values.staffMemberId });
+    if (values.staffMemberId !== asked.staffMemberId || values.date !== asked.date) {
+      return;
+    }
+    const day = dayFor({ date: values.date, staffMemberId: values.staffMemberId, busyTimes });
     if (!day) {
       return;
     }

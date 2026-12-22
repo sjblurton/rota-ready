@@ -10,6 +10,9 @@ import { createArchiveStaffMemberService } from '#src/routes/staff-members/archi
 import { editStaffMemberContract } from '#src/routes/staff-members/edit-staff-member/edit-staff-member-contract.js';
 import { editStaffMemberController } from '#src/routes/staff-members/edit-staff-member/edit-staff-member-controller.js';
 import { createEditStaffMemberService } from '#src/routes/staff-members/edit-staff-member/edit-staff-member-service.js';
+import { getBusyTimesContract } from '#src/routes/staff-members/get-busy-times/get-busy-times-contract.js';
+import { getBusyTimesController } from '#src/routes/staff-members/get-busy-times/get-busy-times-controller.js';
+import { createGetBusyTimesService } from '#src/routes/staff-members/get-busy-times/get-busy-times-service.js';
 import { getStaffLinkContract } from '#src/routes/staff-members/get-staff-link/get-staff-link-contract.js';
 import { getStaffLinkController } from '#src/routes/staff-members/get-staff-link/get-staff-link-controller.js';
 import { createGetStaffLinkService } from '#src/routes/staff-members/get-staff-link/get-staff-link-service.js';
@@ -51,6 +54,7 @@ export function staffMemberEndpoints({ db, clock, staffLinkKey }: StaffMemberEnd
         archiveStaffMemberContract,
         archiveStaffMemberController(createArchiveStaffMemberService({ db, clock })),
       ),
+      endpoint(getBusyTimesContract, getBusyTimesController(createGetBusyTimesService({ db }))),
       endpoint(getStaffLinkContract, getStaffLinkController(createGetStaffLinkService({ db, staffMembers }))),
       endpoint(
         regenerateStaffLinkContract,

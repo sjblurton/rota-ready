@@ -12,3 +12,10 @@ export async function findDepartmentIdsWithAccess(
   });
   return rows.map(({ departmentId }) => departmentId);
 }
+
+export async function hasEditAccessInVenue(db: DbClient, { userId, venueId }: FindDepartmentIdsWithAccessArguments) {
+  const rows = await db.departmentAccess.count({
+    where: { userId, level: 'edit', department: { venueId } },
+  });
+  return rows > 0;
+}

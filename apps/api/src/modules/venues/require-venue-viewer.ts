@@ -75,3 +75,16 @@ export async function departmentViewerOf({ req, config, db, venues, access }: Vi
   }
   return found({ viewer: viewed.viewer });
 }
+
+export async function venueEditorOf({ req, config, db, venues, access }: ViewerSources) {
+  const viewed = await viewerOf({ req, config, db, venues, access });
+  if (!viewed.ok) {
+    return viewed;
+  }
+  const { viewer } = viewed;
+  if (viewer.role === memberRole.owner) {
+    return found({ editor: viewer });
+  }
+  const canEdit = await access.canEditAnyDepartment({ userId: viewer.userId, venueId: viewer.venue.id });
+  return canEdit ? found({ editor: viewer }) : refuse(apiErrorCode.not_found);
+}
