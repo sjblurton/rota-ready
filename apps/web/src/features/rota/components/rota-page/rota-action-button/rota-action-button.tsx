@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
+import { usePhoneLayout } from '@/hooks/phone-layout/phone-layout';
 import { Button } from '@/shadcn/components/ui/button';
 
 type RotaActionButtonProps = Omit<ComponentProps<typeof Button>, 'size' | 'variant' | 'className'>;

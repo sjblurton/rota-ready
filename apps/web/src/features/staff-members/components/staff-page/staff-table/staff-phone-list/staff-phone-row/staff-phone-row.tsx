@@ -29,7 +29,6 @@ export function StaffPhoneRow({ venueId, staffMember, focusList }: StaffPhoneRow
       <FormDialog
         open={open}
         onOpenChange={setOpen}
-        fullScreenUntil="lg"
         onCloseAutoFocus={(event) => {
           if (!archived.current) {
             return;

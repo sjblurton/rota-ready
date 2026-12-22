@@ -10,7 +10,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
+import { DialogClose } from '@/components/dialog-close/dialog-close';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { OpeningPeriodsFields } from '@/features/opening-hours/components/opening-periods-fields/opening-periods-fields';
 import { CopyToOtherDays } from './copy-to-other-days/copy-to-other-days';
@@ -50,7 +51,7 @@ export function EditDayForm({ department, weekday, shiftNeeds, onDone }: EditDay
         {hasShiftNeeds && <DayShiftNeedsFields department={department} />}
         <CopyToOtherDays weekday={weekday} withShiftNeeds={hasShiftNeeds} />
         <DialogFooter>
-          <DialogClose asChild>
+          <DialogClose>
             <Button type="button" variant="outline">
               {t('openingHours.edit.cancel')}
             </Button>

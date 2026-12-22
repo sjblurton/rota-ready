@@ -1,17 +1,7 @@
 import { rotaStatus, type StaffMember } from '@rota-ready/shared';
-import type { ComponentProps, MouseEvent } from 'react';
+import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/shadcn/components/ui/alert-dialog';
+import { ConfirmDialog } from '@/components/confirm-dialog/confirm-dialog';
 import { Button } from '@/shadcn/components/ui/button';
 import { useRemoveRow } from './remove-row-mutation/remove-row-mutation';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -44,32 +34,20 @@ export function RemoveFromRotaButton({ rotaRef, staffMember, layout = 'computer'
     return trigger({ disabled: remove.isPending, onClick: () => remove.mutate() });
   }
 
-  function confirm(event: MouseEvent) {
-    event.preventDefault();
-    remove.mutate();
-  }
-
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>{trigger({})}</AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            {t('rota.removeRow.title', { name: staffMember.name, count: shiftCount })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {status === rotaStatus.published
-              ? t('rota.removeRow.descriptionPublished', { count: shiftCount })
-              : t('rota.removeRow.description', { count: shiftCount })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t('rota.removeRow.cancel')}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={remove.isPending} onClick={confirm}>
-            {t('rota.removeRow.confirm')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      trigger={trigger({})}
+      title={t('rota.removeRow.title', { name: staffMember.name, count: shiftCount })}
+      description={
+        status === rotaStatus.published
+          ? t('rota.removeRow.descriptionPublished', { count: shiftCount })
+          : t('rota.removeRow.description', { count: shiftCount })
+      }
+      cancelLabel={t('rota.removeRow.cancel')}
+      confirmLabel={t('rota.removeRow.confirm')}
+      isDestructive
+      isConfirmDisabled={remove.isPending}
+      onConfirm={() => remove.mutate()}
+    />
   );
 }

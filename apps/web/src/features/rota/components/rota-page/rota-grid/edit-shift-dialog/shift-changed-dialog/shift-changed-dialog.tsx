@@ -1,14 +1,6 @@
 import { formatLocalDate, shiftFormValues, type Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/shadcn/components/ui/alert-dialog';
+import { ConfirmDialog } from '@/components/confirm-dialog/confirm-dialog';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import {
@@ -42,29 +34,26 @@ export function ShiftChangedDialog({ rotaRef, conflict, action, onOk }: ShiftCha
   };
 
   return (
-    <AlertDialog open onOpenChange={onOk}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t('rota.shiftChanged.title')}</AlertDialogTitle>
-          <AlertDialogDescription>{t('rota.shiftChanged.description')}</AlertDialogDescription>
-        </AlertDialogHeader>
-        {changes.length === 0 && <p className="text-sm">{t('rota.shiftChanged.nothingShown')}</p>}
-        <ul className="flex max-h-[40dvh] min-w-0 flex-col gap-1 overflow-y-auto text-sm break-words">
-          {changes.map((field) => (
-            <li key={field}>
-              {t('rota.shiftChanged.line', {
-                field: t(`rota.shiftChanged.field.${field}`),
-                now: textOf[field](conflict.now),
-                was: textOf[field](conflict.seen),
-              })}
-            </li>
-          ))}
-        </ul>
-        <p className="text-sm">{t(`rota.shiftChanged.${action}.note`)}</p>
-        <AlertDialogFooter>
-          <AlertDialogAction>{t('rota.shiftChanged.ok')}</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open
+      onOpenChange={onOk}
+      title={t('rota.shiftChanged.title')}
+      description={t('rota.shiftChanged.description')}
+      confirmLabel={t('rota.shiftChanged.ok')}
+    >
+      {changes.length === 0 && <p className="text-sm">{t('rota.shiftChanged.nothingShown')}</p>}
+      <ul className="flex min-w-0 flex-col gap-1 text-sm break-words lg:max-h-[40dvh] lg:overflow-y-auto">
+        {changes.map((field) => (
+          <li key={field}>
+            {t('rota.shiftChanged.line', {
+              field: t(`rota.shiftChanged.field.${field}`),
+              now: textOf[field](conflict.now),
+              was: textOf[field](conflict.seen),
+            })}
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm">{t(`rota.shiftChanged.${action}.note`)}</p>
+    </ConfirmDialog>
   );
 }

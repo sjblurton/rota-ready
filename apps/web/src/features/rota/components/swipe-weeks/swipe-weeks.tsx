@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
+import { usePhoneLayout } from '@/hooks/phone-layout/phone-layout';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useSwipeWeeks } from './use-swipe-weeks';
 

@@ -2,7 +2,7 @@ import type { SpecialDay } from '@rota-ready/shared';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogFooter } from '@/shadcn/components/ui/dialog';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { CancelButton } from '@/features/special-days/components/cancel-button/cancel-button';
 import { DateField } from '@/features/special-days/components/date-field/date-field';
 import { NoteField } from '@/features/special-days/components/note-field/note-field';

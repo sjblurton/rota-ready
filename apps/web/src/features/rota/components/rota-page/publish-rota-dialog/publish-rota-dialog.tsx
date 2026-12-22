@@ -1,17 +1,7 @@
 import { formatLocalDate, rotaStatus } from '@rota-ready/shared';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/shadcn/components/ui/alert-dialog';
+import { ConfirmDialog } from '@/components/confirm-dialog/confirm-dialog';
 import { HelpLink } from '@/features/help/components/help-link/help-link';
 import { RotaActionButton } from '@/features/rota/components/rota-page/rota-action-button/rota-action-button';
 import {
@@ -43,64 +33,58 @@ export function PublishRotaDialog({ rotaRef }: PublishRotaDialogProps) {
 
   const date = formatLocalDate(rotaRef.weekStart, { withYear: true });
 
+  const trigger = isPublished ? undefined : (
+    <RotaActionButton disabled={isBlocked} aria-describedby={isBlocked ? publishBlockNoteId : undefined}>
+      {t('rota.publish.button')}
+    </RotaActionButton>
+  );
+  const changeOpenAndRefresh = (isNextOpen: boolean) => {
+    changeOpen(isNextOpen);
+    refreshOnOpen(isNextOpen);
+  };
+
+  if (result && notified) {
+    return (
+      <ConfirmDialog
+        open={open}
+        onOpenChange={changeOpenAndRefresh}
+        trigger={trigger}
+        wide
+        title={t('rota.publish.publishedTitle', { date })}
+        description={
+          notified.length === 0
+            ? t(`rota.publish.nobodyToNotify.${result.notifiedBy}`)
+            : t(`rota.publish.notified.${result.notifiedBy}`)
+        }
+        confirmLabel={t('rota.publish.done')}
+      >
+        <NotifyResultList rotaRef={rotaRef} result={result} />
+        <HelpLink task="publish-and-send-staff-links" />
+      </ConfirmDialog>
+    );
+  }
+
   return (
-    <AlertDialog
+    <ConfirmDialog
       open={open}
-      onOpenChange={(nextOpen) => {
-        changeOpen(nextOpen);
-        refreshOnOpen(nextOpen);
-      }}
+      onOpenChange={changeOpenAndRefresh}
+      trigger={trigger}
+      wide
+      title={t('rota.publish.title', { date })}
+      description={t('rota.publish.description')}
+      cancelLabel={t('rota.publish.cancel')}
+      confirmLabel={t('rota.publish.confirm')}
+      isConfirmDisabled={isPending || !rotaIsFresh || isBlocked}
+      confirmDescribedBy={isBlocked ? confirmNoteId : undefined}
+      onConfirm={confirm}
     >
-      {!isPublished && (
-        <AlertDialogTrigger asChild>
-          <RotaActionButton disabled={isBlocked} aria-describedby={isBlocked ? publishBlockNoteId : undefined}>
-            {t('rota.publish.button')}
-          </RotaActionButton>
-        </AlertDialogTrigger>
+      <PublishWarnings rotaRef={rotaRef} />
+      {noteKey && (
+        <p id={confirmNoteId} className="text-sm">
+          {t(noteKey)}
+        </p>
       )}
-      <AlertDialogContent className="data-[size=default]:sm:max-w-md">
-        {result && notified ? (
-          <>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{t('rota.publish.publishedTitle', { date })}</AlertDialogTitle>
-              <AlertDialogDescription>
-                {notified.length === 0
-                  ? t(`rota.publish.nobodyToNotify.${result.notifiedBy}`)
-                  : t(`rota.publish.notified.${result.notifiedBy}`)}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <NotifyResultList rotaRef={rotaRef} result={result} />
-            <HelpLink task="publish-and-send-staff-links" />
-            <AlertDialogFooter>
-              <AlertDialogAction>{t('rota.publish.done')}</AlertDialogAction>
-            </AlertDialogFooter>
-          </>
-        ) : (
-          <>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{t('rota.publish.title', { date })}</AlertDialogTitle>
-              <AlertDialogDescription>{t('rota.publish.description')}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <PublishWarnings rotaRef={rotaRef} />
-            {noteKey && (
-              <p id={confirmNoteId} className="text-sm">
-                {t(noteKey)}
-              </p>
-            )}
-            <HelpLink task="publish-and-send-staff-links" />
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t('rota.publish.cancel')}</AlertDialogCancel>
-              <AlertDialogAction
-                disabled={isPending || !rotaIsFresh || isBlocked}
-                aria-describedby={isBlocked ? confirmNoteId : undefined}
-                onClick={confirm}
-              >
-                {t('rota.publish.confirm')}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </>
-        )}
-      </AlertDialogContent>
-    </AlertDialog>
+      <HelpLink task="publish-and-send-staff-links" />
+    </ConfirmDialog>
   );
 }

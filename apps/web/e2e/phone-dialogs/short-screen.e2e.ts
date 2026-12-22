@@ -55,21 +55,8 @@ for (const width of phoneWidths) {
         await setScreen({ width, height: phoneHeight });
       });
 
-      test('a dialog with no buttons leaves space under its last line', async () => {
-        await expect
-          .poll(async () => {
-            await dialog().evaluate((element) => {
-              for (const child of element.querySelectorAll('div')) {
-                if (getComputedStyle(child).overflowY === 'auto') {
-                  child.scrollTop = child.scrollHeight;
-                }
-              }
-            });
-            const last = await dialog().getByText('1 of 50 Roles').boundingBox();
-            const box = await dialog().boundingBox();
-            return (box?.y ?? 0) + (box?.height ?? 0) - ((last?.y ?? 0) + (last?.height ?? 0));
-          })
-          .toBeGreaterThanOrEqual(12);
+      test('a dialog whose action follows a long list keeps its button in view', async () => {
+        await expectInsideTheScreen(footer().getByRole('button', { name: 'Add Role' }), 240);
       });
     });
   });

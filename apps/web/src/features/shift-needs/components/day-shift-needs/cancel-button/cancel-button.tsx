@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogClose } from '@/shadcn/components/ui/dialog';
+import { DialogClose } from '@/components/dialog-close/dialog-close';
 
 export function CancelButton() {
   const { t } = useTranslation();
 
   return (
-    <DialogClose asChild>
+    <DialogClose>
       <Button type="button" variant="outline">
         {t('shiftNeeds.form.cancel')}
       </Button>

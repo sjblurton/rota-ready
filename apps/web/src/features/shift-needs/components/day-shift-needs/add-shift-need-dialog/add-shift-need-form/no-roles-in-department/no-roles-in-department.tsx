@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { DialogFooter } from '@/shadcn/components/ui/dialog';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { CancelButton } from '../../../cancel-button/cancel-button';
 
 export function NoRolesInDepartment() {

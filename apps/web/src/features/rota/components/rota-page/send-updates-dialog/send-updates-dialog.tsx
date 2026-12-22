@@ -1,16 +1,6 @@
 import { formatLocalDate } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/shadcn/components/ui/alert-dialog';
+import { ConfirmDialog } from '@/components/confirm-dialog/confirm-dialog';
 import { HelpLink } from '@/features/help/components/help-link/help-link';
 import { RotaActionButton } from '@/features/rota/components/rota-page/rota-action-button/rota-action-button';
 import { useHasUnsentChanges, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -34,44 +24,43 @@ export function SendUpdatesDialog({ rotaRef }: SendUpdatesDialogProps) {
 
   const date = formatLocalDate(rotaRef.weekStart, { withYear: true });
 
+  const trigger = <RotaActionButton>{t('rota.sendUpdates.button')}</RotaActionButton>;
+
+  if (result && notified) {
+    return (
+      <ConfirmDialog
+        open={open}
+        onOpenChange={changeOpen}
+        trigger={trigger}
+        wide
+        title={t(`rota.sendUpdates.resultTitle.${result.notifiedBy}`, { date })}
+        description={
+          notified.length === 0
+            ? t(`rota.sendUpdates.nobodyToNotify.${result.notifiedBy}`)
+            : t(`rota.sendUpdates.notified.${result.notifiedBy}`)
+        }
+        confirmLabel={t('rota.sendUpdates.done')}
+      >
+        <NotifyResultList rotaRef={rotaRef} result={result} />
+        <HelpLink task="change-a-published-week" />
+      </ConfirmDialog>
+    );
+  }
+
   return (
-    <AlertDialog open={open} onOpenChange={changeOpen}>
-      <AlertDialogTrigger asChild>
-        <RotaActionButton>{t('rota.sendUpdates.button')}</RotaActionButton>
-      </AlertDialogTrigger>
-      <AlertDialogContent className="data-[size=default]:sm:max-w-md">
-        {result && notified ? (
-          <>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{t(`rota.sendUpdates.resultTitle.${result.notifiedBy}`, { date })}</AlertDialogTitle>
-              <AlertDialogDescription>
-                {notified.length === 0
-                  ? t(`rota.sendUpdates.nobodyToNotify.${result.notifiedBy}`)
-                  : t(`rota.sendUpdates.notified.${result.notifiedBy}`)}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <NotifyResultList rotaRef={rotaRef} result={result} />
-            <HelpLink task="change-a-published-week" />
-            <AlertDialogFooter>
-              <AlertDialogAction>{t('rota.sendUpdates.done')}</AlertDialogAction>
-            </AlertDialogFooter>
-          </>
-        ) : (
-          <>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{t('rota.sendUpdates.title', { date })}</AlertDialogTitle>
-              <AlertDialogDescription>{t(`rota.sendUpdates.description.${staffNotifiedBy}`)}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <HelpLink task="change-a-published-week" />
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t('rota.sendUpdates.cancel')}</AlertDialogCancel>
-              <AlertDialogAction disabled={isPending} onClick={confirm}>
-                {t('rota.sendUpdates.confirm')}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </>
-        )}
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={changeOpen}
+      trigger={trigger}
+      wide
+      title={t('rota.sendUpdates.title', { date })}
+      description={t(`rota.sendUpdates.description.${staffNotifiedBy}`)}
+      cancelLabel={t('rota.sendUpdates.cancel')}
+      confirmLabel={t('rota.sendUpdates.confirm')}
+      isConfirmDisabled={isPending}
+      onConfirm={confirm}
+    >
+      <HelpLink task="change-a-published-week" />
+    </ConfirmDialog>
   );
 }

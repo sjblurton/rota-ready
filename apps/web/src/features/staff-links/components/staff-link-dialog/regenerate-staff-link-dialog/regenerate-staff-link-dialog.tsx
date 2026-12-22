@@ -1,17 +1,7 @@
 import { firstNameOf, type StaffMember } from '@rota-ready/shared';
-import { useState, type MouseEvent } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/shadcn/components/ui/alert-dialog';
+import { ConfirmDialog } from '@/components/confirm-dialog/confirm-dialog';
 import { Button } from '@/shadcn/components/ui/button';
 import { useRegenerateStaffLink } from '@/features/staff-links/queries/staff-link-mutations/staff-link-mutations';
 
@@ -31,28 +21,18 @@ export function RegenerateStaffLinkDialog({ venueId, staffMember }: RegenerateSt
     },
   );
 
-  function confirm(event: MouseEvent) {
-    event.preventDefault();
-    regenerate.mutate();
-  }
-
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>
-        <Button variant="outline">{t('staffLink.regenerate.button')}</Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t('staffLink.regenerate.title', { firstName })}</AlertDialogTitle>
-          <AlertDialogDescription>{t('staffLink.regenerate.description', { firstName })}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t('staffLink.regenerate.cancel')}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={regenerate.isPending} onClick={confirm}>
-            {t('staffLink.regenerate.confirm')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={setOpen}
+      trigger={<Button variant="outline">{t('staffLink.regenerate.button')}</Button>}
+      title={t('staffLink.regenerate.title', { firstName })}
+      description={t('staffLink.regenerate.description', { firstName })}
+      cancelLabel={t('staffLink.regenerate.cancel')}
+      confirmLabel={t('staffLink.regenerate.confirm')}
+      isDestructive
+      isConfirmDisabled={regenerate.isPending}
+      onConfirm={() => regenerate.mutate()}
+    />
   );
 }

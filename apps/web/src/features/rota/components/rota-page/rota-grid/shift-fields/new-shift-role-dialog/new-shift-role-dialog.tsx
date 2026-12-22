@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
-import { DialogFooter } from '@/shadcn/components/ui/dialog';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';

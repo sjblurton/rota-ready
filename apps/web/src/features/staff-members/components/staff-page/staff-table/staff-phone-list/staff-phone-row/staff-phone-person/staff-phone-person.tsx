@@ -1,5 +1,5 @@
 import type { StaffMember } from '@rota-ready/shared';
-import { DialogFooter } from '@/shadcn/components/ui/dialog';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { StaffLinkDialog } from '@/features/staff-links/components/staff-link-dialog/staff-link-dialog';
 import { staffMemberSection } from '@/features/staff-members/components/staff-page/staff-member-section/staff-member-section';
 import { ArchiveStaffMemberDialog } from '@/features/staff-members/components/staff-page/archive-staff-member-dialog/archive-staff-member-dialog';
@@ -21,7 +21,7 @@ export function StaffPhonePerson({ venueId, staffMember, onArchived }: StaffPhon
           <StaffPersonLine key={section} venueId={venueId} staffMember={staffMember} section={section} />
         ))}
       </div>
-      <DialogFooter className="max-sm:flex-row max-sm:*:flex-1 max-sm:**:data-[slot=button]:h-11">
+      <DialogFooter>
         <ArchiveStaffMemberDialog venueId={venueId} staffMember={staffMember} onArchived={onArchived} />
         <StaffLinkDialog venueId={venueId} staffMember={staffMember} />
       </DialogFooter>

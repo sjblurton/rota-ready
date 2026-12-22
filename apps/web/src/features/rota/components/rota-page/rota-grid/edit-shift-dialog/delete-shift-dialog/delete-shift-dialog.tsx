@@ -1,17 +1,7 @@
 import type { Shift } from '@rota-ready/shared';
-import { useState, type MouseEvent } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/shadcn/components/ui/alert-dialog';
+import { ConfirmDialog } from '@/components/confirm-dialog/confirm-dialog';
 import { Button } from '@/shadcn/components/ui/button';
 import { ShiftChangedDialog } from '../shift-changed-dialog/shift-changed-dialog';
 import { useShiftConflict } from '../use-shift-conflict/use-shift-conflict';
@@ -43,31 +33,25 @@ export function DeleteShiftDialog({ rotaRef, shift, summary, isOpen, isDisabled,
     onRefusedAsChanged: (error) => onRefused(error).finally(() => setOpen(false)),
   });
 
-  function confirm(event: MouseEvent) {
-    event.preventDefault();
-    remove.mutate();
-  }
-
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>
-        <Button type="button" variant="destructive" className="sm:mr-auto" disabled={isDisabled}>
-          {t('rota.deleteShift.button')}
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t('rota.deleteShift.title')}</AlertDialogTitle>
-          <AlertDialogDescription>{t('rota.deleteShift.description', summary)}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t('rota.deleteShift.cancel')}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={remove.isPending} onClick={confirm}>
-            {t('rota.deleteShift.confirm')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+    <>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        trigger={
+          <Button type="button" variant="destructive" className="lg:mr-auto" disabled={isDisabled}>
+            {t('rota.deleteShift.button')}
+          </Button>
+        }
+        title={t('rota.deleteShift.title')}
+        description={t('rota.deleteShift.description', summary)}
+        cancelLabel={t('rota.deleteShift.cancel')}
+        confirmLabel={t('rota.deleteShift.confirm')}
+        isDestructive
+        isConfirmDisabled={remove.isPending}
+        onConfirm={() => remove.mutate()}
+      />
       {conflict && <ShiftChangedDialog rotaRef={rotaRef} conflict={conflict} action="delete" onOk={showTheirs} />}
-    </AlertDialog>
+    </>
   );
 }

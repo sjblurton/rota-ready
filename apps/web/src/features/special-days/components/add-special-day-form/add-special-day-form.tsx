@@ -1,7 +1,7 @@
 import type { BankHoliday, SpecialDayRequest } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { FormProvider } from 'react-hook-form';
-import { DialogFooter } from '@/shadcn/components/ui/dialog';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { CancelButton } from '@/features/special-days/components/cancel-button/cancel-button';
 import { DateField } from '@/features/special-days/components/date-field/date-field';

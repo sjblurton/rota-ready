@@ -2,7 +2,7 @@ import { shiftNeedFieldsOf, type ShiftNeed } from '@rota-ready/shared';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogFooter } from '@/shadcn/components/ui/dialog';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { ShiftNeedFields } from '@/features/shift-needs/components/shift-need-fields/shift-need-fields';
 import { CancelButton } from '../../cancel-button/cancel-button';
@@ -30,7 +30,7 @@ export function EditShiftNeedForm({ department, shiftNeed, onDone }: EditShiftNe
         onSubmit={(event) => void form.handleSubmit((request) => edit.mutate(request))(event)}
       >
         <ShiftNeedFields department={department} name="shiftNeeds.0" />
-        <DialogFooter className="sm:justify-between">
+        <DialogFooter className="lg:justify-between">
           <Button type="button" variant="destructive" disabled={isSaving} onClick={() => remove.mutate(undefined)}>
             {t('shiftNeeds.edit.remove')}
           </Button>

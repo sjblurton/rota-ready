@@ -93,7 +93,6 @@ export function StaffPersonLine({ venueId, staffMember, section }: StaffPersonLi
     <FormDialog
       open={open}
       onOpenChange={setOpen}
-      fullScreenUntil="lg"
       trigger={
         <Button
           variant="ghost"

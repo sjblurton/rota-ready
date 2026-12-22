@@ -2,7 +2,7 @@ import { formatLocalDate, type StaffMember } from '@rota-ready/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
-import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
+import { usePhoneLayout } from '@/hooks/phone-layout/phone-layout';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useFocusAfterAddShift } from './use-focus-after-add-shift';
 import { AddShiftForm } from './add-shift-form/add-shift-form';

@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
+import { DialogClose } from '@/components/dialog-close/dialog-close';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { useRespondToShift } from '@/features/staff-links/queries/staff-link-mutations/staff-link-mutations';
@@ -46,7 +47,7 @@ export function DeclineShiftForm({ token, shift, onDone }: DeclineShiftFormProps
         </Field>
       </FieldGroup>
       <DialogFooter>
-        <DialogClose asChild>
+        <DialogClose>
           <Button type="button" variant="outline">
             {t('staffLink.page.declineCancel')}
           </Button>

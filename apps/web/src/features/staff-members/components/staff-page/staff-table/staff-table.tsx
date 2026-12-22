@@ -6,7 +6,7 @@ import { departmentsQuery } from '@/features/departments/queries/department-quer
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { DepartmentFilter } from './department-filter/department-filter';
-import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
+import { usePhoneLayout } from '@/hooks/phone-layout/phone-layout';
 import { StaffPhoneList } from './staff-phone-list/staff-phone-list';
 import { StaffMembersTable } from './staff-members-table/staff-members-table';
 

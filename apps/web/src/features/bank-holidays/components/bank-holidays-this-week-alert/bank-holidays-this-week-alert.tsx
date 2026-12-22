@@ -1,7 +1,7 @@
 import { Flag } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AccordionLine } from '@/components/accordion-line/accordion-line';
-import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
+import { usePhoneLayout } from '@/hooks/phone-layout/phone-layout';
 import { Alert, AlertDescription, AlertTitle } from '@/shadcn/components/ui/alert';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { BankHolidayList } from './bank-holiday-list/bank-holiday-list';

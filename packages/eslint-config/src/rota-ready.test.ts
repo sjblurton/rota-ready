@@ -571,3 +571,28 @@ describe('the import rules rotaReady gives each API layer', () => {
     });
   });
 });
+
+describe('the shadcn dialog import rule rotaReady gives the web app', () => {
+  const restrictedImports = 'no-restricted-imports';
+
+  async function forbidsShadcnDialog(file: string) {
+    const [, options] = (await rulesFor(file))[restrictedImports] ?? [];
+    const patterns = (options as { patterns?: { regex?: string }[] }).patterns ?? [];
+    return patterns.some(({ regex }) => regex?.includes('shadcn/components/ui/(alert-)?dialog'));
+  }
+
+  describe.each([
+    [
+      'a feature component',
+      'apps/web/src/features/plans/components/upgrade-to-pro-dialog/upgrade-to-pro-dialog.tsx',
+      true,
+    ],
+    ['a shared component', 'apps/web/src/components/field-error/field-error.tsx', true],
+    ['the shared FormDialog', 'apps/web/src/components/form-dialog/form-dialog.tsx', false],
+    ['the shared ConfirmDialog', 'apps/web/src/components/confirm-dialog/confirm-dialog.tsx', false],
+  ])('when it lints %s', (_kind, file, isForbidden) => {
+    it(isForbidden ? 'forbids importing shadcn dialogs' : 'allows importing shadcn dialogs', async () => {
+      expect(await forbidsShadcnDialog(file)).toBe(isForbidden);
+    });
+  });
+});

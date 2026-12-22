@@ -6,7 +6,8 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
+import { DialogClose } from '@/components/dialog-close/dialog-close';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 import {
   refetchRotaAfterShiftsChange,
@@ -112,7 +113,7 @@ export function EditShiftForm({
           />
           <FieldError errors={[form.formState.errors.root]} />
         </FieldGroup>
-        <DialogFooter className="sm:flex-wrap">
+        <DialogFooter className="lg:flex-wrap">
           {onAddAnother && (
             <Button type="button" variant="outline" disabled={isSaving} onClick={addAnother}>
               {t('rota.editShift.addAnother')}
@@ -126,7 +127,7 @@ export function EditShiftForm({
             isDisabled={isSaving}
             onDone={onDone}
           />
-          <DialogClose asChild>
+          <DialogClose>
             <Button type="button" variant="outline">
               {t('rota.editShift.cancel')}
             </Button>

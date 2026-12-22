@@ -300,3 +300,7 @@ Errors and destructive actions keep shadcn's `destructive` token.
 - **Don't use Tailwind's palette classes** (`bg-blue-100`) in product code. If no token fits, add one to `index.css` with all three parts.
 - **Changing a token.** `apps/web/__test__/theme-contrast.test.ts` fails if text drops below 4.5:1 on its tint, or a border below 3:1 on its tint or the page. The `accessibility` journey runs axe on the main screens.
 - **Light mode only.** The tokens are in `:root` only; dark mode will be decided later. When it is, add the `.dark` values and list `.dark` in the contrast test's token sets.
+
+## Dialogs
+
+Every dialog goes through `FormDialog` (a form or content) or `ConfirmDialog` (a yes/no question), in `components/`. Nothing else imports shadcn's `Dialog` or `AlertDialog`; ESLint enforces it. Put a dialog's buttons in `DialogFooter`, and close it with `DialogClose`. In the phone layout (`usePhoneLayout`, under 1024 px) the dialog fills the screen, its content scrolls and the footer is a bar fixed to the bottom, with buttons at least 44 px tall. The main action is the filled button, last. A second action is outlined, first. On a computer it is a centred dialog.

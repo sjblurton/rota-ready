@@ -4,6 +4,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
@@ -32,10 +33,10 @@ export function AddRoleForm({ venueId }: { venueId: string }) {
   return (
     <form
       noValidate
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-2 max-lg:sticky max-lg:bottom-0 max-lg:bg-popover lg:flex-row lg:items-end"
       onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request))(event)}
     >
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start lg:flex-1">
         {doesPickDepartment && (
           <Field className="sm:w-48 sm:flex-none">
             <FieldLabel htmlFor={`${id}-department`}>{t('roles.manage.department')}</FieldLabel>
@@ -55,22 +56,22 @@ export function AddRoleForm({ venueId }: { venueId: string }) {
         )}
         <Field data-invalid={!!error}>
           <FieldLabel htmlFor={id}>{t('roles.manage.addLabel')}</FieldLabel>
-          <div className="flex gap-2">
-            <Input
-              id={id}
-              placeholder={t('roles.manage.addPlaceholder')}
-              aria-invalid={!!error}
-              aria-describedby={`${id}-error`}
-              disabled={isFull}
-              {...form.register('name')}
-            />
-            <Button type="submit" variant="outline" disabled={isFull || add.isPending}>
-              {t('roles.manage.addSubmit')}
-            </Button>
-          </div>
+          <Input
+            id={id}
+            placeholder={t('roles.manage.addPlaceholder')}
+            aria-invalid={!!error}
+            aria-describedby={`${id}-error`}
+            disabled={isFull}
+            {...form.register('name')}
+          />
           <FieldError id={`${id}-error`} errors={[error]} />
         </Field>
       </div>
+      <DialogFooter className="lg:contents">
+        <Button type="submit" disabled={isFull || add.isPending}>
+          {t('roles.manage.addSubmit')}
+        </Button>
+      </DialogFooter>
     </form>
   );
 }

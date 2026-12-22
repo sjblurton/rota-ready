@@ -19,7 +19,7 @@ import { SwipeWeeks } from '@/features/rota/components/swipe-weeks/swipe-weeks';
 import { RotaDraft } from './rota-draft/rota-draft';
 import { PhoneDraftButton } from './phone-draft-button/phone-draft-button';
 import { PhoneRotaBar } from './phone-rota-bar/phone-rota-bar';
-import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
+import { usePhoneLayout } from '@/hooks/phone-layout/phone-layout';
 import { WeekLink } from '@/features/rota/components/week-link/week-link';
 import { hasGridRows, refreshingRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
