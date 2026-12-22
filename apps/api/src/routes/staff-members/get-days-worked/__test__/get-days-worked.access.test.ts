@@ -104,6 +104,25 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:wee
       expect(await ask({ as: EDITOR, staffMemberId: barOnly.id })).toBe(200);
     });
 
+    it('is answered when they were removed from that Rota and only a deleted Shift is left', async () => {
+      const barOnly = await barOnlyStaffMember();
+      const department = await firstDepartmentOf(app.db, venue.id);
+      const rota = await createPublishedRotaFor(app.db, {
+        venueId: venue.id,
+        weekStart: WEEK,
+        departmentId: department.id,
+      });
+      const shift = await createShift(app.db, {
+        rota,
+        staffMemberId: barOnly.id,
+        startsAt: '2026-12-29T10:00:00.000Z',
+        endsAt: '2026-12-29T15:00:00.000Z',
+      });
+      await app.db.shift.update({ where: { id: shift.id }, data: { deletedAt: new Date('2026-12-01T00:00:00.000Z') } });
+      await app.db.rotaRow.deleteMany({ where: { rotaId: rota.id, staffMemberId: barOnly.id } });
+      expect(await ask({ as: EDITOR, staffMemberId: barOnly.id })).toBe(200);
+    });
+
     it('is still answered for the Owner', async () => {
       const barOnly = await barOnlyStaffMember();
       expect(await ask({ as: OWNER, staffMemberId: barOnly.id })).toBe(200);
@@ -140,6 +159,33 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:wee
 
     it('counts the Shift and says nothing of the other Department', () => {
       expect([body.includes('"worked"'), body.includes(barDepartmentId)]).toEqual([true, false]);
+    });
+  });
+
+  describe('when the only Department the Manager can edit is archived', () => {
+    beforeEach(async () => {
+      const department = await firstDepartmentOf(app.db, venue.id);
+      await app.db.department.update({
+        where: { id: department.id },
+        data: { archivedAt: new Date('2026-12-01T00:00:00.000Z') },
+      });
+    });
+
+    it('refuses them, with a 403', async () => {
+      expect(await ask({ as: EDITOR })).toBe(403);
+    });
+  });
+
+  describe('when the Manager can edit an active Department too, and their first Department is archived', () => {
+    it('gets a 404 for a Staff Member who works only in the archived one', async () => {
+      const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+      await giveDepartmentAccess(app.db, { userId: EDITOR.id, departmentId: bar.id, level: 'edit' });
+      const department = await firstDepartmentOf(app.db, venue.id);
+      await app.db.department.update({
+        where: { id: department.id },
+        data: { archivedAt: new Date('2026-12-01T00:00:00.000Z') },
+      });
+      expect(await ask({ as: EDITOR })).toBe(404);
     });
   });
 

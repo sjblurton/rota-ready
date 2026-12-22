@@ -9,13 +9,20 @@ export function findActiveStaffMember(db: DbClient, key: StaffMemberKey) {
 
 type FindStaffMemberEditableByArguments = { key: StaffMemberKey; userId: string };
 
+const editableDepartment = (userId: string) => ({
+  archivedAt: null,
+  access: { some: { userId, level: 'edit' as const } },
+});
+
 export function findStaffMemberEditableBy(db: DbClient, { key, userId }: FindStaffMemberEditableByArguments) {
+  const department = editableDepartment(userId);
   return db.staffMember.findFirst({
     where: {
       ...activeStaffMember(key),
       OR: [
-        { roles: { some: { role: { department: { access: { some: { userId, level: 'edit' } } } } } } },
-        { rotaRows: { some: { rota: { department: { access: { some: { userId, level: 'edit' } } } } } } },
+        { roles: { some: { role: { department } } } },
+        { rotaRows: { some: { rota: { department } } } },
+        { shifts: { some: { rota: { department } } } },
       ],
     },
     select: { id: true },

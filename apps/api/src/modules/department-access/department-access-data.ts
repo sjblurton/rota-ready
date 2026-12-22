@@ -17,7 +17,7 @@ type CanEditAnyDepartmentArguments = { userId: string; venueId: string };
 
 export async function canEditAnyDepartment(db: DbClient, { userId, venueId }: CanEditAnyDepartmentArguments) {
   const row = await db.departmentAccess.findFirst({
-    where: { userId, level: 'edit', department: { venueId } },
+    where: { userId, level: 'edit', department: { venueId, archivedAt: null } },
     select: { departmentId: true },
   });
   return row !== null;
