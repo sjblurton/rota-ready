@@ -88,7 +88,14 @@ test.describe.serial('Shift Needs on the usual week', () => {
     );
   });
 
+  test('closes with ✕ on a computer, adding nothing', async () => {
+    await dialog().getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(dialog()).toHaveCount(0);
+    await expect(shiftNeedsOf('Friday')).toHaveCount(0);
+  });
+
   test('asks for a start time and a whole number of people', async () => {
+    await page.getByRole('button', { name: 'Add a Shift Need on Friday' }).click();
     await dialog().getByLabel('How many people').fill('0');
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toContainText('This field is required.');
