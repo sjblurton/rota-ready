@@ -2,8 +2,7 @@ import { formatYearlyDate, type DaysWorked } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shadcn/components/ui/table';
 import { DayWorkedWord } from '../day-worked-word/day-worked-word';
-
-const WEEKEND_DAYS_COUNTED = 8;
+import { WeekendsTotal } from './weekends-total/weekends-total';
 
 type WeekendsTableProps = { weekends: DaysWorked['weekends']; lastWeekendDays: DaysWorked['lastWeekendDays'] };
 
@@ -37,13 +36,7 @@ export function WeekendsTable({ weekends, lastWeekendDays }: WeekendsTableProps)
           ))}
         </TableBody>
       </Table>
-      <p className="text-sm text-muted-foreground">
-        {recorded === 0 && t('rota.staffPanel.weekends.noRecord')}
-        {recorded === WEEKEND_DAYS_COUNTED && t('rota.staffPanel.weekends.total', { worked })}
-        {recorded > 0 &&
-          recorded < WEEKEND_DAYS_COUNTED &&
-          t('rota.staffPanel.weekends.totalOnRecord', { worked, recorded })}
-      </p>
+      <WeekendsTotal worked={worked} recorded={recorded} />
     </section>
   );
 }
