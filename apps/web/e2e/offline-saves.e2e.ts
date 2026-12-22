@@ -205,12 +205,17 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     await expect(closeDown).toHaveValue('45');
     await comeBackOnline();
 
-    await page.goto(`/venues/${venueId}/staff`);
+    await page.goto(`/venues/${venueId}`);
+    await page.getByRole('tab', { name: 'Staff' }).click();
     await page
-      .getByRole('table', { name: 'Staff' })
-      .getByRole('button', { name: "Sam Jones sam@example.com, edit Sam Jones's details", exact: true })
+      .getByRole('list', { name: 'Staff' })
+      .getByRole('button', { name: /Sam Jones/ })
       .click();
-    const row = page.getByRole('table', { name: 'Staff' }).locator('section');
+    await page
+      .getByRole('dialog', { name: 'Sam Jones' })
+      .getByRole('button', { name: /^Details/ })
+      .click();
+    const row = page.getByRole('dialog', { name: 'Details' });
     await row.getByLabel('Phone (optional)').fill('07700 900123');
     await goOffline();
 

@@ -2,21 +2,25 @@ import type { StaffMember } from '@rota-ready/shared';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
-import { Button } from '@/shadcn/components/ui/button';
 import { Checkbox } from '@/shadcn/components/ui/checkbox';
 import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { useSetStaffMemberRoles } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
+import {
+  StaffMemberFormButtons,
+  type StaffMemberFormLayout,
+} from '../staff-member-form-buttons/staff-member-form-buttons';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 import { useRoleChoice } from './use-role-choice';
 
 interface StaffMemberRolesFormProps {
   venueId: string;
   staffMember: StaffMember;
+  layout: StaffMemberFormLayout;
   onDone: () => void;
 }
 
-export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemberRolesFormProps) {
+export function StaffMemberRolesForm({ venueId, staffMember, layout, onDone }: StaffMemberRolesFormProps) {
   const { t } = useTranslation();
   const id = useId();
   const { form, roles, ticked, isTicked, tick, roleIdsRef, usualRole } = useRoleChoice(venueId, staffMember);
@@ -34,7 +38,7 @@ export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemb
       <FieldSet className="gap-3" data-invalid={!!errors.roleIds}>
         <FieldLegend variant="label">{t('staff.roles.legend')}</FieldLegend>
         <FieldDescription id={`${id}-roles-cover`}>{t('staff.roles.cover')}</FieldDescription>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className={layout === 'dialog' ? 'grid gap-4' : 'grid grid-cols-2 gap-3 sm:grid-cols-4'}>
           {roles.map((role, index) => (
             <Field key={role.id} orientation="horizontal">
               <Checkbox
@@ -74,14 +78,12 @@ export function StaffMemberRolesForm({ venueId, staffMember, onDone }: StaffMemb
         </NativeSelect>
         <FieldError id={`${id}-usual-error`} errors={[errors.usualRoleId]} />
       </Field>
-      <div className="flex gap-2">
-        <Button type="submit" disabled={rolesMutation.isPending}>
-          {t('staff.roles.submit')}
-        </Button>
-        <Button type="button" variant="outline" onClick={onDone}>
-          {t('staff.sections.cancel')}
-        </Button>
-      </div>
+      <StaffMemberFormButtons
+        layout={layout}
+        submitLabel={t('staff.roles.submit')}
+        isSaving={rolesMutation.isPending}
+        onCancel={onDone}
+      />
     </form>
   );
 }

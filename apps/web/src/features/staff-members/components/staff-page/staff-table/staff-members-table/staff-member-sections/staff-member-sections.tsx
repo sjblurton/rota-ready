@@ -4,26 +4,20 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/shadcn/components/ui/accordion';
 import { Button } from '@/shadcn/components/ui/button';
-import { StaffMemberDetailsForm } from './staff-member-details-form/staff-member-details-form';
-import { StaffMemberHoursForm } from './staff-member-hours-form/staff-member-hours-form';
+import { StaffMemberDetailsForm } from '@/features/staff-members/components/staff-page/staff-member-details-form/staff-member-details-form';
+import { StaffMemberHoursForm } from '@/features/staff-members/components/staff-page/staff-member-hours-form/staff-member-hours-form';
 import { StaffMemberHoursSummary } from '../staff-member-hours-summary/staff-member-hours-summary';
-import { StaffMemberNoteForm } from './staff-member-note-form/staff-member-note-form';
+import { StaffMemberNoteForm } from '@/features/staff-members/components/staff-page/staff-member-note-form/staff-member-note-form';
 import { StaffMemberRoleBadges } from '../staff-member-role-badges/staff-member-role-badges';
-import { StaffMemberRolesForm } from './staff-member-roles-form/staff-member-roles-form';
+import { StaffMemberRolesForm } from '@/features/staff-members/components/staff-page/staff-member-roles-form/staff-member-roles-form';
 import { UnavailableDatesEditor } from '@/features/unavailable-dates/components/unavailable-dates-editor/unavailable-dates-editor';
 import { UnavailableDatesSummary } from '@/features/unavailable-dates/components/unavailable-dates-summary/unavailable-dates-summary';
+import {
+  staffMemberSection,
+  type StaffMemberSection,
+} from '@/features/staff-members/components/staff-page/staff-member-section/staff-member-section';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { UnavailableEveryWeekEditor } from '@/features/unavailable-every-week/components/unavailable-every-week-editor/unavailable-every-week-editor';
-
-export const staffMemberSection = {
-  details: 'details',
-  roles: 'roles',
-  hours: 'hours',
-  note: 'note',
-  unavailable: 'unavailable',
-} as const;
-
-export type StaffMemberSection = (typeof staffMemberSection)[keyof typeof staffMemberSection];
 
 const triggerClassName = 'items-center gap-4 rounded-none px-4 py-3 hover:bg-muted/50 hover:no-underline';
 const contentClassName = 'h-auto border-t px-4 pt-4 pb-4';
@@ -87,6 +81,7 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
             <StaffMemberDetailsForm
               venueId={venueId}
               staffMember={staffMember}
+              layout="accordion"
               onDone={() => collapseTo(detailsTrigger.current)}
             />
           </AccordionContent>
@@ -102,6 +97,7 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
             <StaffMemberRolesForm
               venueId={venueId}
               staffMember={staffMember}
+              layout="accordion"
               onDone={() => collapseTo(rolesTrigger.current)}
             />
           </AccordionContent>
@@ -118,6 +114,7 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
               venueId={venueId}
               staffMember={staffMember}
               draftsWithAi={canDraftWithAi}
+              layout="accordion"
               onDone={() => collapseTo(hoursTrigger.current)}
             />
           </AccordionContent>
@@ -134,6 +131,7 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
               venueId={venueId}
               staffMember={staffMember}
               draftsWithAi={canDraftWithAi}
+              layout="accordion"
               onDone={() => collapseTo(noteTrigger.current)}
             />
           </AccordionContent>
