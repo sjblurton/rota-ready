@@ -151,7 +151,7 @@ describe('a Shift that runs until close, seen from another Shift added the same 
   const venueClose = {
     timeZone: 'Europe/London',
     closeDownMinutes: 30,
-    days: [{ date: '2026-12-22', closedDay: null, opensAt: [], closesAt: ['2026-12-22T23:00:00.000Z'] }],
+    days: [{ date: '2026-12-22', closedDay: null, closesAt: ['2026-12-22T23:00:00.000Z'] }],
     departmentNameIfSeveral: null,
   };
   const endsAt = untilCloseEndsAt({ date: '2026-12-22', startTime: '18:00' }, venueClose);
