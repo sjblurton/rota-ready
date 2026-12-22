@@ -37,7 +37,7 @@ This README has these sections, in the order a new reader needs them:
 <table>
   <tr>
     <td><img src="docs/images/staff-tab.webp" alt="The Staff tab: each Staff Member with their Roles by Department, their target and maximum weekly Hours, and the dates they're Unavailable" width="620"></td>
-    <td><img src="docs/images/staff-link-phone.webp" alt="Sam's Staff Link on a phone: their upcoming Shifts, each with a Decline button, under one Seen all button" width="220"></td>
+    <td><img src="docs/images/staff-link-phone.webp" alt="Sam's Staff Link on a phone: their upcoming Shifts, each with a Decline button, and a Seen all button pinned to the bottom of the screen" width="220"></td>
   </tr>
   <tr>
     <td align="center"><em>The Staff tab: Roles, Hours and Unavailable dates</em></td>
