@@ -96,7 +96,57 @@ type ArchiveStaffMemberDialogProps = {
 };
 ```
 
-## Dialogs on a phone
+## Dialogs
+
+ADR-0026 has the decisions and the alternatives we turned down. The aim: a component's props are its contract. What sits behind them, shadcn included, can change without callers changing.
+
+Dialogs are the worked example of three layers. Other shadcn parts we reshape follow the same pattern.
+
+1. **shadcn's parts.** Only `components/dialog/` imports them, and an ESLint rule enforces that.
+2. **Our bricks** in `components/dialog/`, with shadcn's names: `Dialog`, `DialogTrigger`, `DialogContent`, `DialogHeader`, `DialogFooter`, `DialogClose` and the AlertDialog parts, plus our own `DialogBody` and `DialogMoreActions`. They are open to composition, so a product dialog arranges them as it needs. They carry the phone mock-up's look (`docs/mockups/phone/`, ✕ on the right) and switch between the phone and computer layouts, so no product dialog writes `max-sm:` classes. Every dialog brick root closes on the phone's Back button, `Dialog` and the AlertDialog root alike, so the global confirm is covered too. `useCloseOnBack` lives only in those roots. A second Back reaches the leave guard.
+3. **Product dialogs** have closed APIs (see above) and are composed from the bricks. Import `Dialog` and the rest from `components/dialog/`, never from `src/shadcn/`.
+
+**Open state.** A dialog with one opener owns its open state, so its parent never sees `open`. Don't write a component that only holds a dialog's open state, as `PhoneShift` did for `EditShiftDialog`. Dialogs don't use URL search params.
+
+**Triggers.** A dialog with one fixed button renders that button itself. A dialog opened from content the caller chooses takes that content as children and wraps it in the trigger:
+
+```tsx
+// Good: the dialog owns its button and its open state.
+<ArchiveStaffMemberDialog venueId={venueId} staffMember={staffMember} />
+```
+
+```tsx
+// Good: the caller chooses what opens it, as children.
+<EditShiftDialog shift={shift}>
+  <ShiftChip shift={shift} />
+</EditShiftDialog>
+```
+
+```tsx
+// Bad: the parent holds `open` so a dialog can sit away from its button.
+<EditShiftDialog open={open} onOpenChange={setOpen} shift={shift} />
+```
+
+**Footer.** `DialogFooter` and `DialogMoreActions` take children only. Compose shadcn `Button`s inside them. The `main`, `second`, `more`, `openers`, `mainOpener` and `isBesideFields` props, and `ActionButton`, are gone.
+
+**Shared layouts take a render prop named for the cell.** When a layout is shared and each repeated cell needs something different, it takes a render prop that receives only the data and draws a plain version when none is passed. `PhoneGridTable` takes `renderDayHead(day)`, and the screen that wants a button on each day heading passes one. The layout never learns what the screen does with the day.
+
+```tsx
+<PhoneGridTable
+  days={days}
+  renderDayHead={(day) => <DayHeadButton day={day} />}
+/>
+```
+
+**Confirming something.** Use the global confirm, not a dialog of your own, for a question that needs a yes or a no. Archive, Regenerate Link, Remove from Rota, Delete Shift, Shift changed and Leave without saving use it. Its code is in `components/confirm-dialog/`: one Zustand store, with its provider in the root route, built on AlertDialog. Zustand holds only confirmations. Everything else keeps using TanStack Query and `useState`.
+
+Its props are text only: a title, a consequence, optional `lines: string[]` (one line shows as a sentence, more than one as a bulleted list), a confirm label, whether it is destructive, and an async `onConfirm`. Pass no React nodes. While `onConfirm` runs, Confirm spins and is disabled, and Cancel becomes Close. If the Owner waits, success closes the dialog and a failure shows inside it. If the Owner closes it, a failure shows as a toast that stays until it is dismissed and offers Try again. Focus returns to whatever was focused when the dialog opened.
+
+A dialog that is more than a question, such as Publish and Send Updates, is a product dialog on the bricks.
+
+The bricks and the global confirm are not built yet. Until they are, the section below still describes `FormDialog`.
+
+### FormDialog, until the bricks replace it
 
 A dialog is one of two kinds. Pick by what is inside it:
 
