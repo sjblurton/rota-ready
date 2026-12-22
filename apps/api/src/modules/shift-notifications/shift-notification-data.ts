@@ -211,3 +211,26 @@ export async function findRotaIdsOfShiftsShownTo(
   });
   return [...new Set(shifts.map(({ rotaId }) => rotaId))];
 }
+
+type FindStartsOfShiftsLastToldToArguments = {
+  staffMemberId: string;
+  venueId: string;
+  startingBetween: { from: Date; to: Date };
+};
+
+export async function findStartsOfShiftsLastToldTo(
+  db: DbClient,
+  { staffMemberId, venueId, startingBetween }: FindStartsOfShiftsLastToldToArguments,
+) {
+  const shifts = await db.shift.findMany({
+    where: {
+      notifiedStaffMemberId: staffMemberId,
+      venueId,
+      response: { not: ShiftResponse.declined },
+      rota: { status: RotaStatus.published },
+      notifiedStartsAt: { gte: startingBetween.from, lt: startingBetween.to },
+    },
+    select: { notifiedStartsAt: true },
+  });
+  return shifts.flatMap(({ notifiedStartsAt }) => notifiedStartsAt ?? []);
+}
