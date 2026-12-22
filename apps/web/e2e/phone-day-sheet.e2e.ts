@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test';
-import { openPageIn, screenshotCloseUp, screenshotStep, waitForAnimations } from './journey-page';
+import { openPageIn, pickTime, screenshotCloseUp, screenshotStep, waitForAnimations } from './journey-page';
 import {
   addRole,
   addRotaRow,
@@ -72,8 +72,8 @@ test.describe.serial('The day sheet', () => {
   type Times = { start: string; end: string };
 
   async function chooseTimes(dialog: Locator, { start, end }: Times) {
-    await dialog.getByLabel('Start').selectOption(start);
-    await dialog.getByLabel('End').selectOption(end);
+    await pickTime(dialog, 'Start', start);
+    await pickTime(dialog, 'End', end);
   }
 
   async function openTuesday() {
