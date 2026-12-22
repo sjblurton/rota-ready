@@ -6,7 +6,7 @@ import { type ShiftSummary } from './delete-shift-dialog/delete-shift-dialog';
 import { EditShiftForm } from './edit-shift-form/edit-shift-form';
 import { PhoneShiftStatusWords } from './phone-shift-status-words/phone-shift-status-words';
 import { ShiftWarningNotes } from './shift-warning-notes/shift-warning-notes';
-import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { useShiftWarnings } from '@/features/rota/components/rota-page/rota-grid/use-shift-warnings/use-shift-warnings';
 import { useShiftSummary } from '@/features/rota/components/rota-page/rota-grid/use-shift-summary/use-shift-summary';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';

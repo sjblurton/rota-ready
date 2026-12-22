@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 
 export function SeenAllFooter({ children }: { children: ReactNode }) {
   const isPhone = usePhoneLayout();
