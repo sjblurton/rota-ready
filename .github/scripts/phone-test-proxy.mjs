@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import http from 'node:http';
 import net from 'node:net';
 import process from 'node:process';
 import { pipeline } from 'node:stream';
 
 const AUTH_PATH = /^\/auth\/v1(\/|\?|$)/;
+const CLEARED_COOKIE = 'phone_test_cache_cleared';
 
 function upstreamFor({ url, web, auth }) {
   if (AUTH_PATH.test(url)) {
@@ -12,17 +14,49 @@ function upstreamFor({ url, web, auth }) {
   return web;
 }
 
-function forward({ request, response, upstream }) {
+function isPageLoad(request) {
+  if (request.method !== 'GET') {
+    return false;
+  }
+  return request.headers['sec-fetch-dest'] === 'document' || (request.headers.accept ?? '').includes('text/html');
+}
+
+function hasClearedCache({ request, runId }) {
+  return (request.headers.cookie ?? '').split(/;\s*/).includes(`${CLEARED_COOKIE}=${runId}`);
+}
+
+function headersFor({ incoming, request, runId }) {
+  const headers = { ...incoming.headers, 'cache-control': 'no-store' };
+  delete headers.etag;
+  delete headers['last-modified'];
+  delete headers.expires;
+  if (!isPageLoad(request) || hasClearedCache({ request, runId })) {
+    return headers;
+  }
+  const existing = [headers['set-cookie'] ?? []].flat();
+  headers['set-cookie'] = [...existing, `${CLEARED_COOKIE}=${runId}; Path=/; Secure; SameSite=Lax`];
+  headers['clear-site-data'] = '"cache"';
+  return headers;
+}
+
+const CONDITIONAL_HEADERS = new Set(['if-none-match', 'if-modified-since', 'if-range']);
+
+function headersToUpstream({ request, upstream }) {
+  const kept = Object.entries(request.headers).filter(([name]) => !CONDITIONAL_HEADERS.has(name));
+  return { ...Object.fromEntries(kept), host: upstream.host };
+}
+
+function forward({ request, response, upstream, runId }) {
   const outgoing = http.request(
     {
       host: upstream.hostname,
       port: upstream.port,
       path: request.url,
       method: request.method,
-      headers: { ...request.headers, host: upstream.host },
+      headers: headersToUpstream({ request, upstream }),
     },
     (incoming) => {
-      response.writeHead(incoming.statusCode, incoming.headers);
+      response.writeHead(incoming.statusCode, headersFor({ incoming, request, runId }));
       pipeline(incoming, response, () => {});
     },
   );
@@ -57,8 +91,9 @@ function tunnelUpgrade({ request, socket, head, upstream }) {
 export function createProxy({ webOrigin, authOrigin }) {
   const web = new URL(webOrigin);
   const auth = new URL(authOrigin);
+  const runId = randomUUID();
   const server = http.createServer((request, response) => {
-    forward({ request, response, upstream: upstreamFor({ url: request.url, web, auth }) });
+    forward({ request, response, upstream: upstreamFor({ url: request.url, web, auth }), runId });
   });
   server.on('upgrade', (request, socket, head) => {
     tunnelUpgrade({ request, socket, head, upstream: web });
