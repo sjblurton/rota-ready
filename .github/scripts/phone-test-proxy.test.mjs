@@ -100,6 +100,30 @@ describe('the phone test proxy', () => {
     });
   });
 
+  describe('when a browser asks whether its old copy is still current', () => {
+    let response;
+
+    beforeEach(async () => {
+      web.removeAllListeners('request');
+      web.on('request', (request, reply) => {
+        const conditional = request.headers['if-none-match'] ?? request.headers['if-modified-since'];
+        reply.writeHead(conditional ? 304 : 200);
+        reply.end();
+      });
+      response = await fetch(`${proxyOrigin}/`, {
+        headers: {
+          'if-none-match': 'W/"abc"',
+          'if-modified-since': 'Mon, 01 Jan 2024 00:00:00 GMT',
+          accept: 'text/html',
+        },
+      });
+    });
+
+    it('answers in full, never with 304', () => {
+      expect(response.status).toBe(200);
+    });
+  });
+
   describe('when the sign-in service answers', () => {
     it('sends no-store too', async () => {
       const response = await fetch(`${proxyOrigin}/auth/v1/health`);

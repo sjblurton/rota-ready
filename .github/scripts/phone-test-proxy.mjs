@@ -39,6 +39,16 @@ function headersFor({ incoming, request, runId }) {
   return headers;
 }
 
+const CONDITIONAL_HEADERS = ['if-none-match', 'if-modified-since', 'if-range'];
+
+function headersToUpstream({ request, upstream }) {
+  const headers = { ...request.headers, host: upstream.host };
+  for (const name of CONDITIONAL_HEADERS) {
+    delete headers[name];
+  }
+  return headers;
+}
+
 function forward({ request, response, upstream, runId }) {
   const outgoing = http.request(
     {
@@ -46,7 +56,7 @@ function forward({ request, response, upstream, runId }) {
       port: upstream.port,
       path: request.url,
       method: request.method,
-      headers: { ...request.headers, host: upstream.host },
+      headers: headersToUpstream({ request, upstream }),
     },
     (incoming) => {
       response.writeHead(incoming.statusCode, headersFor({ incoming, request, runId }));
