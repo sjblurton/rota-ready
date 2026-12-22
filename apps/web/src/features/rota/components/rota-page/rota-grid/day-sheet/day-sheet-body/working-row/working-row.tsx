@@ -9,6 +9,7 @@ import {
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { EditShiftDialog } from '../../../edit-shift-dialog/edit-shift-dialog';
 import type { DayPerson } from '../../day-people/day-people';
+import { focusHeadingWhenRowLeaves } from '../focus-heading-when-row-leaves/focus-heading-when-row-leaves';
 
 interface WorkingRowProps {
   rotaRef: RotaRef;
@@ -29,7 +30,7 @@ function focusWorkingHeadingWhenEditButtonIsGone(shiftId: string) {
 export function WorkingRow({ rotaRef, person: { staffMember, shifts }, date }: WorkingRowProps) {
   const { t } = useTranslation();
   return (
-    <Item role="listitem" size="sm" className="px-0">
+    <Item ref={focusHeadingWhenRowLeaves} role="listitem" size="sm" className="px-0">
       <ItemContent>
         <ItemTitle>{staffMember.name}</ItemTitle>
         {shifts.map(({ shift, times }) => (

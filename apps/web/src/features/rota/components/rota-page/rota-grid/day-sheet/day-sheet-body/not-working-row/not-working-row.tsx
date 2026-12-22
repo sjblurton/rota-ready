@@ -8,6 +8,7 @@ import { cn } from '@/shadcn/lib/utils';
 import { useUnavailableDayLabel } from '../../../unavailable-day-label/unavailable-day-label';
 import type { DayPerson } from '../../day-people/day-people';
 import { DayHours } from '../day-hours/day-hours';
+import { focusHeadingWhenRowLeaves } from '../focus-heading-when-row-leaves/focus-heading-when-row-leaves';
 
 interface NotWorkingRowProps {
   person: DayPerson;
@@ -20,7 +21,7 @@ export function NotWorkingRow({ person: { staffMember, unavailable, hours }, dat
   const unavailableLabel = useUnavailableDayLabel();
   const UnavailableIcon = unavailable?.allDay ? CalendarX : Clock;
   return (
-    <Item role="listitem" size="sm" className="px-0">
+    <Item ref={focusHeadingWhenRowLeaves} role="listitem" size="sm" className="px-0">
       <ItemContent>
         <ItemTitle>{staffMember.name}</ItemTitle>
         <ItemDescription className="flex flex-col">

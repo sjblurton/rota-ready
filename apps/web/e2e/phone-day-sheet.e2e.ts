@@ -427,4 +427,77 @@ test.describe.serial('The day sheet', () => {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await deleteShift(owner, { venueId, shift });
   });
+
+  test('puts focus on the Working heading after a delete takes the row away, with animations on', async () => {
+    await page.setViewportSize(phone);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const saturday = addDays(week, 5);
+    const leo = await staffMemberNamed(owner, { venueId, name: 'Leo Grant' });
+    await addShift(
+      owner,
+      { id: venueId, timeZone },
+      { staffMemberId: leo.id, date: saturday, startTime: '12:00', endTime: '16:00' },
+    );
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await grid().getByRole('columnheader').nth(5).getByRole('button').click();
+    const saturdaySheet = page.getByRole('dialog', { name: formatLocalDate(saturday) });
+    await waitForAnimations(saturdaySheet);
+    await saturdaySheet.getByRole('button', { name: /^Edit Leo Grant/ }).click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByRole('button', { name: 'Delete Shift' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(edit).toBeHidden();
+    await expect(saturdaySheet.getByRole('heading', { name: 'Working', exact: true })).toBeFocused();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  test('puts focus on the Working heading when Add is closed before the save lands', async () => {
+    await page.setViewportSize(phone);
+    const sunday = addDays(week, 6);
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await grid().getByRole('columnheader').nth(6).getByRole('button').click();
+    const sundaySheet = page.getByRole('dialog', { name: formatLocalDate(sunday) });
+    await waitForAnimations(sundaySheet);
+    const leosAdd = sundaySheet.getByRole('button', { name: /^Add Shift for Leo Grant/ });
+    await leosAdd.click();
+    const add = page.getByRole('dialog', { name: 'Add a Shift' });
+    await chooseTimes(add, { start: '12:00', end: '18:00' });
+    const slowSave = holdWhenArmed((method, pathname) => method === 'POST' && pathname.endsWith('/shifts'));
+    await page.route(() => true, slowSave.route);
+    slowSave.arm();
+    await add.getByRole('button', { name: 'Add Shift' }).click();
+    await page.keyboard.press('Escape');
+    await expect(add).toBeHidden();
+    await expect(leosAdd).toBeFocused();
+    slowSave.release();
+    await expect(leosAdd).toHaveCount(0);
+    await expect(sundaySheet.getByRole('heading', { name: 'Working', exact: true })).toBeFocused();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test('puts focus on the Working heading when Edit Shift is closed before the save moves the row away', async () => {
+    await page.setViewportSize(phone);
+    const monday = addDays(week, 7);
+    const leo = await staffMemberNamed(owner, { venueId, name: 'Leo Grant' });
+    const venueRef = { id: venueId, timeZone };
+    await addShift(owner, venueRef, { staffMemberId: leo.id, date: monday, startTime: '12:00', endTime: '16:00' });
+    await page.goto(`/venues/${venueId}/rota/${monday}`);
+    await grid().getByRole('columnheader').nth(MONDAY).getByRole('button').click();
+    const mondaySheet = page.getByRole('dialog', { name: formatLocalDate(monday) });
+    await waitForAnimations(mondaySheet);
+    const leosEdit = mondaySheet.getByRole('button', { name: /^Edit Leo Grant/ });
+    await leosEdit.click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Day').selectOption({ label: formatLocalDate(addDays(monday, TUESDAY)) });
+    const slowSave = holdWhenArmed((method, pathname) => method === 'PATCH' && pathname.includes('/shifts/'));
+    await page.route(() => true, slowSave.route);
+    slowSave.arm();
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await page.keyboard.press('Escape');
+    await expect(leosEdit).toBeFocused();
+    slowSave.release();
+    await expect(leosEdit).toHaveCount(0);
+    await expect(mondaySheet.getByRole('heading', { name: 'Working', exact: true })).toBeFocused();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
 });
