@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Phone staff and settings mock-up</title>
+<meta name="claude:search" content="A tappable mock-up of the Staff and Settings pages of a staff rota app, made for phones. Tap a person to see everything about them, then tap a line to edit it. Settings is a short menu that opens one full-screen page at a time, with Save at the bottom. White with dark green. All people and settings are made up.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#161616;--soft:#5f5f5f;--line:#e3e3e3;--fill:#f5f6f5;--green:#005842;--pale:#dcefe8;--away:#fdebed;--awayink:#9c1239;--red:#b4141b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Geist,system-ui,sans-serif;overflow-x:clip}
+main{max-width:620px;margin:auto;padding:16px 16px 110px}
+h1{font-size:26px;line-height:1.1;margin:0 0 4px}h2{font-size:21px;line-height:1.2;margin:0;overflow-wrap:anywhere}h3{font-size:16px;margin:24px 0 4px}h2:focus{outline:0}
+p{margin:0}.soft{color:var(--soft);font-size:14px}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 14px}
+:focus-visible{outline:3px solid var(--green);outline-offset:1px}
+.seg{display:flex;background:var(--fill);border-radius:10px;padding:3px;margin:14px 0}.seg button{flex:1;border:0;background:none;padding:6px}.seg [aria-pressed=true]{background:var(--bg);font-weight:600;box-shadow:0 1px 3px #0002}
+.pick{margin:14px 0}
+.rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.rows li{border-bottom:1px solid var(--line)}
+.rows button{width:100%;min-height:64px;display:flex;align-items:center;gap:12px;border:0;border-radius:0;background:none;padding:10px 2px;text-align:start}
+.rows span{flex:1}.rows b{display:block;font-weight:600}.rows small{display:block;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+.rows button::after{content:"";width:9px;height:9px;border:solid var(--soft);border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:6px;flex:none}
+.rows .off{color:var(--awayink)}
+.dlg{border:0;padding:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;background:var(--bg);color:var(--ink)}
+.dlg[open]{display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:8px;padding:8px 16px 8px 8px;border-bottom:1px solid var(--line)}.top button{border:0;padding:8px;min-width:44px;font-size:22px;line-height:1}
+.body{flex:1;overflow-y:auto;padding:16px}.body>.rows:first-child{border-top:0;margin-top:-8px}
+.acts{display:flex;gap:10px;padding:12px 16px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.acts button{min-height:50px;flex:1;font-weight:600}.acts .main{flex:2;background:var(--green);color:#fff;border-color:var(--green)}.acts .del{color:var(--red)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-weight:550;font-size:15px;margin-bottom:16px}label small,.hint{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+select,textarea,input:not([type=checkbox]):not([type=radio]){display:block;width:100%;min-height:48px;margin-top:5px;padding:10px;border:1px solid #b9b9b9;border-radius:8px;background:var(--bg);font-size:16px;font-weight:400}
+.tick{display:flex;align-items:center;gap:12px;min-height:48px;margin:0;font-weight:400;font-size:16px}.tick input{width:24px;height:24px;margin:0;accent-color:var(--green);flex:none}
+fieldset{border:0;padding:0;margin:0 0 16px}legend{font-weight:600;padding:0 0 4px}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.chips label{margin:0}.chips input{position:absolute;opacity:0}.chips span{display:grid;place-items:center;min-height:44px;border:1px solid #b9b9b9;border-radius:8px;font-weight:500}.chips input:checked+span{background:var(--pale);border-color:var(--green);font-weight:650}.chips input:focus-visible+span{outline:3px solid var(--green);outline-offset:1px}
+.period{border:1px solid var(--line);border-radius:10px;padding:12px 12px 0;margin-bottom:12px}.period button{margin-bottom:12px;color:var(--red)}
+.wide{width:100%;font-weight:600}.link{background:var(--fill);border-radius:8px;padding:12px;overflow-wrap:anywhere;margin:12px 0}
+.bar{position:fixed;inset:auto 0 0;z-index:2;background:var(--bg);border-top:1px solid var(--line)}.bar .acts{border:0;max-width:620px;margin:auto}
+#ask{border:0;border-radius:14px;padding:20px;width:min(340px,calc(100vw - 32px))}#ask::backdrop{background:#0008}#ask .acts{border:0;padding:20px 0 0}
+#toast{position:fixed;left:16px;right:16px;bottom:92px;max-width:588px;margin:auto;background:var(--ink);color:#fff;border-radius:10px;padding:12px 16px;z-index:3}#toast[hidden]{display:none}
+.foot{margin-top:24px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+@media(min-width:700px){.dlg{width:480px;height:min(760px,92vh);margin:auto;border-radius:14px}.dlg::backdrop{background:#0008}}
+</style></head><body>
+<main>
+<h1>The Red Lion</h1><p class="soft">A mock-up with made-up staff. Nothing here is saved.</p>
+<div class="seg" role="group" aria-label="Page"><button data-tab="rota">Rota</button><button data-tab="settings">Settings</button><button data-tab="staff">Staff</button></div>
+<div id="page"></div>
+</main>
+<div class="bar" id="bar"><div class="acts"><button class="main" data-go="add">Add a staff member</button></div></div>
+<dialog class="dlg" id="dlg" aria-labelledby="dtitle"></dialog>
+<dialog id="ask" aria-labelledby="atitle"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i),dlg=$('dlg'),ask=$('ask');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const S={tab:'staff',dep:'All',hdep:'Kitchen',venue:'The Red Lion',deps:['Kitchen','Bar'],uk:'England and Wales',
+ roles:[['Chef','Kitchen'],['Food Runner','Kitchen'],['Head Chef','Kitchen'],['Kitchen Porter','Kitchen'],['Bar Manager','Bar'],['Bartender','Bar'],['Glass Collector','Bar']].map(([n,d])=>({n,d})),
+ hours:{Kitchen:[[],...Array.from({length:6},()=>[['12:00','22:00']])],Bar:[...Array.from({length:4},()=>[['12:00','23:00']]),[['12:00','01:00']],[['12:00','01:00']],[['12:00','22:00']]]},
+ close:{Kitchen:30,Bar:60},
+ special:[{d:'2026-12-25',n:'Closed for Christmas',shut:true,o:'12:00',c:'22:00',y:true},{d:'2026-12-30',n:'Quiz night',shut:false,o:'12:00',c:'00:00',y:false}],
+ bank:[['2026-12-25','Christmas Day'],['2026-12-28','Boxing Day'],['2027-01-01','New Year’s Day']],
+ staff:[
+ ['Aisha Khan','aisha@example.com','07700 900108',['Bartender'],16,24,'',[['2026-12-21',''],['2026-12-23','2026-12-24']],'Fridays after 18:00'],
+ ['Dan Price','dan@example.com','',['Kitchen Porter'],15,20,'',[],''],
+ ['Ellie Ward','ellie@example.com','',['Chef'],20,30,'Training as Head Chef.',[],''],
+ ['Grace Lee','grace@example.com','',['Bartender'],16,24,'',[['2026-12-24','2026-12-25']],''],
+ ['Jo Bloggs','','07700 900112',['Bartender','Glass Collector'],12,20,'',[],''],
+ ['Leo Grant','leo@example.com','',['Chef','Head Chef'],24,35,'',[],'Mondays'],
+ ['Priya Shah','priya@example.com','',['Bar Manager','Bartender'],35,45,'',[],''],
+ ['Tom Okafor','tom@example.com','',['Head Chef','Chef'],38,48,'Prefers to open.',[],'']].map(([n,e,p,r,t,m,note,off,every])=>({n,e,p,r,t,m,note,off,every}))};
+let stack=[],opener=null,draft=null,timer;
+const date=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const span=([a,b])=>b&&b!==a?date(a)+' to '+date(b):date(a);
+const offText=p=>[...p.off.map(span),...(p.every?[p.every]:[])].join(', ');
+const depsOf=p=>[...new Set(p.r.map(r=>S.roles.find(x=>x.n===r)?.d))].filter(Boolean);
+const hoursText=p=>p.t||p.m?[p.t&&p.t+' target',p.m&&p.m+' max'].filter(Boolean).join(', ')+' hours':'No hours set';
+const dayText=x=>x.length?x.map(h=>h.join(' to ')).join(', '):'Closed';
+const row=(go,title,sub,extra='')=>`<li><button data-go="${go}"><span><b>${esc(title)}</b><small>${esc(sub)}</small>${extra}</span></button></li>`;
+const rows=a=>`<ul class="rows">${a.join('')}</ul>`;
+const seg=(label,key,opts,now)=>`<label class="pick">${label}<select data-pick="${key}">${opts.map(o=>`<option value="${esc(o)}"${o===now?' selected':''}>${esc(o==='All'?'All Departments':o)}</option>`).join('')}</select></label>`;
+const input=(id,label,v,type='text',hint='')=>`<label>${label}<input id="${id}" type="${type}" value="${esc(v)}"${type==='number'?' inputmode="numeric" min="0"':''}>${hint&&`<small>${hint}</small>`}</label>`;
+const times=(id,label,v)=>`<label>${label}<select id="${id}">${Array.from({length:48},(_,i)=>{const t=String(i>>1).padStart(2,'0')+':'+(i%2?'30':'00');return`<option${t===v?' selected':''}>${t}</option>`}).join('')}</select></label>`;
+const tick=(name,v,on,label,type='checkbox')=>`<label class="tick"><input type="${type}" name="${name}" value="${esc(v)}"${on?' checked':''}>${esc(label)}</label>`;
+const picked=name=>[...dlg.querySelectorAll(`[name=${name}]:checked`)].map(e=>e.value);
+const val=i=>$(i).value.trim();
+const saveActs=(t='Save')=>`<button data-back>Cancel</button><button class="main" data-save>${t}</button>`;
+const roleTicks=r=>S.deps.map(d=>`<fieldset><legend>${esc(d)}</legend>${S.roles.filter(x=>x.d===d).map(x=>tick('r',x.n,r.includes(x.n),x.n)).join('')||'<p class="soft">No Roles yet.</p>'}</fieldset>`).join('');
+const details=p=>input('f1','Name',p.n)+input('f2','Email (optional)',p.e,'email')+input('f3','Phone (optional)',p.p,'tel');
+const person=i=>S.staff[i],role=i=>S.roles[i];
+const V={
+ person:i=>{const p=person(i);return{t:p.n,b:rows([row('details:'+i,'Details',[p.e,p.p].filter(Boolean).join(', ')||'No email or phone'),row('roles:'+i,'Roles',p.r.map((r,k)=>r+(k===0&&p.r.length>1?' (usual)':'')).join(', ')||'No Roles'),row('hours:'+i,'Hours',hoursText(p)),row('note:'+i,'Note',p.note||'No note'),row('off:'+i,'Unavailable',offText(p)||'No days off')]),a:`<button class="del" data-ask="archive:${i}">Archive</button><button class="main" data-go="link:${i}">Staff Link</button>`}},
+ details:i=>({t:'Details',b:details(person(i)),a:saveActs(),s(){Object.assign(person(i),{n:val('f1')||person(i).n,e:val('f2'),p:val('f3')})}}),
+ roles:i=>{const p=person(i);return{t:'Roles',b:`<p class="hint" style="margin-bottom:14px">Tick every Role ${esc(p.n.split(' ')[0])} can work.</p>${roleTicks(p.r)}<label>Usual Role<select id="usual">${S.roles.map(x=>`<option${x.n===p.r[0]?' selected':''}>${esc(x.n)}</option>`).join('')}</select></label>`,a:saveActs(),s(){const u=val('usual');p.r=[u,...picked('r').filter(r=>r!==u)]}}},
+ hours:i=>{const p=person(i);return{t:'Hours',b:input('f1','Target Hours a week (optional)',p.t||'','number','Your own guide to how many hours to give them.')+input('f2','Maximum Hours a week (optional)',p.m||'','number','Their Shifts show a warning once they go over this.'),a:saveActs(),s(){p.t=+val('f1');p.m=+val('f2')}}},
+ note:i=>({t:'Note',b:`<label>Note<textarea id="f1" rows="5">${esc(person(i).note)}</textarea><small>Staff never see this. Keep health and personal details out.</small></label>`,a:saveActs(),s(){person(i).note=val('f1')}}),
+ off:i=>{const p=person(i);return{t:'Unavailable',b:`<h3 style="margin-top:0">Days off</h3>${p.off.length?p.off.map((o,k)=>`<div class="foot" style="margin:0;border-bottom:1px solid var(--line);min-height:56px"><span>${span(o)}</span><button data-rmoff="${i}:${k}" aria-label="Remove ${span(o)}">Remove</button></div>`).join(''):'<p class="soft">None yet.</p>'}<h3>Add days off</h3><div class="two">${input('f1','First day','','date')}${input('f2','Last day','','date')}</div><p class="hint" style="margin:-8px 0 12px">Leave the last day empty for a single day.</p><button class="wide" data-addoff="${i}">Add these days</button><h3>Every week</h3>${input('f3','Can’t work',p.every,'text','Such as “Mondays” or “Fridays after 18:00”. The real one would have a day and times to pick.')}`,a:`<button class="main" data-save>Done</button>`,s(){p.every=val('f3')}}},
+ link:i=>{const p=person(i);return{t:'Staff Link',b:`<p>Anyone with this link can see ${esc(p.n.split(' ')[0])}’s Shifts, so send it only to them.</p><p class="link">rotaready.dev/s/example-link</p><button class="wide" data-say="The real one opens their Shifts in a new tab">Open</button><p style="height:10px"></p><button class="wide" data-say="The real one asks first, then makes a new link">Make a new link</button>`,a:`<button class="main" data-say="Link copied">Copy link</button>`}},
+ add:()=>({t:'Add a staff member',b:details({n:'',e:'',p:''})+'<h3 style="margin-top:8px">Roles</h3>'+roleTicks([]),a:saveActs('Add'),s(){const n=val('f1');if(!n){$('f1').focus();say('Type a name first');return false}S.staff.push({n,e:val('f2'),p:val('f3'),r:picked('r'),t:0,m:0,note:'',off:[],every:''});S.staff.sort((a,b)=>a.n.localeCompare(b.n));S.dep='All'}}),
+ venue:()=>({t:'Venue name',b:input('f1','Venue name',S.venue),a:saveActs(),s(){S.venue=val('f1')||S.venue;document.querySelector('h1').textContent=S.venue}}),
+ deps:()=>({t:'Departments',b:rows(S.deps.map((d,i)=>row('dep:'+i,d,S.roles.filter(r=>r.d===d).length+' Roles'))),a:`<button class="main" data-say="The real one asks for a name, and which hours to copy">Add a Department</button>`}),
+ dep:i=>{const d=S.deps[i];return{t:d,b:input('f1','Name',d)+`<button class="wide" style="color:var(--red)" data-say="The real one asks first, then archives ${esc(d)}">Archive ${esc(d)}</button>`,a:saveActs(),s(){const n=val('f1');if(!n||n===d||S.deps.includes(n))return;S.deps[i]=n;S.roles.forEach(r=>{if(r.d===d)r.d=n});for(const k of['hours','close']){S[k][n]=S[k][d];delete S[k][d]}if(S.hdep===d)S.hdep=n;if(S.dep===d)S.dep=n}}},
+ rolesAll:()=>({t:'Roles',b:S.deps.map(d=>`<h3>${esc(d)}</h3>`+rows(S.roles.map((r,i)=>r.d===d?row('role:'+i,r.n,S.staff.filter(p=>p.r.includes(r.n)).length+' staff'):''))).join(''),a:`<button class="main" data-say="The real one asks for a name and a Department">Add a Role</button>`}),
+ role:i=>{const r=role(i);return{t:r.n,b:input('f1','Name',r.n)+`<label>Department<select id="f2">${S.deps.map(d=>`<option${d===r.d?' selected':''}>${esc(d)}</option>`).join('')}</select><small>Changing this moves the Role to that Department.</small></label><button class="wide" data-say="The real one asks which Role to merge into">Merge into another Role</button><p style="height:10px"></p><button class="wide" style="color:var(--red)" data-say="The real one asks first, then archives the Role">Archive this Role</button>`,a:saveActs(),s(){const n=val('f1')||r.n;S.staff.forEach(p=>p.r=p.r.map(x=>x===r.n?n:x));r.n=n;r.d=$('f2').value}}},
+ hoursAll:()=>({t:'Opening Hours',b:seg('Department','hdep',S.deps,S.hdep)+rows(DAYS.map((d,i)=>row('day:'+i,d,dayText(S.hours[S.hdep][i]))).concat(row('close','Close-down Time',S.close[S.hdep]+' minutes after closing')))}),
+ day:i=>{draft??=structuredClone(S.hours[S.hdep][i]);return{t:DAYS[i]+', '+S.hdep,b:(draft.length?draft.map((h,k)=>`<div class="period"><div class="two">${times('o'+k,'Opens',h[0])}${times('c'+k,'Closes',h[1])}</div><button class="wide" data-rmp="${k}">Remove</button></div>`).join(''):'<p style="margin-bottom:12px">Closed every week.</p>')+`<button class="wide" data-addp>${draft.length?'Add another opening':'Add opening hours'}</button><fieldset style="margin-top:24px"><legend>Copy to other days</legend><p class="hint">These days get the same hours instead of their own.</p><div class="chips">${DAYS.map((d,k)=>k===i?'':`<label><input type="checkbox" name="copy" value="${k}" aria-label="${d}"><span>${d.slice(0,3)}</span></label>`).join('')}</div></fieldset>`,a:saveActs(),s(){keep();for(const k of[i,...picked('copy').map(Number)])S.hours[S.hdep][k]=structuredClone(draft)}}},
+ close:()=>({t:'Close-down Time',b:input('f1','Minutes after closing',S.close[S.hdep],'number','For cashing up and cleaning. A Shift that runs until close ends this long after closing.'),a:saveActs(),s(){S.close[S.hdep]=+val('f1')}}),
+ special:()=>({t:'Special Days',b:rows(S.special.map((x,i)=>row('sday:'+i,date(x.d)+(x.y?', every year':''),[x.n,x.shut?'Closed':x.o+' to '+x.c].filter(Boolean).join('. '))))||'',a:`<button class="main" data-go="sday:new">Add a Special Day</button>`}),
+ sday:i=>{const x=S.special[i]??{d:S.newDate??'',n:S.newName??'',shut:true,o:'12:00',c:'22:00',y:false};return{t:S.special[i]?'Special Day':'Add a Special Day',b:input('f1','Date',x.d,'date')+input('f2','Note (optional)',x.n)+`<fieldset id="how"><legend>Hours for every Department</legend>${tick('h','shut',x.shut,'Closed all day','radio')}${tick('h','open',!x.shut,'Open with its own hours','radio')}</fieldset><div class="two" id="own"${x.shut?' hidden style="display:none"':''}>${times('f3','Opens',x.o)}${times('f4','Closes',x.c)}</div>${tick('y','y',x.y,'Repeat every year')}<p class="hint">The real one also lets one Department have different hours.</p>${S.special[i]?`<p style="height:12px"></p><button class="wide" style="color:var(--red)" data-ask="rmspecial:${i}">Remove this Special Day</button>`:''}`,a:saveActs(),s(){const d=val('f1');if(!d){$('f1').focus();say('Pick a date first');return false}const n={d,n:val('f2'),shut:picked('h')[0]==='shut',o:$('f3').value,c:$('f4').value,y:picked('y').length>0};S.special[i]?S.special[i]=n:S.special.push(n);S.special.sort((a,b)=>a.d.localeCompare(b.d));S.newDate=S.newName=undefined}}},
+ bank:()=>({t:'Bank Holidays',b:`<label>Part of the UK<select id="f1">${['England and Wales','Scotland','Northern Ireland'].map(u=>`<option${u===S.uk?' selected':''}>${u}</option>`).join('')}</select></label><p class="hint">They show on the Rota, and never change your hours by themselves. Tap one to close or open differently that day.</p>`+rows(S.bank.map(([d,n],i)=>{const k=S.special.findIndex(x=>x.d===d);return row(k<0?'mk:'+i:'sday:'+k,date(d),n+(k<0?'':'. Special Day set'))})),a:`<button class="main" data-save>Done</button>`,s(){S.uk=$('f1').value}})};
+function keep(){draft=draft.map((_,k)=>[$('o'+k).value,$('c'+k).value])}
+function say(t){const e=$('toast');e.textContent=t;e.hidden=false;if(dlg.open)dlg.append(e);else document.body.append(e);clearTimeout(timer);timer=setTimeout(()=>e.hidden=true,2600)}
+function page(){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===S.tab));$('bar').hidden=S.tab!=='staff';
+ $('page').innerHTML=S.tab==='rota'?'<p style="margin:20px 0">The phone Rota has its own mock-up, which you tried earlier. This tab is here to show how the three fit.</p>':S.tab==='staff'?seg('Department','dep',['All',...S.deps],S.dep)+rows(S.staff.map((p,i)=>S.dep==='All'||depsOf(p).includes(S.dep)?row('person:'+i,p.n,p.r.join(', ')||'No Roles',`<small>${hoursText(p)}</small>${offText(p)?`<small class="off">Off ${esc(offText(p))}</small>`:''}`):'')):
+ rows([row('venue','Venue name',S.venue),row('deps','Departments',S.deps.join(', ')),row('rolesAll','Roles',S.roles.length+' Roles'),row('hoursAll','Opening Hours',S.deps.map(d=>d+(S.hours[d].some(x=>!x.length)?' closed '+DAYS.filter((_,i)=>!S.hours[d][i].length).join(', '):' open every day')).join('. ')),row('special','Special Days',S.special.length?'Next: '+date(S.special[0].d)+(S.special[0].n?', '+S.special[0].n:''):'None yet'),row('bank','Bank Holidays',S.uk)])}
+function view(){const [k,a]=stack.at(-1).split(':');return V[k](a)}
+function show(focus=true){if(!stack.length){if(dlg.open){document.body.append($('toast'));dlg.close()}page();const b=document.querySelector(`main [data-go="${opener}"],.bar [data-go="${opener}"]`);b?.focus({preventScroll:true});return}
+ const t=$('toast');document.body.append(t);const v=view();dlg.innerHTML=`<div class="top"><button data-back aria-label="${stack.length>1?'Back':'Close'}">${stack.length>1?'←':'✕'}</button><h2 id="dtitle" tabindex="-1">${esc(v.t)}</h2></div><div class="body">${v.b}</div>${v.a?`<div class="acts">${v.a}</div>`:''}`;if(!t.hidden)dlg.append(t);if(!dlg.open)dlg.showModal();if(focus)$('dtitle').focus()}
+function back(){draft=null;S.newDate=S.newName=undefined;stack.pop();show()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.tab){S.tab=d.tab;page();scrollTo(0,0)}
+ else if(d.go){if(!stack.length)opener=d.go;if(d.go.startsWith('mk:')){const[dt,n]=S.bank[d.go.slice(3)];S.newDate=dt;S.newName=n;stack.push('sday:new')}else stack.push(d.go);show()}
+ else if('back'in d)back();
+ else if('save'in d){if(view().s()===false)return;back();say('Saved in this mock-up only')}
+ else if(d.say)say(d.say);
+ else if('addp'in d){keep();draft.push(['17:00','22:00']);show(false)}
+ else if(d.rmp){keep();draft.splice(d.rmp,1);show(false)}
+ else if(d.addoff){const f=val('f1'),l=val('f2');if(!f){say('Pick the first day');return $('f1').focus()}if(l&&l<f){say('The last day is before the first');return $('f2').focus()}S.staff[d.addoff].every=val('f3');S.staff[d.addoff].off.push([f,l]);S.staff[d.addoff].off.sort();show(false);say('Days off added')}
+ else if(d.rmoff){const[i,k]=d.rmoff.split(':');S.staff[i].every=val('f3');S.staff[i].off.splice(k,1);show(false);say('Days off removed')}
+ else if(d.ask){const[k,i]=d.ask.split(':');const who=k==='archive'?S.staff[i].n:'this Special Day';ask.innerHTML=`<h2 id="atitle">${k==='archive'?'Archive '+esc(who)+'?':'Remove this Special Day?'}</h2><p style="margin-top:8px">${k==='archive'?'They leave the staff list. Their past Shifts stay.':'That day goes back to its usual hours.'}</p><div class="acts"><button data-no>Cancel</button><button class="del" data-yes="${d.ask}">${k==='archive'?'Archive':'Remove'}</button></div>`;ask.showModal()}
+ else if('no'in d)ask.close();
+ else if(d.yes){const[k,i]=d.yes.split(':');(k==='archive'?S.staff:S.special).splice(i,1);ask.close();back();say(k==='archive'?'Archived':'Removed')}});
+document.addEventListener('change',e=>{const k=e.target.dataset.pick;if(!k)return;S[k]=e.target.value;stack.length?show(false):page();document.querySelector(`[data-pick="${k}"]`)?.focus()});
+dlg.addEventListener('cancel',e=>{e.preventDefault();back()});
+dlg.addEventListener('change',e=>{if(e.target.name==='h'){const o=$('own');o.hidden=e.target.value==='shut';o.style.display=o.hidden?'none':''}});
+page();
+}
+</script></body></html>

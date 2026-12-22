@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Phone rota mock-up</title>
+<meta name="claude:search" content="A tappable mock-up of a weekly staff rota for phones. Each person's name sits above their own row of seven days, so the whole week fits without scrolling sideways. Tap a shift, a day or a name to open a full-screen page with its buttons at the bottom. White with dark green, like a staff scheduling app. All staff and shifts are made up.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#161616;--soft:#646464;--line:#e3e3e3;--fill:#f5f6f5;--green:#005842;--on:#fff;--shift:#dcefe8;--away:#fdebed;--awayink:#9c1239;--shut:#e7e5e4;--warn:#fff3c8;--warnink:#7a3d05;--red:#b4141b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Geist,system-ui,sans-serif;overflow-x:clip}
+main{max-width:620px;margin:auto;padding:16px 0 110px}
+header,.warn,.tip,.foot{margin-inline:16px}
+h1{font-size:26px;line-height:1.1;margin:0 0 4px}h2{font-size:22px;line-height:1.15;margin:0}h3{font-size:16px;margin:22px 0 6px}
+p{margin:0}.soft{color:var(--soft);font-size:14px}
+button,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 14px}
+:focus-visible{outline:3px solid var(--green);outline-offset:1px}
+.warn,.alert{background:var(--warn);color:var(--warnink);border-radius:10px}
+.warn{margin-top:14px;padding:0 12px}.warn summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.warn ul{list-style:none;margin:0;padding:0 0 8px}.warn button{width:100%;text-align:start;background:none;border:0;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:0;padding:8px 0;font-size:14px}
+.week{margin-top:14px}
+.days,.cells{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.days{position:sticky;top:0;z-index:2;background:var(--bg);border-block:1px solid var(--line);padding-inline:6px}
+.days button{border:0;border-radius:0;padding:5px 0;text-align:center;font-size:13px;line-height:1.25;color:var(--soft);background:none}
+.days b{display:block;font-size:17px;color:var(--ink)}
+.person{border-bottom:1px solid var(--line);padding:0 6px 8px}
+.name{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;background:none;padding:4px 8px;text-align:start}
+.name b{font-weight:650}.name span{font-size:14px;color:var(--soft);white-space:nowrap}.name .over{color:var(--red);font-weight:600}
+.cells{gap:3px}.cells .on.bad{box-shadow:inset 0 0 0 1.5px #b45309}.bad .tri{stroke:#9a3d00}.cells .on.no{background:#b4141b;color:#fff}.no .tri{stroke:#fff}.cells .part{background:linear-gradient(to bottom right,var(--away) 50%,var(--fill) 50.5%)}.cells .away{font-weight:600}
+.cell{display:flex;flex-direction:column;gap:3px}.cell button{flex:1}
+.cells button{min-height:48px;padding:5px 0;border:0;border-radius:6px;background:var(--fill);font-size:13px;line-height:1.3;text-align:center;font-variant-numeric:tabular-nums;color:var(--soft);position:relative}
+.cells .shut{background:var(--shut)}.cells .away{background:var(--away);color:var(--awayink)}
+.cells .on{background:var(--shift);color:var(--ink);font-weight:600}
+.icons{display:flex;justify-content:center;gap:4px;margin-top:2px}.icons svg,.name svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.name svg{vertical-align:-2px}
+.name .mark{color:#2e1a00}.cells .memo{position:absolute;top:-10px;left:-3px;width:18px;height:20px;border-radius:3px;background:var(--ink);border:2px solid var(--bg);display:grid;align-content:center;gap:2px;padding:0 3px}.memo i{height:2px;background:var(--bg)}
+.tip{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:0 12px}.tip summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--green);font-weight:600}.tip ul{margin:0 0 12px;padding-left:20px;font-size:15px}
+.foot{margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;background:var(--bg);color:var(--ink)}
+dialog[open]{display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.body{flex:1;overflow-y:auto;padding:16px}
+.acts{display:flex;gap:10px;padding:12px 16px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.acts button{min-height:50px;flex:1;font-weight:600}.acts .main{flex:2;background:var(--green);color:var(--on);border-color:var(--green)}.acts button:disabled{opacity:.45}.acts .del{color:var(--red)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-weight:550;font-size:15px;margin-bottom:14px}
+select,textarea{display:block;width:100%;min-height:48px;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;font-weight:400}
+.tick{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 10px}.tick input{width:24px;height:24px;accent-color:var(--green)}
+.alert{padding:10px 12px;font-size:15px;margin-bottom:8px}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:8px 0;min-height:56px}.list small{display:block;font-size:14px;color:var(--soft)}.list .no{color:var(--awayink)}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:start;padding:10px 4px;border-bottom:1px solid var(--line)}td b{color:var(--green)}
+.bar{position:fixed;inset:auto 0 0;z-index:2;background:var(--bg);border-top:1px solid var(--line)}.bar .acts{border:0;max-width:620px;margin:auto;padding-top:9px;padding-bottom:max(9px,env(safe-area-inset-bottom))}.more button{width:100%;min-height:56px;text-align:start;margin-bottom:10px}
+#toast{position:fixed;left:16px;right:16px;bottom:80px;max-width:588px;margin:auto;display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 8px 6px 16px;z-index:3}#toast[hidden]{display:none}#toast button{background:none;border:0;font-weight:700}
+@media(min-width:700px){dialog{width:480px;height:min(760px,92vh);margin:auto;border-radius:14px}dialog::backdrop{background:#0008}}
+</style></head><body>
+<main>
+<header><h1>28 Dec to 3 Jan</h1><p class="soft">Kitchen. A mock-up with made-up staff.</p></header>
+<details class="warn" id="warn"><summary id="wcount"></summary><ul id="wlist"></ul></details>
+<section class="week" aria-label="Rota"><div class="days" id="days"></div><div id="rows"></div></section>
+<details class="tip"><summary>What to try</summary><ul><li>Tap a shift to change it, or an empty day to add one.</li><li>Leo has a split shift on Thursday. To add a second shift to a day, open the first one.</li><li>Tap a day at the top to see who's working and who's free.</li><li>Tap a name to see their week and their last four weekends.</li><li>Pink with Off means Unavailable all day. Half pink means part of the day. Grey means closed. An orange border and triangle mean a warning. A small page means it has a note. A tick means confirmed, and red with a cross means declined.</li></ul></details>
+<div class="foot"><p class="soft">Changes here aren't saved.</p><button id="reset">Start again</button></div>
+</main>
+<div class="bar"><div class="acts"><button id="more">More</button><button class="main" id="pub">Publish</button></div></div>
+<dialog id="dlg" aria-labelledby="dtitle"></dialog>
+<div id="toast" role="status" hidden><span id="tmsg"></span><button id="undo">Undo</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],DATES=[28,29,30,31,1,2,3],DAY=1440;
+const CLOSE=[null,1350,1470,1350,1470,1470,1350];
+const all=[[0,DAY]],morn=[[0,720]],late=[[1320,DAY]];
+const STAFF=[
+ {n:'Dan Price',r:'Kitchen Porter',t:15,m:20,un:{},w:['xo','oo','xx','oo']},
+ {n:'Ellie Ward',r:'Chef',t:20,m:30,un:{4:all},w:['xx','ox','oo','xx']},
+ {n:'Ivy Cole',r:'Chef',t:30,m:40,un:{},w:['xx','xx','xo','xx']},
+ {n:'Kit Morgan',r:'Kitchen Porter',t:12,m:15,un:{0:all,1:all},w:['oo','xo','xx','ox']},
+ {n:'Leo Grant',r:'Chef',t:24,m:35,un:{},w:['ox','xx','xx','oo']},
+ {n:'Marek Nowak',r:'Kitchen Porter',t:30,m:40,un:{},w:['xx','xo','xx','xo']},
+ {n:'Priya Shah',r:'Head Chef',t:40,m:48,un:{0:late,1:late,2:late,3:late,4:late,5:late,6:late},w:['xo','xx','oo','xo']},
+ {n:'Tom Okafor',r:'Chef',t:35,m:45,un:{0:morn,1:morn,2:morn,3:morn,4:morn},w:['xx','oo','xx','xx']}];
+const START=[[0,5,660,960],[0,6,720,0],[1,1,840,0],[1,6,660,1140],[2,2,660,1140],[2,4,840,0],[2,5,660,1140],[3,2,1020,1350],[3,5,1020,0],[3,6,600,900],[4,3,480,840],[4,3,960,1380],[4,4,660,1140],[4,6,840,0],[5,1,1020,0],[5,2,1020,0],[5,3,1020,0],[5,5,1020,0],[6,1,660,1140],[6,2,660,1140],[6,3,660,1140],[6,5,660,1140],[7,2,840,0],[7,3,840,0],[7,5,840,0],[7,6,840,0]].map(([p,d,s,e],id)=>({id,p,d,s,e,c:e===0,a:p===4&&d===4?'no':[1,3,6].includes(p)?'yes':'',note:p===2&&d===5?'New menu starts today':p===6&&d===1?'Stock count first':''}));
+const BIG=[["New Year's Eve, this Thursday",'31 Dec 2025'],["New Year's Day, this Friday",'1 Jan 2026'],['Summer bank holiday','31 Aug 2026'],['Spring bank holiday','25 May 2026']];
+const HOL=['oxoo','xoxo','xxox','ooxo','oxxo','xoxx','xoox','xxxo'];
+let shifts=structuredClone(START),next=100,before=null,timer;
+const hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const end=x=>x.c?(CLOSE[x.d]??1350):x.e<=x.s?x.e+DAY:x.e;
+const len=x=>end(x)-x.s,dur=m=>Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'');
+const day=d=>DAYS[d]+' '+DATES[d]+(d<4?' Dec':' Jan'),times=x=>hm(x.s)+'–'+(x.c?'close':hm(end(x)));
+const of=p=>shifts.filter(x=>x.p===p).sort((a,b)=>a.d-b.d||a.s-b.s),hours=p=>of(p).reduce((a,x)=>a+len(x),0);
+function clash(x){const out=[],who=STAFF[x.p].n,first=who.split(' ')[0];
+ for(const k of[0,1]){for(const[a,b]of STAFF[x.p].un[x.d+k]||[]){const s=Math.max(x.s-k*DAY,0),e=end(x)-k*DAY;if(s<b&&e>a){
+  const when=a===0&&b===DAY?'all day':a===0?'before '+hm(b):'after '+hm(a);
+  out.push(k?`${who}'s Shift on ${day(x.d)}, ${times(x)}, ends at ${hm(end(x))} on ${day(x.d+1)}. ${first} is Unavailable ${when} that day.`:`${who} is Unavailable ${when} on ${day(x.d)}.`)}}}
+ return out}
+function rest(x,list){const at=y=>y.d*DAY+y.s,prev=list.filter(y=>y.id!==x.id&&y.p===x.p&&at(y)<at(x)).sort((a,b)=>at(b)-at(a))[0];
+ if(!prev||prev.d===x.d)return[];const g=at(x)-(prev.d*DAY+end(prev));return g<660?[`${STAFF[x.p].n}: only ${dur(Math.max(g,0))} of rest between ${day(prev.d)}, ${times(prev)} and ${day(x.d)}, ${times(x)}.`]:[]}
+const warnings=()=>shifts.toSorted((a,b)=>a.p-b.p||a.d-b.d).flatMap(x=>[...clash(x),...rest(x,shifts)].map(t=>({id:x.id,t}))).concat(STAFF.flatMap((s,p)=>hours(p)>s.m*60?[{p,t:`${s.n} has ${dur(hours(p))}, over their maximum of ${s.m}h.`}]:[]));
+function draw(){
+ $('days').innerHTML=DAYS.map((d,i)=>`<button data-day="${i}" aria-label="${day(i)}, see who's working">${d}<b>${DATES[i]}</b></button>`).join('');
+ const w=warnings(),bad=new Set(w.map(x=>x.id)),mark='<svg class="tri" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17v.1"/></svg>',memo='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 11h6M9 16h6"/></svg>',tick='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>',cross='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+ $('rows').innerHTML=STAFF.map((s,p)=>`<div class="person"><button class="name" data-person="${p}"><b>${s.n}</b><span class="${hours(p)>s.m*60?'over':''}">${hours(p)>s.m*60?mark+' ':''}${dur(hours(p))} of ${s.t}h</span></button><div class="cells">${DAYS.map((_,d)=>{const here=of(p).filter(x=>x.d===d),un=s.un[d];return '<div class="cell">'+(here.length?here.map(x=>`<button class="on${bad.has(x.id)?' bad':''}${x.a==='no'?' no':''}" data-shift="${x.id}" aria-label="${s.n}, ${day(d)}, ${times(x)}${bad.has(x.id)?', has a warning':''}${x.note?', has a note':''}${x.a==='no'?', declined':x.a==='yes'?', confirmed':''}">${hm(x.s)}<br>${x.c?'close':hm(end(x))}${bad.has(x.id)||x.note||x.a?`<span class="icons">${x.a==='no'?cross:x.a==='yes'?tick:''}${bad.has(x.id)?mark:''}${x.note?memo:''}</span>`:''}</button>`).join(''):`<button class="${CLOSE[d]===null?'shut':un?(un===all?'away':'part'):''}" data-add="${p},${d}" aria-label="Add a shift for ${s.n} on ${day(d)}${un?', Unavailable for some or all of the day':''}">${un===all&&CLOSE[d]!==null?'Off':'+'}</button>`)+'</div>'}).join('')}</div></div>`).join('');
+ $('warn').hidden=!w.length;$('wcount').textContent=w.length+(w.length===1?' warning':' warnings')+'. Tap to see.';
+ $('wlist').innerHTML=w.map(x=>`<li><button ${x.id===undefined?`data-person="${x.p}"`:`data-shift="${x.id}"`}>${x.t}</button></li>`).join('')}
+const show=(title,sub,body,acts)=>{$('dlg').innerHTML=`<div class="top"><div><h2 id="dtitle">${title}</h2><p class="soft">${sub}</p></div><button data-close>Close</button></div><div class="body">${body}</div><div class="acts">${acts}</div>`;if(!$('dlg').open)$('dlg').showModal();$('dlg').querySelector('.body').scrollTop=0};
+const opts=(a,v)=>a.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('');
+const T=Array.from({length:48},(_,i)=>[i*30,hm(i*30)]);
+function edit(x,isNew){
+ show(isNew?'Add Shift':'Edit Shift',`${STAFF[x.p].n}, ${day(x.d)}${x.a==='no'?'. Declined':x.a==='yes'?'. Confirmed':''}`,`<div id="live"></div><div class="two"><label>Staff Member<select id="fp">${opts(STAFF.map((s,i)=>[i,s.n]),x.p)}</select></label><label>Day<select id="fd">${opts(DAYS.map((_,i)=>[i,day(i)]),x.d)}</select></label><label>Start<select id="fs">${opts(T,x.s)}</select></label><label>End<select id="fe">${opts(T,x.e||1320)}</select></label></div><label class="tick"><input type="checkbox" id="fc"${x.c?' checked':''}>Until close</label><label>Notes (optional)<textarea id="fn" rows="3"></textarea></label>${isNew?'':`<button data-add="${x.p},${x.d}">Add another Shift on ${day(x.d)}</button>`}`,`${isNew?'<button data-close>Cancel</button>':'<button class="del" id="del">Delete</button>'}<button class="main" id="save">${isNew?'Add Shift':'Save changes'}</button>`);
+ $('fn').value=x.note;
+ const read=()=>({id:x.id,p:+$('fp').value,d:+$('fd').value,s:+$('fs').value,e:+$('fe').value,c:$('fc').checked,a:'',note:$('fn').value.trim()});
+ const live=()=>{const y=read();$('fe').parentElement.style.visibility=y.c?'hidden':'';const hit=shifts.find(z=>z.id!==y.id&&z.p===y.p&&z.d===y.d&&z.s<end(y)&&end(z)>y.s);$('save').disabled=!!hit;if(hit){$('live').innerHTML=`<p class="alert">${STAFF[y.p].n} already has a Shift on ${day(y.d)}, ${times(hit)}. Choose times that don't overlap.</p>`;return}const a=[...clash(y),...rest(y,shifts)];$('live').innerHTML=(a.length?a.map(t=>`<p class="alert">${t} You can still save.</p>`).join(''):'')+`<p class="soft" style="margin-bottom:14px">Ends at ${hm(end(y))}${end(y)>=DAY?' the next day':''}. ${dur(len(y))} long.</p>`};
+ $('dlg').querySelector('.body').onchange=live;live();
+ $('save').onclick=()=>{const y=read();keep(isNew?'Shift added':'Shift changed',()=>{shifts=shifts.filter(z=>z.id!==x.id);shifts.push(y)})};
+ if(!isNew)$('del').onclick=()=>keep('Shift deleted',()=>{shifts=shifts.filter(z=>z.id!==x.id)})}
+function keep(msg,fn){before=structuredClone(shifts);fn();$('dlg').close();draw();$('tmsg').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6000)}
+function dayView(d){const on=shifts.filter(x=>x.d===d).sort((a,b)=>a.s-b.s),free=STAFF.map((s,p)=>p).filter(p=>!on.some(x=>x.p===p));
+ const un=p=>(STAFF[p].un[d]||[]).map(([a,b])=>a===0&&b===DAY?'Unavailable all day':a===0?'Unavailable before '+hm(b):'Unavailable after '+hm(a))[0];
+ show(day(d),CLOSE[d]===null?'Closed':`${new Set(on.map(x=>x.p)).size} working`,`<h3 style="margin-top:0">Working</h3><ul class="list">${on.map(x=>`<li><div><b>${STAFF[x.p].n}</b><small>${STAFF[x.p].r}, ${times(x)}</small></div><button data-shift="${x.id}" aria-label="Edit ${STAFF[x.p].n}'s shift">Edit</button></li>`).join('')||'<li class="soft">Nobody yet</li>'}</ul><h3>Not working</h3><ul class="list">${free.map(p=>`<li><div><b>${STAFF[p].n}</b><small>${STAFF[p].r}, ${dur(hours(p))} of ${STAFF[p].t}h</small>${un(p)?`<small class="no">${un(p)}</small>`:''}</div><button data-add="${p},${d}" aria-label="Add a shift for ${STAFF[p].n}">Add</button></li>`).join('')}</ul>`,`<button data-day="${(d+6)%7}">${DAYS[(d+6)%7]}</button><button data-day="${(d+1)%7}">${DAYS[(d+1)%7]}</button>`)}
+function personView(p){const s=STAFF[p],mine=of(p),mark=c=>c==='x'?'<b>Worked</b>':'Off',now=d=>mine.some(x=>x.d===d)?'<b>Working</b>':'Off';
+ const past=s.w.join('').split('x').length-1;
+ show(s.n,`${s.r}, ${dur(hours(p))} this week. Target ${s.t}h, maximum ${s.m}h.`,`<h3 style="margin-top:0">Weekends</h3><table><thead><tr><th>Weekend</th><th>Saturday</th><th>Sunday</th></tr></thead><tbody><tr><td>This one</td><td>${now(5)}</td><td>${now(6)}</td></tr>${['26 Dec','19 Dec','12 Dec','5 Dec'].map((w,i)=>`<tr><td>${w}</td><td>${mark(s.w[i][0])}</td><td>${mark(s.w[i][1])}</td></tr>`).join('')}</tbody></table><p class="soft" style="margin-top:8px">Worked ${past} of the last 8 weekend days.</p><h3>Bank holidays and big days</h3><table><thead><tr><th>Day</th><th>Last time</th></tr></thead><tbody>${BIG.map(([n,w],i)=>`<tr><td>${n}<br><span class="soft">${w}</span></td><td>${mark(HOL[p][i])}</td></tr>`).join('')}</tbody></table><h3>This week</h3><ul class="list">${mine.map(x=>`<li><div><b>${day(x.d)}</b><small>${times(x)}, ${dur(len(x))}</small></div><button data-shift="${x.id}" aria-label="Edit ${day(x.d)}">Edit</button></li>`).join('')||'<li class="soft">No shifts</li>'}</ul>`,`<button class="main" data-close>Back to the Rota</button>`)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset;
+ if('close'in k)$('dlg').close();else if('real'in k)$('real').textContent='This only works in the real app.';else if(k.day)dayView(+k.day);else if(k.person)personView(+k.person);
+ else if(k.shift)edit(shifts.find(x=>x.id===+k.shift));
+ else if(k.add){const[p,d]=k.add.split(',').map(Number);const last=of(p).filter(x=>x.d===d).at(-1),s=last?Math.min(end(last)+120,1410):660;edit({id:next++,p,d,s,e:last?Math.min(s+240,1410):1140,c:false,a:'',note:''},true)}});
+$('more').onclick=()=>show('More','28 Dec to 3 Jan',`<div class="more"><button data-real>Copy Last Week</button><button data-real>Draft with AI</button><button data-real>Add someone to the Rota</button></div><p class="soft" id="real" role="status"></p>`,`<button class="main" data-close>Back to the Rota</button>`);
+$('pub').onclick=()=>{const w=warnings();show('Publish this Rota?','28 Dec to 3 Jan',`<p>Staff can see their shifts once you publish.</p>${w.length?`<h3>${w.length} ${w.length===1?'warning':'warnings'}</h3><p class="soft" style="margin-bottom:8px">You can still publish.</p>${w.map(x=>`<p class="alert">${x.t}</p>`).join('')}`:''}<p class="soft" id="real" role="status"></p>`,`<button data-close>Cancel</button><button class="main" data-real>Publish</button>`)};
+$('undo').onclick=()=>{shifts=before;$('toast').hidden=true;draw()};
+$('reset').onclick=()=>{shifts=structuredClone(START);$('toast').hidden=true;draw()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({shifts,next}));
+const boot=s=>{if(s?.shifts){shifts=s.shifts;next=s.next}draw()};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
