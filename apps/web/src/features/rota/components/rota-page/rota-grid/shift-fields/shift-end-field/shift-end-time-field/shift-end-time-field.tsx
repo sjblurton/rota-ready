@@ -40,13 +40,10 @@ export function ShiftEndTimeField({ rotaRef, ignoredShiftId }: ShiftEndTimeField
       <FieldTitle>{t('rota.shift.endTime')}</FieldTitle>
       <div className="flex items-center gap-3">
         <TimeBox
-          name={t('rota.shift.endTime')}
-          value={endTime.field.value}
-          onChange={onChange}
+          label={t('rota.shift.endTime')}
+          field={{ ...endTime.field, onChange }}
           markOf={markOf}
           runsFrom={startTime || undefined}
-          hourRef={endTime.field.ref}
-          onBlur={endTime.field.onBlur}
           invalid={!!error}
           describedBy={chosen?.nextDay ? `${id}-error ${id}-next-day` : `${id}-error`}
         />
