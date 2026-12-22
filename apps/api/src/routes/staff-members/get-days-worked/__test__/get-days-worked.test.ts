@@ -36,6 +36,10 @@ const GOV_UK = {
   'northern-ireland': division('northern-ireland'),
 };
 
+function thisWeekend({ weekends }: DaysWorked) {
+  return weekends[0] && [weekends[0].saturday.state, weekends[0].sunday.state];
+}
+
 describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:weekStart', () => {
   let app: TestApp;
   let venue: { id: string };
@@ -198,6 +202,42 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:wee
 
     it('counts the days still to come as worked', () => {
       expect(body.lastWeekendDays).toEqual({ worked: 8, recorded: 8 });
+    });
+  });
+
+  describe('when a Shift is added after the Rota was published and staff have not been told', () => {
+    let shiftId: string;
+
+    beforeEach(async () => {
+      const rota = await publishedRotaWith(THIS_WEEK);
+      ({ id: shiftId } = await createShift(app.db, {
+        rota,
+        staffMemberId: sam.id,
+        startsAt: '2027-01-03T18:00:00.000Z',
+        endsAt: '2027-01-03T23:00:00.000Z',
+        notified: false,
+      }));
+    });
+
+    it('does not count it', async () => {
+      expect(thisWeekend((await daysWorkedIn(THIS_WEEK)).body)).toEqual(['off', 'off']);
+    });
+
+    describe('when Send Updates tells them', () => {
+      beforeEach(async () => {
+        await app.db.shift.update({
+          where: { id: shiftId },
+          data: {
+            notifiedStaffMemberId: sam.id,
+            notifiedStartsAt: new Date('2027-01-03T18:00:00.000Z'),
+            notifiedEndsAt: new Date('2027-01-03T23:00:00.000Z'),
+          },
+        });
+      });
+
+      it('counts it', async () => {
+        expect(thisWeekend((await daysWorkedIn(THIS_WEEK)).body)).toEqual(['off', 'working']);
+      });
     });
   });
 

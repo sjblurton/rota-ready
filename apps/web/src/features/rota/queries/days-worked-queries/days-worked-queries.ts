@@ -1,5 +1,5 @@
 import { daysWorkedSchema } from '@rota-ready/shared';
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api/api';
 
 export interface DaysWorkedRef {
@@ -8,9 +8,17 @@ export interface DaysWorkedRef {
   weekStart: string;
 }
 
+function allDaysWorkedKey(venueId: string) {
+  return ['venues', venueId, 'days-worked'] as const;
+}
+
+export function refreshDaysWorked(queryClient: QueryClient, venueId: string) {
+  void queryClient.invalidateQueries({ queryKey: allDaysWorkedKey(venueId) });
+}
+
 export function daysWorkedQuery({ venueId, staffMemberId, weekStart }: DaysWorkedRef) {
   return queryOptions({
-    queryKey: ['venues', venueId, 'staff-members', staffMemberId, 'days-worked', weekStart],
+    queryKey: [...allDaysWorkedKey(venueId), staffMemberId, weekStart],
     queryFn: () =>
       apiGet(`/api/venues/${venueId}/staff-members/${staffMemberId}/days-worked/${weekStart}`, daysWorkedSchema),
     retry: false,

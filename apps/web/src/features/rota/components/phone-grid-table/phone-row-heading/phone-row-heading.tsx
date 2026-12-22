@@ -14,8 +14,7 @@ export function PhoneRowHeading({ staffMember, name, isRemoved, hours, badges }:
     <th scope="rowgroup" colSpan={7} className="px-1 pt-3 pb-1 text-left font-normal whitespace-normal">
       <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
         <span
-          id={rotaRowNameId(staffMember.id)}
-          tabIndex={-1}
+          {...(!name && { id: rotaRowNameId(staffMember.id), tabIndex: -1 })}
           className={
             isRemoved
               ? 'min-w-0 font-semibold wrap-anywhere text-muted-foreground line-through'

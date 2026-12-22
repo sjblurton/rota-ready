@@ -109,6 +109,7 @@ test.describe.serial('A Manager who can view a Department', () => {
     }
     await expect(page.getByRole('tab', { name: 'Staff' })).toHaveCount(0);
     await expect(page.getByRole('tab', { name: 'Settings' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /weekends and Bank Holidays/ })).toHaveCount(0);
     await expect(page.getByText('sam@example.com')).toHaveCount(0);
     await expect(page.getByText('07700 900123')).toHaveCount(0);
   });

@@ -10,7 +10,6 @@ import { StaffMemberPanel } from '../staff-member-panel/staff-member-panel';
 import { StaffHours } from '../staff-hours/staff-hours';
 import { WeeklyRestBadge } from '../weekly-rest-badge/weekly-rest-badge';
 import { weeklyRestWarningsOf } from '../weekly-rest-warnings-of/weekly-rest-warnings-of';
-import { rotaRowNameId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
 import { RotaDayHead } from '../rota-day-head/rota-day-head';
 import { rotaDayCellClassName } from '@/features/rota/components/rota-days/rota-days';
 import { WarningBadge } from '@/features/rota/components/rota-page/warning-badge/warning-badge';
@@ -58,8 +57,6 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
             <TableCell className="max-w-44 align-top whitespace-normal">
               <div className="flex flex-col items-start gap-1">
                 <span
-                  id={rotaRowNameId(staffMember.id)}
-                  tabIndex={-1}
                   className={
                     removedFromRota.has(staffMember.id)
                       ? 'font-medium wrap-anywhere text-muted-foreground line-through'

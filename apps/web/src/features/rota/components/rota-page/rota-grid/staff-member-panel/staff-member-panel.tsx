@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
+import { rotaRowNameId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { Button } from '@/shadcn/components/ui/button';
 import { cn } from '@/shadcn/lib/utils';
@@ -29,6 +30,7 @@ export function StaffMemberPanel({ rotaRef, staffMember, isRemoved, canRemove }:
       onOpenChange={setOpen}
       trigger={
         <Button
+          id={rotaRowNameId(staffMember.id)}
           variant="link"
           className={cn(
             'h-auto min-h-0 p-0 text-left font-[inherit] whitespace-normal text-inherit underline decoration-dotted underline-offset-4',

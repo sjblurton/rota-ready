@@ -7,6 +7,7 @@ import {
   createRole,
   createManagerFor,
   createPublishedRotaFor,
+  createRotaFor,
   createShift,
   createUser,
   createVenueFor,
@@ -93,6 +94,14 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:wee
     it('gets a 404, as for a Staff Member of another Venue', async () => {
       const barOnly = await barOnlyStaffMember();
       expect(await ask({ as: EDITOR, staffMemberId: barOnly.id })).toBe(404);
+    });
+
+    it('is answered when they were added to a Rota of the Department the Manager can edit', async () => {
+      const barOnly = await barOnlyStaffMember();
+      const department = await firstDepartmentOf(app.db, venue.id);
+      const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK, departmentId: department.id });
+      await app.db.rotaRow.create({ data: { rotaId: rota.id, staffMemberId: barOnly.id } });
+      expect(await ask({ as: EDITOR, staffMemberId: barOnly.id })).toBe(200);
     });
 
     it('is still answered for the Owner', async () => {

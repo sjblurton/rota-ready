@@ -13,7 +13,10 @@ export function findStaffMemberEditableBy(db: DbClient, { key, userId }: FindSta
   return db.staffMember.findFirst({
     where: {
       ...activeStaffMember(key),
-      roles: { some: { role: { department: { access: { some: { userId, level: 'edit' } } } } } },
+      OR: [
+        { roles: { some: { role: { department: { access: { some: { userId, level: 'edit' } } } } } } },
+        { rotaRows: { some: { rota: { department: { access: { some: { userId, level: 'edit' } } } } } } },
+      ],
     },
     select: { id: true },
   });
@@ -46,14 +49,13 @@ export async function findStartsOfWorkedShifts(
 ) {
   const shifts = await db.shift.findMany({
     where: {
-      staffMemberId: key.id,
+      notifiedStaffMemberId: key.id,
       venueId: key.venueId,
-      deletedAt: null,
       response: { not: ShiftResponse.declined },
       rota: { status: RotaStatus.published },
-      startsAt: { gte: startingBetween.from, lt: startingBetween.to },
+      notifiedStartsAt: { gte: startingBetween.from, lt: startingBetween.to },
     },
-    select: { startsAt: true },
+    select: { notifiedStartsAt: true },
   });
-  return shifts.map(({ startsAt }) => startsAt);
+  return shifts.flatMap(({ notifiedStartsAt }) => notifiedStartsAt ?? []);
 }

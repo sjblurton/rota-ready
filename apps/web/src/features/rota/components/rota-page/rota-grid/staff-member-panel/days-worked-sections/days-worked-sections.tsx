@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { Button } from '@/shadcn/components/ui/button';
 import { BigDaysTable } from '../big-days-table/big-days-table';
-import { daysWorkedQuery, type DaysWorkedRef } from '../days-worked-query/days-worked-query';
+import { daysWorkedQuery, type DaysWorkedRef } from '@/features/rota/queries/days-worked-queries/days-worked-queries';
 import { WeekendsTable } from '../weekends-table/weekends-table';
 
 export function DaysWorkedSections(ref: DaysWorkedRef) {

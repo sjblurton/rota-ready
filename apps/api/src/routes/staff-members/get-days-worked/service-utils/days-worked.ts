@@ -72,7 +72,7 @@ export function chooseDays({ weekStart, bankHolidays }: ChooseDaysArguments): Ch
   };
 }
 
-export function datesToLookUp({ weekends, bigDays }: ChosenDays) {
+function datesToLookUp({ weekends, bigDays }: ChosenDays) {
   return [
     ...weekends.flatMap((saturday) => [saturday, addDays(saturday, 1)]),
     ...bigDays.map((day) => day.lastTimeDate),
