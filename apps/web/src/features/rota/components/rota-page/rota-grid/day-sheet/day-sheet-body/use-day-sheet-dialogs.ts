@@ -1,13 +1,18 @@
-import { localDateOf, type Shift } from '@rota-ready/shared';
+import { formatShownShiftTimes, localDateOf, type Shift, type ShownShiftTimesFormatOptions } from '@rota-ready/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { dayAddButtonId, dayEditButtonId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
+import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 
 export const workingHeadingId = 'day-sheet-working';
 
 type EditedShift = { shift: Shift; times: string };
 type OpenedShift = EditedShift & { opening: number };
+
+function shiftTimesOf({ startsAt, endsAt, untilClose }: Shift, format: ShownShiftTimesFormatOptions) {
+  return formatShownShiftTimes({ startsAt: new Date(startsAt), endsAt: new Date(endsAt), untilClose }, format);
+}
 
 type UseDaySheetDialogsArguments = { rotaRef: RotaRef; date: string };
 
@@ -43,9 +48,16 @@ function useAddDialog({ rotaRef, date }: UseDaySheetDialogsArguments) {
   };
 }
 
-function useEditDialog() {
-  const [edited, setEdited] = useState<OpenedShift | null>(null);
+function useEditDialog(rotaRef: RotaRef) {
+  const { shifts, timeZone } = useRotaWeek(rotaRef);
+  const { options: shiftTimesFormat } = useShiftTimesFormat(timeZone);
+  const [opened, setOpened] = useState<OpenedShift | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const live = shifts.find(({ id }) => id === opened?.shift.id);
+  const edited = opened && {
+    ...opened,
+    ...(live && { shift: live, times: shiftTimesOf(live, shiftTimesFormat) }),
+  };
 
   function focusAfterEdit(event: Event) {
     const target =
@@ -57,9 +69,9 @@ function useEditDialog() {
 
   return {
     edited,
-    isEditOpen,
+    isEditOpen: isEditOpen && live !== undefined,
     startEditing(shift: EditedShift) {
-      setEdited((previous) => ({ ...shift, opening: (previous?.opening ?? 0) + 1 }));
+      setOpened((previous) => ({ ...shift, opening: (previous?.opening ?? 0) + 1 }));
       setIsEditOpen(true);
     },
     changeEditOpen: setIsEditOpen,
@@ -68,5 +80,5 @@ function useEditDialog() {
 }
 
 export function useDaySheetDialogs(arguments_: UseDaySheetDialogsArguments) {
-  return { ...useAddDialog(arguments_), ...useEditDialog() };
+  return { ...useAddDialog(arguments_), ...useEditDialog(arguments_.rotaRef) };
 }

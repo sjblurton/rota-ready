@@ -1,5 +1,5 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test';
 import { openPageIn, screenshotCloseUp, screenshotStep, waitForAnimations } from './journey-page';
 import {
   addRole,
@@ -8,9 +8,12 @@ import {
   addStaffMember,
   addUnavailableDate,
   addUnavailableEveryWeek,
+  changeShift,
+  deleteShift,
   createVenue,
   logIn,
   setStaffMemberHours,
+  staffMemberNamed,
   signUpOwner,
   thisWeekShownTo,
   type Owner,
@@ -20,6 +23,24 @@ const venueName = 'The Red Lion';
 const timeZone = 'Europe/London';
 const phone = { width: 390, height: 844 };
 const computer = { width: 1280, height: 900 };
+function holdWhenArmed(isHeld: (method: string, pathname: string) => boolean) {
+  let release: (() => void) | undefined;
+  let isArmed = false;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  return {
+    arm: () => {
+      isArmed = true;
+    },
+    release: () => release?.(),
+    route: async (route: Route) => {
+      if (isArmed && isHeld(route.request().method(), new URL(route.request().url()).pathname)) {
+        await held;
+      }
+      await route.continue();
+    },
+  };
+}
+
 const MONDAY = 0;
 const TUESDAY = 1;
 const WEDNESDAY = 2;
@@ -277,5 +298,42 @@ test.describe.serial('The day sheet', () => {
       .click();
     const wednesdaySheet = page.getByRole('dialog', { name: formatLocalDate(addDays(week, WEDNESDAY)) });
     await expect(wednesdaySheet).toBeVisible();
+  });
+
+  test('says someone else changed the Shift when Edit Shift is closed with Escape before the refusal comes back', async () => {
+    const thursday = addDays(week, 3);
+    const shift = await addShift(
+      owner,
+      { id: venueId, timeZone },
+      {
+        staffMemberId: (await staffMemberNamed(owner, { venueId, name: 'Leo Grant' })).id,
+        date: thursday,
+        startTime: '12:00',
+        endTime: '16:00',
+      },
+    );
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await grid().getByRole('columnheader').nth(3).getByRole('button').click();
+    const thursdaySheet = page.getByRole('dialog', { name: formatLocalDate(thursday) });
+    await waitForAnimations(thursdaySheet);
+    await thursdaySheet.getByRole('button', { name: /^Edit Leo Grant/ }).click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Notes (optional)').fill('Mine');
+    await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
+    const slowSave = holdWhenArmed((method, pathname) => method === 'PATCH' && pathname.includes('/shifts/'));
+    await page.route(() => true, slowSave.route);
+    slowSave.arm();
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await page.keyboard.press('Escape');
+    await expect(edit).toBeHidden();
+    const refetched = page.waitForResponse(
+      (response) => response.request().method() === 'GET' && /\/rotas\/[\d-]+$/.test(new URL(response.url()).pathname),
+    );
+    slowSave.release();
+    await refetched;
+    await expect(page.getByText('Someone else changed this Shift while you had it open.')).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await deleteShift(owner, { venueId, shift });
   });
 });
