@@ -9,10 +9,10 @@ interface DaySheetProps {
   rotaRef: RotaRef;
   today: string;
   date: string;
-  trigger: ReactNode;
+  children: ReactNode;
 }
 
-export function DaySheet({ rotaRef, today, date, trigger }: DaySheetProps) {
+export function DaySheet({ rotaRef, today, date, children }: DaySheetProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [shownDate, setShownDate] = useState(date);
 
@@ -25,7 +25,7 @@ export function DaySheet({ rotaRef, today, date, trigger }: DaySheetProps) {
     <FormDialog
       open={isOpen}
       onOpenChange={changeOpen}
-      trigger={trigger}
+      trigger={children}
       title={formatLocalDate(shownDate)}
       description={<WorkingCount rotaRef={rotaRef} today={today} date={shownDate} />}
     >

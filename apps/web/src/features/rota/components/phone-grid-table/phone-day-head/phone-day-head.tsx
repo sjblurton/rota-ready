@@ -2,16 +2,16 @@ import type { ReactNode } from 'react';
 import { cn } from '@/shadcn/lib/utils';
 import { todayClassName } from '@/features/rota/components/rota-day-markers/rota-day-markers';
 import { tintOf, type RotaDay } from '@/features/rota/components/rota-days/rota-days';
-import { PhoneDayHeadLabel } from './phone-day-head-label/phone-day-head-label';
+import { PhoneDayHeadLabel } from '@/features/rota/components/phone-day-head-label/phone-day-head-label';
 
-export type DayButton = (day: RotaDay, content: ReactNode) => ReactNode;
+export type RenderDayHead = (day: RotaDay) => ReactNode;
 
 interface PhoneDayHeadProps {
   day: RotaDay;
-  dayButton: DayButton;
+  renderDayHead: RenderDayHead | undefined;
 }
 
-export function PhoneDayHead({ day, dayButton }: PhoneDayHeadProps) {
+export function PhoneDayHead({ day, renderDayHead }: PhoneDayHeadProps) {
   return (
     <th
       scope="col"
@@ -21,7 +21,7 @@ export function PhoneDayHead({ day, dayButton }: PhoneDayHeadProps) {
         day.isToday && todayClassName,
       )}
     >
-      {dayButton(day, <PhoneDayHeadLabel day={day} />)}
+      {renderDayHead ? renderDayHead(day) : <PhoneDayHeadLabel day={day} />}
     </th>
   );
 }
