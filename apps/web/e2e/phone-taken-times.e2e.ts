@@ -9,6 +9,7 @@ import {
   addUnavailableEveryWeek,
   createVenue,
   logIn,
+  setCloseDownTime,
   setOpeningHours,
   signUpOwner,
   thisWeekShownTo,
@@ -19,6 +20,7 @@ const venueName = 'The Mill';
 const staffName = 'Pat Split';
 const nightOwlName = 'Nia Night';
 const nedName = 'Ned Sunday';
+const unaName = 'Una Close';
 const phone390 = { width: 390, height: 844 };
 
 function addShiftNamed(name: string, date: string) {
@@ -64,6 +66,7 @@ test.describe.serial('Hours someone already works on a phone', () => {
       weekdays: [1, 2, 3, 4, 5],
       periods: [{ opensAt: '08:00', closesAt: '23:00' }],
     });
+    await setCloseDownTime(owner, venueId, 30);
     context = await browser.newContext({ viewport: phone390, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     page = await openPageIn(context);
     await logIn(page, owner, venueName);
@@ -105,6 +108,14 @@ test.describe.serial('Hours someone already works on a phone', () => {
       { id: venueId, timeZone: 'Europe/London' },
       { staffMemberId: staffMember.id, date: day, startTime: '17:00', endTime: '17:30' },
     );
+    const una = await addStaffMember(owner, venueId, { name: unaName, roleId: role.id });
+    await addShift(owner, mill, {
+      staffMemberId: una.id,
+      date: day,
+      startTime: '18:00',
+      endTime: '',
+      untilClose: true,
+    });
   });
 
   test.afterAll(async () => {
@@ -256,6 +267,33 @@ test.describe.serial('Hours someone already works on a phone', () => {
     const dialog = await openAddShift();
     await dialog.getByLabel('Until close').check();
     expect(await optionStates(dialog.getByLabel('Start hour'))).toMatchObject({ '08': true, '19': false });
+  });
+
+  test('an Until close Shift runs to closing time plus close-down, not all night', async ({
+    browserName,
+  }, testInfo) => {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await page
+      .getByRole('button', { name: new RegExp(`^Edit ${unaName}'s Shift on ${formatLocalDate(day)}, 18:00`) })
+      .click();
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Add another' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
+    await pickTime(dialog, 'Start', '06:00');
+    const endHours = dialog.getByLabel('End hour');
+    await expect(endHours.locator('option[value="17"]')).toHaveText('17');
+    await expect(endHours.locator('option[value="18"]')).toHaveText('18');
+    await expect(endHours.locator('option[value="19"]')).toHaveText('19 · overlaps a Shift');
+    await expect(endHours.locator('option[value="02"]')).toHaveText('02 · overlaps a Shift');
+    await expect(endHours.locator('option[value="02"]')).toBeDisabled();
+    await screenshotCloseUp(dialog.getByRole('group', { name: 'End' }), {
+      name: 'end-overlaps-until-close',
+      browserName,
+      testInfo,
+    });
+    await pickTime(dialog, 'Start', '23:30');
+    await expect(endHours.locator('option[value="23"]')).toBeEnabled();
+    await expect(endHours.locator('option[value="03"]')).toHaveText('03 · next day');
+    await expect(endHours.locator('option[value="03"]')).toBeEnabled();
   });
 
   test('clears a taken Start and End when the Staff Member changes, and not before', async () => {

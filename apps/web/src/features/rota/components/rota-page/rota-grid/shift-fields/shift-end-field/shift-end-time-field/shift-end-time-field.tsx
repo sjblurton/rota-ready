@@ -25,7 +25,8 @@ export function ShiftEndTimeField({ rotaRef, ignoredShiftId }: ShiftEndTimeField
     if (time === startTime) {
       return 'blocked';
     }
-    return day ? endTimeState({ startTime, time, day }) : 'free';
+    const state = day ? endTimeState({ startTime, time, day }) : 'free';
+    return state === 'working' ? 'overlaps' : state;
   }
   const chosen = endTimeOptions(startTime).find((option) => option.time === endTime.field.value);
 
@@ -43,6 +44,7 @@ export function ShiftEndTimeField({ rotaRef, ignoredShiftId }: ShiftEndTimeField
           value={endTime.field.value}
           onChange={onChange}
           markOf={markOf}
+          runsFromHour={startTime ? startTime.slice(0, 2) : undefined}
           hourRef={endTime.field.ref}
           onBlur={endTime.field.onBlur}
           invalid={!!error}

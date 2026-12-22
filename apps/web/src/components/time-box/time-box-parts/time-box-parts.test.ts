@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { isPickable, markOfHour, markOfMinutes, minutesToKeep, splitTime, type MarkOf } from './time-box-parts';
+import {
+  hoursFrom,
+  isNextDay,
+  isPickable,
+  markOfHour,
+  markOfMinutes,
+  minutesToKeep,
+  splitTime,
+  type MarkOf,
+} from './time-box-parts';
 
 const nineToTenThirty: MarkOf = (time) => {
   if (['09:00', '09:15', '09:30', '09:45', '10:00', '10:15'].includes(time)) {
@@ -125,5 +134,42 @@ describe('a time that can never be picked', () => {
 
   it('disables the hour when every quarter is blocked or working', () => {
     expect(markOfHour('09', noNineOClock)).toBe('free');
+  });
+});
+
+describe('hoursFrom', () => {
+  it('runs from the first hour on past midnight', () => {
+    expect(hoursFrom('06')).toEqual([
+      ...Array.from({ length: 18 }, (_, index) => String(index + 6).padStart(2, '0')),
+      '00',
+      '01',
+      '02',
+      '03',
+      '04',
+      '05',
+    ]);
+  });
+
+  it('runs 00 to 23 with no first hour', () => {
+    expect(hoursFrom(undefined)).toHaveLength(24);
+    expect(hoursFrom(undefined)[0]).toBe('00');
+  });
+});
+
+describe('isNextDay', () => {
+  it.each([
+    ['05', '06', true],
+    ['06', '06', false],
+    ['23', '06', false],
+    ['00', undefined, false],
+  ])('hour %s after %s is %s', (hour, firstHour, expected) => {
+    expect(isNextDay(hour, firstHour)).toBe(expected);
+  });
+});
+
+describe('an hour that overlaps a Shift', () => {
+  it('is marked, and not pickable', () => {
+    expect(markOfHour('10', () => 'overlaps')).toBe('overlaps');
+    expect(isPickable('overlaps')).toBe(false);
   });
 });

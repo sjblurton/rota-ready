@@ -1,4 +1,4 @@
-export type TimeMark = 'free' | 'working' | 'unavailable' | 'blocked';
+export type TimeMark = 'free' | 'working' | 'overlaps' | 'unavailable' | 'blocked';
 
 export type MarkOf = (time: string) => TimeMark;
 
@@ -7,6 +7,18 @@ export const NO_HOUR = '';
 export const hours = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '0'));
 
 export const minutesOfHour = ['00', '15', '30', '45'];
+
+export function hoursFrom(firstHour = ''): string[] {
+  const first = hours.indexOf(firstHour);
+  if (first === -1) {
+    return hours;
+  }
+  return [...hours.slice(first), ...hours.slice(0, first)];
+}
+
+export function isNextDay(hour: string, firstHour: string | undefined): boolean {
+  return firstHour !== undefined && hours.includes(firstHour) && hour < firstHour;
+}
 
 export function splitTime(value: string): { hour: string; minutes: string } {
   if (!value) {
@@ -24,7 +36,7 @@ export function markOfMinutes(hour: string, minutes: string, markOf: MarkOf | un
 }
 
 export function isPickable(mark: TimeMark): boolean {
-  return mark !== 'working' && mark !== 'blocked';
+  return mark !== 'working' && mark !== 'overlaps' && mark !== 'blocked';
 }
 
 export function markOfHour(hour: string, markOf: MarkOf | undefined): TimeMark {
@@ -35,7 +47,10 @@ export function markOfHour(hour: string, markOf: MarkOf | undefined): TimeMark {
   if (marks.has('unavailable')) {
     return 'unavailable';
   }
-  return marks.has('working') ? 'working' : 'blocked';
+  if (marks.has('working')) {
+    return 'working';
+  }
+  return marks.has('overlaps') ? 'overlaps' : 'blocked';
 }
 
 type MinutesToKeepArguments = { hour: string; minutes: string; markOf: MarkOf | undefined };

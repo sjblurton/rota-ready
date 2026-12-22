@@ -597,6 +597,8 @@
       "nextDay": "next day",
       "shiftLength": "Shift length: {{length}}",
       "timeWorking": "{{time}} · working",
+      "timeOverlaps": "{{time}} · overlaps a Shift",
+      "timeNextDay": "{{time}} · next day",
       "timeUnavailable": "{{time}} · unavailable",
       "alreadyWorking": "Already working {{from}} to {{to}}",
       "unavailableTimes": "Unavailable {{from}} to {{to}}",

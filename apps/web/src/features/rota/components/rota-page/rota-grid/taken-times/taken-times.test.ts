@@ -7,6 +7,7 @@ import {
   workingRanges,
   type DayOfStaffMember,
 } from './taken-times';
+import { untilCloseEndsAt } from '@/features/rota/components/rota-page/rota-grid/until-close-ends-at/until-close-ends-at';
 
 const day: DayOfStaffMember = {
   date: '2026-12-22',
@@ -143,6 +144,46 @@ describe('an Until Close Shift', () => {
 
   it('is free from a Start after the other Shift', () => {
     expect(startTimeState('22:00', evening, closesAt)).toBe('free');
+  });
+});
+
+describe('a Shift that runs until close, seen from another Shift added the same day', () => {
+  const venueClose = {
+    timeZone: 'Europe/London',
+    closeDownMinutes: 30,
+    days: [{ date: '2026-12-22', closedDay: null, opensAt: [], closesAt: ['2026-12-22T23:00:00.000Z'] }],
+    departmentNameIfSeveral: null,
+  };
+  const endsAt = untilCloseEndsAt({ date: '2026-12-22', startTime: '18:00' }, venueClose);
+  const eveningUntilClose = {
+    ...day,
+    shifts: [{ startsAt: new Date('2026-12-22T18:00:00Z'), endsAt: endsAt ?? new Date(0) }],
+    unavailableTimes: [],
+  };
+
+  it('ends at close plus the close-down time', () => {
+    expect(endsAt).toEqual(new Date('2026-12-22T23:30:00.000Z'));
+  });
+
+  it.each([
+    ['07:00', 'free'],
+    ['17:45', 'free'],
+    ['18:00', 'free'],
+    ['18:15', 'working'],
+    ['23:00', 'working'],
+    ['23:30', 'working'],
+    ['00:00', 'working'],
+    ['05:45', 'working'],
+  ])('a Shift from 06:00 ending at %s is %s', (time, state) => {
+    expect(endTimeState({ startTime: '06:00', time, day: eveningUntilClose })).toBe(state);
+  });
+
+  it.each([
+    ['23:30', '23:45', 'free'],
+    ['23:30', '03:00', 'free'],
+    ['23:15', '23:45', 'working'],
+  ])('a Shift from %s ending at %s is %s', (startTime, time, state) => {
+    expect(endTimeState({ startTime, time, day: eveningUntilClose })).toBe(state);
   });
 });
 

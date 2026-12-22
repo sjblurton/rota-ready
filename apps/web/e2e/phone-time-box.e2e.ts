@@ -67,14 +67,50 @@ test.describe.serial('Picking a Shift’s times by hour and minutes on a phone',
     await screenshotStep(page, { browserName, testInfo });
   });
 
-  test('lists the hours 00 to 23, in order, and the minutes 00, 15, 30, 45', async () => {
+  test('lists the hours 00 to 23 for Start, and the minutes 00, 15, 30, 45', async () => {
     const dialog = await openAddShift();
+    await expect(dialog.getByLabel('Start hour').getByRole('option')).toHaveText([
+      '--',
+      ...Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '0')),
+    ]);
     await expect(dialog.getByLabel('End hour').getByRole('option')).toHaveText([
       '--',
       ...Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '0')),
     ]);
     await dialog.getByLabel('Start hour').selectOption('09');
     await expect(dialog.getByLabel('Start minutes').getByRole('option')).toHaveText(['00', '15', '30', '45']);
+  });
+
+  test('lists End from Start’s hour on past midnight, naming the hours of the next day', async ({
+    browserName,
+  }, testInfo) => {
+    const dialog = await openAddShift();
+    await dialog.getByLabel('Start hour').selectOption('06');
+    const options = dialog.getByLabel('End hour').getByRole('option');
+    await expect(options).toHaveText([
+      '--',
+      ...Array.from({ length: 18 }, (_, index) => String(index + 6).padStart(2, '0')),
+      ...Array.from({ length: 6 }, (_, hour) => `${String(hour).padStart(2, '0')} · next day`),
+    ]);
+    await dialog.getByLabel('End hour').selectOption('02');
+    await expect(dialog.getByLabel('End hour').locator('option:checked')).toHaveText('02');
+    await expect(dialog.getByText('next day', { exact: true })).toBeVisible();
+    await screenshotCloseUp(dialog.getByRole('group', { name: 'End' }), {
+      name: 'end-after-midnight',
+      browserName,
+      testInfo,
+    });
+  });
+
+  test('looks like the prototype: no chevron, a 44 px box, 20 px semibold digits', async () => {
+    const dialog = await openAddShift();
+    const box = dialog.getByRole('group', { name: 'Start' });
+    expect((await box.boundingBox())?.height).toBeCloseTo(44, 0);
+    await expect(box.locator('[data-slot=native-select-icon]').first()).toBeHidden();
+    const hour = dialog.getByLabel('Start hour');
+    await expect(hour).toHaveCSS('font-size', '20px');
+    await expect(hour).toHaveCSS('font-weight', '600');
+    await expect(hour).toHaveCSS('font-variant-numeric', 'tabular-nums');
   });
 
   test('picks a Shift on the hour with one choice of hour, and adds it', async () => {
@@ -91,13 +127,28 @@ test.describe.serial('Picking a Shift’s times by hour and minutes on a phone',
     ).toBeVisible();
   });
 
+  test('marks End hours that run into another Shift as overlapping it, and keeps them listed', async () => {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    const tuesday = formatLocalDate(addDays(week, 1));
+    await page.getByRole('button', { name: new RegExp(`^Edit ${staffName}'s Shift on ${tuesday}`) }).click();
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Add another' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
+    await dialog.getByLabel('Start hour').selectOption('06');
+    const nine = dialog.getByLabel('End hour').locator('option[value="09"]');
+    await expect(nine).toHaveText('09 · overlaps a Shift');
+    await expect(nine).toBeDisabled();
+    await expect(dialog.getByLabel('End hour').locator('option[value="07"]')).toBeEnabled();
+    await dialog.getByLabel('Start hour').selectOption('13');
+    await expect(dialog.getByLabel('Start hour').locator('option[value="09"]')).toHaveText('09 · working');
+  });
+
   test('says next day beside End only while End is before Start', async ({ browserName }, testInfo) => {
     const dialog = await openAddShift();
     await pickTime(dialog, 'Start', '20:00');
     await pickTime(dialog, 'End', '23:30');
-    await expect(dialog.getByText('next day')).toHaveCount(0);
+    await expect(dialog.getByText('next day', { exact: true })).toHaveCount(0);
     await pickTime(dialog, 'End', '02:00');
-    await expect(dialog.getByText('next day')).toBeVisible();
+    await expect(dialog.getByText('next day', { exact: true })).toBeVisible();
     await expect(dialog.getByText('Shift length: 6 h')).toBeVisible();
     await screenshotCloseUp(dialog.getByRole('group', { name: 'End' }), {
       name: 'end-next-day',
@@ -105,7 +156,7 @@ test.describe.serial('Picking a Shift’s times by hour and minutes on a phone',
       testInfo,
     });
     await pickTime(dialog, 'End', '22:00');
-    await expect(dialog.getByText('next day')).toHaveCount(0);
+    await expect(dialog.getByText('next day', { exact: true })).toHaveCount(0);
   });
 
   test('does not let End equal Start', async () => {
