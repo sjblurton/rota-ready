@@ -72,9 +72,9 @@ describe('when a Manager with Can view reads a Week with a split shift, a confir
     expect(html.match(/aria-label="View Sam Jones/g)).toHaveLength(2);
   });
 
-  it('puts Confirmed, Pending and No reply in the Shifts accessible names', () => {
-    expect(html).toMatch(/View Sam Jones&#x27;s Shift on [^"]*\. Confirmed"/);
-    expect(html).toMatch(/View Sam Jones&#x27;s Shift on [^"]*\. Pending"/);
+  it('puts Seen, Not seen and No reply in the Shifts accessible names', () => {
+    expect(html).toMatch(/View Sam Jones&#x27;s Shift on [^"]*\. Seen"/);
+    expect(html).toMatch(/View Sam Jones&#x27;s Shift on [^"]*\. Not seen"/);
     expect(html).toMatch(/View Pat Lee&#x27;s Shift on [^"]*\. No reply"/);
   });
 

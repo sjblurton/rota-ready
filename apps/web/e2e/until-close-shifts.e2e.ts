@@ -287,7 +287,7 @@ test.describe.serial('Until Close Shifts follow changes to Opening Hours', () =>
   test('shows the Shift ending at the new close on the Rota, without a Changed badge', async () => {
     await returnToPlannedWeek();
     await expect(mondayCell()).toContainText('17:00–close');
-    await expect(mondayCell()).toContainText('Pending');
+    await expect(mondayCell()).toContainText('Not seen');
     await expect(mondayCell()).not.toContainText('Changed');
     await expect(page.getByRole('button', { name: 'Send Updates' })).toHaveCount(0);
     await editSamsShift().click();

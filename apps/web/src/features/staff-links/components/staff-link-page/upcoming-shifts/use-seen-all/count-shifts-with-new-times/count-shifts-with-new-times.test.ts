@@ -9,7 +9,7 @@ describe('countShiftsWithNewTimes', () => {
       const shift = { id: 'friday', startsAt: '2026-12-18T14:00:00Z', untilClose: true };
       count = countShiftsWithNewTimes({
         sent: [{ ...shift, endsAt: '2026-12-18T22:00:00Z' }],
-        confirmedShiftIds: [],
+        seenShiftIds: [],
         now: [{ ...shift, endsAt: '2026-12-18T23:00:00Z' }],
       });
     });
@@ -24,7 +24,7 @@ describe('countShiftsWithNewTimes', () => {
       const shift = { id: 'friday', startsAt: '2026-12-18T14:00:00Z', untilClose: false };
       count = countShiftsWithNewTimes({
         sent: [{ ...shift, endsAt: '2026-12-18T22:00:00Z' }],
-        confirmedShiftIds: [],
+        seenShiftIds: [],
         now: [{ ...shift, endsAt: '2026-12-18T23:00:00Z' }],
       });
     });
@@ -39,7 +39,7 @@ describe('countShiftsWithNewTimes', () => {
       const shift = { id: 'friday', startsAt: '2026-12-18T14:00:00Z', endsAt: '2026-12-18T22:00:00Z' };
       count = countShiftsWithNewTimes({
         sent: [{ ...shift, untilClose: false }],
-        confirmedShiftIds: [],
+        seenShiftIds: [],
         now: [{ ...shift, untilClose: true }],
       });
     });

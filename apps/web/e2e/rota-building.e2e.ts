@@ -797,7 +797,7 @@ test.describe.serial('Building the Rota', () => {
     );
   });
 
-  test('shows a Pending Shift that has already started as No reply', async () => {
+  test('shows a Not seen Shift that has already started as No reply', async () => {
     const lastWeek = addDays(thisWeek, -7);
     await openRota(lastWeek);
     await addShiftButton({ staffMemberName: 'Sam Jones', day: lastWeek }).click();

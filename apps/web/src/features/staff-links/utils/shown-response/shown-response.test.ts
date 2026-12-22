@@ -5,7 +5,7 @@ import { shownResponse, type ShownResponse } from './shown-response';
 describe('shownResponse', () => {
   let shown: ShownResponse;
 
-  describe('when a Pending Shift has started', () => {
+  describe('when a Not seen Shift has started', () => {
     beforeEach(() => {
       shown = shownResponse('pending', true);
     });
@@ -15,7 +15,7 @@ describe('shownResponse', () => {
     });
   });
 
-  describe('when a Pending Shift has not started', () => {
+  describe('when a Not seen Shift has not started', () => {
     beforeEach(() => {
       shown = shownResponse('pending', false);
     });
