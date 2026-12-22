@@ -12,9 +12,10 @@ export function useOutcomeMessage({ outcome, stillUnseenCount }: UseOutcomeMessa
   if (!refreshed) {
     return seenCount === 0 ? t('staffLink.page.seenNoneReload') : t('staffLink.page.seenReload', { count: seenCount });
   }
+  const stillUnseenOthers = stillUnseenCount - newTimesCount;
   return [
     seenCount === 0 ? t('staffLink.page.seenNone') : t('staffLink.page.seenCount', { count: seenCount }),
-    stillUnseenCount > 0 && t('staffLink.page.stillUnseen', { count: stillUnseenCount }),
+    stillUnseenOthers > 0 && t('staffLink.page.stillUnseen', { count: stillUnseenOthers }),
     newTimesCount > 0 && t('staffLink.page.timesChanged', { count: newTimesCount }),
   ]
     .filter(Boolean)

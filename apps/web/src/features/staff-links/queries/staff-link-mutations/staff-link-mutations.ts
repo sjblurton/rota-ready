@@ -1,5 +1,6 @@
 import {
   apiErrorCode,
+  MAX_SHIFTS_CONFIRMED_AT_ONCE,
   confirmedShiftsSchema,
   staffLinkSchema,
   staffLinkShiftSchema,
@@ -21,6 +22,7 @@ import {
 } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 import { toast } from 'sonner';
 import { apiPost, apiPut, hasErrorCode, isApiDown } from '@/lib/api/api';
+import { inBatches } from '@/features/staff-links/utils/in-batches/in-batches';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { type StaffMemberRef } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 
@@ -110,16 +112,25 @@ export function useMarkShiftsSeen(token: string) {
   return useMutation({
     mutationKey: seenAllMutationKey(token),
     mutationFn: async (shifts: StaffLinkShift[]) => {
-      const { confirmedShiftIds: seenShiftIds } = await apiPost(
-        seenShiftsPath(token),
-        {
-          shifts: shifts.map(({ id, startsAt, endsAt, untilClose }) => ({
-            shiftId: id,
-            shown: { startsAt, endsAt, untilClose },
-          })),
-        },
-        confirmedShiftsSchema,
-      );
+      const seenShiftIds: string[] = [];
+      for (const batch of inBatches(shifts, MAX_SHIFTS_CONFIRMED_AT_ONCE)) {
+        try {
+          const { confirmedShiftIds } = await apiPost(
+            seenShiftsPath(token),
+            {
+              shifts: batch.map(({ id, startsAt, endsAt, untilClose }) => ({
+                shiftId: id,
+                shown: { startsAt, endsAt, untilClose },
+              })),
+            },
+            confirmedShiftsSchema,
+          );
+          seenShiftIds.push(...confirmedShiftIds);
+        } catch (error) {
+          markStaffLinkShiftsSeen(queryClient, token, seenShiftIds);
+          throw error;
+        }
+      }
       const refreshed = await refetchStaffLinkPageInTime(queryClient, token);
       if (!refreshed) {
         markStaffLinkShiftsSeen(queryClient, token, seenShiftIds);

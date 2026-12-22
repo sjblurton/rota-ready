@@ -228,7 +228,7 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     await seenAll().click();
 
     await expect(answeredMessage()).toHaveText(
-      '4 Shifts marked Seen. 1 Shift is still Not seen. 1 Shift changed since this page loaded, so it is still Not seen and the page shows the new times.',
+      '4 Shifts marked Seen. 1 Shift changed since this page loaded, so it is still Not seen and the page shows the new times.',
     );
     await expect(answeredMessage()).toBeFocused();
     await expect(staffLinkShift(addDays(plannedWeek, 1))).toContainText('Not seen');
