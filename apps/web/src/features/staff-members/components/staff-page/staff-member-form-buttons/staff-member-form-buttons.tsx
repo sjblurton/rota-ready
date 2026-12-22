@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogActions } from '@/components/dialog-actions/dialog-actions';
 
 export type StaffMemberFormLayout = 'accordion' | 'dialog';
 
@@ -25,7 +25,12 @@ export function StaffMemberFormButtons({ layout, submitLabel, isSaving, onCancel
   );
 
   if (layout === 'dialog') {
-    return <DialogFooter>{buttons}</DialogFooter>;
+    return (
+      <DialogActions
+        second={{ label: t('staff.sections.cancel'), onClick: onCancel }}
+        main={{ label: submitLabel, isSubmit: true, isDisabled: isSaving }}
+      />
+    );
   }
   return <div className="flex gap-2">{buttons}</div>;
 }

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { NewStaffMemberFields } from './new-staff-member-fields/new-staff-member-fields';
 import { useAddStaffMember } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogActions } from '@/components/dialog-actions/dialog-actions';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 
 const emptyStaffMember = { name: '', roleId: '', email: '', phone: '' };
@@ -43,11 +43,10 @@ export function AddStaffMemberForm({ venueId, departmentId, onAdded, inDialog = 
           <NewStaffMemberFields venueId={venueId} {...(departmentId && { departmentId })} />
         </FieldGroup>
         {inDialog ? (
-          <DialogFooter className="lg:contents">
-            <Button type="submit" className="sm:self-start" disabled={add.isPending}>
-              {t('staff.add.submit')}
-            </Button>
-          </DialogFooter>
+          <DialogActions
+            isBesideFields
+            main={{ label: t('staff.add.submit'), isSubmit: true, isDisabled: add.isPending }}
+          />
         ) : (
           <Button type="submit" className="self-start" disabled={add.isPending}>
             {t('staff.add.submit')}

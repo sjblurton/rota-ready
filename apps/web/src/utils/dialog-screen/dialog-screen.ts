@@ -3,7 +3,7 @@ const phoneContent = [
   '**:data-[slot$=dialog-footer]:sticky **:data-[slot$=dialog-footer]:bottom-0 **:data-[slot$=dialog-footer]:mt-auto **:data-[slot$=dialog-footer]:mb-0',
   '**:data-[slot$=dialog-footer]:flex-row **:data-[slot$=dialog-footer]:flex-wrap **:data-[slot$=dialog-footer]:rounded-none **:data-[slot$=dialog-footer]:bg-muted',
   '**:data-[slot$=dialog-footer]:pb-[max(1rem,env(safe-area-inset-bottom))]',
-  '[&_[data-slot$=dialog-footer]>*]:min-h-11 [&_[data-slot$=dialog-footer]>*]:min-w-[45%] [&_[data-slot$=dialog-footer]>*]:flex-1',
+  '[&_[data-slot$=dialog-footer]_button]:min-h-11 [&_[data-slot$=dialog-footer]_button]:min-w-[45%] [&_[data-slot$=dialog-footer]_button]:flex-1',
 ].join(' ');
 
 const phoneBody = [

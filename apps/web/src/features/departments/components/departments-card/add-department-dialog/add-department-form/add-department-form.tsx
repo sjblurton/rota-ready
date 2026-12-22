@@ -4,8 +4,7 @@ import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
-import { Button } from '@/shadcn/components/ui/button';
-import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogActions } from '@/components/dialog-actions/dialog-actions';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
@@ -78,14 +77,10 @@ export function AddDepartmentForm({ venueId, departments, onDone }: AddDepartmen
           </Field>
         )}
       </FieldGroup>
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          {t('departments.add.cancel')}
-        </Button>
-        <Button type="submit" disabled={add.isPending}>
-          {t('departments.add.submit')}
-        </Button>
-      </DialogFooter>
+      <DialogActions
+        second={{ label: t('departments.add.cancel'), onClick: onDone }}
+        main={{ label: t('departments.add.submit'), isSubmit: true, isDisabled: add.isPending }}
+      />
     </form>
   );
 }

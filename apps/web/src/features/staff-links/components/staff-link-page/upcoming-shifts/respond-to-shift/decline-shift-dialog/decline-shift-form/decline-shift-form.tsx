@@ -5,9 +5,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { FieldError } from '@/components/field-error/field-error';
-import { Button } from '@/shadcn/components/ui/button';
-import { DialogClose } from '@/components/dialog-close/dialog-close';
-import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogActions } from '@/components/dialog-actions/dialog-actions';
 import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { useRespondToShift } from '@/features/staff-links/queries/staff-link-mutations/staff-link-mutations';
@@ -46,16 +44,15 @@ export function DeclineShiftForm({ token, shift, onDone }: DeclineShiftFormProps
           <FieldError id={`${id}-reason-error`} errors={[errors.declineReason]} />
         </Field>
       </FieldGroup>
-      <DialogFooter>
-        <DialogClose>
-          <Button type="button" variant="outline">
-            {t('staffLink.page.declineCancel')}
-          </Button>
-        </DialogClose>
-        <Button type="submit" variant="destructive" disabled={decline.isPending}>
-          {t('staffLink.page.declineSubmit')}
-        </Button>
-      </DialogFooter>
+      <DialogActions
+        second={{ label: t('staffLink.page.declineCancel') }}
+        main={{
+          label: t('staffLink.page.declineSubmit'),
+          isSubmit: true,
+          isDestructive: true,
+          isDisabled: decline.isPending,
+        }}
+      />
     </form>
   );
 }

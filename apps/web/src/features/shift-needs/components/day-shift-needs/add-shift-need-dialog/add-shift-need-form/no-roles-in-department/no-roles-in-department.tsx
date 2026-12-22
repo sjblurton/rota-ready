@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
-import { CancelButton } from '../../../cancel-button/cancel-button';
+import { DialogActions } from '@/components/dialog-actions/dialog-actions';
 
 export function NoRolesInDepartment() {
   const { t } = useTranslation();
@@ -8,9 +7,7 @@ export function NoRolesInDepartment() {
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm">{t('shiftNeeds.form.noRoles')}</p>
-      <DialogFooter>
-        <CancelButton />
-      </DialogFooter>
+      <DialogActions main={{ label: t('shiftNeeds.form.cancel') }} />
     </div>
   );
 }

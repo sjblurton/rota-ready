@@ -8,8 +8,7 @@ const noRoutesImport = {
 
 const noShadcnDialog = {
   regex: '^@/shadcn/components/ui/(alert-)?dialog$',
-  message:
-    'Dialogs go through FormDialog or ConfirmDialog, buttons through DialogFooter and DialogClose, in components/.',
+  message: 'Dialogs go through FormDialog or ConfirmDialog, buttons through DialogActions, in components/.',
 };
 
 export const webItems = defineConfig([
@@ -54,8 +53,7 @@ export const webItems = defineConfig([
     files: [
       'apps/web/src/components/form-dialog/form-dialog.tsx',
       'apps/web/src/components/confirm-dialog/confirm-dialog.tsx',
-      'apps/web/src/components/dialog-footer/dialog-footer.tsx',
-      'apps/web/src/components/dialog-close/dialog-close.tsx',
+      'apps/web/src/components/dialog-actions/dialog-actions.tsx',
     ],
     rules: {
       'no-restricted-imports': ['error', { patterns: [noRoutesImport, noFeaturesImport] }],

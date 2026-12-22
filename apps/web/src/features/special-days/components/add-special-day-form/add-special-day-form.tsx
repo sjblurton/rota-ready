@@ -1,13 +1,12 @@
 import type { BankHoliday, SpecialDayRequest } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { FormProvider } from 'react-hook-form';
-import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { useTranslation } from 'react-i18next';
+import { DialogActions } from '@/components/dialog-actions/dialog-actions';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
-import { CancelButton } from '@/features/special-days/components/cancel-button/cancel-button';
 import { DateField } from '@/features/special-days/components/date-field/date-field';
 import { NoteField } from '@/features/special-days/components/note-field/note-field';
 import { RepeatEveryYearField } from '@/features/special-days/components/repeat-every-year-field/repeat-every-year-field';
-import { SaveButton } from '@/features/special-days/components/save-button/save-button';
 import { SpecialDayHoursFields } from '@/features/special-days/components/special-day-hours-fields/special-day-hours-fields';
 import { useSpecialDayForm } from '@/features/special-days/hooks/use-special-day-form/use-special-day-form';
 import { useAddSpecialDay } from '@/features/special-days/queries/special-day-mutations/special-day-mutations';
@@ -21,6 +20,7 @@ interface AddSpecialDayFormProps {
 }
 
 export function AddSpecialDayForm({ venueId, bankHoliday, onDone }: AddSpecialDayFormProps) {
+  const { t } = useTranslation();
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const form = useSpecialDayForm(newSpecialDayFormValues(bankHoliday, departments));
   const add = useAddSpecialDay(venueId, { form, onSuccess: onDone });
@@ -38,10 +38,10 @@ export function AddSpecialDayForm({ venueId, bankHoliday, onDone }: AddSpecialDa
         </div>
         <SpecialDayHoursFields venueId={venueId} departments={departments} />
         <RepeatEveryYearField bankHoliday={bankHoliday} />
-        <DialogFooter>
-          <CancelButton />
-          <SaveButton saving={add.isPending} />
-        </DialogFooter>
+        <DialogActions
+          second={{ label: t('specialDays.form.cancel') }}
+          main={{ label: t('specialDays.form.submit'), isSubmit: true, isDisabled: add.isPending }}
+        />
       </form>
     </FormProvider>
   );

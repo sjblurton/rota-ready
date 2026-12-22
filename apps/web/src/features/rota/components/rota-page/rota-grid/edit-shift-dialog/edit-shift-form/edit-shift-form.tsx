@@ -5,9 +5,7 @@ import { useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
-import { Button } from '@/shadcn/components/ui/button';
-import { DialogClose } from '@/components/dialog-close/dialog-close';
-import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogActions } from '@/components/dialog-actions/dialog-actions';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 import {
   refetchRotaAfterShiftsChange,
@@ -113,29 +111,23 @@ export function EditShiftForm({
           />
           <FieldError errors={[form.formState.errors.root]} />
         </FieldGroup>
-        <DialogFooter className="lg:flex-wrap">
-          {onAddAnother && (
-            <Button type="button" variant="outline" disabled={isSaving} onClick={addAnother}>
-              {t('rota.editShift.addAnother')}
-            </Button>
-          )}
-          <DeleteShiftDialog
-            rotaRef={rotaRef}
-            shift={seen}
-            summary={summary}
-            isOpen={isOpen}
-            isDisabled={isSaving}
-            onDone={onDone}
-          />
-          <DialogClose>
-            <Button type="button" variant="outline">
-              {t('rota.editShift.cancel')}
-            </Button>
-          </DialogClose>
-          <Button type="submit" disabled={isSaving}>
-            {t('rota.editShift.submit')}
-          </Button>
-        </DialogFooter>
+        <DialogActions
+          openers={
+            <DeleteShiftDialog
+              rotaRef={rotaRef}
+              shift={seen}
+              summary={summary}
+              isOpen={isOpen}
+              isDisabled={isSaving}
+              onDone={onDone}
+            />
+          }
+          more={
+            onAddAnother ? [{ label: t('rota.editShift.addAnother'), isDisabled: isSaving, onClick: addAnother }] : []
+          }
+          second={{ label: t('rota.editShift.cancel') }}
+          main={{ label: t('rota.editShift.submit'), isSubmit: true, isDisabled: isSaving }}
+        />
       </form>
       {conflict && <ShiftChangedDialog rotaRef={rotaRef} conflict={conflict} action="save" onOk={showTheirs} />}
     </FormProvider>

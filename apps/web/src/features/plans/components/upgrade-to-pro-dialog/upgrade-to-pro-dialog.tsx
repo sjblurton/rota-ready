@@ -1,8 +1,7 @@
 import { SparklesIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DialogClose } from '@/components/dialog-close/dialog-close';
-import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogActions } from '@/components/dialog-actions/dialog-actions';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { Button } from '@/shadcn/components/ui/button';
 import { useIsManager } from '@/features/venues/hooks/use-is-manager/use-is-manager';
@@ -32,11 +31,7 @@ export function UpgradeToProDialog({ loggedIn }: { loggedIn: boolean }) {
       description={t('plans.upgrade.description')}
     >
       <ProPlanCard />
-      <DialogFooter>
-        <DialogClose>
-          <Button variant="outline">{t('plans.upgrade.close')}</Button>
-        </DialogClose>
-      </DialogFooter>
+      <DialogActions main={{ label: t('plans.upgrade.close') }} />
     </FormDialog>
   );
 }

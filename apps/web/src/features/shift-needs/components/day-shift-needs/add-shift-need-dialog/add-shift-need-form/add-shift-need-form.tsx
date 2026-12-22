@@ -1,12 +1,10 @@
 import { newShiftNeedFieldValues, type Weekday } from '@rota-ready/shared';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/shadcn/components/ui/button';
-import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogActions } from '@/components/dialog-actions/dialog-actions';
 import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { ShiftNeedFields } from '@/features/shift-needs/components/shift-need-fields/shift-need-fields';
 import { useDepartmentRoles } from '@/features/shift-needs/hooks/use-department-roles/use-department-roles';
-import { CancelButton } from '../../cancel-button/cancel-button';
 import { useAddShiftNeed } from '../../shift-need-mutations/shift-need-mutations';
 import { useShiftNeedForm } from '../../use-shift-need-form';
 import { NoRolesInDepartment } from './no-roles-in-department/no-roles-in-department';
@@ -37,12 +35,10 @@ export function AddShiftNeedForm({ department, weekday, onDone }: AddShiftNeedFo
         onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request))(event)}
       >
         <ShiftNeedFields department={department} name="shiftNeeds.0" />
-        <DialogFooter>
-          <CancelButton />
-          <Button type="submit" disabled={add.isPending}>
-            {t('shiftNeeds.form.save')}
-          </Button>
-        </DialogFooter>
+        <DialogActions
+          second={{ label: t('shiftNeeds.form.cancel') }}
+          main={{ label: t('shiftNeeds.form.save'), isSubmit: true, isDisabled: add.isPending }}
+        />
       </form>
     </FormProvider>
   );

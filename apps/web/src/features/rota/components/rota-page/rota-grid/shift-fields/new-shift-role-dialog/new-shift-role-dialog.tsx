@@ -5,9 +5,8 @@ import { useId, type SubmitEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
-import { Button } from '@/shadcn/components/ui/button';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
-import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogActions } from '@/components/dialog-actions/dialog-actions';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
@@ -61,14 +60,10 @@ export function NewShiftRoleDialog({ rotaRef, staffMember, onAdded, onCancel }: 
           />
           <FieldError id={`${id}-error`} errors={[error]} />
         </Field>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCancel}>
-            {t('rota.newShiftRole.cancel')}
-          </Button>
-          <Button type="submit" disabled={add.isPending}>
-            {t('rota.newShiftRole.submit')}
-          </Button>
-        </DialogFooter>
+        <DialogActions
+          second={{ label: t('rota.newShiftRole.cancel'), onClick: onCancel }}
+          main={{ label: t('rota.newShiftRole.submit'), isSubmit: true, isDisabled: add.isPending }}
+        />
       </form>
     </FormDialog>
   );

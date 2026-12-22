@@ -2,9 +2,7 @@ import type { StaffMember } from '@rota-ready/shared';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
-import { Button } from '@/shadcn/components/ui/button';
-import { DialogClose } from '@/components/dialog-close/dialog-close';
-import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogActions } from '@/components/dialog-actions/dialog-actions';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
@@ -38,16 +36,10 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone, showUnavailabl
           />
           <FieldError errors={[form.formState.errors.root]} />
         </FieldGroup>
-        <DialogFooter>
-          <DialogClose>
-            <Button type="button" variant="outline">
-              {t('rota.addShift.cancel')}
-            </Button>
-          </DialogClose>
-          <Button type="submit" disabled={isPending}>
-            {t('rota.addShift.submit')}
-          </Button>
-        </DialogFooter>
+        <DialogActions
+          second={{ label: t('rota.addShift.cancel') }}
+          main={{ label: t('rota.addShift.submit'), isSubmit: true, isDisabled: isPending }}
+        />
       </form>
     </FormProvider>
   );

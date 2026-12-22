@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogActions } from '@/components/dialog-actions/dialog-actions';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
@@ -47,10 +47,10 @@ export function StaffLinkDialog({ venueId, staffMember }: StaffLinkDialogProps) 
           <FieldLabel htmlFor={`${id}-url`}>{t('staffLink.url')}</FieldLabel>
           <Input id={`${id}-url`} readOnly value={url} onFocus={(event) => event.currentTarget.select()} />
         </Field>
-        <DialogFooter>
-          <RegenerateStaffLinkDialog venueId={venueId} staffMember={staffMember} />
-          <Button onClick={() => void copyStaffLink(token)}>{t('staffLink.copy')}</Button>
-        </DialogFooter>
+        <DialogActions
+          openers={<RegenerateStaffLinkDialog venueId={venueId} staffMember={staffMember} />}
+          main={{ label: t('staffLink.copy'), onClick: () => void copyStaffLink(token) }}
+        />
       </>
     );
   }

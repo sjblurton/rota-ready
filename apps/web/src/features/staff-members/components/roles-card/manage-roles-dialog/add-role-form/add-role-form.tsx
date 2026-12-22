@@ -4,9 +4,8 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogActions } from '@/components/dialog-actions/dialog-actions';
 import { FieldError } from '@/components/field-error/field-error';
-import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
@@ -67,11 +66,10 @@ export function AddRoleForm({ venueId }: { venueId: string }) {
           <FieldError id={`${id}-error`} errors={[error]} />
         </Field>
       </div>
-      <DialogFooter className="lg:contents">
-        <Button type="submit" disabled={isFull || add.isPending}>
-          {t('roles.manage.addSubmit')}
-        </Button>
-      </DialogFooter>
+      <DialogActions
+        isBesideFields
+        main={{ label: t('roles.manage.addSubmit'), isSubmit: true, isDisabled: isFull || add.isPending }}
+      />
     </form>
   );
 }
