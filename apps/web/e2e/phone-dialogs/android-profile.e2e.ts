@@ -130,6 +130,24 @@ test.describe.serial('Every dialog on an Android phone', () => {
     await expectButtonBarAtTheBottom(dialog);
   });
 
+  test('Edit Shift keeps its phone layout when the screen turns past 1024 px with it open', async () => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page
+      .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(shiftDay)}, 12:00–18:00` })
+      .click();
+    const dialog = page.getByRole('dialog');
+    await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 0, width: 820, height: 1180 });
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 0, width: 1180, height: 820 });
+    const footer = dialog.locator('[data-slot$="dialog-footer"]');
+    await expect(footer).toHaveCSS('position', 'sticky');
+    const boxes = await Promise.all((await footer.getByRole('button').all()).map((button) => button.boundingBox()));
+    for (const box of boxes) {
+      expect(box?.height).toBeGreaterThanOrEqual(buttonBarMinimumHeight);
+    }
+    await page.setViewportSize(androidPhone.viewport);
+  });
+
   test('the Publish confirmation fills the screen', async () => {
     await page.getByRole('button', { name: 'Publish' }).click();
     const dialog = page.getByRole('alertdialog');

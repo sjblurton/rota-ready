@@ -1,5 +1,6 @@
 import { formatLocalDate, shiftFormValues, type Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { usePhoneLayout } from '@/hooks/phone-layout/phone-layout';
 import { ConfirmDialog } from '@/components/confirm-dialog/confirm-dialog';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -19,6 +20,7 @@ interface ShiftChangedDialogProps {
 
 export function ShiftChangedDialog({ rotaRef, conflict, action, onOk }: ShiftChangedDialogProps) {
   const { t } = useTranslation();
+  const isPhone = usePhoneLayout();
   const { staffMembers, timeZone } = useRotaWeek(rotaRef);
   const shiftTimes = useShiftTimesFormat(timeZone);
   const changes = changedShiftFields(conflict);
@@ -42,7 +44,9 @@ export function ShiftChangedDialog({ rotaRef, conflict, action, onOk }: ShiftCha
       confirmLabel={t('rota.shiftChanged.ok')}
     >
       {changes.length === 0 && <p className="text-sm">{t('rota.shiftChanged.nothingShown')}</p>}
-      <ul className="flex min-w-0 flex-col gap-1 text-sm break-words lg:max-h-[40dvh] lg:overflow-y-auto">
+      <ul
+        className={`flex min-w-0 flex-col gap-1 text-sm break-words ${isPhone ? '' : 'max-h-[40dvh] overflow-y-auto'}`}
+      >
         {changes.map((field) => (
           <li key={field}>
             {t('rota.shiftChanged.line', {

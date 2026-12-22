@@ -4,6 +4,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { usePhoneLayout } from '@/hooks/phone-layout/phone-layout';
 import { DialogActions } from '@/components/dialog-actions/dialog-actions';
 import { FieldError } from '@/components/field-error/field-error';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
@@ -15,6 +16,7 @@ import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-q
 
 export function AddRoleForm({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
+  const isPhone = usePhoneLayout();
   const id = useId();
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
@@ -32,12 +34,12 @@ export function AddRoleForm({ venueId }: { venueId: string }) {
   return (
     <form
       noValidate
-      className="flex flex-col gap-2 max-lg:sticky max-lg:bottom-0 max-lg:bg-popover lg:flex-row lg:items-end"
+      className={isPhone ? 'flex flex-col gap-2 sticky bottom-0 bg-popover' : 'flex flex-row items-end gap-2'}
       onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request))(event)}
     >
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start lg:flex-1">
+      <div className={isPhone ? 'flex flex-col gap-2' : 'flex flex-1 flex-row items-start gap-2'}>
         {doesPickDepartment && (
-          <Field className="sm:w-48 sm:flex-none">
+          <Field className={isPhone ? '' : 'w-48 flex-none'}>
             <FieldLabel htmlFor={`${id}-department`}>{t('roles.manage.department')}</FieldLabel>
             <NativeSelect
               id={`${id}-department`}

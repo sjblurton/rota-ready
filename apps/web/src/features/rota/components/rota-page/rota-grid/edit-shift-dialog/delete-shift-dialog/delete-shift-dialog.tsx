@@ -39,7 +39,7 @@ export function DeleteShiftDialog({ rotaRef, shift, summary, isOpen, isDisabled,
         open={open}
         onOpenChange={setOpen}
         trigger={
-          <Button type="button" variant="destructive" className="lg:mr-auto" disabled={isDisabled}>
+          <Button type="button" variant="destructive" disabled={isDisabled}>
             {t('rota.deleteShift.button')}
           </Button>
         }
