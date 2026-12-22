@@ -31,7 +31,7 @@ export function UpgradeToProDialog({ loggedIn }: { loggedIn: boolean }) {
       description={t('plans.upgrade.description')}
     >
       <ProPlanCard />
-      <DialogActions main={{ label: t('plans.upgrade.close') }} />
+      <DialogActions second={{ label: t('plans.upgrade.close') }} />
     </FormDialog>
   );
 }

@@ -8,11 +8,10 @@ export interface DialogAction {
   isDestructive?: boolean;
 }
 
-export interface MainDialogAction extends DialogAction {
-  isSubmit?: boolean;
-}
+export type MainDialogAction = DialogAction &
+  ({ isSubmit: true; onClick?: () => void } | { isSubmit?: false; onClick: () => void });
 
-function variantOf(action: MainDialogAction, isMain: boolean) {
+function variantOf(action: DialogAction, isMain: boolean) {
   if (action.isDestructive) {
     return 'destructive';
   }
@@ -25,7 +24,7 @@ export function ActionButton({
   action,
   isMain = false,
   ...slotProps
-}: { action: MainDialogAction; isMain?: boolean } & SlotProps) {
+}: { action: DialogAction & { isSubmit?: boolean }; isMain?: boolean } & SlotProps) {
   return (
     <Button
       {...slotProps}

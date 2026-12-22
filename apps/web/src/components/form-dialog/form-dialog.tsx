@@ -14,7 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/shadcn/components/ui/dialog';
-import { useCloseOnBack } from './use-close-on-back';
+import { useCloseOnBack } from '@/hooks/close-on-back/close-on-back';
 
 type FormDialogSize = 'normal' | 'wide' | 'widest';
 

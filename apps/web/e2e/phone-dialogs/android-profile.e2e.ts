@@ -154,6 +154,8 @@ test.describe.serial('Every dialog on an Android phone', () => {
       const dialog = page.getByRole('dialog');
       await expectFillsTheScreen(dialog);
       await expectButtonBarAtTheBottom(dialog);
+      await dialog.locator('[data-slot$="dialog-footer"]').getByRole('button', { name: 'Close' }).click();
+      await expect(dialog).toBeHidden();
     });
 
     test('Opening Hours scroll with a thumb on a short screen, and Save stays reachable', async () => {

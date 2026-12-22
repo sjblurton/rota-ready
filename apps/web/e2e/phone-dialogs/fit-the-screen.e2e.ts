@@ -93,6 +93,8 @@ for (const width of phoneWidths) {
           return (box?.y ?? 0) + (box?.height ?? 0);
         })
         .toBeGreaterThan(phoneHeight - 60);
+      await dialog().getByRole('button', { name: 'Cancel' }).click();
+      await expect(dialog()).toBeHidden();
     });
   });
 }

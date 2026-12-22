@@ -1,4 +1,5 @@
-import type { MouseEvent, ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
+import { useCloseOnBack } from '@/hooks/close-on-back/close-on-back';
 import { usePhoneLayout } from '@/hooks/phone-layout/phone-layout';
 import { dialogScreen } from '@/utils/dialog-screen/dialog-screen';
 import {
@@ -44,9 +45,17 @@ export function ConfirmDialog({
   onConfirm,
   children,
 }: ConfirmDialogProps) {
+  const [isOpenInside, setIsOpenInside] = useState(false);
+  const isOpen = open ?? isOpenInside;
+  useCloseOnBack({ open: isOpen });
   const isPhone = usePhoneLayout();
   const screen = dialogScreen(isPhone);
   const computerWidth = wide ? 'data-[size=default]:sm:max-w-md' : '';
+
+  function changeOpen(isNextOpen: boolean) {
+    setIsOpenInside(isNextOpen);
+    onOpenChange?.(isNextOpen);
+  }
 
   function confirm(event: MouseEvent) {
     if (!onConfirm) {
@@ -57,7 +66,7 @@ export function ConfirmDialog({
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog open={isOpen} onOpenChange={changeOpen}>
       {trigger && <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>}
       <AlertDialogContent className={`${screen.content} ${isPhone ? '' : computerWidth}`}>
         <AlertDialogHeader className={`${screen.header} ${isPhone ? 'place-items-start text-left' : ''}`}>

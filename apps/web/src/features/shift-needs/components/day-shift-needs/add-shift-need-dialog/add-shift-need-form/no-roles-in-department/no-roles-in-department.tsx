@@ -7,7 +7,7 @@ export function NoRolesInDepartment() {
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm">{t('shiftNeeds.form.noRoles')}</p>
-      <DialogActions main={{ label: t('shiftNeeds.form.cancel') }} />
+      <DialogActions second={{ label: t('shiftNeeds.form.cancel') }} />
     </div>
   );
 }

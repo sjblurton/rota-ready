@@ -26,6 +26,23 @@ for (const width of phoneWidths) {
       });
     });
 
+    test.describe('when a confirmation is open on its own', () => {
+      let pageBefore: string;
+
+      test.beforeEach(async () => {
+        await reachTheRotaByLinks();
+        pageBefore = phone.page.url();
+        await phone.page.getByRole('button', { name: 'Publish' }).click();
+        await expect(phone.page.getByRole('alertdialog')).toBeVisible();
+        await phone.page.goBack();
+      });
+
+      test('Back closes the confirmation and stays on the Rota', async () => {
+        await expect(phone.page.getByRole('alertdialog')).toBeHidden();
+        expect(phone.page.url()).toBe(pageBefore);
+      });
+    });
+
     test.describe('when a small confirmation is open on top of a form dialog', () => {
       test.beforeEach(async () => {
         await reachTheRotaByLinks();
