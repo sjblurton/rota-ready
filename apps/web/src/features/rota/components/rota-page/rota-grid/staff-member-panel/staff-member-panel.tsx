@@ -48,7 +48,7 @@ export function StaffMemberPanel({
           className={cn(
             'h-auto min-h-0 p-0 text-left font-[inherit] whitespace-normal',
             details
-              ? 'min-h-11 min-w-0 flex-1 items-start justify-start rounded-md p-1'
+              ? 'min-h-11 w-full min-w-0 items-start justify-start rounded-md p-1'
               : 'text-inherit underline decoration-dotted underline-offset-4',
             !details && isPhone && 'min-h-11',
             !details && isRemoved && 'text-muted-foreground line-through',

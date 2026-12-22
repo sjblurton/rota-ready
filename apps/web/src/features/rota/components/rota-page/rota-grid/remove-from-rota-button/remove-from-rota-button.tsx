@@ -40,7 +40,7 @@ export function RemoveFromRotaButton({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-11 shrink-0"
+        className="size-11 shrink-0 self-start"
         aria-label={t('rota.removeRow.fromWeek', { name: staffMember.name })}
         {...props}
       >

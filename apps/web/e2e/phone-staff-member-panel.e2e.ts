@@ -50,6 +50,9 @@ test.describe.serial('The phone Staff Member panel', () => {
     const chef = await addRole(owner, { venueId, name: 'Chef' });
     const ana = await addStaffMember(owner, venueId, { name: 'Ana Ash', roleId: chef.id, email: 'ana@example.com' });
     await addStaffMember(owner, venueId, { name: 'Bo Birch', roleId: chef.id, email: 'bo@example.com' });
+    const longName = 'Bartholomew Featherstonehaugh-Cholmondeley';
+    const long = await addStaffMember(owner, venueId, { name: longName, roleId: chef.id, email: 'long@example.com' });
+    await setStaffMemberHours(owner, { venueId, staffMemberId: long.id, hours: { targetHours: 10, maximumHours: 20 } });
     const cy = await addStaffMember(owner, venueId, { name: 'Cy Cole', roleId: chef.id, email: 'cy@example.com' });
     await setStaffMemberHours(owner, { venueId, staffMemberId: ana.id, hours: { targetHours: 10, maximumHours: 20 } });
     context = await browser.newContext({ viewport: phone360, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
@@ -65,6 +68,13 @@ test.describe.serial('The phone Staff Member panel', () => {
         owner,
         { id: venueId, timeZone: 'Europe/London' },
         { staffMemberId: ana.id, date: addDays(week, day), startTime: '09:00', endTime: '13:00' },
+      );
+    }
+    for (const day of [0, 1, 2, 3, 4, 5, 6]) {
+      await addShift(
+        owner,
+        { id: venueId, timeZone: 'Europe/London' },
+        { staffMemberId: long.id, date: addDays(draftWeek, day), startTime: '09:00', endTime: '17:00' },
       );
     }
     await addShift(
@@ -180,6 +190,37 @@ test.describe.serial('The phone Staff Member panel', () => {
       testInfo,
     });
   });
+
+  for (const size of [phone360, { width: 412, height: 915 }]) {
+    test(`lines every row header up the same at ${size.width} px, with a long name and several badges`, async ({
+      browserName,
+    }, testInfo) => {
+      await page.setViewportSize(size);
+      await openWeek(draftWeek);
+      await screenshotStep(page, { browserName, testInfo });
+      const rows = await page.getByRole('table', { name: 'Rota' }).evaluate((table) =>
+        [...table.querySelectorAll('tbody')].map((row) => {
+          const heading = row.querySelector(':scope th > span')?.getBoundingClientRect();
+          const icon = row.querySelector('button[aria-label^="Remove "]')?.getBoundingClientRect();
+          const opener = row.querySelector(':scope th button[aria-describedby]')?.getBoundingClientRect();
+          return heading && icon && opener
+            ? {
+                top: Math.round(icon.top - heading.top),
+                detailsTop: Math.round(opener.top - heading.top),
+                right: Math.round(heading.right - icon.right),
+                clear: opener.right <= icon.left,
+              }
+            : null;
+        }),
+      );
+      const withIcon = rows.filter((row) => row !== null);
+      expect(withIcon.length).toBeGreaterThan(2);
+      expect(new Set(withIcon.map(({ top }) => top)).size).toBe(1);
+      expect(new Set(withIcon.map(({ detailsTop }) => detailsTop)).size).toBe(1);
+      expect(new Set(withIcon.map(({ right }) => right)).size).toBe(1);
+      expect(withIcon.every(({ clear }) => clear)).toBe(true);
+    });
+  }
 
   test('removes a Staff Member from the week with the icon button, after the confirmation', async () => {
     await openWeek(draftWeek);
