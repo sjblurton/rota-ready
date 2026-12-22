@@ -12,8 +12,8 @@ interface PhoneRowHeadingProps {
 
 export function PhoneRowHeading({ staffMember, opener, action, isRemoved, hours, badges }: PhoneRowHeadingProps) {
   const details = (
-    <span className="flex min-w-0 flex-col">
-      <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+    <span className="flex min-w-0 flex-col gap-0.5">
+      <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span
           {...(!opener && { id: rotaRowNameId(staffMember.id), tabIndex: -1 })}
           className={
@@ -24,16 +24,16 @@ export function PhoneRowHeading({ staffMember, opener, action, isRemoved, hours,
         >
           {staffMember.name}
         </span>
-        {hours}
+        {badges}
       </span>
-      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 empty:hidden">{badges}</span>
+      {hours}
     </span>
   );
   return (
     <th scope="rowgroup" colSpan={7} className="px-1 pt-3 pb-1 text-left align-top font-normal whitespace-normal">
-      <span className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1">
+      <span className={action ? 'relative block pr-12' : 'block'}>
         {opener ? opener(details) : details}
-        {action}
+        {action && <span className="absolute top-0 right-0">{action}</span>}
       </span>
     </th>
   );

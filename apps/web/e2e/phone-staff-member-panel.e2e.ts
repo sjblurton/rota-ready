@@ -191,35 +191,43 @@ test.describe.serial('The phone Staff Member panel', () => {
     });
   });
 
-  for (const size of [phone360, { width: 412, height: 915 }]) {
-    test(`lines every row header up the same at ${size.width} px, with a long name and several badges`, async ({
-      browserName,
-    }, testInfo) => {
-      await page.setViewportSize(size);
-      await openWeek(draftWeek);
-      await screenshotStep(page, { browserName, testInfo });
-      const rows = await page.getByRole('table', { name: 'Rota' }).evaluate((table) =>
-        [...table.querySelectorAll('tbody')].map((row) => {
-          const heading = row.querySelector(':scope th > span')?.getBoundingClientRect();
-          const icon = row.querySelector('button[aria-label^="Remove "]')?.getBoundingClientRect();
-          const opener = row.querySelector(':scope th button[aria-describedby]')?.getBoundingClientRect();
-          return heading && icon && opener
-            ? {
-                top: Math.round(icon.top - heading.top),
-                detailsTop: Math.round(opener.top - heading.top),
-                right: Math.round(heading.right - icon.right),
-                clear: opener.right <= icon.left,
-              }
-            : null;
-        }),
-      );
-      const withIcon = rows.filter((row) => row !== null);
-      expect(withIcon.length).toBeGreaterThan(2);
-      expect(new Set(withIcon.map(({ top }) => top)).size).toBe(1);
-      expect(new Set(withIcon.map(({ detailsTop }) => detailsTop)).size).toBe(1);
-      expect(new Set(withIcon.map(({ right }) => right)).size).toBe(1);
-      expect(withIcon.every(({ clear }) => clear)).toBe(true);
-    });
+  for (const size of [phone360, { width: 384, height: 832 }, { width: 412, height: 915 }]) {
+    for (const textSize of [100, 115, 130]) {
+      test(`lines every row header up the same at ${size.width} px and ${textSize}% text, with a long name and several badges`, async ({
+        browserName,
+      }, testInfo) => {
+        await page.setViewportSize(size);
+        await openWeek(draftWeek);
+        await page.addStyleTag({
+          content: `html { font-size: ${textSize}%; -webkit-text-size-adjust: ${textSize}%; text-size-adjust: ${textSize}%; }`,
+        });
+        await screenshotStep(page, { browserName, testInfo });
+        const rows = await page.getByRole('table', { name: 'Rota' }).evaluate((table) =>
+          [...table.querySelectorAll('tbody')].map((row) => {
+            const heading = row.querySelector(':scope th > span')?.getBoundingClientRect();
+            const icon = row.querySelector('button[aria-label^="Remove "]')?.getBoundingClientRect();
+            const opener = row.querySelector(':scope th button[aria-describedby]')?.getBoundingClientRect();
+            const name = row
+              .querySelector(':scope th button[aria-describedby] span span span')
+              ?.getBoundingClientRect();
+            return heading && icon && opener && name
+              ? {
+                  top: Math.round(icon.top - heading.top),
+                  nameTop: Math.round(icon.top - name.top),
+                  right: Math.round(heading.right - icon.right),
+                  clear: opener.right <= icon.left,
+                }
+              : null;
+          }),
+        );
+        const withIcon = rows.filter((row) => row !== null);
+        expect(withIcon.length).toBeGreaterThan(2);
+        expect(new Set(withIcon.map(({ top }) => top)).size).toBe(1);
+        expect(new Set(withIcon.map(({ right }) => right)).size).toBe(1);
+        expect(withIcon.every(({ clear }) => clear)).toBe(true);
+        expect(withIcon.every(({ nameTop }) => Math.abs(nameTop) <= 12)).toBe(true);
+      });
+    }
   }
 
   test('removes a Staff Member from the week with the icon button, after the confirmation', async () => {
