@@ -24,6 +24,10 @@ The copy reaches no outside service except gov.uk's public Bank Holiday list. Dr
 
 The copy runs your PR's branch as it was when you started it. After you push a fix, stop it and start it again. The computer has to stay on and awake. The Owner's changes in the app are in the PR's own database, which `pnpm phone-test:stop <pr>` drops.
 
+## Why the link never caches
+
+Every PR is served at the same address, so a browser that has seen an earlier PR can keep its files: Vite marks its pre-bundled dependencies `immutable`, and the Owner's phone showed an earlier PR's styles until a private tab was used. The proxy in `.github/scripts/phone-test-proxy.mjs` answers every request with `Cache-Control: no-store` (replacing Vite's own, and dropping `ETag` and `Last-Modified`). On the first page load from a browser after the link starts, it also sends `Clear-Site-Data: "cache"` once and sets a small `phone_test_cache_cleared` cookie so it doesn't repeat. That clears only the cache, never cookies or storage, so the Owner stays signed in. Browsers act on `Clear-Site-Data` only over HTTPS, so the `--wifi` link relies on `no-store` alone: if an old PR's files are still showing there, use a private tab once.
+
 ## When the Owner is done
 
 Run `pnpm phone-test:stop <pr>`. It stops only what the start command recorded, removes the PR's copy and drops its database, then the link no longer works. If it says something is still running, run it again and tell the Owner if it persists. If it says a process id now belongs to something else, tell the Owner and don't use `--forget` yourself. Don't stop other processes by hand.
