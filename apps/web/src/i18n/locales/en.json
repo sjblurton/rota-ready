@@ -601,7 +601,11 @@
     "shift": {
       "chooseStaffMember": "Choose a Staff Member",
       "chooseTime": "Choose a time",
+      "nextDay": "next day",
+      "shiftLength": "Shift length: {{length}}",
       "timeWorking": "{{time}} · working",
+      "timeOverlaps": "{{time}} · overlaps a Shift",
+      "timeNextDay": "{{time}} · next day",
       "timeUnavailable": "{{time}} · unavailable",
       "alreadyWorking": "Already working {{from}} to {{to}}",
       "unavailableTimes": "Unavailable {{from}} to {{to}}",
@@ -609,6 +613,7 @@
       "startTime": "Start",
       "endTime": "End",
       "untilClose": "Until close",
+      "untilCloseStartsAfterClose": "Starts after close",
       "endsAtClose": "Ends at {{time}}: close plus {{closeDownMinutes}} minutes' Close-down Time.",
       "role": "Role",
       "newRole": "New Role…",
@@ -924,6 +929,11 @@
   },
   "datePicker": {
     "pickDate": "Pick a date"
+  },
+  "timeBox": {
+    "hour": "{{name}} hour",
+    "minutes": "{{name}} minutes",
+    "noHour": "--"
   },
   "endTimeOption": {
     "sameDay": "{{time}} · {{length}}",

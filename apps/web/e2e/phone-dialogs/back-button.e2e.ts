@@ -1,3 +1,4 @@
+import { expectTime, pickTime } from '../journey-page';
 import { expect, test } from '@playwright/test';
 import { onAPhone, phoneWidths } from './setup';
 
@@ -10,7 +11,7 @@ for (const width of phoneWidths) {
       test.beforeEach(async () => {
         await reachTheRotaByLinks();
         await addShiftButton().click();
-        await dialog().getByLabel('Start').selectOption('09:00');
+        await pickTime(dialog(), 'Start', '09:00');
         await dialog().getByLabel('Role').selectOption({ label: 'New Role…' });
         await expect(phone.page.getByRole('dialog', { name: 'New Role' })).toBeVisible();
         await phone.page.goBack();
@@ -22,7 +23,7 @@ for (const width of phoneWidths) {
       });
 
       test('Back keeps what was typed in the one underneath', async () => {
-        await expect(phone.page.getByRole('dialog', { name: 'Add a Shift' }).getByLabel('Start')).toHaveValue('09:00');
+        await expectTime(phone.page.getByRole('dialog', { name: 'Add a Shift' }), 'Start', '09:00');
       });
     });
 
