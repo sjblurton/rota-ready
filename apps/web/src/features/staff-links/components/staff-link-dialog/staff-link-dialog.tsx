@@ -2,9 +2,17 @@ import { firstNameOf, type StaffMember } from '@rota-ready/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormDialog } from '@/components/form-dialog/form-dialog';
+import { Dialog } from '@/components/dialog/dialog';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
+import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogFooter } from '@/shadcn/components/ui/dialog';
+import {
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/shadcn/components/ui/dialog';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { useCopyStaffLink } from '@/features/staff-links/hooks/copy-staff-link/copy-staff-link';
@@ -28,25 +36,31 @@ export function StaffLinkDialog({ venueId, staffMember }: StaffLinkDialogProps) 
   function renderLink() {
     if (staffLink.isError) {
       return (
-        <div className="flex flex-col items-start gap-3">
+        <DialogBody className="items-start">
           <p role="alert">{apiErrorMessage(t, staffLink.error)}</p>
           <Button variant="outline" size="sm" onClick={() => void staffLink.refetch()}>
             {t('staffLink.tryAgain')}
           </Button>
-        </div>
+        </DialogBody>
       );
     }
     if (!staffLink.data) {
-      return <p className="text-sm text-muted-foreground">{t('loading.title')}</p>;
+      return (
+        <DialogBody>
+          <p className="text-sm text-muted-foreground">{t('loading.title')}</p>
+        </DialogBody>
+      );
     }
     const { token } = staffLink.data;
     const url = staffLinkUrl(token);
     return (
       <>
-        <Field>
-          <FieldLabel htmlFor={`${id}-url`}>{t('staffLink.url')}</FieldLabel>
-          <Input id={`${id}-url`} readOnly value={url} onFocus={(event) => event.currentTarget.select()} />
-        </Field>
+        <DialogBody>
+          <Field>
+            <FieldLabel htmlFor={`${id}-url`}>{t('staffLink.url')}</FieldLabel>
+            <Input id={`${id}-url`} readOnly value={url} onFocus={(event) => event.currentTarget.select()} />
+          </Field>
+        </DialogBody>
         <DialogFooter>
           <RegenerateStaffLinkDialog venueId={venueId} staffMember={staffMember} />
           <Button onClick={() => void copyStaffLink(token)}>{t('staffLink.copy')}</Button>
@@ -56,19 +70,19 @@ export function StaffLinkDialog({ venueId, staffMember }: StaffLinkDialogProps) 
   }
 
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={setOpen}
-      fullScreenUntil="lg"
-      trigger={
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
         <Button variant="outline" size="sm" aria-label={t('staffLink.label', { name: staffMember.name })}>
           {t('staffLink.button')}
         </Button>
-      }
-      title={t('staffLink.title', { name: staffMember.name })}
-      description={t('staffLink.description', { firstName })}
-    >
-      {renderLink()}
-    </FormDialog>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('staffLink.title', { name: staffMember.name })}</DialogTitle>
+          <DialogDescription className="break-words">{t('staffLink.description', { firstName })}</DialogDescription>
+        </DialogHeader>
+        {renderLink()}
+      </DialogContent>
+    </Dialog>
   );
 }

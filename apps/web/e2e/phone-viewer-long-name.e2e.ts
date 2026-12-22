@@ -1,6 +1,6 @@
 import { addDays, departmentListSchema, weekStartOf } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
-import { openPageIn } from './journey-page';
+import { openPageIn, screenshotCloseUp } from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -75,5 +75,21 @@ test.describe.serial('The view-only phone grid with a long name', () => {
     expect(await name.evaluate((line) => line.scrollWidth > line.clientWidth)).toBe(true);
     await name.tap();
     await expect(page.locator('[data-slot="popover-content"]')).toHaveText(longName);
+  });
+
+  test('opens a tapped Shift full screen, and closes it on Back without leaving the Week', async ({
+    browserName,
+  }, testInfo) => {
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await page.getByRole('link', { name: 'Previous Week' }).click();
+    const week = page.url();
+    await page.getByRole('button', { name: /^View .* Shift on/ }).tap();
+    const shift = page.getByRole('dialog', { name: 'Shift' });
+    await expect(shift).toContainText('Cook');
+    expect(await shift.boundingBox()).toEqual({ x: 0, y: 0, width: 360, height: 740 });
+    await screenshotCloseUp(shift, { name: 'viewer-shift', browserName, testInfo });
+    await page.goBack();
+    await expect(shift).toBeHidden();
+    await expect(page).toHaveURL(week);
   });
 });
