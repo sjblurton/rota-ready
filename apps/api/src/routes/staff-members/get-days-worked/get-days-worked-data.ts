@@ -7,6 +7,18 @@ export function findActiveStaffMember(db: DbClient, key: StaffMemberKey) {
   return db.staffMember.findFirst({ where: activeStaffMember(key), select: { id: true } });
 }
 
+type FindStaffMemberEditableByArguments = { key: StaffMemberKey; userId: string };
+
+export function findStaffMemberEditableBy(db: DbClient, { key, userId }: FindStaffMemberEditableByArguments) {
+  return db.staffMember.findFirst({
+    where: {
+      ...activeStaffMember(key),
+      roles: { some: { role: { department: { access: { some: { userId, level: 'edit' } } } } } },
+    },
+    select: { id: true },
+  });
+}
+
 type DateRange = { from: string; to: string };
 
 type FindPublishedWeeksListingArguments = { key: StaffMemberKey; weeks: DateRange };

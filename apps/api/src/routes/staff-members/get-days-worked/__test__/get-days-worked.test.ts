@@ -185,6 +185,22 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:wee
     });
   });
 
+  describe('when the Week is ahead and every weekend day counted is worked or still to come', () => {
+    let body: DaysWorked;
+
+    beforeEach(async () => {
+      await publishedRotaWith('2026-12-14', ['2026-12-19', '2026-12-20']);
+      await publishedRotaWith('2026-12-21', ['2026-12-26', '2026-12-27']);
+      await publishedRotaWith('2026-12-28', ['2027-01-02', '2027-01-03']);
+      await publishedRotaWith('2027-01-04', ['2027-01-09', '2027-01-10']);
+      ({ body } = await daysWorkedIn('2027-01-11'));
+    });
+
+    it('counts the days still to come as worked', () => {
+      expect(body.lastWeekendDays).toEqual({ worked: 8, recorded: 8 });
+    });
+  });
+
   describe('when the Staff Member has no Published Rota at all', () => {
     let body: DaysWorked;
 

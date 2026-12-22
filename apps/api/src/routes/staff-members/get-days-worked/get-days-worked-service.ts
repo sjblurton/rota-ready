@@ -1,11 +1,15 @@
-import { apiErrorCode, localDateOf, type DaysWorked } from '@rota-ready/shared';
+import { apiErrorCode, memberRole, type MemberRole, localDateOf, type DaysWorked } from '@rota-ready/shared';
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
-import type { StaffMemberKey } from '#src/modules/staff-members/staff-member-data.js';
-import { findActiveStaffMember, findPublishedWeeksListing, findStartsOfWorkedShifts } from './get-days-worked-data.js';
+import {
+  findActiveStaffMember,
+  findStaffMemberEditableBy,
+  findPublishedWeeksListing,
+  findStartsOfWorkedShifts,
+} from './get-days-worked-data.js';
 import {
   chooseDays,
   daysWorkedOf,
@@ -19,13 +23,23 @@ interface GetDaysWorkedServiceDependencies {
   bankHolidays: BankHolidayService;
 }
 
+type GetDaysWorkedArguments = {
+  staffMemberId: string;
+  weekStart: string;
+  asked: { role: MemberRole; userId: string };
+};
+
 export function createGetDaysWorkedService({ db, clock, bankHolidays }: GetDaysWorkedServiceDependencies) {
   return async function getDaysWorked(
     venue: Venue,
-    key: StaffMemberKey,
-    weekStart: string,
+    { staffMemberId, weekStart, asked }: GetDaysWorkedArguments,
   ): Promise<Refused<'not_found'> | { ok: true; daysWorked: DaysWorked }> {
-    if (!(await findActiveStaffMember(db, key))) {
+    const key = { id: staffMemberId, venueId: venue.id };
+    const staffMember =
+      asked.role === memberRole.owner
+        ? await findActiveStaffMember(db, key)
+        : await findStaffMemberEditableBy(db, { key, userId: asked.userId });
+    if (!staffMember) {
       return refuse(apiErrorCode.not_found);
     }
     const chosen = chooseDays({ weekStart, bankHolidays: await bankHolidays.allOf(venue) });

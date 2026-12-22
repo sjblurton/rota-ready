@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
   createArchivedStaffMember,
+  createDepartment,
+  createRole,
   createManagerFor,
+  createPublishedRotaFor,
+  createShift,
   createUser,
   createVenueFor,
   firstDepartmentOf,
@@ -59,6 +63,12 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:wee
     return response.status;
   }
 
+  async function barOnlyStaffMember() {
+    const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+    await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+    return createActiveStaffMember(app.db, venue.id, { ...JO, role: 'Bartender' });
+  }
+
   it('answers the Owner', async () => {
     expect(await ask({ as: OWNER })).toBe(200);
   });
@@ -77,6 +87,51 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:wee
 
   it('refuses someone signed out, with a 401', async () => {
     expect(await ask({})).toBe(401);
+  });
+
+  describe('when a Manager who can edit the first Department asks for a Staff Member who works only in another Department', () => {
+    it('gets a 404, as for a Staff Member of another Venue', async () => {
+      const barOnly = await barOnlyStaffMember();
+      expect(await ask({ as: EDITOR, staffMemberId: barOnly.id })).toBe(404);
+    });
+
+    it('is still answered for the Owner', async () => {
+      const barOnly = await barOnlyStaffMember();
+      expect(await ask({ as: OWNER, staffMemberId: barOnly.id })).toBe(200);
+    });
+  });
+
+  describe('when that Manager asks for a Staff Member of their Department who also works a Shift in another one', () => {
+    let body: string;
+    let barDepartmentId: string;
+
+    beforeEach(async () => {
+      const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+      barDepartmentId = bar.id;
+      const bartender = await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+      await app.db.staffMemberRole.create({ data: { staffMemberId: sam.id, roleId: bartender.id } });
+      const rota = await createPublishedRotaFor(app.db, {
+        venueId: venue.id,
+        weekStart: '2026-12-21',
+        departmentId: bar.id,
+      });
+      await createShift(app.db, {
+        rota,
+        staffMemberId: sam.id,
+        role: 'Bartender',
+        startsAt: '2026-12-26T18:00:00.000Z',
+        endsAt: '2026-12-26T23:00:00.000Z',
+      });
+      body = await (
+        await app.request('GET', `/api/venues/${venue.id}/staff-members/${sam.id}/days-worked/2026-12-28`, {
+          as: EDITOR,
+        })
+      ).text();
+    });
+
+    it('counts the Shift and says nothing of the other Department', () => {
+      expect([body.includes('"worked"'), body.includes(barDepartmentId)]).toEqual([true, false]);
+    });
   });
 
   describe('when the Owner of another Venue asks', () => {

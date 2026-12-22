@@ -109,7 +109,7 @@ export function daysWorkedOf({ chosen, dayWorked }: DaysWorkedOfArguments): Days
   const recorded = counted.filter(({ state }) => state !== 'no_record');
   return {
     weekends,
-    lastWeekendDays: { worked: recorded.filter(({ state }) => state === 'worked').length, recorded: recorded.length },
+    lastWeekendDays: { worked: recorded.filter(({ state }) => state !== 'off').length, recorded: recorded.length },
     bigDays: chosen.bigDays.map(({ kind, title, date, inThisWeek, lastTimeDate }) => ({
       kind,
       title,
