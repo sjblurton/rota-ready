@@ -18,15 +18,19 @@ import { useArchiveStaffMember } from '@/features/staff-members/queries/staff-me
 interface ArchiveStaffMemberDialogProps {
   venueId: string;
   staffMember: StaffMember;
+  onArchived?: () => void;
 }
 
-export function ArchiveStaffMemberDialog({ venueId, staffMember }: ArchiveStaffMemberDialogProps) {
+export function ArchiveStaffMemberDialog({ venueId, staffMember, onArchived }: ArchiveStaffMemberDialogProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const archive = useArchiveStaffMember(
     { venueId, staffMemberId: staffMember.id },
     {
-      onSuccess: () => setOpen(false),
+      onSuccess: () => {
+        onArchived?.();
+        setOpen(false);
+      },
     },
   );
 

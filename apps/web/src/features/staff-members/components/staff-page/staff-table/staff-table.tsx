@@ -6,6 +6,8 @@ import { departmentsQuery } from '@/features/departments/queries/department-quer
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { DepartmentFilter } from './department-filter/department-filter';
+import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
+import { StaffPhoneList } from './staff-phone-list/staff-phone-list';
 import { StaffMembersTable } from './staff-members-table/staff-members-table';
 
 export function StaffTable({ venueId }: { venueId: string }) {
@@ -14,6 +16,7 @@ export function StaffTable({ venueId }: { venueId: string }) {
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
   const [departmentId, setDepartmentId] = useState('');
+  const isPhone = usePhoneLayout();
 
   if (staffMembers.length === 0) {
     return <p className="text-sm text-muted-foreground">{t('staff.empty')}</p>;
@@ -29,11 +32,11 @@ export function StaffTable({ venueId }: { venueId: string }) {
       {departments.length > 1 && (
         <DepartmentFilter venueId={venueId} departmentId={department?.id ?? ''} onChange={setDepartmentId} />
       )}
-      {department && shown.length === 0 ? (
+      {department && shown.length === 0 && (
         <p className="text-sm text-muted-foreground">{t('staff.filter.empty', { department: department.name })}</p>
-      ) : (
-        <StaffMembersTable venueId={venueId} staffMembers={shown} />
       )}
+      {shown.length > 0 && isPhone && <StaffPhoneList venueId={venueId} staffMembers={shown} />}
+      {shown.length > 0 && !isPhone && <StaffMembersTable venueId={venueId} staffMembers={shown} />}
     </div>
   );
 }

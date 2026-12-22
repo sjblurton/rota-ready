@@ -2,9 +2,12 @@ import { staffMemberHoursSchema, type StaffMember, type StaffMemberHours } from 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/shadcn/components/ui/button';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 import { useSetStaffMemberHours } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
+import {
+  StaffMemberFormButtons,
+  type StaffMemberFormLayout,
+} from '../staff-member-form-buttons/staff-member-form-buttons';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 import { WeeklyHoursField } from './weekly-hours-field/weekly-hours-field';
 
@@ -12,10 +15,17 @@ interface StaffMemberHoursFormProps {
   venueId: string;
   staffMember: StaffMember;
   draftsWithAi: boolean;
+  layout: StaffMemberFormLayout;
   onDone: () => void;
 }
 
-export function StaffMemberHoursForm({ venueId, staffMember, draftsWithAi, onDone }: StaffMemberHoursFormProps) {
+export function StaffMemberHoursForm({
+  venueId,
+  staffMember,
+  draftsWithAi,
+  layout,
+  onDone,
+}: StaffMemberHoursFormProps) {
   const { t } = useTranslation();
   const form = useForm<StaffMemberHours>({
     resolver: zodResolver(staffMemberHoursSchema),
@@ -49,14 +59,12 @@ export function StaffMemberHoursForm({ venueId, staffMember, draftsWithAi, onDon
             />
           </div>
         </FieldGroup>
-        <div className="flex gap-2">
-          <Button type="submit" disabled={save.isPending}>
-            {t('staff.hours.submit')}
-          </Button>
-          <Button type="button" variant="outline" onClick={onDone}>
-            {t('staff.sections.cancel')}
-          </Button>
-        </div>
+        <StaffMemberFormButtons
+          layout={layout}
+          submitLabel={t('staff.hours.submit')}
+          isSaving={save.isPending}
+          onCancel={onDone}
+        />
       </form>
     </FormProvider>
   );

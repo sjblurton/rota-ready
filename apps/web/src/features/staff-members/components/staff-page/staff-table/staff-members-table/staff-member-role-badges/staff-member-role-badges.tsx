@@ -1,7 +1,7 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRoleGroups } from '../use-role-groups';
+import { useRoleGroups } from '@/features/staff-members/components/staff-page/use-role-groups/use-role-groups';
 import { RoleGroupBadges } from './role-group-badges/role-group-badges';
 
 interface StaffMemberRoleBadgesProps {
