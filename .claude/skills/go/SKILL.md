@@ -47,7 +47,7 @@ When a ticket isn't clear-cut:
 
 - **Too big for one PR**: split it into sub-issues the Owner can test one at a time (ship-ticket step 2), without asking. Check that each one is on the board.
 - **A small choice**, such as wording, layout or a default: take your recommendation and say so at the top of the PR.
-- **A big choice**, which changes how the product works or is hard to undo: ask in a comment on the ticket with your recommendation, notify, and take the next ticket.
+- **A big choice**, which changes how the product works or is hard to undo: ask in a comment on the ticket with your recommendation, notify, and take the next ticket. A shared component or pattern that several tickets will build on is a big choice. It gets a grilling (grill-with-docs) and an ADR before the first of those tickets starts.
 - **Money or a production setting**: ask first, always. Draft with AI's live tests are agreed, up to the key's own spending limit.
 - **`ready-for-human` and "Grill" tickets**: skip them and list them in the report.
 - **A new idea**: create it in Backlog as `needs-triage`. It waits for the Owner's yes.
