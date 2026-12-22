@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useFormContext, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 import { retryUnlessNotFound } from '@/lib/api/api';
-import { busyTimesQuery } from '@/features/rota/queries/busy-times-queries/busy-times-queries';
+import { busyTimesQuery } from '@/features/rota/components/rota-page/rota-grid/busy-times-queries/busy-times-queries';
 import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import type { DayOfStaffMember } from '@/features/rota/components/rota-page/rota-grid/taken-times/taken-times';
 

@@ -2,7 +2,7 @@ import { isLocalDate, type shiftFormSchema } from '@rota-ready/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFormContext } from 'react-hook-form';
 import type { z } from 'zod';
-import { busyTimesQuery } from '@/features/rota/queries/busy-times-queries/busy-times-queries';
+import { busyTimesQuery } from '@/features/rota/components/rota-page/rota-grid/busy-times-queries/busy-times-queries';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { timesToKeep } from '@/features/rota/components/rota-page/rota-grid/taken-times/taken-times';
