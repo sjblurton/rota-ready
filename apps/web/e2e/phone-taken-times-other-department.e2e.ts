@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
-import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
+import { expectTime, openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -61,6 +61,11 @@ test.describe.serial('Hours someone works in another Department on a phone', () 
       { id: venueId, timeZone: 'Europe/London' },
       { staffMemberId: pat.id, date: day, startTime: '09:00', endTime: '14:00' },
     );
+    await addShift(
+      owner,
+      { id: venueId, timeZone: 'Europe/London' },
+      { staffMemberId: pat.id, date: addDays(day, 1), startTime: '08:00', endTime: '12:00', roleId: barista.id },
+    );
     await addRotaRow(owner, venueId, { departmentName: 'Bar', weekStart: week, staffMemberId: pat.id });
   });
 
@@ -105,5 +110,27 @@ test.describe.serial('Hours someone works in another Department on a phone', () 
     await dialog.getByLabel('Start minutes').selectOption('00');
     await expect(dialog.getByLabel('End hour').locator('option[value="10"]')).toHaveText('10 · overlaps a Shift');
     await expect(dialog.getByLabel('End hour').locator('option[value="10"]')).toBeDisabled();
+  });
+
+  test('keeps a valid Start for the second Day when the first Day answers late', async () => {
+    const wednesday = addDays(day, 1);
+    const { promise: held, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
+    await page.route(`**/busy-times/${wednesday}`, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await page
+      .getByRole('button', { name: new RegExp(`^Edit ${staffName}'s Shift on ${formatLocalDate(day)}, 09:00`) })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await dialog.getByLabel('Day').selectOption(wednesday);
+    await dialog.getByLabel('Day').selectOption(addDays(day, 2));
+    await expectTime(dialog, 'Start', '09:00');
+    const answered = page.waitForResponse(`**/busy-times/${wednesday}`);
+    release();
+    await answered;
+    await expectTime(dialog, 'Start', '09:00');
+    await page.unroute(`**/busy-times/${wednesday}`);
   });
 });

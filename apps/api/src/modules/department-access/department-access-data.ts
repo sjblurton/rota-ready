@@ -15,7 +15,7 @@ export async function findDepartmentIdsWithAccess(
 
 export async function hasEditAccessInVenue(db: DbClient, { userId, venueId }: FindDepartmentIdsWithAccessArguments) {
   const rows = await db.departmentAccess.count({
-    where: { userId, level: 'edit', department: { venueId } },
+    where: { userId, level: 'edit', department: { venueId, archivedAt: null } },
   });
   return rows > 0;
 }

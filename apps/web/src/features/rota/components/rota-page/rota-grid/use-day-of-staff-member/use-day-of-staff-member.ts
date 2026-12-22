@@ -71,7 +71,6 @@ export function useDayOfStaffMember({ rotaRef, ignoredShiftId }: UseDayOfStaffMe
   const { data: busyTimes } = useQuery({
     ...busyTimesQuery({ venueId: rotaRef.venueId, staffMemberId, date }),
     enabled: Boolean(staffMemberId) && isLocalDate(date),
-    retry: retryUnlessNotFound,
   });
   return dayFor({ date, staffMemberId, busyTimes });
 }

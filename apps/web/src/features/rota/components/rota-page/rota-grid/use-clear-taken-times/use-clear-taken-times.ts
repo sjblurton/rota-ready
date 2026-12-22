@@ -30,8 +30,12 @@ export function useClearTakenTimes({ rotaRef, ignoredShiftId, closeOfShiftDepart
     const busyTimes = await queryClient
       .query(busyTimesQuery({ venueId: rotaRef.venueId, staffMemberId: asked.staffMemberId, date: asked.date }))
       .catch(() => undefined);
-    const values = { ...getValues(), ...changes };
-    if (values.staffMemberId !== asked.staffMemberId || values.date !== asked.date) {
+    const values = getValues();
+    const isStale =
+      values.staffMemberId !== asked.staffMemberId ||
+      values.date !== asked.date ||
+      values.startTime !== asked.startTime;
+    if (isStale) {
       return;
     }
     const day = dayFor({ date: values.date, staffMemberId: values.staffMemberId, busyTimes });

@@ -20,6 +20,7 @@ const OTHER_OWNER = { id: '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d', email: 'other-
 const EDITOR = { id: '5d9c7e1b-3a4f-4c28-b7d6-1e0f9a8b7c6d', email: 'editor@example.com' };
 const VIEWER = { id: '6e0d8f2c-4b5a-4d39-8e7f-2f1a0b9c8d7e', email: 'viewer@example.com' };
 const NO_ACCESS = { id: '7f1e9a3d-5c6b-4e4a-9f80-3a2b1c0d9e8f', email: 'no-access@example.com' };
+const ARCHIVED_AT = new Date('2026-11-01T00:00:00.000Z');
 const WEEK_START = '2026-11-16';
 const PAT = { name: 'Pat Lee', role: 'Chef', email: 'pat@example.com', phone: null };
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
@@ -228,6 +229,18 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/busy-times/:date
       });
 
       it('responds with 404, since they cannot edit a Rota', () => {
+        expect(response.status).toBe(404);
+      });
+    });
+
+    describe('when the Manager can edit only an archived Department', () => {
+      beforeEach(async () => {
+        const closed = await createDepartment(app.db, { venueId: venue.id, name: 'Closed', archivedAt: ARCHIVED_AT });
+        await giveDepartmentAccess(app.db, { userId: NO_ACCESS.id, departmentId: closed.id, level: 'edit' });
+        await busyTimesOn('2026-11-16', NO_ACCESS);
+      });
+
+      it('responds with 404', () => {
         expect(response.status).toBe(404);
       });
     });
