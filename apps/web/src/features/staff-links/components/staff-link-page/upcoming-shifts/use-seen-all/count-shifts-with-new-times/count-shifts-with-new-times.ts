@@ -9,11 +9,11 @@ function showsSameTimes(a: ShownShift, b: ShownShift) {
   return a.untilClose || a.endsAt === b.endsAt;
 }
 
-type CountShiftsWithNewTimesArguments = { sent: ShownShift[]; confirmedShiftIds: string[]; now: ShownShift[] };
+type CountShiftsWithNewTimesArguments = { sent: ShownShift[]; seenShiftIds: string[]; now: ShownShift[] };
 
-export function countShiftsWithNewTimes({ sent, confirmedShiftIds, now }: CountShiftsWithNewTimesArguments) {
+export function countShiftsWithNewTimes({ sent, seenShiftIds, now }: CountShiftsWithNewTimesArguments) {
   return sent.filter((shift) => {
     const current = now.find(({ id }) => id === shift.id);
-    return !confirmedShiftIds.includes(shift.id) && current && !showsSameTimes(shift, current);
+    return !seenShiftIds.includes(shift.id) && current && !showsSameTimes(shift, current);
   }).length;
 }

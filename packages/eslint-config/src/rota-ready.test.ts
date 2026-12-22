@@ -571,3 +571,39 @@ describe('the import rules rotaReady gives each API layer', () => {
     });
   });
 });
+
+describe('the shadcn dialog parts rotaReady forbids importing', () => {
+  const shadcnDialog = '@/shadcn/components/ui/dialog';
+  let forbiddenNames: string[];
+
+  describe.each([
+    {
+      kind: 'a new feature file',
+      file: 'apps/web/src/features/special-days/components/new-dialog/new-dialog.tsx',
+      names: ['Dialog', 'DialogContent'],
+    },
+    { kind: 'a new route file', file: 'apps/web/src/routes/new-route.tsx', names: ['Dialog', 'DialogContent'] },
+    {
+      kind: 'a new app-wide component',
+      file: 'apps/web/src/components/new-box/new-box.tsx',
+      names: ['Dialog', 'DialogContent'],
+    },
+    { kind: 'the Dialog brick', file: 'apps/web/src/components/dialog/dialog.tsx', names: [] },
+    { kind: 'the DialogContent brick', file: 'apps/web/src/components/dialog-content/dialog-content.tsx', names: [] },
+    {
+      kind: 'a file still to move',
+      file: 'apps/web/src/features/plans/components/upgrade-to-pro-dialog/upgrade-to-pro-dialog.tsx',
+      names: [],
+    },
+  ])('when it lints $kind', ({ file, names }) => {
+    beforeEach(async () => {
+      const [, options] = (await rulesFor(file))['no-restricted-imports'] ?? [];
+      const paths = (options as { paths?: { name: string; importNames?: string[] }[] }).paths ?? [];
+      forbiddenNames = paths.filter(({ name }) => name === shadcnDialog).flatMap(({ importNames = [] }) => importNames);
+    });
+
+    it('forbids exactly the names a brick replaces', () => {
+      expect(forbiddenNames).toEqual(names);
+    });
+  });
+});

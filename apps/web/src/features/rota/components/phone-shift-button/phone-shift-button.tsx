@@ -26,7 +26,7 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
   const { t } = useTranslation();
   const times = shiftTimeParts(new Date(shift.startsAt), new Date(shift.endsAt), { timeZone: marks.timeZone });
   const isDeclined = marks.response === shiftResponse.declined;
-  const isConfirmed = marks.response === shiftResponse.confirmed;
+  const isSeen = marks.response === shiftResponse.confirmed;
   let end = times.end;
   if (shift.untilClose) {
     end = t('shiftTimes.close');
@@ -52,7 +52,7 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
       <span aria-hidden="true" className="flex min-h-3 flex-wrap items-center justify-center gap-0.5">
         {marks.warning && <TriangleAlert className="size-3" />}
         {marks.note && <FileText className="size-3" />}
-        {isConfirmed && <Check className="size-3" />}
+        {isSeen && <Check className="size-3" />}
         {isDeclined && <X className="size-3" />}
         {marks.response === 'noReply' && <MessageSquareOff className="size-3" />}
         {marks.closed && <Lock className="size-3" />}

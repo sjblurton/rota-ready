@@ -4,7 +4,7 @@
 
 # Rota Ready
 
-**Weekly staff rotas for UK bars and restaurants.** Owners build the week, and staff confirm their shifts from a private link.
+**Weekly staff rotas for UK bars and restaurants.** Owners build the week, and staff see their shifts on a private link.
 
 [![CI](https://github.com/sjblurton/rota-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/sjblurton/rota-ready/actions/workflows/ci.yml)
 [![Live demo](https://img.shields.io/badge/live_demo-rotaready.dev-brightgreen)](https://rotaready.dev)
@@ -29,7 +29,7 @@ This README has these sections, in the order a new reader needs them:
 ## What it is
 
 <p align="center">
-  <img src="docs/images/rota-grid.webp" alt="The Owner's Rota grid for The Red Lion's Kitchen: this Week's Shifts by Staff Member and day, each with its response (Confirmed, Declined or No reply), a Changed and a Removed Shift, Today highlighted and Monday closed" width="860">
+  <img src="docs/images/rota-grid.webp" alt="The Owner's Rota grid for The Red Lion's Kitchen: this Week's Shifts by Staff Member and day, each with its response (Seen, Not seen, Declined or No reply), a Changed and a Removed Shift, Today highlighted and Monday closed" width="860">
   <br>
   <em>The Owner builds and Publishes the Week, one Department at a time, and sees each Staff Member's answer</em>
 </p>
@@ -37,11 +37,11 @@ This README has these sections, in the order a new reader needs them:
 <table>
   <tr>
     <td><img src="docs/images/staff-tab.webp" alt="The Staff tab: each Staff Member with their Roles by Department, their target and maximum weekly Hours, and the dates they're Unavailable" width="620"></td>
-    <td><img src="docs/images/staff-link-phone.webp" alt="Sam's Staff Link on a phone: their upcoming Shifts, each with Confirm and Decline buttons" width="220"></td>
+    <td><img src="docs/images/staff-link-phone.webp" alt="Sam's Staff Link on a phone: their upcoming Shifts, each with a Decline button, and a Seen all button pinned to the bottom of the screen" width="220"></td>
   </tr>
   <tr>
     <td align="center"><em>The Staff tab: Roles, Hours and Unavailable dates</em></td>
-    <td align="center"><em>Sam confirms Shifts from their Staff Link</em></td>
+    <td align="center"><em>Sam marks Shifts Seen from their Staff Link</em></td>
   </tr>
 </table>
 
@@ -63,7 +63,7 @@ The screenshots come from the real app. To take them again, see [Retake the READ
 
 [The landing page](https://rotaready.dev) offers two Plans:
 
-- **Free** is the working app today. It has one Venue, up to 15 Staff Members who aren't archived, weekly Rotas, Publish, Send Updates and Copy Last Week. Staff Members confirm or decline from their Staff Link. On Free, Rota Ready sends Staff Members nothing. Publish and Send Updates list each Staff Member to tell, with a **Copy link** button. Send Updates also lists what changed.
+- **Free** is the working app today. It has one Venue, up to 15 Staff Members who aren't archived, weekly Rotas, Publish, Send Updates and Copy Last Week. Staff Members mark Shifts Seen, or decline, from their Staff Link. On Free, Rota Ready sends Staff Members nothing. Publish and Send Updates list each Staff Member to tell, with a **Copy link** button. Send Updates also lists what changed.
 - **Pro** is coming soon. Rota Ready emails each Staff Member their Staff Link and what changed, sends an email Reminder the day before each Shift, and allows unlimited Staff Members. Texts are optional, paid per text up to a monthly limit the Owner sets. More than one Venue, and Managers, come in a later version.
 
 <p align="center">
@@ -201,7 +201,7 @@ The Red Lion has these parts:
 - 12 Staff Members. One is Archived, and most have weekly Hours. One is Unavailable this Week and one next Week.
 - Weeks dated from today:
   - Last Week is Published with every Shift answered.
-  - This Week is Published with Confirmed, Declined and unanswered Shifts, plus a Changed Shift and a Removed one.
+  - This Week is Published with Seen, Declined and Not seen Shifts, plus a Changed Shift and a Removed one.
   - Next Week is Published and unanswered.
   - The Week after that is a Draft with a Special Day.
 - 8 more Published Weeks before last Week. They vary the pattern: quiet Mondays and Tuesdays, busy Fridays and Saturdays, rotating days off, a swap, and a Shift in another Role.
