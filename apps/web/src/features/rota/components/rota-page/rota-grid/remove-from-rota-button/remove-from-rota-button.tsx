@@ -21,9 +21,15 @@ interface RemoveFromRotaButtonProps {
   rotaRef: RotaRef;
   staffMember: StaffMember;
   layout?: 'computer' | 'phone' | 'phone-icon';
+  beforeRemoving?: () => void;
 }
 
-export function RemoveFromRotaButton({ rotaRef, staffMember, layout = 'computer' }: RemoveFromRotaButtonProps) {
+export function RemoveFromRotaButton({
+  rotaRef,
+  staffMember,
+  layout = 'computer',
+  beforeRemoving,
+}: RemoveFromRotaButtonProps) {
   const { t } = useTranslation();
   const { status, shifts } = useRotaWeek(rotaRef);
   const remove = useRemoveRow(rotaRef, staffMember.id);
@@ -53,13 +59,18 @@ export function RemoveFromRotaButton({ rotaRef, staffMember, layout = 'computer'
       </Button>
     );
 
+  function removeNow() {
+    beforeRemoving?.();
+    remove.mutate();
+  }
+
   if (shiftCount === 0) {
-    return trigger({ disabled: remove.isPending, onClick: () => remove.mutate() });
+    return trigger({ disabled: remove.isPending, onClick: removeNow });
   }
 
   function confirm(event: MouseEvent) {
     event.preventDefault();
-    remove.mutate();
+    removeNow();
   }
 
   return (

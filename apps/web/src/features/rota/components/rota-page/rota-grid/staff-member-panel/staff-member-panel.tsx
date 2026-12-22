@@ -1,5 +1,5 @@
-import type { StaffMember } from '@rota-ready/shared';
-import { useState, type ReactNode } from 'react';
+import type { Shift, StaffMember } from '@rota-ready/shared';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
@@ -9,6 +9,7 @@ import { Button } from '@/shadcn/components/ui/button';
 import { cn } from '@/shadcn/lib/utils';
 import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
 import { RemoveFromRotaButton } from '../remove-from-rota-button/remove-from-rota-button';
+import { useFocusAfterRemoval } from './use-focus-after-removal/use-focus-after-removal';
 import { DaysWorkedSections } from './days-worked-sections/days-worked-sections';
 import { PanelSummary } from './panel-summary/panel-summary';
 import { WeekShifts } from './week-shifts/week-shifts';
@@ -19,16 +20,27 @@ interface StaffMemberPanelProps {
   isRemoved: boolean;
   canRemove: boolean;
   details?: ReactNode;
+  onAddAnother?: (saved: Shift) => void;
 }
 
-export function StaffMemberPanel({ rotaRef, staffMember, isRemoved, canRemove, details }: StaffMemberPanelProps) {
+export function StaffMemberPanel({
+  rotaRef,
+  staffMember,
+  isRemoved,
+  canRemove,
+  details,
+  onAddAnother,
+}: StaffMemberPanelProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
   const [open, setOpen] = useState(false);
+  const { triggerRef, rememberWhereFocusGoes, moveFocusAfterClosing } = useFocusAfterRemoval();
+  const descriptionId = useId();
   return (
     <FormDialog
       open={open}
       onOpenChange={setOpen}
+      onCloseAutoFocus={moveFocusAfterClosing}
       trigger={
         <Button
           id={rotaRowNameId(staffMember.id)}
@@ -41,9 +53,17 @@ export function StaffMemberPanel({ rotaRef, staffMember, isRemoved, canRemove, d
             !details && isPhone && 'min-h-11',
             !details && isRemoved && 'text-muted-foreground line-through',
           )}
-          aria-label={t('rota.staffPanel.open', { name: staffMember.name })}
+          ref={triggerRef}
+          {...(details
+            ? { 'aria-describedby': descriptionId }
+            : { 'aria-label': t('rota.staffPanel.open', { name: staffMember.name }) })}
         >
           {details ?? staffMember.name}
+          {details && (
+            <span id={descriptionId} hidden>
+              {t('rota.staffPanel.opensDescription')}
+            </span>
+          )}
         </Button>
       }
       title={staffMember.name}
@@ -51,10 +71,18 @@ export function StaffMemberPanel({ rotaRef, staffMember, isRemoved, canRemove, d
     >
       <div className="flex flex-col gap-6">
         <DaysWorkedSections venueId={rotaRef.venueId} staffMemberId={staffMember.id} weekStart={rotaRef.weekStart} />
-        <WeekShifts rotaRef={rotaRef} staffMemberId={staffMember.id} />
+        <WeekShifts rotaRef={rotaRef} staffMemberId={staffMember.id} onAddAnother={onAddAnother} />
         {canRemove && (
           <div className="flex">
-            <RemoveFromRotaButton rotaRef={rotaRef} staffMember={staffMember} layout="phone" />
+            <RemoveFromRotaButton
+              rotaRef={rotaRef}
+              staffMember={staffMember}
+              layout="phone"
+              beforeRemoving={() => {
+                rememberWhereFocusGoes();
+                setOpen(false);
+              }}
+            />
           </div>
         )}
         <DialogFooter>

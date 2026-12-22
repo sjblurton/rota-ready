@@ -49,6 +49,7 @@ export function PhoneRotaGrid({ rotaRef, today }: PhoneRotaGridProps) {
           isRemoved={isRemoved}
           canRemove={canRemove}
           details={details}
+          onAddAnother={addAnotherAfter}
         />
       ),
       action: canRemove && <RemoveFromRotaButton rotaRef={rotaRef} staffMember={staffMember} layout="phone-icon" />,

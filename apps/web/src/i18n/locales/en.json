@@ -639,6 +639,7 @@
     "staffPanel": {
       "open": "{{name}}: weekends and Bank Holidays",
       "back": "Back to the Rota",
+      "opensDescription": "Opens their weekends and Bank Holidays",
       "tryAgain": "Try again",
       "summary": {
         "roleOnly": "{{role}}.",

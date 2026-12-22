@@ -38,7 +38,7 @@ test.describe.serial('The phone Staff Member panel', () => {
   }
 
   async function openPanelOf(name: string) {
-    await page.getByRole('button', { name: `${name}: weekends and Bank Holidays` }).click();
+    await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
     await expect(panelOf(name)).toBeVisible();
     await expect(panelOf(name).getByText('Loading…')).toHaveCount(0);
   }
@@ -96,6 +96,13 @@ test.describe.serial('The phone Staff Member panel', () => {
     await screenshotCloseUp(panel, { name: 'panel', browserName, testInfo });
   });
 
+  test('names the header button by its details and says what it opens', async () => {
+    await openWeek(publishedWeek);
+    const details = page.getByRole('button', { name: /^Ana Ash/ });
+    await expect(details).toHaveAccessibleName(/Ana Ash.*4h.*10h.*max 20h/);
+    await expect(details).toHaveAccessibleDescription('Opens their weekends and Bank Holidays');
+  });
+
   test('says “No record”, never “Off”, for weekends before there was a Published Rota', async () => {
     await openWeek(publishedWeek);
     await openPanelOf('Ana Ash');
@@ -111,6 +118,9 @@ test.describe.serial('The phone Staff Member panel', () => {
     await expect.poll(async () => (await edit.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(minimumTapHeight);
     await edit.click();
     await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeVisible();
+    await expect(
+      page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Add another Shift' }),
+    ).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeHidden();
     await expect(panelOf('Ana Ash')).toBeVisible();
@@ -135,6 +145,7 @@ test.describe.serial('The phone Staff Member panel', () => {
     await panel.getByRole('button', { name: 'Remove Bo Birch from the Rota' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('table', { name: 'Rota' })).not.toContainText('Bo Birch');
+    await expect(page.getByRole('button', { name: /^Cy Cole/ })).toBeFocused();
   });
 
   test('opens from the details beside the name, not only the name', async () => {
@@ -152,7 +163,7 @@ test.describe.serial('The phone Staff Member panel', () => {
     browserName,
   }, testInfo) => {
     await openWeek(draftWeek);
-    const details = page.getByRole('button', { name: 'Ana Ash: weekends and Bank Holidays' });
+    const details = page.getByRole('button', { name: /^Ana Ash/ });
     const remove = page.getByRole('button', { name: 'Remove Ana Ash from this week' });
     const detailsBox = await details.boundingBox();
     const iconBox = await remove.boundingBox();
