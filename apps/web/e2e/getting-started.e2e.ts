@@ -56,7 +56,7 @@ const publishSteps = [
 const changeSteps = [
   'Click a Shift on a Published Week.',
   'Change its day, times or Staff Member, then click Save changes.',
-  'The Shift shows Changed on your Rota. Staff still see the old Shift.',
+  'The Shift shows Changed and Not seen on your Rota. Staff still see the old Shift.',
   'Click Send Updates.',
   'Click Send Updates again to confirm.',
   'Click Copy link next to each Staff Member listed, then tell them what changed.',
@@ -317,7 +317,7 @@ test.describe.serial('The Getting started page', () => {
     const tipItems = page.getByRole('main').locator('ul > li');
     await expect(tipItems).toHaveText([
       /message anyone still Not seen/,
-      /keeps its old badge until you click Send Updates/,
+      /shows Changed and Not seen until you click Send Updates/,
       /check every tab/,
     ]);
     await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), {

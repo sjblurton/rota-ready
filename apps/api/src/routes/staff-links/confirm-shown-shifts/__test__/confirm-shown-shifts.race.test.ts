@@ -15,7 +15,7 @@ const THURSDAY = { startsAt: '2026-11-19T09:00:00.000Z', endsAt: '2026-11-19T17:
 const FRIDAY = { startsAt: '2026-11-20T09:00:00.000Z', endsAt: '2026-11-20T17:00:00.000Z', untilClose: false };
 const LATER_THURSDAY = { startsAt: '2026-11-19T10:00:00.000Z', endsAt: '2026-11-19T18:00:00.000Z' };
 
-describe('POST /api/staff-links/:token/seen-shifts at the same time as another change', () => {
+describe('POST /api/staff-links/:token/confirm-shifts at the same time as another change', () => {
   let app: TestApp;
   let token: string;
   let rotaPath: string;
@@ -24,7 +24,7 @@ describe('POST /api/staff-links/:token/seen-shifts at the same time as another c
   let lock: RotaLock;
 
   function confirmBoth() {
-    return app.request('POST', `/api/staff-links/${token}/seen-shifts`, {
+    return app.request('POST', `/api/staff-links/${token}/confirm-shifts`, {
       body: {
         shifts: [
           { shiftId: thursday.id, shown: THURSDAY },
@@ -82,7 +82,7 @@ describe('POST /api/staff-links/:token/seen-shifts at the same time as another c
     });
 
     it('confirms Friday', async () => {
-      expect(await storedResponse(friday.id)).toEqual({ response: 'seen' });
+      expect(await storedResponse(friday.id)).toEqual({ response: 'confirmed' });
     });
   });
 
@@ -98,7 +98,7 @@ describe('POST /api/staff-links/:token/seen-shifts at the same time as another c
     });
 
     it('confirms Friday', async () => {
-      expect(await storedResponse(friday.id)).toEqual({ response: 'seen' });
+      expect(await storedResponse(friday.id)).toEqual({ response: 'confirmed' });
     });
   });
 
@@ -120,7 +120,7 @@ describe('POST /api/staff-links/:token/seen-shifts at the same time as another c
       });
 
       it('confirms Friday', async () => {
-        expect(await storedResponse(friday.id)).toEqual({ response: 'seen' });
+        expect(await storedResponse(friday.id)).toEqual({ response: 'confirmed' });
       });
     });
 
@@ -133,8 +133,8 @@ describe('POST /api/staff-links/:token/seen-shifts at the same time as another c
         expect(await storedResponse(thursday.id)).toEqual({ response: 'pending' });
       });
 
-      it('keeps Friday Seen', async () => {
-        expect(await storedResponse(friday.id)).toEqual({ response: 'seen' });
+      it('keeps Friday Confirmed', async () => {
+        expect(await storedResponse(friday.id)).toEqual({ response: 'confirmed' });
       });
     });
   });
@@ -153,7 +153,7 @@ describe('POST /api/staff-links/:token/seen-shifts at the same time as another c
     });
 
     it('confirms only Friday', async () => {
-      expect(await response.json()).toEqual({ seenShiftIds: [friday.id] });
+      expect(await response.json()).toEqual({ confirmedShiftIds: [friday.id] });
     });
 
     it('leaves Thursday Declined', async () => {

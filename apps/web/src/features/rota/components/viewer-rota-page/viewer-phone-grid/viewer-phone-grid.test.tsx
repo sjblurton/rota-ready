@@ -48,7 +48,7 @@ describe('when a Manager with Can view reads a Week with a split shift, a confir
 
   beforeAll(async () => {
     const shifts = [
-      shift({ id: 'a1a1a1a1-6a3c-4d39-9a4e-0c8f3b1d2e5a', response: shiftResponse.seen }),
+      shift({ id: 'a1a1a1a1-6a3c-4d39-9a4e-0c8f3b1d2e5a', response: shiftResponse.confirmed }),
       shift({
         id: 'b1b1b1b1-6a3c-4d39-9a4e-0c8f3b1d2e5a',
         startsAt: '2026-11-17T17:00:00.000Z',

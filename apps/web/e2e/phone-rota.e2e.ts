@@ -237,7 +237,7 @@ test.describe.serial('The phone Rota', () => {
     await respondAsStaffMember(owner, {
       staffLink: await staffLinkOf(owner, { venueId, staffMemberId: first }),
       shiftId: confirmedShift.id,
-      response: { response: 'seen' },
+      response: { response: 'confirmed' },
     });
     await respondAsStaffMember(owner, {
       staffLink: await staffLinkOf(owner, { venueId, staffMemberId: fifth }),

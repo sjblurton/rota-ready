@@ -157,7 +157,7 @@ How a Shift shows once it has started while its Shift Response is still Not seen
 _Avoid_: Missed, expired, no-show (it says nothing about whether they turned up)
 
 **Changed Shift**:
-A Shift in a Published Rota whose date, time or Staff Member has been changed since the affected staff were last notified, by the Owner on Free or by Rota Ready on Pro. Switching a Shift to or from Until Close counts as a change of time; an Until Close Shift's end moving with its Department's close does not, because staff still see "until close". Staff keep seeing the Shift as it was until Send Updates. The Shift Response resets to Not seen when the update is sent, not when the Owner edits: until then a Staff Member can still answer the version they see, and the Owner's Rota shows the Changed Shift with its old answer. Changing notes or Role is not a change of this kind and resets nothing.
+A Shift in a Published Rota whose date, time or Staff Member has been changed since the affected staff were last notified, by the Owner on Free or by Rota Ready on Pro. Switching a Shift to or from Until Close counts as a change of time; an Until Close Shift's end moving with its Department's close does not, because staff still see "until close". Staff keep seeing the Shift as it was until Send Updates. The Shift Response resets to Not seen when the update is sent, not when the Owner edits: until then a Staff Member can still answer the version they see, and the Owner's Rota shows the Changed Shift as Not seen straight away. Changing notes or Role is not a change of this kind and resets nothing.
 _Avoid_: Edited shift, dirty shift
 
 **Removed Shift**:

@@ -96,7 +96,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         as: OWNER,
       });
       response = await app.request('PUT', responsePath({ token, shiftId: deleted.id }), {
-        body: { response: 'seen', shown: SHOWN },
+        body: { response: 'confirmed', shown: SHOWN },
       });
     });
 
@@ -112,11 +112,11 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
   describe('when Sam Confirms their Thursday Shift', () => {
     beforeEach(async () => {
       response = await app.request('PUT', responsePath({ token, shiftId: thursday.id }), {
-        body: { response: 'seen', shown: SHOWN },
+        body: { response: 'confirmed', shown: SHOWN },
       });
     });
 
-    it('responds with 200 and the Seen Shift', async () => {
+    it('responds with 200 and the Confirmed Shift', async () => {
       expect([response.status, await response.json()]).toEqual([
         200,
         {
@@ -128,7 +128,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
           departmentId: expect.any(String),
           department: 'Main',
           notes: null,
-          response: 'seen',
+          response: 'confirmed',
           declineReason: null,
           started: false,
           changed: false,
@@ -139,7 +139,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
 
     it('stores the Shift Response with the time Sam answered', async () => {
       expect(await storedResponse(app, thursday.id)).toEqual({
-        response: 'seen',
+        response: 'confirmed',
         declineReason: null,
         respondedAt: new Date(WEDNESDAY_NOON),
       });
@@ -210,13 +210,13 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
     describe('when Sam changes their mind and Confirms it', () => {
       beforeEach(async () => {
         response = await app.request('PUT', responsePath({ token, shiftId: thursday.id }), {
-          body: { response: 'seen', shown: SHOWN },
+          body: { response: 'confirmed', shown: SHOWN },
         });
       });
 
       it('stores the Confirm and clears the Decline Reason', async () => {
         expect(await storedResponse(app, thursday.id)).toMatchObject({
-          response: 'seen',
+          response: 'confirmed',
           declineReason: null,
         });
       });
@@ -243,7 +243,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
       scenario: 'the Decline Reason is over 200 characters',
       body: { response: 'declined', declineReason: 'x'.repeat(201), shown: SHOWN },
     },
-    { scenario: 'the Shift Response is not Seen or Declined', body: { response: 'pending' } },
+    { scenario: 'the Shift Response is not Confirmed or Declined', body: { response: 'pending' } },
   ])('when $scenario', ({ body }) => {
     beforeEach(async () => {
       response = await app.request('PUT', responsePath({ token, shiftId: thursday.id }), { body });
@@ -318,7 +318,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         endsAt: '2026-11-23T17:00:00.000Z',
       });
       response = await app.request('PUT', responsePath({ token, shiftId: draftShift.id }), {
-        body: { response: 'seen', shown: SHOWN },
+        body: { response: 'confirmed', shown: SHOWN },
       });
     });
 
@@ -349,7 +349,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
       const theirRota = await createPublishedRotaFor(app.db, { venueId: otherVenue.id, weekStart: '2026-11-16' });
       theirShift = await createShift(app.db, { rota: theirRota, staffMemberId: pat.id, ...THURSDAY_9_TO_5 });
       response = await app.request('PUT', responsePath({ token, shiftId: theirShift.id }), {
-        body: { response: 'seen', shown: SHOWN },
+        body: { response: 'confirmed', shown: SHOWN },
       });
     });
 
@@ -363,7 +363,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
   });
 
   describe.each([
-    { scenario: 'the token is unknown', body: { response: 'seen' } },
+    { scenario: 'the token is unknown', body: { response: 'confirmed' } },
     { scenario: 'the token is unknown and the body is not valid', body: { response: 'maybe' } },
   ])('when $scenario', ({ body }) => {
     beforeEach(async () => {
@@ -382,7 +382,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         data: { archivedAt: new Date(WEDNESDAY_NOON), email: null },
       });
       response = await app.request('PUT', responsePath({ token, shiftId: thursday.id }), {
-        body: { response: 'seen', shown: SHOWN },
+        body: { response: 'confirmed', shown: SHOWN },
       });
     });
 
@@ -394,7 +394,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
   describe('when the Shift ID is not a UUID', () => {
     beforeEach(async () => {
       response = await app.request('PUT', responsePath({ token, shiftId: 'abc' }), {
-        body: { response: 'seen', shown: SHOWN },
+        body: { response: 'confirmed', shown: SHOWN },
       });
     });
 

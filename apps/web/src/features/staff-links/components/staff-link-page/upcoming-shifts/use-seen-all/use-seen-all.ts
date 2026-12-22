@@ -12,7 +12,7 @@ import { countShiftsWithNewTimes } from './count-shifts-with-new-times/count-shi
 type CountSeenArguments = { sent: StaffLinkShift[]; now: StaffLinkShift[] };
 
 function countSentShiftsNowSeen({ sent, now }: CountSeenArguments) {
-  return sent.filter(({ id }) => now.find((current) => current.id === id)?.response === shiftResponse.seen).length;
+  return sent.filter(({ id }) => now.find((current) => current.id === id)?.response === shiftResponse.confirmed).length;
 }
 
 export type SeenAllOutcome = {

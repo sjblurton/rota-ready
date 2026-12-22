@@ -21,7 +21,7 @@ function shownAs({ startsAt, endsAt }: { startsAt: string; endsAt: string }) {
   return { startsAt, endsAt, untilClose: false };
 }
 
-describe('POST /api/staff-links/:token/seen-shifts', () => {
+describe('POST /api/staff-links/:token/confirm-shifts', () => {
   let app: TestApp;
   let venue: { id: string };
   let token: string;
@@ -35,7 +35,7 @@ describe('POST /api/staff-links/:token/seen-shifts', () => {
   let response: Response;
 
   function confirm(shifts: { id: string; times: { startsAt: string; endsAt: string } }[], at = token) {
-    return app.request('POST', `/api/staff-links/${at}/seen-shifts`, {
+    return app.request('POST', `/api/staff-links/${at}/confirm-shifts`, {
       body: { shifts: shifts.map(({ id, times }) => ({ shiftId: id, shown: shownAs(times) })) },
     });
   }
@@ -82,14 +82,14 @@ describe('POST /api/staff-links/:token/seen-shifts', () => {
     });
 
     it('responds with 200 and both Shift ids', async () => {
-      const { seenShiftIds } = (await response.json()) as { seenShiftIds: string[] };
-      expect([response.status, seenShiftIds.toSorted()]).toEqual([200, [thursday.id, friday.id].toSorted()]);
+      const { confirmedShiftIds } = (await response.json()) as { confirmedShiftIds: string[] };
+      expect([response.status, confirmedShiftIds.toSorted()]).toEqual([200, [thursday.id, friday.id].toSorted()]);
     });
 
-    it('stores both as Seen with the time Sam answered', async () => {
+    it('stores both as Confirmed with the time Sam answered', async () => {
       expect([await stored(thursday.id), await stored(friday.id)]).toEqual([
-        { response: 'seen', respondedAt: new Date(WEDNESDAY_NOON) },
-        { response: 'seen', respondedAt: new Date(WEDNESDAY_NOON) },
+        { response: 'confirmed', respondedAt: new Date(WEDNESDAY_NOON) },
+        { response: 'confirmed', respondedAt: new Date(WEDNESDAY_NOON) },
       ]);
     });
 
@@ -97,7 +97,7 @@ describe('POST /api/staff-links/:token/seen-shifts', () => {
       expect(await stored(nextMonday.id)).toMatchObject({ response: 'pending' });
     });
 
-    it('shows the Owner both Shifts as Seen on the Rota', async () => {
+    it('shows the Owner both Shifts as Confirmed on the Rota', async () => {
       const rota = await app.request('GET', `/api/venues/${venue.id}/departments`, { as: OWNER });
       const [{ id: departmentId }] = (await rota.json()) as [{ id: string }];
       const week = await app.request('GET', `/api/venues/${venue.id}/departments/${departmentId}/rotas/2026-11-16`, {
@@ -106,7 +106,7 @@ describe('POST /api/staff-links/:token/seen-shifts', () => {
       const { shifts } = (await week.json()) as { shifts: { id: string; response: string }[] };
       expect(
         shifts
-          .filter(({ response }) => response === 'seen')
+          .filter(({ response }) => response === 'confirmed')
           .map(({ id }) => id)
           .toSorted(),
       ).toEqual([thursday.id, friday.id].toSorted());
@@ -126,7 +126,7 @@ describe('POST /api/staff-links/:token/seen-shifts', () => {
     });
 
     it('confirms only Friday', async () => {
-      expect(await response.json()).toEqual({ seenShiftIds: [friday.id] });
+      expect(await response.json()).toEqual({ confirmedShiftIds: [friday.id] });
     });
 
     it('leaves Thursday Declined with its reason', async () => {
@@ -148,7 +148,7 @@ describe('POST /api/staff-links/:token/seen-shifts', () => {
     });
 
     it('confirms only Friday', async () => {
-      expect(await response.json()).toEqual({ seenShiftIds: [friday.id] });
+      expect(await response.json()).toEqual({ confirmedShiftIds: [friday.id] });
     });
 
     it('leaves the Shift that started Pending', async () => {
@@ -175,7 +175,7 @@ describe('POST /api/staff-links/:token/seen-shifts', () => {
     });
 
     it('confirms only Friday', async () => {
-      expect(await response.json()).toEqual({ seenShiftIds: [friday.id] });
+      expect(await response.json()).toEqual({ confirmedShiftIds: [friday.id] });
     });
 
     it('leaves Thursday Pending', async () => {
@@ -201,7 +201,7 @@ describe('POST /api/staff-links/:token/seen-shifts', () => {
     });
 
     it('confirms only Friday', async () => {
-      expect(await response.json()).toEqual({ seenShiftIds: [friday.id] });
+      expect(await response.json()).toEqual({ confirmedShiftIds: [friday.id] });
     });
 
     it("leaves Jo's Shift Pending", async () => {
@@ -230,7 +230,7 @@ describe('POST /api/staff-links/:token/seen-shifts', () => {
     });
 
     it('confirms nothing', async () => {
-      expect([response.status, await response.json()]).toEqual([200, { seenShiftIds: [] }]);
+      expect([response.status, await response.json()]).toEqual([200, { confirmedShiftIds: [] }]);
     });
 
     it("leaves the other venue's Shift Pending", async () => {
@@ -260,7 +260,10 @@ describe('POST /api/staff-links/:token/seen-shifts', () => {
     });
 
     it("confirms nothing and leaves Sam's Shift Pending", async () => {
-      expect([await response.json(), (await stored(friday.id)).response]).toEqual([{ seenShiftIds: [] }, 'pending']);
+      expect([await response.json(), (await stored(friday.id)).response]).toEqual([
+        { confirmedShiftIds: [] },
+        'pending',
+      ]);
     });
   });
 
@@ -269,7 +272,7 @@ describe('POST /api/staff-links/:token/seen-shifts', () => {
     { scenario: 'the token is unknown and the body is not valid', body: { shifts: 'all' } },
   ])('when $scenario', ({ body }) => {
     beforeEach(async () => {
-      response = await app.request('POST', '/api/staff-links/not-a-real-token/seen-shifts', { body });
+      response = await app.request('POST', '/api/staff-links/not-a-real-token/confirm-shifts', { body });
     });
 
     it('responds with 404 and the not_found code', async () => {
@@ -279,7 +282,7 @@ describe('POST /api/staff-links/:token/seen-shifts', () => {
 
   describe('when Sam sends no Shifts', () => {
     beforeEach(async () => {
-      response = await app.request('POST', `/api/staff-links/${token}/seen-shifts`, { body: { shifts: [] } });
+      response = await app.request('POST', `/api/staff-links/${token}/confirm-shifts`, { body: { shifts: [] } });
     });
 
     it('responds with 400 and the invalid_request code', async () => {

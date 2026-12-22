@@ -949,7 +949,7 @@
   },
   "shiftResponse": {
     "pending": "Not seen",
-    "seen": "Seen",
+    "confirmed": "Seen",
     "declined": "Declined",
     "noReply": "No reply",
     "showReason": "{{response}}: see the Decline Reason"
@@ -993,6 +993,8 @@
       "previousTimes": "was {{times}}",
       "departmentRole": "{{department}} · {{role}}",
       "seenAll": "Seen all",
+      "markSeen": "Mark Seen",
+      "markSeenLabel": "Mark your Shift on {{day}} Seen",
       "newOrChanged_one": "{{count}} new or changed",
       "newOrChanged_other": "{{count}} new or changed",
       "markingSeen": "Marking your Shifts Seen…",
@@ -1341,7 +1343,7 @@
       },
       "tips": {
         "pending": "Not seen means they haven't tapped Seen all yet. On Free, Rota Ready doesn't remind them, so message anyone still Not seen.",
-        "changed": "Change a Shift's day, times or Staff Member and it keeps its old badge until you click **Send Updates**, which tells them and puts it back to **Not seen**.",
+        "changed": "Change a Shift's day, times or Staff Member and it shows **Changed** and **Not seen** until you click **Send Updates**, which tells them.",
         "departments": "If you have Departments, each tab shows its own Shifts and answers, so check every tab."
       }
     },
@@ -1350,7 +1352,7 @@
       "steps": {
         "open": "Click a Shift on a **Published** Week.",
         "edit": "Change its day, times or Staff Member, then click **Save changes**.",
-        "changed": "The Shift shows **Changed** on your Rota. Staff still see the old Shift.",
+        "changed": "The Shift shows **Changed** and **Not seen** on your Rota. Staff still see the old Shift.",
         "sendUpdates": "Click **Send Updates**.",
         "confirm": "Click **Send Updates** again to confirm.",
         "tell": "Click **Copy link** next to each Staff Member listed, then tell them what changed."

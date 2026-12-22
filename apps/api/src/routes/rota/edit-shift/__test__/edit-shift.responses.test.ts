@@ -250,7 +250,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     });
   });
 
-  describe('when Sam has Seen a Shift the Owner has published', () => {
+  describe('when Sam has Confirmed a Shift the Owner has published', () => {
     const PUBLISHED_WEEK = '2026-11-23';
     const MONDAY_23_9_TO_5 = {
       startsAt: '2026-11-23T09:00:00.000Z',
@@ -282,7 +282,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
       });
       await app.db.shift.update({
         where: { id: published.id },
-        data: { response: 'seen', respondedAt: new Date('2026-11-20T10:00:00.000Z') },
+        data: { response: 'confirmed', respondedAt: new Date('2026-11-20T10:00:00.000Z') },
       });
     });
 
@@ -408,8 +408,8 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
         );
       });
 
-      it("keeps Sam's Seen response", async () => {
-        expect(await storedResponse()).toEqual({ response: 'seen' });
+      it("keeps Sam's Confirmed response", async () => {
+        expect(await storedResponse()).toEqual({ response: 'confirmed' });
       });
 
       it('does not mark it as changed', async () => {
@@ -418,7 +418,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     });
   });
 
-  describe('when Sam has Seen a Shift in a Published Rota and the Owner reassigns it to Jo', () => {
+  describe('when Sam has Confirmed a Shift in a Published Rota and the Owner reassigns it to Jo', () => {
     let confirmed: { id: string };
 
     beforeEach(async () => {
@@ -431,7 +431,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
       });
       await app.db.shift.update({
         where: { id: confirmed.id },
-        data: { response: 'seen', respondedAt: new Date('2026-11-20T10:00:00.000Z') },
+        data: { response: 'confirmed', respondedAt: new Date('2026-11-20T10:00:00.000Z') },
       });
       response = await app.request(
         'PATCH',
@@ -450,7 +450,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     it('moves it to Jo but keeps the stored answer until the update is sent', async () => {
       expect(await app.db.shift.findUnique({ where: { id: confirmed.id } })).toMatchObject({
         staffMemberId: jo.id,
-        response: 'seen',
+        response: 'confirmed',
       });
     });
 

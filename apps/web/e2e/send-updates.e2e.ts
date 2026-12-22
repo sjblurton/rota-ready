@@ -131,7 +131,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await respondAsStaffMember(owner, {
       staffLink: samsNewLink,
       shiftId: sunday.id,
-      response: { response: 'seen' },
+      response: { response: 'confirmed' },
     });
     await respondAsStaffMember(owner, {
       staffLink: samsNewLink,

@@ -30,7 +30,7 @@ function invertedAcrossAMiddleOne(shifts: TimedShift[]) {
   throw new Error('No Shift scanned first has a larger id than one scanned last');
 }
 
-describe('POST /api/staff-links/:token/seen-shifts while the Owner merges the Role of those Shifts', () => {
+describe('POST /api/staff-links/:token/confirm-shifts while the Owner merges the Role of those Shifts', () => {
   let app: TestApp;
   let token: string;
   let kitchenId: string;
@@ -100,7 +100,7 @@ describe('POST /api/staff-links/:token/seen-shifts while the Owner merges the Ro
       body: { intoRoleId: cookId },
     });
     await waitForQueriesBlocked(1);
-    const confirming = app.request('POST', `/api/staff-links/${token}/seen-shifts`, {
+    const confirming = app.request('POST', `/api/staff-links/${token}/confirm-shifts`, {
       body: {
         shifts: held.map(({ id, startsAt, endsAt }) => ({
           shiftId: id,
@@ -144,7 +144,7 @@ describe('POST /api/staff-links/:token/seen-shifts while the Owner merges the Ro
   it('confirms both Shifts', async () => {
     expect([
       confirmed.status,
-      ((await confirmed.json()) as { seenShiftIds: string[] }).seenShiftIds.toSorted(),
+      ((await confirmed.json()) as { confirmedShiftIds: string[] }).confirmedShiftIds.toSorted(),
     ]).toEqual([200, held.map(({ id }) => id).toSorted()]);
   });
 });

@@ -51,14 +51,14 @@ const declineReasonSchema = optionalText(DECLINE_REASON_MAX_LENGTH, validationMe
 export const declineFormSchema = z.object({ declineReason: declineReasonSchema });
 
 export const shiftAnswerSchema = z.discriminatedUnion('response', [
-  z.object({ response: z.literal('seen') }),
+  z.object({ response: z.literal('confirmed') }),
   z.object({ response: z.literal('declined'), declineReason: declineReasonSchema }),
 ]);
 
 export type ShiftAnswer = z.output<typeof shiftAnswerSchema>;
 
 export const shiftResponseRequestSchema = z.discriminatedUnion('response', [
-  z.object({ response: z.literal('seen'), shown: shiftTimesResponseSchema.optional() }),
+  z.object({ response: z.literal('confirmed'), shown: shiftTimesResponseSchema.optional() }),
   z.object({
     response: z.literal('declined'),
     declineReason: declineReasonSchema,
@@ -78,7 +78,7 @@ export const confirmShownShiftsRequestSchema = z.object({
 
 export type ConfirmShownShiftsRequest = z.output<typeof confirmShownShiftsRequestSchema>;
 
-export const seenShiftsSchema = z.object({ seenShiftIds: z.array(z.uuid()) });
+export const confirmedShiftsSchema = z.object({ confirmedShiftIds: z.array(z.uuid()) });
 
 export function firstNameOf(name: string): string {
   return name.trim().split(/\s+/, 1)[0] ?? name;

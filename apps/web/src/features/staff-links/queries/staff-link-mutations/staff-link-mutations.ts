@@ -1,6 +1,6 @@
 import {
   apiErrorCode,
-  seenShiftsSchema,
+  confirmedShiftsSchema,
   staffLinkSchema,
   staffLinkShiftSchema,
   type ShiftAnswer,
@@ -110,7 +110,7 @@ export function useMarkShiftsSeen(token: string) {
   return useMutation({
     mutationKey: seenAllMutationKey(token),
     mutationFn: async (shifts: StaffLinkShift[]) => {
-      const { seenShiftIds } = await apiPost(
+      const { confirmedShiftIds: seenShiftIds } = await apiPost(
         seenShiftsPath(token),
         {
           shifts: shifts.map(({ id, startsAt, endsAt, untilClose }) => ({
@@ -118,7 +118,7 @@ export function useMarkShiftsSeen(token: string) {
             shown: { startsAt, endsAt, untilClose },
           })),
         },
-        seenShiftsSchema,
+        confirmedShiftsSchema,
       );
       const refreshed = await refetchStaffLinkPageInTime(queryClient, token);
       if (!refreshed) {

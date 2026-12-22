@@ -101,7 +101,7 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(page.getByText('Sam Jones')).toBeVisible();
     await expect(page.getByText('09:00')).toBeVisible();
     await expect(page.getByText('Not seen', { exact: true })).toBeVisible();
-    await respondAsStaffMember(owner, { staffLink: samStaffLink, shiftId, response: { response: 'seen' } });
+    await respondAsStaffMember(owner, { staffLink: samStaffLink, shiftId, response: { response: 'confirmed' } });
     await page.reload();
     await expect(page.getByText('Seen', { exact: true })).toBeVisible();
     for (const name of ['Publish', 'Send Updates', 'Copy Last Week', 'Draft with AI']) {

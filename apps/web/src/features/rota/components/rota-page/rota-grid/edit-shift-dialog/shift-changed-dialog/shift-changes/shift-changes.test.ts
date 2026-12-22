@@ -119,7 +119,7 @@ describe('changedShiftFields', () => {
 
   describe('when the Staff Member answered', () => {
     beforeEach(() => {
-      now = { ...now, response: 'seen', changed: true };
+      now = { ...now, response: 'confirmed', changed: true };
       compare();
     });
 

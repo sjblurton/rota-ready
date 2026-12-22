@@ -26,7 +26,7 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
   const { t } = useTranslation();
   const times = shiftTimeParts(new Date(shift.startsAt), new Date(shift.endsAt), { timeZone: marks.timeZone });
   const isDeclined = marks.response === shiftResponse.declined;
-  const isSeen = marks.response === shiftResponse.seen;
+  const isSeen = marks.response === shiftResponse.confirmed;
   let end = times.end;
   if (shift.untilClose) {
     end = t('shiftTimes.close');

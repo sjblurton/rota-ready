@@ -88,7 +88,7 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await respondAsStaffMember(owner, {
       staffLink: samsLink,
       shiftId: tuesdayShiftId,
-      response: { response: 'seen' },
+      response: { response: 'confirmed' },
     });
     await expect(rotaCell(addDays(week, 1))).not.toContainText('Seen');
     await setTabVisibility('visible');
@@ -101,7 +101,7 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await respondAsStaffMember(owner, {
       staffLink: samsLink,
       shiftId: wednesdayShiftId,
-      response: { response: 'seen' },
+      response: { response: 'confirmed' },
     });
     await fastForwardOnceApiIsIdle(page, 5000);
     let release: (() => void) | undefined;
@@ -137,7 +137,7 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await respondAsStaffMember(owner, {
       staffLink: samsLink,
       shiftId: thursdayShiftId,
-      response: { response: 'seen' },
+      response: { response: 'confirmed' },
     });
     const refreshed = page.waitForResponse((response) => isRotaRequest(new URL(response.url())));
     await setTabVisibility('visible');

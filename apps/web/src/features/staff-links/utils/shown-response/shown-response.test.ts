@@ -25,7 +25,7 @@ describe('shownResponse', () => {
     });
   });
 
-  describe.each<ShiftResponse>(['seen', 'declined'])('when a %s Shift has started', (response) => {
+  describe.each<ShiftResponse>(['confirmed', 'declined'])('when a %s Shift has started', (response) => {
     beforeEach(() => {
       shown = shownResponse(response, true);
     });

@@ -5,7 +5,6 @@ import type { Db } from '#src/lib/db.js';
 import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
 import { findRotaOfWeek, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { findLiveAndNotifiedShiftsOfRota } from '#src/modules/shift-notifications/shift-notification-data.js';
-import { shownResponse } from '#src/modules/shifts/shift-response.js';
 import { lastSentVersionOf, roleShownWith } from '#src/modules/shift-notifications/shift-notification.js';
 import { findStaffMemberNames } from '#src/modules/staff-members/staff-member-data.js';
 import { closedDatesIn, closesOf } from '#src/modules/until-close/until-close.js';
@@ -52,7 +51,7 @@ export function createGetPublishedRotaService({ db, clock, bankHolidays }: GetPu
           endsAt: endsAt.toISOString(),
           untilClose,
           role: roleShownWith(shown),
-          response: shownResponse(response),
+          response,
           started: startsAt <= now,
         };
       }),
