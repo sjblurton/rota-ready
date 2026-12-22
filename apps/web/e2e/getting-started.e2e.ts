@@ -46,6 +46,7 @@ const buildAWeekSteps = [
   'Pick the Start and End times.',
   'Click Add Shift.',
   'The Shift shows on the Rota. Click it to change or delete it.',
+  "Tap a day's heading to see who works that day and who could.",
 ];
 const publishSteps = [
   'Click Publish, once the Week has Shifts and looks right.',

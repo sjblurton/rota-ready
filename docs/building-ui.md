@@ -96,6 +96,13 @@ type ArchiveStaffMemberDialogProps = {
 };
 ```
 
+An atom is the exception, and an open API is right for it. An atom is a styled element that is still that element, such as `DayHeadButton` (`apps/web/src/features/rota/components/rota-page/rota-grid/day-head-button/day-head-button.tsx`). It is a button with the Rota's heading styling, so it takes all of `ComponentProps<'button'>` and spreads the rest onto the shadcn `Button`. Nothing in it describes a product concept, so there is nothing to close. A product component, such as the day sheet, still gets a closed API.
+
+```tsx
+// Good: an open API on an atom. It is a button with styling, so it keeps the button's whole API.
+export function DayHeadButton({ className, ...buttonProps }: ComponentProps<'button'>) {
+```
+
 ## Dialogs on a phone
 
 A dialog is one of two kinds. Pick by what is inside it:

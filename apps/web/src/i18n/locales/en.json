@@ -1309,7 +1309,8 @@
         "role": "Pick the **Role** for the Shift.",
         "times": "Pick the **Start** and **End** times.",
         "save": "Click **Add Shift**.",
-        "result": "The Shift shows on the Rota. Click it to change or delete it."
+        "result": "The Shift shows on the Rota. Click it to change or delete it.",
+        "daySheet": "Tap a day's heading to see who works that day and who could."
       },
       "tips": {
         "overnight": "A Shift that ends after midnight is an Overnight Shift. Pick an End time marked **(next day)**, such as 02:00.",

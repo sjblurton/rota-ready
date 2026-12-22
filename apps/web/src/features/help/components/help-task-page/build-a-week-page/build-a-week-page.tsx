@@ -16,6 +16,7 @@ export function BuildAWeekPage() {
         t('help.buildAWeek.steps.times'),
         t('help.buildAWeek.steps.save'),
         t('help.buildAWeek.steps.result'),
+        t('help.buildAWeek.steps.daySheet'),
       ]}
       tips={[
         t('help.buildAWeek.tips.overnight'),
