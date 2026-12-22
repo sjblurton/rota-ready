@@ -43,6 +43,10 @@ A component that looks or works differently on a phone asks `usePhoneLayout` its
 - **A difference the component can't find out**, such as whether it's in a dialog that already has a heading, can be one prop. Before adding a second, split the component, or let the parent pass the part that differs as `children`.
 - **A fact about what is shown**, such as `isRemoved` or `hasShiftNeeds`, is a normal prop.
 
+## A product component's props describe the product
+
+A product component's props name the product concept, not a layout slot (`isBesideFields`, `main`/`second`) or a pass-through of HTML props (`ComponentProps<'button'>`). Flag a prop a parent sets only to arrange the component. The component decides its own layout (`docs/building-ui.md`, closed API).
+
 ## Build what the ticket uses
 
 Every helper, option, script and config line in the diff is used by the ticket's behaviour or its tests. Flag anything a reviewer would ask "do we need this?" about: speculative parameters, unused exports, a dependency nothing imports, or a check script for something CI or Playwright already covers.
