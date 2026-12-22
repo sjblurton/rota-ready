@@ -17,23 +17,17 @@ type EditShiftDialogProps = {
   rotaRef: RotaRef;
   shift: Shift;
   times: string;
+  open: boolean;
+  onOpenChange: (isOpen: boolean) => void;
 } & (
   | { layout: 'computer' }
-  | {
-      layout: 'day';
-      isOpen: boolean;
-      onOpenChange: (isOpen: boolean) => void;
-      onCloseAutoFocus: (event: Event) => void;
-    }
+  | { layout: 'day'; onCloseAutoFocus: (event: Event) => void }
   | { layout: 'phone'; onAddAnother: (saved: Shift) => void }
 );
 
 export function EditShiftDialog(props: EditShiftDialogProps) {
-  const { rotaRef, shift, times, layout } = props;
+  const { rotaRef, shift, times, layout, open, onOpenChange } = props;
   const { t } = useTranslation();
-  const [ownOpen, setOwnOpen] = useState(false);
-  const open = props.layout === 'day' ? props.isOpen : ownOpen;
-  const setOpen = props.layout === 'day' ? props.onOpenChange : setOwnOpen;
   const [opening, setOpening] = useState(0);
   const shownOpening = useRef<number | undefined>(undefined);
   const finishedOpening = useRef<number | undefined>(undefined);
@@ -43,12 +37,12 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
       setOpening(opening + 1);
     }
     shownOpening.current = isNextOpen ? opening + 1 : undefined;
-    setOpen(isNextOpen);
+    onOpenChange(isNextOpen);
   }
 
   function finishOpening() {
     finishedOpening.current = opening;
-    setOpen(false);
+    onOpenChange(false);
   }
 
   const { staffMembers, timeZone } = useRotaWeek(rotaRef);
@@ -117,7 +111,7 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
                   if (shownOpening.current !== opening) {
                     return;
                   }
-                  setOpen(false);
+                  onOpenChange(false);
                   props.onAddAnother(saved);
                 }
               : undefined

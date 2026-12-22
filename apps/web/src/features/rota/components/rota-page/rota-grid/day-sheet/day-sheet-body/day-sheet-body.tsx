@@ -98,7 +98,7 @@ export function DaySheetBody({ rotaRef, today, date, onDateChange }: DaySheetBod
           shift={dialogs.edited.shift}
           times={dialogs.edited.times}
           layout="day"
-          isOpen={dialogs.isEditOpen}
+          open={dialogs.isEditOpen}
           onOpenChange={dialogs.changeEditOpen}
           onCloseAutoFocus={dialogs.focusAfterEdit}
         />
