@@ -5,7 +5,7 @@ import { Button } from '@/shadcn/components/ui/button';
 import { Item } from '@/shadcn/components/ui/item';
 
 const flatCard =
-  'contents **:data-[slot=card]:shrink-0 **:data-[slot=card]:rounded-none **:data-[slot=card]:bg-transparent **:data-[slot=card]:ring-0 **:data-[slot=card]:[--card-spacing:0px] **:data-[slot=card]:gap-4';
+  'contents max-lg:[&>*:has([data-slot=dialog-footer])]:flex-1 **:data-[slot=card]:shrink-0 **:data-[slot=card]:rounded-none **:data-[slot=card]:bg-transparent **:data-[slot=card]:ring-0 **:data-[slot=card]:[--card-spacing:0px] **:data-[slot=card]:gap-4';
 
 type SettingsMenuLineProps = {
   heading: string;

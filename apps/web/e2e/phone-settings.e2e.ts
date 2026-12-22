@@ -103,6 +103,12 @@ test.describe.serial('Settings on a phone', () => {
     await line('Venue name').click();
     await expect(dialog('Venue name')).toBeVisible();
     await screenshotStep(page, { browserName, testInfo });
+    await expect
+      .poll(async () => {
+        const footer = await dialog('Venue name').locator('[data-slot="dialog-footer"]').boundingBox();
+        return (footer?.y ?? 0) + (footer?.height ?? 0);
+      })
+      .toBe(phone390.height);
     await dialog('Venue name').getByLabel('Venue name').fill('The Bell Inn');
     await dialog('Venue name').getByRole('button', { name: 'Save name' }).click();
     await expect(dialog('Venue name')).toBeHidden();
