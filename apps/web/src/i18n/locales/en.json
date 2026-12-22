@@ -594,6 +594,10 @@
     "shift": {
       "chooseStaffMember": "Choose a Staff Member",
       "chooseTime": "Choose a time",
+      "timeWorking": "{{time}} · working",
+      "timeUnavailable": "{{time}} · unavailable",
+      "alreadyWorking": "Already working {{from}} to {{to}}",
+      "unavailableTimes": "Unavailable {{from}} to {{to}}",
       "day": "Day",
       "startTime": "Start",
       "endTime": "End",
@@ -945,6 +949,10 @@
       "placeholder": "Prefers not to close two nights running",
       "count": "{{length}} / {{max}}",
       "submit": "Save note"
+    },
+    "onPhone": {
+      "personDescription": "Tap a line to change it.",
+      "unavailable": "Unavailable {{dates}}"
     }
   },
   "datePicker": {
@@ -955,7 +963,9 @@
     "nextDay": "{{time}} (next day) · {{length}}",
     "minutes": "{{minutes}} min",
     "hours": "{{hours}} h",
-    "hoursAndMinutes": "{{hours}} h {{minutes}} min"
+    "hoursAndMinutes": "{{hours}} h {{minutes}} min",
+    "working": "{{label}} · working",
+    "unavailable": "{{label}} · unavailable"
   },
   "shiftTimes": {
     "close": "close",

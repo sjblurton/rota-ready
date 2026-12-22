@@ -2,7 +2,8 @@ import type { StaffMember } from '@rota-ready/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shadcn/components/ui/table';
-import { StaffMemberSections, type StaffMemberSection } from './staff-member-sections/staff-member-sections';
+import { StaffMemberSections } from './staff-member-sections/staff-member-sections';
+import type { StaffMemberSection } from '@/features/staff-members/components/staff-page/staff-member-section/staff-member-section';
 import { StaffRow } from './staff-row/staff-row';
 
 const COLUMNS = 5;

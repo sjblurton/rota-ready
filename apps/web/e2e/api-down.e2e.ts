@@ -149,6 +149,15 @@ async function expectLogOutAt(box: ExpectLogOutAtArguments) {
 }
 
 async function failToSave() {
+  if ((await staffTable().count()) === 0) {
+    await page.getByLabel('Name', { exact: true }).fill('Kit Morgan');
+    await page.getByRole('combobox', { name: 'Role' }).click();
+    await page.getByRole('option', { name: /Chef/ }).click();
+    await cutOffApi();
+    await page.getByRole('button', { name: 'Add staff member' }).click();
+    await expect(banner()).toContainText(cantReach);
+    return;
+  }
   await openSamsDetails();
   await cutOffApi();
   await openRow().getByRole('button', { name: 'Save details' }).click();
@@ -302,6 +311,8 @@ test.describe.serial('When the API is down', () => {
     const desktop = required(page.viewportSize(), 'The journey page has no viewport size');
     for (const viewport of [{ width: 390, height: 844 }, desktop]) {
       await page.setViewportSize(viewport);
+      await page.clock.fastForward(300);
+      await expect(staffTable()).toHaveCount(viewport.width < 1024 ? 0 : 1);
       const before = required(await logOutButton().boundingBox(), 'Log out is not on the page');
       await failToSave();
       await expectLogOutAt(before);

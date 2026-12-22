@@ -1,5 +1,5 @@
 import type { StaffMember } from '@rota-ready/shared';
-import { useStaffMemberHoursText } from '../use-staff-member-hours-text';
+import { useStaffMemberHoursText } from '@/features/staff-members/components/staff-page/use-staff-member-hours-text/use-staff-member-hours-text';
 
 export function StaffMemberHoursSummary({ staffMember }: { staffMember: StaffMember }) {
   const { text, isSet } = useStaffMemberHoursText(staffMember);

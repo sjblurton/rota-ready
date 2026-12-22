@@ -2,19 +2,23 @@ import { staffMemberContactSchema, type StaffMember, type StaffMemberContact } f
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/shadcn/components/ui/button';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 import { StaffMemberContactFields } from '@/features/staff-members/components/staff-member-contact-fields/staff-member-contact-fields';
 import { useEditStaffMemberContact } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
+import {
+  StaffMemberFormButtons,
+  type StaffMemberFormLayout,
+} from '../staff-member-form-buttons/staff-member-form-buttons';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 
 interface StaffMemberDetailsFormProps {
   venueId: string;
   staffMember: StaffMember;
+  layout: StaffMemberFormLayout;
   onDone: () => void;
 }
 
-export function StaffMemberDetailsForm({ venueId, staffMember, onDone }: StaffMemberDetailsFormProps) {
+export function StaffMemberDetailsForm({ venueId, staffMember, layout, onDone }: StaffMemberDetailsFormProps) {
   const { t } = useTranslation();
   const form = useForm({
     resolver: zodResolver(staffMemberContactSchema),
@@ -40,14 +44,12 @@ export function StaffMemberDetailsForm({ venueId, staffMember, onDone }: StaffMe
             <StaffMemberContactFields />
           </div>
         </FieldGroup>
-        <div className="flex gap-2">
-          <Button type="submit" disabled={edit.isPending}>
-            {t('staff.details.submit')}
-          </Button>
-          <Button type="button" variant="outline" onClick={onDone}>
-            {t('staff.sections.cancel')}
-          </Button>
-        </div>
+        <StaffMemberFormButtons
+          layout={layout}
+          submitLabel={t('staff.details.submit')}
+          isSaving={edit.isPending}
+          onCancel={onDone}
+        />
       </form>
     </FormProvider>
   );

@@ -11,20 +11,24 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { FieldError } from '@/components/field-error/field-error';
-import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
 import { Textarea } from '@/shadcn/components/ui/textarea';
 import { useSetStaffMemberNote } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
+import {
+  StaffMemberFormButtons,
+  type StaffMemberFormLayout,
+} from '../staff-member-form-buttons/staff-member-form-buttons';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 
 interface StaffMemberNoteFormProps {
   venueId: string;
   staffMember: StaffMember;
   draftsWithAi: boolean;
+  layout: StaffMemberFormLayout;
   onDone: () => void;
 }
 
-export function StaffMemberNoteForm({ venueId, staffMember, draftsWithAi, onDone }: StaffMemberNoteFormProps) {
+export function StaffMemberNoteForm({ venueId, staffMember, draftsWithAi, layout, onDone }: StaffMemberNoteFormProps) {
   const { t } = useTranslation();
   const id = useId();
   const form = useForm<z.input<typeof staffMemberNoteSchema>, unknown, StaffMemberNote>({
@@ -65,14 +69,12 @@ export function StaffMemberNoteForm({ venueId, staffMember, draftsWithAi, onDone
           <FieldDescription>{t('staff.note.under18')}</FieldDescription>
         </Field>
       </FieldGroup>
-      <div className="flex gap-2">
-        <Button type="submit" disabled={save.isPending}>
-          {t('staff.note.submit')}
-        </Button>
-        <Button type="button" variant="outline" onClick={onDone}>
-          {t('staff.sections.cancel')}
-        </Button>
-      </div>
+      <StaffMemberFormButtons
+        layout={layout}
+        submitLabel={t('staff.note.submit')}
+        isSaving={save.isPending}
+        onCancel={onDone}
+      />
     </form>
   );
 }
