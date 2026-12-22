@@ -10,6 +10,7 @@ import {
 } from '../staff-member-form-buttons/staff-member-form-buttons';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 import { WeeklyHoursField } from './weekly-hours-field/weekly-hours-field';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 
 interface StaffMemberHoursFormProps {
   venueId: string;
@@ -31,6 +32,7 @@ export function StaffMemberHoursForm({
     resolver: zodResolver(staffMemberHoursSchema),
     defaultValues: { targetHours: staffMember.targetHours, maximumHours: staffMember.maximumHours },
   });
+  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
   const save = useSetStaffMemberHours({ venueId, staffMemberId: staffMember.id }, { onSuccess: onDone });
 
   useFocusOnMount(form.setFocus, 'targetHours');
@@ -38,6 +40,7 @@ export function StaffMemberHoursForm({
   return (
     <FormProvider {...form}>
       <form
+        ref={unsavedChangesRef}
         noValidate
         className="flex flex-col gap-6"
         onSubmit={(event) => void form.handleSubmit((hours) => save.mutate(hours))(event)}

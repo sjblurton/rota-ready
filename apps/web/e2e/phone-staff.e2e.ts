@@ -1,5 +1,6 @@
+import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
-import { openPageIn, screenshotStep } from './journey-page';
+import { openPageIn, pickDate, screenshotStep } from './journey-page';
 import {
   addRole,
   addStaffMember,
@@ -8,6 +9,7 @@ import {
   logIn,
   setStaffMemberHours,
   signUpOwner,
+  thisWeekShownTo,
   type Owner,
 } from './seed';
 
@@ -25,6 +27,7 @@ test.describe.serial('The phone Staff page', () => {
   let page: Page;
   let owner: Owner;
   let venueId: string;
+  let dayOff: string;
 
   function list() {
     return page.getByRole('list', { name: 'Staff' });
@@ -71,6 +74,7 @@ test.describe.serial('The phone Staff page', () => {
     context = await browser.newContext({ viewport: phone360, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     page = await openPageIn(context);
     await logIn(page, owner, venueName);
+    dayOff = addDays(await thisWeekShownTo(page, venueId), 9);
     await page.getByRole('tab', { name: 'Staff' }).click();
     await expect(page).toHaveURL(/\/staff$/);
   });
@@ -169,6 +173,61 @@ test.describe.serial('The phone Staff page', () => {
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
     await page.goBack();
     await expect(form('Unavailable')).toBeHidden();
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toBeHidden();
+  });
+
+  test('adds a day off and a day off every week without scrolling sideways', async ({ browserName }, testInfo) => {
+    await list()
+      .getByRole('button', { name: /Bo Birchall/ })
+      .click();
+    const bo = page.getByRole('dialog', { name: 'Bo Birchall' });
+    await bo.getByRole('button', { name: /^Unavailable/ }).click();
+    const unavailable = form('Unavailable');
+    await expect(unavailable.getByRole('list', { name: /Unavailable dates/ })).toContainText('Holiday');
+    await pickDate(unavailable.getByLabel('First date'), dayOff);
+    await unavailable.getByLabel('Note (optional)').fill('Wedding');
+    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+    await unavailable.getByRole('button', { name: 'Add dates' }).click();
+    await expect(unavailable.getByRole('list', { name: /Unavailable dates/ })).toContainText('Wedding');
+    await unavailable.getByLabel('Days').selectOption('monday_to_friday');
+    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+    await screenshotStep(page, { browserName, testInfo });
+    await unavailable.getByRole('button', { name: 'Add every week' }).click();
+    await expect(unavailable.getByRole('list', { name: /Unavailable every week/ })).toBeVisible();
+    await unavailable.getByRole('button', { name: /^Remove Mon–Fri/ }).click();
+    await expect(unavailable.getByRole('list', { name: /Unavailable every week/ })).toHaveCount(0);
+    await page.goBack();
+    await expect(unavailable).toBeHidden();
+    await expect(bo.getByRole('button', { name: /^Unavailable/ })).toContainText(formatLocalDate(dayOff));
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toBeHidden();
+  });
+
+  test('asks before leaving a form with changes, and keeps them on Keep editing', async ({ browserName }, testInfo) => {
+    await list()
+      .getByRole('button', { name: /Bo Birchall/ })
+      .click();
+    const bo = page.getByRole('dialog', { name: 'Bo Birchall' });
+    await bo.getByRole('button', { name: /^Note/ }).click();
+    await form('Note').getByLabel(/^Note/).fill('Changed my mind');
+    await form('Note').getByRole('button', { name: 'Cancel' }).click();
+    const ask = page.getByRole('alertdialog', { name: 'Leave without saving?' });
+    await expect(ask).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo });
+    await ask.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(ask).toBeHidden();
+    await expect(form('Note').getByLabel(/^Note/)).toHaveValue('Changed my mind');
+    await page.goBack();
+    await expect(ask).toBeVisible();
+    await ask.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(form('Note')).toBeHidden();
+    await expect(bo).toBeVisible();
+    await expect(bo).not.toContainText('Changed my mind');
+    await bo.getByRole('button', { name: /^Note/ }).click();
+    await form('Note').getByRole('button', { name: 'Cancel' }).click();
+    await expect(form('Note')).toBeHidden();
+    await expect(ask).toBeHidden();
     await page.goBack();
     await expect(page.getByRole('dialog')).toBeHidden();
   });
