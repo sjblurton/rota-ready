@@ -1,5 +1,6 @@
+import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
-import { openPageIn, screenshotStep } from './journey-page';
+import { openPageIn, pickDate, screenshotStep } from './journey-page';
 import {
   addRole,
   addStaffMember,
@@ -8,6 +9,7 @@ import {
   logIn,
   setStaffMemberHours,
   signUpOwner,
+  thisWeekShownTo,
   type Owner,
 } from './seed';
 
@@ -15,9 +17,20 @@ const venueName = 'The Bell';
 const phone360 = { width: 360, height: 740 };
 const names = ['Ana Ash', 'Bo Birch', 'Cy Cole', 'Di Dunn', 'Ed East', 'Flo Fox', 'Gus Gray', 'Hal Hunt'];
 
+const screens = [
+  { name: 'a small phone', width: 360, height: 740 },
+  { name: 'a phone', width: 390, height: 844 },
+  { name: 'a large phone', width: 412, height: 915 },
+  { name: 'a phone on its side', width: 844, height: 390 },
+  { name: 'a large phone on its side', width: 1000, height: 430 },
+  { name: 'a tablet', width: 820, height: 1180 },
+];
+
 async function expectFillsTheScreen(dialog: Locator) {
-  await expect.poll(async () => (await dialog.boundingBox())?.width).toBe(820);
-  await expect.poll(async () => (await dialog.boundingBox())?.height).toBe(1180);
+  const viewport = dialog.page().viewportSize();
+  await expect.poll(async () => (await dialog.boundingBox())?.width).toBe(viewport?.width);
+  await expect.poll(async () => (await dialog.boundingBox())?.height).toBe(viewport?.height);
+  expect(await dialog.boundingBox()).toMatchObject({ x: 0, y: 0 });
 }
 
 test.describe.serial('The phone Staff page', () => {
@@ -25,6 +38,7 @@ test.describe.serial('The phone Staff page', () => {
   let page: Page;
   let owner: Owner;
   let venueId: string;
+  let dayOff: string;
 
   function list() {
     return page.getByRole('list', { name: 'Staff' });
@@ -71,6 +85,7 @@ test.describe.serial('The phone Staff page', () => {
     context = await browser.newContext({ viewport: phone360, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     page = await openPageIn(context);
     await logIn(page, owner, venueName);
+    dayOff = addDays(await thisWeekShownTo(page, venueId), 9);
     await page.getByRole('tab', { name: 'Staff' }).click();
     await expect(page).toHaveURL(/\/staff$/);
   });
@@ -173,6 +188,61 @@ test.describe.serial('The phone Staff page', () => {
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 
+  test('adds a day off and a day off every week without scrolling sideways', async ({ browserName }, testInfo) => {
+    await list()
+      .getByRole('button', { name: /Bo Birchall/ })
+      .click();
+    const bo = page.getByRole('dialog', { name: 'Bo Birchall' });
+    await bo.getByRole('button', { name: /^Unavailable/ }).click();
+    const unavailable = form('Unavailable');
+    await expect(unavailable.getByRole('list', { name: /Unavailable dates/ })).toContainText('Holiday');
+    await pickDate(unavailable.getByLabel('First date'), dayOff);
+    await unavailable.getByLabel('Note (optional)').fill('Wedding');
+    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+    await unavailable.getByRole('button', { name: 'Add dates' }).click();
+    await expect(unavailable.getByRole('list', { name: /Unavailable dates/ })).toContainText('Wedding');
+    await unavailable.getByLabel('Days').selectOption('monday_to_friday');
+    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+    await screenshotStep(page, { browserName, testInfo });
+    await unavailable.getByRole('button', { name: 'Add every week' }).click();
+    await expect(unavailable.getByRole('list', { name: /Unavailable every week/ })).toBeVisible();
+    await unavailable.getByRole('button', { name: /^Remove Mon–Fri/ }).click();
+    await expect(unavailable.getByRole('list', { name: /Unavailable every week/ })).toHaveCount(0);
+    await page.goBack();
+    await expect(unavailable).toBeHidden();
+    await expect(bo.getByRole('button', { name: /^Unavailable/ })).toContainText(formatLocalDate(dayOff));
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toBeHidden();
+  });
+
+  test('asks before leaving a form with changes, and keeps them on Keep editing', async ({ browserName }, testInfo) => {
+    await list()
+      .getByRole('button', { name: /Bo Birchall/ })
+      .click();
+    const bo = page.getByRole('dialog', { name: 'Bo Birchall' });
+    await bo.getByRole('button', { name: /^Note/ }).click();
+    await form('Note').getByLabel(/^Note/).fill('Changed my mind');
+    await form('Note').getByRole('button', { name: 'Cancel' }).click();
+    const ask = page.getByRole('alertdialog', { name: 'Leave without saving?' });
+    await expect(ask).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo });
+    await ask.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(ask).toBeHidden();
+    await expect(form('Note').getByLabel(/^Note/)).toHaveValue('Changed my mind');
+    await page.goBack();
+    await expect(ask).toBeVisible();
+    await ask.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(form('Note')).toBeHidden();
+    await expect(bo).toBeVisible();
+    await expect(bo).not.toContainText('Changed my mind');
+    await bo.getByRole('button', { name: /^Note/ }).click();
+    await form('Note').getByRole('button', { name: 'Cancel' }).click();
+    await expect(form('Note')).toBeHidden();
+    await expect(ask).toBeHidden();
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toBeHidden();
+  });
+
   test('archives a person from their screen and takes them off the list', async () => {
     await list()
       .getByRole('button', { name: /Bo Birchall/ })
@@ -191,22 +261,32 @@ test.describe.serial('The phone Staff page', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  test('fills the screen with a person and a form on a tablet 820 px wide too', async () => {
-    await page.setViewportSize({ width: 820, height: 1180 });
-    await expect(list()).toBeVisible();
-    await list()
-      .getByRole('button', { name: /Ana Ash/ })
-      .click();
-    const ana = page.getByRole('dialog', { name: 'Ana Ash' });
-    await expect(ana).toBeVisible();
-    await expectFillsTheScreen(ana);
-    await ana.getByRole('button', { name: /^Roles/ }).click();
-    const roles = page.getByRole('dialog', { name: 'Roles' });
-    await expect(roles).toBeVisible();
-    await expectFillsTheScreen(roles);
-    await page.goBack();
-    await expect(roles).toBeHidden();
-    await page.goBack();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-  });
+  for (const screen of screens) {
+    test(`fills ${screen.name} (${screen.width} x ${screen.height}) with the person, each form and Staff Link`, async () => {
+      await page.setViewportSize({ width: screen.width, height: screen.height });
+      await expect(list()).toBeVisible();
+      await list()
+        .getByRole('button', { name: /Ana Ash/ })
+        .click();
+      const ana = page.getByRole('dialog', { name: 'Ana Ash' });
+      await expect(ana).toBeVisible();
+      await expectFillsTheScreen(ana);
+      for (const line of ['Details', 'Roles', 'Hours', 'Note', 'Unavailable']) {
+        await ana.getByRole('button', { name: new RegExp(`^${line}`) }).click();
+        const open = page.getByRole('dialog', { name: line });
+        await expect(open).toBeVisible();
+        await expectFillsTheScreen(open);
+        await page.goBack();
+        await expect(open).toBeHidden();
+      }
+      await ana.getByRole('button', { name: 'Staff Link' }).click();
+      const staffLink = page.getByRole('dialog', { name: /Staff Link/ });
+      await expectFillsTheScreen(staffLink);
+      await page.goBack();
+      await expect(staffLink).toBeHidden();
+      await expect(ana).toBeVisible();
+      await page.goBack();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    });
+  }
 });

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogActions } from '@/components/dialog-actions/dialog-actions';
+import { useRequestLeave } from '@/lib/use-request-leave/use-request-leave';
 
 export type StaffMemberFormLayout = 'accordion' | 'dialog';
 
@@ -13,12 +14,13 @@ interface StaffMemberFormButtonsProps {
 
 export function StaffMemberFormButtons({ layout, submitLabel, isSaving, onCancel }: StaffMemberFormButtonsProps) {
   const { t } = useTranslation();
+  const requestCancel = useRequestLeave(onCancel);
   const buttons = (
     <>
       <Button type="submit" disabled={isSaving}>
         {submitLabel}
       </Button>
-      <Button type="button" variant="outline" onClick={onCancel}>
+      <Button type="button" variant="outline" onClick={requestCancel}>
         {t('staff.sections.cancel')}
       </Button>
     </>
@@ -27,7 +29,7 @@ export function StaffMemberFormButtons({ layout, submitLabel, isSaving, onCancel
   if (layout === 'dialog') {
     return (
       <DialogActions
-        second={{ label: t('staff.sections.cancel'), onClick: onCancel }}
+        second={{ label: t('staff.sections.cancel'), onClick: requestCancel }}
         main={{ label: submitLabel, isSubmit: true, isDisabled: isSaving }}
       />
     );
