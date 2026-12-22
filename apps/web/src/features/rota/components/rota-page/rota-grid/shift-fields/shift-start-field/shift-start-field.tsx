@@ -56,11 +56,8 @@ export function ShiftStartField({ rotaRef, closeOfShiftDepartment, ignoredShiftI
     <Field data-invalid={!!error}>
       <FieldTitle>{t('rota.shift.startTime')}</FieldTitle>
       <TimeBox
-        name={t('rota.shift.startTime')}
-        value={startTime.field.value}
-        onChange={onChange}
-        hourRef={startTime.field.ref}
-        onBlur={startTime.field.onBlur}
+        label={t('rota.shift.startTime')}
+        field={{ ...startTime.field, onChange }}
         markOf={markedAs}
         invalid={!!error}
         describedBy={`${id}-error`}
