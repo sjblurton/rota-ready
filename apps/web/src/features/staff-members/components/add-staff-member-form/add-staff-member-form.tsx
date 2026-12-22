@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { NewStaffMemberFields } from './new-staff-member-fields/new-staff-member-fields';
 import { useAddStaffMember } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogBody, DialogClose, DialogFooter } from '@/components/dialog/dialog';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
+import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 
 const emptyStaffMember = { name: '', roleId: '', email: '', phone: '' };

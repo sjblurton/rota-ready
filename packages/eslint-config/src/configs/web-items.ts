@@ -1,5 +1,5 @@
 import { defineConfig } from 'eslint/config';
-import { dialogImportersUntilMoved, noShadcnDialogImport } from './dialog-imports.ts';
+import { dialogBrickFiles, dialogImportersUntilMoved, noShadcnDialogBricksImport } from './dialog-imports.ts';
 import { noFeaturesImport } from './features-import.ts';
 
 const noRoutesImport = {
@@ -10,21 +10,27 @@ const noRoutesImport = {
 export const webItems = defineConfig([
   {
     files: ['apps/web/src/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-imports': ['error', { patterns: [noRoutesImport, noShadcnDialogImport] }] },
+    rules: { 'no-restricted-imports': ['error', { paths: [noShadcnDialogBricksImport], patterns: [noRoutesImport] }] },
   },
   {
     files: ['apps/web/src/routes/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [noRoutesImport, { ...noRoutesImport, regex: '^\\.\\.?/' }, noShadcnDialogImport] },
+        {
+          paths: [noShadcnDialogBricksImport],
+          patterns: [noRoutesImport, { ...noRoutesImport, regex: '^\\.\\.?/' }],
+        },
       ],
     },
   },
   {
     files: ['apps/web/src/components/**/*.{ts,tsx}', 'apps/web/src/lib/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [noRoutesImport, noFeaturesImport, noShadcnDialogImport] }],
+      'no-restricted-imports': [
+        'error',
+        { paths: [noShadcnDialogBricksImport], patterns: [noRoutesImport, noFeaturesImport] },
+      ],
     },
   },
   {
@@ -32,10 +38,7 @@ export const webItems = defineConfig([
     rules: { 'no-restricted-imports': ['error', { patterns: [noRoutesImport] }] },
   },
   {
-    files: [
-      'apps/web/src/components/dialog/**/*.{ts,tsx}',
-      ...dialogImportersUntilMoved.filter((file) => file.includes('/src/components/')),
-    ],
+    files: [...dialogBrickFiles, ...dialogImportersUntilMoved.filter((file) => file.includes('/src/components/'))],
     rules: { 'no-restricted-imports': ['error', { patterns: [noRoutesImport, noFeaturesImport] }] },
   },
   {

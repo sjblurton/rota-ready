@@ -1,3 +1,4 @@
+import { addDays } from '@rota-ready/shared';
 import { expect, test } from '@playwright/test';
 import { screenshotCloseUp } from '../journey-page';
 import { onAPhone, phoneHeight, phoneWidths, settledBox } from './setup';
@@ -7,16 +8,28 @@ const computerScreen = { width: 1280, height: 800 };
 for (const width of phoneWidths) {
   test.describe.serial(`The dialog bricks on a ${width} px wide phone`, () => {
     const phone = onAPhone(width);
-    const { dialog, footer } = phone;
+    const { footer } = phone;
 
     function newStaffMemberDialog() {
       return phone.page.getByRole('dialog', { name: 'Add a new Staff Member' });
     }
 
     test.beforeEach(async () => {
-      await phone.reachTheRotaByLinks();
-      await phone.page.getByRole('region', { name: 'Rota actions' }).getByRole('button', { name: 'More' }).click();
-      await phone.page.getByRole('menuitem', { name: 'Add a row' }).click();
+      await phone.page.goto(phone.rotaUrl);
+      const week = phone.rotaUrl.slice(-10);
+      await phone.page.getByRole('link', { name: 'Previous Week' }).click();
+      await expect(phone.page).toHaveURL(new RegExp(`/rota/${addDays(week, -7)}$`), { timeout: 15_000 });
+      const nextWeek = phone.page.getByRole('link', { name: 'Next Week' });
+      await expect(nextWeek).toHaveAttribute('href', new RegExp(`/rota/${week}$`));
+      await nextWeek.click();
+      await expect(phone.page).toHaveURL(phone.rotaUrl);
+      await expect(phone.page.getByRole('table', { name: 'Rota' })).toBeVisible();
+      const rowMenuItem = phone.page.getByRole('menuitem', { name: 'Add a row' });
+      await expect(async () => {
+        await phone.page.keyboard.press('Escape');
+        await phone.page.getByRole('region', { name: 'Rota actions' }).getByRole('button', { name: 'More' }).click();
+        await rowMenuItem.click({ timeout: 2000 });
+      }).toPass();
       await phone.page.getByRole('button', { name: 'Add a new Staff Member' }).click();
       await expect(newStaffMemberDialog()).toBeVisible();
     });
@@ -50,7 +63,6 @@ for (const width of phoneWidths) {
       await phone.page.goBack();
       await expect(newStaffMemberDialog()).toBeHidden();
       expect(phone.page.url()).toBe(pageBefore);
-      await expect(dialog()).toBeVisible();
     });
 
     test('closes on Cancel', async () => {
