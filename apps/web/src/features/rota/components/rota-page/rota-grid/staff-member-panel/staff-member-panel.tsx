@@ -2,7 +2,7 @@ import type { Shift, StaffMember } from '@rota-ready/shared';
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
-import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { rotaRowNameId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { Button } from '@/shadcn/components/ui/button';
