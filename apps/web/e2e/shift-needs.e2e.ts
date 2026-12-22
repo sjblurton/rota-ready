@@ -132,8 +132,9 @@ test.describe.serial('Shift Needs on the usual week', () => {
     await expect(shiftNeedsOf('Friday').first()).toHaveText('Bar staff18:00–close×3');
   });
 
-  test('removes the Glass collector Shift Need', async () => {
+  test('removes the Glass collector Shift Need', async ({ browserName }, testInfo) => {
     await page.getByRole('button', { name: 'Edit Shift Need: Glass collector, 20:00–01:00, 1 person' }).click();
+    await screenshotCloseUp(dialog(), { name: 'edit-shift-need', browserName, testInfo });
     await dialog().getByRole('button', { name: 'Remove' }).click();
     await expect(dialog()).toHaveCount(0);
     await expect(shiftNeedsOf('Friday')).toHaveText(['Bar staff18:00–close×3']);
