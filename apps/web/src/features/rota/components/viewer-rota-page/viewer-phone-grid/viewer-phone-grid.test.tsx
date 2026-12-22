@@ -72,9 +72,9 @@ describe('when a Manager with Can view reads a Week with a split shift, a confir
     expect(html.match(/aria-label="View Sam Jones/g)).toHaveLength(2);
   });
 
-  it('puts Confirmed, Pending and No reply in the Shifts accessible names', () => {
-    expect(html).toMatch(/View Sam Jones&#x27;s Shift on [^"]*\. Confirmed"/);
-    expect(html).toMatch(/View Sam Jones&#x27;s Shift on [^"]*\. Pending"/);
+  it('puts Seen, Not seen and No reply in the Shifts accessible names', () => {
+    expect(html).toMatch(/View Sam Jones&#x27;s Shift on [^"]*\. Seen"/);
+    expect(html).toMatch(/View Sam Jones&#x27;s Shift on [^"]*\. Not seen"/);
     expect(html).toMatch(/View Pat Lee&#x27;s Shift on [^"]*\. No reply"/);
   });
 
@@ -83,7 +83,11 @@ describe('when a Manager with Can view reads a Week with a split shift, a confir
   });
 
   it('shows no hours or warnings', () => {
-    expect(html).not.toMatch(/warning|hours|\bmax\b|Unavailable|rest/i);
+    const announcedValues = [...html.matchAll(/\s(?:aria-label|aria-description|title)="([^"]*)"/g)].map(
+      ([, value]) => value,
+    );
+    const visibleText = [html.replaceAll(/<[^>]*>/g, ' '), ...announcedValues].join(' ');
+    expect(visibleText).not.toMatch(/warning|hours|\bmax\b|Unavailable|rest/i);
   });
 });
 

@@ -49,7 +49,7 @@ Done when `pnpm typecheck` passes in the worktree.
 
 ## 4. Build it
 
-Read the ticket, its parent spec (#1), and every ADR and glossary term it touches. Follow `AGENTS.md` and `.claude/skills/scenario-tests/SKILL.md`. Write each test so it fails without the change. For any test that could pass by accident, prove it: break the code, watch the test go red, then restore the code. `pnpm prove-red <file> <old> <new> -- <test command>`, with paths from the repo root, does all three and restores the file even on Ctrl-C or a crash.
+Read the ticket, its parent spec (#1), and every ADR and glossary term it touches. A UI ticket also opens the mock-up its parent links and builds towards it. Follow `AGENTS.md` and `.claude/skills/scenario-tests/SKILL.md`. Write each test so it fails without the change. For any test that could pass by accident, prove it: break the code, watch the test go red, then restore the code. `pnpm prove-red <file> <old> <new> -- <test command>`, with paths from the repo root, does all three and restores the file even on Ctrl-C or a crash.
 
 - **Test databases:** each API test run creates and drops its own databases, so two checkouts never share test data.
 - **New tests here, the rest in CI:** on this machine, run only the test files you add or change, Vitest and Playwright alike. CI runs every existing one on the PR, so the only existing file to run here is one that shows a screen you changed (**Look at the screens**). When CI fails, run the failing file here while you fix it.

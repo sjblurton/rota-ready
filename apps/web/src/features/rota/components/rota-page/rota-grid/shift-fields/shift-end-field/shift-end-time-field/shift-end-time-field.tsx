@@ -1,12 +1,12 @@
-import type { shiftFormSchema } from '@rota-ready/shared';
-import { useId, type ChangeEvent } from 'react';
+import { endTimeOptions, type shiftFormSchema } from '@rota-ready/shared';
+import { useId } from 'react';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { FieldError } from '@/components/field-error/field-error';
-import { EndTimeOptions } from '@/components/end-time-options/end-time-options';
-import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { lengthLabel } from '@/components/end-time-options/end-time-options';
+import { TimeBox } from '@/components/time-box/time-box';
+import { Field, FieldDescription, FieldTitle } from '@/shadcn/components/ui/field';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { endTimeState } from '@/features/rota/components/rota-page/rota-grid/taken-times/taken-times';
 import { useDayOfStaffMember } from '@/features/rota/components/rota-page/rota-grid/use-day-of-staff-member/use-day-of-staff-member';
@@ -21,27 +21,43 @@ export function ShiftEndTimeField({ rotaRef, ignoredShiftId }: ShiftEndTimeField
   const endTime = useController({ control, name: 'endTime' });
   const error = endTime.fieldState.error;
   const day = useDayOfStaffMember({ rotaRef, ignoredShiftId });
-  const markedAs = day ? (time: string) => endTimeState({ startTime, time, day }) : undefined;
+  function markOf(time: string) {
+    if (time === startTime) {
+      return 'blocked';
+    }
+    const state = day ? endTimeState({ startTime, time, day }) : 'free';
+    return state === 'working' ? 'overlaps' : state;
+  }
+  const chosen = endTimeOptions(startTime).find((option) => option.time === endTime.field.value);
 
-  function onChange(event: ChangeEvent<HTMLSelectElement>) {
+  function onChange(time: string) {
     clearErrors('root');
-    endTime.field.onChange(event);
+    endTime.field.onChange(time);
   }
 
   return (
     <Field data-invalid={!!error}>
-      <FieldLabel htmlFor={id}>{t('rota.shift.endTime')}</FieldLabel>
-      <NativeSelect
-        id={id}
-        className="w-full"
-        aria-invalid={!!error}
-        aria-describedby={`${id}-error`}
-        {...endTime.field}
-        onChange={onChange}
-      >
-        <NativeSelectOption value="">{t('rota.shift.chooseTime')}</NativeSelectOption>
-        <EndTimeOptions startTime={startTime} markedAs={markedAs} />
-      </NativeSelect>
+      <FieldTitle>{t('rota.shift.endTime')}</FieldTitle>
+      <div className="flex items-center gap-3">
+        <TimeBox
+          label={t('rota.shift.endTime')}
+          field={{ ...endTime.field, onChange }}
+          markOf={markOf}
+          runsFrom={startTime || undefined}
+          invalid={!!error}
+          describedBy={chosen?.nextDay ? `${id}-error ${id}-next-day` : `${id}-error`}
+        />
+        {chosen?.nextDay && (
+          <span id={`${id}-next-day`} className="text-sm font-medium text-primary">
+            {t('rota.shift.nextDay')}
+          </span>
+        )}
+      </div>
+      {chosen?.lengthMinutes != null && (
+        <FieldDescription>
+          {t('rota.shift.shiftLength', { length: lengthLabel(t, chosen.lengthMinutes) })}
+        </FieldDescription>
+      )}
       <FieldError id={`${id}-error`} errors={[error]} />
     </Field>
   );

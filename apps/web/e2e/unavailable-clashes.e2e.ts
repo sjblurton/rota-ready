@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { openJourneyPage, pickDate, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, pickDate, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import {
   addRole,
   addShift,
@@ -93,8 +93,8 @@ test.describe.serial('Unavailable time that clashes with Shifts', () => {
   });
 
   test('still saves the Shift', async () => {
-    await addShiftDialog().getByLabel('Start').selectOption('10:00');
-    await addShiftDialog().getByLabel('End').selectOption('16:00');
+    await pickTime(addShiftDialog(), 'Start', '10:00');
+    await pickTime(addShiftDialog(), 'End', '16:00');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
     await expect(addShiftDialog()).toHaveCount(0);
     await expect(

@@ -118,16 +118,19 @@ async function skipWhenStuck(testInfo: TestInfo, takeScreenshot: () => Promise<u
   }
 }
 
-type ScreenshotStepArguments = { browserName: string; testInfo: TestInfo; name?: string };
+type ScreenshotStepArguments = { browserName: string; testInfo: TestInfo; name?: string; viewportOnly?: boolean };
 
-export async function screenshotStep(page: Page, { browserName, testInfo, name }: ScreenshotStepArguments) {
+export async function screenshotStep(
+  page: Page,
+  { browserName, testInfo, name, viewportOnly = false }: ScreenshotStepArguments,
+) {
   const stem = screenshotStem(browserName, testInfo);
   if (!stem) {
     return;
   }
   const suffix = name ? `-${name}` : '';
   await skipWhenStuck(testInfo, () =>
-    page.screenshot({ path: `${stem}${suffix}.png`, fullPage: true, timeout: SCREENSHOT_TIMEOUT_MS }),
+    page.screenshot({ path: `${stem}${suffix}.png`, fullPage: !viewportOnly, timeout: SCREENSHOT_TIMEOUT_MS }),
   );
 }
 
@@ -187,4 +190,16 @@ export async function pickDate(datePicker: Locator, localDate: string) {
   await showMonthOf(calendar, localDate);
   await calendar.getByRole('button', { name: dayLabelOf(localDate) }).click();
   await expect(calendar).toHaveCount(0);
+}
+
+export async function pickTime(scope: Locator | Page, name: 'Start' | 'End', time: string) {
+  const [hour = '', minutes = '00'] = time.split(':', 2);
+  await scope.getByLabel(`${name} hour`).selectOption(hour);
+  await scope.getByLabel(`${name} minutes`).selectOption(minutes);
+}
+
+export async function expectTime(scope: Locator | Page, name: 'Start' | 'End', time: string) {
+  const [hour = '', minutes = '00'] = time.split(':', 2);
+  await expect(scope.getByLabel(`${name} hour`)).toHaveValue(hour);
+  await expect(scope.getByLabel(`${name} minutes`)).toHaveValue(minutes);
 }

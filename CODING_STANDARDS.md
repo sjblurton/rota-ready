@@ -43,6 +43,22 @@ A component that looks or works differently on a phone asks `usePhoneLayout` its
 - **A difference the component can't find out**, such as whether it's in a dialog that already has a heading, can be one prop. Before adding a second, split the component, or let the parent pass the part that differs as `children`.
 - **A fact about what is shown**, such as `isRemoved` or `hasShiftNeeds`, is a normal prop.
 
+## A product component's props describe the product
+
+A product component's props name the product concept, not a layout slot (`isBesideFields`, `main`/`second`) or a pass-through of HTML props (`ComponentProps<'button'>`). Flag a prop a parent sets only to arrange the component. The component decides its own layout (`docs/building-ui.md`, closed API). Styled building blocks, such as the dialog bricks in `src/components/dialog/` and atoms like `DayHeadButton`, are open on purpose and may pass an element's props through. The rule covers product components only.
+
+## A dialog with one opener owns its open state
+
+Flag a component that exists only to hold a dialog's open state, and a parent passing `open` or `onOpenChange` to a dialog that has one opener (ADR-0026, `docs/building-ui.md`, *Dialogs*).
+
+## A render prop is named for its cell
+
+A shared layout that needs something different in each repeated cell takes a render prop named for that cell, such as `renderDayHead(day)`, and passes it only the data. Flag a generic name (`render`, `children` as a function) or a prop that hands over the layout's own elements (ADR-0026).
+
+## A confirmation uses the global confirm
+
+A yes/no question before an action goes through the global confirm in `src/components/confirm-dialog/`. Flag a new dialog built only to ask one (ADR-0026, `docs/building-ui.md`, *Dialogs*).
+
 ## Build what the ticket uses
 
 Every helper, option, script and config line in the diff is used by the ticket's behaviour or its tests. Flag anything a reviewer would ask "do we need this?" about: speculative parameters, unused exports, a dependency nothing imports, or a check script for something CI or Playwright already covers.
@@ -58,6 +74,10 @@ When a diff adds a control to several screens, or to a screen whose siblings alr
 - **Pass an id as a string named for what it identifies.** `venueId: string`, not `venue: { id: string }`. A function that uses more of the record takes the record.
 - **Two or more fields get a type named `<FunctionName>Arguments`** (`CreateRoleArguments`), written above the function and exported only when another file needs it. Use an existing type when one fits, such as a Prisma or `packages/shared` type. React components keep their `Props` names.
 - **One field can stay inline:** `{ children }: { children: ReactNode }`.
+
+## Many props: group what belongs together
+
+Past about five props, check what belongs together. A form library's field (`value`, `onChange`, `onBlur`, `ref`) goes in as one `field` prop, so the component stays free of the form library and works outside a form. Work out the data a component draws, such as option labels and which are disabled, in a plain function with its own test, and keep the JSX to drawing it. `TimeBox` is the example.
 
 ## JSX in a variable becomes a component
 

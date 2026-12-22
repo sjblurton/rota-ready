@@ -1,6 +1,7 @@
 import { endpoint, type EndpointGroup } from '#src/contracts/endpoint.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
+import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
 import { addStaffMemberContract } from '#src/routes/staff-members/add-staff-member/add-staff-member-contract.js';
 import { addStaffMemberController } from '#src/routes/staff-members/add-staff-member/add-staff-member-controller.js';
 import { createAddStaffMemberService } from '#src/routes/staff-members/add-staff-member/add-staff-member-service.js';
@@ -10,6 +11,12 @@ import { createArchiveStaffMemberService } from '#src/routes/staff-members/archi
 import { editStaffMemberContract } from '#src/routes/staff-members/edit-staff-member/edit-staff-member-contract.js';
 import { editStaffMemberController } from '#src/routes/staff-members/edit-staff-member/edit-staff-member-controller.js';
 import { createEditStaffMemberService } from '#src/routes/staff-members/edit-staff-member/edit-staff-member-service.js';
+import { getDaysWorkedContract } from '#src/routes/staff-members/get-days-worked/get-days-worked-contract.js';
+import { getDaysWorkedController } from '#src/routes/staff-members/get-days-worked/get-days-worked-controller.js';
+import { createGetDaysWorkedService } from '#src/routes/staff-members/get-days-worked/get-days-worked-service.js';
+import { getBusyTimesContract } from '#src/routes/staff-members/get-busy-times/get-busy-times-contract.js';
+import { getBusyTimesController } from '#src/routes/staff-members/get-busy-times/get-busy-times-controller.js';
+import { createGetBusyTimesService } from '#src/routes/staff-members/get-busy-times/get-busy-times-service.js';
 import { getStaffLinkContract } from '#src/routes/staff-members/get-staff-link/get-staff-link-contract.js';
 import { getStaffLinkController } from '#src/routes/staff-members/get-staff-link/get-staff-link-controller.js';
 import { createGetStaffLinkService } from '#src/routes/staff-members/get-staff-link/get-staff-link-service.js';
@@ -33,10 +40,16 @@ import { createStaffMemberService } from '#src/modules/staff-members/staff-membe
 interface StaffMemberEndpointDependencies {
   db: Db;
   clock: Clock;
+  bankHolidays: BankHolidayService;
   staffLinkKey: Buffer;
 }
 
-export function staffMemberEndpoints({ db, clock, staffLinkKey }: StaffMemberEndpointDependencies): EndpointGroup {
+export function staffMemberEndpoints({
+  db,
+  clock,
+  bankHolidays,
+  staffLinkKey,
+}: StaffMemberEndpointDependencies): EndpointGroup {
   const staffMembers = createStaffMemberService({ db, staffLinkKey });
   return {
     tag: 'Staff Members',
@@ -51,6 +64,8 @@ export function staffMemberEndpoints({ db, clock, staffLinkKey }: StaffMemberEnd
         archiveStaffMemberContract,
         archiveStaffMemberController(createArchiveStaffMemberService({ db, clock })),
       ),
+      endpoint(getDaysWorkedContract, getDaysWorkedController(createGetDaysWorkedService({ db, clock, bankHolidays }))),
+      endpoint(getBusyTimesContract, getBusyTimesController(createGetBusyTimesService({ db }))),
       endpoint(getStaffLinkContract, getStaffLinkController(createGetStaffLinkService({ db, staffMembers }))),
       endpoint(
         regenerateStaffLinkContract,

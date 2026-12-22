@@ -1,6 +1,6 @@
 # Rota Ready
 
-Weekly staff scheduling for UK bars and restaurants: an owner builds a week of shifts, publishes it, and each staff member confirms or declines their shifts from a private link.
+Weekly staff scheduling for UK bars and restaurants: an owner builds a week of shifts, publishes it, and each staff member sees their shifts, and can decline one, from a private link.
 
 ## People and places
 
@@ -118,7 +118,7 @@ _Avoid_: Rest violation, breach (in UI copy)
 
 **Draft**:
 A Rota that staff cannot see yet.
-_Avoid_: Unpublished, pending (Pending is a Shift Response)
+_Avoid_: Unpublished, pending (Not seen is a Shift Response)
 
 **Published**:
 A Rota whose Shifts staff can see and respond to. A Published Rota can still be edited.
@@ -146,18 +146,18 @@ A Staff Member's private, stable URL showing their own upcoming Shifts in Publis
 _Avoid_: Magic link, invite, login link
 
 **Shift Response**:
-A Staff Member's answer to a Shift: Pending, Confirmed or Declined.
+A Staff Member's answer to a Shift: Not seen, Seen or Declined. Seen only says they have looked at it, so asking for cover later breaks no promise. A Staff Member marks Shifts Seen with one **Seen all** button on their Staff Link, which marks only the Shifts the page shows, as it shows them. Opening the page never counts. Shifts answered Confirmed before Seen existed show as Seen.
 _Avoid_: Status (too broad), RSVP, acceptance
 
 **Decline Reason**:
 An optional note a Staff Member gives when Declining a Shift.
 
 **No Reply**:
-How a Shift shows once it has started while its Shift Response is still Pending. It is not a fourth Shift Response: the stored answer stays Pending, but the Staff Member can no longer answer.
+How a Shift shows once it has started while its Shift Response is still Not seen. It is not a fourth Shift Response: the stored answer stays Not seen, but the Staff Member can no longer answer.
 _Avoid_: Missed, expired, no-show (it says nothing about whether they turned up)
 
 **Changed Shift**:
-A Shift in a Published Rota whose date, time or Staff Member has been changed since the affected staff were last notified, by the Owner on Free or by Rota Ready on Pro. Switching a Shift to or from Until Close counts as a change of time; an Until Close Shift's end moving with its Department's close does not, because staff still see "until close". Staff keep seeing the Shift as it was until Send Updates. The Shift Response resets to Pending when the update is sent, not when the Owner edits: until then a Staff Member can still answer the version they see, and the Owner's Rota shows the Changed Shift as Pending. Changing notes or Role is not a change of this kind and resets nothing.
+A Shift in a Published Rota whose date, time or Staff Member has been changed since the affected staff were last notified, by the Owner on Free or by Rota Ready on Pro. Switching a Shift to or from Until Close counts as a change of time; an Until Close Shift's end moving with its Department's close does not, because staff still see "until close". Staff keep seeing the Shift as it was until Send Updates. The Shift Response resets to Not seen when the update is sent, not when the Owner edits: until then a Staff Member can still answer the version they see, and the Owner's Rota shows the Changed Shift as Not seen straight away. Changing notes or Role is not a change of this kind and resets nothing.
 _Avoid_: Edited shift, dirty shift
 
 **Removed Shift**:

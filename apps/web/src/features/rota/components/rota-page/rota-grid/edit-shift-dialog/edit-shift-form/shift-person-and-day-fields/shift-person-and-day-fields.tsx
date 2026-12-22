@@ -49,12 +49,12 @@ export function ShiftPersonAndDayFields({
     if (roleId !== null) {
       setValue('roleId', roleId);
     }
-    clearTakenTimes({ staffMemberId: event.target.value });
+    void clearTakenTimes({ staffMemberId: event.target.value });
   }
 
   function onDayChange(event: ChangeEvent<HTMLSelectElement>) {
     clearFormError();
-    clearTakenTimes({ date: event.target.value });
+    void clearTakenTimes({ date: event.target.value });
   }
 
   return (

@@ -9,7 +9,7 @@ async function inMiddleOfScreen(target: Locator) {
   });
 }
 
-test.describe.serial("See who's confirmed", () => {
+test.describe.serial("See who's seen their Shifts", () => {
   let page: Page;
 
   test.beforeAll(async ({ browser }) => {
@@ -34,7 +34,7 @@ test.describe.serial("See who's confirmed", () => {
   function confirmed() {
     return rota()
       .getByRole('row', { name: /Ellie Ward/ })
-      .getByText('Confirmed', { exact: true });
+      .getByText('Seen', { exact: true });
   }
 
   function declined() {

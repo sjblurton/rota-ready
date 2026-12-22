@@ -190,8 +190,8 @@ test.describe.serial('Publishing and Staff Links', () => {
     );
   });
 
-  test('shows each Shift in the Published Rota as Pending', async () => {
-    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(plannedWeek, 6) })).toContainText('Pending');
+  test('shows each Shift in the Published Rota as Not seen', async () => {
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(plannedWeek, 6) })).toContainText('Not seen');
   });
 
   test('keeps the next Week a Draft with a Publish button', async () => {

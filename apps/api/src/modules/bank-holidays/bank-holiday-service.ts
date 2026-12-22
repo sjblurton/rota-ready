@@ -111,6 +111,10 @@ export function createBankHolidayService({ db, clock, source, logger }: CreateBa
   return {
     shownTo,
 
+    allOf(venue: BankHolidayVenue): Promise<BankHoliday[]> {
+      return bankHolidaysIn(venue.bankHolidayArea);
+    },
+
     async inWeek(venue: BankHolidayVenue, weekStart: string): Promise<BankHoliday[]> {
       const days = weekDays(weekStart);
       const bankHolidays = await bankHolidaysIn(venue.bankHolidayArea);

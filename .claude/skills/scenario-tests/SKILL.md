@@ -12,6 +12,7 @@ description: Scenario-based test structure (describe "when…" + beforeEach setu
 - Nest scenario blocks when a situation builds on an earlier one; each nested block's `beforeEach()` sets up its additional conditions.
 - Keep `it` or `test` blocks focused on asserting the outcome named in their description. Prefer one assertion per test; use only a handful when they express one inseparable outcome.
 - Give separate outcomes separate tests, and keep each test independent with a fresh scenario and cleanup between tests where needed.
+- Assert on what users see: text, role, label or accessible name. Never assert on class names.
 - Keep each test file self-contained (WET is fine): no shared `testUtils` file. Small local helpers inside the file are OK if the scenario stays clear in its `beforeEach()`. Rota Ready's API tests have one exception, described in *Rota Ready specifics*.
 - Don't repeat the same setup in two `beforeEach` blocks (e.g. filling the same form twice). Nest the scenarios so the setup runs once, and hang the other outcomes off that one branch.
 

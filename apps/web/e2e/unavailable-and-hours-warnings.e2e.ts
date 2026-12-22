@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
-import { openJourneyPage, pickDate, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, pickDate, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -234,7 +234,7 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
 
   test("clears the Unavailable warning when Susan's Monday Shift starts at 12:00, when her mornings end", async () => {
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
-    await dialog.getByLabel('Start').selectOption('12:00');
+    await pickTime(dialog, 'Start', '12:00');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toHaveCount(0);
     await expect(susansShift(MONDAY, '12:00–17:00')).toBeVisible();
