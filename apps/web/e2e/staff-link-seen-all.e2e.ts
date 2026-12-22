@@ -286,6 +286,7 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     await expect(staffLinkShift(addDays(plannedWeek, 1))).toContainText('Seen');
     await expect(staffLinkShift(plannedWeek)).toContainText('Declined');
     await expect(seenAll()).toHaveCount(0);
+    await expect(staffLinkPage.locator('[data-slot=seen-all-footer]')).toHaveCount(0);
   });
 
   test('shows the Owner Seen and Not seen on the Rota, at computer width and at 360 px', async ({

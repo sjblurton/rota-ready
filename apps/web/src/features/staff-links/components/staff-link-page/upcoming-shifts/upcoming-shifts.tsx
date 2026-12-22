@@ -83,12 +83,19 @@ export function UpcomingShifts({ token }: { token: string }) {
           </ItemGroup>
         </section>
       ))}
-      <SeenAllFooter>
-        <SeenAllOutcome isMarking={isMarking} outcome={outcome} stillUnseenCount={unseenCount} />
-        {unseenCount > 0 && (
-          <SeenAllButton count={unseenCount} isBusy={isBusy} isMarking={isMarking} onSeenAll={() => seenAll(shifts)} />
-        )}
-      </SeenAllFooter>
+      {(unseenCount > 0 || isMarking || outcome) && (
+        <SeenAllFooter>
+          <SeenAllOutcome isMarking={isMarking} outcome={outcome} stillUnseenCount={unseenCount} />
+          {unseenCount > 0 && (
+            <SeenAllButton
+              count={unseenCount}
+              isBusy={isBusy}
+              isMarking={isMarking}
+              onSeenAll={() => seenAll(shifts)}
+            />
+          )}
+        </SeenAllFooter>
+      )}
     </div>
   );
 }
