@@ -1,4 +1,4 @@
-import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { ComputerRotaGrid } from './computer-rota-grid/computer-rota-grid';
 import { PhoneRotaGrid } from './phone-rota-grid/phone-rota-grid';

@@ -571,3 +571,34 @@ describe('the import rules rotaReady gives each API layer', () => {
     });
   });
 });
+
+describe('the shadcn dialog imports rotaReady forbids', () => {
+  const dialogPattern = '^@/shadcn/components/ui/(alert-)?dialog$';
+  let forbiddenRegexes: string[];
+
+  describe.each([
+    {
+      kind: 'a new feature file',
+      file: 'apps/web/src/features/special-days/components/new-dialog/new-dialog.tsx',
+      isForbidden: true,
+    },
+    { kind: 'a new route file', file: 'apps/web/src/routes/new-route.tsx', isForbidden: true },
+    { kind: 'a new app-wide component', file: 'apps/web/src/components/new-box/new-box.tsx', isForbidden: true },
+    { kind: 'a brick in components/dialog/', file: 'apps/web/src/components/dialog/dialog.tsx', isForbidden: false },
+    {
+      kind: 'a file still to move',
+      file: 'apps/web/src/features/plans/components/upgrade-to-pro-dialog/upgrade-to-pro-dialog.tsx',
+      isForbidden: false,
+    },
+  ])('when it lints $kind', ({ file, isForbidden }) => {
+    beforeEach(async () => {
+      const [, options] = (await rulesFor(file))['no-restricted-imports'] ?? [];
+      const patterns = (options as { patterns?: { regex?: string }[] }).patterns ?? [];
+      forbiddenRegexes = patterns.flatMap(({ regex }) => (regex === dialogPattern ? [regex] : []));
+    });
+
+    it(isForbidden ? 'forbids importing shadcn dialogs' : 'allows importing shadcn dialogs', () => {
+      expect(forbiddenRegexes).toEqual(isForbidden ? [dialogPattern] : []);
+    });
+  });
+});

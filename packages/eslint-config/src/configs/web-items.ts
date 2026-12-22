@@ -1,4 +1,5 @@
 import { defineConfig } from 'eslint/config';
+import { dialogImportersUntilMoved, noShadcnDialogImport } from './dialog-imports.ts';
 import { noFeaturesImport } from './features-import.ts';
 
 const noRoutesImport = {
@@ -9,19 +10,33 @@ const noRoutesImport = {
 export const webItems = defineConfig([
   {
     files: ['apps/web/src/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-imports': ['error', { patterns: [noRoutesImport] }] },
+    rules: { 'no-restricted-imports': ['error', { patterns: [noRoutesImport, noShadcnDialogImport] }] },
   },
   {
     files: ['apps/web/src/routes/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [noRoutesImport, { ...noRoutesImport, regex: '^\\.\\.?/' }] }],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [noRoutesImport, { ...noRoutesImport, regex: '^\\.\\.?/' }, noShadcnDialogImport] },
+      ],
     },
   },
   {
     files: ['apps/web/src/components/**/*.{ts,tsx}', 'apps/web/src/lib/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [noRoutesImport, noFeaturesImport] }],
+      'no-restricted-imports': ['error', { patterns: [noRoutesImport, noFeaturesImport, noShadcnDialogImport] }],
     },
+  },
+  {
+    files: dialogImportersUntilMoved.filter((file) => !file.includes('/src/components/')),
+    rules: { 'no-restricted-imports': ['error', { patterns: [noRoutesImport] }] },
+  },
+  {
+    files: [
+      'apps/web/src/components/dialog/**/*.{ts,tsx}',
+      ...dialogImportersUntilMoved.filter((file) => file.includes('/src/components/')),
+    ],
+    rules: { 'no-restricted-imports': ['error', { patterns: [noRoutesImport, noFeaturesImport] }] },
   },
   {
     files: ['apps/web/src/**/*.tsx'],

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { NewStaffMemberFields } from './new-staff-member-fields/new-staff-member-fields';
 import { useAddStaffMember } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogFooter } from '@/shadcn/components/ui/dialog';
+import { DialogBody, DialogClose, DialogFooter } from '@/components/dialog/dialog';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 
 const emptyStaffMember = { name: '', roleId: '', email: '', phone: '' };
@@ -36,22 +36,36 @@ export function AddStaffMemberForm({ venueId, departmentId, onAdded, inDialog = 
     add.mutate(details);
   }
 
+  const fields = (
+    <FieldGroup>
+      <NewStaffMemberFields venueId={venueId} {...(departmentId && { departmentId })} />
+    </FieldGroup>
+  );
+
   return (
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
-        <FieldGroup>
-          <NewStaffMemberFields venueId={venueId} {...(departmentId && { departmentId })} />
-        </FieldGroup>
         {inDialog ? (
-          <DialogFooter className="sm:contents">
-            <Button type="submit" className="sm:self-start" disabled={add.isPending}>
+          <>
+            <DialogBody>{fields}</DialogBody>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button type="button" variant="outline">
+                  {t('staff.add.cancel')}
+                </Button>
+              </DialogClose>
+              <Button type="submit" disabled={add.isPending}>
+                {t('staff.add.submit')}
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <>
+            {fields}
+            <Button type="submit" className="self-start" disabled={add.isPending}>
               {t('staff.add.submit')}
             </Button>
-          </DialogFooter>
-        ) : (
-          <Button type="submit" className="self-start" disabled={add.isPending}>
-            {t('staff.add.submit')}
-          </Button>
+          </>
         )}
       </form>
     </FormProvider>
