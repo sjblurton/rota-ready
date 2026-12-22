@@ -1,3 +1,4 @@
+import { pickTime } from '../journey-page';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectHelpOverview, expectHelpScreenshot, openSeededVenue, thisWeek } from '../help-screen';
 import { putVenueOnPlan } from '../seed';
@@ -77,7 +78,7 @@ test.describe.serial('Change a published Week', () => {
 
   test('2. change the Shift and click Save changes', async () => {
     await shift().click();
-    await dialog().getByLabel('Start').selectOption('12:00');
+    await pickTime(dialog(), 'Start', '12:00');
     await expectHelpScreenshot(page, { task: TASK, stepNumber: 2, targets: [save()], padding: { x: 330, y: 560 } });
     await save().click();
     await expect(dialog()).toBeHidden();

@@ -1,6 +1,13 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
-import { fastForwardOnceApiIsIdle, openJourneyPage, openPageIn, screenshotStep, phoneOptions } from './journey-page';
+import {
+  fastForwardOnceApiIsIdle,
+  openJourneyPage,
+  openPageIn,
+  screenshotStep,
+  phoneOptions,
+  pickTime,
+} from './journey-page';
 import {
   addRole,
   addShift,
@@ -164,7 +171,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     const sunday = addDays(plannedWeek, 6);
     await editShiftButton({ staffMemberName: 'Sam Jones', day: sunday }, '20:00–02:00 (+1)').click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Start').selectOption('21:00');
+    await pickTime(dialog, 'Start', '21:00');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: sunday })).toHaveText(
@@ -217,7 +224,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await openRota(nextWeek);
     await editShiftButton({ staffMemberName: 'Sam Jones', day: wednesday }, '12:00–18:00').click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Start').selectOption('13:00');
+    await pickTime(dialog, 'Start', '13:00');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: wednesday }, nextWeek)).toHaveText(
@@ -325,7 +332,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(staffLinkShift(wednesday)).toContainText('13:00–18:00');
     await editShiftButton({ staffMemberName: 'Sam Jones', day: wednesday }, '13:00–18:00').click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Start').selectOption('14:00');
+    await pickTime(dialog, 'Start', '14:00');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
     await page.getByRole('button', { name: 'Send Updates' }).click();
@@ -355,7 +362,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     const wednesday = addDays(nextWeek, 2);
     await editShiftButton({ staffMemberName: 'Sam Jones', day: wednesday }, oldTimes).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Start').selectOption(start);
+    await pickTime(dialog, 'Start', start);
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
     await page.getByRole('button', { name: 'Send Updates' }).click();

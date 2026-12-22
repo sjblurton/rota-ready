@@ -188,3 +188,15 @@ export async function pickDate(datePicker: Locator, localDate: string) {
   await calendar.getByRole('button', { name: dayLabelOf(localDate) }).click();
   await expect(calendar).toHaveCount(0);
 }
+
+export async function pickTime(scope: Locator | Page, name: 'Start' | 'End', time: string) {
+  const [hour = '', minutes = '00'] = time.split(':', 2);
+  await scope.getByLabel(`${name} hour`).selectOption(hour);
+  await scope.getByLabel(`${name} minutes`).selectOption(minutes);
+}
+
+export async function expectTime(scope: Locator | Page, name: 'Start' | 'End', time: string) {
+  const [hour = '', minutes = '00'] = time.split(':', 2);
+  await expect(scope.getByLabel(`${name} hour`)).toHaveValue(hour);
+  await expect(scope.getByLabel(`${name} minutes`)).toHaveValue(minutes);
+}

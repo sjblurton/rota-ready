@@ -16,6 +16,7 @@ import { Input } from '@/shadcn/components/ui/input';
 import { UnavailableClashList } from '@/features/unavailable-dates/components/unavailable-clash-list/unavailable-clash-list';
 import { useAddUnavailableDate } from '../unavailable-date-mutations/unavailable-date-mutations';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 
 interface AddUnavailableDateFormProps {
   venueId: string;
@@ -33,6 +34,7 @@ export function AddUnavailableDateForm({ venueId, staffMember }: AddUnavailableD
   });
   const { errors } = form.formState;
   const firstDate = useWatch({ control: form.control, name: 'firstDate' });
+  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
   const add = useAddUnavailableDate(
     { venueId, staffMemberId: staffMember.id },
     {
@@ -44,6 +46,7 @@ export function AddUnavailableDateForm({ venueId, staffMember }: AddUnavailableD
 
   return (
     <form
+      ref={unsavedChangesRef}
       noValidate
       className="flex flex-col gap-4"
       onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request))(event)}

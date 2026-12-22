@@ -19,6 +19,7 @@ import {
   type StaffMemberFormLayout,
 } from '../staff-member-form-buttons/staff-member-form-buttons';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 
 interface StaffMemberNoteFormProps {
   venueId: string;
@@ -37,12 +38,14 @@ export function StaffMemberNoteForm({ venueId, staffMember, draftsWithAi, layout
   });
   const note = useWatch({ control: form.control, name: 'note' }) ?? '';
   const { errors } = form.formState;
+  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
   const save = useSetStaffMemberNote({ venueId, staffMemberId: staffMember.id }, { onSuccess: onDone });
 
   useFocusOnMount(form.setFocus, 'note');
 
   return (
     <form
+      ref={unsavedChangesRef}
       noValidate
       className="flex flex-col gap-6"
       onSubmit={(event) => void form.handleSubmit((saved) => save.mutate(saved))(event)}
