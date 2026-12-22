@@ -8,7 +8,7 @@ import {
   STUB_HOLD_UNTIL_RELEASED,
   STUB_PROPOSE_FIRST_SHIFT_TWICE,
 } from './anthropic-stub';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import {
   addRole,
   addShiftNeed,
@@ -163,7 +163,7 @@ test.describe.serial('Draft with AI', () => {
   test("makes a Shift the Owner's once they edit it", async () => {
     await samsShift({ day: plannedWeek }).click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
-    await dialog.getByLabel('End').selectOption('16:00');
+    await pickTime(dialog, 'End', '16:00');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toHaveCount(0);
     await expect(samsShift({ day: plannedWeek, times: `${STUB_DRAFT_SHIFT.startTime}–16:00` })).toBeVisible();

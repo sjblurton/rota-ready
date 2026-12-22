@@ -1,20 +1,20 @@
-import { quarterHourTimes, startTimeToOpenAt, type shiftFormSchema } from '@rota-ready/shared';
-import { useId, type ChangeEvent } from 'react';
-import { useFormContext, useWatch } from 'react-hook-form';
+import type { shiftFormSchema } from '@rota-ready/shared';
+import { useId } from 'react';
+import { useController, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { FieldError } from '@/components/field-error/field-error';
-import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { TimeBox } from '@/components/time-box/time-box';
+import { Field, FieldTitle } from '@/shadcn/components/ui/field';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { startTimeState } from '@/features/rota/components/rota-page/rota-grid/taken-times/taken-times';
+import {
+  isStartAfterClose,
+  untilCloseEndsAt,
+} from '@/features/rota/components/rota-page/rota-grid/until-close-ends-at/until-close-ends-at';
 import { useClearTakenTimes } from '@/features/rota/components/rota-page/rota-grid/use-clear-taken-times/use-clear-taken-times';
-import { startTimeState, timeState } from '@/features/rota/components/rota-page/rota-grid/taken-times/taken-times';
-import { untilCloseEndsAt } from '@/features/rota/components/rota-page/rota-grid/until-close-ends-at/until-close-ends-at';
 import { useDayOfStaffMember } from '@/features/rota/components/rota-page/rota-grid/use-day-of-staff-member/use-day-of-staff-member';
-import { startTimeChoices } from './start-time-choices/start-time-choices';
-
-const times = quarterHourTimes();
 
 type ShiftStartFieldProps = {
   rotaRef: RotaRef;
@@ -25,50 +25,46 @@ type ShiftStartFieldProps = {
 export function ShiftStartField({ rotaRef, closeOfShiftDepartment, ignoredShiftId }: ShiftStartFieldProps) {
   const { t } = useTranslation();
   const id = useId();
-  const { register, control, formState, clearErrors, getValues, setValue } =
-    useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
-  const error = formState.errors.startTime;
+  const { control, clearErrors, getValues, setValue } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
+  const startTime = useController({ control, name: 'startTime' });
+  const error = startTime.fieldState.error;
   const [date, staffMemberId, roleId, untilClose] = useWatch({
     control,
     name: ['date', 'staffMemberId', 'roleId', 'untilClose'],
   });
   const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
-  const opensAt = startTimeToOpenAt(date, departmentClose);
-  const choices = startTimeChoices(times, opensAt);
   const day = useDayOfStaffMember({ rotaRef, ignoredShiftId });
   const clearTakenTimes = useClearTakenTimes({ rotaRef, ignoredShiftId, closeOfShiftDepartment });
+  const markedAs = day
+    ? (time: string) =>
+        startTimeState(time, day, untilClose ? untilCloseEndsAt({ date, startTime: time }, departmentClose) : null)
+    : undefined;
 
-  function onChange(event: ChangeEvent<HTMLSelectElement>) {
+  function onChange(time: string) {
     clearErrors('root');
-    if (getValues('endTime') === event.target.value) {
+    startTime.field.onChange(time);
+    if (getValues('endTime') === time) {
       setValue('endTime', '');
     }
-    clearTakenTimes({ startTime: event.target.value });
+    if (untilClose && isStartAfterClose({ date, startTime: time }, departmentClose)) {
+      setValue('untilClose', false);
+    }
+    clearTakenTimes({ startTime: time });
   }
 
   return (
     <Field data-invalid={!!error}>
-      <FieldLabel htmlFor={id}>{t('rota.shift.startTime')}</FieldLabel>
-      <NativeSelect
-        id={id}
-        className="w-full"
-        aria-invalid={!!error}
-        aria-describedby={`${id}-error`}
-        {...register('startTime', { onChange })}
-      >
-        {choices.map((time) => {
-          const closesAt = untilClose ? untilCloseEndsAt({ date, startTime: time }, departmentClose) : null;
-          const state = day && time ? startTimeState(time, day, closesAt) : timeState.free;
-          const label = time || t('rota.shift.chooseTime');
-          return (
-            <NativeSelectOption key={time || 'choose'} value={time} disabled={state === timeState.working}>
-              {state === timeState.free
-                ? label
-                : t(state === timeState.working ? 'rota.shift.timeWorking' : 'rota.shift.timeUnavailable', { time })}
-            </NativeSelectOption>
-          );
-        })}
-      </NativeSelect>
+      <FieldTitle>{t('rota.shift.startTime')}</FieldTitle>
+      <TimeBox
+        name={t('rota.shift.startTime')}
+        value={startTime.field.value}
+        onChange={onChange}
+        hourRef={startTime.field.ref}
+        onBlur={startTime.field.onBlur}
+        markOf={markedAs}
+        invalid={!!error}
+        describedBy={`${id}-error`}
+      />
       <FieldError id={`${id}-error`} errors={[error]} />
     </Field>
   );

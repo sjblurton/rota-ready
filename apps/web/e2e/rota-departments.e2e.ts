@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
-import { phoneOptions, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { phoneOptions, openJourneyPage, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import { startJourneyCoverage } from './journey-coverage';
 import {
   addRole,
@@ -49,8 +49,8 @@ test.describe.serial('A Rota for each Department', () => {
 
   async function addSamsShift(day: string) {
     await openSamsDay(day);
-    await shiftDialog().getByLabel('Start').selectOption('09:00');
-    await shiftDialog().getByLabel('End').selectOption('17:00');
+    await pickTime(shiftDialog(), 'Start', '09:00');
+    await pickTime(shiftDialog(), 'End', '17:00');
     await shiftDialog().getByRole('button', { name: 'Add Shift' }).click();
     await expect(shiftDialog()).toHaveCount(0);
   }
@@ -186,8 +186,8 @@ test.describe.serial('A Rota for each Department', () => {
     await expect(newRoleDialog()).toHaveCount(0);
     await expect(role.locator('option:checked')).toHaveText('Runner');
     await expect(role.getByRole('option')).toHaveText(['Bartender', 'Runner', 'New Role…']);
-    await addShiftDialog().getByLabel('Start').selectOption('09:00');
-    await addShiftDialog().getByLabel('End').selectOption('17:00');
+    await pickTime(addShiftDialog(), 'Start', '09:00');
+    await pickTime(addShiftDialog(), 'End', '17:00');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
     await expect(addShiftDialog()).toHaveCount(0);
     const fourthDayOfNextWeek = addDays(nextWeek, 3);
@@ -240,8 +240,8 @@ test.describe.serial('A Rota for each Department', () => {
     await expect(role.locator('optgroup[label="Give Nia Evans a Role"]').getByRole('option')).toHaveText(['Runner']);
     await expect(role.locator('option:checked')).toHaveText('Bartender');
     await expect(role).not.toHaveAccessibleDescription(/no Role in Bar/);
-    await addShiftDialog().getByLabel('Start').selectOption('09:00');
-    await addShiftDialog().getByLabel('End').selectOption('17:00');
+    await pickTime(addShiftDialog(), 'Start', '09:00');
+    await pickTime(addShiftDialog(), 'End', '17:00');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
     await expect(addShiftDialog()).toHaveCount(0);
     await expect(
@@ -273,8 +273,8 @@ test.describe.serial('A Rota for each Department', () => {
     await role.selectOption({ label: 'Glass Collector' });
     await expect(role.locator('option:checked')).toHaveText('Glass Collector');
     await expect(role.locator('optgroup[label="Give Nia Evans a Role"]').getByRole('option')).toHaveText(['Runner']);
-    await addShiftDialog().getByLabel('Start').selectOption('18:00');
-    await addShiftDialog().getByLabel('End').selectOption('23:00');
+    await pickTime(addShiftDialog(), 'Start', '18:00');
+    await pickTime(addShiftDialog(), 'End', '23:00');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
     await expect(addShiftDialog()).toHaveCount(0);
     const tuesdayShift = page.getByRole('button', {
@@ -317,7 +317,7 @@ test.describe.serial('A Rota for each Department', () => {
     });
     await page.reload();
     await openSamsDay(addDays(nextWeek, 2));
-    await shiftDialog().getByLabel('Start').selectOption('18:00');
+    await pickTime(shiftDialog(), 'Start', '18:00');
     await shiftDialog().getByRole('checkbox', { name: 'Until close' }).click();
     await expect(shiftDialog()).toContainText("Ends at 01:30: close plus 30 minutes' Close-down Time.");
     await shiftDialog().getByRole('button', { name: 'Cancel' }).click();
@@ -326,7 +326,7 @@ test.describe.serial('A Rota for each Department', () => {
       .click();
     await expect(departmentTabs().getByRole('tab', { name: /^Kitchen/ })).toHaveAttribute('aria-selected', 'true');
     await openSamsDay(addDays(nextWeek, 2));
-    await shiftDialog().getByLabel('Start').selectOption('18:00');
+    await pickTime(shiftDialog(), 'Start', '18:00');
     await shiftDialog().getByRole('checkbox', { name: 'Until close' }).click();
     await expect(shiftDialog()).toContainText("Ends at 23:00: close plus 60 minutes' Close-down Time.");
     await shiftDialog().getByRole('button', { name: 'Cancel' }).click();

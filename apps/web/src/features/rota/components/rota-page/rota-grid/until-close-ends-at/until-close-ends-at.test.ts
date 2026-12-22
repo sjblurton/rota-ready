@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ShiftDepartmentClose } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
-import { shiftStartsAt, untilCloseEndsAt } from './until-close-ends-at';
+import { isStartAfterClose, shiftStartsAt, untilCloseEndsAt } from './until-close-ends-at';
 
 const departmentClose: ShiftDepartmentClose = {
   timeZone: 'Europe/London',
   closeDownMinutes: 30,
-  days: [{ date: '2026-07-20', closedDay: null, opensAt: [], closesAt: ['2026-07-20T21:00:00.000Z'] }],
+  days: [{ date: '2026-07-20', closedDay: null, closesAt: ['2026-07-20T21:00:00.000Z'] }],
   departmentNameIfSeveral: null,
 };
 
@@ -53,6 +53,17 @@ describe('untilCloseEndsAt', () => {
     });
   });
 
+  describe('when the Shift starts after the venue has closed', () => {
+    beforeEach(() => {
+      startTime = '23:30';
+      compute();
+    });
+
+    it('has no end', () => {
+      expect(endsAt).toBeNull();
+    });
+  });
+
   describe('when the start time is not filled in', () => {
     beforeEach(() => {
       startTime = '';
@@ -62,5 +73,15 @@ describe('untilCloseEndsAt', () => {
     it('has no end', () => {
       expect(endsAt).toBeNull();
     });
+  });
+});
+
+describe('isStartAfterClose', () => {
+  it.each([
+    ['17:00', false],
+    ['23:30', true],
+    ['', false],
+  ])('a start of "%s" is %s', (startTime, expected) => {
+    expect(isStartAfterClose({ date: '2026-07-20', startTime }, departmentClose)).toBe(expected);
   });
 });
