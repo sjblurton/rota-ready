@@ -83,8 +83,8 @@ export async function venueEditorOf({ req, config, db, venues, access }: ViewerS
   }
   const { viewer } = viewed;
   if (viewer.role === memberRole.owner) {
-    return found({ viewer });
+    return found({ editor: viewer });
   }
   const canEdit = await access.canEditAnyDepartment({ userId: viewer.userId, venueId: viewer.venue.id });
-  return canEdit ? found({ viewer }) : refuse(apiErrorCode.forbidden);
+  return canEdit ? found({ editor: viewer }) : refuse(apiErrorCode.not_found);
 }

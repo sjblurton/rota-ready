@@ -13,12 +13,9 @@ export async function findDepartmentIdsWithAccess(
   return rows.map(({ departmentId }) => departmentId);
 }
 
-type CanEditAnyDepartmentArguments = { userId: string; venueId: string };
-
-export async function canEditAnyDepartment(db: DbClient, { userId, venueId }: CanEditAnyDepartmentArguments) {
-  const row = await db.departmentAccess.findFirst({
+export async function hasEditAccessInVenue(db: DbClient, { userId, venueId }: FindDepartmentIdsWithAccessArguments) {
+  const rows = await db.departmentAccess.count({
     where: { userId, level: 'edit', department: { venueId, archivedAt: null } },
-    select: { departmentId: true },
   });
-  return row !== null;
+  return rows > 0;
 }

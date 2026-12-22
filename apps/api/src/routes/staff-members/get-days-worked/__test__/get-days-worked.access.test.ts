@@ -78,12 +78,12 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:wee
     expect(await ask({ as: EDITOR })).toBe(200);
   });
 
-  it('refuses a Manager with Can view, with a 403', async () => {
-    expect(await ask({ as: VIEWER })).toBe(403);
+  it('refuses a Manager with Can view, with a 404', async () => {
+    expect(await ask({ as: VIEWER })).toBe(404);
   });
 
-  it('refuses a Manager with No access, with a 403', async () => {
-    expect(await ask({ as: NO_ACCESS })).toBe(403);
+  it('refuses a Manager with No access, with a 404', async () => {
+    expect(await ask({ as: NO_ACCESS })).toBe(404);
   });
 
   it('refuses someone signed out, with a 401', async () => {
@@ -171,8 +171,8 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:wee
       });
     });
 
-    it('refuses them, with a 403', async () => {
-      expect(await ask({ as: EDITOR })).toBe(403);
+    it('refuses them, with a 404', async () => {
+      expect(await ask({ as: EDITOR })).toBe(404);
     });
   });
 

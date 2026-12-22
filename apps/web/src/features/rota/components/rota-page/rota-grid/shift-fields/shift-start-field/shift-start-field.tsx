@@ -49,7 +49,7 @@ export function ShiftStartField({ rotaRef, closeOfShiftDepartment, ignoredShiftI
     if (untilClose && isStartAfterClose({ date, startTime: time }, departmentClose)) {
       setValue('untilClose', false);
     }
-    clearTakenTimes({ startTime: time });
+    void clearTakenTimes({ startTime: time });
   }
 
   return (

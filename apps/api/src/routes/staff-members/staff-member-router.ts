@@ -14,6 +14,9 @@ import { createEditStaffMemberService } from '#src/routes/staff-members/edit-sta
 import { getDaysWorkedContract } from '#src/routes/staff-members/get-days-worked/get-days-worked-contract.js';
 import { getDaysWorkedController } from '#src/routes/staff-members/get-days-worked/get-days-worked-controller.js';
 import { createGetDaysWorkedService } from '#src/routes/staff-members/get-days-worked/get-days-worked-service.js';
+import { getBusyTimesContract } from '#src/routes/staff-members/get-busy-times/get-busy-times-contract.js';
+import { getBusyTimesController } from '#src/routes/staff-members/get-busy-times/get-busy-times-controller.js';
+import { createGetBusyTimesService } from '#src/routes/staff-members/get-busy-times/get-busy-times-service.js';
 import { getStaffLinkContract } from '#src/routes/staff-members/get-staff-link/get-staff-link-contract.js';
 import { getStaffLinkController } from '#src/routes/staff-members/get-staff-link/get-staff-link-controller.js';
 import { createGetStaffLinkService } from '#src/routes/staff-members/get-staff-link/get-staff-link-service.js';
@@ -62,6 +65,7 @@ export function staffMemberEndpoints({
         archiveStaffMemberController(createArchiveStaffMemberService({ db, clock })),
       ),
       endpoint(getDaysWorkedContract, getDaysWorkedController(createGetDaysWorkedService({ db, clock, bankHolidays }))),
+      endpoint(getBusyTimesContract, getBusyTimesController(createGetBusyTimesService({ db }))),
       endpoint(getStaffLinkContract, getStaffLinkController(createGetStaffLinkService({ db, staffMembers }))),
       endpoint(
         regenerateStaffLinkContract,

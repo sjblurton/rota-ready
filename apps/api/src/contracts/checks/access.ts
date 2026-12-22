@@ -46,13 +46,13 @@ export function accessGuards({ db, authConfig, operatorEmails }: AccessGuardsArg
       const viewed = await venueViewerOf({ req, config: authConfig, db, venues, access: departmentAccess });
       return viewed.ok ? found({ context: viewed.viewer }) : viewed;
     },
-    venueEditor: async (req: Request) => {
-      const edited = await venueEditorOf({ req, config: authConfig, db, venues, access: departmentAccess });
-      return edited.ok ? found({ context: edited.viewer }) : edited;
-    },
     departmentViewer: async (req: Request) => {
       const viewed = await departmentViewerOf({ req, config: authConfig, db, venues, access: departmentAccess });
       return viewed.ok ? found({ context: viewed.viewer }) : viewed;
+    },
+    venueEditor: async (req: Request) => {
+      const edited = await venueEditorOf({ req, config: authConfig, db, venues, access: departmentAccess });
+      return edited.ok ? found({ context: edited.editor }) : edited;
     },
     staffLink: async (req: Request) => {
       const { token } = req.params;
@@ -82,7 +82,7 @@ export const accessErrors = {
   operator: { not_found: 404 },
   venueOwner: { unauthorized: 401, forbidden: 403, not_found: 404 },
   venueViewer: { unauthorized: 401, forbidden: 403, not_found: 404 },
-  venueEditor: { unauthorized: 401, forbidden: 403, not_found: 404 },
   departmentViewer: { unauthorized: 401, forbidden: 403, not_found: 404 },
+  venueEditor: { unauthorized: 401, forbidden: 403, not_found: 404 },
   staffLink: { not_found: 404 },
 } as const satisfies { [A in Access]: ErrorStatuses<AccessCode<A>> };

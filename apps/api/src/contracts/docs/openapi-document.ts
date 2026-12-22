@@ -25,14 +25,14 @@ const accessDocumentation: Record<Access, { description: string; bearerToken: bo
       "A signed-in User who is the Owner of the path's Venue, or a Manager of it on Pro. The Owner sees every Department. A Manager sees only the Departments they have Can view or Can edit on, and a Department with No access is left out as if it did not exist. A member of another Venue and an outsider get a 404.",
     bearerToken: true,
   },
-  venueEditor: {
-    description:
-      "A signed-in User who is the Owner of the path's Venue, or a Manager of it on Pro with Can edit on at least one Department. A Manager with only Can view or No access gets a 403. A member of another Venue and an outsider get a 404.",
-    bearerToken: true,
-  },
   departmentViewer: {
     description:
       "A signed-in User who is the Owner of the path's Venue, or a Manager of it on Pro with Can view or Can edit on the path's Department. A Manager with No access to the Department gets the same 404 as for a Department that does not exist. A member of another Venue and an outsider get a 404.",
+    bearerToken: true,
+  },
+  venueEditor: {
+    description:
+      "A signed-in User who is the Owner of the path's Venue, or a Manager of it on Pro with Can edit on at least one Department. A Manager with only Can view or No access, a member of another Venue and an outsider all get a 404.",
     bearerToken: true,
   },
   staffLink: {

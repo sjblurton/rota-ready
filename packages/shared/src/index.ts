@@ -27,6 +27,7 @@ export * from './rota/shift-need-match.js';
 export * from './staff/unavailable-date.js';
 export * from './staff/unavailable-every-week.js';
 export * from './staff/unavailable-clash.js';
+export * from './staff/busy-times.js';
 export * from './rota/staff-link.js';
 export * from './rota/draft.js';
 export * from './venue/bank-holiday.js';

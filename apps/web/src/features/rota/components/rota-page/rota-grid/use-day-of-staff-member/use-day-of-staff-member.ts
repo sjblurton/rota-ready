@@ -3,18 +3,20 @@ import {
   isLocalDate,
   unavailableOfStaffMember,
   unavailableOn,
+  type BusyTimes,
   type shiftFormSchema,
 } from '@rota-ready/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useFormContext, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 import { retryUnlessNotFound } from '@/lib/api/api';
+import { busyTimesQuery } from '@/features/rota/components/rota-page/rota-grid/busy-times-queries/busy-times-queries';
 import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import type { DayOfStaffMember } from '@/features/rota/components/rota-page/rota-grid/taken-times/taken-times';
 
 type UseDayOfStaffMemberArguments = { rotaRef: RotaRef; ignoredShiftId: string | undefined };
 
-type DayArguments = { date: string; staffMemberId: string };
+type DayArguments = { date: string; staffMemberId: string; busyTimes: BusyTimes | undefined };
 
 function pickTimes({ startsAt, endsAt }: { startsAt: string | null; endsAt: string | null }) {
   return { startsAt, endsAt };
@@ -33,7 +35,7 @@ export function useDayOfStaffMemberFor({
     ...rotaQuery({ ...rotaRef, weekStart: addDays(rotaRef.weekStart, 7) }),
     retry: retryUnlessNotFound,
   });
-  return ({ date, staffMemberId }) => {
+  return ({ date, staffMemberId, busyTimes }) => {
     if (!staffMemberId || !isLocalDate(date)) {
       return null;
     }
@@ -47,8 +49,14 @@ export function useDayOfStaffMemberFor({
     return {
       date,
       timeZone,
-      shifts: [...(lastWeek?.shifts ?? []), ...shifts, ...(nextWeek?.shifts ?? [])]
-        .filter(({ id, staffMemberId: owner }) => owner === staffMemberId && id !== ignoredShiftId)
+      shifts: [
+        ...[...(lastWeek?.shifts ?? []), ...shifts, ...(nextWeek?.shifts ?? [])].filter(
+          ({ staffMemberId: owner }) => owner === staffMemberId,
+        ),
+        ...(busyTimes?.shifts ?? []),
+      ]
+        .filter(({ id }) => id !== ignoredShiftId)
+        .filter(({ id }, index, all) => all.findIndex((other) => other.id === id) === index)
         .map(({ startsAt, endsAt }) => ({ startsAt: new Date(startsAt), endsAt: new Date(endsAt) })),
       unavailableTimes: timesOf(today).map(pickTimes),
       nextDayUnavailableTimes: timesOf(tomorrow).map(pickTimes),
@@ -60,5 +68,9 @@ export function useDayOfStaffMember({ rotaRef, ignoredShiftId }: UseDayOfStaffMe
   const { control } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const [date, staffMemberId] = useWatch({ control, name: ['date', 'staffMemberId'] });
   const dayFor = useDayOfStaffMemberFor({ rotaRef, ignoredShiftId });
-  return dayFor({ date, staffMemberId });
+  const { data: busyTimes } = useQuery({
+    ...busyTimesQuery({ venueId: rotaRef.venueId, staffMemberId, date }),
+    enabled: Boolean(staffMemberId) && isLocalDate(date),
+  });
+  return dayFor({ date, staffMemberId, busyTimes });
 }
