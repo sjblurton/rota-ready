@@ -536,6 +536,7 @@ test.describe.serial('Building the Rota', () => {
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: friday }, nextWeek)).toHaveText(
       '12:00–17:00Changed again',
     );
+    await expect(editShiftButton({ staffMemberName: 'Sam Jones', day: friday }, '12:00–17:00')).toBeFocused();
   });
 
   test('deletes the Shift when the Owner opens it again and deletes it', async () => {

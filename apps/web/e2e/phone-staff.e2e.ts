@@ -235,6 +235,7 @@ test.describe.serial('The phone Staff page', () => {
     await expect(form('Note')).toBeHidden();
     await expect(bo).toBeVisible();
     await expect(bo).not.toContainText('Changed my mind');
+    await expect(bo.getByRole('button', { name: /^Note/ })).toBeFocused();
     await bo.getByRole('button', { name: /^Note/ }).click();
     await form('Note').getByRole('button', { name: 'Cancel' }).click();
     await expect(form('Note')).toBeHidden();
