@@ -22,7 +22,7 @@ import {
 } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 import { toast } from 'sonner';
 import { apiPost, apiPut, hasErrorCode, isApiDown } from '@/lib/api/api';
-import { inBatches } from '@/features/staff-links/utils/in-batches/in-batches';
+import { inBatches } from './in-batches/in-batches';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { type StaffMemberRef } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 
