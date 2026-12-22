@@ -9,7 +9,7 @@ Decided with the Owner in the grilling on #893 on 2026-12-22. It started from re
 1. **A dialog with one opener owns its open state.** Its parent never sees `open`. Dialogs don't use URL search params.
 2. **Three layers.**
    1. **shadcn's parts.** Only `src/components/dialog/` imports them, and an ESLint rule enforces that.
-   2. **Our bricks** in `src/components/dialog/`, with shadcn's names: `Dialog`, `DialogContent`, `DialogHeader`, `DialogBody`, `DialogFooter`, `DialogMoreActions` and the AlertDialog parts. They are open to composition, carry the phone mock-up's look (`docs/mockups/phone/`, with ✕ on the right) and switch between the phone and computer layouts. The `Dialog` root closes on the phone's Back button, so `useCloseOnBack` lives only there. A second Back reaches the leave guard.
+   2. **Our bricks** in `src/components/dialog/`, with shadcn's names: `Dialog`, `DialogTrigger`, `DialogContent`, `DialogHeader`, `DialogFooter`, `DialogClose` and the AlertDialog parts, plus our own `DialogBody` and `DialogMoreActions`. They are open to composition, carry the phone mock-up's look (`docs/mockups/phone/`, with ✕ on the right) and switch between the phone and computer layouts. Every dialog brick root closes on the phone's Back button, `Dialog` and the AlertDialog root alike, so the global confirm is covered too. `useCloseOnBack` lives only in those roots. A second Back reaches the leave guard.
    3. **Product dialogs** have closed APIs and are composed from the bricks.
 3. **Triggers.** A dialog with one fixed button renders it itself. A dialog opened from content the caller chooses takes that content as children and wraps it in the trigger. No component exists only to hold open state.
 4. **Footer.** `DialogFooter` and `DialogMoreActions` take children only. `ActionButton` and the `main`, `second`, `more`, `openers`, `mainOpener` and `isBesideFields` props go.
@@ -35,7 +35,7 @@ Zustand is a new library, so it sits beside ADR-0004's stack. It holds the one g
 
 ## Still open
 
-- The exact `Dialog` and AlertDialog part names and props beyond those listed above. The bricks ticket settles them.
+- The props of each brick beyond those listed above. The bricks ticket settles them.
 - How a product dialog that needs several openers composes its triggers. Decision 3 covers one fixed button and caller-chosen content.
 - The ESLint rule's name and message.
 
