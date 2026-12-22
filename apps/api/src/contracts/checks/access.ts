@@ -9,7 +9,7 @@ import { createDepartmentAccessService } from '#src/modules/department-access/de
 import { createStaffLinkService } from '#src/modules/staff-links/staff-link-service.js';
 import { signedInUserOf } from '#src/modules/users/require-user.js';
 import { venueOwnerOf } from '#src/modules/venues/require-venue-owner.js';
-import { departmentViewerOf, venueViewerOf } from '#src/modules/venues/require-venue-viewer.js';
+import { departmentViewerOf, venueEditorOf, venueViewerOf } from '#src/modules/venues/require-venue-viewer.js';
 import { createVenueService } from '#src/modules/venues/venue-service.js';
 
 type AccessGuardsArguments = {
@@ -50,6 +50,10 @@ export function accessGuards({ db, authConfig, operatorEmails }: AccessGuardsArg
       const viewed = await departmentViewerOf({ req, config: authConfig, db, venues, access: departmentAccess });
       return viewed.ok ? found({ context: viewed.viewer }) : viewed;
     },
+    venueEditor: async (req: Request) => {
+      const edited = await venueEditorOf({ req, config: authConfig, db, venues, access: departmentAccess });
+      return edited.ok ? found({ context: edited.editor }) : edited;
+    },
     staffLink: async (req: Request) => {
       const { token } = req.params;
       if (typeof token !== 'string') {
@@ -79,5 +83,6 @@ export const accessErrors = {
   venueOwner: { unauthorized: 401, forbidden: 403, not_found: 404 },
   venueViewer: { unauthorized: 401, forbidden: 403, not_found: 404 },
   departmentViewer: { unauthorized: 401, forbidden: 403, not_found: 404 },
+  venueEditor: { unauthorized: 401, forbidden: 403, not_found: 404 },
   staffLink: { not_found: 404 },
 } as const satisfies { [A in Access]: ErrorStatuses<AccessCode<A>> };
