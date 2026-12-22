@@ -1076,6 +1076,10 @@
       "moveHint": "Shifts already made with {{name}} stay on their Rota. New Shifts with {{name}} go on the Rota of the Department you choose.",
       "chooseDepartment": "Choose a Department",
       "moveSubmit": "Move"
+    },
+    "onPhone": {
+      "empty": "No Roles yet. Add the jobs at this Venue below.",
+      "pageDescription": "Rename it, move it to another Department, merge it into another Role or archive it."
     }
   },
   "departments": {

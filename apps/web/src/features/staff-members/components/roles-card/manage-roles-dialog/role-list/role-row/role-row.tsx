@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import type { RoleEdit } from '../role-edit';
 import { ArchiveRoleConfirmation } from './archive-role-confirmation/archive-role-confirmation';
-import { MergeRoleForm } from './merge-role-form/merge-role-form';
-import { MoveRoleForm } from './move-role-form/move-role-form';
-import { RenameRoleForm } from './rename-role-form/rename-role-form';
+import { MergeRoleForm } from '@/features/staff-members/components/merge-role-form/merge-role-form';
+import { MoveRoleForm } from '@/features/staff-members/components/move-role-form/move-role-form';
+import { RenameRoleForm } from '@/features/staff-members/components/rename-role-form/rename-role-form';
 
 type RoleRowProps = {
   venueId: string;

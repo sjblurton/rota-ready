@@ -163,9 +163,97 @@ test.describe.serial('Settings on a phone', () => {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
+  async function expectFillsTheScreen(name: string, screen: { width: number; height: number }) {
+    await expect.poll(() => dialog(name).boundingBox()).toMatchObject({ x: 0, y: 0, ...screen });
+  }
+
+  async function openRole(name: string) {
+    await line('Roles').click();
+    await dialog('Roles').getByRole('button', { name }).click();
+    await expect(dialog(name)).toBeVisible();
+  }
+
+  test('lists Roles by Department, opens one on a page of its own and Back goes one step at a time', async ({
+    browserName,
+  }, testInfo) => {
+    await line('Roles').click();
+    await expect(dialog('Roles')).toBeVisible();
+    await expect(dialog('Roles').getByRole('list', { name: 'Roles in Kitchen' })).toContainText('Chef');
+    await expect(dialog('Roles').getByRole('list', { name: 'Roles in Taproom' })).toBeHidden();
+    await screenshotStep(page, { browserName, testInfo });
+    await dialog('Roles').getByRole('button', { name: 'Chef' }).click();
+    await expect(dialog('Chef')).toBeVisible();
+    await expectFillsTheScreen('Chef', phone390);
+    await screenshotStep(page, { browserName, testInfo, name: 'role' });
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expectFillsTheScreen('Chef', { width: 844, height: 390 });
+    await page.setViewportSize(phone390);
+    await expectFillsTheScreen('Chef', phone390);
+    await page.goBack();
+    await expect(dialog('Chef')).toBeHidden();
+    await expect(dialog('Roles')).toBeVisible();
+    await page.goBack();
+    await expect(dialog('Roles')).toBeHidden();
+    await expect(menu()).toBeVisible();
+  });
+
+  test('renames a Role and moves it to another Department', async () => {
+    await openRole('Chef');
+    await dialog('Chef').getByLabel('New name for Chef').fill('Cook');
+    await dialog('Chef').getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(dialog('Chef')).toBeHidden();
+    await expect(dialog('Roles').getByRole('list', { name: 'Roles in Kitchen' })).toContainText('Cook');
+    await dialog('Roles').getByRole('button', { name: 'Cook' }).click();
+    await dialog('Cook').getByLabel('Move Cook to').selectOption('Taproom');
+    await dialog('Cook').getByRole('button', { name: 'Move', exact: true }).click();
+    await expect(dialog('Cook')).toBeHidden();
+    await expect(dialog('Roles').getByRole('list', { name: 'Roles in Taproom' })).toContainText('Cook');
+    await expect(dialog('Roles').getByRole('list', { name: 'Roles in Kitchen' })).toBeHidden();
+    await page.goBack();
+    await expect(line('Roles')).toContainText('1 Role');
+  });
+
+  test('adds a Role and the Roles line counts it', async () => {
+    await line('Roles').click();
+    await dialog('Roles').getByLabel('Department').selectOption('Taproom');
+    await dialog('Roles').getByLabel('New Role').fill('Runner');
+    await dialog('Roles').getByRole('button', { name: 'Add Role' }).click();
+    await expect(dialog('Roles').getByRole('button', { name: 'Runner' })).toBeVisible();
+    await dialog('Roles').getByLabel('Department').selectOption('Kitchen');
+    await dialog('Roles').getByLabel('New Role').fill('Server');
+    await dialog('Roles').getByRole('button', { name: 'Add Role' }).click();
+    await expect(dialog('Roles').getByRole('button', { name: 'Server' })).toBeVisible();
+    await expect(dialog('Roles')).toContainText('3 of 50 Roles');
+    await page.goBack();
+    await expect(line('Roles')).toContainText('3 Roles');
+  });
+
+  test('merges a Role into another in its Department, and offers no merge when it is alone', async () => {
+    await openRole('Server');
+    await expect(dialog('Server').getByLabel(/^Merge Server into/)).toBeHidden();
+    await page.goBack();
+    await openRole('Runner');
+    await dialog('Runner').getByLabel('Merge Runner into').selectOption('Cook');
+    await dialog('Runner').getByRole('button', { name: 'Merge', exact: true }).click();
+    await expect(dialog('Runner')).toBeHidden();
+    await expect(dialog('Roles').getByRole('button', { name: 'Runner' })).toBeHidden();
+    await page.goBack();
+    await expect(line('Roles')).toContainText('2 Roles');
+  });
+
+  test('archives a Role from its page', async () => {
+    await openRole('Server');
+    await dialog('Server').getByRole('button', { name: 'Archive Server' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Archive', exact: true }).click();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    await expect(dialog('Server')).toBeHidden();
+    await expect(dialog('Roles').getByRole('button', { name: 'Server' })).toBeHidden();
+    await page.goBack();
+    await expect(line('Roles')).toContainText('1 Role');
+  });
+
   test('opens the other parts full screen and Back returns to the menu', async () => {
     for (const [name, content] of [
-      ['Roles', 'Manage Roles'],
       ['Managers', 'Managers'],
       ['Opening Hours', 'A usual week'],
       ['Special Days and Bank Holidays', 'Part of the UK'],

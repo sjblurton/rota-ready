@@ -50,7 +50,6 @@ for (const width of phoneWidths) {
           .getByRole('list', { name: 'Settings' })
           .getByRole('button', { name: /^Roles/ })
           .click();
-        await phone.page.getByRole('button', { name: 'Manage Roles' }).click();
         await expect(dialog()).toBeVisible();
         await setScreen({ width, height: 240 });
       });

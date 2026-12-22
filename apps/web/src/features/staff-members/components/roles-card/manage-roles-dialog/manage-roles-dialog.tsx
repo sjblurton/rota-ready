@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
-import { AddRoleForm } from './add-role-form/add-role-form';
+import { AddRoleForm } from '@/features/staff-members/components/add-role-form/add-role-form';
 import { RoleList } from './role-list/role-list';
 
 export function ManageRolesDialog({ venueId }: { venueId: string }) {

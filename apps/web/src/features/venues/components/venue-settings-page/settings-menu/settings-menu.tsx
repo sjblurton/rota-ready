@@ -4,7 +4,7 @@ import { DepartmentsPhoneList } from '@/features/departments/components/departme
 import { ManagersCard } from '@/features/managers/components/managers-card/managers-card';
 import { UsualWeekCard } from '@/features/opening-hours/components/usual-week-card/usual-week-card';
 import { SpecialDaysCard } from '@/features/special-days/components/special-days-card/special-days-card';
-import { RolesCard } from '@/features/staff-members/components/roles-card/roles-card';
+import { RolesPhoneList } from '@/features/staff-members/components/roles-phone-list/roles-phone-list';
 import { ItemGroup } from '@/shadcn/components/ui/item';
 import { RenameVenueForm } from '../rename-venue-form/rename-venue-form';
 import { SettingsMenuLine } from './settings-menu-line/settings-menu-line';
@@ -25,7 +25,7 @@ export function SettingsMenu({ venueId }: { venueId: string }) {
           {() => <DepartmentsPhoneList venueId={venueId} />}
         </SettingsMenuLine>
         <SettingsMenuLine heading={t('roles.card.title')} summary={summaries.roles}>
-          {() => <RolesCard venueId={venueId} />}
+          {() => <RolesPhoneList venueId={venueId} />}
         </SettingsMenuLine>
         <SettingsMenuLine heading={t('managers.card.title')} summary={summaries.managers}>
           {() => <ManagersCard venueId={venueId} />}

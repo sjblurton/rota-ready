@@ -34,15 +34,17 @@ for (const width of phoneWidths) {
       await expectFillsTheScreen();
     });
 
-    test('Manage Roles, a list, fills the screen', async () => {
+    test('Roles, a list, and a Role page fill the screen', async () => {
       await phone.page.goto(`/venues/${phone.venue.id}`);
       await phone.page.getByRole('tab', { name: 'Settings' }).click();
       await phone.page
         .getByRole('list', { name: 'Settings' })
         .getByRole('button', { name: /^Roles/ })
         .click();
-      await phone.page.getByRole('button', { name: 'Manage Roles' }).click();
       await expect(dialog()).toBeVisible();
+      await expectFillsTheScreen();
+      await dialog().getByRole('button', { name: 'Floor' }).click();
+      await expect(dialog()).toContainText('New name for Floor');
       await expectFillsTheScreen();
     });
 

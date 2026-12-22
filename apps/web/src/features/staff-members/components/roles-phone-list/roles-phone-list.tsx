@@ -1,0 +1,79 @@
+import { ROLE_LIMIT, type Role } from '@rota-ready/shared';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { FormDialog } from '@/components/form-dialog/form-dialog';
+import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
+import { rolesByDepartment } from '@/features/departments/utils/roles-by-department/roles-by-department';
+import { AddRoleForm } from '@/features/staff-members/components/add-role-form/add-role-form';
+import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
+import { ItemGroup } from '@/shadcn/components/ui/item';
+import { RolePhonePage } from './role-phone-page/role-phone-page';
+import { RolePhoneRow } from './role-phone-row/role-phone-row';
+
+export function RolesPhoneList({ venueId }: { venueId: string }) {
+  const { t } = useTranslation();
+  const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const [opened, setOpened] = useState<Role | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const rowThatOpened = useRef<HTMLElement | null>(null);
+
+  function open(role: Role, row: HTMLElement) {
+    rowThatOpened.current = row;
+    setOpened(role);
+    setIsOpen(true);
+  }
+
+  function rows(label: string, shown: Role[]) {
+    return (
+      <ItemGroup aria-label={label} className="gap-0 divide-y border-y">
+        {shown.map((role) => (
+          <RolePhoneRow key={role.id} role={role} onOpen={open} />
+        ))}
+      </ItemGroup>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {roles.length === 0 && <p className="text-sm text-muted-foreground">{t('roles.onPhone.empty')}</p>}
+      {roles.length > 0 && departments.length < 2 && rows(t('roles.card.title'), roles)}
+      {roles.length > 0 &&
+        departments.length > 1 &&
+        rolesByDepartment(departments, roles)
+          .filter((group) => group.roles.length > 0)
+          .map(({ department, roles: departmentRoles }) => (
+            <section key={department.id} className="flex flex-col gap-1">
+              <h3 className="text-sm font-medium">{department.name}</h3>
+              {rows(t('roles.card.inDepartment', { department: department.name }), departmentRoles)}
+            </section>
+          ))}
+      <AddRoleForm venueId={venueId} />
+      <p className="text-sm text-muted-foreground">
+        {t('roles.manage.count', { count: roles.length, limit: ROLE_LIMIT })}
+      </p>
+      <FormDialog
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        fullScreenUntil="lg"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          rowThatOpened.current?.focus();
+        }}
+        title={opened?.name}
+        description={t('roles.onPhone.pageDescription')}
+      >
+        {opened && (
+          <RolePhonePage
+            venueId={venueId}
+            role={opened}
+            roles={roles}
+            departments={departments}
+            onDone={() => setIsOpen(false)}
+          />
+        )}
+      </FormDialog>
+    </div>
+  );
+}
