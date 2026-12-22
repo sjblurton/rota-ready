@@ -93,7 +93,7 @@ export function TimeBox({
         <NativeSelect
           ref={hourRef}
           onBlur={onBlur}
-          className="w-16 shrink-0 [&_[data-slot=native-select-icon]]:hidden [&_select]:h-10 [&_select]:border-0 [&_select]:bg-transparent [&_select]:px-2 [&_select]:pr-2 [&_select]:text-xl [&_select]:font-semibold [&_select]:tabular-nums [&_select]:ring-0 dark:[&_select]:bg-transparent"
+          className="w-16 shrink-0 [&_[data-slot=native-select-icon]]:hidden [&_select]:h-10 [&_select]:border-0 [&_select]:bg-transparent [&_select]:px-2 [&_select]:pr-2 [&_select]:text-xl [&_select]:font-semibold [&_select]:tabular-nums [&_select]:ring-0 [&_select]:focus-visible:border-0 [&_select]:focus-visible:ring-0 [&_select]:aria-invalid:ring-0 dark:[&_select]:bg-transparent"
           aria-label={t('timeBox.hour', { name })}
           aria-invalid={invalid}
           aria-describedby={describedBy}
@@ -120,7 +120,7 @@ export function TimeBox({
           :
         </span>
         <NativeSelect
-          className="w-16 shrink-0 [&_[data-slot=native-select-icon]]:hidden [&_select]:h-10 [&_select]:border-0 [&_select]:bg-transparent [&_select]:px-2 [&_select]:pr-2 [&_select]:text-xl [&_select]:font-semibold [&_select]:tabular-nums [&_select]:ring-0 dark:[&_select]:bg-transparent"
+          className="w-16 shrink-0 [&_[data-slot=native-select-icon]]:hidden [&_select]:h-10 [&_select]:border-0 [&_select]:bg-transparent [&_select]:px-2 [&_select]:pr-2 [&_select]:text-xl [&_select]:font-semibold [&_select]:tabular-nums [&_select]:ring-0 [&_select]:focus-visible:border-0 [&_select]:focus-visible:ring-0 [&_select]:aria-invalid:ring-0 dark:[&_select]:bg-transparent"
           aria-label={t('timeBox.minutes', { name })}
           aria-invalid={invalid}
           aria-describedby={describedBy}

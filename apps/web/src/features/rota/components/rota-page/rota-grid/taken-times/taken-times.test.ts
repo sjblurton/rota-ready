@@ -187,6 +187,41 @@ describe('a Shift that runs until close, seen from another Shift added the same 
   });
 });
 
+describe('end times from a Start inside Unavailable time', () => {
+  const morning = { ...day, shifts: [], unavailableTimes: [{ startsAt: '07:00', endsAt: '10:00' }] };
+
+  it.each([
+    ['08:15', 'unavailable'],
+    ['10:00', 'unavailable'],
+    ['10:15', 'free'],
+    ['17:00', 'free'],
+  ])('start 08:00, end %s is %s', (time, state) => {
+    expect(endTimeState({ startTime: '08:00', time, day: morning })).toBe(state);
+  });
+
+  it('marks only the end times inside the next day’s Unavailable time', () => {
+    const lateWithTomorrow = {
+      ...day,
+      shifts: [],
+      unavailableTimes: [],
+      nextDayUnavailableTimes: [{ startsAt: null, endsAt: '02:00' }],
+    };
+    expect(
+      ['23:45', '00:15', '02:00', '02:15'].map((time) =>
+        endTimeState({ startTime: '20:00', time, day: lateWithTomorrow }),
+      ),
+    ).toEqual(['free', 'unavailable', 'unavailable', 'free']);
+  });
+
+  it('still says overlaps when the whole Shift runs into another Shift', () => {
+    const withShift = {
+      ...morning,
+      shifts: [{ startsAt: new Date('2026-12-22T12:00:00Z'), endsAt: new Date('2026-12-22T14:00:00Z') }],
+    };
+    expect(endTimeState({ startTime: '08:00', time: '13:00', day: withShift })).toBe('working');
+  });
+});
+
 describe('a day the Staff Member is Unavailable all day', () => {
   const holiday = { ...day, shifts: [], unavailableTimes: [{ startsAt: null, endsAt: null }] };
 

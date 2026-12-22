@@ -70,7 +70,11 @@ export function endTimeState({ startTime, time, day }: EndTimeStateArguments): T
   }
   const startsAt = zonedTimeToUtc({ localDate: day.date, time: startTime, timeZone: day.timeZone });
   const endsAt = shiftEndsAt({ localDate: day.date, startTime, endTime: time, timeZone: day.timeZone });
-  return stateOfInterval({ startsAt, endsAt }, day);
+  if (stateOfInterval({ startsAt, endsAt }, day) === timeState.working) {
+    return timeState.working;
+  }
+  const lastQuarter = { startsAt: new Date(endsAt.getTime() - QUARTER_HOUR_MS), endsAt };
+  return stateOfInterval(lastQuarter, day) === timeState.unavailable ? timeState.unavailable : timeState.free;
 }
 
 type TimesToKeepArguments = {

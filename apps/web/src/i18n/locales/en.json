@@ -606,6 +606,7 @@
       "startTime": "Start",
       "endTime": "End",
       "untilClose": "Until close",
+      "untilCloseStartsAfterClose": "Starts after close",
       "endsAtClose": "Ends at {{time}}: close plus {{closeDownMinutes}} minutes' Close-down Time.",
       "role": "Role",
       "newRole": "New Role…",

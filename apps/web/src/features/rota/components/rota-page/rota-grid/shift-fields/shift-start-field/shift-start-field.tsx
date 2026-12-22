@@ -43,6 +43,9 @@ export function ShiftStartField({ rotaRef, closeOfShiftDepartment, ignoredShiftI
     if (getValues('endTime') === time) {
       setValue('endTime', '');
     }
+    if (untilClose && untilCloseEndsAt({ date, startTime: time }, departmentClose) === null) {
+      setValue('untilClose', false);
+    }
     clearTakenTimes({ startTime: time });
   }
 

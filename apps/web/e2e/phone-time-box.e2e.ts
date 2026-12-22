@@ -126,6 +126,17 @@ test.describe.serial('Picking a Shift’s times by hour and minutes on a phone',
     await expect(dialog.getByText('Shift length: 23 h 30 min')).toBeVisible();
   });
 
+  test('names each select, and announces next day with End', async () => {
+    const dialog = await openAddShift();
+    for (const name of ['Start hour', 'Start minutes', 'End hour', 'End minutes']) {
+      await expect(dialog.getByRole('combobox', { name })).toHaveCount(1);
+    }
+    await pickTime(dialog, 'Start', '20:00');
+    await pickTime(dialog, 'End', '02:00');
+    await expect(dialog.getByRole('combobox', { name: 'End hour' })).toHaveAccessibleDescription(/next day/);
+    await expect(dialog.getByRole('combobox', { name: 'End minutes' })).toHaveAccessibleDescription(/next day/);
+  });
+
   test('looks like the prototype: no chevron, a 44 px box, 20 px semibold digits', async () => {
     const dialog = await openAddShift();
     const box = dialog.getByRole('group', { name: 'Start' });
@@ -135,6 +146,9 @@ test.describe.serial('Picking a Shift’s times by hour and minutes on a phone',
     await expect(hour).toHaveCSS('font-size', '20px');
     await expect(hour).toHaveCSS('font-weight', '600');
     await expect(hour).toHaveCSS('font-variant-numeric', 'tabular-nums');
+    await hour.focus();
+    expect(await hour.evaluate((element) => getComputedStyle(element).boxShadow)).not.toMatch(/[1-9]\d*px/);
+    await expect(box).toHaveCSS('box-shadow', /rgb/);
   });
 
   test('picks a Shift on the hour with one choice of hour, and adds it', async () => {

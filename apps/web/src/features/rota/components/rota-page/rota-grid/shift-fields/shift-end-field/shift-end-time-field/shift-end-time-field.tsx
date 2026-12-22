@@ -48,9 +48,13 @@ export function ShiftEndTimeField({ rotaRef, ignoredShiftId }: ShiftEndTimeField
           hourRef={endTime.field.ref}
           onBlur={endTime.field.onBlur}
           invalid={!!error}
-          describedBy={`${id}-error`}
+          describedBy={chosen?.nextDay ? `${id}-error ${id}-next-day` : `${id}-error`}
         />
-        {chosen?.nextDay && <span className="text-sm font-medium text-primary">{t('rota.shift.nextDay')}</span>}
+        {chosen?.nextDay && (
+          <span id={`${id}-next-day`} className="text-sm font-medium text-primary">
+            {t('rota.shift.nextDay')}
+          </span>
+        )}
       </div>
       {chosen?.lengthMinutes != null && (
         <FieldDescription>

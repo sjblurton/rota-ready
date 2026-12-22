@@ -117,20 +117,30 @@ test.describe.serial('Until Close Shifts', () => {
     await expect(form).toContainText("Ends at 23:30: close plus 30 minutes' Close-down Time.");
   });
 
+  test('unticks Until close, leaving End empty, when Start moves past close', async () => {
+    const form = addShiftDialog();
+    await pickTime(form, 'Start', '23:30');
+    await expect(form.getByRole('checkbox', { name: 'Until close' })).not.toBeChecked();
+    await expect(form.getByRole('checkbox', { name: 'Until close' })).toBeDisabled();
+    await expect(form.getByLabel('End hour')).toHaveValue('');
+    await pickTime(form, 'Start', '17:00');
+    await form.getByRole('checkbox', { name: 'Until close' }).click();
+  });
+
   test('adds it and shows it in the grid as 17:00–close', async () => {
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: plannedWeek })).toHaveText('17:00–close');
   });
 
-  test("refuses an Until Close Shift that starts after the day's last period", async () => {
+  test("disables Until close when the Shift starts after the day's close, and keeps End", async () => {
     await addSamsShiftButton(addDays(plannedWeek, 1)).click();
     const form = addShiftDialog();
+    const untilClose = form.getByRole('checkbox', { name: 'Until close' });
+    await expect(untilClose).toBeEnabled();
     await pickTime(form, 'Start', '17:00');
-    await form.getByRole('checkbox', { name: 'Until close' }).click();
-    await form.getByRole('button', { name: 'Add Shift' }).click();
-    await expect(form.getByRole('checkbox', { name: 'Until close' })).toHaveAccessibleDescription(
-      "The Venue has no opening period ending after this start, so there's no close to end at. Choose an end time instead.",
-    );
+    await expect(untilClose).toBeDisabled();
+    await expect(untilClose).toHaveAccessibleDescription('Starts after close');
+    await expect(form.getByLabel('End hour')).toBeVisible();
     await form.getByRole('button', { name: 'Cancel' }).click();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(plannedWeek, 1) })).toHaveText('');
   });

@@ -185,6 +185,15 @@ test.describe.serial('Hours someone already works on a phone', () => {
     expect(minutes).toEqual({ '00': false, '15': true, '30': true, '45': true });
   });
 
+  test('marks only the End hours inside Unavailable time when Start is inside it', async () => {
+    const dialog = await openAddShift();
+    await pickTime(dialog, 'Start', '22:00');
+    const endHour = dialog.getByLabel('End hour');
+    await expect(endHour.locator('option[value="23"]')).toHaveText('23 · unavailable');
+    await expect(endHour.locator('option[value="08"]')).toHaveText('08 · next day');
+    await expect(endHour.locator('option[value="08"]')).toBeEnabled();
+  });
+
   test('a Shift starting where another one ends can be picked', async () => {
     const dialog = await openAddShift();
     await dialog.getByLabel('Start hour').selectOption('17');
