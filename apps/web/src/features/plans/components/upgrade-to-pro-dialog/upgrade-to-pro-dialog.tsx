@@ -27,6 +27,7 @@ export function UpgradeToProDialog({ loggedIn }: { loggedIn: boolean }) {
           <span className="hidden sm:inline">{t('plans.upgrade.button')}</span>
         </Button>
       }
+      closeButtonOnComputer={false}
       title={t('plans.upgrade.title')}
       description={t('plans.upgrade.description')}
     >

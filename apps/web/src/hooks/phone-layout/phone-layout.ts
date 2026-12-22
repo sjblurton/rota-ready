@@ -43,6 +43,10 @@ function subscribe(onChange: () => void) {
   return () => listeners.delete(onChange);
 }
 
+function isComputerOnServer() {
+  return false;
+}
+
 export function usePhoneLayout() {
-  return useSyncExternalStore(subscribe, isPhoneLayout);
+  return useSyncExternalStore(subscribe, isPhoneLayout, isComputerOnServer);
 }
