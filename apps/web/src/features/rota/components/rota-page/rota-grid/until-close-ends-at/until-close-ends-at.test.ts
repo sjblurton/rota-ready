@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ShiftDepartmentClose } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
-import { shiftStartsAt, untilCloseEndsAt } from './until-close-ends-at';
+import { isStartAfterClose, shiftStartsAt, untilCloseEndsAt } from './until-close-ends-at';
 
 const departmentClose: ShiftDepartmentClose = {
   timeZone: 'Europe/London',
@@ -73,5 +73,15 @@ describe('untilCloseEndsAt', () => {
     it('has no end', () => {
       expect(endsAt).toBeNull();
     });
+  });
+});
+
+describe('isStartAfterClose', () => {
+  it.each([
+    ['17:00', false],
+    ['23:30', true],
+    ['', false],
+  ])('a start of "%s" is %s', (startTime, expected) => {
+    expect(isStartAfterClose({ date: '2026-07-20', startTime }, departmentClose)).toBe(expected);
   });
 });

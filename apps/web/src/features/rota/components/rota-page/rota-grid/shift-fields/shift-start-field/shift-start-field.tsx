@@ -9,7 +9,10 @@ import { Field, FieldTitle } from '@/shadcn/components/ui/field';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { startTimeState } from '@/features/rota/components/rota-page/rota-grid/taken-times/taken-times';
-import { untilCloseEndsAt } from '@/features/rota/components/rota-page/rota-grid/until-close-ends-at/until-close-ends-at';
+import {
+  isStartAfterClose,
+  untilCloseEndsAt,
+} from '@/features/rota/components/rota-page/rota-grid/until-close-ends-at/until-close-ends-at';
 import { useClearTakenTimes } from '@/features/rota/components/rota-page/rota-grid/use-clear-taken-times/use-clear-taken-times';
 import { useDayOfStaffMember } from '@/features/rota/components/rota-page/rota-grid/use-day-of-staff-member/use-day-of-staff-member';
 
@@ -43,7 +46,7 @@ export function ShiftStartField({ rotaRef, closeOfShiftDepartment, ignoredShiftI
     if (getValues('endTime') === time) {
       setValue('endTime', '');
     }
-    if (untilClose && untilCloseEndsAt({ date, startTime: time }, departmentClose) === null) {
+    if (untilClose && isStartAfterClose({ date, startTime: time }, departmentClose)) {
       setValue('untilClose', false);
     }
     clearTakenTimes({ startTime: time });

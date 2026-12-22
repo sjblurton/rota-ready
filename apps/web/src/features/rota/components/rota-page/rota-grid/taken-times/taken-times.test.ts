@@ -199,7 +199,7 @@ describe('end times from a Start inside Unavailable time', () => {
     expect(endTimeState({ startTime: '08:00', time, day: morning })).toBe(state);
   });
 
-  it('marks only the end times inside the next day’s Unavailable time', () => {
+  it('marks the next day’s Unavailable time and a Shift running on through it', () => {
     const lateWithTomorrow = {
       ...day,
       shifts: [],
@@ -210,7 +210,7 @@ describe('end times from a Start inside Unavailable time', () => {
       ['23:45', '00:15', '02:00', '02:15'].map((time) =>
         endTimeState({ startTime: '20:00', time, day: lateWithTomorrow }),
       ),
-    ).toEqual(['free', 'unavailable', 'unavailable', 'free']);
+    ).toEqual(['free', 'unavailable', 'unavailable', 'unavailable']);
   });
 
   it('still says overlaps when the whole Shift runs into another Shift', () => {
@@ -219,6 +219,34 @@ describe('end times from a Start inside Unavailable time', () => {
       shifts: [{ startsAt: new Date('2026-12-22T12:00:00Z'), endsAt: new Date('2026-12-22T14:00:00Z') }],
     };
     expect(endTimeState({ startTime: '08:00', time: '13:00', day: withShift })).toBe('working');
+  });
+});
+
+describe('end times that run through Unavailable time', () => {
+  const midday = { ...day, shifts: [], unavailableTimes: [{ startsAt: '10:00', endsAt: '12:00' }] };
+
+  it.each([
+    ['06:00', '09:45', 'free'],
+    ['06:00', '10:15', 'unavailable'],
+    ['06:00', '14:00', 'unavailable'],
+    ['12:00', '14:00', 'free'],
+    ['11:00', '11:30', 'unavailable'],
+    ['11:00', '12:00', 'unavailable'],
+    ['11:00', '14:00', 'free'],
+  ])('start %s, end %s is %s', (startTime, time, state) => {
+    expect(endTimeState({ startTime, time, day: midday })).toBe(state);
+  });
+
+  it('marks an end that runs on into the next day’s Unavailable time', () => {
+    const tomorrow = {
+      ...day,
+      shifts: [],
+      unavailableTimes: [],
+      nextDayUnavailableTimes: [{ startsAt: '01:00', endsAt: '03:00' }],
+    };
+    expect(
+      ['00:45', '01:15', '04:00'].map((time) => endTimeState({ startTime: '20:00', time, day: tomorrow })),
+    ).toEqual(['free', 'unavailable', 'unavailable']);
   });
 });
 
