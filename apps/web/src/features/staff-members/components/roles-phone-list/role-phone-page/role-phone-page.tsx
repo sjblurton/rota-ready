@@ -20,12 +20,20 @@ export function RolePhonePage({ venueId, role, roles, departments, onDone }: Rol
     <div className="flex flex-col gap-6 divide-y [&>*:not(:first-child)]:pt-6">
       <RenameRoleForm venueId={venueId} role={role} onDone={onDone} />
       {otherDepartments.length > 0 && (
-        <MoveRoleForm venueId={venueId} role={role} others={otherDepartments} onDone={onDone} />
+        <MoveRoleForm
+          venueId={venueId}
+          role={role}
+          others={otherDepartments}
+
+          onDone={onDone}
+        />
       )}
       {sameDepartment.length > 0 && (
         <MergeRoleForm venueId={venueId} role={role} others={sameDepartment} onDone={onDone} />
       )}
-      <ArchiveRoleDialog venueId={venueId} role={role} onDone={onDone} />
+      <div>
+        <ArchiveRoleDialog venueId={venueId} role={role} onDone={onDone} />
+      </div>
     </div>
   );
 }

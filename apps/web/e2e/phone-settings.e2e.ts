@@ -165,30 +165,6 @@ test.describe.serial('Settings on a phone', () => {
     await expect(menu()).toBeVisible();
   });
 
-  test('still shows and opens every line when Opening Hours fail to load', async () => {
-    await line('Departments').click();
-    await page.route(
-      (url) => url.pathname.endsWith('/opening-hours'),
-      (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }),
-    );
-    await dialog('Departments').getByRole('button', { name: 'Add a Department' }).click();
-    await dialog('Add a Department').getByLabel('Name of the new Department').fill('Terrace');
-    await dialog('Add a Department').getByRole('button', { name: 'Add Department' }).click();
-    await expect(dialog('Add a Department')).toBeHidden();
-    await expect(dialog('Departments').getByRole('button', { name: 'Terrace' })).toBeVisible();
-    await dialog('Departments').getByRole('button', { name: 'Close' }).click();
-    await expect(line('Opening Hours')).toContainText('The usual week');
-    await line('Roles').click();
-    await expect(dialog('Roles')).toBeVisible();
-    await page.goBack();
-    await expect(dialog('Roles')).toBeHidden();
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
-  });
-
-  async function expectFillsTheScreen(name: string, screen: { width: number; height: number }) {
-    await expect.poll(() => dialog(name).boundingBox()).toMatchObject({ x: 0, y: 0, ...screen });
-  }
-
   async function openRole(name: string) {
     await line('Roles').click();
     await dialog('Roles').getByRole('button', { name }).click();
@@ -254,7 +230,9 @@ test.describe.serial('Settings on a phone', () => {
     await openRole('Server');
     await expect(dialog('Server').getByLabel(/^Merge Server into/)).toBeHidden();
     await page.goBack();
-    await openRole('Runner');
+    await expect(dialog('Server')).toBeHidden();
+    await dialog('Roles').getByRole('button', { name: 'Runner' }).click();
+    await expect(dialog('Runner')).toBeVisible();
     await dialog('Runner').getByLabel('Merge Runner into').selectOption('Cook');
     await dialog('Runner').getByRole('button', { name: 'Merge', exact: true }).click();
     await expect(dialog('Runner')).toBeHidden();
@@ -272,6 +250,26 @@ test.describe.serial('Settings on a phone', () => {
     await expect(dialog('Roles').getByRole('button', { name: 'Server' })).toBeHidden();
     await page.goBack();
     await expect(line('Roles')).toContainText('1 Role');
+  });
+
+  test('still shows and opens every line when Opening Hours fail to load', async () => {
+    await line('Departments').click();
+    await page.route(
+      (url) => url.pathname.endsWith('/opening-hours'),
+      (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }),
+    );
+    await dialog('Departments').getByRole('button', { name: 'Add a Department' }).click();
+    await dialog('Add a Department').getByLabel('Name of the new Department').fill('Terrace');
+    await dialog('Add a Department').getByRole('button', { name: 'Add Department' }).click();
+    await expect(dialog('Add a Department')).toBeHidden();
+    await expect(dialog('Departments').getByRole('button', { name: 'Terrace' })).toBeVisible();
+    await dialog('Departments').getByRole('button', { name: 'Close' }).click();
+    await expect(line('Opening Hours')).toContainText('The usual week');
+    await line('Roles').click();
+    await expect(dialog('Roles')).toBeVisible();
+    await page.goBack();
+    await expect(dialog('Roles')).toBeHidden();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
   test('opens the other parts full screen and Back returns to the menu', async () => {
