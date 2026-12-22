@@ -23,6 +23,8 @@ test.describe.serial('The phone Staff Member panel', () => {
   let context: BrowserContext;
   let page: Page;
   let venueId: string;
+  let owner: Owner;
+  let longName: string;
   let publishedWeek: string;
   let draftWeek: string;
 
@@ -44,13 +46,13 @@ test.describe.serial('The phone Staff Member panel', () => {
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    const owner: Owner = await signUpOwner(baseURL);
+    owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     venueId = venue.id;
     const chef = await addRole(owner, { venueId, name: 'Chef' });
     const ana = await addStaffMember(owner, venueId, { name: 'Ana Ash', roleId: chef.id, email: 'ana@example.com' });
     await addStaffMember(owner, venueId, { name: 'Bo Birch', roleId: chef.id, email: 'bo@example.com' });
-    const longName = 'Bartholomew Featherstonehaugh-Cholmondeley';
+    longName = 'Bartholomew Featherstonehaugh-Cholmondeley';
     const long = await addStaffMember(owner, venueId, { name: longName, roleId: chef.id, email: 'long@example.com' });
     await setStaffMemberHours(owner, { venueId, staffMemberId: long.id, hours: { targetHours: 10, maximumHours: 20 } });
     const cy = await addStaffMember(owner, venueId, { name: 'Cy Cole', roleId: chef.id, email: 'cy@example.com' });
@@ -229,6 +231,34 @@ test.describe.serial('The phone Staff Member panel', () => {
       });
     }
   }
+
+  for (const size of [phone360, { width: 384, height: 832 }]) {
+    test(`keeps a long name to one line at ${size.width} px, and the panel shows all of it`, async () => {
+      await page.setViewportSize(size);
+      await openWeek(draftWeek);
+      const nameOf = (name: string) =>
+        page.getByRole('button', { name: new RegExp(`^${name}`) }).getByText(name, { exact: true });
+      const short = await nameOf('Ana Ash').boundingBox();
+      const long = await nameOf(longName).boundingBox();
+      expect(long?.height ?? 0).toBeLessThanOrEqual((short?.height ?? 0) + 2);
+      await openPanelOf('Bartholomew');
+      await expect(page.getByRole('dialog', { name: longName })).toBeVisible();
+      await page.getByRole('dialog', { name: longName }).getByRole('button', { name: 'Back to the Rota' }).click();
+    });
+  }
+
+  test('shows the full name in a tooltip on hover, only when the name is cut', async ({ browser }) => {
+    const mouseContext = await browser.newContext({ viewport: phone360 });
+    const mousePage = await openPageIn(mouseContext);
+    await logIn(mousePage, owner, venueName);
+    await mousePage.goto(`/venues/${venueId}/rota/${draftWeek}`);
+    const grid = mousePage.getByRole('table', { name: 'Rota' });
+    await grid.getByText('Ana Ash', { exact: true }).hover();
+    await expect(mousePage.getByRole('tooltip')).toHaveCount(0);
+    await grid.getByText(longName, { exact: true }).hover();
+    await expect(mousePage.getByRole('tooltip')).toHaveText(longName);
+    await mouseContext.close();
+  });
 
   test('removes a Staff Member from the week with the icon button, after the confirmation', async () => {
     await openWeek(draftWeek);
