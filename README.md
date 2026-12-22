@@ -397,6 +397,8 @@ To see what Draft with AI sent to Claude and what came back, put a logging proxy
 
 One address serves everything. A small proxy sends `/auth/v1` to the local Supabase sign-in service and everything else to the web app, so a phone needs nothing from your computer but that address. It works for any PR, because it doesn't depend on the PR's own `vite.config.ts`.
 
+The proxy sends `Cache-Control: no-store` on every response and clears the browser's cache on its first page load, so a phone that opened an earlier PR at the same address never shows its old files. See `docs/phone-testing.md`.
+
 It only runs against the local database and the local sign-in service. If `DATABASE_URL` or `SUPABASE_URL` points anywhere else, it stops.
 
 **Through a Cloudflare Tunnel (the default).** The link is a subdomain of your own domain, behind Cloudflare Access, so only your email can open it. The seeded password is in this public repo and Draft with AI can spend money, so the command never opens the tunnel unprotected:
@@ -450,7 +452,8 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm --filter @rota-ready/web e2e:dev-servers` | The journey on the dev servers and the dev database. Use it on purpose only. |
 | `pnpm --filter @rota-ready/web screens` | Takes the key screens on their own servers and database, as `e2e` does, and compares each with its committed PNG in `apps/web/e2e/__screens__/`. Never rewrites a PNG unless you add `--update-snapshots=changed`. |
 | `pnpm screenshots` | Seeds the busy Venue into a database of its own on its own servers, as `e2e` does, then saves the README's and landing page's screenshots to `docs/images/` as WebP, and the Draft with AI GIF. Fails if any image is 200 KB or more. |
-| `pnpm lint` | ESLint, type-aware, including the React Compiler rules and the repo's own `code-style` rules, with warnings treated as errors. |
+| `pnpm lint` | ESLint, type-aware, including the React Compiler rules and the repo's own `code-style` rules, with warnings treated as errors. Then `pnpm check:structure`. |
+| `pnpm check:structure` | The web app's file-structure tests (`apps/web/__test__/`): item placement, route file names, shadcn picture samples, theme contrast. They only read files. |
 | `pnpm knip` | Fails on a file, export or package nothing uses (`knip.json`). Run `pnpm install` first, so it sees the generated Prisma client. |
 | `pnpm format` | Formats the repo with Prettier (`.prettierrc.json`). |
 | `pnpm format:check` | Checks the formatting without changing files, as CI's `Formatting` job does on every run. |
