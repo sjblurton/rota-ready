@@ -16,6 +16,7 @@ export function RegenerateStaffLinkDialog({ venueId, staffMember }: RegenerateSt
 
   function ask() {
     askToConfirm({
+      actionKey: `regenerate-staff-link:${staffMember.id}`,
       title: t('staffLink.regenerate.title', { firstName }),
       consequence: t('staffLink.regenerate.description', { firstName }),
       confirmLabel: t('staffLink.regenerate.confirm'),

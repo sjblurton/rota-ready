@@ -20,6 +20,7 @@ export function useLeaveGuard({ onLeave }: { onLeave: () => void }): LeaveGuard 
       return;
     }
     askToConfirm({
+      actionKey: 'leave-without-saving',
       title: t('leaveGuard.title'),
       consequence: t('leaveGuard.description'),
       confirmLabel: t('leaveGuard.discard'),

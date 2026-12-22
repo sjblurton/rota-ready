@@ -16,6 +16,7 @@ export function ArchiveStaffMemberDialog({ venueId, staffMember, onArchived }: A
 
   function ask() {
     askToConfirm({
+      actionKey: `archive-staff-member:${staffMember.id}`,
       title: t('staff.archive.title', { name: staffMember.name }),
       consequence: t('staff.archive.description'),
       confirmLabel: t('staff.archive.confirm'),

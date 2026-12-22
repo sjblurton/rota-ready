@@ -44,6 +44,7 @@ export function useAskShiftChanged(rotaRef: RotaRef) {
     );
 
     askToConfirm({
+      actionKey: `shift-changed:${conflict.now.id}`,
       title: t('rota.shiftChanged.title'),
       consequence: `${t('rota.shiftChanged.description')} ${t(`rota.shiftChanged.${action}.note`)}`,
       lines: changes.length === 0 ? [t('rota.shiftChanged.nothingShown')] : changes,

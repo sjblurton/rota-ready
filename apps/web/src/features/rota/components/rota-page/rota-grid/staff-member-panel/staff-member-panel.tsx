@@ -79,8 +79,9 @@ export function StaffMemberPanel({
               staffMember={staffMember}
               layout="phone"
               beforeRemoving={() => {
-                rememberWhereFocusGoes();
+                const next = rememberWhereFocusGoes();
                 setOpen(false);
+                return next;
               }}
             />
           </div>

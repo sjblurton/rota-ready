@@ -12,7 +12,7 @@ interface RemoveFromRotaButtonProps {
   rotaRef: RotaRef;
   staffMember: StaffMember;
   layout?: 'computer' | 'phone' | 'phone-icon';
-  beforeRemoving?: () => void;
+  beforeRemoving?: () => HTMLElement | null;
 }
 
 export function RemoveFromRotaButton({
@@ -54,17 +54,19 @@ export function RemoveFromRotaButton({
     toastApiError(t, error);
   }
 
-  function removeNow() {
+  function removeAtOnce() {
     beforeRemoving?.();
-    return remove.mutateAsync();
+    void remove.mutateAsync().catch(sayNotRemoved);
   }
 
   if (shiftCount === 0) {
-    return trigger({ disabled: remove.isPending, onClick: () => void removeNow().catch(sayNotRemoved) });
+    return trigger({ disabled: remove.isPending, onClick: removeAtOnce });
   }
 
   function ask() {
+    let nextFocus: HTMLElement | null = null;
     askToConfirm({
+      actionKey: `remove-from-rota:${rotaRef.weekStart}:${staffMember.id}`,
       title: t('rota.removeRow.title', { name: staffMember.name, count: shiftCount }),
       consequence:
         status === rotaStatus.published
@@ -72,7 +74,11 @@ export function RemoveFromRotaButton({
           : t('rota.removeRow.description', { count: shiftCount }),
       confirmLabel: t('rota.removeRow.confirm'),
       isDestructive: true,
-      onConfirm: removeNow,
+      onConfirm: () => {
+        nextFocus = beforeRemoving?.() ?? null;
+        return remove.mutateAsync();
+      },
+      focusIfOpenerGone: () => nextFocus,
     });
   }
 

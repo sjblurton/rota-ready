@@ -38,6 +38,7 @@ export function DeleteShiftDialog({ rotaRef, shift, summary, isOpen, isDisabled,
 
   function ask() {
     askToConfirm({
+      actionKey: `delete-shift:${shift.id}`,
       title: t('rota.deleteShift.title'),
       consequence: t('rota.deleteShift.description', summary),
       confirmLabel: t('rota.deleteShift.confirm'),

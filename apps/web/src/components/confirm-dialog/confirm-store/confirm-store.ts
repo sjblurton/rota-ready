@@ -5,6 +5,7 @@ import { apiErrorMessage } from '@/i18n/api-error-message';
 import { isApiDown } from '@/lib/api/api';
 
 export interface ConfirmRequest {
+  actionKey: string;
   title: string;
   consequence: string;
   lines?: string[];
@@ -12,6 +13,7 @@ export interface ConfirmRequest {
   isDestructive?: boolean;
   isAcknowledgement?: boolean;
   onConfirm: () => Promise<unknown>;
+  focusIfOpenerGone?: () => HTMLElement | null;
 }
 
 interface AskedConfirm {
@@ -27,6 +29,7 @@ interface ConfirmState {
   failure: { error: unknown } | null;
   ask: (request: ConfirmRequest) => void;
   confirm: () => void;
+  run: (request: ConfirmRequest) => void;
   close: () => void;
 }
 
@@ -36,19 +39,17 @@ function focusedElement() {
 
 function sayNotDone(request: ConfirmRequest, error: unknown) {
   const t = i18n.getFixedT(null, 'translation');
-  toast.error(t('confirm.notDone', { title: request.title }), {
+  const id = toast.error(t('confirm.notDone', { title: request.title }), {
     description: isApiDown(error) ? undefined : apiErrorMessage(t, error),
     duration: Infinity,
-    cancel: { label: t('dialog.close'), onClick: () => toast.dismiss() },
-    action: {
-      label: t('confirm.tryAgain'),
-      onClick: () => void request.onConfirm().catch((retryError: unknown) => sayNotDone(request, retryError)),
-    },
+    cancel: { label: t('dialog.close'), onClick: () => toast.dismiss(id) },
+    action: { label: t('confirm.tryAgain'), onClick: () => useConfirmStore.getState().run(request) },
   });
 }
 
 export const useConfirmStore = create<ConfirmState>()((set, get) => {
-  const isStillShown = ({ id }: AskedConfirm) => get().isOpen && get().asked?.id === id;
+  const running = new Set<string>();
+  const isShown = ({ actionKey }: ConfirmRequest) => get().isOpen && get().asked?.request.actionKey === actionKey;
 
   return {
     asked: null,
@@ -60,29 +61,39 @@ export const useConfirmStore = create<ConfirmState>()((set, get) => {
       set({
         asked: { id: (asked?.id ?? 0) + 1, request, opener: isOpen && asked ? asked.opener : focusedElement() },
         isOpen: true,
-        isRunning: false,
+        isRunning: running.has(request.actionKey),
         failure: null,
       });
     },
     confirm: () => {
-      const { asked, isRunning } = get();
-      if (!asked || isRunning) {
+      const { asked, run } = get();
+      if (asked) {
+        run(asked.request);
+      }
+    },
+    run: (request) => {
+      if (running.has(request.actionKey)) {
         return;
       }
-      set({ isRunning: true, failure: null });
-      void asked.request
+      running.add(request.actionKey);
+      if (isShown(request)) {
+        set({ isRunning: true, failure: null });
+      }
+      void request
         .onConfirm()
         .then(() => {
-          if (isStillShown(asked)) {
+          running.delete(request.actionKey);
+          if (isShown(request)) {
             set({ isOpen: false });
           }
         })
         .catch((error: unknown) => {
-          if (isStillShown(asked)) {
+          running.delete(request.actionKey);
+          if (isShown(request)) {
             set({ isRunning: false, failure: { error } });
             return;
           }
-          sayNotDone(asked.request, error);
+          sayNotDone(request, error);
         });
     },
     close: () => set({ isOpen: false }),

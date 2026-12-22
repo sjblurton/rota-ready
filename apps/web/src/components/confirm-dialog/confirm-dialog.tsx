@@ -25,9 +25,11 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
 
   function returnFocus(event: Event) {
     event.preventDefault();
-    if (!useConfirmStore.getState().isOpen && asked?.opener?.isConnected) {
-      asked.opener.focus();
+    if (!asked || useConfirmStore.getState().isOpen) {
+      return;
     }
+    const target = asked.opener?.isConnected ? asked.opener : asked.request.focusIfOpenerGone?.();
+    target?.focus();
   }
 
   function confirmAndStayOpen(event: MouseEvent) {

@@ -288,4 +288,34 @@ test.describe.serial('The phone Staff Member panel', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Remove', exact: true }).click();
     await expect(page.getByRole('table', { name: 'Rota' })).not.toContainText('Cy Cole');
   });
+
+  test('on a computer, closing a running removal from the panel leaves focus on the next name, not the page', async ({
+    browser,
+  }) => {
+    const computerContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const computerPage = await openPageIn(computerContext);
+    await logIn(computerPage, owner, venueName);
+    await computerPage.goto(`/venues/${venueId}/rota/${draftWeek}`);
+    await computerPage.getByRole('button', { name: `${longName}: weekends and Bank Holidays` }).click();
+    await computerPage
+      .getByRole('dialog', { name: longName })
+      .getByRole('button', { name: `Remove ${longName} from the Rota` })
+      .click();
+    const held = Promise.withResolvers<undefined>();
+    await computerPage.route('**/api/**', async (route) => {
+      if (route.request().method() === 'DELETE') {
+        await held.promise;
+      }
+      await route.continue();
+    });
+    await computerPage.getByRole('alertdialog').getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(computerPage.locator('[role="dialog"]')).toHaveCount(0);
+    await computerPage.getByRole('alertdialog').getByRole('button', { name: 'Close' }).click();
+    await expect(computerPage.getByRole('alertdialog')).toHaveCount(0);
+    await expect(computerPage.getByRole('button', { name: 'Ana Ash: weekends and Bank Holidays' })).toBeFocused();
+    held.resolve(undefined);
+    await expect(computerPage.getByRole('alertdialog')).toHaveCount(0);
+    await expect(computerPage.getByRole('table', { name: 'Rota' })).not.toContainText(longName);
+    await computerContext.close();
+  });
 });
