@@ -824,7 +824,7 @@ test.describe.serial('The phone Rota', () => {
 
   test('keeps Remove from this Rota reachable on a row with no Shifts', async () => {
     await openWeek(draftWeek);
-    await expect(grid().getByRole('button', { name: `Remove ${longNames[3] ?? ''} from the Rota` })).toBeVisible();
+    await expect(grid().getByRole('button', { name: `Remove ${longNames[3] ?? ''} from this week` })).toBeVisible();
   });
 
   test('has no serious colour or other accessibility violations at 360 px', async () => {
@@ -849,7 +849,7 @@ test.describe.serial('The phone Rota', () => {
     await page.setViewportSize({ width: 800, height: 900 });
     await openWeek(draftWeek);
     await grid()
-      .getByRole('button', { name: `Remove ${longNames[2] ?? ''} from the Rota` })
+      .getByRole('button', { name: `Remove ${longNames[2] ?? ''} from this week` })
       .click();
     const confirmation = page.getByRole('alertdialog');
     await expect(confirmation).toBeVisible();
@@ -873,6 +873,18 @@ test.describe.serial('The phone Rota', () => {
     expect((hoursBox?.x ?? 0) + (hoursBox?.width ?? 0)).toBeLessThanOrEqual(phone360.width);
     expect(hoursBox?.y).toBeGreaterThanOrEqual((nameBox?.y ?? 0) + (nameBox?.height ?? 0) - 1);
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+  });
+
+  test('cuts a long hours line to one line and opens the panel when it is tapped', async () => {
+    await page.setViewportSize({ width: 280, height: 740 });
+    await openWeek(draftWeek);
+    const hours = grid().getByText(/of 37.*30.*max 47.*30/);
+    const box = await hours.boundingBox();
+    expect(box?.height ?? 0).toBeLessThan(24);
+    expect(await hours.evaluate((line) => line.scrollWidth > line.clientWidth)).toBe(true);
+    await hours.tap();
+    await expect(page.getByRole('dialog', { name: longNames[5] ?? '' })).toBeVisible();
+    await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0);
   });
 
   test('puts focus on the new Shift after a Shift is added to an empty day', async () => {
