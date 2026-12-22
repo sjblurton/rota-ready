@@ -1,5 +1,5 @@
 import type { StaffMember } from '@rota-ready/shared';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
@@ -18,9 +18,10 @@ interface StaffMemberPanelProps {
   staffMember: StaffMember;
   isRemoved: boolean;
   canRemove: boolean;
+  details?: ReactNode;
 }
 
-export function StaffMemberPanel({ rotaRef, staffMember, isRemoved, canRemove }: StaffMemberPanelProps) {
+export function StaffMemberPanel({ rotaRef, staffMember, isRemoved, canRemove, details }: StaffMemberPanelProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
   const [open, setOpen] = useState(false);
@@ -31,15 +32,18 @@ export function StaffMemberPanel({ rotaRef, staffMember, isRemoved, canRemove }:
       trigger={
         <Button
           id={rotaRowNameId(staffMember.id)}
-          variant="link"
+          variant={details ? 'ghost' : 'link'}
           className={cn(
-            'h-auto min-h-0 p-0 text-left font-[inherit] whitespace-normal text-inherit underline decoration-dotted underline-offset-4',
-            isPhone && 'min-h-11',
-            isRemoved && 'text-muted-foreground line-through',
+            'h-auto min-h-0 p-0 text-left font-[inherit] whitespace-normal',
+            details
+              ? 'min-h-11 min-w-0 flex-1 items-start justify-start rounded-md p-1'
+              : 'text-inherit underline decoration-dotted underline-offset-4',
+            !details && isPhone && 'min-h-11',
+            !details && isRemoved && 'text-muted-foreground line-through',
           )}
           aria-label={t('rota.staffPanel.open', { name: staffMember.name })}
         >
-          {staffMember.name}
+          {details ?? staffMember.name}
         </Button>
       }
       title={staffMember.name}

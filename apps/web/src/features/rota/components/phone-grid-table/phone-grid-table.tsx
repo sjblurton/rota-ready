@@ -12,7 +12,8 @@ interface PhoneGridCell {
 
 export interface PhoneGridRow {
   staffMember: { id: string; name: string };
-  name?: ReactNode;
+  opener?: (details: ReactNode) => ReactNode;
+  action?: ReactNode;
   isRemoved: boolean;
   hours: ReactNode;
   badges: ReactNode;
@@ -35,12 +36,13 @@ export function PhoneGridTable({ days, rows }: PhoneGridTableProps) {
           ))}
         </tr>
       </thead>
-      {rows.map(({ staffMember, name, isRemoved, hours, badges, cell }) => (
+      {rows.map(({ staffMember, opener, action, isRemoved, hours, badges, cell }) => (
         <tbody key={staffMember.id}>
           <tr>
             <PhoneRowHeading
               staffMember={staffMember}
-              name={name}
+              opener={opener}
+              action={action}
               isRemoved={isRemoved}
               hours={hours}
               badges={badges}

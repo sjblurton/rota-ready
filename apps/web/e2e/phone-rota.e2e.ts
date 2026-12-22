@@ -824,7 +824,7 @@ test.describe.serial('The phone Rota', () => {
 
   test('keeps Remove from this Rota reachable on a row with no Shifts', async () => {
     await openWeek(draftWeek);
-    await expect(grid().getByRole('button', { name: `Remove ${longNames[3] ?? ''} from the Rota` })).toBeVisible();
+    await expect(grid().getByRole('button', { name: `Remove ${longNames[3] ?? ''} from this week` })).toBeVisible();
   });
 
   test('has no serious colour or other accessibility violations at 360 px', async () => {
@@ -849,7 +849,7 @@ test.describe.serial('The phone Rota', () => {
     await page.setViewportSize({ width: 800, height: 900 });
     await openWeek(draftWeek);
     await grid()
-      .getByRole('button', { name: `Remove ${longNames[2] ?? ''} from the Rota` })
+      .getByRole('button', { name: `Remove ${longNames[2] ?? ''} from this week` })
       .click();
     const confirmation = page.getByRole('alertdialog');
     await expect(confirmation).toBeVisible();

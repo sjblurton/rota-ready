@@ -679,6 +679,7 @@
     "removeRow": {
       "button": "Remove",
       "label": "Remove {{name}} from the Rota",
+      "fromWeek": "Remove {{name}} from this week",
       "removedFromRota": "Removed from Rota",
       "title_one": "Remove {{name}} and their {{count}} Shift?",
       "title_other": "Remove {{name}} and their {{count}} Shifts?",

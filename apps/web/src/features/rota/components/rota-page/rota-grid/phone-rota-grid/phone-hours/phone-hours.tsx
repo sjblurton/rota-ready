@@ -16,7 +16,7 @@ export function PhoneHours({ hours }: { hours: StaffMemberWeekHours | undefined 
     overBy === null && targetMinutes !== null && maximumMinutes !== null ? { targetMinutes, maximumMinutes } : null;
   const worked = duration(workedMinutes);
   return (
-    <p
+    <span
       className={
         overBy === null
           ? 'ml-auto flex max-w-full items-center gap-1 text-sm text-muted-foreground'
@@ -39,6 +39,6 @@ export function PhoneHours({ hours }: { hours: StaffMemberWeekHours | undefined 
           limit: duration(limit),
         })}
       {overBy !== null && <span className="sr-only">{t('rota.hours.over', { over: duration(overBy) })}</span>}
-    </p>
+    </span>
   );
 }

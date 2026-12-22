@@ -50,6 +50,7 @@ test.describe.serial('The phone Staff Member panel', () => {
     const chef = await addRole(owner, { venueId, name: 'Chef' });
     const ana = await addStaffMember(owner, venueId, { name: 'Ana Ash', roleId: chef.id, email: 'ana@example.com' });
     await addStaffMember(owner, venueId, { name: 'Bo Birch', roleId: chef.id, email: 'bo@example.com' });
+    const cy = await addStaffMember(owner, venueId, { name: 'Cy Cole', roleId: chef.id, email: 'cy@example.com' });
     await setStaffMemberHours(owner, { venueId, staffMemberId: ana.id, hours: { targetHours: 10, maximumHours: 20 } });
     context = await browser.newContext({ viewport: phone360, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     page = await openPageIn(context);
@@ -66,6 +67,11 @@ test.describe.serial('The phone Staff Member panel', () => {
         { staffMemberId: ana.id, date: addDays(week, day), startTime: '09:00', endTime: '13:00' },
       );
     }
+    await addShift(
+      owner,
+      { id: venueId, timeZone: 'Europe/London' },
+      { staffMemberId: cy.id, date: addDays(draftWeek, SATURDAY), startTime: '10:00', endTime: '14:00' },
+    );
     await publishWeek(owner, { venueId, weekStart: publishedWeek });
   });
 
@@ -129,5 +135,50 @@ test.describe.serial('The phone Staff Member panel', () => {
     await panel.getByRole('button', { name: 'Remove Bo Birch from the Rota' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('table', { name: 'Rota' })).not.toContainText('Bo Birch');
+  });
+
+  test('opens from the details beside the name, not only the name', async () => {
+    await openWeek(publishedWeek);
+    await page
+      .getByRole('table', { name: 'Rota' })
+      .getByText(/4h.*10h.*max 20h/)
+      .click();
+    await expect(panelOf('Ana Ash')).toBeVisible();
+    await panelOf('Ana Ash').getByRole('button', { name: 'Back to the Rota' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('keeps the details button and the Remove icon button apart, at least 44 px each, at 360 px', async ({
+    browserName,
+  }, testInfo) => {
+    await openWeek(draftWeek);
+    const details = page.getByRole('button', { name: 'Ana Ash: weekends and Bank Holidays' });
+    const remove = page.getByRole('button', { name: 'Remove Ana Ash from this week' });
+    const detailsBox = await details.boundingBox();
+    const iconBox = await remove.boundingBox();
+    expect(iconBox?.width ?? 0).toBeGreaterThanOrEqual(minimumTapHeight);
+    expect(iconBox?.height ?? 0).toBeGreaterThanOrEqual(minimumTapHeight);
+    expect(detailsBox?.height ?? 0).toBeGreaterThanOrEqual(minimumTapHeight);
+    expect((detailsBox?.x ?? 0) + (detailsBox?.width ?? 0)).toBeLessThanOrEqual(iconBox?.x ?? 0);
+    expect((iconBox?.x ?? 0) + (iconBox?.width ?? 0)).toBeLessThanOrEqual(phone360.width);
+    await expect(page.getByRole('button', { name: 'Remove Ana Ash from the Rota' })).toHaveCount(0);
+    await screenshotStep(page, { browserName, testInfo });
+    await screenshotCloseUp(page.getByRole('table', { name: 'Rota' }).locator('tbody').first(), {
+      name: 'row-header',
+      browserName,
+      testInfo,
+    });
+  });
+
+  test('removes a Staff Member from the week with the icon button, after the confirmation', async () => {
+    await openWeek(draftWeek);
+    await page.getByRole('button', { name: 'Remove Cy Cole from this week' }).click();
+    const confirmation = page.getByRole('alertdialog');
+    await expect(confirmation).toContainText('Remove Cy Cole and their 1 Shift?');
+    await confirmation.getByRole('button', { name: 'Keep them' }).click();
+    await expect(page.getByRole('table', { name: 'Rota' })).toContainText('Cy Cole');
+    await page.getByRole('button', { name: 'Remove Cy Cole from this week' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(page.getByRole('table', { name: 'Rota' })).not.toContainText('Cy Cole');
   });
 });
