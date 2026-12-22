@@ -5,7 +5,7 @@ import { isStartAfterClose, shiftStartsAt, untilCloseEndsAt } from './until-clos
 const departmentClose: ShiftDepartmentClose = {
   timeZone: 'Europe/London',
   closeDownMinutes: 30,
-  days: [{ date: '2026-07-20', closedDay: null, opensAt: [], closesAt: ['2026-07-20T21:00:00.000Z'] }],
+  days: [{ date: '2026-07-20', closedDay: null, closesAt: ['2026-07-20T21:00:00.000Z'] }],
   departmentNameIfSeveral: null,
 };
 
