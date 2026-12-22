@@ -39,14 +39,11 @@ function headersFor({ incoming, request, runId }) {
   return headers;
 }
 
-const CONDITIONAL_HEADERS = ['if-none-match', 'if-modified-since', 'if-range'];
+const CONDITIONAL_HEADERS = new Set(['if-none-match', 'if-modified-since', 'if-range']);
 
 function headersToUpstream({ request, upstream }) {
-  const headers = { ...request.headers, host: upstream.host };
-  for (const name of CONDITIONAL_HEADERS) {
-    delete headers[name];
-  }
-  return headers;
+  const kept = Object.entries(request.headers).filter(([name]) => !CONDITIONAL_HEADERS.has(name));
+  return { ...Object.fromEntries(kept), host: upstream.host };
 }
 
 function forward({ request, response, upstream, runId }) {
