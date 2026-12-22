@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate, weekDays, type Venue } from '@rota-ready/shared';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import {
   addClosedSpecialDay,
   addRole,
@@ -60,8 +60,8 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
 
   async function addSamsShift({ day, startTime, endTime }: AddSamsShiftArguments) {
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(day)}` }).click();
-    await addShiftDialog().getByLabel('Start').selectOption(startTime);
-    await addShiftDialog().getByLabel('End').selectOption(endTime);
+    await pickTime(addShiftDialog(), 'Start', startTime);
+    await pickTime(addShiftDialog(), 'End', endTime);
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -145,7 +145,7 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
     await expect(editShiftDialog().getByRole('listitem')).toHaveText([
       'This Shift has already started. You can still save it.',
     ]);
-    await editShiftDialog().getByLabel('End').selectOption('18:00');
+    await pickTime(editShiftDialog(), 'End', '18:00');
     await editShiftDialog().getByRole('button', { name: 'Save changes' }).click();
     await expect(editShiftDialog()).toBeHidden();
     await expect(rotaCell({ day: lastWeek, weekStart: lastWeek })).toHaveText('09:00–18:00');

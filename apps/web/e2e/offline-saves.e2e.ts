@@ -1,6 +1,6 @@
 import { addDays, departmentListSchema, formatLocalDate, type Shift } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Locator, type Page, type Request } from '@playwright/test';
-import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openPageIn, screenshotCloseUp, screenshotStep, pickTime, expectTime } from './journey-page';
 import {
   addRole,
   addShiftNeed,
@@ -133,8 +133,8 @@ test.describe.serial('Saving with no signal, on a phone', () => {
       .getByRole('button', { name: `Add Shift for Sam Jones, ${day}` })
       .click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
-    await dialog.getByLabel('Start').selectOption('09:00');
-    await dialog.getByLabel('End').selectOption('17:00');
+    await pickTime(dialog, 'Start', '09:00');
+    await pickTime(dialog, 'End', '17:00');
     await goOffline();
     writesSent.length = 0;
 
@@ -144,8 +144,8 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     expect(await zIndexOf(page.locator('[data-sonner-toaster]'))).toBeGreaterThan(await zIndexOf(dialog));
     await expect(notSavedToast()).toBeInViewport();
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByLabel('Start')).toHaveValue('09:00');
-    await expect(dialog.getByLabel('End')).toHaveValue('17:00');
+    await expectTime(dialog, 'Start', '09:00');
+    await expectTime(dialog, 'End', '17:00');
     await expect(grid().getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toHaveCount(0);
     await screenshotCloseUp(page.locator('body'), { name: 'not-saved', browserName, testInfo });
 
@@ -158,8 +158,8 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     await grid()
       .getByRole('button', { name: `Add Shift for Sam Jones, ${day}` })
       .click();
-    await dialog.getByLabel('Start').selectOption('09:00');
-    await dialog.getByLabel('End').selectOption('17:00');
+    await pickTime(dialog, 'Start', '09:00');
+    await pickTime(dialog, 'End', '17:00');
 
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
 
@@ -244,8 +244,8 @@ test.describe.serial('Saving with no signal, on a phone', () => {
       .getByRole('button', { name: `Add Shift for Sam Jones, ${day}` })
       .click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
-    await dialog.getByLabel('Start').selectOption('10:00');
-    await dialog.getByLabel('End').selectOption('15:00');
+    await pickTime(dialog, 'Start', '10:00');
+    await pickTime(dialog, 'End', '15:00');
     await page.route(
       (url) => url.pathname.endsWith('/shifts'),
       async (route) => {

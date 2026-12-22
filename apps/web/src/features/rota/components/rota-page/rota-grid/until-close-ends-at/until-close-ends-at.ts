@@ -13,3 +13,10 @@ export function untilCloseEndsAt({ date, startTime }: ShiftStart, departmentClos
   const startsAt = shiftStartsAt({ date, startTime }, departmentClose.timeZone);
   return startsAt && untilCloseEndIn(startsAt, departmentClose);
 }
+
+export function isStartAfterClose({ date, startTime }: ShiftStart, departmentClose: ShiftDepartmentClose): boolean {
+  return (
+    shiftStartsAt({ date, startTime }, departmentClose.timeZone) !== null &&
+    untilCloseEndsAt({ date, startTime }, departmentClose) === null
+  );
+}
