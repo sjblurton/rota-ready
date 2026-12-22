@@ -1,3 +1,4 @@
+import { pickTime, expectTime } from '../journey-page';
 import { expect, test } from '@playwright/test';
 import { onAPhone, phoneWidths, settledBox, expectAbove, zIndexOf, phoneHeight } from './setup';
 
@@ -15,8 +16,8 @@ for (const width of phoneWidths) {
     test.describe('when the API cannot be reached while a form dialog is open', () => {
       test.beforeEach(async () => {
         await openAddShift();
-        await dialog().getByLabel('Start').selectOption('09:00');
-        await dialog().getByLabel('End').selectOption('12:00');
+        await pickTime(dialog(), 'Start', '09:00');
+        await pickTime(dialog(), 'End', '12:00');
         await phone.page.route(
           (url) => url.pathname.startsWith('/api/'),
           (route) => route.abort('connectionrefused'),
@@ -39,7 +40,7 @@ for (const width of phoneWidths) {
 
       test('keeps the dialog open, so nothing typed is lost', async () => {
         await expect(apiMessage()).toBeVisible();
-        await expect(dialog().getByLabel('Start')).toHaveValue('09:00');
+        await expectTime(dialog(), 'Start', '09:00');
       });
 
       test.describe('when it comes back', () => {
@@ -64,8 +65,8 @@ for (const width of phoneWidths) {
     test.describe('when a save fails with a message', () => {
       test.beforeEach(async () => {
         await openAddShift();
-        await dialog().getByLabel('Start').selectOption('09:00');
-        await dialog().getByLabel('End').selectOption('12:00');
+        await pickTime(dialog(), 'Start', '09:00');
+        await pickTime(dialog(), 'End', '12:00');
         await phone.page.route(
           (url) => url.pathname.includes('/shifts'),
           (route) =>

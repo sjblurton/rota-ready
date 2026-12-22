@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page, type Response } from '@playwright/test';
-import { fastForwardOnceApiIsIdle, openPageIn, screenshotStep, waitForAnimations } from './journey-page';
+import { fastForwardOnceApiIsIdle, openPageIn, screenshotStep, waitForAnimations, pickTime } from './journey-page';
 import {
   addClosedSpecialDay,
   addDepartment,
@@ -442,8 +442,8 @@ test.describe.serial('The phone Rota', () => {
       .getByRole('button', { name: `Add Shift for ${fifth}, ${emptyDay}` })
       .click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
-    await dialog.getByLabel('Start').selectOption('09:00');
-    await dialog.getByLabel('End').selectOption('17:00');
+    await pickTime(dialog, 'Start', '09:00');
+    await pickTime(dialog, 'End', '17:00');
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
     await expect(dialog).toHaveCount(0);
     const shift = grid().getByRole('button', {
@@ -452,7 +452,7 @@ test.describe.serial('The phone Rota', () => {
     await expect(grid().getByRole('button', { name: `Add Shift for ${fifth}, ${emptyDay}` })).toHaveCount(0);
     await shift.click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
-    await edit.getByLabel('End').selectOption('18:00');
+    await pickTime(edit, 'End', '18:00');
     await edit.getByRole('button', { name: 'Save changes' }).click();
     await expect(
       grid().getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${emptyDay}, 09:00–18:00`) }),
@@ -564,18 +564,18 @@ test.describe.serial('The phone Rota', () => {
       .getByRole('button', { name: `Add Shift for ${fifth}, ${tuesday}` })
       .click();
     const add = page.getByRole('dialog', { name: 'Add a Shift' });
-    await add.getByLabel('Start').selectOption('09:00');
-    await add.getByLabel('End').selectOption('12:00');
+    await pickTime(add, 'Start', '09:00');
+    await pickTime(add, 'End', '12:00');
     await add.getByRole('button', { name: 'Add Shift' }).click();
     await grid()
       .getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${tuesday}, 09:00–12:00`) })
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
-    await edit.getByLabel('End').selectOption('13:00');
+    await pickTime(edit, 'End', '13:00');
     await edit.getByRole('button', { name: 'Add another Shift' }).click();
     const second = page.getByRole('dialog', { name: 'Add a Shift' });
-    await second.getByLabel('Start').selectOption('17:00');
-    await second.getByLabel('End').selectOption('22:00');
+    await pickTime(second, 'Start', '17:00');
+    await pickTime(second, 'End', '22:00');
     await second.getByRole('button', { name: 'Add Shift' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(
@@ -884,8 +884,8 @@ test.describe.serial('The phone Rota', () => {
       .getByRole('button', { name: `Add Shift for ${fifth}, ${wednesday}` })
       .click();
     const add = page.getByRole('dialog', { name: 'Add a Shift' });
-    await add.getByLabel('Start').selectOption('10:00');
-    await add.getByLabel('End').selectOption('14:00');
+    await pickTime(add, 'Start', '10:00');
+    await pickTime(add, 'End', '14:00');
     await add.getByRole('button', { name: 'Add Shift' }).click();
     const added = grid().getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${wednesday}, 10:00–14:00`) });
     await expect(added).toBeFocused();
@@ -900,8 +900,8 @@ test.describe.serial('The phone Rota', () => {
       .click();
     await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Add another Shift' }).click();
     const another = page.getByRole('dialog', { name: 'Add a Shift' });
-    await another.getByLabel('Start').selectOption('16:00');
-    await another.getByLabel('End').selectOption('20:00');
+    await pickTime(another, 'Start', '16:00');
+    await pickTime(another, 'End', '20:00');
     await another.getByRole('button', { name: 'Add Shift' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(
@@ -917,7 +917,7 @@ test.describe.serial('The phone Rota', () => {
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
     await expect(edit.getByText('Changed', { exact: true })).toHaveCount(0);
-    await edit.getByLabel('End').selectOption('17:00');
+    await pickTime(edit, 'End', '17:00');
     await edit.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await grid()
@@ -962,8 +962,8 @@ test.describe.serial('The phone Rota', () => {
     const add = page.getByRole('dialog', { name: 'Add a Shift' });
     await expect(add).toContainText(`${fourth} is Unavailable`);
     await expect(add).not.toContainText(`Unavailable: ${fourth}`);
-    await add.getByLabel('Start').selectOption('09:00');
-    await add.getByLabel('End').selectOption('12:00');
+    await pickTime(add, 'Start', '09:00');
+    await pickTime(add, 'End', '12:00');
     await expect(add).toContainText(`${fourth} is Unavailable`);
     await expect(add).not.toContainText(`Unavailable: ${fourth}`);
     await page.keyboard.press('Escape');

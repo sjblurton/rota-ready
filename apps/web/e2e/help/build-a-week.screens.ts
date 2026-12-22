@@ -1,3 +1,4 @@
+import { pickTime } from '../journey-page';
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expectHelpOverview, expectHelpScreenshot, openSeededVenue, thisWeek } from '../help-screen';
@@ -42,12 +43,12 @@ test.describe.serial('Build a week', () => {
   });
 
   test('3. pick the Start and End times', async () => {
-    await dialog().getByLabel('Start').selectOption('17:00');
-    await dialog().getByLabel('End').selectOption('22:00');
+    await pickTime(dialog(), 'Start', '17:00');
+    await pickTime(dialog(), 'End', '22:00');
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 3,
-      targets: [dialog().getByLabel('Start'), dialog().getByLabel('End')],
+      targets: [dialog().getByRole('group', { name: 'Start' }), dialog().getByRole('group', { name: 'End' })],
       padding: { x: 40, y: 110 },
     });
   });

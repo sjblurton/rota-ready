@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
-import { openPageIn, screenshotStep } from './journey-page';
+import { openPageIn, screenshotStep, pickTime } from './journey-page';
 import {
   addRole,
   addShift,
@@ -221,7 +221,7 @@ test.describe.serial('The phone Rota bar', () => {
       .getByRole('button', { name: /Ana Ash's Shift on .*09:00–13:00/ })
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
-    await edit.getByLabel('Start').selectOption('10:00');
+    await pickTime(edit, 'Start', '10:00');
     await edit.getByRole('button', { name: 'Save changes' }).click();
     await expect(edit).toBeHidden();
     await expect(bar().getByRole('button', { name: 'Send Updates' })).toBeVisible();
