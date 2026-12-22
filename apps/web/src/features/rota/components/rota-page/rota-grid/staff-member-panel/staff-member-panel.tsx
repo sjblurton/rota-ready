@@ -2,6 +2,7 @@ import type { StaffMember } from '@rota-ready/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
+import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { Button } from '@/shadcn/components/ui/button';
 import { cn } from '@/shadcn/lib/utils';
@@ -20,6 +21,7 @@ interface StaffMemberPanelProps {
 
 export function StaffMemberPanel({ rotaRef, staffMember, isRemoved, canRemove }: StaffMemberPanelProps) {
   const { t } = useTranslation();
+  const isPhone = usePhoneLayout();
   const [open, setOpen] = useState(false);
   return (
     <FormDialog
@@ -29,7 +31,8 @@ export function StaffMemberPanel({ rotaRef, staffMember, isRemoved, canRemove }:
         <Button
           variant="link"
           className={cn(
-            'h-auto min-h-0 p-0 text-left font-[inherit] whitespace-normal text-inherit underline decoration-dotted underline-offset-4 max-sm:py-1',
+            'h-auto min-h-0 p-0 text-left font-[inherit] whitespace-normal text-inherit underline decoration-dotted underline-offset-4',
+            isPhone && 'min-h-11',
             isRemoved && 'text-muted-foreground line-through',
           )}
           aria-label={t('rota.staffPanel.open', { name: staffMember.name })}
