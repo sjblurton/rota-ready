@@ -94,7 +94,7 @@ test.describe.serial('Unavailable time that clashes with Shifts', () => {
 
   test('still saves the Shift', async () => {
     await addShiftDialog().getByLabel('Start').selectOption('10:00');
-    await addShiftDialog().getByLabel('End').selectOption({ label: '16:00 · 6 h' });
+    await addShiftDialog().getByLabel('End').selectOption('16:00');
     await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
     await expect(addShiftDialog()).toHaveCount(0);
     await expect(

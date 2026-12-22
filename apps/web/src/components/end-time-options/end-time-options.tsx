@@ -25,12 +25,21 @@ function optionLabel(t: TFunction, { time, nextDay, lengthMinutes }: EndTimeOpti
   return nextDay ? t('endTimeOption.nextDay', { time, length }) : t('endTimeOption.sameDay', { time, length });
 }
 
-export function EndTimeOptions({ startTime }: { startTime: string }) {
+type EndTimeOptionsProps = {
+  startTime: string;
+  markedAs?: ((time: string) => 'free' | 'working' | 'unavailable') | undefined;
+};
+
+export function EndTimeOptions({ startTime, markedAs }: EndTimeOptionsProps) {
   const { t } = useTranslation();
 
-  return endTimeOptions(startTime).map((endTimeOption) => (
-    <NativeSelectOption key={endTimeOption.time} value={endTimeOption.time}>
-      {optionLabel(t, endTimeOption)}
-    </NativeSelectOption>
-  ));
+  return endTimeOptions(startTime).map((endTimeOption) => {
+    const mark = markedAs?.(endTimeOption.time) ?? 'free';
+    const label = optionLabel(t, endTimeOption);
+    return (
+      <NativeSelectOption key={endTimeOption.time} value={endTimeOption.time} disabled={mark === 'working'}>
+        {mark === 'free' ? label : t(`endTimeOption.${mark}`, { label })}
+      </NativeSelectOption>
+    );
+  });
 }

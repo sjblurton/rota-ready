@@ -8,10 +8,22 @@ import { FieldError } from '@/components/field-error/field-error';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
+import { useClearTakenTimes } from '@/features/rota/components/rota-page/rota-grid/use-clear-taken-times/use-clear-taken-times';
 import { roleAfterStaffMemberChange } from './role-after-staff-member-change';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 
-export function ShiftPersonAndDayFields({ rotaRef }: { rotaRef: RotaRef }) {
+type ShiftPersonAndDayFieldsProps = {
+  rotaRef: RotaRef;
+  ignoredShiftId: string;
+  closeOfShiftDepartment: CloseOfShiftDepartment;
+};
+
+export function ShiftPersonAndDayFields({
+  rotaRef,
+  ignoredShiftId,
+  closeOfShiftDepartment,
+}: ShiftPersonAndDayFieldsProps) {
   const { t } = useTranslation();
   const { staffMembers } = useRotaWeek(rotaRef);
   const id = useId();
@@ -19,6 +31,7 @@ export function ShiftPersonAndDayFields({ rotaRef }: { rotaRef: RotaRef }) {
   const { register, formState, clearErrors, getValues, setValue } =
     useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const { errors } = formState;
+  const clearTakenTimes = useClearTakenTimes({ rotaRef, ignoredShiftId, closeOfShiftDepartment });
 
   function clearFormError() {
     clearErrors('root');
@@ -36,6 +49,12 @@ export function ShiftPersonAndDayFields({ rotaRef }: { rotaRef: RotaRef }) {
     if (roleId !== null) {
       setValue('roleId', roleId);
     }
+    clearTakenTimes({ staffMemberId: event.target.value });
+  }
+
+  function onDayChange(event: ChangeEvent<HTMLSelectElement>) {
+    clearFormError();
+    clearTakenTimes({ date: event.target.value });
   }
 
   return (
@@ -65,7 +84,7 @@ export function ShiftPersonAndDayFields({ rotaRef }: { rotaRef: RotaRef }) {
           className="w-full"
           aria-invalid={!!errors.date}
           aria-describedby={`${id}-date-error`}
-          {...register('date', { onChange: clearFormError })}
+          {...register('date', { onChange: onDayChange })}
         >
           {weekDays(rotaRef.weekStart).map((day) => (
             <NativeSelectOption key={day} value={day}>
