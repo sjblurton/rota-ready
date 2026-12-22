@@ -98,12 +98,17 @@ export function EditShiftForm({
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
         <FieldGroup>
-          <ShiftPersonAndDayFields rotaRef={rotaRef} />
+          <ShiftPersonAndDayFields
+            rotaRef={rotaRef}
+            ignoredShiftId={shift.id}
+            closeOfShiftDepartment={closeOfShiftDepartment}
+          />
           <ShiftFields
             rotaRef={rotaRef}
             closeOfShiftDepartment={closeOfShiftDepartment}
             currentRole={{ id: shift.roleId, name: shift.role }}
             showUnavailableDay={showUnavailable}
+            ignoredShiftId={shift.id}
           />
           <FieldError errors={[form.formState.errors.root]} />
         </FieldGroup>
