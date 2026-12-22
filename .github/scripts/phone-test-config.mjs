@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { networkInterfaces } from 'node:os';
 import { isLocalUrl } from '../../apps/api/src/dev-seed/local-only.ts';
 
@@ -52,4 +54,12 @@ export function wifiAddress({ env, interfaces = networkInterfaces() }) {
     .filter((entry) => entry && entry.family === 'IPv4' && !entry.internal)
     .map((entry) => entry.address);
   return addresses.find((address) => PRIVATE_ADDRESS.test(address));
+}
+
+const PROXY_FILE = '.github/scripts/phone-test-proxy.mjs';
+
+export function proxyScript({ repoRoot, worktreeDirectory, mainContents }) {
+  const copyFile = path.join(worktreeDirectory, PROXY_FILE);
+  const isChangedInCopy = existsSync(copyFile) && readFileSync(copyFile, 'utf8') !== mainContents;
+  return path.join(isChangedInCopy ? worktreeDirectory : repoRoot, PROXY_FILE);
 }

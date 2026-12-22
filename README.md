@@ -397,6 +397,8 @@ To see what Draft with AI sent to Claude and what came back, put a logging proxy
 
 One address serves everything. A small proxy sends `/auth/v1` to the local Supabase sign-in service and everything else to the web app, so a phone needs nothing from your computer but that address. It works for any PR, because it doesn't depend on the PR's own `vite.config.ts`.
 
+The proxy sends `Cache-Control: no-store` on every response and clears the browser's cache on its first page load, so a phone that opened an earlier PR at the same address never shows its old files. See `docs/phone-testing.md`.
+
 It only runs against the local database and the local sign-in service. If `DATABASE_URL` or `SUPABASE_URL` points anywhere else, it stops.
 
 **Through a Cloudflare Tunnel (the default).** The link is a subdomain of your own domain, behind Cloudflare Access, so only your email can open it. The seeded password is in this public repo and Draft with AI can spend money, so the command never opens the tunnel unprotected:

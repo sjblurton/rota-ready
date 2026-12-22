@@ -2,8 +2,15 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DEV_EMAIL, SEEDED_PASSWORD } from '../../apps/api/src/dev-seed/accounts/seeded-logins.ts';
 import { waitForServers } from '../../apps/api/src/dev-tools/dev-login/wait-for-servers.ts';
-import { OUTSIDE_SERVICES_OFF, problemWithLocalServices, tunnelSettings, wifiAddress } from './phone-test-config.mjs';
+import {
+  OUTSIDE_SERVICES_OFF,
+  problemWithLocalServices,
+  proxyScript,
+  tunnelSettings,
+  wifiAddress,
+} from './phone-test-config.mjs';
 import { isPortOwnedBySession } from './phone-test-listeners.mjs';
+import { runningOtherPr } from './phone-test-others.mjs';
 import { startProcess } from './phone-test-processes.mjs';
 import { logFile, readRecord, saveRecord, tunnelConfigFile } from './phone-test-records.mjs';
 import { pickFreePort, pickFreePorts, run } from './phone-test-run.mjs';
@@ -73,6 +80,16 @@ function requireOwnPort({ context, name, port }) {
       `Port ${port} is answered by something other than the ${name} this command started, so nothing was opened.`,
     );
   }
+}
+
+function proxyOnMain({ repoRoot, env }) {
+  return run({
+    description: 'Reading the proxy on main',
+    command: 'git',
+    args: ['show', 'origin/main:.github/scripts/phone-test-proxy.mjs'],
+    cwd: repoRoot,
+    env,
+  });
 }
 
 async function buildStack({ context, branch, originOf, bindHost, releasePublicPort = async () => {} }) {
@@ -177,7 +194,7 @@ async function buildStack({ context, branch, originOf, bindHost, releasePublicPo
     context,
     name: 'proxy',
     command: 'node',
-    args: [path.join(repoRoot, '.github/scripts/phone-test-proxy.mjs')],
+    args: [proxyScript({ repoRoot, worktreeDirectory, mainContents: proxyOnMain({ repoRoot, env }) })],
     cwd: repoRoot,
     env: {
       ...env,
@@ -248,6 +265,10 @@ function problemBeforeStart({ pr, stateDir, repoRoot, env, worktreeDirectory, da
   }
   if (readRecord({ stateDir, pr })) {
     return `PR ${pr} is already recorded as running. Run pnpm phone-test:stop ${pr} first.`;
+  }
+  const other = runningOtherPr({ stateDir, pr });
+  if (other) {
+    return `PR ${other} is already running, and two links share one address, so requests would be split between them. Run pnpm phone-test:stop ${other} first.`;
   }
   if (existsSync(worktreeDirectory)) {
     return `${worktreeDirectory} already exists, so nothing was made. Remove it or move it away first.`;
