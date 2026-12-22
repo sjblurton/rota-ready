@@ -36,14 +36,7 @@ export function PhoneDayCell({
   return (
     <div className="flex flex-col gap-px">
       {shifts.map(({ shift, times }) => (
-        <EditShiftDialog
-          key={shift.id}
-          rotaRef={rotaRef}
-          shift={shift}
-          times={times}
-          layout="phone"
-          onAddAnother={onAddAnother}
-        >
+        <EditShiftDialog key={shift.id} rotaRef={rotaRef} shift={shift} times={times} onAddAnother={onAddAnother}>
           <PhoneShiftCard rotaRef={rotaRef} shift={shift} times={times} />
         </EditShiftDialog>
       ))}

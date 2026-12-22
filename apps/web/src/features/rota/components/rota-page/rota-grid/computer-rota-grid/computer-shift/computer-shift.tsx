@@ -1,8 +1,8 @@
 import type { Shift } from '@rota-ready/shared';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shadcn/components/ui/badge';
 import { EditShiftDialog } from '../../edit-shift-dialog/edit-shift-dialog';
+import { ComputerShiftButton } from './computer-shift-button/computer-shift-button';
 import { ShiftWarningBadges } from '../../shift-warning-badges/shift-warning-badges';
 import { WarningBadge } from '@/features/rota/components/rota-page/warning-badge/warning-badge';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -19,17 +19,11 @@ interface ComputerShiftProps {
 
 export function ComputerShift({ rotaRef, shift, times, usualRoleId, isClosed, showResponses }: ComputerShiftProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-col items-start gap-1">
-      <EditShiftDialog
-        rotaRef={rotaRef}
-        shift={shift}
-        times={times}
-        layout="computer"
-        open={open}
-        onOpenChange={setOpen}
-      />
+      <EditShiftDialog rotaRef={rotaRef} shift={shift} times={times}>
+        <ComputerShiftButton rotaRef={rotaRef} shift={shift} times={times} />
+      </EditShiftDialog>
       <ShiftWarningBadges rotaRef={rotaRef} shift={shift} />
       {shift.drafted && <Badge variant="outline">{t('rota.draft.draftedBadge')}</Badge>}
       {shift.roleId !== usualRoleId && <span className="text-xs font-medium">{shift.role}</span>}

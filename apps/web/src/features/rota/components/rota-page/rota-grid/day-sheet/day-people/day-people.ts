@@ -9,15 +9,18 @@ export interface DayPerson {
   hours: StaffMemberWeekHours | undefined;
 }
 
-export interface WorkingShift {
-  staffMember: StaffMember;
-  shiftInCell: ShiftInCell;
+function byStartsAt(a: ShiftInCell, b: ShiftInCell) {
+  return a.shift.startsAt.localeCompare(b.shift.startsAt);
 }
 
-export function workingOnDay(people: DayPerson[]): WorkingShift[] {
+export function workingOnDay(people: DayPerson[]): DayPerson[] {
   return people
-    .flatMap(({ staffMember, shifts }) => shifts.map((shiftInCell) => ({ staffMember, shiftInCell })))
-    .toSorted((a, b) => a.shiftInCell.shift.startsAt.localeCompare(b.shiftInCell.shift.startsAt));
+    .flatMap((person) => {
+      const [first, ...rest] = person.shifts.toSorted(byStartsAt);
+      return first ? [{ person: { ...person, shifts: [first, ...rest] }, first }] : [];
+    })
+    .toSorted((a, b) => byStartsAt(a.first, b.first))
+    .map(({ person }) => person);
 }
 
 function unavailableRank({ unavailable }: DayPerson) {

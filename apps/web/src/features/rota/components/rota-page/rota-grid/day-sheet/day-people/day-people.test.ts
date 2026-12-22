@@ -9,9 +9,18 @@ type PersonArguments = {
   maximum?: number | null;
   unavailable?: 'part' | 'all';
   shiftStartsAt?: string;
+  shiftStartsAtAlso?: string;
 };
 
-function person({ name, worked = 0, target = 1200, maximum = null, unavailable, shiftStartsAt }: PersonArguments) {
+function person({
+  name,
+  worked = 0,
+  target = 1200,
+  maximum = null,
+  unavailable,
+  shiftStartsAt,
+  shiftStartsAtAlso,
+}: PersonArguments) {
   const hours: StaffMemberWeekHours = {
     staffMemberId: name,
     workedMinutes: worked,
@@ -20,9 +29,9 @@ function person({ name, worked = 0, target = 1200, maximum = null, unavailable, 
   };
   return {
     staffMember: { id: name, name } as StaffMember,
-    shifts: shiftStartsAt
-      ? [{ shift: { startsAt: shiftStartsAt } as DayPerson['shifts'][number]['shift'], times: shiftStartsAt }]
-      : [],
+    shifts: [shiftStartsAt, shiftStartsAtAlso].flatMap((startsAt) =>
+      startsAt ? [{ shift: { startsAt } as DayPerson['shifts'][number]['shift'], times: startsAt }] : [],
+    ),
     unavailable: unavailable ? { allDay: unavailable === 'all', dates: [], everyWeek: [] } : null,
     hours,
   } satisfies DayPerson;
@@ -44,7 +53,33 @@ describe('workingOnDay', () => {
   });
 
   it('lists only people with a Shift, by start time', () => {
-    expect(working.map(({ staffMember }) => staffMember.name)).toEqual(['Early', 'Late']);
+    expect(names(working)).toEqual(['Early', 'Late']);
+  });
+});
+
+describe('workingOnDay with a split Shift', () => {
+  let working: ReturnType<typeof workingOnDay>;
+
+  beforeEach(() => {
+    working = workingOnDay([
+      person({ name: 'Between', shiftStartsAt: '2027-01-02T12:00:00.000Z' }),
+      person({
+        name: 'Split',
+        shiftStartsAt: '2027-01-02T17:00:00.000Z',
+        shiftStartsAtAlso: '2027-01-02T09:00:00.000Z',
+      }),
+    ]);
+  });
+
+  it('lists the person once, by their first Shift', () => {
+    expect(names(working)).toEqual(['Split', 'Between']);
+  });
+
+  it('keeps both of their Shifts, in start order', () => {
+    expect(working[0]?.shifts.map(({ times }) => times)).toEqual([
+      '2027-01-02T09:00:00.000Z',
+      '2027-01-02T17:00:00.000Z',
+    ]);
   });
 });
 

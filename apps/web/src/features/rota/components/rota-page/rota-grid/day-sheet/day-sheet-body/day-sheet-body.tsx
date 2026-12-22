@@ -6,8 +6,8 @@ import { ItemGroup } from '@/shadcn/components/ui/item';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useDayPeople } from '../use-day-people/use-day-people';
 import { AddShiftFormDialog } from '../../add-shift-form-dialog/add-shift-form-dialog';
-import { EditShiftDialog } from '../../edit-shift-dialog/edit-shift-dialog';
-import { useDaySheetDialogs, workingHeadingId } from './use-day-sheet-dialogs';
+import { daySheetWorkingHeadingId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
+import { useDaySheetDialogs } from './use-day-sheet-dialogs';
 import { NotWorkingRow } from './not-working-row/not-working-row';
 import { WorkingRow } from './working-row/working-row';
 
@@ -27,20 +27,15 @@ export function DaySheetBody({ rotaRef, today, date, onDateChange }: DaySheetBod
 
   return (
     <div className="flex flex-col gap-4">
-      <section aria-labelledby={workingHeadingId} className="flex flex-col gap-1">
-        <h3 id={workingHeadingId} tabIndex={-1} className="font-semibold outline-none">
+      <section aria-labelledby={daySheetWorkingHeadingId} className="flex flex-col gap-1">
+        <h3 id={daySheetWorkingHeadingId} tabIndex={-1} className="font-semibold outline-none">
           {t('rota.daySheet.workingHeading')}
         </h3>
         {working.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.daySheet.nobodyWorking')}</p>}
         {working.length > 0 && (
           <ItemGroup aria-label={t('rota.daySheet.workingList')}>
             {working.map((each) => (
-              <WorkingRow
-                key={each.shiftInCell.shift.id}
-                working={each}
-                date={date}
-                onEdit={() => dialogs.startEditing(each.shiftInCell)}
-              />
+              <WorkingRow key={each.staffMember.id} rotaRef={rotaRef} person={each} date={date} />
             ))}
           </ItemGroup>
         )}
@@ -89,18 +84,6 @@ export function DaySheetBody({ rotaRef, today, date, onDateChange }: DaySheetBod
           open={dialogs.isAddOpen}
           onOpenChange={dialogs.changeAddOpen}
           onCloseAutoFocus={dialogs.focusAfterAdd}
-        />
-      )}
-      {dialogs.edited && (
-        <EditShiftDialog
-          key={dialogs.edited.opening}
-          rotaRef={rotaRef}
-          shift={dialogs.edited.shift}
-          times={dialogs.edited.times}
-          layout="day"
-          open={dialogs.isEditOpen}
-          onOpenChange={dialogs.changeEditOpen}
-          onCloseAutoFocus={dialogs.focusAfterEdit}
         />
       )}
     </div>

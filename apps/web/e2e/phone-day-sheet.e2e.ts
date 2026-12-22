@@ -10,6 +10,7 @@ import {
   addUnavailableEveryWeek,
   changeShift,
   deleteShift,
+  publishWeek,
   createVenue,
   logIn,
   setStaffMemberHours,
@@ -255,6 +256,27 @@ test.describe.serial('The day sheet', () => {
     await expect(grid()).toBeVisible();
   });
 
+  test('the phone Back button closes Edit Shift first and leaves the sheet open', async () => {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await grid().getByRole('columnheader').nth(TUESDAY).getByRole('button').click();
+    await expect(sheet()).toBeVisible();
+    await waitForAnimations(sheet());
+    await working()
+      .filter({ hasText: 'Dan Price' })
+      .getByRole('button', { name: /^Edit Dan Price/ })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(edit).toBeVisible();
+    await page.goBack();
+    await expect(edit).toBeHidden();
+    await expect(sheet()).toBeVisible();
+    await page.goBack();
+    await expect(sheet()).toBeHidden();
+    await expect(grid()).toBeVisible();
+  });
+
   test('opens and closes with a keyboard on a computer', async ({ browserName }, testInfo) => {
     await page.setViewportSize(computer);
     await page.goto(`/venues/${venueId}/rota/${week}`);
@@ -331,6 +353,75 @@ test.describe.serial('The day sheet', () => {
     );
     slowSave.release();
     await refetched;
+    await expect(page.getByText('Someone else changed this Shift while you had it open.')).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await deleteShift(owner, { venueId, shift });
+  });
+
+  test('counts a person with a split Shift once and shows both Shifts in their row', async () => {
+    await page.setViewportSize(phone);
+    const friday = addDays(week, 4);
+    const ellie = await staffMemberNamed(owner, { venueId, name: 'Ellie Ward' });
+    const venueRef = { id: venueId, timeZone };
+    await addShift(owner, venueRef, { staffMemberId: ellie.id, date: friday, startTime: '08:00', endTime: '12:00' });
+    await addShift(owner, venueRef, { staffMemberId: ellie.id, date: friday, startTime: '17:00', endTime: '21:00' });
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await grid().getByRole('columnheader').nth(4).getByRole('button').click();
+    const fridaySheet = page.getByRole('dialog', { name: formatLocalDate(friday) });
+    await waitForAnimations(fridaySheet);
+    await expect(fridaySheet).toContainText('1 working');
+    const row = fridaySheet.getByRole('list', { name: 'Working', exact: true }).getByRole('listitem');
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText('08:00–12:00');
+    await expect(row).toContainText('17:00–21:00');
+    await expect(row.getByRole('button', { name: /^Edit Ellie Ward/ })).toHaveCount(2);
+  });
+
+  test('says someone else changed the Shift when it leaves the day while Edit Shift is saving', async () => {
+    const publishedWeek = addDays(week, 7);
+    const thursday = addDays(publishedWeek, 3);
+    const friday = addDays(publishedWeek, 4);
+    const shift = await addShift(
+      owner,
+      { id: venueId, timeZone },
+      {
+        staffMemberId: (await staffMemberNamed(owner, { venueId, name: 'Kit Morgan' })).id,
+        date: thursday,
+        startTime: '12:00',
+        endTime: '16:00',
+      },
+    );
+    await publishWeek(owner, { venueId, weekStart: publishedWeek });
+    await page.goto(`/venues/${venueId}/rota/${publishedWeek}`);
+    await grid().getByRole('columnheader').nth(3).getByRole('button').click();
+    const thursdaySheet = page.getByRole('dialog', { name: formatLocalDate(thursday) });
+    await waitForAnimations(thursdaySheet);
+    await thursdaySheet.getByRole('button', { name: /^Edit Kit Morgan/ }).click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Notes (optional)').fill('Mine');
+    await changeShift(owner, {
+      venueId,
+      shift,
+      changes: { startsAt: `${friday}T12:00:00.000Z`, endsAt: `${friday}T16:00:00.000Z` },
+    });
+    const slowSave = holdWhenArmed((method, pathname) => method === 'PATCH' && pathname.includes('/shifts/'));
+    await page.route(() => true, slowSave.route);
+    slowSave.arm();
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await page.clock.install();
+    const setTabVisibility = (state: 'hidden' | 'visible') =>
+      page.evaluate((visibility) => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
+        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+      }, state);
+    await page.clock.fastForward(5000);
+    await setTabVisibility('hidden');
+    await page.clock.fastForward(5000);
+    await setTabVisibility('visible');
+    await expect(edit).toBeHidden();
+    await expect(thursdaySheet.getByRole('button', { name: /^Edit Kit Morgan/ })).toHaveCount(0);
+    slowSave.release();
     await expect(page.getByText('Someone else changed this Shift while you had it open.')).toBeVisible();
     await expect(page.getByRole('alertdialog')).toBeHidden();
     await page.unrouteAll({ behavior: 'ignoreErrors' });
