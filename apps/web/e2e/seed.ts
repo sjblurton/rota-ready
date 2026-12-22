@@ -387,7 +387,7 @@ export async function staffLinkOf(owner: Owner, { venueId, staffMemberId }: Staf
 type RespondAsStaffMemberArguments = {
   staffLink: string;
   shiftId: string;
-  response: { response: 'confirmed' } | { response: 'declined'; declineReason?: string };
+  response: { response: 'seen' } | { response: 'declined'; declineReason?: string };
 };
 
 export async function respondAsStaffMember(

@@ -58,8 +58,8 @@ export function shiftResponsePath({ token, shiftId }: ShiftResponseRef) {
   return `${staffLinkPagePath(token)}/shifts/${shiftId}/response`;
 }
 
-export function confirmShiftsPath(token: string) {
-  return `${staffLinkPagePath(token)}/confirm-shifts`;
+export function seenShiftsPath(token: string) {
+  return `${staffLinkPagePath(token)}/seen-shifts`;
 }
 
 export function replaceStaffLinkShift(queryClient: QueryClient, token: string, shift: StaffLinkShift) {
@@ -73,7 +73,7 @@ export function replaceStaffLinkShift(queryClient: QueryClient, token: string, s
   );
 }
 
-export function markStaffLinkShiftsConfirmed(queryClient: QueryClient, token: string, shiftIds: string[]) {
+export function markStaffLinkShiftsSeen(queryClient: QueryClient, token: string, shiftIds: string[]) {
   queryClient.setQueryData(
     staffLinkPageQuery(token).queryKey,
     (page) =>
@@ -81,7 +81,7 @@ export function markStaffLinkShiftsConfirmed(queryClient: QueryClient, token: st
         ...page,
         shifts: page.shifts.map((shift) =>
           shiftIds.includes(shift.id)
-            ? { ...shift, response: shiftResponse.confirmed, declineReason: null, previous: null }
+            ? { ...shift, response: shiftResponse.seen, declineReason: null, previous: null }
             : shift,
         ),
       },

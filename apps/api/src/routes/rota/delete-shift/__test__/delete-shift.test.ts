@@ -134,7 +134,7 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
     });
   });
 
-  describe('when the Owner deletes a Confirmed Shift that has been published', () => {
+  describe('when the Owner deletes a Seen Shift that has been published', () => {
     let notified: { id: string };
 
     beforeEach(async () => {
@@ -150,7 +150,7 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
       });
       await app.db.shift.update({
         where: { id: notified.id },
-        data: { response: 'confirmed', respondedAt: new Date('2026-11-20T10:00:00.000Z') },
+        data: { response: 'seen', respondedAt: new Date('2026-11-20T10:00:00.000Z') },
       });
       app.setClock('2026-11-21T08:00:00.000Z');
       response = await app.request(
@@ -235,7 +235,7 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
     });
   });
 
-  describe('when the Owner deletes a Confirmed Shift added to a Published Rota after it was published', () => {
+  describe('when the Owner deletes a Seen Shift added to a Published Rota after it was published', () => {
     let published: { id: string };
 
     beforeEach(async () => {
@@ -249,7 +249,7 @@ describe('DELETE /api/venues/:venueId/departments/:departmentId/rotas/:weekStart
       });
       await app.db.shift.update({
         where: { id: published.id },
-        data: { response: 'confirmed', respondedAt: new Date('2026-11-20T10:00:00.000Z') },
+        data: { response: 'seen', respondedAt: new Date('2026-11-20T10:00:00.000Z') },
       });
       response = await app.request(
         'DELETE',

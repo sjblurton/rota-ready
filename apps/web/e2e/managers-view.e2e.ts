@@ -100,10 +100,10 @@ test.describe.serial('A Manager who can view a Department', () => {
     await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
     await expect(page.getByText('Sam Jones')).toBeVisible();
     await expect(page.getByText('09:00')).toBeVisible();
-    await expect(page.getByText('Pending')).toBeVisible();
-    await respondAsStaffMember(owner, { staffLink: samStaffLink, shiftId, response: { response: 'confirmed' } });
+    await expect(page.getByText('Not seen', { exact: true })).toBeVisible();
+    await respondAsStaffMember(owner, { staffLink: samStaffLink, shiftId, response: { response: 'seen' } });
     await page.reload();
-    await expect(page.getByText('Confirmed')).toBeVisible();
+    await expect(page.getByText('Seen', { exact: true })).toBeVisible();
     for (const name of ['Publish', 'Send Updates', 'Copy Last Week', 'Draft with AI']) {
       await expect(page.getByRole('button', { name: new RegExp(name) })).toHaveCount(0);
     }
@@ -156,7 +156,7 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(grid.getByText('Sam Jones')).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
-    const shift = grid.getByRole('button', { name: /^View Sam Jones's Shift on .*\. Confirmed$/ });
+    const shift = grid.getByRole('button', { name: /^View Sam Jones's Shift on .*\. Seen$/ });
     await expect(shift).toBeVisible();
     expect((await shift.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await expect(grid.getByRole('button', { name: /Add|Edit|Remove/ })).toHaveCount(0);
@@ -170,7 +170,7 @@ test.describe.serial('A Manager who can view a Department', () => {
     await page.getByRole('button', { name: /^View Sam Jones's Shift/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Shift' });
     await expect(dialog.getByText('Cook')).toBeVisible();
-    await expect(dialog.getByText('Confirmed')).toBeVisible();
+    await expect(dialog.getByText('Seen', { exact: true })).toBeVisible();
     await expect(dialog.getByRole('button', { name: /Save|Delete|Add another/ })).toHaveCount(0);
     await expect(dialog.getByRole('textbox')).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Close' }).click();

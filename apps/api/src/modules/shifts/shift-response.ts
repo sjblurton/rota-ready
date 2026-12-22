@@ -1,10 +1,14 @@
 import { rotaStatus as sharedRotaStatus, shiftResponse, shiftSchema, type ShownShiftTimes } from '@rota-ready/shared';
-import type { RotaStatus } from '#src/generated/prisma/client.js';
+import { ShiftResponse, type RotaStatus } from '#src/generated/prisma/client.js';
 import type { RefusedWithDetails } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
 import type { NotifiedShiftTimes, ShiftWithRole } from './shift-data.js';
 import { notificationOf } from '#src/modules/shift-notifications/shift-notification.js';
 import type { SavedShiftResult } from './shift-check.js';
+
+export function shownResponse(response: ShiftResponse) {
+  return response === ShiftResponse.confirmed ? shiftResponse.seen : response;
+}
 
 export function shiftFields(
   {
@@ -34,7 +38,7 @@ export function shiftFields(
     role: role.name,
     departmentId,
     notes,
-    response,
+    response: shownResponse(response),
     declineReason,
     started: startsAt <= now,
   };

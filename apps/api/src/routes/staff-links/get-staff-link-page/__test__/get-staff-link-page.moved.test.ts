@@ -134,7 +134,7 @@ describe('GET /api/staff-links/:token', () => {
             const { token: samsToken } = (await link.json()) as { token: string };
             await app.request('PUT', `/api/staff-links/${samsToken}/shifts/${thursday.id}/response`, {
               body: {
-                response: 'confirmed',
+                response: 'seen',
                 shown: { startsAt: '2026-11-19T10:00:00.000Z', endsAt: '2026-11-19T18:00:00.000Z', untilClose: false },
               },
             });

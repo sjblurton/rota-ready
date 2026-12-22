@@ -88,11 +88,11 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await respondAsStaffMember(owner, {
       staffLink: samsLink,
       shiftId: tuesdayShiftId,
-      response: { response: 'confirmed' },
+      response: { response: 'seen' },
     });
-    await expect(rotaCell(addDays(week, 1))).not.toContainText('Confirmed');
+    await expect(rotaCell(addDays(week, 1))).not.toContainText('Seen');
     await setTabVisibility('visible');
-    await expect(rotaCell(addDays(week, 1))).toContainText('Confirmed');
+    await expect(rotaCell(addDays(week, 1))).toContainText('Seen');
   });
 
   test('shows an answer given while the Owner was on the Staff page when they come back, keeping the saved Rota on screen meanwhile', async () => {
@@ -101,7 +101,7 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await respondAsStaffMember(owner, {
       staffLink: samsLink,
       shiftId: wednesdayShiftId,
-      response: { response: 'confirmed' },
+      response: { response: 'seen' },
     });
     await fastForwardOnceApiIsIdle(page, 5000);
     let release: (() => void) | undefined;
@@ -118,10 +118,10 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await page.getByRole('tab', { name: 'Rota' }).click();
     await page.waitForURL(rotaWeekUrl);
     await expect(rotaCell(addDays(week, 2))).toContainText('10:00–16:00');
-    await expect(rotaCell(addDays(week, 2))).not.toContainText('Confirmed');
+    await expect(rotaCell(addDays(week, 2))).not.toContainText('Seen');
     await expect.poll(() => heldRequests.length).toBeGreaterThan(0);
     release?.();
-    await expect(rotaCell(addDays(week, 2))).toContainText('Confirmed');
+    await expect(rotaCell(addDays(week, 2))).toContainText('Seen');
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
@@ -137,7 +137,7 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await respondAsStaffMember(owner, {
       staffLink: samsLink,
       shiftId: thursdayShiftId,
-      response: { response: 'confirmed' },
+      response: { response: 'seen' },
     });
     const refreshed = page.waitForResponse((response) => isRotaRequest(new URL(response.url())));
     await setTabVisibility('visible');
@@ -146,7 +146,7 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await expect(dialog.getByLabel('Notes (optional)')).toHaveValue('Bring the keys');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toBeHidden();
-    await expect(rotaCell(addDays(week, 3))).toContainText('Confirmed');
+    await expect(rotaCell(addDays(week, 3))).toContainText('Seen');
   });
 
   test('still refuses a save from a dialog opened before another person changed the Shift, after the Rota refreshed under it', async () => {

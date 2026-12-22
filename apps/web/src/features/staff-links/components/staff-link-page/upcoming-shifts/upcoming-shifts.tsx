@@ -11,12 +11,12 @@ import {
   ItemTitle,
 } from '@/shadcn/components/ui/item';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
-import { ConfirmAllOutcome } from './confirm-all-outcome/confirm-all-outcome';
-import { ConfirmWeekShifts } from './confirm-week-shifts/confirm-week-shifts';
+import { SeenAllButton } from './seen-all-button/seen-all-button';
+import { SeenAllOutcome } from './seen-all-outcome/seen-all-outcome';
 import { groupShiftsByWeek } from './group-shifts-by-week/group-shifts-by-week';
 import { RespondToShift } from './respond-to-shift/respond-to-shift';
-import { shiftsToConfirm } from './shifts-to-confirm/shifts-to-confirm';
-import { useConfirmWeeks } from './use-confirm-weeks/use-confirm-weeks';
+import { unseenShifts } from './unseen-shifts/unseen-shifts';
+import { useSeenAll } from './use-seen-all/use-seen-all';
 import { ShiftResponseBadge } from '@/features/staff-links/components/shift-response-badge/shift-response-badge';
 import { staffLinkPageQuery } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 
@@ -26,24 +26,20 @@ export function UpcomingShifts({ token }: { token: string }) {
     data: { shifts, timeZone, showsDepartments },
   } = useSuspenseQuery(staffLinkPageQuery(token));
   const shiftTimes = useShiftTimesFormat(timeZone);
-  const { confirmWeek, isBusy, isConfirming, confirmingShiftIds, outcome } = useConfirmWeeks(token);
+  const { seenAll, isBusy, isMarking, outcome } = useSeenAll(token);
 
   const weeks = groupShiftsByWeek(shifts, timeZone);
   const firstYear = weeks[0]?.weekStart.slice(0, 4);
   const weekLabel = (weekStart: string) =>
     formatLocalDate(weekStart, { withYear: weekStart.slice(0, 4) !== firstYear });
-  const outcomeWeek = weeks.find(({ weekStart }) => weekStart === outcome?.weekStart);
-  const outcomeWeekLabel = outcome ? weekLabel(outcome.weekStart) : '';
-  const stillPendingCount = shiftsToConfirm(outcomeWeek?.shifts ?? []).length;
+  const unseenCount = unseenShifts(shifts).length;
 
   return (
     <div className="flex flex-col gap-6">
-      <ConfirmAllOutcome
-        isConfirming={isConfirming}
-        outcome={outcome}
-        weekLabel={outcomeWeekLabel}
-        stillPendingCount={stillPendingCount}
-      />
+      {unseenCount > 0 && (
+        <SeenAllButton count={unseenCount} isBusy={isBusy} isMarking={isMarking} onSeenAll={() => seenAll(shifts)} />
+      )}
+      <SeenAllOutcome isMarking={isMarking} outcome={outcome} stillUnseenCount={unseenCount} />
       {shifts.length === 0 && <p className="text-muted-foreground">{t('staffLink.page.noShifts')}</p>}
       {weeks.map(({ weekStart, shifts: weekShifts }) => (
         <section key={weekStart} aria-labelledby={`week-${weekStart}`} className="flex flex-col gap-3">
@@ -88,13 +84,6 @@ export function UpcomingShifts({ token }: { token: string }) {
               );
             })}
           </ItemGroup>
-          <ConfirmWeekShifts
-            weekShifts={weekShifts}
-            weekHeadingId={`week-${weekStart}`}
-            isBusy={isBusy}
-            confirmingShiftIds={confirmingShiftIds}
-            onConfirm={() => confirmWeek({ weekStart, weekShifts })}
-          />
         </section>
       ))}
     </div>

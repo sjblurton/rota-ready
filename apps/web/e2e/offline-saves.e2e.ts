@@ -218,20 +218,18 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     await comeBackOnline();
   });
 
-  test('tells a Staff Member who confirms one Shift from their Staff Link that it was not saved', async ({
-    browser,
-  }) => {
+  test('tells a Staff Member who taps Seen all on their Staff Link that it was not saved', async ({ browser }) => {
     const colleagueContext = await browser.newContext(phone390);
     const colleaguePage = await openPageIn(colleagueContext);
     await colleaguePage.goto(staffLink);
-    const confirm = colleaguePage.getByRole('button', { name: /^Confirm your Shift/ });
-    await expect(confirm).toBeEnabled();
+    const confirm = colleaguePage.getByRole('button', { name: 'Seen all' });
+    await expect(confirm).toBeVisible();
     await colleagueContext.setOffline(true);
 
     await confirm.click();
 
     await expect(notSavedToast(colleaguePage)).toBeVisible();
-    await expect(confirm).toBeEnabled();
+    await expect(confirm).toHaveAttribute('aria-disabled', 'false');
     await colleagueContext.setOffline(false);
     await colleagueContext.close();
   });

@@ -7,7 +7,7 @@ export const getPublishedRotaContract = contract({
   access: 'departmentViewer',
   summary: "Read a Department's Published Rota for a Week",
   description:
-    'What the Owner or a Manager with Can view sees: the Shifts as staff were last told them, each with whether the Staff Member has confirmed, and the names of the Staff Members on them. A Week still in Draft answers with status "draft" and nothing else. It holds no phone number, email, note, Staff Link, hours or warnings, saves nothing, and an archived Department can still be read.',
+    'What the Owner or a Manager with Can view sees: the Shifts as staff were last told them, each with whether the Staff Member has seen it or declined, and the names of the Staff Members on them. A Week still in Draft answers with status "draft" and nothing else. It holds no phone number, email, note, Staff Link, hours or warnings, saves nothing, and an archived Department can still be read.',
   params: departmentWeekPathSchema,
   records: ['departmentInPathEvenIfArchived'],
   response: { status: 200, schema: rotaViewSchema },

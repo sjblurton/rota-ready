@@ -2,7 +2,7 @@ import { defineConfig } from 'eslint/config';
 
 const fixedSetValuesByField = {
   status: 'draft|published|sent|no_email|failed',
-  response: 'pending|confirmed|declined',
+  response: 'pending|confirmed|seen|declined',
 };
 const noLiteralFixedSetValue = Object.entries(fixedSetValuesByField)
   .flatMap(([field, values]) => {
@@ -19,7 +19,7 @@ const noLiteralFixedSetValue = Object.entries(fixedSetValuesByField)
   .map((selector) => ({
     selector,
     message:
-      'Name a Rota status, Shift Response or email status by its set, not a string literal: RotaStatus.published or ShiftResponse.pending from Prisma in the API, rotaStatus.published, shiftResponse.confirmed or emailStatus.sent from @rota-ready/shared in the web.',
+      'Name a Rota status, Shift Response or email status by its set, not a string literal: RotaStatus.published or ShiftResponse.pending from Prisma in the API, rotaStatus.published, shiftResponse.seen or emailStatus.sent from @rota-ready/shared in the web.',
   }));
 const errorCodeCallee = 'CallExpression[callee.name=/^(sendError|hasErrorCode|refuse)$/]';
 const noLiteralErrorCode = [

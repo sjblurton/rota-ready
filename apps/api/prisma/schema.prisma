@@ -181,6 +181,7 @@ model RotaRow {
 enum ShiftResponse {
   pending
   confirmed
+  seen
   declined
 
   @@map("shift_response")

@@ -85,7 +85,7 @@ describe('answering a Shift while the Owner reassigns it to a colleague and send
       db: afterEveryCommit(app.db, reassignToJoAndSend),
       clock: { now: () => new Date(WEDNESDAY_NOON) },
     });
-    reply = await service(linked, shift.id, { response: 'confirmed', shown: NINE_TO_FIVE });
+    reply = await service(linked, shift.id, { response: 'seen', shown: NINE_TO_FIVE });
   });
 
   afterEach(() => app.close());
@@ -95,6 +95,6 @@ describe('answering a Shift while the Owner reassigns it to a colleague and send
   });
 
   it('replies with the Shift Sam answered', () => {
-    expect(reply).toMatchObject({ ok: true, shift: { response: 'confirmed', notes: null } });
+    expect(reply).toMatchObject({ ok: true, shift: { response: 'seen', notes: null } });
   });
 });

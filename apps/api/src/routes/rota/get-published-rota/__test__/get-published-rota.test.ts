@@ -105,12 +105,12 @@ describe('GET /api/venues/:venueId/departments/:departmentId/published-rotas/:we
       });
     });
 
-    it('shows the Shifts as staff were last told them, with the answers', async () => {
+    it('shows the Shifts as staff were last told them, with the answers, and a Shift stored as Confirmed before Seen existed as Seen', async () => {
       const { body } = await read();
       expect(
         (body.shifts as { startsAt: string; response: string }[]).map(({ startsAt, response }) => [startsAt, response]),
       ).toEqual([
-        ['2026-11-17T09:00:00.000Z', 'confirmed'],
+        ['2026-11-17T09:00:00.000Z', 'seen'],
         ['2026-11-18T09:00:00.000Z', 'pending'],
       ]);
     });

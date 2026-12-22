@@ -106,7 +106,7 @@ test.describe.serial('Accessibility of the main screens', () => {
       staffLink: await staffLinkOf(owner, { venueId: venue.id, staffMemberId: sam.id }),
       shiftId: samsShift.id,
       response: {
-        response: 'confirmed',
+        response: 'seen',
       },
     });
     await respondAsStaffMember(owner, {

@@ -17,7 +17,7 @@ const taskCards: (string | RegExp)[] = [
   'Build a week',
   'Copy last week',
   'Publish and send Staff Links',
-  "See who's confirmed",
+  "See who's seen their Shifts",
   'Change a published Week',
   /^Draft a week with AI\s*Paid extra$/,
 ];
@@ -56,7 +56,7 @@ const publishSteps = [
 const changeSteps = [
   'Click a Shift on a Published Week.',
   'Change its day, times or Staff Member, then click Save changes.',
-  'The Shift shows Changed and Pending on your Rota. Staff still see the old Shift.',
+  'The Shift shows Changed on your Rota. Staff still see the old Shift.',
   'Click Send Updates.',
   'Click Send Updates again to confirm.',
   'Click Copy link next to each Staff Member listed, then tell them what changed.',
@@ -71,7 +71,7 @@ const draftSteps = [
 ];
 const confirmedSteps = [
   'Open a Published Week on the Rota.',
-  'Read the badge under each Shift: Pending or Confirmed. On a phone, a tick means Confirmed and no mark means Pending: open the Shift to read it.',
+  'Read the badge under each Shift: Not seen or Seen. On a phone, a tick means Seen and no mark means Not seen: open the Shift to read it.',
   'Click a Declined badge to read the reason, if they gave one. On a phone, open the Shift to read it.',
   'No reply means the Shift has started and they never answered.',
 ];
@@ -287,12 +287,15 @@ test.describe.serial('The Getting started page', () => {
     await expect(page).toHaveURL(/\/help$/);
   });
 
-  test("opens See who's confirmed from its card with a step and a picture for each", async ({
+  test("opens See who's seen their Shifts from its card with a step and a picture for each", async ({
     browserName,
   }, testInfo) => {
-    await page.getByRole('region', { name: 'Pick a task' }).getByRole('link', { name: "See who's confirmed" }).click();
+    await page
+      .getByRole('region', { name: 'Pick a task' })
+      .getByRole('link', { name: "See who's seen their Shifts" })
+      .click();
     await expect(page).toHaveURL(/\/help\/see-whos-confirmed$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText("See who's confirmed");
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText("See who's seen their Shifts");
     const steps = page.getByRole('main').locator('ol > li');
     await expect(steps).toHaveText(confirmedSteps);
     await expect(page.getByRole('main').getByRole('img')).toHaveCount(confirmedSteps.length + 1);
@@ -308,13 +311,13 @@ test.describe.serial('The Getting started page', () => {
     await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
-  test("ends See who's confirmed with Tips on Pending, changed Shifts and Departments", async ({
+  test("ends See who's seen their Shifts with Tips on Not seen, changed Shifts and Departments", async ({
     browserName,
   }, testInfo) => {
     const tipItems = page.getByRole('main').locator('ul > li');
     await expect(tipItems).toHaveText([
-      /message anyone still Pending/,
-      /shows Pending until you click Send Updates/,
+      /message anyone still Not seen/,
+      /keeps its old badge until you click Send Updates/,
       /check every tab/,
     ]);
     await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), {
@@ -324,7 +327,7 @@ test.describe.serial('The Getting started page', () => {
     });
   });
 
-  test("goes back to all the help from See who's confirmed", async () => {
+  test("goes back to all the help from See who's seen their Shifts", async () => {
     await page.getByRole('link', { name: 'All help' }).click();
     await expect(page).toHaveURL(/\/help$/);
   });

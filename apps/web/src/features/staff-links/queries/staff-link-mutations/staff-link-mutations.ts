@@ -1,6 +1,6 @@
 import {
   apiErrorCode,
-  confirmedShiftsSchema,
+  seenShiftsSchema,
   staffLinkSchema,
   staffLinkShiftSchema,
   type ShiftAnswer,
@@ -9,8 +9,8 @@ import {
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
-  confirmShiftsPath,
-  markStaffLinkShiftsConfirmed,
+  seenShiftsPath,
+  markStaffLinkShiftsSeen,
   replaceStaffLinkShift,
   setStaffLink,
   refetchStaffLinkPage,
@@ -100,31 +100,31 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
   });
 }
 
-function confirmAllMutationKey(token: string) {
-  return ['staff-links', token, 'confirm-all'];
+function seenAllMutationKey(token: string) {
+  return ['staff-links', token, 'seen-all'];
 }
 
-export function useConfirmShownShifts(token: string) {
+export function useMarkShiftsSeen(token: string) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationKey: confirmAllMutationKey(token),
+    mutationKey: seenAllMutationKey(token),
     mutationFn: async (shifts: StaffLinkShift[]) => {
-      const { confirmedShiftIds } = await apiPost(
-        confirmShiftsPath(token),
+      const { seenShiftIds } = await apiPost(
+        seenShiftsPath(token),
         {
           shifts: shifts.map(({ id, startsAt, endsAt, untilClose }) => ({
             shiftId: id,
             shown: { startsAt, endsAt, untilClose },
           })),
         },
-        confirmedShiftsSchema,
+        seenShiftsSchema,
       );
       const refreshed = await refetchStaffLinkPageInTime(queryClient, token);
       if (!refreshed) {
-        markStaffLinkShiftsConfirmed(queryClient, token, confirmedShiftIds);
+        markStaffLinkShiftsSeen(queryClient, token, seenShiftIds);
       }
-      return { confirmedShiftIds, refreshed };
+      return { seenShiftIds, refreshed };
     },
     onError: (error) => {
       toastApiError(t, error);
@@ -132,6 +132,6 @@ export function useConfirmShownShifts(token: string) {
   });
 }
 
-export function useIsConfirmingAll(token: string) {
-  return useIsMutating({ mutationKey: confirmAllMutationKey(token) }) > 0;
+export function useIsMarkingSeen(token: string) {
+  return useIsMutating({ mutationKey: seenAllMutationKey(token) }) > 0;
 }

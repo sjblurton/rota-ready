@@ -131,7 +131,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await respondAsStaffMember(owner, {
       staffLink: samsNewLink,
       shiftId: sunday.id,
-      response: { response: 'confirmed' },
+      response: { response: 'seen' },
     });
     await respondAsStaffMember(owner, {
       staffLink: samsNewLink,
@@ -155,19 +155,17 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await owner.api.dispose();
   });
 
-  test('keeps a Confirmed Shift Confirmed and unmarked when only its notes change', async () => {
+  test('keeps a Seen Shift Seen and unmarked when only its notes change', async () => {
     const sunday = addDays(plannedWeek, 6);
     await editShiftButton({ staffMemberName: 'Sam Jones', day: sunday }, '20:00–02:00 (+1)').click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Notes (optional)').fill('Lock up');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
-    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: sunday })).toHaveText(
-      '20:00–02:00 (+1)Lock upConfirmed',
-    );
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: sunday })).toHaveText('20:00–02:00 (+1)Lock upSeen');
   });
 
-  test('sends a Confirmed Shift back to Pending, marked Changed, when its time changes', async () => {
+  test('sends a Seen Shift back to Not seen, marked Changed, when its time changes', async () => {
     const sunday = addDays(plannedWeek, 6);
     await editShiftButton({ staffMemberName: 'Sam Jones', day: sunday }, '20:00–02:00 (+1)').click();
     const dialog = page.getByRole('dialog');
@@ -175,7 +173,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: sunday })).toHaveText(
-      '21:00–02:00 (+1)Lock upPendingChanged',
+      '21:00–02:00 (+1)Lock upNot seenChanged',
     );
   });
 
@@ -189,7 +187,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(dialog).toBeHidden();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: thursday }, nextWeek)).toHaveText('18:00–23:00Removed');
     await expect(rotaCell({ staffMemberName: 'Jo Bloggs', day: thursday }, nextWeek)).toHaveText(
-      '18:00–23:00Open up at 17:45PendingChanged',
+      '18:00–23:00Open up at 17:45Not seenChanged',
     );
   });
 
@@ -219,7 +217,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await privateWindow.close();
   });
 
-  test("marks Sam's Declined Wednesday Shift Changed and Pending when its time changes", async () => {
+  test("marks Sam's Declined Wednesday Shift Changed and Not seen when its time changes", async () => {
     const wednesday = addDays(nextWeek, 2);
     await openRota(nextWeek);
     await editShiftButton({ staffMemberName: 'Sam Jones', day: wednesday }, '12:00–18:00').click();
@@ -228,7 +226,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: wednesday }, nextWeek)).toHaveText(
-      '13:00–18:00PendingChanged',
+      '13:00–18:00Not seenChanged',
     );
   });
 
@@ -276,10 +274,12 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     const thursday = addDays(nextWeek, 3);
     await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
     await expect(page.getByRole('alertdialog')).toBeHidden();
-    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: wednesday }, nextWeek)).toHaveText('13:00–18:00Pending');
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: wednesday }, nextWeek)).toHaveText(
+      '13:00–18:00Not seen',
+    );
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: thursday }, nextWeek)).toHaveText('');
     await expect(rotaCell({ staffMemberName: 'Jo Bloggs', day: thursday }, nextWeek)).toHaveText(
-      '18:00–23:00Open up at 17:45Pending',
+      '18:00–23:00Open up at 17:45Not seen',
     );
     await expect(page.getByRole('button', { name: 'Send Updates' })).toHaveCount(0);
   });
@@ -297,7 +297,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(staffLinkPage.getByRole('list', { name: 'Removed Shifts' }).getByRole('listitem')).toHaveText([
       `${formatLocalDate(addDays(nextWeek, 3))}18:00–23:00Removed`,
     ]);
-    await expect(staffLinkShift(wednesday)).toContainText('Pending');
+    await expect(staffLinkShift(wednesday)).toContainText('Not seen');
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
   });
 
@@ -345,15 +345,12 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     browserName,
   }, testInfo) => {
     const wednesday = addDays(nextWeek, 2);
-    await staffLinkShift(wednesday)
-      .getByRole('button', { name: /Confirm/ })
-      .click();
-    await expect(staffLinkPage.getByText('This Shift was just updated')).toBeVisible();
+    await staffLinkPage.getByRole('button', { name: 'Seen all' }).click();
+    await expect(staffLinkPage.getByText(/changed since this page loaded/)).toBeVisible();
     await expect(staffLinkShift(wednesday)).toContainText('14:00–18:00');
-    await staffLinkShift(wednesday)
-      .getByRole('button', { name: /Confirm/ })
-      .click();
-    await expect(staffLinkShift(wednesday)).toContainText('Confirmed');
+    await expect(staffLinkShift(wednesday)).toContainText('Not seen');
+    await staffLinkPage.getByRole('button', { name: 'Seen all' }).click();
+    await expect(staffLinkShift(wednesday)).toContainText('Seen');
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
     await privateWindow.close();
   });
@@ -418,7 +415,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     );
     await declineWednesday();
     await expect(staffLinkPage.getByText("the new version didn't load")).toBeVisible();
-    await expect(staffLinkPage.getByRole('button', { name: /Confirm/ })).toHaveCount(0);
+    await expect(staffLinkPage.getByRole('button', { name: 'Seen all' })).toHaveCount(0);
     await staffLinkPage.unroute(samsPageRequest);
     await staffLinkPage.getByRole('button', { name: 'Try again' }).click();
     await expect(staffLinkShift(wednesday)).toContainText('16:00–18:00');

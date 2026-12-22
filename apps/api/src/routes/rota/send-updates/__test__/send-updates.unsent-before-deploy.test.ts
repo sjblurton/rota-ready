@@ -46,7 +46,7 @@ describe('Send Updates for a Published Week left with unsent changes by the code
     added = await createShift(app.db, { rota, staffMemberId: sam.id, ...MONDAY, notified: false });
     await app.db.shift.update({
       where: { id: added.id },
-      data: { response: 'confirmed', respondedAt: new Date('2026-11-13T10:00:00.000Z') },
+      data: { response: 'seen', respondedAt: new Date('2026-11-13T10:00:00.000Z') },
     });
     reassigned = await createShift(app.db, { rota, staffMemberId: jo.id, ...TUESDAY });
     await app.db.shift.update({
@@ -71,7 +71,7 @@ describe('Send Updates for a Published Week left with unsent changes by the code
     );
   });
 
-  it("starts the added Shift's answer again as Pending, even though Sam had Confirmed it", async () => {
+  it("starts the added Shift's answer again as Pending, even though Sam had Seen it", async () => {
     expect((await pageOf(sam.id)).shifts.find(({ id }) => id === added.id)?.response).toBe('pending');
   });
 

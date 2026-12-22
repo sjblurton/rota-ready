@@ -123,14 +123,15 @@ test.describe.serial('Staff Link responses', () => {
     await expect(page.getByRole('tabpanel').getByText('Published', { exact: true })).toBeVisible();
   });
 
-  test("Confirms Sunday's Shift from Sam's Staff Link page", async ({ browser, browserName }, testInfo) => {
+  test("Marks Sam's Shifts Seen from Sam's Staff Link page", async ({ browser, browserName }, testInfo) => {
     const sunday = addDays(plannedWeek, 6);
     privateWindow = await browser.newContext(phoneOptions(browser));
     staffLinkPage = await openPageIn(privateWindow);
     await staffLinkPage.goto(samsNewLink);
-    await staffLinkPage.getByRole('button', { name: `Confirm your Shift on ${formatLocalDate(sunday)}` }).click();
-    await expect(staffLinkShift(sunday)).toContainText('Confirmed');
-    await expect(staffLinkShift(sunday).getByRole('button', { name: /^Confirm/ })).toHaveCount(0);
+    await expect(staffLinkPage.getByText('2 new or changed')).toBeVisible();
+    await staffLinkPage.getByRole('button', { name: 'Seen all' }).click();
+    await expect(staffLinkShift(sunday)).toContainText('Seen');
+    await expect(staffLinkPage.getByRole('button', { name: 'Seen all' })).toHaveCount(0);
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
   });
 
@@ -149,7 +150,7 @@ test.describe.serial('Staff Link responses', () => {
 
   test("keeps Sam's answers after a reload", async () => {
     await staffLinkPage.reload();
-    await expect(staffLinkShift(addDays(plannedWeek, 6))).toContainText('Confirmed');
+    await expect(staffLinkShift(addDays(plannedWeek, 6))).toContainText('Seen');
     await expect(staffLinkShift(addDays(plannedWeek, 9))).toContainText('Declined');
     await privateWindow.close();
   });
@@ -163,16 +164,16 @@ test.describe.serial('Staff Link responses', () => {
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 
-  test("shows the Confirm on the Owner's grid after the next refresh", async () => {
+  test("shows the Seen on the Owner's grid after the next refresh", async () => {
     await page.getByRole('link', { name: 'Previous Week' }).click();
     await expect(weekHeading(plannedWeek)).toBeVisible();
     await fastForwardOnceApiIsIdle(page, 30_000);
-    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(plannedWeek, 6) })).toContainText('Confirmed');
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(plannedWeek, 6) })).toContainText('Seen');
   });
 
-  test('shows the Confirmed badge in the success colour, not the primary colour of the buttons', async () => {
+  test('shows the Seen badge in the success colour, not the primary colour of the buttons', async () => {
     await expect(
-      rotaCell({ staffMemberName: 'Sam Jones', day: addDays(plannedWeek, 6) }).getByText('Confirmed'),
+      rotaCell({ staffMemberName: 'Sam Jones', day: addDays(plannedWeek, 6) }).getByText('Seen'),
     ).toHaveClass(/bg-success/);
   });
 });

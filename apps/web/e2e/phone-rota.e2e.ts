@@ -237,7 +237,7 @@ test.describe.serial('The phone Rota', () => {
     await respondAsStaffMember(owner, {
       staffLink: await staffLinkOf(owner, { venueId, staffMemberId: first }),
       shiftId: confirmedShift.id,
-      response: { response: 'confirmed' },
+      response: { response: 'seen' },
     });
     await respondAsStaffMember(owner, {
       staffLink: await staffLinkOf(owner, { venueId, staffMemberId: fifth }),
@@ -335,7 +335,7 @@ test.describe.serial('The phone Rota', () => {
     await openWeek(publishedWeek);
     await expect(
       grid().getByRole('button', {
-        name: new RegExp(String.raw`^Edit ${longNames[0] ?? ''}'s Shift on .*\. Confirmed`),
+        name: new RegExp(String.raw`^Edit ${longNames[0] ?? ''}'s Shift on .*\. Seen`),
       }),
     ).toBeVisible();
     await expect(
@@ -587,15 +587,15 @@ test.describe.serial('The phone Rota', () => {
     await expect(grid().getByRole('button', { name: `Add Shift for ${fifth}, ${tuesday}` })).toHaveCount(0);
   });
 
-  test('names Pending without drawing a mark, and does not show it as Confirmed', async () => {
+  test('names Not seen without drawing a mark, and does not show it as Seen', async () => {
     await openWeek(publishedWeek);
     const pending = grid().getByRole('button', {
-      name: new RegExp(String.raw`^Edit ${longNames[1] ?? ''}'s Shift on .*\. Pending`),
+      name: new RegExp(String.raw`^Edit ${longNames[1] ?? ''}'s Shift on .*\. Not seen`),
     });
     await expect(pending).toBeVisible();
     await expect(pending.locator('svg')).toHaveCount(0);
     await expect(
-      grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[1] ?? ''}'s Shift on .*Confirmed`) }),
+      grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[1] ?? ''}'s Shift on .*Seen`) }),
     ).toHaveCount(0);
   });
 
@@ -932,14 +932,12 @@ test.describe.serial('The phone Rota', () => {
     await grid()
       .getByRole('button', { name: new RegExp(`^Edit ${longNames[0] ?? ''}'s Shift on`) })
       .click();
-    await expect(
-      page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Confirmed', { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Seen', { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
     await grid()
       .getByRole('button', { name: new RegExp(`^Edit ${longNames[1] ?? ''}'s Shift on`) })
       .click();
-    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Pending', { exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Not seen', { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
   });
 

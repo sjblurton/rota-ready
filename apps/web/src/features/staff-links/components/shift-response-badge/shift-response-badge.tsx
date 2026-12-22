@@ -5,7 +5,7 @@ import { shownResponse, type ShownResponse } from '@/features/staff-links/utils/
 
 const variants = {
   pending: 'outline',
-  confirmed: 'outline',
+  seen: 'outline',
   declined: 'destructive',
   noReply: 'secondary',
 } as const satisfies Record<ShownResponse, string>;
@@ -21,7 +21,7 @@ export function ShiftResponseBadge({ response, started }: ShiftResponseBadgeProp
   const { t } = useTranslation();
   const shown = shownResponse(response, started);
   return (
-    <Badge variant={variants[shown]} className={shown === 'confirmed' ? successClassName : undefined}>
+    <Badge variant={variants[shown]} className={shown === 'seen' ? successClassName : undefined}>
       {t(`shiftResponse.${shown}`)}
     </Badge>
   );

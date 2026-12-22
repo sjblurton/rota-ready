@@ -34,20 +34,20 @@ export function createConfirmShownShiftsService({ db, clock }: CreateConfirmShow
       });
       await lockRotasUntilCommit(tx, rotaIds);
       await shareVenueUntilCommit(tx, venueId);
-      const confirmedShiftIds: string[] = [];
+      const seenShiftIds: string[] = [];
       for (const { shiftId, shown } of ordered) {
         const confirmed = await answerShiftShownToStartingAfter(
           tx,
           { staffMemberId, shiftId, shown, instant: now, onlyPending: true },
-          { response: ShiftResponse.confirmed, declineReason: null, respondedAt: now },
+          { response: ShiftResponse.seen, declineReason: null, respondedAt: now },
         );
         if (!confirmed) {
           continue;
         }
         await clearPreviousTimesShownTo(tx, { staffMemberId, shiftId });
-        confirmedShiftIds.push(shiftId);
+        seenShiftIds.push(shiftId);
       }
-      return confirmedShiftIds;
+      return seenShiftIds;
     });
   };
 }

@@ -70,7 +70,7 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
   async function confirmAsSam() {
     const { startsAt, endsAt, untilClose } = (await samsShift()) ?? { startsAt: '', endsAt: '', untilClose: false };
     await app.request('PUT', `/api/staff-links/${token}/shifts/${shift.id}/response`, {
-      body: { response: 'confirmed', shown: { startsAt, endsAt, untilClose } },
+      body: { response: 'seen', shown: { startsAt, endsAt, untilClose } },
     });
   }
 
@@ -148,8 +148,8 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
         expect((await samsShift())?.untilClose).toBe(true);
       });
 
-      it("keeps Sam's Confirmed response", async () => {
-        expect((await samsShift())?.response).toBe('confirmed');
+      it("keeps Sam's Seen response", async () => {
+        expect((await samsShift())?.response).toBe('seen');
       });
     });
 
@@ -206,13 +206,13 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
         expect(await samsShift()).toMatchObject({ role: 'Cellar', untilClose: true });
       });
 
-      it("keeps Sam's Confirmed response", async () => {
-        expect((await samsShift())?.response).toBe('confirmed');
+      it("keeps Sam's Seen response", async () => {
+        expect((await samsShift())?.response).toBe('seen');
       });
     });
   });
 
-  describe('when Sam was notified about a Shift from 18:00 to 00:00 on Monday and Confirmed it', () => {
+  describe('when Sam was notified about a Shift from 18:00 to 00:00 on Monday and Seen it', () => {
     beforeEach(async () => {
       await addAndPublish({ endsAt: MIDNIGHT });
       await confirmAsSam();
@@ -223,8 +223,8 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
         await editShift({ untilClose: true });
       });
 
-      it('still shows Sam the set end, with the Confirmed response, before the update is sent', async () => {
-        expect(await samsShift()).toMatchObject({ untilClose: false, response: 'confirmed' });
+      it('still shows Sam the set end, with the Seen response, before the update is sent', async () => {
+        expect(await samsShift()).toMatchObject({ untilClose: false, response: 'seen' });
       });
 
       describe('when the Owner sends updates', () => {

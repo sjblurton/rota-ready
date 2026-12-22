@@ -14,7 +14,7 @@ const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@exampl
 const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
 const WEEK_START = '2026-11-16';
 const WEDNESDAY_NOON = '2026-11-18T12:00:00.000Z';
-const confirmed = { response: 'confirmed' };
+const confirmed = { response: 'seen' };
 const NINE_TO_FIVE = {
   startsAt: '2026-11-19T09:00:00.000Z',
   endsAt: '2026-11-19T17:00:00.000Z',
@@ -81,14 +81,14 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
 
   afterEach(() => app.close());
 
-  describe('when Sam Confirmed the 9 to 5 Shift and the Owner moves it to 10 to 6', () => {
+  describe('when Sam Seen the 9 to 5 Shift and the Owner moves it to 10 to 6', () => {
     beforeEach(async () => {
       expect((await answer(NINE_TO_FIVE)).status).toBe(200);
       await moveToTenToSix();
     });
 
-    it("keeps Sam's Confirmed answer, since nothing was sent", async () => {
-      expect(await storedAnswer()).toMatchObject({ response: 'confirmed' });
+    it("keeps Sam's Seen answer, since nothing was sent", async () => {
+      expect(await storedAnswer()).toMatchObject({ response: 'seen' });
     });
 
     it("shows the Owner the Shift as Changed and Pending, not as Sam's answer to the new times", async () => {
@@ -131,7 +131,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
 
       beforeEach(async () => {
         await sendUpdates();
-        response = await answer(NINE_TO_FIVE, { response: 'confirmed' });
+        response = await answer(NINE_TO_FIVE, { response: 'seen' });
       });
 
       it('responds with 409 and the shift_changed code', async () => {
@@ -150,7 +150,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
 
       it('responds with 200 and stores the answer', async () => {
         expect((await answer(TEN_TO_SIX)).status).toBe(200);
-        expect(await storedAnswer()).toMatchObject({ response: 'confirmed' });
+        expect(await storedAnswer()).toMatchObject({ response: 'seen' });
       });
     });
   });
@@ -185,15 +185,15 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
       });
     });
 
-    it("shows the Owner Sam's Confirmed answer and nothing Changed", async () => {
-      expect(await ownersShift()).toMatchObject({ changed: false, response: 'confirmed' });
+    it("shows the Owner Sam's Seen answer and nothing Changed", async () => {
+      expect(await ownersShift()).toMatchObject({ changed: false, response: 'seen' });
     });
 
     describe('when the Owner sends updates', () => {
       beforeEach(sendUpdates);
 
-      it("keeps Sam's Confirmed answer, since there was nothing to send", async () => {
-        expect(await storedAnswer()).toMatchObject({ response: 'confirmed' });
+      it("keeps Sam's Seen answer, since there was nothing to send", async () => {
+        expect(await storedAnswer()).toMatchObject({ response: 'seen' });
       });
     });
   });
@@ -264,7 +264,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
   describe('when an old Staff Link page answers without saying what it showed', () => {
     it('accepts the answer while the Shift is as Sam was last notified', async () => {
       expect((await answerWithoutShown()).status).toBe(200);
-      expect(await storedAnswer()).toMatchObject({ response: 'confirmed' });
+      expect(await storedAnswer()).toMatchObject({ response: 'seen' });
     });
 
     describe('when the Owner has moved the Shift and not sent the update', () => {
@@ -305,7 +305,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
     it("shows Sam the Shift the way Sam was told, without Jo's notes or Role", async () => {
       expect([response.status, await response.json()]).toEqual([
         200,
-        expect.objectContaining({ ...NINE_TO_FIVE, notes: null, role: null, response: 'confirmed' }),
+        expect.objectContaining({ ...NINE_TO_FIVE, notes: null, role: null, response: 'seen' }),
       ]);
     });
   });
@@ -320,7 +320,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
       role: z.string(),
       departmentId: z.uuid(),
       notes: z.string().nullable(),
-      response: z.enum(['pending', 'confirmed', 'declined']),
+      response: z.enum(['pending', 'seen', 'declined']),
       declineReason: z.string().nullable(),
       started: z.boolean(),
       changed: z.boolean(),
@@ -330,7 +330,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response while a change wa
 
     it("sends a body the old page's schema accepts, with Sam's own Role", async () => {
       const response = await app.request('PUT', `/api/staff-links/${token}/shifts/${thursday.id}/response`, {
-        body: { response: 'confirmed' },
+        body: { response: 'seen' },
       });
       expect([response.status, oldStaffLinkShiftSchema.safeParse(await response.json()).success]).toEqual([200, true]);
     });

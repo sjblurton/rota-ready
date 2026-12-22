@@ -48,7 +48,7 @@ describe('when a Manager with Can view reads a Week with a split shift, a confir
 
   beforeAll(async () => {
     const shifts = [
-      shift({ id: 'a1a1a1a1-6a3c-4d39-9a4e-0c8f3b1d2e5a', response: shiftResponse.confirmed }),
+      shift({ id: 'a1a1a1a1-6a3c-4d39-9a4e-0c8f3b1d2e5a', response: shiftResponse.seen }),
       shift({
         id: 'b1b1b1b1-6a3c-4d39-9a4e-0c8f3b1d2e5a',
         startsAt: '2026-11-17T17:00:00.000Z',
@@ -72,9 +72,9 @@ describe('when a Manager with Can view reads a Week with a split shift, a confir
     expect(html.match(/aria-label="View Sam Jones/g)).toHaveLength(2);
   });
 
-  it('puts Confirmed, Pending and No reply in the Shifts accessible names', () => {
-    expect(html).toMatch(/View Sam Jones&#x27;s Shift on [^"]*\. Confirmed"/);
-    expect(html).toMatch(/View Sam Jones&#x27;s Shift on [^"]*\. Pending"/);
+  it('puts Seen, Not seen and No reply in the Shifts accessible names', () => {
+    expect(html).toMatch(/View Sam Jones&#x27;s Shift on [^"]*\. Seen"/);
+    expect(html).toMatch(/View Sam Jones&#x27;s Shift on [^"]*\. Not seen"/);
     expect(html).toMatch(/View Pat Lee&#x27;s Shift on [^"]*\. No reply"/);
   });
 

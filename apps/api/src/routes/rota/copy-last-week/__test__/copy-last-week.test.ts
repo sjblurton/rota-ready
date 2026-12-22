@@ -116,7 +116,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
         data: {
           roleId: (await roleFor(app.db, { venueId: ownVenue.id, name: 'Bar' })).id,
           notes: 'Cash up',
-          response: ShiftResponse.confirmed,
+          response: ShiftResponse.seen,
           respondedAt: new Date('2026-11-15T08:00:00.000Z'),
         },
       });

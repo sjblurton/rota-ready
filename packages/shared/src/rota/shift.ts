@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const shiftResponseSchema = z.enum(['pending', 'confirmed', 'declined']);
+export const shiftResponseSchema = z.enum(['pending', 'seen', 'declined']);
 
 export const shiftResponse = shiftResponseSchema.enum;
 
