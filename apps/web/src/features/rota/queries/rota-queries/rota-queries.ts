@@ -10,6 +10,7 @@ import {
   type Shift,
 } from '@rota-ready/shared';
 import { hashKey, queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
+import { refreshDaysWorked } from '@/features/rota/queries/days-worked-queries/days-worked-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { apiGet, retryUnlessNotFound } from '@/lib/api/api';
@@ -30,6 +31,7 @@ export function allRotasKey(venueId: string) {
 type RefreshOrForgetArguments = { venueId: string; keep?: string };
 
 function refreshOrForget(queryClient: QueryClient, { venueId, keep }: RefreshOrForgetArguments) {
+  refreshDaysWorked(queryClient, venueId);
   const cache = queryClient.getQueryCache();
   const rotaQueries = cache.findAll({ queryKey: allRotasKey(venueId) });
   for (const query of rotaQueries) {
@@ -99,6 +101,7 @@ export function refreshingRotaQuery(rotaRef: RotaRef) {
 
 function setRota(queryClient: QueryClient, rotaRef: RotaRef, update: (rota: Rota) => Rota) {
   queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) => rota && update(rota));
+  refreshDaysWorked(queryClient, rotaRef.venueId);
 }
 
 export type WeekRef = { venueId: string; weekStart: string };
@@ -190,6 +193,7 @@ export function addRowToRota(queryClient: QueryClient, rotaRef: RotaRef, staffMe
 export function addShiftToRota(queryClient: QueryClient, rotaRef: RotaRef, shift: Shift) {
   if (shift.departmentId !== rotaRef.departmentId) {
     queryClient.removeQueries({ queryKey: rotaQuery({ ...rotaRef, departmentId: shift.departmentId }).queryKey });
+    refreshDaysWorked(queryClient, rotaRef.venueId);
     return;
   }
   setRota(queryClient, rotaRef, (rota) => {
@@ -255,6 +259,7 @@ export function removeShiftFromRota(queryClient: QueryClient, rotaRef: RotaRef, 
 }
 
 export function refetchRota(queryClient: QueryClient, rotaRef: RotaRef) {
+  refreshDaysWorked(queryClient, rotaRef.venueId);
   const { queryKey, queryFn } = rotaQuery(rotaRef);
   if (typeof queryFn !== 'function') {
     return;
@@ -272,6 +277,7 @@ export function forgetOtherRotas(queryClient: QueryClient, rotaRef: RotaRef) {
 }
 
 export function forgetRota(queryClient: QueryClient, rotaRef: RotaRef) {
+  refreshDaysWorked(queryClient, rotaRef.venueId);
   const query = queryClient.getQueryCache().find({ queryKey: rotaQuery(rotaRef).queryKey, exact: true });
   if (!query) {
     return;

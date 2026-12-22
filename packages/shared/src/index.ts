@@ -10,6 +10,7 @@ export * from './venue/venue.js';
 export * from './venue/department.js';
 export * from './venue/role.js';
 export * from './staff/staff-member.js';
+export * from './staff/days-worked.js';
 export * from './time/week.js';
 export * from './time/wall-clock-time.js';
 export * from './rota/shift.js';
