@@ -875,6 +875,18 @@ test.describe.serial('The phone Rota', () => {
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
   });
 
+  test('cuts a long hours line to one line and opens the panel when it is tapped', async () => {
+    await page.setViewportSize({ width: 280, height: 740 });
+    await openWeek(draftWeek);
+    const hours = grid().getByText(/of 37.*30.*max 47.*30/);
+    const box = await hours.boundingBox();
+    expect(box?.height ?? 0).toBeLessThan(24);
+    expect(await hours.evaluate((line) => line.scrollWidth > line.clientWidth)).toBe(true);
+    await hours.tap();
+    await expect(page.getByRole('dialog', { name: longNames[5] ?? '' })).toBeVisible();
+    await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0);
+  });
+
   test('puts focus on the new Shift after a Shift is added to an empty day', async () => {
     await page.setViewportSize(phone390);
     await openWeek(draftWeek);
