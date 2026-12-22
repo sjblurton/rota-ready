@@ -75,6 +75,10 @@ When a diff adds a control to several screens, or to a screen whose siblings alr
 - **Two or more fields get a type named `<FunctionName>Arguments`** (`CreateRoleArguments`), written above the function and exported only when another file needs it. Use an existing type when one fits, such as a Prisma or `packages/shared` type. React components keep their `Props` names.
 - **One field can stay inline:** `{ children }: { children: ReactNode }`.
 
+## Many props: group what belongs together
+
+Past about five props, check what belongs together. A form library's field (`value`, `onChange`, `onBlur`, `ref`) goes in as one `field` prop, so the component stays free of the form library and works outside a form. Work out the data a component draws, such as option labels and which are disabled, in a plain function with its own test, and keep the JSX to drawing it. `TimeBox` is the example.
+
 ## JSX in a variable becomes a component
 
 A piece of JSX that a component places in more than one branch becomes its own component, not a variable. `const list = (<ul>…</ul>)` placed by two `return`s hides what each branch renders. In #792, `BankHolidaysThisWeekAlert` built the list into a variable and two branches placed it. Each branch now renders `<BankHolidayList />`, which lives in its own folder beside the alert (ADR-0018). A piece used once is plain inline JSX. Don't build it into a variable first.
