@@ -1,17 +1,8 @@
 import { rotaStatus, type StaffMember } from '@rota-ready/shared';
-import type { ComponentProps, MouseEvent } from 'react';
+import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/shadcn/components/ui/alert-dialog';
+import { askToConfirm } from '@/components/confirm-dialog/confirm-dialog';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { Button } from '@/shadcn/components/ui/button';
 import { UserMinusIcon } from 'lucide-react';
 import { useRemoveRow } from './remove-row-mutation/remove-row-mutation';
@@ -59,41 +50,31 @@ export function RemoveFromRotaButton({
       </Button>
     );
 
+  function sayNotRemoved(error: unknown) {
+    toastApiError(t, error);
+  }
+
   function removeNow() {
     beforeRemoving?.();
-    remove.mutate();
+    return remove.mutateAsync();
   }
 
   if (shiftCount === 0) {
-    return trigger({ disabled: remove.isPending, onClick: removeNow });
+    return trigger({ disabled: remove.isPending, onClick: () => void removeNow().catch(sayNotRemoved) });
   }
 
-  function confirm(event: MouseEvent) {
-    event.preventDefault();
-    removeNow();
+  function ask() {
+    askToConfirm({
+      title: t('rota.removeRow.title', { name: staffMember.name, count: shiftCount }),
+      consequence:
+        status === rotaStatus.published
+          ? t('rota.removeRow.descriptionPublished', { count: shiftCount })
+          : t('rota.removeRow.description', { count: shiftCount }),
+      confirmLabel: t('rota.removeRow.confirm'),
+      isDestructive: true,
+      onConfirm: removeNow,
+    });
   }
 
-  return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>{trigger({})}</AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            {t('rota.removeRow.title', { name: staffMember.name, count: shiftCount })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {status === rotaStatus.published
-              ? t('rota.removeRow.descriptionPublished', { count: shiftCount })
-              : t('rota.removeRow.description', { count: shiftCount })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t('rota.removeRow.cancel')}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={remove.isPending} onClick={confirm}>
-            {t('rota.removeRow.confirm')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
+  return trigger({ 'aria-haspopup': 'dialog', onClick: ask });
 }

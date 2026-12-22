@@ -23,7 +23,6 @@ import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/r
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
 import { apiPatch } from '@/lib/api/api';
-import { ShiftChangedDialog } from '../shift-changed-dialog/shift-changed-dialog';
 import { useShiftConflict } from '../use-shift-conflict/use-shift-conflict';
 import { ShiftPersonAndDayFields } from './shift-person-and-day-fields/shift-person-and-day-fields';
 
@@ -61,9 +60,10 @@ export function EditShiftForm({
     refetchRotaAfterShiftsChange(queryClient, rotaRef);
     onDone();
   }
-  const { conflict, onRefused, showTheirs } = useShiftConflict({
+  const { onRefused } = useShiftConflict({
     rotaRef,
     shift: seen,
+    action: 'save',
     isOpen,
     onDone,
     onAlreadySaved: onSuccess,
@@ -136,7 +136,6 @@ export function EditShiftForm({
           </Button>
         </DialogFooter>
       </form>
-      {conflict && <ShiftChangedDialog rotaRef={rotaRef} conflict={conflict} action="save" onOk={showTheirs} />}
     </FormProvider>
   );
 }

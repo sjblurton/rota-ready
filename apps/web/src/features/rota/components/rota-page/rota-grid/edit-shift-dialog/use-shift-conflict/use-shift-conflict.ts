@@ -1,6 +1,5 @@
 import { apiErrorCode, type Shift, type ShiftRequest } from '@rota-ready/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -13,28 +12,38 @@ import {
 import { hasErrorCode } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { shiftIsAsRequested } from '../shift-is-as-requested/shift-is-as-requested';
-
-export interface ShiftConflict {
-  seen: Shift;
-  now: Shift;
-}
+import { useAskShiftChanged, type ShiftConflict } from './ask-shift-changed/ask-shift-changed';
 
 type UseShiftConflictArguments = {
   rotaRef: RotaRef;
   shift: Shift;
+  action: 'save' | 'delete';
   isOpen: () => boolean;
   onDone: () => void;
   onAlreadySaved?: (saved: Shift) => void;
 };
 
-export function useShiftConflict({ rotaRef, shift, isOpen, onDone, onAlreadySaved }: UseShiftConflictArguments) {
+export function useShiftConflict({
+  rotaRef,
+  shift,
+  action,
+  isOpen,
+  onDone,
+  onAlreadySaved,
+}: UseShiftConflictArguments) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { staffMembers } = useRotaWeek(rotaRef);
-  const [conflict, setConflict] = useState<ShiftConflict>();
+  const askShiftChanged = useAskShiftChanged(rotaRef);
 
   function sayGone() {
     toast.error(t('rota.shiftChanged.deleted'));
+    refetchRotaAfterShiftsChange(queryClient, rotaRef);
+    onDone();
+  }
+
+  function showTheirs({ now }: ShiftConflict) {
+    replaceShiftInRota(queryClient, rotaRef, now);
     refetchRotaAfterShiftsChange(queryClient, rotaRef);
     onDone();
   }
@@ -60,7 +69,7 @@ export function useShiftConflict({ rotaRef, shift, isOpen, onDone, onAlreadySave
           refetchRotaAfterShiftsChange(queryClient, rotaRef);
           return;
         }
-        setConflict({ seen: shift, now });
+        askShiftChanged({ conflict: { seen: shift, now }, action, onOk: () => showTheirs({ seen: shift, now }) });
       })
       .catch(() => {
         toastApiError(t, error);
@@ -68,15 +77,5 @@ export function useShiftConflict({ rotaRef, shift, isOpen, onDone, onAlreadySave
       });
   }
 
-  function showTheirs() {
-    if (!conflict) {
-      return;
-    }
-    replaceShiftInRota(queryClient, rotaRef, conflict.now);
-    refetchRotaAfterShiftsChange(queryClient, rotaRef);
-    setConflict(undefined);
-    onDone();
-  }
-
-  return { conflict, onRefused, showTheirs };
+  return { onRefused };
 }

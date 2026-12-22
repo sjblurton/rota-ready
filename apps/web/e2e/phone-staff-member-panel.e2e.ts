@@ -282,7 +282,7 @@ test.describe.serial('The phone Staff Member panel', () => {
     await page.getByRole('button', { name: 'Remove Cy Cole from this week' }).click();
     const confirmation = page.getByRole('alertdialog');
     await expect(confirmation).toContainText('Remove Cy Cole and their 1 Shift?');
-    await confirmation.getByRole('button', { name: 'Keep them' }).click();
+    await confirmation.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('table', { name: 'Rota' })).toContainText('Cy Cole');
     await page.getByRole('button', { name: 'Remove Cy Cole from this week' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Remove', exact: true }).click();

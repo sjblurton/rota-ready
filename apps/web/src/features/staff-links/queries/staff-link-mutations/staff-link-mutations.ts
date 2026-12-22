@@ -26,25 +26,11 @@ import { inBatches } from './in-batches/in-batches';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { type StaffMemberRef } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 
-interface UseRegenerateStaffLinkOptions {
-  onSuccess: () => void;
-}
-
-export function useRegenerateStaffLink(
-  { venueId, staffMemberId }: StaffMemberRef,
-  { onSuccess }: UseRegenerateStaffLinkOptions,
-) {
-  const { t } = useTranslation();
+export function useRegenerateStaffLink({ venueId, staffMemberId }: StaffMemberRef) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => apiPost(`${staffLinkPath({ venueId, staffMemberId })}/regenerate`, undefined, staffLinkSchema),
-    onSuccess: (staffLink) => {
-      onSuccess();
-      setStaffLink(queryClient, { venueId, staffMemberId, staffLink });
-    },
-    onError: (error) => {
-      toastApiError(t, error);
-    },
+    onSuccess: (staffLink) => setStaffLink(queryClient, { venueId, staffMemberId, staffLink }),
   });
 }
 
