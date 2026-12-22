@@ -3,28 +3,27 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { FocusOnMount } from '@/components/focus-on-mount/focus-on-mount';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { useMergeRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
-import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 
 interface MergeRoleFormProps {
   venueId: string;
   role: Role;
   others: Role[];
+  layout: 'row' | 'page';
   onDone: () => void;
 }
 
-export function MergeRoleForm({ venueId, role, others, onDone }: MergeRoleFormProps) {
+export function MergeRoleForm({ venueId, role, others, layout, onDone }: MergeRoleFormProps) {
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(mergeRoleSchema), defaultValues: { intoRoleId: '' } });
   const merge = useMergeRole({ venueId, roleId: role.id }, { onSuccess: onDone });
   const error = form.formState.errors.intoRoleId;
-
-  useFocusOnMount(form.setFocus, 'intoRoleId');
 
   return (
     <form
@@ -32,6 +31,7 @@ export function MergeRoleForm({ venueId, role, others, onDone }: MergeRoleFormPr
       className="flex flex-col gap-3"
       onSubmit={(event) => void form.handleSubmit((request) => merge.mutate(request))(event)}
     >
+      {layout === 'row' && <FocusOnMount setFocus={form.setFocus} name="intoRoleId" />}
       <Field data-invalid={!!error}>
         <FieldLabel htmlFor={id}>{t('roles.manage.mergeInto', { name: role.name })}</FieldLabel>
         <NativeSelect
@@ -54,9 +54,11 @@ export function MergeRoleForm({ venueId, role, others, onDone }: MergeRoleFormPr
         <FieldError id={`${id}-error`} errors={[error]} />
       </Field>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onDone}>
-          {t('roles.manage.cancel')}
-        </Button>
+        {layout === 'row' && (
+          <Button type="button" variant="outline" onClick={onDone}>
+            {t('roles.manage.cancel')}
+          </Button>
+        )}
         <Button type="submit" disabled={merge.isPending}>
           {t('roles.manage.mergeSubmit')}
         </Button>

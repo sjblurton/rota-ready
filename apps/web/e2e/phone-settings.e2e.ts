@@ -182,6 +182,13 @@ test.describe.serial('Settings on a phone', () => {
     await dialog('Roles').getByRole('button', { name: 'Chef' }).click();
     await expect(dialog('Chef')).toBeVisible();
     await expectFillsTheScreen('Chef', phone390);
+    await expect(dialog('Chef').getByLabel('New name for Chef')).toBeFocused();
+    await expect(dialog('Chef').getByRole('button', { name: 'Cancel' })).toHaveCount(0);
+    await dialog('Chef').getByLabel('New name for Chef').fill('Chef de partie');
+    await dialog('Chef').getByLabel('Move Chef to').selectOption('Taproom');
+    await expect(dialog('Chef').getByLabel('New name for Chef')).toHaveValue('Chef de partie');
+    await dialog('Chef').getByLabel('Move Chef to').selectOption('');
+    await dialog('Chef').getByLabel('New name for Chef').fill('Chef');
     await screenshotStep(page, { browserName, testInfo, name: 'role' });
     await page.setViewportSize({ width: 844, height: 390 });
     await expectFillsTheScreen('Chef', { width: 844, height: 390 });

@@ -13,10 +13,11 @@ import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 interface RenameRoleFormProps {
   venueId: string;
   role: Role;
+  layout: 'row' | 'page';
   onDone: () => void;
 }
 
-export function RenameRoleForm({ venueId, role, onDone }: RenameRoleFormProps) {
+export function RenameRoleForm({ venueId, role, layout, onDone }: RenameRoleFormProps) {
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(renameRoleSchema), defaultValues: { name: role.name } });
@@ -37,9 +38,11 @@ export function RenameRoleForm({ venueId, role, onDone }: RenameRoleFormProps) {
         <FieldError id={`${id}-error`} errors={[error]} />
       </Field>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onDone}>
-          {t('roles.manage.cancel')}
-        </Button>
+        {layout === 'row' && (
+          <Button type="button" variant="outline" onClick={onDone}>
+            {t('roles.manage.cancel')}
+          </Button>
+        )}
         <Button type="submit" disabled={rename.isPending}>
           {t('roles.manage.save')}
         </Button>

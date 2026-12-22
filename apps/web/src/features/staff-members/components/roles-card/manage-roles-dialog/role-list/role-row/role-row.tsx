@@ -21,13 +21,14 @@ export function RoleRow({ venueId, role, roles, departments, action, onEdit, onD
   const { t } = useTranslation();
 
   if (action === 'rename') {
-    return <RenameRoleForm venueId={venueId} role={role} onDone={onDone} />;
+    return <RenameRoleForm venueId={venueId} role={role} layout="row" onDone={onDone} />;
   }
   if (action === 'merge') {
     return (
       <MergeRoleForm
         venueId={venueId}
         role={role}
+        layout="row"
         others={roles.filter((other) => other.id !== role.id && other.departmentId === role.departmentId)}
         onDone={onDone}
       />
@@ -38,6 +39,7 @@ export function RoleRow({ venueId, role, roles, departments, action, onEdit, onD
       <MoveRoleForm
         venueId={venueId}
         role={role}
+        layout="row"
         others={departments.filter((department) => department.id !== role.departmentId)}
         onDone={onDone}
       />
