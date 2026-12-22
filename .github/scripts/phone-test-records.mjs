@@ -29,7 +29,14 @@ export function readRecord({ stateDir, pr }) {
 export function readAllRecords({ stateDir }) {
   return readdirSync(stateDir)
     .filter((name) => /^pr-[^-]+\.json$/.test(name))
-    .map((name) => JSON.parse(readFileSync(path.join(stateDir, name), 'utf8')));
+    .flatMap((name) => {
+      try {
+        return [JSON.parse(readFileSync(path.join(stateDir, name), 'utf8'))];
+      } catch {
+        process.stderr.write(`Skipping ${path.join(stateDir, name)}: it is not valid JSON.\n`);
+        return [];
+      }
+    });
 }
 
 export function saveRecord({ stateDir, pr }, record) {

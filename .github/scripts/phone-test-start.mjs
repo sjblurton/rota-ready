@@ -82,6 +82,16 @@ function requireOwnPort({ context, name, port }) {
   }
 }
 
+function proxyOnMain({ repoRoot, env }) {
+  return run({
+    description: 'Reading the proxy on main',
+    command: 'git',
+    args: ['show', 'origin/main:.github/scripts/phone-test-proxy.mjs'],
+    cwd: repoRoot,
+    env,
+  });
+}
+
 async function buildStack({ context, branch, originOf, bindHost, releasePublicPort = async () => {} }) {
   const { pr, stateDir, repoRoot, env, record, ports } = context;
   const databaseUrl = new URL(env.DATABASE_URL);
@@ -184,8 +194,8 @@ async function buildStack({ context, branch, originOf, bindHost, releasePublicPo
     context,
     name: 'proxy',
     command: 'node',
-    args: [proxyScript({ worktreeDirectory })],
-    cwd: worktreeDirectory,
+    args: [proxyScript({ repoRoot, worktreeDirectory, mainContents: proxyOnMain({ repoRoot, env }) })],
+    cwd: repoRoot,
     env: {
       ...env,
       PROXY_HOST: bindHost,

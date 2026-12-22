@@ -1,8 +1,8 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { proxyScript } from './phone-test-config.mjs';
 import { runningOtherPr } from './phone-test-others.mjs';
 import { startProcess, stopProcess } from './phone-test-processes.mjs';
@@ -68,6 +68,39 @@ describe('runningOtherPr', () => {
     });
   });
 
+  describe('when another PR is recorded with a process that never started', () => {
+    beforeEach(() => {
+      recordRunning([{ name: 'web' }]);
+    });
+
+    it('is not counted', () => {
+      expect(runningOtherPr({ stateDir: stateDirectory, pr: '895' })).toBeUndefined();
+    });
+  });
+
+  describe('when a record file is corrupt', () => {
+    let warn;
+
+    beforeEach(() => {
+      warn = vi.spyOn(process.stderr, 'write').mockImplementation(() => {});
+      writeFileSync(path.join(stateDirectory, 'pr-5.json'), '{oops');
+      recordRunning([started]);
+    });
+
+    afterEach(() => {
+      warn.mockRestore();
+    });
+
+    it('still finds the running PR', () => {
+      expect(runningOtherPr({ stateDir: stateDirectory, pr: '895' })).toBe('900');
+    });
+
+    it('warns, naming the file', () => {
+      runningOtherPr({ stateDir: stateDirectory, pr: '895' });
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('pr-5.json'));
+    });
+  });
+
   describe('when nothing is recorded', () => {
     it('finds no other PR', () => {
       expect(runningOtherPr({ stateDir: stateDirectory, pr: '895' })).toBeUndefined();
@@ -76,9 +109,44 @@ describe('runningOtherPr', () => {
 });
 
 describe('proxyScript', () => {
-  it('is inside the PR copy', () => {
-    expect(proxyScript({ worktreeDirectory: '/work/rota-ready-phone-895' })).toBe(
-      '/work/rota-ready-phone-895/.github/scripts/phone-test-proxy.mjs',
-    );
+  let mainCheckout;
+  let copy;
+  const file = '.github/scripts/phone-test-proxy.mjs';
+
+  beforeEach(() => {
+    const base = mkdtempSync(path.join(tmpdir(), 'phone-test-proxy-path-'));
+    mainCheckout = path.join(base, 'main');
+    copy = path.join(base, 'copy');
+    mkdirSync(path.join(copy, '.github/scripts'), { recursive: true });
+  });
+
+  afterEach(() => {
+    rmSync(path.dirname(mainCheckout), { recursive: true, force: true });
+  });
+
+  describe('when the PR changes the proxy', () => {
+    it('uses the PR copy', () => {
+      writeFileSync(path.join(copy, file), 'new');
+      expect(proxyScript({ repoRoot: mainCheckout, worktreeDirectory: copy, mainContents: 'old' })).toBe(
+        path.join(copy, file),
+      );
+    });
+  });
+
+  describe('when the PR leaves the proxy as it is on main', () => {
+    it('uses main', () => {
+      writeFileSync(path.join(copy, file), 'same');
+      expect(proxyScript({ repoRoot: mainCheckout, worktreeDirectory: copy, mainContents: 'same' })).toBe(
+        path.join(mainCheckout, file),
+      );
+    });
+  });
+
+  describe('when the PR copy has no proxy', () => {
+    it('uses main', () => {
+      expect(proxyScript({ repoRoot: mainCheckout, worktreeDirectory: copy, mainContents: 'old' })).toBe(
+        path.join(mainCheckout, file),
+      );
+    });
   });
 });
