@@ -3,9 +3,10 @@ import type { Shift, StaffMember } from '@rota-ready/shared';
 import type { RotaDay } from '@/features/rota/components/rota-days/rota-days';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { AddShiftDialog } from '../../add-shift-dialog/add-shift-dialog';
-import { EditShiftDialog } from '../../edit-shift-dialog/edit-shift-dialog';
 import type { ShiftInCell } from '../../shift-layout/shift-layout';
 import type { UnavailableDay } from '../../unavailable-on-rota/unavailable-on-rota';
+import { EditShiftDialog } from '../../edit-shift-dialog/edit-shift-dialog';
+import { PhoneShiftCard } from '../../phone-shift-card/phone-shift-card';
 import { PhoneRemovedShift } from '../phone-removed-shift/phone-removed-shift';
 
 type RemovedShift = Pick<Shift, 'id' | 'staffMemberId' | 'startsAt' | 'endsAt' | 'untilClose'>;
@@ -35,14 +36,9 @@ export function PhoneDayCell({
   return (
     <div className="flex flex-col gap-px">
       {shifts.map(({ shift, times }) => (
-        <EditShiftDialog
-          key={shift.id}
-          rotaRef={rotaRef}
-          shift={shift}
-          times={times}
-          layout="phone"
-          onAddAnother={onAddAnother}
-        />
+        <EditShiftDialog key={shift.id} rotaRef={rotaRef} shift={shift} times={times} onAddAnother={onAddAnother}>
+          <PhoneShiftCard rotaRef={rotaRef} shift={shift} times={times} />
+        </EditShiftDialog>
       ))}
       {removedShifts.map(({ shift, times }) => (
         <PhoneRemovedShift key={shift.id} times={times} />

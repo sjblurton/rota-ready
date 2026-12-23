@@ -4,7 +4,7 @@ import { Badge } from '@/shadcn/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shadcn/components/ui/table';
 import { canRemoveFromRota } from '../can-remove-from-rota/can-remove-from-rota';
 import { AddShiftDialog } from '../add-shift-dialog/add-shift-dialog';
-import { EditShiftDialog } from '../edit-shift-dialog/edit-shift-dialog';
+import { ComputerShift } from './computer-shift/computer-shift';
 import { RemoveFromRotaButton } from '../remove-from-rota-button/remove-from-rota-button';
 import { StaffMemberPanel } from '../staff-member-panel/staff-member-panel';
 import { StaffHours } from '../staff-hours/staff-hours';
@@ -12,13 +12,10 @@ import { WeeklyRestBadge } from '../weekly-rest-badge/weekly-rest-badge';
 import { weeklyRestWarningsOf } from '../weekly-rest-warnings-of/weekly-rest-warnings-of';
 import { RotaDayHead } from '../rota-day-head/rota-day-head';
 import { rotaDayCellClassName } from '@/features/rota/components/rota-days/rota-days';
-import { WarningBadge } from '@/features/rota/components/rota-page/warning-badge/warning-badge';
-import { ShiftWarningBadges } from '../shift-warning-badges/shift-warning-badges';
 import { UnavailableDayCue } from '../unavailable-day-cue/unavailable-day-cue';
 import { unavailableDayCellClassName } from '../unavailable-on-rota/unavailable-on-rota';
 import { useRotaGridData } from '../use-rota-grid-data/use-rota-grid-data';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { ShiftResponseWithReason } from '@/features/staff-links/components/shift-response-with-reason/shift-response-with-reason';
 
 interface ComputerRotaGridProps {
   rotaRef: RotaRef;
@@ -47,7 +44,7 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
         <TableRow>
           <TableHead>{t('rota.staffMember')}</TableHead>
           {days.map((day) => (
-            <RotaDayHead key={day.date} day={day} />
+            <RotaDayHead key={day.date} rotaRef={rotaRef} today={today} day={day} />
           ))}
         </TableRow>
       </TableHeader>
@@ -96,30 +93,15 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
                   <div className="flex h-full min-w-24 flex-col items-start gap-1">
                     {unavailable && <UnavailableDayCue venueId={rotaRef.venueId} unavailable={unavailable} />}
                     {shiftsIn({ staffMemberId: staffMember.id, day: day.date }).map(({ shift, times }) => (
-                      <div key={shift.id} className="flex flex-col items-start gap-1">
-                        <EditShiftDialog rotaRef={rotaRef} shift={shift} times={times} layout="computer" />
-                        <ShiftWarningBadges rotaRef={rotaRef} shift={shift} />
-                        {shift.drafted && <Badge variant="outline">{t('rota.draft.draftedBadge')}</Badge>}
-                        {shift.roleId !== staffMember.usualRole.id && (
-                          <span className="text-xs font-medium">{shift.role}</span>
-                        )}
-                        {day.isClosed && <Badge variant="outline">{t('rota.venueClosed')}</Badge>}
-                        {shift.noCloseTime && <Badge variant="destructive">{t('rota.noCloseTime')}</Badge>}
-                        {shift.notFollowingClose && <WarningBadge label={t('rota.notFollowingClose')} />}
-                        {shift.notes && (
-                          <p className="text-xs whitespace-pre-line text-muted-foreground">{shift.notes}</p>
-                        )}
-                        {showResponses && (
-                          <div className="flex flex-wrap items-center gap-1">
-                            <ShiftResponseWithReason
-                              response={shift.response}
-                              started={shift.started}
-                              declineReason={shift.declineReason}
-                            />
-                            {shift.changed && <Badge variant="secondary">{t('rota.changed')}</Badge>}
-                          </div>
-                        )}
-                      </div>
+                      <ComputerShift
+                        key={shift.id}
+                        rotaRef={rotaRef}
+                        shift={shift}
+                        times={times}
+                        usualRoleId={staffMember.usualRole.id}
+                        isClosed={day.isClosed}
+                        showResponses={showResponses}
+                      />
                     ))}
                     {removedShiftsIn({ staffMemberId: staffMember.id, day: day.date }).map(({ shift, times }) => (
                       <div key={shift.id} className="flex flex-col items-start gap-1">
