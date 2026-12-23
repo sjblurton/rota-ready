@@ -23,7 +23,7 @@
    done
    git add apps/web/e2e/__screens__
    git commit -m "test(screens): update the key screens CI took"
-   git push origin HEAD:<the bot's branch>
+   git push origin HEAD:refs/heads/<the bot's branch>
    ```
    The artifact holds the PNGs CI's Chromium drew, flat by file name, so the loop finds each committed copy by name. Don't retake them locally: CI's runner draws them differently ([Key screens](testing-and-ci.md#key-screens)). A "no committed copy" line means a new screen: stop and look. Your push starts a new run; wait for it, because Dependabot may stop rebasing a branch someone else pushed to, so rebase it yourself if `main` moves. If the run reports `unchanged` the pictures match.
 3. Merge it, or close it. Closing a major-version PR with `@dependabot ignore this major version` stops Dependabot proposing it again.
