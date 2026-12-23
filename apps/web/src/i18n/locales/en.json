@@ -556,6 +556,22 @@
       "closed": "Closed",
       "bankHoliday": "Bank Holiday: {{title}}"
     },
+    "daySheet": {
+      "working_one": "{{count}} working",
+      "working_other": "{{count}} working",
+      "workingHeading": "Working",
+      "workingList": "Working",
+      "notWorking": "Not working",
+      "notWorkingList": "Not working",
+      "nobodyWorking": "Nobody has a Shift this day.",
+      "everyoneWorking": "Everyone on this Rota is working.",
+      "edit": "Edit",
+      "add": "Add",
+      "atMaximum": "At their maximum of {{maximum}}",
+      "overMaximum": "{{over}} over their maximum",
+      "previousDay": "Previous day:",
+      "nextDay": "Next day:"
+    },
     "dayKey": {
       "label": "Key",
       "today": "Today",
@@ -1333,7 +1349,8 @@
         "role": "Pick the **Role** for the Shift.",
         "times": "Pick the **Start** and **End** times.",
         "save": "Click **Add Shift**.",
-        "result": "The Shift shows on the Rota. Click it to change or delete it."
+        "result": "The Shift shows on the Rota. Click it to change or delete it.",
+        "daySheet": "Tap a day's heading to see who works that day and who could."
       },
       "tips": {
         "overnight": "A Shift that ends after midnight is an Overnight Shift. Pick an End time marked **(next day)**, such as 02:00.",

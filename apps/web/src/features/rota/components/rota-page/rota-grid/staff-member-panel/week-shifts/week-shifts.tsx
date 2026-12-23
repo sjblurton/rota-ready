@@ -2,6 +2,8 @@ import { formatLocalDate, localDateOf, type Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { ComputerShiftButton } from '../../computer-shift-button/computer-shift-button';
+import { PhoneShiftCard } from '../../phone-shift-card/phone-shift-card';
 import { EditShiftDialog } from '../../edit-shift-dialog/edit-shift-dialog';
 
 type WeekShiftsProps = {
@@ -27,17 +29,13 @@ export function WeekShifts({ rotaRef, staffMemberId, onAddAnother }: WeekShiftsP
             <li key={shift.id} className="flex items-center justify-between gap-3 py-2">
               <span className="font-medium">{formatLocalDate(localDateOf(new Date(shift.startsAt), timeZone))}</span>
               <span className="[&>button]:min-h-11 [&>button]:px-3">
-                {onAddAnother ? (
-                  <EditShiftDialog
-                    rotaRef={rotaRef}
-                    shift={shift}
-                    times={times(shift)}
-                    layout="phone"
-                    onAddAnother={onAddAnother}
-                  />
-                ) : (
-                  <EditShiftDialog rotaRef={rotaRef} shift={shift} times={times(shift)} layout="computer" />
-                )}
+                <EditShiftDialog rotaRef={rotaRef} shift={shift} times={times(shift)} onAddAnother={onAddAnother}>
+                  {onAddAnother ? (
+                    <PhoneShiftCard rotaRef={rotaRef} shift={shift} times={times(shift)} />
+                  ) : (
+                    <ComputerShiftButton rotaRef={rotaRef} shift={shift} times={times(shift)} />
+                  )}
+                </EditShiftDialog>
               </span>
             </li>
           ))}

@@ -5,3 +5,13 @@ export function shiftButtonId(shiftId: string) {
 export function rotaRowNameId(staffMemberId: string) {
   return `rota-row-${staffMemberId}`;
 }
+
+export function dayEditButtonId(shiftId: string) {
+  return `day-edit-${shiftId}`;
+}
+
+export function dayAddButtonId(staffMemberId: string) {
+  return `day-add-${staffMemberId}`;
+}
+
+export const daySheetWorkingHeadingId = 'day-sheet-working';
