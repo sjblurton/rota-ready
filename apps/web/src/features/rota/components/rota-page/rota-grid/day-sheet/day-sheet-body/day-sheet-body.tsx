@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ItemGroup } from '@/shadcn/components/ui/item';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -13,18 +14,19 @@ interface DaySheetBodyProps {
   rotaRef: RotaRef;
   today: string;
   date: string;
+  headingRef: RefObject<HTMLHeadingElement | null>;
 }
 
-export function DaySheetBody({ rotaRef, today, date }: DaySheetBodyProps) {
+export function DaySheetBody({ rotaRef, today, date, headingRef }: DaySheetBodyProps) {
   const { t } = useTranslation();
   const { working, notWorking } = useDayPeople({ rotaRef, today, date });
-  const { heading, ...dialogs } = useDaySheetDialogs({ rotaRef, date });
+  const dialogs = useDaySheetDialogs({ rotaRef, date, headingRef });
 
   return (
-    <DaySheetHeadingContext value={heading}>
+    <DaySheetHeadingContext value={headingRef}>
       <PanelBody>
         <section aria-labelledby="day-sheet-working" className="flex flex-col gap-1">
-          <h3 ref={heading} id="day-sheet-working" tabIndex={-1} className="font-semibold outline-none">
+          <h3 ref={headingRef} id="day-sheet-working" tabIndex={-1} className="font-semibold outline-none">
             {t('rota.daySheet.workingHeading')}
           </h3>
           {working.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.daySheet.nobodyWorking')}</p>}

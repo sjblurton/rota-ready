@@ -1,63 +1,39 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
+import { useRef, useState, type MouseEvent } from 'react';
+import { dayHeadingId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
+import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 
-let openDaySheet: { shownDate: string; close: () => void } | undefined;
+export function useDaySheet() {
+  const [shownDate, setShownDate] = useState<string>();
+  const lastShownDateRef = useRef('');
+  const workingHeadingRef = useRef<HTMLHeadingElement>(null);
+  const focusTargets = useRotaFocusTargets();
 
-function useShownDay(date: string) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [shownDate, setShownDate] = useState(date);
-  const wasClosedByAnotherHeadingRef = useRef(false);
-
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-    const sheet = {
-      shownDate,
-      close: () => {
-        wasClosedByAnotherHeadingRef.current = true;
-        setIsOpen(false);
-      },
-    };
-    openDaySheet = sheet;
-    return () => {
-      if (openDaySheet === sheet) {
-        openDaySheet = undefined;
-      }
-    };
-  }, [isOpen, shownDate]);
-
-  function changeOpen(isNextOpen: boolean) {
-    wasClosedByAnotherHeadingRef.current = false;
+  function showDate(date: string) {
+    lastShownDateRef.current = date;
     setShownDate(date);
-    setIsOpen(isNextOpen);
   }
 
-  function clickHeading(event: MouseEvent<HTMLButtonElement>) {
-    if (isOpen && shownDate !== date) {
-      event.preventDefault();
-      setShownDate(date);
+  function clickHeading(date: string, event: MouseEvent) {
+    if (shownDate === date) {
       return;
     }
-    if (isOpen || openDaySheet?.shownDate !== date) {
+    if (shownDate === undefined) {
+      lastShownDateRef.current = date;
       return;
     }
     event.preventDefault();
-    event.currentTarget.focus();
-    openDaySheet.close();
+    showDate(date);
+    workingHeadingRef.current?.focus();
   }
 
-  function keepFocusOnClickedHeading(event: Event) {
-    if (wasClosedByAnotherHeadingRef.current) {
-      event.preventDefault();
-    }
+  function changeOpen(isNextOpen: boolean) {
+    setShownDate(isNextOpen ? lastShownDateRef.current : undefined);
   }
 
-  return { isOpen, changeOpen, shownDate, setShownDate, clickHeading, keepFocusOnClickedHeading };
-}
+  function focusShownHeading(event: Event) {
+    event.preventDefault();
+    focusTargets.focus(dayHeadingId(lastShownDateRef.current));
+  }
 
-export function useDaySheet(date: string) {
-  const isPhone = usePhoneLayout();
-  const shownDay = useShownDay(date);
-  return { isPhone, ...shownDay };
+  return { shownDate, showDate, clickHeading, changeOpen, focusShownHeading, workingHeadingRef };
 }

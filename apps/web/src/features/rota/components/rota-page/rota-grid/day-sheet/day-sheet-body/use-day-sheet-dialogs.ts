@@ -1,6 +1,6 @@
 import { localDateOf } from '@rota-ready/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useState, type RefObject } from 'react';
 import {
   dayAddButtonId,
   dayEditButtonId,
@@ -8,15 +8,18 @@ import {
 import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 
-type UseDaySheetDialogsArguments = { rotaRef: RotaRef; date: string };
+type UseDaySheetDialogsArguments = {
+  rotaRef: RotaRef;
+  date: string;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+};
 
-function useAddDialog({ rotaRef, date }: UseDaySheetDialogsArguments) {
+function useAddDialog({ rotaRef, date, headingRef }: UseDaySheetDialogsArguments) {
   const [addingStaffMemberId, setAddingStaffMemberId] = useState<string | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const { staffMembers, timeZone } = useRotaWeek(rotaRef);
   const queryClient = useQueryClient();
   const focusTargets = useRotaFocusTargets();
-  const heading = useRef<HTMLHeadingElement>(null);
   const staffMemberId = addingStaffMemberId;
 
   function focusAfterAdd(event: Event) {
@@ -27,7 +30,7 @@ function useAddDialog({ rotaRef, date }: UseDaySheetDialogsArguments) {
     const target =
       (added && focusTargets.find(dayEditButtonId(added.id))) ||
       (staffMemberId && focusTargets.find(dayAddButtonId(staffMemberId))) ||
-      heading.current;
+      headingRef.current;
     event.preventDefault();
     target?.focus();
   }
@@ -41,7 +44,6 @@ function useAddDialog({ rotaRef, date }: UseDaySheetDialogsArguments) {
     },
     changeAddOpen: setIsAddOpen,
     focusAfterAdd,
-    heading,
   };
 }
 
