@@ -63,7 +63,7 @@
     "departmentNameTaken": "This Venue already has a Department with that name.",
     "departmentLimitReached": "This Venue has reached its limit of {{departmentLimit}} Departments.",
     "departmentIsLast": "A Venue always has at least one Department, so its last one can't be archived.",
-    "departmentHasRoles": "This Department still has Roles. Move each one to another Department or archive it in Manage Roles, then archive the Department.",
+    "departmentHasRoles": "This Department still has Roles. Move each one to another Department or archive it in Roles, then archive the Department.",
     "departmentHasUpcomingShifts": "This Department has Shifts still to come. Delete them or wait until they've ended, then archive it."
   },
   "validation": {
@@ -1154,6 +1154,12 @@
       "moveHint": "Shifts already made with {{name}} stay on their Rota. New Shifts with {{name}} go on the Rota of the Department you choose.",
       "chooseDepartment": "Choose a Department",
       "moveSubmit": "Move"
+    },
+    "onPhone": {
+      "empty": "No Roles yet. Add the jobs at this Venue below.",
+      "pageDescription": "Rename it, move it to another Department, merge it into another Role or archive it.",
+      "addButton": "Add a Role",
+      "addDescription": "Staff Members can only be given Roles from this list."
     }
   },
   "departments": {
@@ -1323,7 +1329,7 @@
     "setUpYourVenue": {
       "title": "Set up your Venue",
       "steps": {
-        "roles": "On the **Settings** tab, click **Manage Roles** and add the Roles people work, such as Bar or Floor.",
+        "roles": "On the **Settings** tab, go to **Roles** and add the Roles people work, such as Bar or Floor.",
         "openingHours": "Click **Edit** on a day to set its **Opening Hours**.",
         "specialDays": "For a date you're closed or open different hours, such as Christmas Day, click **Add Special Day**. Tick **Repeat every year** if it comes round every year.",
         "bankHolidays": "Under **Bank Holidays**, choose your part of the UK, then click **Make it a Special Day** next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does.",

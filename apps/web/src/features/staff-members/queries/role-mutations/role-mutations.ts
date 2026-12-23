@@ -8,7 +8,7 @@ import {
   type RenameRole,
   type Role,
 } from '@rota-ready/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormSetError } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -30,6 +30,14 @@ import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 export interface RoleNameForm {
   setError: UseFormSetError<{ name: string }>;
+}
+
+function roleChangeMutationKey(roleId: string) {
+  return ['role-change', roleId];
+}
+
+export function useIsChangingRole(roleId: string) {
+  return useIsMutating({ mutationKey: roleChangeMutationKey(roleId) }) > 0;
 }
 
 export function useShowRoleError(form?: RoleNameForm) {
@@ -58,16 +66,17 @@ export function useAddRole(venueId: string, { form, onSuccess }: UseAddRoleArgum
   });
 }
 
-type UseRenameRoleArguments = { form: RoleNameForm; onSuccess: () => void };
+type UseRenameRoleArguments = { form: RoleNameForm; onSuccess?: () => void };
 
 export function useRenameRole({ venueId, roleId }: RoleRef, { form, onSuccess }: UseRenameRoleArguments) {
   const queryClient = useQueryClient();
   const showError = useShowRoleError(form);
   return useMutation({
+    mutationKey: roleChangeMutationKey(roleId),
     mutationFn: (request: RenameRole) => apiPatch(rolePath({ venueId, roleId }), request, roleSchema),
     onSuccess: (renamed) => {
       replaceRoleEverywhere(queryClient, { venueId, replacedId: roleId, replacement: renamed });
-      onSuccess();
+      onSuccess?.();
     },
     onError: showError,
   });
@@ -86,6 +95,7 @@ export function useMergeRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSu
   const replaceWith = useReplaceRoleEverywhere({ venueId, roleId });
   const showError = useShowRoleError();
   return useMutation({
+    mutationKey: roleChangeMutationKey(roleId),
     mutationFn: (request: MergeRole) => apiPost(`${rolePath({ venueId, roleId })}/merge`, request, roleSchema),
     onSuccess: (kept) => {
       replaceWith(kept);
@@ -95,25 +105,27 @@ export function useMergeRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSu
   });
 }
 
-export function useMoveRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSuccess: () => void }) {
+export function useMoveRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSuccess?: () => void } = {}) {
   const replaceWith = useReplaceRoleEverywhere({ venueId, roleId });
   const showError = useShowRoleError();
   return useMutation({
+    mutationKey: roleChangeMutationKey(roleId),
     mutationFn: (request: MoveRole) => apiPost(`${rolePath({ venueId, roleId })}/move`, request, roleSchema),
     onSuccess: (moved) => {
       replaceWith(moved);
-      onSuccess();
+      onSuccess?.();
     },
     onError: showError,
   });
 }
 
-type UseArchiveRoleArguments = { onSuccess: () => void; onUsualRole: () => void };
+type UseArchiveRoleArguments = { onSuccess: () => void; onUsualRole?: () => void };
 
 export function useArchiveRole({ venueId, roleId }: RoleRef, { onSuccess, onUsualRole }: UseArchiveRoleArguments) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: roleChangeMutationKey(roleId),
     mutationFn: () => apiPost(`${rolePath({ venueId, roleId })}/archive`, undefined, z.undefined()),
     onSuccess: () => {
       onSuccess();
@@ -121,12 +133,14 @@ export function useArchiveRole({ venueId, roleId }: RoleRef, { onSuccess, onUsua
       removeRoleFromShiftNeeds(queryClient, { venueId, roleId });
       forgetRotas(queryClient, venueId);
     },
-    onError: (error) => {
-      if (hasErrorCode(error, apiErrorCode.role_is_usual_role)) {
-        onUsualRole();
-      } else {
-        toastApiError(t, error);
-      }
-    },
+    ...(onUsualRole && {
+      onError: (error: Error) => {
+        if (hasErrorCode(error, apiErrorCode.role_is_usual_role)) {
+          onUsualRole();
+        } else {
+          toastApiError(t, error);
+        }
+      },
+    }),
   });
 }

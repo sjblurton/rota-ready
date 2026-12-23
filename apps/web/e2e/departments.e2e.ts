@@ -212,7 +212,7 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
     await departments.getByRole('button', { name: 'Archive Bar & Terrace' }).click();
     await departments.getByRole('button', { name: 'Archive', exact: true }).click();
     await expect(departments.getByRole('alert')).toHaveText(
-      'This Department still has Roles. Move each one to another Department or archive it in Manage Roles, then archive the Department.',
+      'This Department still has Roles. Move each one to another Department or archive it in Roles, then archive the Department.',
     );
   });
 

@@ -172,6 +172,9 @@ export function onAPhone(width: number) {
     get page() {
       return page;
     },
+    get owner() {
+      return owner;
+    },
     get venue() {
       return venue;
     },
