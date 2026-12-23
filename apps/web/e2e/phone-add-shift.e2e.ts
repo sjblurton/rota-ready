@@ -6,6 +6,12 @@ import { addRole, addStaffMember, createVenue, logIn, signUpOwner, thisWeekShown
 const venueName = 'The Lamb';
 const staffName = 'Priya Shah';
 
+async function bottomOf(dialog: Locator, name: string) {
+  const footer = dialog.locator('[data-slot="dialog-footer"]');
+  const box = await footer.getByRole('button', { name, exact: true }).boundingBox();
+  return Math.round((box?.y ?? 0) + (box?.height ?? 0));
+}
+
 test.describe.serial('Adding Shifts and a Role from the form on a phone', () => {
   let page: Page;
   let owner: Owner;
@@ -13,12 +19,6 @@ test.describe.serial('Adding Shifts and a Role from the form on a phone', () => 
 
   function addShiftDialog() {
     return page.getByRole('dialog', { name: 'Add a Shift' });
-  }
-
-  async function bottomOf(dialog: Locator, name: string) {
-    const footer = dialog.locator('[data-slot="dialog-footer"]');
-    const box = await footer.getByRole('button', { name, exact: true }).boundingBox();
-    return Math.round((box?.y ?? 0) + (box?.height ?? 0));
   }
 
   async function expectPinnedButtons(dialog: Locator, submit: string) {
