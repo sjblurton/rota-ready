@@ -2,7 +2,7 @@ import { shiftFormValues, type Shift } from '@rota-ready/shared';
 import { useState } from 'react';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { PhoneGridTable, type PhoneGridRow } from '@/features/rota/components/phone-grid-table/phone-grid-table';
-import { RemoveFromRotaButton } from '../remove-from-rota-button/remove-from-rota-button';
+import { PhoneRemoveFromRotaButton } from './phone-remove-from-rota-button/phone-remove-from-rota-button';
 import { canRemoveFromRota } from '../can-remove-from-rota/can-remove-from-rota';
 import { unavailableDayCellClassName } from '../unavailable-on-rota/unavailable-on-rota';
 import { useRotaGridData } from '../use-rota-grid-data/use-rota-grid-data';
@@ -55,7 +55,7 @@ export function PhoneRotaGrid({ rotaRef, today }: PhoneRotaGridProps) {
           onAddAnother={addAnotherAfter}
         />
       ),
-      action: canRemove && <RemoveFromRotaButton rotaRef={rotaRef} staffMember={staffMember} layout="phone-icon" />,
+      action: canRemove && <PhoneRemoveFromRotaButton rotaRef={rotaRef} staffMember={staffMember} />,
       isRemoved,
       hours: <PhoneHours hours={data.hours.find(({ staffMemberId }) => staffMemberId === staffMember.id)} />,
       badges: (

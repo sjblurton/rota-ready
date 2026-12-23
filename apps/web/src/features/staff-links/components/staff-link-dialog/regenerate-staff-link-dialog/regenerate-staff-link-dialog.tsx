@@ -20,7 +20,7 @@ export function RegenerateStaffLinkDialog({ venueId, staffMember }: RegenerateSt
       title: t('staffLink.regenerate.title', { firstName }),
       consequence: t('staffLink.regenerate.description', { firstName }),
       confirmLabel: t('staffLink.regenerate.confirm'),
-      isDestructive: true,
+      kind: 'destructive',
       onConfirm: () => regenerate.mutateAsync(),
     });
   }

@@ -14,18 +14,18 @@ export interface ShiftConflict {
   now: Shift;
 }
 
-type AskShiftChangedArguments = {
+type TellShiftChangedArguments = {
   conflict: ShiftConflict;
   action: 'save' | 'delete';
   onOk: () => void;
 };
 
-export function useAskShiftChanged(rotaRef: RotaRef) {
+export function useTellShiftChanged(rotaRef: RotaRef) {
   const { t } = useTranslation();
   const { staffMembers, timeZone } = useRotaWeek(rotaRef);
   const shiftTimes = useShiftTimesFormat(timeZone);
 
-  return ({ conflict, action, onOk }: AskShiftChangedArguments) => {
+  return ({ conflict, action, onOk }: TellShiftChangedArguments) => {
     const isEndShown = onlyTheEndOfAnUntilCloseShiftDiffers(conflict);
     const textOf: Record<ChangedShiftField, (shift: Shift) => string> = {
       staffMember: (shift) =>
@@ -49,11 +49,8 @@ export function useAskShiftChanged(rotaRef: RotaRef) {
       consequence: `${t('rota.shiftChanged.description')} ${t(`rota.shiftChanged.${action}.note`)}`,
       lines: changes.length === 0 ? [t('rota.shiftChanged.nothingShown')] : changes,
       confirmLabel: t('rota.shiftChanged.ok'),
-      isAcknowledgement: true,
-      onConfirm: () => {
-        onOk();
-        return Promise.resolve();
-      },
+      kind: 'notice',
+      onOk,
     });
   };
 }

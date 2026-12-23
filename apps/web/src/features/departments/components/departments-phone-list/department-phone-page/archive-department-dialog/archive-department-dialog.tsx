@@ -16,7 +16,7 @@ export function ArchiveDepartmentDialog({ venueId, department, onDone }: Archive
       title: t('departments.archive.title', { name: department.name }),
       consequence: t('departments.archive.hint'),
       confirmLabel: t('departments.archive.submit'),
-      isDestructive: true,
+      kind: 'destructive',
       onConfirm: () => archive.mutateAsync(),
     });
   }

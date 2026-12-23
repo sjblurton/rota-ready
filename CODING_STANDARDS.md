@@ -89,6 +89,10 @@ When a diff adds a control to several screens, or to a screen whose siblings alr
 
 Past about five props, check what belongs together. A form library's field (`value`, `onChange`, `onBlur`, `ref`) goes in as one `field` prop, so the component stays free of the form library and works outside a form. Work out the data a component draws, such as option labels and which are disabled, in a plain function with its own test, and keep the JSX to drawing it. `TimeBox` is the example.
 
+## One thing is one prop
+
+Two or more booleans that describe one thing, such as `isDestructive` and `isAcknowledgement`, become one union-typed prop or field: `kind: 'confirm' | 'destructive' | 'notice'`. Booleans allow combinations that mean nothing. #827 audits the existing code.
+
 ## JSX in a variable becomes a component
 
 A piece of JSX that a component places in more than one branch becomes its own component, not a variable. `const list = (<ul>…</ul>)` placed by two `return`s hides what each branch renders. In #792, `BankHolidaysThisWeekAlert` built the list into a variable and two branches placed it. Each branch now renders `<BankHolidayList />`, which lives in its own folder beside the alert (ADR-0018). A piece used once is plain inline JSX. Don't build it into a variable first.

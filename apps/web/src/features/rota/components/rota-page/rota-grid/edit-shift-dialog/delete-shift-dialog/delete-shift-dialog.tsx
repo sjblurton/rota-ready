@@ -42,7 +42,7 @@ export function DeleteShiftDialog({ rotaRef, shift, summary, isOpen, isDisabled,
       title: t('rota.deleteShift.title'),
       consequence: t('rota.deleteShift.description', summary),
       confirmLabel: t('rota.deleteShift.confirm'),
-      isDestructive: true,
+      kind: 'destructive',
       onConfirm: deleteShift,
     });
   }

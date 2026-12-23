@@ -12,7 +12,7 @@ import {
 import { hasErrorCode } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { shiftIsAsRequested } from '../shift-is-as-requested/shift-is-as-requested';
-import { useAskShiftChanged, type ShiftConflict } from './ask-shift-changed/ask-shift-changed';
+import { useTellShiftChanged, type ShiftConflict } from './tell-shift-changed/tell-shift-changed';
 
 type UseShiftConflictArguments = {
   rotaRef: RotaRef;
@@ -34,7 +34,7 @@ export function useShiftConflict({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { staffMembers } = useRotaWeek(rotaRef);
-  const askShiftChanged = useAskShiftChanged(rotaRef);
+  const tellShiftChanged = useTellShiftChanged(rotaRef);
 
   function sayGone() {
     toast.error(t('rota.shiftChanged.deleted'));
@@ -69,7 +69,7 @@ export function useShiftConflict({
           refetchRotaAfterShiftsChange(queryClient, rotaRef);
           return;
         }
-        askShiftChanged({ conflict: { seen: shift, now }, action, onOk: () => showTheirs({ seen: shift, now }) });
+        tellShiftChanged({ conflict: { seen: shift, now }, action, onOk: () => showTheirs({ seen: shift, now }) });
       })
       .catch(() => {
         toastApiError(t, error);

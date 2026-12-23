@@ -4,17 +4,26 @@ import { i18n } from '@/i18n/i18n';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { isApiDown } from '@/lib/api/api';
 
-export interface ConfirmRequest {
+interface ConfirmContent {
   actionKey: string;
   title: string;
   consequence: string;
   lines?: string[];
   confirmLabel: string;
-  isDestructive?: boolean;
-  isAcknowledgement?: boolean;
-  onConfirm: () => Promise<unknown>;
   focusIfOpenerGone?: () => HTMLElement | null;
 }
+
+interface ActionRequest extends ConfirmContent {
+  kind: 'confirm' | 'destructive';
+  onConfirm: () => Promise<unknown>;
+}
+
+interface NoticeRequest extends ConfirmContent {
+  kind: 'notice';
+  onOk: () => void;
+}
+
+export type ConfirmRequest = ActionRequest | NoticeRequest;
 
 interface AskedConfirm {
   id: number;
@@ -29,7 +38,7 @@ interface ConfirmState {
   failure: { error: unknown } | null;
   ask: (request: ConfirmRequest) => void;
   confirm: () => void;
-  run: (request: ConfirmRequest) => void;
+  run: (request: ActionRequest) => void;
   close: () => void;
 }
 
@@ -37,7 +46,7 @@ function focusedElement() {
   return document.activeElement instanceof HTMLElement ? document.activeElement : null;
 }
 
-function sayNotDone(request: ConfirmRequest, error: unknown) {
+function sayNotDone(request: ActionRequest, error: unknown) {
   const t = i18n.getFixedT(null, 'translation');
   const id = toast.error(t('confirm.notDone', { title: request.title }), {
     description: isApiDown(error) ? undefined : apiErrorMessage(t, error),
@@ -67,8 +76,17 @@ export const useConfirmStore = create<ConfirmState>()((set, get) => {
     },
     confirm: () => {
       const { asked, run } = get();
-      if (asked) {
-        run(asked.request);
+      if (!asked) {
+        return;
+      }
+      const { request } = asked;
+      if (request.kind !== 'notice') {
+        run(request);
+        return;
+      }
+      request.onOk();
+      if (isShown(request)) {
+        set({ isOpen: false });
       }
     },
     run: (request) => {

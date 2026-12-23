@@ -24,7 +24,7 @@ export function useLeaveGuard({ onLeave }: { onLeave: () => void }): LeaveGuard 
       title: t('leaveGuard.title'),
       consequence: t('leaveGuard.description'),
       confirmLabel: t('leaveGuard.discard'),
-      isDestructive: true,
+      kind: 'destructive',
       onConfirm: () => {
         onLeave();
         return Promise.resolve();

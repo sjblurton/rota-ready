@@ -20,7 +20,7 @@ export function ArchiveStaffMemberDialog({ venueId, staffMember, onArchived }: A
       title: t('staff.archive.title', { name: staffMember.name }),
       consequence: t('staff.archive.description'),
       confirmLabel: t('staff.archive.confirm'),
-      isDestructive: true,
+      kind: 'destructive',
       onConfirm: () => archive.mutateAsync(),
     });
   }
