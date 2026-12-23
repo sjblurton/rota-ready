@@ -1,4 +1,4 @@
-import { localDateOf } from '@rota-ready/shared';
+import { localDateOf, type Shift } from '@rota-ready/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import {
@@ -10,35 +10,47 @@ import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/ro
 
 type UseDaySheetDialogsArguments = { rotaRef: RotaRef; date: string };
 
+type OpenAddArguments = { staffMemberId: string; day: string };
+
 function useAddDialog({ rotaRef, date }: UseDaySheetDialogsArguments) {
-  const [addingStaffMemberId, setAddingStaffMemberId] = useState<string | null>(null);
+  const [adding, setAdding] = useState<OpenAddArguments | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const { staffMembers, timeZone } = useRotaWeek(rotaRef);
   const queryClient = useQueryClient();
   const focusTargets = useRotaFocusTargets();
   const heading = useRef<HTMLHeadingElement>(null);
-  const staffMemberId = addingStaffMemberId;
 
   function focusAfterAdd(event: Event) {
     const shifts = queryClient.getQueryData(rotaQuery(rotaRef).queryKey)?.shifts ?? [];
     const added = shifts.find(
-      (shift) => shift.staffMemberId === staffMemberId && localDateOf(new Date(shift.startsAt), timeZone) === date,
+      (shift) =>
+        shift.staffMemberId === adding?.staffMemberId && localDateOf(new Date(shift.startsAt), timeZone) === date,
     );
     const target =
       (added && focusTargets.find(dayEditButtonId(added.id))) ||
-      (staffMemberId && focusTargets.find(dayAddButtonId(staffMemberId))) ||
+      (adding && focusTargets.find(dayAddButtonId(adding.staffMemberId))) ||
       heading.current;
     event.preventDefault();
     target?.focus();
   }
 
+  function openAdd({ staffMemberId, day }: OpenAddArguments) {
+    setAdding({ staffMemberId, day });
+    setIsAddOpen(true);
+  }
+
+  function startAddingAnother(saved: Shift) {
+    openAdd({ staffMemberId: saved.staffMemberId, day: localDateOf(new Date(saved.startsAt), timeZone) });
+  }
+
   return {
-    addingStaffMember: staffMembers.find(({ id }) => id === addingStaffMemberId),
+    addingStaffMember: staffMembers.find(({ id }) => id === adding?.staffMemberId),
+    addingDay: adding?.day ?? date,
     isAddOpen,
-    startAdding(id: string) {
-      setAddingStaffMemberId(id);
-      setIsAddOpen(true);
+    startAdding(staffMemberId: string) {
+      openAdd({ staffMemberId, day: date });
     },
+    startAddingAnother,
     changeAddOpen: setIsAddOpen,
     focusAfterAdd,
     heading,

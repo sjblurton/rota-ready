@@ -37,7 +37,13 @@ export function DaySheetBody({ rotaRef, today, date, onDateChange }: DaySheetBod
           {working.length > 0 && (
             <ItemGroup aria-label={t('rota.daySheet.workingList')}>
               {working.map((each) => (
-                <WorkingRow key={each.staffMember.id} rotaRef={rotaRef} person={each} date={date} />
+                <WorkingRow
+                  key={each.staffMember.id}
+                  rotaRef={rotaRef}
+                  person={each}
+                  date={date}
+                  onAddAnother={dialogs.startAddingAnother}
+                />
               ))}
             </ItemGroup>
           )}
@@ -83,7 +89,7 @@ export function DaySheetBody({ rotaRef, today, date, onDateChange }: DaySheetBod
         <AddShiftFormDialog
           rotaRef={rotaRef}
           staffMember={dialogs.addingStaffMember}
-          day={date}
+          day={dialogs.addingDay}
           open={dialogs.isAddOpen}
           onOpenChange={dialogs.changeAddOpen}
           onCloseAutoFocus={dialogs.focusAfterAdd}
