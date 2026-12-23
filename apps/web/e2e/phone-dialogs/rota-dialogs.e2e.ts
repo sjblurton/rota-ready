@@ -5,6 +5,8 @@ import { onAPhone, phoneHeight, settledBox } from './setup';
 const phoneWidth = 390;
 const computerScreen = { width: 1280, height: 800 };
 const tapTarget = 44;
+const homeIndicator = 34;
+const bodyPadding = 16;
 
 test.describe.serial('The Rota dialogs on a phone', () => {
   const phone = onAPhone(phoneWidth);
@@ -57,6 +59,31 @@ test.describe.serial('The Rota dialogs on a phone', () => {
       });
     });
   }
+
+  test.describe('when the phone has a home indicator', () => {
+    function paddingUnderBody() {
+      return phone
+        .dialog()
+        .locator('[data-slot="dialog-body"]')
+        .evaluate((body) => Number.parseFloat(getComputedStyle(body).paddingBottom));
+    }
+
+    test.beforeEach(async () => {
+      const session = await phone.page.context().newCDPSession(phone.page);
+      await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: homeIndicator } });
+      await phone.reachTheRotaByLinks();
+    });
+
+    test('keeps the end of a dialog with no footer clear of it', async () => {
+      await openFromMore('Add a row');
+      await expect.poll(paddingUnderBody).toBe(homeIndicator);
+    });
+
+    test('leaves the room to the footer in a dialog that has one', async () => {
+      await phone.page.getByRole('button', { name: /^Sam Jones/ }).click();
+      await expect.poll(paddingUnderBody).toBe(bodyPadding);
+    });
+  });
 
   test.describe('when the Staff Member panel is open', () => {
     test.beforeEach(async () => {
