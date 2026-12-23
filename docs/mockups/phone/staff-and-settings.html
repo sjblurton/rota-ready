@@ -126,7 +126,7 @@ function calendar(id,month){const v=$(id).value,after=$(id).parentElement.queryS
 const tick=(name,v,on,label,type='checkbox')=>`<label class="tick"><input type="${type}" name="${name}" value="${esc(v)}"${on?' checked':''}>${esc(label)}</label>`;
 const picked=name=>[...dlg.querySelectorAll(`[name=${name}]:checked`)].map(e=>e.value);
 const val=i=>$(i).value.trim();
-const saveActs=(t='Save')=>`<button data-back>Cancel</button><button class="main" data-save>${t}</button>`;
+const saveActs=(t='Save')=>`<button class="main" data-save>${t}</button>`;
 const roleTicks=r=>S.deps.map(d=>`<fieldset><legend>${esc(d)}</legend>${S.roles.filter(x=>x.d===d).map(x=>tick('r',x.n,r.includes(x.n),x.n)).join('')||'<p class="soft">No Roles yet.</p>'}</fieldset>`).join('');
 const details=p=>input('f1','Name',p.n)+input('f2','Email (optional)',p.e,'email')+input('f3','Phone (optional)',p.p,'tel');
 const person=i=>S.staff[i],role=i=>S.roles[i];
