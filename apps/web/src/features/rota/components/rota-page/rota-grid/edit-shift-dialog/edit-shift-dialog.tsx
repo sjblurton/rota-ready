@@ -26,12 +26,16 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
   const [isOpen, setIsOpen] = useState(false);
+  const [opening, setOpening] = useState(0);
   const trigger = useRef<HTMLButtonElement>(null);
   const openForOwner = useRef(false);
   const warnings = useShiftWarnings(rotaRef, shift);
   const summary: ShiftSummary = useShiftSummary({ rotaRef, shift, times });
 
   function changeOpen(isNextOpen: boolean) {
+    if (isNextOpen) {
+      setOpening((previous) => previous + 1);
+    }
     openForOwner.current = isNextOpen;
     setIsOpen(isNextOpen);
   }
@@ -56,19 +60,17 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
           <DialogDescription className="break-words">{t('rota.editShift.description', summary)}</DialogDescription>
         </DialogHeader>
         <EditShiftForm
+          key={opening}
           rotaRef={rotaRef}
           shift={shift}
           summary={summary}
           isOpen={() => openForOwner.current}
-          onDone={() => setIsOpen(false)}
+          onDone={() => changeOpen(false)}
           showUnavailable={isPhone}
           onAddAnother={
             onAddAnother &&
             ((saved) => {
-              if (!openForOwner.current) {
-                return;
-              }
-              setIsOpen(false);
+              changeOpen(false);
               onAddAnother(saved);
             })
           }

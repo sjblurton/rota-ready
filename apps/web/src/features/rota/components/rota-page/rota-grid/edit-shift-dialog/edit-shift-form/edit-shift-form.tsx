@@ -60,7 +60,9 @@ export function EditShiftForm({
     resolver: zodResolver(shiftFormSchema(closeOfShiftDepartment, otherShifts)),
     defaultValues: shiftFormValues({ shift, timeZone }),
   });
+  const shownWhenSaved = useRef(false);
   function onSuccess(updated: Shift) {
+    shownWhenSaved.current = isStillShown();
     replaceShiftInRota(queryClient, rotaRef, updated);
     refetchRotaAfterShiftsChange(queryClient, rotaRef);
     onDone();
@@ -106,7 +108,15 @@ export function EditShiftForm({
       onAddAnother(shift);
       return;
     }
-    void form.handleSubmit((request) => edit.mutate(request, { onSuccess: onAddAnother }))();
+    void form.handleSubmit((request) =>
+      edit.mutate(request, {
+        onSuccess: (saved) => {
+          if (shownWhenSaved.current) {
+            onAddAnother(saved);
+          }
+        },
+      }),
+    )();
   }
 
   return (
