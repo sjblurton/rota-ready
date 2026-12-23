@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 import { StaffMemberContactFields } from '@/features/staff-members/components/staff-member-contact-fields/staff-member-contact-fields';
 import { useEditStaffMemberContact } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
+import { StaffMemberFormBody } from '../staff-member-form-body/staff-member-form-body';
 import {
   StaffMemberFormButtons,
   type StaffMemberFormLayout,
@@ -46,11 +47,13 @@ export function StaffMemberDetailsForm({ venueId, staffMember, layout, onDone }:
         className="flex flex-col gap-6"
         onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
       >
-        <FieldGroup>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <StaffMemberContactFields />
-          </div>
-        </FieldGroup>
+        <StaffMemberFormBody layout={layout}>
+          <FieldGroup>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <StaffMemberContactFields />
+            </div>
+          </FieldGroup>
+        </StaffMemberFormBody>
         <StaffMemberFormButtons
           layout={layout}
           submitLabel={t('staff.details.submit')}

@@ -26,6 +26,21 @@ const screens = [
   { name: 'a tablet', width: 820, height: 1180 },
 ];
 
+async function expectOneRowAtTheBottom(dialog: Locator, { first, last }: { first: string; last: string }) {
+  const height = dialog.page().viewportSize()?.height ?? 0;
+  await expect
+    .poll(async () => {
+      const box = await dialog.getByRole('button', { name: last }).boundingBox();
+      return (box?.y ?? 0) + (box?.height ?? 0);
+    })
+    .toBeGreaterThan(height - 20);
+  const firstBox = await dialog.getByRole('button', { name: first }).boundingBox();
+  const lastBox = await dialog.getByRole('button', { name: last }).boundingBox();
+  expect(firstBox?.y).toBe(lastBox?.y);
+  expect(firstBox?.x).toBeLessThan(lastBox?.x ?? 0);
+  expect(firstBox?.width).toBeLessThan(lastBox?.width ?? 0);
+}
+
 async function expectFillsTheScreen(dialog: Locator) {
   const viewport = dialog.page().viewportSize();
   await expect.poll(async () => (await dialog.boundingBox())?.width).toBe(viewport?.width);
@@ -120,6 +135,8 @@ test.describe.serial('The phone Staff page', () => {
     }
     await expect(person().getByRole('button', { name: 'Archive' })).toBeVisible();
     await expect(person().getByRole('button', { name: 'Staff Link' })).toBeVisible();
+    await expectOneRowAtTheBottom(person(), { first: 'Archive', last: 'Staff Link' });
+    await screenshotCloseUp(person(), { name: 'person', browserName, testInfo });
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
     await screenshotStep(page, { browserName, testInfo });
     await page.goBack();
@@ -150,9 +167,10 @@ test.describe.serial('The phone Staff page', () => {
     await person()
       .getByRole('button', { name: /^Roles/ })
       .click();
-    await expect(form('Roles').getByRole('button', { name: 'Save Roles' })).toBeVisible();
+    await expectOneRowAtTheBottom(form('Roles'), { first: 'Cancel', last: 'Save Roles' });
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
     await form('Roles').getByRole('checkbox', { name: 'Waiter' }).check();
+    await screenshotCloseUp(form('Roles'), { name: 'roles-form', browserName, testInfo });
     await screenshotStep(page, { browserName, testInfo });
     await form('Roles').getByRole('button', { name: 'Save Roles' }).click();
     await expect(form('Roles')).toBeHidden();
