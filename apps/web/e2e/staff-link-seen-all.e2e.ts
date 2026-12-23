@@ -175,6 +175,8 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
   for (const width of PHONE_WIDTHS) {
     test(`fits ${width} px wide, with the button and its line in full`, async ({ browserName }, testInfo) => {
       await staffLinkPage.setViewportSize({ width, height: 800 });
+      await expect(staffLinkPage.locator('[data-slot=seen-all-footer]')).toBeVisible();
+      await expect(seenAll()).toBeVisible();
       const scrollsSideways = await staffLinkPage.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
       );
