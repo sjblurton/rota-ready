@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { openJourneyPage, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
+import { expectTime, openJourneyPage, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import {
   addRole,
   addStaffMember,
@@ -113,6 +113,19 @@ test.describe.serial("A Staff Member's Unavailable every week", () => {
       'Mon–Fri before 12:00Remove',
       'Saturdays 09:00–13:30Remove',
     ]);
+  });
+
+  test('empties a midnight time when the kind changes to one that does not offer it', async () => {
+    await susansField('Days').selectOption('Every day');
+    await susansField('Time').selectOption('Between two times');
+    await pickTime(susansSection(), 'From', '00:00');
+    await susansField('Time').selectOption('After a time');
+    await expectTime(susansSection(), 'After', '');
+    await susansField('Time').selectOption('Between two times');
+    await susansField('From hour').selectOption('');
+    await pickTime(susansSection(), 'Until', '00:00');
+    await susansField('Time').selectOption('Before a time');
+    await expectTime(susansSection(), 'Before', '');
   });
 
   test('adds every day after 22:00, and lists it first', async () => {

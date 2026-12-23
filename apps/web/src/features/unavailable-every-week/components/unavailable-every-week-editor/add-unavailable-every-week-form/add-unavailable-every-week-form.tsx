@@ -9,7 +9,7 @@ import {
   type UnavailableEveryWeekRequest,
 } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useId } from 'react';
+import { useId, type ChangeEvent } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
@@ -53,6 +53,16 @@ export function AddUnavailableEveryWeekForm({ venueId, staffMember }: AddUnavail
     }
   }
 
+  function clearMidnightNotOffered(event: ChangeEvent<HTMLSelectElement>) {
+    const picked = event.target.value;
+    if (picked === 'after' && form.getValues('startsAt') === '00:00') {
+      form.setValue('startsAt', '');
+    }
+    if (picked === 'before' && form.getValues('endsAt') === '00:00') {
+      form.setValue('endsAt', '');
+    }
+  }
+
   return (
     <form
       ref={unsavedChangesRef}
@@ -81,7 +91,11 @@ export function AddUnavailableEveryWeekForm({ venueId, staffMember }: AddUnavail
         </Field>
         <Field>
           <FieldLabel htmlFor={`${id}-time`}>{t('unavailableEveryWeek.time')}</FieldLabel>
-          <NativeSelect id={`${id}-time`} className="w-full" {...form.register('time')}>
+          <NativeSelect
+            id={`${id}-time`}
+            className="w-full"
+            {...form.register('time', { onChange: clearMidnightNotOffered })}
+          >
             {UNAVAILABLE_TIMES.map((option) => (
               <NativeSelectOption key={option} value={option}>
                 {t(`unavailableEveryWeek.timeOption.${option}`)}
