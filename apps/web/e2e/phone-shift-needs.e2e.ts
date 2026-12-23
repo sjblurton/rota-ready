@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { plan } from '@rota-ready/shared';
 import { openJourneyPage, phoneOptions, screenshotCloseUp, screenshotStep } from './journey-page';
-import { openSettings } from './open-settings';
 import { addRole, addShiftNeed, createVenue, logIn, putVenueOnPlan, signUpOwner, type Owner } from './seed';
 
 const venueName = 'The Rose & Crown';
@@ -10,12 +9,16 @@ test.describe.serial('A Shift Need on a phone', () => {
   let page: Page;
   let owner: Owner;
 
-  function dialog() {
-    return page.getByRole('dialog');
+  function dialog(title: string) {
+    return page.getByRole('dialog', { name: title, exact: true });
   }
 
   function footerButton(name: string) {
-    return dialog().locator('[data-slot="dialog-footer"]').getByRole('button', { name, exact: true });
+    return page
+      .getByRole('dialog')
+      .last()
+      .locator('[data-slot="dialog-footer"]')
+      .getByRole('button', { name, exact: true });
   }
 
   async function bottomOf(name: string) {
@@ -37,7 +40,11 @@ test.describe.serial('A Shift Need on a phone', () => {
     });
     page = await openJourneyPage(browser, phoneOptions(browser));
     await logIn(page, owner, venueName);
-    await openSettings(page);
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Opening Hours/ })
+      .click();
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
@@ -55,20 +62,21 @@ test.describe.serial('A Shift Need on a phone', () => {
     await expect.poll(() => bottomOf('Save')).toBeGreaterThan(screenHeight - 40);
     expect(await bottomOf('Remove')).toBe(await bottomOf('Save'));
     expect(await bottomOf('Cancel')).toBe(await bottomOf('Save'));
-    await screenshotCloseUp(dialog(), { name: 'edit-shift-need', browserName, testInfo });
+    await screenshotCloseUp(dialog("Friday's Shift Need"), { name: 'edit-shift-need', browserName, testInfo });
   });
 
   test('closes on Back and stays on Opening Hours', async () => {
     const url = page.url();
     await page.goBack();
-    await expect(dialog()).toHaveCount(0);
+    await expect(dialog("Friday's Shift Need")).toHaveCount(0);
+    await expect(dialog('Opening Hours')).toBeVisible();
     await expect(page).toHaveURL(url);
   });
 
   test('puts the fields of a new Shift Need above Cancel and Save', async ({ browserName }, testInfo) => {
     await page.getByRole('button', { name: 'Add a Shift Need on Friday' }).click();
-    await expect(dialog().getByLabel('How many people')).toBeVisible();
+    await expect(dialog('Add a Shift Need on Friday').getByLabel('How many people')).toBeVisible();
     expect(await bottomOf('Cancel')).toBe(await bottomOf('Save'));
-    await screenshotCloseUp(dialog(), { name: 'add-shift-need', browserName, testInfo });
+    await screenshotCloseUp(dialog('Add a Shift Need on Friday'), { name: 'add-shift-need', browserName, testInfo });
   });
 });
