@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import query from '@tanstack/eslint-plugin-query';
 import { ESLint } from 'eslint';
+import tseslint from 'typescript-eslint';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { rotaReady } from './rota-ready.ts';
 
@@ -47,7 +48,7 @@ describe('the type-checked rules rotaReady turns on', () => {
     ['an API service', 'apps/api/src/routes/roles/add-role/add-role-service.ts', typeCheckedRules],
     ['a web component', noteDialog, typeCheckedRules],
     ['a shared package file', 'packages/shared/src/index.ts', typeCheckedRules],
-    ['an ESLint rule', 'packages/eslint-config/src/rules/no-comments.ts', typeCheckedRules],
+    ['an ESLint rule', 'packages/eslint-config/src/rules/no-direct-route.ts', typeCheckedRules],
     [
       'a test, where Vitest matchers such as expect.any are typed any',
       'apps/web/src/features/special-days/components/note-dialog/note-dialog.test.tsx',
@@ -75,7 +76,6 @@ describe('the code-style rules rotaReady turns on', () => {
       [
         'code-style/icon-button-has-name',
         'code-style/item-folders',
-        'code-style/no-comments',
         'code-style/no-hooks-in-tsx',
         'code-style/no-native-date-input',
         'code-style/one-component-per-file',
@@ -88,7 +88,6 @@ describe('the code-style rules rotaReady turns on', () => {
       [
         'code-style/icon-button-has-name',
         'code-style/item-folders',
-        'code-style/no-comments',
         'code-style/no-hooks-in-tsx',
         'code-style/no-native-date-input',
         'code-style/one-component-per-file',
@@ -101,7 +100,6 @@ describe('the code-style rules rotaReady turns on', () => {
       [
         'code-style/icon-button-has-name',
         'code-style/item-folders',
-        'code-style/no-comments',
         'code-style/no-native-date-input',
         'code-style/private-children',
       ],
@@ -109,26 +107,20 @@ describe('the code-style rules rotaReady turns on', () => {
     [
       'a feature .ts file',
       'apps/web/src/features/special-days/components/note-dialog/use-open.ts',
-      ['code-style/item-folders', 'code-style/no-comments', 'code-style/private-children'],
+      ['code-style/item-folders', 'code-style/private-children'],
     ],
     [
       'a route',
       'apps/web/src/routes/special-days.tsx',
-      [
-        'code-style/icon-button-has-name',
-        'code-style/no-comments',
-        'code-style/no-native-date-input',
-        'code-style/private-children',
-      ],
+      ['code-style/icon-button-has-name', 'code-style/no-native-date-input', 'code-style/private-children'],
     ],
-    ['a journey file', 'apps/web/e2e/journey-page.ts', ['code-style/no-comments', 'code-style/private-children']],
+    ['a journey file', 'apps/web/e2e/journey-page.ts', ['code-style/private-children']],
     [
       'an API service',
       'apps/api/src/routes/roles/add-role/add-role-service.ts',
       [
         'code-style/area-root-holds-only-router',
         'code-style/endpoint-folder-holds-only-layers',
-        'code-style/no-comments',
         'code-style/no-direct-route',
         'code-style/no-other-layer-utils',
         'code-style/no-try-in-services',
@@ -142,7 +134,6 @@ describe('the code-style rules rotaReady turns on', () => {
       [
         'code-style/area-root-holds-only-router',
         'code-style/endpoint-folder-holds-only-layers',
-        'code-style/no-comments',
         'code-style/no-other-layer-utils',
         'code-style/private-children',
         'code-style/test-placement',
@@ -154,7 +145,6 @@ describe('the code-style rules rotaReady turns on', () => {
       [
         'code-style/area-root-holds-only-router',
         'code-style/endpoint-folder-holds-only-layers',
-        'code-style/no-comments',
         'code-style/no-direct-route',
         'code-style/no-other-layer-utils',
         'code-style/private-children',
@@ -165,7 +155,6 @@ describe('the code-style rules rotaReady turns on', () => {
       'an API module file',
       'apps/api/src/modules/roles/role-data.ts',
       [
-        'code-style/no-comments',
         'code-style/no-direct-route',
         'code-style/no-routes-in-modules',
         'code-style/private-children',
@@ -179,7 +168,6 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/area-root-holds-only-router',
         'code-style/controller-in-endpoint-folder',
         'code-style/endpoint-folder-holds-only-layers',
-        'code-style/no-comments',
         'code-style/no-direct-route',
         'code-style/no-other-layer-utils',
         'code-style/private-children',
@@ -189,19 +177,10 @@ describe('the code-style rules rotaReady turns on', () => {
     [
       'an API lib file',
       'apps/api/src/lib/auth.ts',
-      [
-        'code-style/no-comments',
-        'code-style/no-direct-route',
-        'code-style/private-children',
-        'code-style/test-placement',
-      ],
+      ['code-style/no-direct-route', 'code-style/private-children', 'code-style/test-placement'],
     ],
-    ['an API test helper', 'apps/api/__test__/seed.ts', ['code-style/no-comments', 'code-style/private-children']],
-    [
-      'a shared package file',
-      'packages/shared/src/index.ts',
-      ['code-style/no-comments', 'code-style/shared-source-layout'],
-    ],
+    ['an API test helper', 'apps/api/__test__/seed.ts', ['code-style/private-children']],
+    ['a shared package file', 'packages/shared/src/index.ts', ['code-style/shared-source-layout']],
   ])('when it lints %s', (_file, file, expectedRules) => {
     beforeEach(async () => {
       rulesOn = await rulesOnFor(file);
@@ -209,6 +188,37 @@ describe('the code-style rules rotaReady turns on', () => {
 
     it('turns on exactly the rules for that kind of file', () => {
       expect(rulesOn).toEqual(expectedRules);
+    });
+  });
+});
+
+async function tsCommentProblemsIn(comment: string) {
+  const eslint = new ESLint({
+    cwd: repositoryRoot,
+    overrideConfigFile: true,
+    baseConfig: rotaReady({ root: repositoryRoot }),
+    overrideConfig: tseslint.configs.disableTypeChecked,
+  });
+  const [result] = await eslint.lintText(`${comment}\nexport const total: number = 1;\n`, {
+    filePath: path.join(repositoryRoot, 'packages/shared/src/index.ts'),
+  });
+  return result?.messages.filter((message) => message.ruleId === '@typescript-eslint/ban-ts-comment').length;
+}
+
+describe('the TypeScript suppression comments rotaReady allows', () => {
+  let problems: number | undefined;
+
+  describe.each([
+    ['a @ts-ignore with a reason', '// @ts-ignore: the library types are wrong', 1],
+    ['a @ts-expect-error without a reason', '// @ts-expect-error', 1],
+    ['a @ts-expect-error with a reason', '// @ts-expect-error: the library types are wrong', 0],
+  ])('when a file has %s', (_comment, comment, expectedProblems) => {
+    beforeEach(async () => {
+      problems = await tsCommentProblemsIn(comment);
+    });
+
+    it('reports it only if it is not allowed', () => {
+      expect(problems).toBe(expectedProblems);
     });
   });
 });
