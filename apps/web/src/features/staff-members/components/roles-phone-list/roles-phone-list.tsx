@@ -10,6 +10,7 @@ import { useLeaveGuard } from '@/lib/use-leave-guard/use-leave-guard';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { rolesByDepartment } from '@/features/departments/utils/roles-by-department/roles-by-department';
+import { useIsChangingRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shadcn/components/ui/dialog';
 import { ItemGroup } from '@/shadcn/components/ui/item';
@@ -27,10 +28,22 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
   const rowIdPrefix = useId();
   const current = roles.find((role) => role.id === opened?.id) ?? opened;
   const leaveGuard = useLeaveGuard({ onLeave: () => setIsOpen(false) });
+  const isSaving = useIsChangingRole(opened?.id ?? '');
 
   function open(role: Role) {
     setOpened(role);
     setIsOpen(true);
+  }
+
+  function changeRolePageOpen(isNextOpen: boolean) {
+    if (isNextOpen) {
+      setIsOpen(true);
+      return;
+    }
+    if (isSaving) {
+      return;
+    }
+    leaveGuard.guard.requestLeave();
   }
 
   function focusRow(roleId: string) {
@@ -69,10 +82,7 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
       <DialogFooter>
         <AddRoleDialog venueId={venueId} ref={footerButton} onFull={focusRow} />
       </DialogFooter>
-      <Dialog
-        open={isOpen}
-        onOpenChange={(isNextOpen) => (isNextOpen ? setIsOpen(true) : leaveGuard.guard.requestLeave())}
-      >
+      <Dialog open={isOpen} onOpenChange={changeRolePageOpen}>
         <DialogContent
           onCloseAutoFocus={(event) => {
             event.preventDefault();

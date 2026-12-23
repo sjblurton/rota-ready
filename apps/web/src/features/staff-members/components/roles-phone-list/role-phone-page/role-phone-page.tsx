@@ -55,13 +55,16 @@ export function RolePhonePage({ venueId, role, roles, departments, onDone }: Rol
         .mutateAsync({ name: request.name })
         .then(() => true)
         .catch(() => false));
+    if (!renamed) {
+      return;
+    }
     const moved =
       request.departmentId === role.departmentId ||
       (await move
         .mutateAsync({ departmentId: request.departmentId })
         .then(() => true)
         .catch(() => false));
-    if (renamed && moved && page.isConnected) {
+    if (moved && page.isConnected) {
       onDone();
     }
   }
