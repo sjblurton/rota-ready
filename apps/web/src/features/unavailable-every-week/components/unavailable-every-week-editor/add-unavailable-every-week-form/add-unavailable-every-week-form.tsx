@@ -9,7 +9,7 @@ import {
   type UnavailableEveryWeekRequest,
 } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useId, type ChangeEvent } from 'react';
+import { useId } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
@@ -46,9 +46,9 @@ export function AddUnavailableEveryWeekForm({ venueId, staffMember }: AddUnavail
     },
   );
 
-  function clearEndsAtNotAfter(event: ChangeEvent<HTMLSelectElement>) {
+  function clearEndsAtNotAfter(startsAt: string) {
     const endsAt = form.getValues('endsAt');
-    if (endsAt && endsAt <= event.target.value) {
+    if (endsAt && endsAt <= startsAt) {
       form.setValue('endsAt', '');
     }
   }
@@ -89,13 +89,7 @@ export function AddUnavailableEveryWeekForm({ venueId, staffMember }: AddUnavail
             ))}
           </NativeSelect>
         </Field>
-        {needsStartsAt(time) && (
-          <StartsAtField
-            time={time}
-            registration={form.register('startsAt', { onChange: clearEndsAtNotAfter })}
-            error={errors.startsAt}
-          />
-        )}
+        {needsStartsAt(time) && <StartsAtField time={time} control={form.control} onPick={clearEndsAtNotAfter} />}
         {needsEndsAt(time) && <EndsAtField time={time} control={form.control} />}
       </div>
       <Button type="submit" variant="outline" className="self-start" disabled={add.isPending}>

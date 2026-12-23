@@ -1,43 +1,34 @@
-import { quarterHourTimes } from '@rota-ready/shared';
-import { useId, type ChangeEvent } from 'react';
-import { useFormContext } from 'react-hook-form';
+import { useId } from 'react';
+import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
-import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { TimeBox } from '@/components/time-box/time-box';
+import { Field, FieldTitle } from '@/shadcn/components/ui/field';
 import type { OpeningPeriodsForm, PeriodFieldProps } from '../../opening-periods-form';
-
-const times = quarterHourTimes();
 
 export function OpensAtField({ name, index }: PeriodFieldProps) {
   const { t } = useTranslation();
   const id = useId();
-  const { register, formState, getFieldState, getValues, setValue } = useFormContext<OpeningPeriodsForm>();
-  const { error } = getFieldState(`${name}.${index}.opensAt`, formState);
+  const { control, getValues, setValue } = useFormContext<OpeningPeriodsForm>();
+  const opensAt = useController({ control, name: `${name}.${index}.opensAt` });
+  const error = opensAt.fieldState.error;
 
-  function onChange(event: ChangeEvent<HTMLSelectElement>) {
-    if (getValues(`${name}.${index}.closesAt`) === event.target.value) {
+  function onChange(time: string) {
+    opensAt.field.onChange(time);
+    if (getValues(`${name}.${index}.closesAt`) === time) {
       setValue(`${name}.${index}.closesAt`, '');
     }
   }
 
   return (
     <Field data-invalid={!!error}>
-      <FieldLabel htmlFor={id}>{t('openingHours.edit.opensAt')}</FieldLabel>
-      <NativeSelect
-        id={id}
-        className="w-full"
-        aria-invalid={!!error}
-        aria-describedby={`${id}-error`}
-        {...register(`${name}.${index}.opensAt`, { onChange })}
-      >
-        <NativeSelectOption value="">{t('openingHours.edit.chooseTime')}</NativeSelectOption>
-        {times.map((time) => (
-          <NativeSelectOption key={time} value={time}>
-            {time}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+      <FieldTitle>{t('openingHours.edit.opensAt')}</FieldTitle>
+      <TimeBox
+        label={t('openingHours.edit.opensAt')}
+        field={{ ...opensAt.field, onChange }}
+        invalid={!!error}
+        describedBy={`${id}-error`}
+      />
       <FieldError id={`${id}-error`} errors={[error]} />
     </Field>
   );

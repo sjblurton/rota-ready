@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate, formatYearlyDate, weekStartOf, yearlyDateIn } from '@rota-ready/shared';
-import { calendarOf, openJourneyPage, pickDate, screenshotCloseUp, screenshotStep } from './journey-page';
+import { calendarOf, openJourneyPage, pickDate, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import {
   addRole,
   addShift,
@@ -55,8 +55,8 @@ test.describe.serial('Special Days on the Settings tab', () => {
 
   async function setPeriod(number: number, { opensAt, closesAt }: OpeningPeriod) {
     const period = dialog().getByRole('group', { name: `Opening period ${number}` });
-    await period.getByLabel('Opens').selectOption(opensAt);
-    await period.getByLabel('Closes').selectOption(closesAt);
+    await pickTime(period, 'Opens', opensAt);
+    await pickTime(period, 'Closes', closesAt);
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {

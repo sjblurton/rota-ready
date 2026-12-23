@@ -1,0 +1,41 @@
+import { endTimeOptions } from '@rota-ready/shared';
+import { useId, type ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
+import { TimeBox } from '@/components/time-box/time-box';
+import { FieldDescription } from '@/shadcn/components/ui/field';
+
+type TimeBoxProps = ComponentProps<typeof TimeBox>;
+
+type EndTimeBoxProps = Pick<TimeBoxProps, 'label' | 'field' | 'markOf' | 'invalid'> & {
+  startTime: string;
+  errorId: string;
+  describeLength: (lengthMinutes: number) => string | null;
+};
+
+export function EndTimeBox({ label, startTime, field, markOf, invalid, errorId, describeLength }: EndTimeBoxProps) {
+  const { t } = useTranslation();
+  const nextDayId = useId();
+  const chosen = endTimeOptions(startTime).find((option) => option.time === field.value);
+  const length = chosen?.lengthMinutes == null ? null : describeLength(chosen.lengthMinutes);
+
+  return (
+    <>
+      <div className="flex items-center gap-3">
+        <TimeBox
+          label={label}
+          field={field}
+          markOf={(time) => (time === startTime ? 'blocked' : (markOf?.(time) ?? 'free'))}
+          runsFrom={startTime || undefined}
+          invalid={invalid}
+          describedBy={chosen?.nextDay ? `${errorId} ${nextDayId}` : errorId}
+        />
+        {chosen?.nextDay && (
+          <span id={nextDayId} className="text-sm font-medium text-primary">
+            {t('rota.shift.nextDay')}
+          </span>
+        )}
+      </div>
+      {length && <FieldDescription>{length}</FieldDescription>}
+    </>
+  );
+}
