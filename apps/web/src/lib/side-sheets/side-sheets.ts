@@ -1,5 +1,4 @@
 import { createContext, use, useId, useRef, useState } from 'react';
-import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 
 export function useSideSheets() {
   const [openId, setOpenId] = useState<string>();
@@ -34,14 +33,8 @@ export function useSideSheetsContext() {
 export function useSideSheet() {
   const sheetId = useId();
   const sideSheets = useSideSheetsContext();
-  const isPhone = usePhoneLayout();
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   function setOpen(isNextOpen: boolean) {
-    if (isPhone) {
-      setIsDialogOpen(isNextOpen);
-      return;
-    }
     if (isNextOpen) {
       sideSheets.open(sheetId);
       return;
@@ -49,5 +42,5 @@ export function useSideSheet() {
     sideSheets.close(sheetId);
   }
 
-  return { sheetId, open: isPhone ? isDialogOpen : sideSheets.openId === sheetId, setOpen };
+  return { sheetId, open: sideSheets.openId === sheetId, setOpen };
 }

@@ -23,7 +23,7 @@ Decided with the Owner in the grilling on #893 on 2026-12-22. It started from re
 8. **Build order.** #896 closes and is rebuilt from these decisions. This ADR and the `docs/building-ui.md` changes come first, in their own PR. Then come the bricks, the global confirm, the other dialogs and a design review against the mock-up. #885 switches to `renderDayHead` and drops `PhoneShift`.
 9. **A side sheet on a computer.** Added on 2026-12-23 (#965), after the Owner picked it from the prototype on #963. The bricks compose shadcn's Sheet rather than restyling `DialogContent`. Sheet was picked over shadcn's Drawer, which is made for dragging on a touch screen. Use them on a computer (1024 px and wider) for a panel the Owner reads while still using the page, such as the Staff Member panel. A phone keeps the full-screen `DialogContent`.
    - It opens on the right, 512 px wide and full height, with ✕ on the right. The page behind isn't dimmed or blurred and stays usable, so clicking or focusing outside doesn't close it. Its trigger, ✕, Back and Escape do.
-   - One side sheet is open at a time: opening another closes the first, and focus goes into the new one. The app shell holds which one is open (`lib/side-sheets`, #977), and each opener reads and sets its own through `useSideSheet`, so none keeps a second copy (the exception to decision 1). On a phone each dialog keeps its own open state.
+   - One side sheet is open at a time: opening another closes the first, and focus goes into the new one. The app shell holds which one is open (`lib/side-sheets`, #977), and each opener reads and sets its own through `useSideSheet`, so none keeps a second copy (the exception to decision 1). The phone's dialog reads the same state.
 
 ## Zustand
 

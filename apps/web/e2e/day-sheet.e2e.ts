@@ -211,4 +211,22 @@ test.describe.serial('The day sheet beside the Rota on a computer', () => {
     await expect(page.getByRole('dialog')).toHaveCount(1);
     await expect(panel.locator(':focus')).toHaveCount(1);
   });
+
+  test('stays open across the computer and phone widths, and stays closed once closed', async () => {
+    const tablet = { width: 800, height: 900 };
+    const phoneLayoutBar = page.locator('[data-slot="phone-rota-bar"]');
+    const close = sheetOf(MONDAY).getByRole('button', { name: 'Close' });
+    await openSheetOf(MONDAY);
+    await page.setViewportSize(tablet);
+    await expect(sheetOf(MONDAY)).toBeVisible();
+    await close.click();
+    await expect(phoneLayoutBar).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await openSheetOf(MONDAY);
+    await page.setViewportSize(computer);
+    await expect(sheetOf(MONDAY)).toBeVisible();
+    await close.click();
+    await expect(phoneLayoutBar).toBeHidden();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
 });
