@@ -87,7 +87,7 @@ const S0={tab:'staff',dep:'All',hdep:'Kitchen',venue:'The Red Lion',deps:['Kitch
  ['Leo Grant','leo@example.com','',['Chef','Head Chef'],24,35,'',[],[{d:'Monday',k:'all'}]],
  ['Priya Shah','priya@example.com','',['Bar Manager','Bartender'],35,45,'',[],[]],
  ['Tom Okafor','tom@example.com','',['Head Chef','Chef'],38,48,'Prefers to open.',[],[]]].map(([n,e,p,r,t,m,note,off,every])=>({n,e,p,r,t,m,note,off,every}))};
-const fresh=()=>structuredClone(S0);let stack=[],opener=null,draft=null,sd=null,timer,ticked=[],copied=[],expanded=null;
+const fresh=()=>structuredClone(S0);let stack=[],opener=null,draft=null,sd=null,timer,leaving=false,ticked=[],copied=[],expanded=null;
 let S=structuredClone(S0);
 const menu=open=>{$('menu').hidden=!open;$('menubtn').setAttribute('aria-expanded',open)};
 const date=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
@@ -170,13 +170,13 @@ function page(){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribut
 function view(){const [k,a]=stack.at(-1).split(':');return V[k](a)}
 function show(focus=true){if(!stack.length){if(dlg.open){document.body.append($('toast'));dlg.close()}page();const b=document.querySelector(`main [data-go="${opener}"],.bar [data-go="${opener}"],.apphead [data-go="${opener}"]`);b?.focus({preventScroll:true});return}
  const t=$('toast');document.body.append(t);const top=focus?0:dlg.querySelector('.body')?.scrollTop;const v=view();dlg.innerHTML=`<div class="top"><button data-back aria-label="Back">←</button><h2 id="dtitle" tabindex="-1">${esc(v.t)}</h2></div><div class="body">${v.b}</div>${v.a?`<div class="acts">${v.a}</div>`:''}`;dlg.querySelector('.body').scrollTop=top;if(!t.hidden)dlg.append(t);if(!dlg.open)dlg.showModal();if(focus)$('dtitle').focus()}
-function back(n=1){if(stack.length)history.go(-n)}
+function back(n=1){if(leaving||!stack.length)return;leaving=true;history.go(-n)}
 function open(go){stack.push(go);copied=[];expanded=null;history.pushState({depth:stack.length},'');ticked=[];show()}
-addEventListener('popstate',e=>{ask.close();draft=sd=null;S.newDate=S.newName=undefined;stack.length=Math.min(stack.length,e.state?.depth??0);show()});
+addEventListener('popstate',e=>{leaving=false;ask.close();draft=sd=null;S.newDate=S.newName=undefined;stack.length=Math.min(stack.length,e.state?.depth??0);show()});
 function reset(){S=fresh();$('vname').textContent=S.venue;$('toast').hidden=true}
 const STATES={list:['Staff list','staff'],one:['One Department','staff',[],'Bar'],add:['Add a staff member','staff',['add']],person:['A person','staff',['person:0']],off:['Unavailable','staff',['person:0','off:0']],every:['Every week','staff',['person:0','off:0','every:0']],addevery:['Add every week','staff',['person:0','off:0','every:0','addevery:0']],dates:['On dates','staff',['person:0','off:0','dates:0']],adddates:['Add dates','staff',['person:0','off:0','dates:0','adddates:0']],link:['Staff Link','staff',['person:0','link:0']],settings:['Settings','settings'],deps:['Departments','settings',['deps']],roles:['Roles','settings',['rolesAll']],managers:['Managers','settings',['managers']],manager:['A Manager','settings',['managers','manager:0']],hours:['Opening Hours','settings',['hoursAll']],day:['A day','settings',['hoursAll','day:4']],close:['Close-down Time','settings',['hoursAll','close']],special:['Special Days','settings',['special']],sday:['A Special Day','settings',['special','sday:1']],sdaynew:['Add a Special Day','settings',['special','sday:new']],bank:['Bank Holidays','settings',['bank']],help:['"?" help','staff',['help']]};
 function state(name){const[,tab,path=[],dep='All']=STATES[name];const go=()=>{reset();S.tab=tab;S.dep=dep;page();scrollTo(0,0);path.forEach(open)};if(stack.length){addEventListener('popstate',go,{once:true});back(stack.length)}else go()}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!e.target.closest('.apphead'))menu(false);if(!b)return;const d=b.dataset;
+document.addEventListener('click',e=>{if(leaving)return;const b=e.target.closest('button');if(!e.target.closest('.apphead'))menu(false);if(!b)return;const d=b.dataset;
  if(b.id==='menubtn')return menu($('menu').hidden);
  if(d.say)menu(false);
  if(d.state)return state(d.state);
