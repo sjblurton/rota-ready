@@ -401,7 +401,9 @@
     "note": "Note (optional)",
     "noteDescription": "Only you see this. It's never on their Staff Link.",
     "notePlaceholder": "Holiday",
-    "add": "Add dates"
+    "add": "Add dates",
+    "dateCount_one": "{{count}} date",
+    "dateCount_other": "{{count}} dates"
   },
   "unavailableEveryWeek": {
     "heading": "Every week",
@@ -913,6 +915,7 @@
       "roles": "Roles",
       "contactWithPhone": "{{email}} · {{phone}}",
       "cancel": "Cancel",
+      "save": "Save",
       "close": "Close",
       "closeLabel": "Close {{name}}",
       "hours": "Hours",
@@ -1344,7 +1347,7 @@
         "hours": "Click their **Hours** to set their **Target Hours** and **Maximum Hours**.",
         "note": "Open their **Note** to tell the AI anything it should know.",
         "noteWithoutAi": "Open their **Note** to write down anything you want to remember about them.",
-        "unavailable": "Open their **Unavailable** section to add dates they can't work."
+        "unavailable": "Open their **Unavailable** section to add dates they can't work. On a phone, tap **On dates**, then **Add dates**."
       },
       "tips": {
         "unavailable": "Add a range for a holiday, or use **Every week** for times they can never work, such as Monday to Friday before 12:00. You can still save a Shift on those days, and Rota Ready warns you first.",

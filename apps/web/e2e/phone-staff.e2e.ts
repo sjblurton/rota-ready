@@ -3,9 +3,11 @@ import { expect, test, type BrowserContext, type Locator, type Page } from '@pla
 import { openPageIn, pickDate, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
+  addShift,
   addStaffMember,
   addUnavailableDate,
   createVenue,
+  deleteShift,
   logIn,
   setStaffMemberHours,
   signUpOwner,
@@ -41,6 +43,16 @@ async function expectOneRowAtTheBottom(dialog: Locator, { first, last }: { first
   expect(firstBox?.width).toBeLessThan(lastBox?.width ?? 0);
 }
 
+async function expectAtTheBottom(button: Locator) {
+  const height = button.page().viewportSize()?.height ?? 0;
+  await expect
+    .poll(async () => {
+      const box = await button.boundingBox();
+      return (box?.y ?? 0) + (box?.height ?? 0);
+    })
+    .toBeGreaterThan(height - 20);
+}
+
 async function expectFillsTheScreen(dialog: Locator) {
   const viewport = dialog.page().viewportSize();
   await expect.poll(async () => (await dialog.boundingBox())?.width).toBe(viewport?.width);
@@ -54,6 +66,7 @@ test.describe.serial('The phone Staff page', () => {
   let owner: Owner;
   let venueId: string;
   let dayOff: string;
+  let boId: string;
 
   function list() {
     return page.getByRole('list', { name: 'Staff' });
@@ -86,6 +99,7 @@ test.describe.serial('The phone Staff page', () => {
       if (name !== 'Bo Birch') {
         continue;
       }
+      boId = staffMember.id;
       await setStaffMemberHours(owner, {
         venueId,
         staffMemberId: staffMember.id,
@@ -198,7 +212,8 @@ test.describe.serial('The phone Staff page', () => {
       .getByRole('dialog', { name: 'Bo Birchall' })
       .getByRole('button', { name: /^Unavailable/ })
       .click();
-    await expect(form('Unavailable')).toBeVisible();
+    await expect(form('Unavailable').getByRole('button', { name: /^Every week/ })).toContainText('None');
+    await expect(form('Unavailable').getByRole('button', { name: /^On dates/ })).toContainText('1 date');
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
     await page.goBack();
     await expect(form('Unavailable')).toBeHidden();
@@ -206,32 +221,101 @@ test.describe.serial('The phone Staff page', () => {
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 
-  test('adds a day off and a day off every week without scrolling sideways', async ({ browserName }, testInfo) => {
+  test('opens Unavailable as two pages, with each list’s Add button at the bottom', async ({
+    browserName,
+  }, testInfo) => {
     await list()
       .getByRole('button', { name: /Bo Birchall/ })
       .click();
-    const bo = page.getByRole('dialog', { name: 'Bo Birchall' });
-    await bo.getByRole('button', { name: /^Unavailable/ }).click();
-    const unavailable = form('Unavailable');
-    await expect(unavailable.getByRole('list', { name: /Unavailable dates/ })).toContainText('Holiday');
-    await pickDate(unavailable.getByLabel('First date'), dayOff);
-    await unavailable.getByLabel('Note (optional)').fill('Wedding');
-    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
-    await unavailable.getByRole('button', { name: 'Add dates' }).click();
-    await expect(unavailable.getByRole('list', { name: /Unavailable dates/ })).toContainText('Wedding');
-    await unavailable.getByLabel('Days').selectOption('monday_to_friday');
-    await unavailable.getByLabel('Time', { exact: true }).selectOption('between');
-    await pickTime(unavailable, 'From', '09:00');
-    await pickTime(unavailable, 'Until', '13:30');
-    await screenshotCloseUp(unavailable.locator('form').last(), { name: 'every-week-times', browserName, testInfo });
-    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+    await page
+      .getByRole('dialog', { name: 'Bo Birchall' })
+      .getByRole('button', { name: /^Unavailable/ })
+      .click();
     await screenshotStep(page, { browserName, testInfo });
-    await unavailable.getByRole('button', { name: 'Add every week' }).click();
-    await expect(unavailable.getByRole('list', { name: /Unavailable every week/ })).toBeVisible();
-    await unavailable.getByRole('button', { name: /^Remove Mon–Fri/ }).click();
-    await expect(unavailable.getByRole('list', { name: /Unavailable every week/ })).toHaveCount(0);
+    await screenshotCloseUp(form('Unavailable'), { name: 'unavailable-rows', browserName, testInfo });
+    await form('Unavailable')
+      .getByRole('button', { name: /^On dates/ })
+      .click();
+    await expect(form('On dates').getByRole('list', { name: /Unavailable dates/ })).toContainText('Holiday');
+    await expect(form('On dates').getByRole('textbox')).toHaveCount(0);
+    await expectAtTheBottom(form('On dates').getByRole('button', { name: 'Add dates' }));
+    await screenshotCloseUp(form('On dates'), { name: 'on-dates-list', browserName, testInfo });
+  });
+
+  test('adds dates on their own page and warns about a Shift on them', async ({ browserName }, testInfo) => {
+    const shift = await addShift(
+      owner,
+      { id: venueId, timeZone: 'Europe/London' },
+      { staffMemberId: boId, date: dayOff, startTime: '09:00', endTime: '13:00' },
+    );
+    await form('On dates').getByRole('button', { name: 'Add dates' }).click();
+    const add = form('Add dates');
+    await expectFillsTheScreen(add);
+    await pickDate(add.getByLabel('First date'), dayOff);
+    await add.getByLabel('Note (optional)').fill('Wedding');
+    await expectOneRowAtTheBottom(add, { first: 'Cancel', last: 'Save' });
+    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+    await screenshotCloseUp(add, { name: 'add-dates', browserName, testInfo });
+    await add.getByRole('button', { name: 'Save' }).click();
+    await expect(add).toBeHidden();
+    await expect(form('On dates').getByRole('list', { name: /Unavailable dates/ })).toContainText('Wedding');
+    await expect(form('On dates').getByRole('status')).toContainText('Bo Birchall has 1 Shift while Unavailable.');
+    await expect(form('On dates').getByRole('button', { name: 'Add dates' })).toBeFocused();
+    await screenshotStep(page, { browserName, testInfo });
     await page.goBack();
-    await expect(unavailable).toBeHidden();
+    await expect(form('On dates')).toBeHidden();
+    await expect(form('Unavailable').getByRole('button', { name: /^On dates/ })).toContainText('2 dates');
+    await deleteShift(owner, { venueId, shift });
+  });
+
+  test('asks before leaving the add dates page with something typed', async () => {
+    await form('Unavailable')
+      .getByRole('button', { name: /^On dates/ })
+      .click();
+    await form('On dates').getByRole('button', { name: 'Add dates' }).click();
+    await form('Add dates').getByLabel('Note (optional)').fill('Dentist');
+    await form('Add dates').getByRole('button', { name: 'Cancel' }).click();
+    const ask = page.getByRole('alertdialog', { name: 'Leave without saving?' });
+    await ask.getByRole('button', { name: 'Cancel' }).click();
+    await expect(form('Add dates').getByLabel('Note (optional)')).toHaveValue('Dentist');
+    await page.goBack();
+    await ask.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(form('Add dates')).toBeHidden();
+    await expect(form('On dates')).toBeVisible();
+    await page.goBack();
+    await expect(form('On dates')).toBeHidden();
+  });
+
+  test('adds and removes a day off every week, without scrolling sideways', async ({ browserName }, testInfo) => {
+    await form('Unavailable')
+      .getByRole('button', { name: /^Every week/ })
+      .click();
+    const everyWeek = form('Every week');
+    await expectAtTheBottom(everyWeek.getByRole('button', { name: 'Add every week' }));
+    await everyWeek.getByRole('button', { name: 'Add every week' }).click();
+    const add = form('Add every week');
+    await add.getByLabel('Days').selectOption('monday_to_friday');
+    await add.getByLabel('Time', { exact: true }).selectOption('between');
+    await pickTime(add, 'From', '09:00');
+    await pickTime(add, 'Until', '13:30');
+    await expectOneRowAtTheBottom(add, { first: 'Cancel', last: 'Save' });
+    await screenshotCloseUp(add, { name: 'every-week-times', browserName, testInfo });
+    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+    await add.getByRole('button', { name: 'Save' }).click();
+    await expect(add).toBeHidden();
+    await expect(everyWeek.getByRole('list', { name: /Unavailable every week/ })).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo });
+    await page.goBack();
+    await expect(form('Unavailable').getByRole('button', { name: /^Every week/ })).toContainText('Mon–Fri 09:00–13:30');
+    await form('Unavailable')
+      .getByRole('button', { name: /^Every week/ })
+      .click();
+    await everyWeek.getByRole('button', { name: /^Remove Mon–Fri/ }).click();
+    await expect(everyWeek.getByRole('list', { name: /Unavailable every week/ })).toHaveCount(0);
+    await page.goBack();
+    await expect(everyWeek).toBeHidden();
+    await page.goBack();
+    const bo = page.getByRole('dialog', { name: 'Bo Birchall' });
     await expect(bo.getByRole('button', { name: /^Unavailable/ })).toContainText(formatLocalDate(dayOff));
     await page.goBack();
     await expect(page.getByRole('dialog')).toBeHidden();
@@ -304,6 +388,28 @@ test.describe.serial('The phone Staff page', () => {
         await page.goBack();
         await expect(open).toBeHidden();
       }
+      await ana.getByRole('button', { name: /^Unavailable/ }).click();
+      for (const [row, buttonLabel] of [
+        ['Every week', 'Add every week'],
+        ['On dates', 'Add dates'],
+      ] as const) {
+        await page
+          .getByRole('dialog', { name: 'Unavailable' })
+          .getByRole('button', { name: new RegExp(`^${row}`) })
+          .click();
+        const listPage = page.getByRole('dialog', { name: row });
+        await expectFillsTheScreen(listPage);
+        await listPage.getByRole('button', { name: buttonLabel }).click();
+        const formPage = page.getByRole('dialog', { name: buttonLabel });
+        await expectFillsTheScreen(formPage);
+        await expectOneRowAtTheBottom(formPage, { first: 'Cancel', last: 'Save' });
+        await page.goBack();
+        await expect(formPage).toBeHidden();
+        await page.goBack();
+        await expect(listPage).toBeHidden();
+      }
+      await page.goBack();
+      await expect(page.getByRole('dialog', { name: 'Unavailable' })).toBeHidden();
       await ana.getByRole('button', { name: 'Staff Link' }).click();
       const staffLink = page.getByRole('dialog', { name: /Staff Link/ });
       await expectFillsTheScreen(staffLink);
