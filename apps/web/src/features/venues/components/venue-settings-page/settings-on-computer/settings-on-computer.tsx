@@ -1,0 +1,40 @@
+import { useTranslation } from 'react-i18next';
+import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { DepartmentsCard } from '@/features/departments/components/departments-card/departments-card';
+import { ManagersCard } from '@/features/managers/components/managers-card/managers-card';
+import { UsualWeekCard } from '@/features/opening-hours/components/usual-week-card/usual-week-card';
+import { SpecialDaysCard } from '@/features/special-days/components/special-days-card/special-days-card';
+import { RolesCard } from '@/features/staff-members/components/roles-card/roles-card';
+import { RenameVenueForm } from '../rename-venue-form/rename-venue-form';
+
+export function SettingsOnComputer({ venueId }: { venueId: string }) {
+  const { t } = useTranslation();
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHelpLink task="set-up-your-venue" />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="flex flex-col gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>{t('venue.rename.title')}</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <RenameVenueForm venueId={venueId} layout="card" />
+            </CardContent>
+          </Card>
+          <DepartmentsCard venueId={venueId} />
+        </div>
+        <div className="lg:col-span-2">
+          <RolesCard venueId={venueId} />
+        </div>
+      </div>
+      <ManagersCard venueId={venueId} />
+      <UsualWeekCard venueId={venueId} />
+      <SpecialDaysCard venueId={venueId} />
+    </div>
+  );
+}

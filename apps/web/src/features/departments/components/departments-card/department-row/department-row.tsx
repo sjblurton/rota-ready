@@ -2,7 +2,7 @@ import { type Department } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { ArchiveDepartmentConfirmation } from './archive-department-confirmation/archive-department-confirmation';
-import { RenameDepartmentForm } from './rename-department-form/rename-department-form';
+import { RenameDepartmentForm } from '@/features/departments/components/rename-department-form/rename-department-form';
 
 export type DepartmentEditAction = 'rename' | 'archive';
 
@@ -18,7 +18,7 @@ export function DepartmentRow({ venueId, department, action, onEdit, onDone }: D
   const { t } = useTranslation();
 
   if (action === 'rename') {
-    return <RenameDepartmentForm venueId={venueId} department={department} onDone={onDone} />;
+    return <RenameDepartmentForm venueId={venueId} department={department} layout="row" onDone={onDone} />;
   }
   if (action === 'archive') {
     return <ArchiveDepartmentConfirmation venueId={venueId} department={department} onDone={onDone} />;

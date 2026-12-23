@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogFooter } from '@/shadcn/components/ui/dialog';
@@ -40,44 +41,46 @@ export function AddDepartmentForm({ venueId, departments, onDone }: AddDepartmen
       className="flex flex-col gap-6"
       onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request))(event)}
     >
-      <FieldGroup>
-        {onlyDepartment && (
-          <Field data-invalid={!!errors.currentDepartmentName}>
-            <FieldLabel htmlFor={`${id}-current`}>{t('departments.add.splitting')}</FieldLabel>
+      <DialogBody>
+        <FieldGroup>
+          {onlyDepartment && (
+            <Field data-invalid={!!errors.currentDepartmentName}>
+              <FieldLabel htmlFor={`${id}-current`}>{t('departments.add.splitting')}</FieldLabel>
+              <Input
+                id={`${id}-current`}
+                aria-invalid={!!errors.currentDepartmentName}
+                aria-describedby={`${id}-current-error`}
+                {...form.register('currentDepartmentName')}
+              />
+              <FieldError id={`${id}-current-error`} errors={[errors.currentDepartmentName]} />
+            </Field>
+          )}
+          <Field data-invalid={!!errors.name}>
+            <FieldLabel htmlFor={`${id}-name`}>{t('departments.add.name')}</FieldLabel>
             <Input
-              id={`${id}-current`}
-              aria-invalid={!!errors.currentDepartmentName}
-              aria-describedby={`${id}-current-error`}
-              {...form.register('currentDepartmentName')}
+              id={`${id}-name`}
+              placeholder={t('departments.add.namePlaceholder')}
+              aria-invalid={!!errors.name}
+              aria-describedby={`${id}-name-error`}
+              {...form.register('name')}
             />
-            <FieldError id={`${id}-current-error`} errors={[errors.currentDepartmentName]} />
+            <FieldError id={`${id}-name-error`} errors={[errors.name]} />
+            {onlyDepartment && <FieldDescription>{t('departments.add.copiesCurrentHours')}</FieldDescription>}
           </Field>
-        )}
-        <Field data-invalid={!!errors.name}>
-          <FieldLabel htmlFor={`${id}-name`}>{t('departments.add.name')}</FieldLabel>
-          <Input
-            id={`${id}-name`}
-            placeholder={t('departments.add.namePlaceholder')}
-            aria-invalid={!!errors.name}
-            aria-describedby={`${id}-name-error`}
-            {...form.register('name')}
-          />
-          <FieldError id={`${id}-name-error`} errors={[errors.name]} />
-          {onlyDepartment && <FieldDescription>{t('departments.add.copiesCurrentHours')}</FieldDescription>}
-        </Field>
-        {!onlyDepartment && (
-          <Field>
-            <FieldLabel htmlFor={`${id}-copy`}>{t('departments.add.copyHoursFrom')}</FieldLabel>
-            <NativeSelect id={`${id}-copy`} className="w-full" {...form.register('copyHoursFrom')}>
-              {departments.map((department) => (
-                <NativeSelectOption key={department.id} value={department.id}>
-                  {department.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-        )}
-      </FieldGroup>
+          {!onlyDepartment && (
+            <Field>
+              <FieldLabel htmlFor={`${id}-copy`}>{t('departments.add.copyHoursFrom')}</FieldLabel>
+              <NativeSelect id={`${id}-copy`} className="w-full" {...form.register('copyHoursFrom')}>
+                {departments.map((department) => (
+                  <NativeSelectOption key={department.id} value={department.id}>
+                    {department.name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+          )}
+        </FieldGroup>
+      </DialogBody>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
           {t('departments.add.cancel')}
