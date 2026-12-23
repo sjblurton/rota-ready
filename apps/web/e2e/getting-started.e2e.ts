@@ -33,7 +33,7 @@ const staffAddingSteps = [
   "Click a Staff Member's Roles, tick every Role they can work and choose their usual Role.",
   'Click their Hours to set their Target Hours and Maximum Hours.',
   'Open their Note to write down anything you want to remember about them.',
-  "Open their Unavailable section to add dates they can't work.",
+  "Open their Unavailable section to add dates they can't work. On a phone, tap On dates, then Add dates.",
 ];
 const copyLastWeekSteps = [
   'Click Next Week until you reach a Week with no Shifts yet.',

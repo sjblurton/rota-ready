@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { Item, ItemActions, ItemContent, ItemTitle } from '@/shadcn/components/ui/item';
 import { useUnavailableEveryWeekText } from '@/features/unavailable-every-week/hooks/unavailable-every-week-text/unavailable-every-week-text';
-import { useRemoveUnavailableEveryWeek } from '../unavailable-every-week-mutations/unavailable-every-week-mutations';
+import { useRemoveUnavailableEveryWeek } from '@/features/unavailable-every-week/queries/unavailable-every-week-mutations/unavailable-every-week-mutations';
 
 type UnavailableEveryWeekRowProps = { venueId: string; entry: UnavailableEveryWeek };
 

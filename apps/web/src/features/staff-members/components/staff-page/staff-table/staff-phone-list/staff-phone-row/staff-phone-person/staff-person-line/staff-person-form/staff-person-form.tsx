@@ -1,6 +1,5 @@
 import { feature, planIncludes, type StaffMember } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { StaffMemberDetailsForm } from '@/features/staff-members/components/staff-page/staff-member-details-form/staff-member-details-form';
 import { StaffMemberHoursForm } from '@/features/staff-members/components/staff-page/staff-member-hours-form/staff-member-hours-form';
 import { StaffMemberNoteForm } from '@/features/staff-members/components/staff-page/staff-member-note-form/staff-member-note-form';
@@ -9,8 +8,7 @@ import {
   staffMemberSection,
   type StaffMemberSection,
 } from '@/features/staff-members/components/staff-page/staff-member-section/staff-member-section';
-import { UnavailableDatesEditor } from '@/features/unavailable-dates/components/unavailable-dates-editor/unavailable-dates-editor';
-import { UnavailableEveryWeekEditor } from '@/features/unavailable-every-week/components/unavailable-every-week-editor/unavailable-every-week-editor';
+import { UnavailablePhonePages } from '@/features/unavailable-dates/components/unavailable-phone-pages/unavailable-phone-pages';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
 interface StaffPersonFormProps {
@@ -51,10 +49,5 @@ export function StaffPersonForm({ venueId, staffMember, section, onDone }: Staff
       />
     );
   }
-  return (
-    <DialogBody className="gap-8">
-      <UnavailableDatesEditor venueId={venueId} staffMember={staffMember} />
-      <UnavailableEveryWeekEditor venueId={venueId} staffMember={staffMember} />
-    </DialogBody>
-  );
+  return <UnavailablePhonePages venueId={venueId} staffMember={staffMember} />;
 }
