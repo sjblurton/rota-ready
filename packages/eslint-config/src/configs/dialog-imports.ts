@@ -24,8 +24,6 @@ export const noShadcnBricksImports = [
   noShadcnSheetBricksImport,
 ];
 
-export const dialogImportersUntilMoved = ['apps/web/src/components/form-dialog/form-dialog.tsx'];
-
 export const dialogBrickFiles = [
   'apps/web/src/components/dialog/**/*.{ts,tsx}',
   'apps/web/src/components/dialog-content/**/*.{ts,tsx}',

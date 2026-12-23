@@ -250,6 +250,14 @@ test.describe.serial('The day sheet', () => {
     await expect(monday.getByRole('button', { name: /^Previous day/ })).toHaveCount(0);
   });
 
+  test('fills the screen of a window narrower than a computer', async () => {
+    const tablet = { width: 800, height: 900 };
+    await page.setViewportSize(tablet);
+    await openTuesday();
+    expect(await sheet().boundingBox()).toEqual({ x: 0, y: 0, ...tablet });
+    await page.setViewportSize(phone);
+  });
+
   test('the phone Back button closes the sheet and stays on the Rota', async () => {
     await openTuesday();
     await page.goBack();
