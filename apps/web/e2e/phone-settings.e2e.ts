@@ -227,6 +227,30 @@ test.describe.serial('Settings on a phone', () => {
     await expect(menu()).toBeVisible();
   });
 
+  test('keeps Save and Move on a Role page in the bar at the bottom of the screen', async ({
+    browserName,
+  }, testInfo) => {
+    await openRole('Chef');
+    const footer = dialog('Chef').locator('[data-slot="dialog-footer"]');
+    await expect
+      .poll(async () => {
+        const box = await footer.boundingBox();
+        return (box?.y ?? 0) + (box?.height ?? 0);
+      })
+      .toBe(phone390.height);
+    for (const name of ['Move', 'Save']) {
+      const button = footer.getByRole('button', { name, exact: true });
+      expect((await button.boundingBox())?.height).toBe(50);
+    }
+    await footer.getByRole('button', { name: 'Move', exact: true }).click();
+    await expect(dialog('Chef').getByLabel('Move Chef to')).toHaveAttribute('aria-invalid', 'true');
+    await screenshotCloseUp(dialog('Chef'), { name: 'role-page-footer', browserName, testInfo });
+    await page.goBack();
+    await expect(dialog('Chef')).toBeHidden();
+    await page.goBack();
+    await expect(menu()).toBeVisible();
+  });
+
   test('renames a Role and moves it to another Department', async () => {
     await openRole('Chef');
     await dialog('Chef').getByLabel('New name for Chef').fill('Cook');

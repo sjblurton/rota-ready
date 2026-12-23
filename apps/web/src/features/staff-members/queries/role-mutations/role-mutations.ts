@@ -8,7 +8,7 @@ import {
   type RenameRole,
   type Role,
 } from '@rota-ready/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormSetError } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -30,6 +30,14 @@ import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 export interface RoleNameForm {
   setError: UseFormSetError<{ name: string }>;
+}
+
+function roleChangeMutationKey(roleId: string) {
+  return ['role-change', roleId];
+}
+
+export function useIsChangingRole(roleId: string) {
+  return useIsMutating({ mutationKey: roleChangeMutationKey(roleId) }) > 0;
 }
 
 export function useShowRoleError(form?: RoleNameForm) {
@@ -64,6 +72,7 @@ export function useRenameRole({ venueId, roleId }: RoleRef, { form, onSuccess }:
   const queryClient = useQueryClient();
   const showError = useShowRoleError(form);
   return useMutation({
+    mutationKey: roleChangeMutationKey(roleId),
     mutationFn: (request: RenameRole) => apiPatch(rolePath({ venueId, roleId }), request, roleSchema),
     onSuccess: (renamed) => {
       replaceRoleEverywhere(queryClient, { venueId, replacedId: roleId, replacement: renamed });
@@ -99,6 +108,7 @@ export function useMoveRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSuc
   const replaceWith = useReplaceRoleEverywhere({ venueId, roleId });
   const showError = useShowRoleError();
   return useMutation({
+    mutationKey: roleChangeMutationKey(roleId),
     mutationFn: (request: MoveRole) => apiPost(`${rolePath({ venueId, roleId })}/move`, request, roleSchema),
     onSuccess: (moved) => {
       replaceWith(moved);

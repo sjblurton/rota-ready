@@ -10,14 +10,14 @@ import { Input } from '@/shadcn/components/ui/input';
 import { useRenameRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 
-interface RenameRoleFormProps {
+type RenameRoleFormProps = {
   venueId: string;
   role: Role;
-  layout: 'row' | 'page';
   onDone: () => void;
-}
+} & ({ layout: 'row' } | { layout: 'page'; formId: string });
 
-export function RenameRoleForm({ venueId, role, layout, onDone }: RenameRoleFormProps) {
+export function RenameRoleForm(props: RenameRoleFormProps) {
+  const { venueId, role, onDone } = props;
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(renameRoleSchema), defaultValues: { name: role.name } });
@@ -28,6 +28,7 @@ export function RenameRoleForm({ venueId, role, layout, onDone }: RenameRoleForm
 
   return (
     <form
+      id={props.layout === 'page' ? props.formId : undefined}
       noValidate
       className="flex flex-col gap-3"
       onSubmit={(event) => void form.handleSubmit((request) => rename.mutate(request))(event)}
@@ -37,16 +38,16 @@ export function RenameRoleForm({ venueId, role, layout, onDone }: RenameRoleForm
         <Input id={id} aria-invalid={!!error} aria-describedby={`${id}-error`} {...form.register('name')} />
         <FieldError id={`${id}-error`} errors={[error]} />
       </Field>
-      <div className="flex justify-end gap-2">
-        {layout === 'row' && (
+      {props.layout === 'row' && (
+        <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onDone}>
             {t('roles.manage.cancel')}
           </Button>
-        )}
-        <Button type="submit" disabled={rename.isPending}>
-          {t('roles.manage.save')}
-        </Button>
-      </div>
+          <Button type="submit" disabled={rename.isPending}>
+            {t('roles.manage.save')}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

@@ -10,15 +10,15 @@ import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { useMoveRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
 
-interface MoveRoleFormProps {
+type MoveRoleFormProps = {
   venueId: string;
   role: Role;
   others: Department[];
-  layout: 'row' | 'page';
   onDone: () => void;
-}
+} & ({ layout: 'row' } | { layout: 'page'; formId: string });
 
-export function MoveRoleForm({ venueId, role, others, layout, onDone }: MoveRoleFormProps) {
+export function MoveRoleForm(props: MoveRoleFormProps) {
+  const { venueId, role, others, onDone } = props;
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(moveRoleSchema), defaultValues: { departmentId: '' } });
@@ -27,11 +27,12 @@ export function MoveRoleForm({ venueId, role, others, layout, onDone }: MoveRole
 
   return (
     <form
+      id={props.layout === 'page' ? props.formId : undefined}
       noValidate
       className="flex flex-col gap-3"
       onSubmit={(event) => void form.handleSubmit((request) => move.mutate(request))(event)}
     >
-      {layout === 'row' && <FocusOnMount setFocus={form.setFocus} name="departmentId" />}
+      {props.layout === 'row' && <FocusOnMount setFocus={form.setFocus} name="departmentId" />}
       <Field data-invalid={!!error}>
         <FieldLabel htmlFor={id}>{t('roles.manage.moveTo', { name: role.name })}</FieldLabel>
         <NativeSelect
@@ -53,16 +54,16 @@ export function MoveRoleForm({ venueId, role, others, layout, onDone }: MoveRole
         </p>
         <FieldError id={`${id}-error`} errors={[error]} />
       </Field>
-      <div className="flex justify-end gap-2">
-        {layout === 'row' && (
+      {props.layout === 'row' && (
+        <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onDone}>
             {t('roles.manage.cancel')}
           </Button>
-        )}
-        <Button type="submit" disabled={move.isPending}>
-          {t('roles.manage.moveSubmit')}
-        </Button>
-      </div>
+          <Button type="submit" disabled={move.isPending}>
+            {t('roles.manage.moveSubmit')}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

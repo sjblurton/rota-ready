@@ -64,7 +64,7 @@
     "departmentNameTaken": "This Venue already has a Department with that name.",
     "departmentLimitReached": "This Venue has reached its limit of {{departmentLimit}} Departments.",
     "departmentIsLast": "A Venue always has at least one Department, so its last one can't be archived.",
-    "departmentHasRoles": "This Department still has Roles. Move each one to another Department or archive it in Manage Roles, then archive the Department.",
+    "departmentHasRoles": "This Department still has Roles. Move each one to another Department or archive it in Roles, then archive the Department.",
     "departmentHasUpcomingShifts": "This Department has Shifts still to come. Delete them or wait until they've ended, then archive it."
   },
   "validation": {

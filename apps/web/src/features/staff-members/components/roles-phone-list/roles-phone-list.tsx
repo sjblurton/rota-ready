@@ -71,17 +71,15 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
             <DialogTitle>{opened?.name}</DialogTitle>
             <DialogDescription>{t('roles.onPhone.pageDescription')}</DialogDescription>
           </DialogHeader>
-          <DialogBody>
-            {opened && (
-              <RolePhonePage
-                venueId={venueId}
-                role={opened}
-                roles={roles}
-                departments={departments}
-                onDone={() => setIsOpen(false)}
-              />
-            )}
-          </DialogBody>
+          {opened && (
+            <RolePhonePage
+              venueId={venueId}
+              role={opened}
+              roles={roles}
+              departments={departments}
+              onDone={() => setIsOpen(false)}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </>
