@@ -1,0 +1,137 @@
+import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { expect, test, type Page } from '@playwright/test';
+import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  createVenue,
+  logIn,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Bell';
+const timeZone = 'Europe/London';
+const computer = { width: 1280, height: 800 };
+const SHEET_WIDTH_PX = 512;
+
+test.describe.serial('The Staff Member panel beside the Rota on a computer', () => {
+  let page: Page;
+  let owner: Owner;
+  let venueId: string;
+  let rotaPath: string;
+  let week: string;
+
+  function nameOf(name: string) {
+    return page.getByRole('button', { name: `${name}: weekends and Bank Holidays` });
+  }
+
+  function sheetOf(name: string) {
+    return page.getByRole('dialog', { name });
+  }
+
+  function weekHeading() {
+    return page.getByRole('heading', { name: `Week of ${formatLocalDate(week, { withYear: true })}` });
+  }
+
+  async function openSheetOf(name: string) {
+    await nameOf(name).click();
+    await expect(sheetOf(name)).toBeVisible();
+    await expect(sheetOf(name).getByText('Loading…')).toHaveCount(0);
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    venueId = venue.id;
+    const chef = await addRole(owner, { venueId: venue.id, name: 'Chef' });
+    const ana = await addStaffMember(owner, venue.id, { name: 'Ana Ash', roleId: chef.id, email: 'ana@example.com' });
+    const bo = await addStaffMember(owner, venue.id, { name: 'Bo Birch', roleId: chef.id, email: 'bo@example.com' });
+    page = await openJourneyPage(browser, { viewport: computer });
+    await logIn(page, owner, venueName);
+    week = addDays(await thisWeekShownTo(page, venue.id), 7);
+    for (const staffMemberId of [ana.id, bo.id]) {
+      await addShift(owner, venue, { staffMemberId, date: addDays(week, 1), startTime: '09:00', endTime: '17:00' });
+    }
+    rotaPath = `/venues/${venue.id}/rota/${week}`;
+    await page.goto(rotaPath);
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('opens down the right side, with focus inside and the Rota not covered by a backdrop', async ({
+    browserName,
+  }, testInfo) => {
+    await openSheetOf('Ana Ash');
+    await expect
+      .poll(() => sheetOf('Ana Ash').boundingBox())
+      .toEqual({ x: computer.width - SHEET_WIDTH_PX, y: 0, width: SHEET_WIDTH_PX, height: computer.height });
+    await expect(sheetOf('Ana Ash').locator(':focus')).toHaveCount(1);
+    await expect(page.locator('[data-slot="sheet-overlay"]')).toHaveCount(0);
+    await screenshotCloseUp(sheetOf('Ana Ash'), { name: 'sheet', browserName, testInfo });
+  });
+
+  test('stays open while the Owner uses the Rota beside it', async () => {
+    await weekHeading().click();
+    await expect(sheetOf('Ana Ash')).toBeVisible();
+  });
+
+  test('switches to another name in one click, and takes focus with it', async ({ browserName }, testInfo) => {
+    await openSheetOf('Bo Birch');
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await expect(sheetOf('Bo Birch').locator(':focus')).toHaveCount(1);
+    await screenshotCloseUp(sheetOf('Bo Birch'), { name: 'switched-sheet', browserName, testInfo });
+  });
+
+  test('closes on the same name, which keeps focus', async () => {
+    await nameOf('Bo Birch').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(nameOf('Bo Birch')).toBeFocused();
+  });
+
+  test('closes on ✕ and returns focus to the name', async () => {
+    await openSheetOf('Ana Ash');
+    await sheetOf('Ana Ash').getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(nameOf('Ana Ash')).toBeFocused();
+  });
+
+  test('closes on Escape from the Rota, and returns focus to the name', async () => {
+    await openSheetOf('Ana Ash');
+    await weekHeading().click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(nameOf('Ana Ash')).toBeFocused();
+  });
+
+  test('closes on Back, staying on the Rota, with focus back on the name', async () => {
+    await page.goto(`/venues/${venueId}/rota/${addDays(week, -7)}`);
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(weekHeading()).toBeVisible();
+    await openSheetOf('Ana Ash');
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(nameOf('Ana Ash')).toBeFocused();
+    await expect(page).toHaveURL(new RegExp(`${rotaPath}$`));
+  });
+
+  test('keeps the sheet open behind a Shift being edited from it', async () => {
+    await openSheetOf('Ana Ash');
+    await sheetOf('Ana Ash')
+      .getByRole('button', { name: /Ana Ash's Shift on .*09:00–17:00/ })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeHidden();
+    await expect(sheetOf('Ana Ash')).toBeVisible();
+  });
+});

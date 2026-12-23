@@ -113,10 +113,11 @@ test.describe.serial('The Staff Member panel on a computer', () => {
     await expect(panel()).toBeVisible();
   });
 
-  test('shows a centred box', async ({ browserName }, testInfo) => {
+  test('shows a sheet down the right side', async ({ browserName }, testInfo) => {
     const box = await settledBox(panel());
-    expect(box.width).toBeLessThan(computerScreen.width / 2);
-    expect(box.x + box.width / 2).toBeCloseTo(computerScreen.width / 2, -1);
+    expect(box.width).toBe(512);
+    expect(box.height).toBe(computerScreen.height);
+    expect(box.x + box.width).toBe(computerScreen.width);
     await screenshotCloseUp(panel(), { name: 'computer-panel', browserName, testInfo });
   });
 

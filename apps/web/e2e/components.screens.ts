@@ -20,6 +20,7 @@ const openedComponents: Record<string, OpenedComponent> = {
   dialog: { open: (page) => page.getByRole('button').click(), shown: (page) => page.getByRole('dialog') },
   'dropdown-menu': { open: (page) => page.getByRole('button').click(), shown: (page) => page.getByRole('menu') },
   popover: { open: (page) => page.getByRole('button').click(), shown: (page) => page.getByText('A popover') },
+  sheet: { open: (page) => page.getByRole('button').click(), shown: (page) => page.getByRole('dialog') },
   sonner: { open: (page) => page.getByRole('button').click(), shown: (page) => page.getByText('Shift saved') },
   tooltip: { open: (page) => page.getByRole('button').hover(), shown: (page) => page.getByRole('tooltip') },
 };

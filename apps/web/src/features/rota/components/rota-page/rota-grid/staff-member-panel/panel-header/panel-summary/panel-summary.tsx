@@ -1,7 +1,7 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { useHoursDuration } from '../../hours-duration/hours-duration';
+import { useHoursDuration } from '../../../hours-duration/hours-duration';
 
 type PanelSummaryProps = { rotaRef: RotaRef; staffMember: StaffMember };
 
