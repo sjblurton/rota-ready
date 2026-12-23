@@ -1,6 +1,6 @@
 import { renameRoleSchema, type Role } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useId } from 'react';
+import { useId, type ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
@@ -14,14 +14,23 @@ type RenameRoleFormProps = {
   venueId: string;
   role: Role;
   onDone: () => void;
-} & ({ layout: 'row' } | { layout: 'page'; formId: string });
+} & ({ layout: 'row' } | { layout: 'page'; formId: string; onUnsavedChange: (isUnsaved: boolean) => void });
 
 export function RenameRoleForm(props: RenameRoleFormProps) {
   const { venueId, role, onDone } = props;
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(renameRoleSchema), defaultValues: { name: role.name } });
-  const rename = useRenameRole({ venueId, roleId: role.id }, { form, onSuccess: onDone });
+  const rename = useRenameRole(
+    { venueId, roleId: role.id },
+    {
+      form,
+      onSuccess: (renamed) => {
+        form.reset({ name: renamed.name });
+        onDone();
+      },
+    },
+  );
   const error = form.formState.errors.name;
 
   useFocusOnMount(form.setFocus, 'name', { shouldSelect: true });
@@ -35,7 +44,18 @@ export function RenameRoleForm(props: RenameRoleFormProps) {
     >
       <Field data-invalid={!!error}>
         <FieldLabel htmlFor={id}>{t('roles.manage.newName', { name: role.name })}</FieldLabel>
-        <Input id={id} aria-invalid={!!error} aria-describedby={`${id}-error`} {...form.register('name')} />
+        <Input
+          id={id}
+          aria-invalid={!!error}
+          aria-describedby={`${id}-error`}
+          {...form.register('name', {
+            onChange: (event: ChangeEvent<HTMLInputElement>) => {
+              if (props.layout === 'page') {
+                props.onUnsavedChange(event.target.value.trim() !== role.name);
+              }
+            },
+          })}
+        />
         <FieldError id={`${id}-error`} errors={[error]} />
       </Field>
       {props.layout === 'row' && (

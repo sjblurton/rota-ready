@@ -1,6 +1,6 @@
 import { moveRoleSchema, type Department, type Role } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useId } from 'react';
+import { useId, type ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FocusOnMount } from '@/components/focus-on-mount/focus-on-mount';
@@ -15,14 +15,22 @@ type MoveRoleFormProps = {
   role: Role;
   others: Department[];
   onDone: () => void;
-} & ({ layout: 'row' } | { layout: 'page'; formId: string });
+} & ({ layout: 'row' } | { layout: 'page'; formId: string; onUnsavedChange: (isUnsaved: boolean) => void });
 
 export function MoveRoleForm(props: MoveRoleFormProps) {
   const { venueId, role, others, onDone } = props;
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(moveRoleSchema), defaultValues: { departmentId: '' } });
-  const move = useMoveRole({ venueId, roleId: role.id }, { onSuccess: onDone });
+  const move = useMoveRole(
+    { venueId, roleId: role.id },
+    {
+      onSuccess: () => {
+        form.reset();
+        onDone();
+      },
+    },
+  );
   const error = form.formState.errors.departmentId;
 
   return (
@@ -40,7 +48,13 @@ export function MoveRoleForm(props: MoveRoleFormProps) {
           className="w-full"
           aria-invalid={!!error}
           aria-describedby={`${id}-hint ${id}-error`}
-          {...form.register('departmentId')}
+          {...form.register('departmentId', {
+            onChange: (event: ChangeEvent<HTMLSelectElement>) => {
+              if (props.layout === 'page') {
+                props.onUnsavedChange(event.target.value !== '');
+              }
+            },
+          })}
         >
           <NativeSelectOption value="">{t('roles.manage.chooseDepartment')}</NativeSelectOption>
           {others.map((department) => (

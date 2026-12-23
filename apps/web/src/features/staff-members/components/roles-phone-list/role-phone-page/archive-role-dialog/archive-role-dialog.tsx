@@ -13,7 +13,7 @@ import {
   AlertDialogTrigger,
 } from '@/shadcn/components/ui/alert-dialog';
 import { Button } from '@/shadcn/components/ui/button';
-import { useArchiveRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
+import { useArchiveRole, useIsChangingRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
 
 type ArchiveRoleDialogProps = { venueId: string; role: Role; onDone: () => void };
 
@@ -25,6 +25,8 @@ export function ArchiveRoleDialog({ venueId, role, onDone }: ArchiveRoleDialogPr
     { venueId, roleId: role.id },
     { onSuccess: onDone, onUsualRole: () => setRefusedAsUsualRole(true) },
   );
+
+  const isChanging = useIsChangingRole(role.id);
 
   function confirm(event: MouseEvent) {
     event.preventDefault();
@@ -40,7 +42,7 @@ export function ArchiveRoleDialog({ venueId, role, onDone }: ArchiveRoleDialogPr
       }}
     >
       <AlertDialogTrigger asChild>
-        <Button type="button" variant="outline" className="h-11 w-full text-destructive">
+        <Button type="button" variant="outline" className="h-11 w-full text-destructive" disabled={isChanging}>
           {t('roles.manage.archiveLabel', { name: role.name })}
         </Button>
       </AlertDialogTrigger>
@@ -56,7 +58,7 @@ export function ArchiveRoleDialog({ venueId, role, onDone }: ArchiveRoleDialogPr
         )}
         <AlertDialogFooter>
           <AlertDialogCancel>{t('roles.manage.cancel')}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={archive.isPending} onClick={confirm}>
+          <AlertDialogAction variant="destructive" disabled={isChanging} onClick={confirm}>
             {t('roles.manage.archiveSubmit')}
           </AlertDialogAction>
         </AlertDialogFooter>

@@ -1,6 +1,6 @@
 import { ROLE_LIMIT, type Role } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { Dialog } from '@/components/dialog/dialog';
@@ -20,10 +20,11 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const [opened, setOpened] = useState<Role | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const rowThatOpened = useRef<HTMLElement | null>(null);
+  const footerButton = useRef<HTMLButtonElement>(null);
+  const rowIdPrefix = useId();
+  const current = roles.find((role) => role.id === opened?.id) ?? opened;
 
-  function open(role: Role, row: HTMLElement) {
-    rowThatOpened.current = row;
+  function open(role: Role) {
     setOpened(role);
     setIsOpen(true);
   }
@@ -32,7 +33,7 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
     return (
       <ItemGroup aria-label={label} className="shrink-0 gap-0 divide-y border-y">
         {shown.map((role) => (
-          <RolePhoneRow key={role.id} role={role} onOpen={open} />
+          <RolePhoneRow key={role.id} id={`${rowIdPrefix}-${role.id}`} role={role} onOpen={open} />
         ))}
       </ItemGroup>
     );
@@ -58,23 +59,24 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
         </p>
       </DialogBody>
       <DialogFooter>
-        <AddRoleDialog venueId={venueId} />
+        <AddRoleDialog venueId={venueId} ref={footerButton} />
       </DialogFooter>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            rowThatOpened.current?.focus();
+            const row = opened && document.getElementById(`${rowIdPrefix}-${opened.id}`);
+            (row ?? footerButton.current)?.focus();
           }}
         >
           <DialogHeader>
-            <DialogTitle>{opened?.name}</DialogTitle>
+            <DialogTitle>{current?.name}</DialogTitle>
             <DialogDescription>{t('roles.onPhone.pageDescription')}</DialogDescription>
           </DialogHeader>
-          {opened && (
+          {current && (
             <RolePhonePage
               venueId={venueId}
-              role={opened}
+              role={current}
               roles={roles}
               departments={departments}
               onDone={() => setIsOpen(false)}

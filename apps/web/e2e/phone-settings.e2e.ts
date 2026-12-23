@@ -263,8 +263,39 @@ test.describe.serial('Settings on a phone', () => {
     await expect(dialog('Cook')).toBeHidden();
     await expect(dialog('Roles').getByRole('list', { name: 'Roles in Taproom' })).toContainText('Cook');
     await expect(dialog('Roles').getByRole('list', { name: 'Roles in Kitchen' })).toBeHidden();
+    await expect(dialog('Roles').getByRole('button', { name: 'Cook' })).toBeFocused();
     await page.goBack();
     await expect(line('Roles')).toContainText('1 Role');
+  });
+
+  test('keeps a Role page open after Move while the new name is not saved', async ({ browserName }, testInfo) => {
+    await openRole('Cook');
+    await dialog('Cook').getByLabel('New name for Cook').fill('Head Cook');
+    await dialog('Cook').getByLabel('Move Cook to').selectOption('Kitchen');
+    await dialog('Cook').getByRole('button', { name: 'Move', exact: true }).click();
+    await expect(dialog('Cook').getByRole('status')).toHaveText(
+      "Moved to Kitchen. The new name isn't saved yet: tap Save.",
+    );
+    await expect(dialog('Cook').getByLabel('New name for Cook')).toHaveValue('Head Cook');
+    await screenshotCloseUp(dialog('Cook'), { name: 'name-unsaved', browserName, testInfo });
+    await dialog('Cook').getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(dialog('Head Cook')).toBeHidden();
+    await expect(dialog('Roles').getByRole('list', { name: 'Roles in Kitchen' })).toContainText('Head Cook');
+    await page.goBack();
+    await expect(dialog('Roles')).toBeHidden();
+  });
+
+  test('keeps a Role page open after Save while it has not moved', async () => {
+    await openRole('Head Cook');
+    await dialog('Head Cook').getByLabel('New name for Head Cook').fill('Cook');
+    await dialog('Head Cook').getByLabel('Move Head Cook to').selectOption('Taproom');
+    await dialog('Head Cook').getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(dialog('Cook').getByRole('status')).toHaveText("Name saved. It hasn't moved yet: tap Move.");
+    await dialog('Cook').getByRole('button', { name: 'Move', exact: true }).click();
+    await expect(dialog('Cook')).toBeHidden();
+    await expect(dialog('Roles').getByRole('list', { name: 'Roles in Taproom' })).toContainText('Cook');
+    await page.goBack();
+    await expect(dialog('Roles')).toBeHidden();
   });
 
   test('keeps Add a Role at the bottom of the screen, where a thumb reaches it', async ({ browserName }, testInfo) => {
@@ -315,8 +346,20 @@ test.describe.serial('Settings on a phone', () => {
     await dialog('Roles').getByRole('button', { name: 'Runner' }).click();
     await expect(dialog('Runner')).toBeVisible();
     await dialog('Runner').getByLabel('Merge Runner into').selectOption('Cook');
+    const mergeRequest = '**/roles/*/merge';
+    const held = Promise.withResolvers<undefined>();
+    await page.route(mergeRequest, async (route) => {
+      await held.promise;
+      await route.continue();
+    });
     await dialog('Runner').getByRole('button', { name: 'Merge', exact: true }).click();
+    for (const name of ['Save', 'Move', 'Merge', 'Archive Runner']) {
+      await expect(dialog('Runner').getByRole('button', { name, exact: true })).toBeDisabled();
+    }
+    held.resolve(undefined);
     await expect(dialog('Runner')).toBeHidden();
+    await page.unroute(mergeRequest);
+    await expect(dialog('Roles').getByRole('button', { name: 'Add a Role' })).toBeFocused();
     await expect(dialog('Roles').getByRole('button', { name: 'Runner' })).toBeHidden();
     await page.goBack();
     await expect(line('Roles')).toContainText('2 Roles');
@@ -329,6 +372,7 @@ test.describe.serial('Settings on a phone', () => {
     await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(dialog('Server')).toBeHidden();
     await expect(dialog('Roles').getByRole('button', { name: 'Server' })).toBeHidden();
+    await expect(dialog('Roles').getByRole('button', { name: 'Add a Role' })).toBeFocused();
     await page.goBack();
     await expect(line('Roles')).toContainText('1 Role');
   });

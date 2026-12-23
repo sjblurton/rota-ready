@@ -66,7 +66,7 @@ export function useAddRole(venueId: string, { form, onSuccess }: UseAddRoleArgum
   });
 }
 
-type UseRenameRoleArguments = { form: RoleNameForm; onSuccess: () => void };
+type UseRenameRoleArguments = { form: RoleNameForm; onSuccess: (renamed: Role) => void };
 
 export function useRenameRole({ venueId, roleId }: RoleRef, { form, onSuccess }: UseRenameRoleArguments) {
   const queryClient = useQueryClient();
@@ -76,7 +76,7 @@ export function useRenameRole({ venueId, roleId }: RoleRef, { form, onSuccess }:
     mutationFn: (request: RenameRole) => apiPatch(rolePath({ venueId, roleId }), request, roleSchema),
     onSuccess: (renamed) => {
       replaceRoleEverywhere(queryClient, { venueId, replacedId: roleId, replacement: renamed });
-      onSuccess();
+      onSuccess(renamed);
     },
     onError: showError,
   });
@@ -95,6 +95,7 @@ export function useMergeRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSu
   const replaceWith = useReplaceRoleEverywhere({ venueId, roleId });
   const showError = useShowRoleError();
   return useMutation({
+    mutationKey: roleChangeMutationKey(roleId),
     mutationFn: (request: MergeRole) => apiPost(`${rolePath({ venueId, roleId })}/merge`, request, roleSchema),
     onSuccess: (kept) => {
       replaceWith(kept);
@@ -124,6 +125,7 @@ export function useArchiveRole({ venueId, roleId }: RoleRef, { onSuccess, onUsua
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: roleChangeMutationKey(roleId),
     mutationFn: () => apiPost(`${rolePath({ venueId, roleId })}/archive`, undefined, z.undefined()),
     onSuccess: () => {
       onSuccess();
