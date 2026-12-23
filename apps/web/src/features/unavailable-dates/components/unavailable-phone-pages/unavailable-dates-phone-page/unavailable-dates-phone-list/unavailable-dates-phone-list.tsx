@@ -6,6 +6,7 @@ import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context';
 import { Button } from '@/shadcn/components/ui/button';
 import {
+  DialogClose,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -38,6 +39,9 @@ export function UnavailableDatesPhoneList({ venueId, staffMember }: UnavailableD
         />
       </DialogBody>
       <DialogFooter>
+        <DialogClose asChild>
+          <Button variant="outline">{t('staff.sections.back')}</Button>
+        </DialogClose>
         <Dialog open={add.isOpen} onOpenChange={add.changeOpen}>
           <DialogTrigger asChild>
             <Button>{t('unavailableDates.add')}</Button>

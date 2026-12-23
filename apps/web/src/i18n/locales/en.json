@@ -916,6 +916,7 @@
       "contactWithPhone": "{{email}} · {{phone}}",
       "cancel": "Cancel",
       "save": "Save",
+      "back": "Back",
       "close": "Close",
       "closeLabel": "Close {{name}}",
       "hours": "Hours",

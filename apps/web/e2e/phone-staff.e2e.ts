@@ -43,16 +43,6 @@ async function expectOneRowAtTheBottom(dialog: Locator, { first, last }: { first
   expect(firstBox?.width).toBeLessThan(lastBox?.width ?? 0);
 }
 
-async function expectAtTheBottom(button: Locator) {
-  const height = button.page().viewportSize()?.height ?? 0;
-  await expect
-    .poll(async () => {
-      const box = await button.boundingBox();
-      return (box?.y ?? 0) + (box?.height ?? 0);
-    })
-    .toBeGreaterThan(height - 20);
-}
-
 async function expectFillsTheScreen(dialog: Locator) {
   const viewport = dialog.page().viewportSize();
   await expect.poll(async () => (await dialog.boundingBox())?.width).toBe(viewport?.width);
@@ -238,7 +228,7 @@ test.describe.serial('The phone Staff page', () => {
       .click();
     await expect(form('On dates').getByRole('list', { name: /Unavailable dates/ })).toContainText('Holiday');
     await expect(form('On dates').getByRole('textbox')).toHaveCount(0);
-    await expectAtTheBottom(form('On dates').getByRole('button', { name: 'Add dates' }));
+    await expectOneRowAtTheBottom(form('On dates'), { first: 'Back', last: 'Add dates' });
     await screenshotCloseUp(form('On dates'), { name: 'on-dates-list', browserName, testInfo });
   });
 
@@ -262,7 +252,7 @@ test.describe.serial('The phone Staff page', () => {
     await expect(form('On dates').getByRole('status')).toContainText('Bo Birchall has 1 Shift while Unavailable.');
     await expect(form('On dates').getByRole('button', { name: 'Add dates' })).toBeFocused();
     await screenshotStep(page, { browserName, testInfo });
-    await page.goBack();
+    await form('On dates').getByRole('button', { name: 'Back' }).click();
     await expect(form('On dates')).toBeHidden();
     await expect(form('Unavailable').getByRole('button', { name: /^On dates/ })).toContainText('2 dates');
     await deleteShift(owner, { venueId, shift });
@@ -291,7 +281,7 @@ test.describe.serial('The phone Staff page', () => {
       .getByRole('button', { name: /^Every week/ })
       .click();
     const everyWeek = form('Every week');
-    await expectAtTheBottom(everyWeek.getByRole('button', { name: 'Add every week' }));
+    await expectOneRowAtTheBottom(everyWeek, { first: 'Back', last: 'Add every week' });
     await everyWeek.getByRole('button', { name: 'Add every week' }).click();
     const add = form('Add every week');
     await add.getByLabel('Days').selectOption('monday_to_friday');
@@ -312,7 +302,7 @@ test.describe.serial('The phone Staff page', () => {
       .click();
     await everyWeek.getByRole('button', { name: /^Remove Mon–Fri/ }).click();
     await expect(everyWeek.getByRole('list', { name: /Unavailable every week/ })).toHaveCount(0);
-    await page.goBack();
+    await everyWeek.getByRole('button', { name: 'Back' }).click();
     await expect(everyWeek).toBeHidden();
     await page.goBack();
     const bo = page.getByRole('dialog', { name: 'Bo Birchall' });
@@ -399,6 +389,7 @@ test.describe.serial('The phone Staff page', () => {
           .click();
         const listPage = page.getByRole('dialog', { name: row });
         await expectFillsTheScreen(listPage);
+        await expectOneRowAtTheBottom(listPage, { first: 'Back', last: buttonLabel });
         await listPage.getByRole('button', { name: buttonLabel }).click();
         const formPage = page.getByRole('dialog', { name: buttonLabel });
         await expectFillsTheScreen(formPage);
