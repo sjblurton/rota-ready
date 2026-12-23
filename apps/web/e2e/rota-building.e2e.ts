@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate, type Shift } from '@rota-ready/shared';
-import { openJourneyPage, screenshotStep, pickTime, expectTime } from './journey-page';
+import { openJourneyPage, screenshotStep, pickTime, expectTime, screenshotCloseUp } from './journey-page';
 import {
   addRole,
   archiveRole,
@@ -474,11 +474,12 @@ test.describe.serial('Building the Rota', () => {
     );
   });
 
-  test('edits the Role and notes and shows the change on the grid', async () => {
+  test('edits the Role and notes and shows the change on the grid', async ({ browserName }, testInfo) => {
     const thursday = addDays(nextWeek, 3);
     await editShiftButton({ staffMemberName: 'Sam Jones', day: thursday }, '18:00–23:00').click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await expect(dialog.getByLabel('Role', { exact: true }).locator('option:checked')).toHaveText('Bar');
+    await screenshotCloseUp(dialog, { name: 'edit-shift', browserName, testInfo });
     await dialog.getByLabel('Role', { exact: true }).selectOption({ label: 'Kitchen' });
     await dialog.getByLabel('Notes (optional)').fill('Open up at 17:45');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
