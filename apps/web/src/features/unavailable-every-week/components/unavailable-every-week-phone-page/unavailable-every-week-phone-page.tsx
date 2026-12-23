@@ -1,9 +1,12 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { PageRowButton } from '@/components/page-row-button/page-row-button';
-import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { useUnavailableEveryWeekText } from '@/features/unavailable-every-week/hooks/unavailable-every-week-text/unavailable-every-week-text';
 import { useUnavailableEveryWeekOf } from '@/features/unavailable-every-week/queries/unavailable-every-week-queries/unavailable-every-week-queries';
 import { UnavailableEveryWeekPhoneList } from './unavailable-every-week-phone-list/unavailable-every-week-phone-list';
@@ -29,7 +32,7 @@ export function UnavailableEveryWeekPhonePage({ venueId, staffMember }: Unavaila
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('unavailableEveryWeek.heading')}</DialogTitle>
-          <DialogDescription className="break-words">{staffMember.name}</DialogDescription>
+          <DialogDescription>{staffMember.name}</DialogDescription>
         </DialogHeader>
         <UnavailableEveryWeekPhoneList venueId={venueId} staffMember={staffMember} />
       </DialogContent>

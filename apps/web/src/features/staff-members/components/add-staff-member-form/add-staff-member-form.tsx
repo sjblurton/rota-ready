@@ -3,10 +3,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { NewStaffMemberFields } from './new-staff-member-fields/new-staff-member-fields';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { useAddStaffMember } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
-import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
+import { DialogClose } from '@/shadcn/components/ui/dialog';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 
 const emptyStaffMember = { name: '', roleId: '', email: '', phone: '' };

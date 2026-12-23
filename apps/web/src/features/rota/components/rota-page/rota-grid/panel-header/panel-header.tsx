@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
+import { SheetDescription } from '@/components/sheet-description/sheet-description';
+import { SheetHeader } from '@/components/sheet-header/sheet-header';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
-import { DialogDescription, DialogHeader, DialogTitle } from '@/shadcn/components/ui/dialog';
-import { SheetDescription, SheetHeader, SheetTitle } from '@/shadcn/components/ui/sheet';
+import { SheetTitle } from '@/shadcn/components/ui/sheet';
 
 interface PanelHeaderProps {
   title: string;
@@ -15,14 +19,14 @@ export function PanelHeader({ title, children }: PanelHeaderProps) {
     return (
       <SheetHeader>
         <SheetTitle>{title}</SheetTitle>
-        <SheetDescription className="break-words">{children}</SheetDescription>
+        <SheetDescription>{children}</SheetDescription>
       </SheetHeader>
     );
   }
   return (
     <DialogHeader>
       <DialogTitle>{title}</DialogTitle>
-      <DialogDescription className="break-words">{children}</DialogDescription>
+      <DialogDescription>{children}</DialogDescription>
     </DialogHeader>
   );
 }

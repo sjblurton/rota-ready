@@ -1,5 +1,5 @@
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogFooter } from '@/shadcn/components/ui/dialog';
 import { CancelButton } from './cancel-button/cancel-button';
 
 export type StaffMemberFormLayout = 'accordion' | 'dialog';

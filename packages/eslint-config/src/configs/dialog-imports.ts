@@ -1,8 +1,7 @@
 const noShadcnDialogBricksImport = {
   name: '@/shadcn/components/ui/dialog',
-  importNames: ['Dialog', 'DialogContent'],
-  message:
-    'Use Dialog from @/components/dialog/dialog and DialogContent from @/components/dialog-content/dialog-content (ADR-0026).',
+  importNames: ['Dialog', 'DialogContent', 'DialogDescription', 'DialogFooter', 'DialogHeader', 'DialogTitle'],
+  message: 'Use our brick of the same name, from its own folder in @/components (ADR-0028).',
 };
 
 const noShadcnAlertDialogBricksImport = {
@@ -13,8 +12,9 @@ const noShadcnAlertDialogBricksImport = {
 
 const noShadcnSheetBricksImport = {
   name: '@/shadcn/components/ui/sheet',
-  importNames: ['Sheet', 'SheetContent', 'SheetFooter'],
-  message: 'Use SideSheet, SideSheetContent and SideSheetFooter, each from its own folder in @/components (ADR-0026).',
+  importNames: ['Sheet', 'SheetContent', 'SheetDescription', 'SheetFooter', 'SheetHeader'],
+  message:
+    'Use SheetHeader, SheetDescription, SideSheet, SideSheetContent or SideSheetFooter, each from its own folder in @/components (ADR-0028).',
 };
 
 export const noShadcnBricksImports = [
@@ -26,7 +26,13 @@ export const noShadcnBricksImports = [
 export const dialogBrickFiles = [
   'apps/web/src/components/dialog/**/*.{ts,tsx}',
   'apps/web/src/components/dialog-content/**/*.{ts,tsx}',
+  'apps/web/src/components/dialog-description/**/*.{ts,tsx}',
+  'apps/web/src/components/dialog-footer/**/*.{ts,tsx}',
+  'apps/web/src/components/dialog-header/**/*.{ts,tsx}',
+  'apps/web/src/components/dialog-title/**/*.{ts,tsx}',
   'apps/web/src/components/alert-dialog/**/*.{ts,tsx}',
+  'apps/web/src/components/sheet-description/**/*.{ts,tsx}',
+  'apps/web/src/components/sheet-header/**/*.{ts,tsx}',
   'apps/web/src/components/side-sheet/**/*.{ts,tsx}',
   'apps/web/src/components/side-sheet-content/**/*.{ts,tsx}',
   'apps/web/src/components/side-sheet-footer/**/*.{ts,tsx}',

@@ -1,10 +1,13 @@
 import { type Weekday } from '@rota-ready/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Button } from '@/shadcn/components/ui/button';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { EditDayForm } from './edit-day-form/edit-day-form';
 import { EditDayWithShiftNeeds } from './edit-day-with-shift-needs/edit-day-with-shift-needs';
 import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
@@ -40,7 +43,7 @@ export function EditOpeningHoursDialog({ department, weekday, hasShiftNeeds }: E
               weekday: weekdayName,
             })}
           </DialogTitle>
-          <DialogDescription className="break-words">{t('openingHours.edit.description')}</DialogDescription>
+          <DialogDescription>{t('openingHours.edit.description')}</DialogDescription>
         </DialogHeader>
         {hasShiftNeeds ? (
           <EditDayWithShiftNeeds department={department} weekday={weekday} onDone={() => setOpen(false)} />

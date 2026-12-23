@@ -1,9 +1,12 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { PageRowButton } from '@/components/page-row-button/page-row-button';
-import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { useUnavailableDatesOf } from '@/features/unavailable-dates/queries/unavailable-date-queries/unavailable-date-queries';
 import { UnavailableDatesPhoneList } from './unavailable-dates-phone-list/unavailable-dates-phone-list';
 
@@ -27,7 +30,7 @@ export function UnavailableDatesPhonePage({ venueId, staffMember }: UnavailableD
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('unavailableDates.onDatesHeading')}</DialogTitle>
-          <DialogDescription className="break-words">{staffMember.name}</DialogDescription>
+          <DialogDescription>{staffMember.name}</DialogDescription>
         </DialogHeader>
         <UnavailableDatesPhoneList venueId={venueId} staffMember={staffMember} />
       </DialogContent>

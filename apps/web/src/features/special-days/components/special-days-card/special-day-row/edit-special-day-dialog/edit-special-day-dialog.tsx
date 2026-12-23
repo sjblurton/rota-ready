@@ -1,10 +1,13 @@
 import type { SpecialDay } from '@rota-ready/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Button } from '@/shadcn/components/ui/button';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { shownDateOf } from '../special-day-shown-date/special-day-shown-date';
 import { EditSpecialDayForm } from './edit-special-day-form/edit-special-day-form';
 
@@ -39,7 +42,7 @@ export function EditSpecialDayDialog({ venueId, specialDay }: EditSpecialDayDial
       <DialogContent size="wide">
         <DialogHeader>
           <DialogTitle>{t(`specialDays.form.editTitle.${repeats}`, { date, title })}</DialogTitle>
-          <DialogDescription className="break-words">{t('specialDays.form.description')}</DialogDescription>
+          <DialogDescription>{t('specialDays.form.description')}</DialogDescription>
         </DialogHeader>
         <EditSpecialDayForm venueId={venueId} specialDay={specialDay} onDone={() => setOpen(false)} />
       </DialogContent>

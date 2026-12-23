@@ -1,8 +1,11 @@
 import type { StaffMember } from '@rota-ready/shared';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { PageRowButton } from '@/components/page-row-button/page-row-button';
-import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context';
 import type { StaffMemberSection } from '@/features/staff-members/components/staff-page/staff-member-section/staff-member-section';
 import { StaffPersonForm } from './staff-person-form/staff-person-form';
@@ -25,7 +28,7 @@ export function StaffPersonLine({ venueId, staffMember, section }: StaffPersonLi
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{line.heading}</DialogTitle>
-          <DialogDescription className="break-words">{staffMember.name}</DialogDescription>
+          <DialogDescription>{staffMember.name}</DialogDescription>
         </DialogHeader>
         <LeaveGuardContext value={line.leaveGuard}>
           <StaffPersonForm venueId={venueId} staffMember={staffMember} section={section} onDone={line.close} />

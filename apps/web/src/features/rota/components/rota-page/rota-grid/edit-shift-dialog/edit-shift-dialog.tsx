@@ -1,9 +1,12 @@
 import type { Shift } from '@rota-ready/shared';
 import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { type ShiftSummary } from './delete-shift-dialog/delete-shift-dialog';
 import { EditShiftForm } from './edit-shift-form/edit-shift-form';
 import { PhoneShiftStatusWords } from './phone-shift-status-words/phone-shift-status-words';
@@ -58,7 +61,7 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
       <DialogContent size="wide" onCloseAutoFocus={focusWorkingHeadingWhenTriggerIsGone}>
         <DialogHeader>
           <DialogTitle>{t('rota.editShift.title')}</DialogTitle>
-          <DialogDescription className="break-words">{t('rota.editShift.description', summary)}</DialogDescription>
+          <DialogDescription>{t('rota.editShift.description', summary)}</DialogDescription>
         </DialogHeader>
         <EditShiftForm
           key={opening}

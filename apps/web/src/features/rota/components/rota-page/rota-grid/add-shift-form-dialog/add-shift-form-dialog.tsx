@@ -1,10 +1,13 @@
 import { formatLocalDate, type StaffMember } from '@rota-ready/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
-import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useFocusAfterAddShift } from './use-focus-after-add-shift';
 import { AddShiftForm } from './add-shift-form/add-shift-form';
@@ -41,7 +44,7 @@ export function AddShiftFormDialog({
       >
         <DialogHeader>
           <DialogTitle>{t('rota.addShift.title')}</DialogTitle>
-          <DialogDescription className="break-words">{t('rota.addShift.description', where)}</DialogDescription>
+          <DialogDescription>{t('rota.addShift.description', where)}</DialogDescription>
         </DialogHeader>
         <AddShiftForm
           rotaRef={rotaRef}

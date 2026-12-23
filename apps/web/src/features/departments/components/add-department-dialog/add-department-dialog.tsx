@@ -2,10 +2,13 @@ import { DEPARTMENT_LIMIT } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Button } from '@/shadcn/components/ui/button';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { AddDepartmentForm } from './add-department-form/add-department-form';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 
@@ -28,7 +31,7 @@ export function AddDepartmentDialog({ venueId, layout }: AddDepartmentDialogProp
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('departments.add.title')}</DialogTitle>
-          <DialogDescription className="break-words">{t('departments.add.description')}</DialogDescription>
+          <DialogDescription>{t('departments.add.description')}</DialogDescription>
         </DialogHeader>
         <AddDepartmentForm venueId={venueId} departments={departments} onDone={() => setOpen(false)} />
       </DialogContent>

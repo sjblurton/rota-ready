@@ -1,10 +1,13 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { ChevronRightIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { Item } from '@/shadcn/components/ui/item';
 import { StaffPhonePerson } from './staff-phone-person/staff-phone-person';
 import { useStaffPhoneRow } from './use-staff-phone-row';

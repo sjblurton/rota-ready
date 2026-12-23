@@ -1,9 +1,9 @@
 import type { SpecialDay } from '@rota-ready/shared';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
-import { DialogFooter } from '@/shadcn/components/ui/dialog';
 import { CancelButton } from '@/features/special-days/components/cancel-button/cancel-button';
 import { DateField } from '@/features/special-days/components/date-field/date-field';
 import { NoteField } from '@/features/special-days/components/note-field/note-field';
@@ -28,7 +28,7 @@ export function EditSpecialDayForm({ venueId, specialDay, onDone }: EditSpecialD
   return (
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(save)(event)}>
-        <DialogBody className="gap-6">
+        <DialogBody gap="loose">
           {specialDay.repeatsEveryYear && <ChangeScopeField scope={scope} onChange={chooseScope} />}
           <div className="grid gap-4 sm:grid-cols-2">
             {oneYearOnly ? <YearField specialDay={specialDay} /> : <DateField />}

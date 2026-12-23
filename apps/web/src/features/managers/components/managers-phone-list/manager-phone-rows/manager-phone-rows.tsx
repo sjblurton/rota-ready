@@ -1,8 +1,10 @@
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { DialogDescription, DialogHeader, DialogTitle } from '@/shadcn/components/ui/dialog';
 import { ItemGroup } from '@/shadcn/components/ui/item';
 import { ManagerPhonePage } from './manager-phone-page/manager-phone-page';
 import { ManagerPhoneRow } from './manager-phone-row/manager-phone-row';
@@ -26,7 +28,7 @@ export function ManagerPhoneRows({ venueId }: { venueId: string }) {
 
   return (
     <>
-      <DialogBody ref={list} tabIndex={-1} className="outline-none">
+      <DialogBody ref={list} tabIndex={-1}>
         {managers.length === 0 && <p className="text-sm text-muted-foreground">{t('managers.list.empty')}</p>}
         {managers.length > 0 && (
           <>
@@ -42,7 +44,7 @@ export function ManagerPhoneRows({ venueId }: { venueId: string }) {
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent onCloseAutoFocus={returnFocus}>
           <DialogHeader>
-            <DialogTitle className="wrap-anywhere">{opened?.email}</DialogTitle>
+            <DialogTitle>{opened?.email}</DialogTitle>
             <DialogDescription>{t('managers.onPhone.pageDescription')}</DialogDescription>
           </DialogHeader>
           {opened && (

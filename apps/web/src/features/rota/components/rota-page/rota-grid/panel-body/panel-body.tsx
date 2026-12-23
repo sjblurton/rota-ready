@@ -9,5 +9,5 @@ export function PanelBody({ children }: { children: ReactNode }) {
   if (!isPhone) {
     return <SideSheetBody>{children}</SideSheetBody>;
   }
-  return <DialogBody className="gap-6">{children}</DialogBody>;
+  return <DialogBody gap="loose">{children}</DialogBody>;
 }

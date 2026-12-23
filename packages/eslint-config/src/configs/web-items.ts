@@ -42,6 +42,11 @@ export const webItems = defineConfig([
     rules: { 'code-style/icon-button-has-name': 'error', 'code-style/no-native-date-input': 'error' },
   },
   {
+    files: ['apps/web/src/{features,routes}/**/*.tsx'],
+    ignores: ['**/*.test.tsx'],
+    rules: { 'code-style/no-brick-class-name': 'error' },
+  },
+  {
     files: ['apps/web/src/{features,components,lib}/**/*.{ts,tsx}'],
     rules: { 'code-style/item-folders': 'error' },
   },

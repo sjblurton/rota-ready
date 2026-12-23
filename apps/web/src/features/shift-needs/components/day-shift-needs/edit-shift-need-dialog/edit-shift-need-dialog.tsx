@@ -1,10 +1,13 @@
 import type { ShiftNeed } from '@rota-ready/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Button } from '@/shadcn/components/ui/button';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { useShiftNeedText } from '@/features/shift-needs/hooks/shift-need-text/shift-need-text';
 import { EditShiftNeedForm } from './edit-shift-need-form/edit-shift-need-form';
@@ -38,7 +41,7 @@ export function EditShiftNeedDialog({ department, shiftNeed }: EditShiftNeedDial
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('shiftNeeds.edit.title', { weekday: weekdayName })}</DialogTitle>
-          <DialogDescription className="break-words">{t('shiftNeeds.form.description')}</DialogDescription>
+          <DialogDescription>{t('shiftNeeds.form.description')}</DialogDescription>
         </DialogHeader>
         <EditShiftNeedForm department={department} shiftNeed={shiftNeed} onDone={() => setOpen(false)} />
       </DialogContent>
