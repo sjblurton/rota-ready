@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep, pickTime, expectTime } from './journey-page';
 import { createVenue, logIn, signUpOwner, type Owner } from './seed';
 import { openSettings } from './open-settings';
 
@@ -31,11 +31,11 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     return page.getByRole('dialog');
   }
 
-  async function addPeriod(number: number, opensAt: string, closesAt: string | { label: string }) {
+  async function addPeriod(number: number, opensAt: string, closesAt: string) {
     await dialog().getByRole('button', { name: 'Add opening period' }).click();
     const period = dialog().getByRole('group', { name: `Opening period ${number}` });
-    await period.getByLabel('Opens').selectOption(opensAt);
-    await period.getByLabel('Closes').selectOption(closesAt);
+    await pickTime(period, 'Opens', opensAt);
+    await pickTime(period, 'Closes', closesAt);
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -61,23 +61,40 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     await expect(page.getByText('Closed every week')).toHaveCount(7);
   });
 
-  test('lists Closes times from a quarter hour after Opens, running past midnight as the next day', async () => {
+  test('lists Closes hours from the Opens hour, running past midnight as the next day', async () => {
     await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
     await dialog().getByRole('button', { name: 'Add opening period' }).click();
     const period = dialog().getByRole('group', { name: 'Opening period 1' });
-    await period.getByLabel('Opens').selectOption('18:00');
-    const closesTimes = period.getByLabel('Closes').getByRole('option');
-    await expect(closesTimes.nth(1)).toHaveText('18:15 · 15 min');
-    await expect(closesTimes.nth(24)).toHaveText('00:00 (next day) · 6 h');
-    await expect(closesTimes.last()).toHaveText('17:45 (next day) · 23 h 45 min');
+    await expectTime(period, 'Opens', '');
+    await pickTime(period, 'Opens', '18:00');
+    const closesHours = period.getByLabel('Closes hour').getByRole('option');
+    await expect(closesHours.nth(1)).toHaveText('18');
+    await expect(closesHours.nth(7)).toHaveText('00 · next day');
+    await expect(closesHours.last()).toHaveText('17 · next day');
+    await period.getByLabel('Closes hour').selectOption('18');
+    await expect(period.getByLabel('Closes minutes')).toHaveValue('15');
+    await expect(period.getByLabel('Closes minutes').locator('option[value="00"]')).toBeDisabled();
+  });
+
+  test('clears Closes when Opens is moved onto it', async () => {
+    const period = dialog().getByRole('group', { name: 'Opening period 1' });
+    await pickTime(period, 'Closes', '19:00');
+    await period.getByLabel('Opens hour').selectOption('19');
+    await expectTime(period, 'Closes', '');
     await dialog().getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog()).toHaveCount(0);
   });
 
-  test("sets Monday's lunch and a dinner past midnight, and copies them to Tuesday", async () => {
+  test("sets Monday's lunch and a dinner past midnight, and copies them to Tuesday", async ({
+    browserName,
+  }, testInfo) => {
     await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
     await addPeriod(1, '12:00', '15:00');
-    await addPeriod(2, '18:00', { label: '01:00 (next day) · 7 h' });
+    await addPeriod(2, '18:00', '01:00');
+    const dinner = dialog().getByRole('group', { name: 'Opening period 2' });
+    await expect(dinner).toContainText('next day');
+    await expect(dinner).toContainText('Open for 7 h');
+    await screenshotCloseUp(dinner, { name: 'period-past-midnight', browserName, testInfo });
     await dialog().getByRole('checkbox', { name: 'Tuesday' }).click();
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
@@ -108,16 +125,18 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
 
   test('warns under a period over 16 hours with its length and next-day close', async () => {
     await page.getByRole('button', { name: "Edit Wednesday's Opening Hours" }).click();
-    await addPeriod(1, '10:00', { label: '02:00 (next day) · 16 h' });
+    await addPeriod(1, '10:00', '02:00');
     const period = dialog().getByRole('group', { name: 'Opening period 1' });
     await expect(period.getByRole('status')).toHaveCount(0);
-    await period.getByLabel('Closes').selectOption({ label: '02:15 (next day) · 16 h 15 min' });
+    await expect(period).toContainText('Open for 16 h');
+    await pickTime(period, 'Closes', '02:15');
     await expect(period).toContainText('Open 16 h 15 min, closing 02:15 the next day.');
-    await period.getByLabel('Opens').selectOption('06:00');
-    await period.getByLabel('Closes').selectOption({ label: '23:00 · 17 h' });
+    await expect(period.getByText('Open for')).toHaveCount(0);
+    await pickTime(period, 'Opens', '06:00');
+    await pickTime(period, 'Closes', '23:00');
     await expect(period).toContainText('Open 17 h, closing 23:00.');
-    await period.getByLabel('Opens').selectOption('12:00');
-    await period.getByLabel('Closes').selectOption({ label: '11:00 (next day) · 23 h' });
+    await pickTime(period, 'Opens', '12:00');
+    await pickTime(period, 'Closes', '11:00');
     await expect(period).toContainText('Open 23 h, closing 11:00 the next day.');
   });
 
@@ -197,7 +216,7 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
       .click();
     await expect(dialog().getByRole('heading')).toHaveText(/^\[.*\]$/);
     const leftInEnglish = await textLeftInPlainEnglish(dialog());
-    expect(leftInEnglish.filter((text) => !/^\d{2}:\d{2}$/.test(text))).toEqual([]);
+    expect(leftInEnglish.filter((text) => !/^(\d{2}|:)$/.test(text))).toEqual([]);
     await page.keyboard.press('Escape');
   });
 });

@@ -1,11 +1,10 @@
-import type { ChangeEvent } from 'react';
 import { useFormContext } from 'react-hook-form';
 import type { FormWithShiftNeeds, ShiftNeedName } from '../shift-need-fields';
 
 export function useClearEndTimeMatchingStart(name: ShiftNeedName) {
   const { getValues, setValue } = useFormContext<FormWithShiftNeeds>();
-  return (event: ChangeEvent<HTMLSelectElement>) => {
-    if (getValues(`${name}.endTime`) === event.target.value) {
+  return (startTime: string) => {
+    if (getValues(`${name}.endTime`) === startTime) {
       setValue(`${name}.endTime`, '');
     }
   };

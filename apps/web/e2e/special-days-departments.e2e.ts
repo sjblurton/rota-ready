@@ -54,8 +54,8 @@ test.describe.serial('Special Days with their own hours per Department', () => {
 
   async function setPeriod(within: ReturnType<Page['getByRole']>, { opensAt, closesAt }: OpeningPeriod) {
     const period = within.getByRole('group', { name: 'Opening period 1' });
-    await period.getByLabel('Opens').selectOption(opensAt);
-    await period.getByLabel('Closes').selectOption(closesAt);
+    await pickTime(period, 'Opens', opensAt);
+    await pickTime(period, 'Closes', closesAt);
   }
 
   async function openPartyWeek() {

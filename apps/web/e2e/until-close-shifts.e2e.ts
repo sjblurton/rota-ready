@@ -279,7 +279,7 @@ test.describe.serial('Until Close Shifts follow changes to Opening Hours', () =>
 
   test("moves Monday's close to midnight on Settings", async () => {
     await openMondaysOpeningHours();
-    await dialog().getByRole('group', { name: 'Opening period 2' }).getByLabel('Closes').selectOption('00:00');
+    await pickTime(dialog().getByRole('group', { name: 'Opening period 2' }), 'Closes', '00:00');
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
   });
@@ -388,8 +388,8 @@ test.describe.serial('The Rota follows Special Days', () => {
     await pickDate(dialog().getByLabel('Date'), plannedWeek);
     await dialog().getByRole('radio', { name: 'Open with its own hours' }).click();
     const period = dialog().getByRole('group', { name: 'Opening period 1' });
-    await period.getByLabel('Opens').selectOption('18:00');
-    await period.getByLabel('Closes').selectOption('21:00');
+    await pickTime(period, 'Opens', '18:00');
+    await pickTime(period, 'Closes', '21:00');
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
   });
@@ -508,7 +508,7 @@ test.describe.serial('An Until Close Shift that would overlap another Shift keep
   test("moves Monday's close to midnight on Settings", async () => {
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
-    await dialog().getByRole('group', { name: 'Opening period 1' }).getByLabel('Closes').selectOption('00:00');
+    await pickTime(dialog().getByRole('group', { name: 'Opening period 1' }), 'Closes', '00:00');
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
   });

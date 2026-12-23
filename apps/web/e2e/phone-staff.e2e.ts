@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
-import { openPageIn, pickDate, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openPageIn, pickDate, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
   addStaffMember,
@@ -202,6 +202,10 @@ test.describe.serial('The phone Staff page', () => {
     await unavailable.getByRole('button', { name: 'Add dates' }).click();
     await expect(unavailable.getByRole('list', { name: /Unavailable dates/ })).toContainText('Wedding');
     await unavailable.getByLabel('Days').selectOption('monday_to_friday');
+    await unavailable.getByLabel('Time', { exact: true }).selectOption('between');
+    await pickTime(unavailable, 'From', '09:00');
+    await pickTime(unavailable, 'Until', '13:30');
+    await screenshotCloseUp(unavailable.locator('form').last(), { name: 'every-week-times', browserName, testInfo });
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
     await screenshotStep(page, { browserName, testInfo });
     await unavailable.getByRole('button', { name: 'Add every week' }).click();
