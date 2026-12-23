@@ -30,7 +30,11 @@ export function DeleteShiftDialog({ rotaRef, shift, summary, isOpen, isDisabled,
   async function deleteShift() {
     return remove.mutateAsync().catch((error: unknown) => {
       if (hasErrorCode(error, apiErrorCode.shift_out_of_date) || hasErrorCode(error, apiErrorCode.not_found)) {
-        return onRefused(error);
+        return onRefused(error).then((isDealtWith) => {
+          if (!isDealtWith) {
+            throw error;
+          }
+        });
       }
       throw error;
     });

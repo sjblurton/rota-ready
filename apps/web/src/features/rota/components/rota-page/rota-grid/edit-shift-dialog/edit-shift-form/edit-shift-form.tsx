@@ -22,6 +22,7 @@ import {
 import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { apiPatch } from '@/lib/api/api';
 import { useShiftConflict } from '../use-shift-conflict/use-shift-conflict';
 import { ShiftPersonAndDayFields } from './shift-person-and-day-fields/shift-person-and-day-fields';
@@ -68,12 +69,19 @@ export function EditShiftForm({
     onDone,
     onAlreadySaved: onSuccess,
   });
+  function saveRefused(error: unknown, request: ShiftRequest) {
+    return onRefused(error, request).then((isDealtWith) => {
+      if (!isDealtWith) {
+        toastApiError(t, error);
+      }
+    });
+  }
   const edit = useShiftMutation({
     form,
     timeZone,
     send: (request) => apiPatch(shiftPath(rotaRef, shift.id), { ...request, version: seen.version }, shiftSchema),
     onSuccess,
-    onRefusedAsChanged: onRefused,
+    onRefusedAsChanged: saveRefused,
   });
 
   const { isDirty } = form.formState;

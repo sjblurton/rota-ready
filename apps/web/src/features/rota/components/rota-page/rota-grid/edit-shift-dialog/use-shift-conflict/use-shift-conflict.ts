@@ -10,7 +10,6 @@ import {
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
 import { hasErrorCode } from '@/lib/api/api';
-import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { shiftIsAsRequested } from '../shift-is-as-requested/shift-is-as-requested';
 import { useTellShiftChanged, type ShiftConflict } from './tell-shift-changed/tell-shift-changed';
 
@@ -53,27 +52,26 @@ export function useShiftConflict({
       .then((now) => {
         if (!now) {
           sayGone();
-          return;
+          return true;
         }
         if (!hasErrorCode(error, apiErrorCode.shift_out_of_date)) {
-          toastApiError(t, error);
-          return;
+          return false;
         }
         const usualRoleId = staffMembers.find(({ id }) => id === request?.staffMemberId)?.usualRole.id;
         if (request && onAlreadySaved && shiftIsAsRequested(now, request, usualRoleId)) {
           onAlreadySaved(now);
-          return;
+          return true;
         }
         if (!isOpen()) {
-          toastApiError(t, error);
           refetchRotaAfterShiftsChange(queryClient, rotaRef);
-          return;
+          return false;
         }
         tellShiftChanged({ conflict: { seen: shift, now }, action, onOk: () => showTheirs({ seen: shift, now }) });
+        return true;
       })
       .catch(() => {
-        toastApiError(t, error);
         refetchRotaAfterShiftsChange(queryClient, rotaRef);
+        return false;
       });
   }
 

@@ -429,6 +429,19 @@ test.describe.serial('Building the Rota', () => {
     );
   });
 
+  test('keeps the question open with the failure inside it when deleting is refused', async () => {
+    await page.route('**/shifts/*', (route) =>
+      route.request().method() === 'DELETE'
+        ? route.fulfill({ status: 404, json: { code: 'not_found' } })
+        : route.continue(),
+    );
+    const question = page.getByRole('alertdialog');
+    await question.getByRole('button', { name: 'Delete' }).click();
+    await expect(question.getByRole('alert')).toBeVisible();
+    await expect(question.getByRole('button', { name: 'Delete' })).toBeEnabled();
+    await page.unroute('**/shifts/*');
+  });
+
   test('deletes the Shift and takes it off the grid', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
     await expect(page.getByRole('alertdialog')).toBeHidden();
