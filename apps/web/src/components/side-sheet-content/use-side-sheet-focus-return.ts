@@ -1,5 +1,5 @@
 import { use } from 'react';
-import { SideSheetReplacedContext } from '@/lib/side-sheet-replaced/side-sheet-replaced';
+import { SideSheetReplacedContext } from '@/components/side-sheet/side-sheet';
 
 export function useSideSheetFocusReturn(onCloseAutoFocus: ((event: Event) => void) | undefined) {
   const wasReplaced = use(SideSheetReplacedContext);

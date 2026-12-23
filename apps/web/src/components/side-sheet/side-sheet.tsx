@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode } from 'react';
 import { useCloseOnBack } from '@/lib/close-on-back/close-on-back';
-import { SideSheetReplacedContext } from '@/lib/side-sheet-replaced/side-sheet-replaced';
 import { Sheet } from '@/shadcn/components/ui/sheet';
 import { useOneSideSheet } from './use-one-side-sheet';
+
+export const SideSheetReplacedContext = createContext<() => boolean>(() => false);
 
 interface SideSheetProps {
   open: boolean;

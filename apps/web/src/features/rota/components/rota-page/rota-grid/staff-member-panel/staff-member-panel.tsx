@@ -2,10 +2,8 @@ import type { Shift, StaffMember } from '@rota-ready/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog } from '@/components/dialog/dialog';
-import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { SideSheet } from '@/components/side-sheet/side-sheet';
-import { SideSheetBody } from '@/components/side-sheet-body/side-sheet-body';
 import { SideSheetContent } from '@/components/side-sheet-content/side-sheet-content';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { Button } from '@/shadcn/components/ui/button';
@@ -13,6 +11,7 @@ import { DialogClose, DialogFooter, DialogTrigger } from '@/shadcn/components/ui
 import { SheetTrigger } from '@/shadcn/components/ui/sheet';
 import { useStaffMemberPanel } from './use-staff-member-panel/use-staff-member-panel';
 import { DaysWorkedSections } from './days-worked-sections/days-worked-sections';
+import { PanelBody } from './panel-body/panel-body';
 import { PanelHeader } from './panel-header/panel-header';
 import { PanelWeek } from './panel-week/panel-week';
 import { StaffMemberNameButton } from './staff-member-name-button/staff-member-name-button';
@@ -53,7 +52,7 @@ export function StaffMemberPanel({
         </SheetTrigger>
         <SideSheetContent onCloseAutoFocus={moveFocusAfterClosing}>
           <PanelHeader rotaRef={rotaRef} staffMember={staffMember} />
-          <SideSheetBody>
+          <PanelBody>
             <PanelWeek
               rotaRef={rotaRef}
               staffMember={staffMember}
@@ -66,7 +65,7 @@ export function StaffMemberPanel({
               staffMemberId={staffMember.id}
               weekStart={rotaRef.weekStart}
             />
-          </SideSheetBody>
+          </PanelBody>
         </SideSheetContent>
       </SideSheet>
     );
@@ -83,7 +82,7 @@ export function StaffMemberPanel({
       </DialogTrigger>
       <DialogContent onCloseAutoFocus={moveFocusAfterClosing}>
         <PanelHeader rotaRef={rotaRef} staffMember={staffMember} />
-        <DialogBody className="gap-6">
+        <PanelBody>
           <DaysWorkedSections venueId={rotaRef.venueId} staffMemberId={staffMember.id} weekStart={rotaRef.weekStart} />
           <PanelWeek
             rotaRef={rotaRef}
@@ -92,7 +91,7 @@ export function StaffMemberPanel({
             onAddAnother={onAddAnother}
             beforeRemoving={closeBeforeRemoving}
           />
-        </DialogBody>
+        </PanelBody>
         <DialogFooter>
           <DialogClose asChild>
             <Button>{t('rota.staffPanel.back')}</Button>
