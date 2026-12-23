@@ -1,39 +1,32 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { dayHeadingId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
 import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
+import { useSideSheet } from '@/lib/side-sheets/side-sheets';
 
 export function useDaySheet() {
-  const [shownDate, setShownDate] = useState<string>();
-  const lastShownDateRef = useRef('');
+  const { open, setOpen } = useSideSheet();
+  const [date, setDate] = useState('');
   const workingHeadingRef = useRef<HTMLHeadingElement>(null);
   const focusTargets = useRotaFocusTargets();
+  const shownDate = open ? date : undefined;
 
-  function showDate(date: string) {
-    lastShownDateRef.current = date;
-    setShownDate(date);
-  }
-
-  function clickHeading(date: string, event: MouseEvent) {
-    if (shownDate === date) {
+  function clickHeading(clickedDate: string, event: MouseEvent) {
+    if (shownDate === undefined) {
+      setDate(clickedDate);
       return;
     }
-    if (shownDate === undefined) {
-      lastShownDateRef.current = date;
+    if (shownDate === clickedDate) {
       return;
     }
     event.preventDefault();
-    showDate(date);
+    setDate(clickedDate);
     workingHeadingRef.current?.focus();
-  }
-
-  function changeOpen(isNextOpen: boolean) {
-    setShownDate(isNextOpen ? lastShownDateRef.current : undefined);
   }
 
   function focusShownHeading(event: Event) {
     event.preventDefault();
-    focusTargets.focus(dayHeadingId(lastShownDateRef.current));
+    focusTargets.focus(dayHeadingId(date));
   }
 
-  return { shownDate, showDate, clickHeading, changeOpen, focusShownHeading, workingHeadingRef };
+  return { shownDate, showDate: setDate, clickHeading, changeOpen: setOpen, focusShownHeading, workingHeadingRef };
 }
