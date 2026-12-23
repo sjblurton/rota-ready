@@ -44,10 +44,11 @@ export function EditShiftDialog({
   }, []);
 
   function changeOpen(isNextOpen: boolean) {
+    const nextOpening = opening + 1;
     if (isNextOpen) {
-      setOpening(opening + 1);
+      setOpening(nextOpening);
     }
-    shownOpening.current = isNextOpen ? opening + 1 : undefined;
+    shownOpening.current = isNextOpen ? nextOpening : undefined;
     setIsOpen(isNextOpen);
   }
 
