@@ -1,10 +1,9 @@
 import type { Shift, StaffMember } from '@rota-ready/shared';
-import { useId, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { rotaRowNameId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { Button } from '@/shadcn/components/ui/button';
@@ -18,7 +17,7 @@ import {
   DialogTrigger,
 } from '@/shadcn/components/ui/dialog';
 import { PanelRemoveFromRotaButton } from './panel-remove-from-rota-button/panel-remove-from-rota-button';
-import { useFocusAfterRemoval } from './use-focus-after-removal/use-focus-after-removal';
+import { useStaffMemberPanel } from './use-staff-member-panel/use-staff-member-panel';
 import { DaysWorkedSections } from './days-worked-sections/days-worked-sections';
 import { PanelSummary } from './panel-summary/panel-summary';
 import { WeekShifts } from './week-shifts/week-shifts';
@@ -41,10 +40,8 @@ export function StaffMemberPanel({
   onAddAnother,
 }: StaffMemberPanelProps) {
   const { t } = useTranslation();
-  const isPhone = usePhoneLayout();
-  const [open, setOpen] = useState(false);
-  const { triggerRef, rememberWhereFocusGoes, moveFocusAfterClosing } = useFocusAfterRemoval();
-  const descriptionId = useId();
+  const { isPhone, descriptionId, open, setOpen, triggerRef, moveFocusAfterClosing, closeBeforeRemoving } =
+    useStaffMemberPanel();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -92,11 +89,7 @@ export function StaffMemberPanel({
                 <PanelRemoveFromRotaButton
                   rotaRef={rotaRef}
                   staffMember={staffMember}
-                  beforeRemoving={() => {
-                    const next = rememberWhereFocusGoes();
-                    setOpen(false);
-                    return next;
-                  }}
+                  beforeRemoving={closeBeforeRemoving}
                 />
               </div>
             )}
