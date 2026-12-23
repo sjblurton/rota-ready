@@ -137,6 +137,7 @@ export function useRotaWeek(rotaRef: RotaRef) {
     removedShifts: rota.removedShifts,
     closedDates: rota.closedDates,
     bankHolidays: rota.bankHolidays,
+    specialDays: rota.specialDays,
     restWarnings: rota.restWarnings,
     hours: rota.hours,
     maximumHoursWarnings: rota.maximumHoursWarnings,

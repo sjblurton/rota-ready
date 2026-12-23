@@ -6,6 +6,8 @@ import {
   openJourneyPage,
   screenshotStep,
   mostToastsShownWhileTimePasses,
+  phoneOptions,
+  screenshotCloseUp,
 } from './journey-page';
 
 const email = `e2e-${randomUUID()}@example.com`;
@@ -199,6 +201,28 @@ test.describe.serial('Sign-up and the Venue', () => {
   test('closes the Pro dialog with Escape', async () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('fills a phone screen with the Pro dialog, and closes it on Back without leaving the Venue', async ({
+    browser,
+    browserName,
+  }, testInfo) => {
+    const phone = await openJourneyPage(browser, phoneOptions(browser));
+    await phone.goto('/login');
+    await phone.getByLabel('Email').fill(email);
+    await phone.getByLabel('Password').fill(password);
+    await phone.getByRole('button', { name: 'Log in' }).click();
+    const upgrade = phone.getByRole('banner').getByRole('button', { name: 'Upgrade to Pro' });
+    await upgrade.click();
+    const dialog = phone.getByRole('dialog', { name: 'Upgrade to Pro' });
+    await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 0, ...phone.viewportSize() });
+    await screenshotCloseUp(dialog, { name: 'upgrade-phone', browserName, testInfo });
+    const url = phone.url();
+    await phone.goBack();
+    await expect(dialog).toHaveCount(0);
+    await expect(phone).toHaveURL(url);
+    await expect(upgrade).toBeVisible();
+    await phone.close();
   });
 
   test('renames the Venue', async () => {

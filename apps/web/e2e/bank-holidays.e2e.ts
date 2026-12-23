@@ -85,6 +85,30 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     return page.getByRole('region', { name: 'Bank Holidays' });
   }
 
+  async function openFromTheRota(bankHoliday: StubBankHoliday, isPhoneLayout: boolean) {
+    await page.goto(`/venues/${venueId}/rota/${addDays(weekOf(bankHoliday.date), -7)}`);
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(page).toHaveURL(new RegExp(`/rota/${weekOf(bankHoliday.date)}$`));
+    if (isPhoneLayout) {
+      await page.getByRole('button', { name: /Bank Holidays? this week/ }).click();
+    }
+    await makeItASpecialDay(bankHoliday).click();
+    await expect(dialog()).toBeVisible();
+  }
+
+  async function closeOnBack() {
+    const url = page.url();
+    await page.goBack();
+    await expect(dialog()).toHaveCount(0);
+    await expect(page).toHaveURL(url);
+  }
+
+  async function saveFromTheOpenDialog(bankHoliday: StubBankHoliday) {
+    await makeItASpecialDay(bankHoliday).click();
+    await dialog().getByRole('button', { name: 'Save' }).click();
+    await expect(dialog()).toHaveCount(0);
+  }
+
   const lastEaster = () => holiday('Easter Monday', -30);
   const victoriaDay = () => holiday('Victoria Day', -5);
   const stAndrews = () => holiday('St Andrew’s Day', 7);
@@ -319,6 +343,40 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
       await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
       await expect(page.getByRole('heading', { name: /^Week of/ })).toBeVisible();
       await expect(page.getByRole('button', { name: /Bank Holidays? this week/ })).toHaveCount(0);
+    });
+  });
+
+  test.describe('the Make it a Special Day dialog', () => {
+    const computerScreen = { width: 1280, height: 720 };
+
+    test.afterAll(async () => {
+      await page.setViewportSize(computerScreen);
+    });
+
+    test('closes on Back on a computer', async () => {
+      await page.setViewportSize(computerScreen);
+      await openFromTheRota(summer(), false);
+      await closeOnBack();
+      await expect(makeItASpecialDay(summer())).toBeVisible();
+    });
+
+    test('closes on Back and saves on a phone', async ({ browserName }, testInfo) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openFromTheRota(summer(), true);
+      await expect.poll(() => dialog().boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+      await screenshotCloseUp(dialog(), { name: 'phone-make-it-a-special-day', browserName, testInfo });
+      await closeOnBack();
+      await saveFromTheOpenDialog(summer());
+      await expect(page.getByRole('button', { name: /^Make it a Special Day/ })).toHaveCount(0);
+    });
+
+    test('closes on Back and saves on a tablet', async () => {
+      await page.setViewportSize({ width: 820, height: 1180 });
+      await openFromTheRota(christmas(), true);
+      await expect.poll(() => dialog().boundingBox()).toEqual({ x: 0, y: 0, width: 820, height: 1180 });
+      await closeOnBack();
+      await saveFromTheOpenDialog(christmas());
+      await expect(page.getByRole('button', { name: /^Make it a Special Day/ })).toHaveCount(0);
     });
   });
 });

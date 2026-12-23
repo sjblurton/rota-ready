@@ -570,7 +570,9 @@
       "atMaximum": "At their maximum of {{maximum}}",
       "overMaximum": "{{over}} over their maximum",
       "previousDay": "Previous day:",
-      "nextDay": "Next day:"
+      "nextDay": "Next day:",
+      "specialDay": "Special Day",
+      "specialDayOpen": "{{name}}, open {{periods}}"
     },
     "dayKey": {
       "label": "Key",
@@ -1116,8 +1118,7 @@
       "button": "Upgrade to Pro",
       "buttonShort": "Pro",
       "title": "Upgrade to Pro",
-      "description": "Pro is coming soon. Here's what it will add to Rota Ready.",
-      "close": "Close"
+      "description": "Pro is coming soon. Here's what it will add to Rota Ready."
     }
   },
   "roles": {

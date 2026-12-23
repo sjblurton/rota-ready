@@ -2,7 +2,9 @@ import type { SpecialDay } from '@rota-ready/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { FormDialog } from '@/components/form-dialog/form-dialog';
+import { Dialog } from '@/components/dialog/dialog';
+import { DialogContent } from '@/components/dialog-content/dialog-content';
+import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { shownDateOf } from '../special-day-shown-date/special-day-shown-date';
 import { EditSpecialDayForm } from './edit-special-day-form/edit-special-day-form';
 
@@ -28,21 +30,19 @@ export function EditSpecialDayDialog({ venueId, specialDay }: EditSpecialDayDial
   const title = specialDay.followsBankHoliday?.title;
 
   return (
-    <FormDialog
-      fullScreenUntil="lg"
-      open={open}
-      onOpenChange={setOpen}
-      trigger={
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
         <Button variant="ghost" size="sm" aria-label={t(`specialDays.edit.label.${repeats}`, { date, title })}>
           {t('specialDays.edit.button')}
         </Button>
-      }
-      title={t(`specialDays.form.editTitle.${repeats}`, { date, title })}
-      description={t('specialDays.form.description')}
-      size="wide"
-      closeButtonOnComputer={false}
-    >
-      <EditSpecialDayForm venueId={venueId} specialDay={specialDay} onDone={() => setOpen(false)} />
-    </FormDialog>
+      </DialogTrigger>
+      <DialogContent size="wide">
+        <DialogHeader>
+          <DialogTitle>{t(`specialDays.form.editTitle.${repeats}`, { date, title })}</DialogTitle>
+          <DialogDescription className="break-words">{t('specialDays.form.description')}</DialogDescription>
+        </DialogHeader>
+        <EditSpecialDayForm venueId={venueId} specialDay={specialDay} onDone={() => setOpen(false)} />
+      </DialogContent>
+    </Dialog>
   );
 }

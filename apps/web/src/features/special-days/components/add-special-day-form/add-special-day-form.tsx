@@ -1,6 +1,7 @@
 import type { BankHoliday, SpecialDayRequest } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { FormProvider } from 'react-hook-form';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogFooter } from '@/shadcn/components/ui/dialog';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { CancelButton } from '@/features/special-days/components/cancel-button/cancel-button';
@@ -32,12 +33,14 @@ export function AddSpecialDayForm({ venueId, bankHoliday, onDone }: AddSpecialDa
   return (
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(save)(event)}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <DateField />
-          <NoteField />
-        </div>
-        <SpecialDayHoursFields venueId={venueId} departments={departments} />
-        <RepeatEveryYearField bankHoliday={bankHoliday} />
+        <DialogBody className="gap-6">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <DateField />
+            <NoteField />
+          </div>
+          <SpecialDayHoursFields venueId={venueId} departments={departments} />
+          <RepeatEveryYearField bankHoliday={bankHoliday} />
+        </DialogBody>
         <DialogFooter>
           <CancelButton />
           <SaveButton saving={add.isPending} />

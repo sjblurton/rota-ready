@@ -1,7 +1,13 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { addDays } from '@rota-ready/shared';
-import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import {
+  fastForwardOnceApiIsIdle,
+  openJourneyPage,
+  phoneOptions,
+  screenshotCloseUp,
+  screenshotStep,
+} from './journey-page';
 import {
   addRole,
   addShift,
@@ -226,6 +232,29 @@ test.describe.serial('The Operator page', () => {
     await expect(page.getByRole('row', { name: new RegExp(errorMessage) })).toBeVisible();
     await page.getByRole('button', { name: `Show all ${venueName}` }).click();
     await expect(page.getByRole('button', { name: `Filter ${venueName}` })).toBeVisible();
+  });
+
+  test('fills a phone screen with the error, and closes it on Back without leaving the page', async ({
+    baseURL,
+    browser,
+    browserName,
+  }, testInfo) => {
+    const phone = await openJourneyPage(browser, phoneOptions(browser));
+    await logInAs(phone, await theOperator(baseURL));
+    await phone.getByRole('banner').getByRole('link', { name: 'Operator' }).click();
+    await phone
+      .getByRole('row', { name: new RegExp(errorMessage) })
+      .getByRole('button', { name: 'View' })
+      .click();
+    const dialog = phone.getByRole('dialog', { name: 'Error details' });
+    await expect(dialog.getByRole('heading', { name: 'Latest occurrences' })).toBeVisible();
+    await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 0, ...phone.viewportSize() });
+    expect((await dialog.getByRole('button', { name: 'Close' }).boundingBox())?.height).toBe(44);
+    await screenshotCloseUp(dialog, { name: 'details-phone', browserName, testInfo });
+    await phone.goBack();
+    await expect(dialog).toHaveCount(0);
+    await expect(phone).toHaveURL(/\/operator$/);
+    await phone.close();
   });
 
   test('lists the Staff Link error under its Venue without the link in it', async () => {
