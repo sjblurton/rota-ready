@@ -15,10 +15,11 @@ interface DaySheetProps {
 }
 
 export function DaySheet({ rotaRef, today, children }: DaySheetProps) {
-  const { shownDate, showDate, clickHeading, changeOpen, focusShownHeading, workingHeadingRef } = useDaySheet();
+  const { sheetId, shownDate, showDate, clickHeading, changeOpen, focusShownHeading, workingHeadingRef } =
+    useDaySheet();
 
   return (
-    <DaySheetRoot open={shownDate !== undefined} onOpenChange={changeOpen}>
+    <DaySheetRoot sheetId={sheetId} open={shownDate !== undefined} onOpenChange={changeOpen}>
       <DaySheetOpenerContext value={{ shownDate, clickHeading }}>{children}</DaySheetOpenerContext>
       {shownDate && (
         <DaySheetContent onCloseAutoFocus={focusShownHeading}>

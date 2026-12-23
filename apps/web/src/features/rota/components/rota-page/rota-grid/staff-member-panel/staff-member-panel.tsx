@@ -34,14 +34,15 @@ export function StaffMemberPanel({
   onAddAnother,
 }: StaffMemberPanelProps) {
   const { t } = useTranslation();
-  const { isPhone, open, setOpen, triggerRef, moveFocusAfterClosing, closeBeforeRemoving } = useStaffMemberPanel({
-    rotaRef,
-    staffMemberId: staffMember.id,
-  });
+  const { isPhone, sheetId, open, setOpen, triggerRef, moveFocusAfterClosing, closeBeforeRemoving } =
+    useStaffMemberPanel({
+      rotaRef,
+      staffMemberId: staffMember.id,
+    });
 
   if (!isPhone) {
     return (
-      <SideSheet open={open} onOpenChange={setOpen}>
+      <SideSheet sheetId={sheetId} open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
           <StaffMemberNameButton
             ref={triggerRef}

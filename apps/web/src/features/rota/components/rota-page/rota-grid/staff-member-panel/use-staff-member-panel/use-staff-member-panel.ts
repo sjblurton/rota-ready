@@ -6,7 +6,7 @@ import { useFocusAfterRemoval } from '../use-focus-after-removal/use-focus-after
 type UseStaffMemberPanelArguments = { rotaRef: RotaRef; staffMemberId: string };
 
 function usePanelDialog(arguments_: UseStaffMemberPanelArguments) {
-  const { open, setOpen } = useSideSheet();
+  const { sheetId, open, setOpen } = useSideSheet();
   const { triggerRef, rememberWhereFocusGoes, moveFocusAfterClosing } = useFocusAfterRemoval(arguments_);
 
   function closeBeforeRemoving() {
@@ -15,7 +15,7 @@ function usePanelDialog(arguments_: UseStaffMemberPanelArguments) {
     return next;
   }
 
-  return { open, setOpen, triggerRef, moveFocusAfterClosing, closeBeforeRemoving };
+  return { sheetId, open, setOpen, triggerRef, moveFocusAfterClosing, closeBeforeRemoving };
 }
 
 export function useStaffMemberPanel(arguments_: UseStaffMemberPanelArguments) {

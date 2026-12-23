@@ -22,7 +22,7 @@ export function useSideSheets() {
 
 export const SideSheetsContext = createContext<ReturnType<typeof useSideSheets> | null>(null);
 
-function useSideSheetsContext() {
+export function useSideSheetsContext() {
   const sideSheets = use(SideSheetsContext);
   if (!sideSheets) {
     throw new Error('A side sheet needs a SideSheetsContext');
@@ -31,25 +31,16 @@ function useSideSheetsContext() {
 }
 
 export function useSideSheet() {
-  const id = useId();
+  const sheetId = useId();
   const sideSheets = useSideSheetsContext();
 
   function setOpen(isNextOpen: boolean) {
     if (isNextOpen) {
-      sideSheets.open(id);
+      sideSheets.open(sheetId);
       return;
     }
-    sideSheets.close(id);
+    sideSheets.close(sheetId);
   }
 
-  return { open: sideSheets.openId === id, setOpen };
-}
-
-export function useSideSheetReplaced({ open }: { open: boolean }) {
-  const { openId, wasReplaced } = useSideSheetsContext();
-  const [ownId, setOwnId] = useState<string>();
-  if (open && ownId !== openId) {
-    setOwnId(openId);
-  }
-  return () => wasReplaced(ownId);
+  return { sheetId, open: sideSheets.openId === sheetId, setOpen };
 }

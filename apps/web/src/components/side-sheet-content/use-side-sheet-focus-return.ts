@@ -1,11 +1,13 @@
 import { use } from 'react';
-import { SideSheetReplacedContext } from '@/components/side-sheet/side-sheet';
+import { SideSheetIdContext } from '@/components/side-sheet/side-sheet';
+import { useSideSheetsContext } from '@/lib/side-sheets/side-sheets';
 
 export function useSideSheetFocusReturn(onCloseAutoFocus: ((event: Event) => void) | undefined) {
-  const wasReplaced = use(SideSheetReplacedContext);
+  const sheetId = use(SideSheetIdContext);
+  const { wasReplaced } = useSideSheetsContext();
 
   return function returnFocus(event: Event) {
-    if (wasReplaced()) {
+    if (wasReplaced(sheetId)) {
       event.preventDefault();
       return;
     }

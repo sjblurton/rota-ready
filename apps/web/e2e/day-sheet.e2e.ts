@@ -200,4 +200,15 @@ test.describe.serial('The day sheet beside the Rota on a computer', () => {
     await expect(page.getByRole('dialog', { name: 'Bo Birch' })).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(1);
   });
+
+  test('takes over from that panel on a day heading, and gives way to the name again', async () => {
+    const panel = page.getByRole('dialog', { name: 'Bo Birch' });
+    await openSheetOf(TUESDAY);
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await expect(sheetOf(TUESDAY).locator(':focus')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Bo Birch: weekends and Bank Holidays' }).click();
+    await expect(panel).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await expect(panel.locator(':focus')).toHaveCount(1);
+  });
 });

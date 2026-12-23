@@ -4,7 +4,7 @@ import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-ro
 import { useSideSheet } from '@/lib/side-sheets/side-sheets';
 
 export function useDaySheet() {
-  const { open, setOpen } = useSideSheet();
+  const { sheetId, open, setOpen } = useSideSheet();
   const [date, setDate] = useState('');
   const workingHeadingRef = useRef<HTMLHeadingElement>(null);
   const focusTargets = useRotaFocusTargets();
@@ -28,5 +28,13 @@ export function useDaySheet() {
     focusTargets.focus(dayHeadingId(date));
   }
 
-  return { shownDate, showDate: setDate, clickHeading, changeOpen: setOpen, focusShownHeading, workingHeadingRef };
+  return {
+    sheetId,
+    shownDate,
+    showDate: setDate,
+    clickHeading,
+    changeOpen: setOpen,
+    focusShownHeading,
+    workingHeadingRef,
+  };
 }
