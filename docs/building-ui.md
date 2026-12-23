@@ -96,11 +96,68 @@ type ArchiveStaffMemberDialogProps = {
 };
 ```
 
-## Dialogs on a phone
+An atom is the exception, and an open API is right for it. An atom is a styled element that is still that element, such as `DayHeadButton` (`apps/web/src/features/rota/components/rota-page/rota-grid/day-head-button/day-head-button.tsx`). It is a button with the Rota's heading styling, so it takes all of `ComponentProps<'button'>` and spreads the rest onto the shadcn `Button`. Nothing in it describes a product concept, so there is nothing to close. A product component, such as the day sheet, still gets a closed API.
+
+```tsx
+// Good: an open API on an atom. It is a button with styling, so it keeps the button's whole API.
+export function DayHeadButton({ className, ...buttonProps }: ComponentProps<'button'>) {
+```
+
+## Dialogs
+
+ADR-0026 has the decisions and the alternatives we turned down. The aim: a component's props are its contract. What sits behind them, shadcn included, can change without callers changing.
+
+Dialogs are the worked example of three layers. Other shadcn parts we reshape follow the same pattern.
+
+1. **shadcn's parts.** Parts we don't change, such as `DialogTitle`, `DialogHeader`, `DialogFooter` and `DialogClose`, are imported straight from `@/shadcn/components/ui/dialog`. An ESLint rule bans importing the names a brick replaces, `Dialog` and `DialogContent`, from there.
+2. **Our bricks** replace only the parts we change, each in its own item folder under `components/` and imported from its own path, with no barrel file that re-exports them: `Dialog` (`components/dialog/`, closes on the phone's Back button through `useCloseOnBack`, which lives only in brick roots; a second Back reaches the leave guard), `DialogContent` (`components/dialog-content/`) and `DialogBody` (`components/dialog-body/`). They are open to composition, so a product dialog arranges them as it needs. They carry the phone mock-up's look (`docs/mockups/phone/`, ✕ on the right) and switch between the phone and computer layouts, so no product dialog writes `max-sm:` classes. A part we don't change gets a brick only when we first need to change it.
+3. **Product dialogs** have closed APIs (see above) and are composed from the bricks. Import each brick from its own folder, and the parts we haven't replaced from `@/shadcn/components/ui/dialog`.
+
+**Open state.** A dialog with one opener owns its open state, so its parent never sees `open`. Don't write a component that only holds a dialog's open state, as `PhoneShift` did for `EditShiftDialog`. Dialogs don't use URL search params.
+
+**Triggers.** A dialog with one fixed button renders that button itself. A dialog opened from content the caller chooses takes that content as children and wraps it in the trigger:
+
+```tsx
+// Good: the dialog owns its button and its open state.
+<ArchiveStaffMemberDialog venueId={venueId} staffMember={staffMember} />
+```
+
+```tsx
+// Good: the caller chooses what opens it, as children.
+<EditShiftDialog shift={shift}>
+  <ShiftChip shift={shift} />
+</EditShiftDialog>
+```
+
+```tsx
+// Bad: the parent holds `open` so a dialog can sit away from its button.
+<EditShiftDialog open={open} onOpenChange={setOpen} shift={shift} />
+```
+
+**Footer.** `DialogFooter` and `DialogMoreActions` take children only. Compose shadcn `Button`s inside them. The `main`, `second`, `more`, `openers`, `mainOpener` and `isBesideFields` props, and `ActionButton`, are gone.
+
+**Shared layouts take a render prop named for the cell.** When a layout is shared and each repeated cell needs something different, it takes a render prop that receives only the data and draws a plain version when none is passed. `PhoneGridTable` takes `renderDayHead(day)`, and the screen that wants a button on each day heading passes one. The layout never learns what the screen does with the day.
+
+```tsx
+<PhoneGridTable
+  days={days}
+  renderDayHead={(day) => <DayHeadButton day={day} />}
+/>
+```
+
+**Confirming something.** Use the global confirm, not a dialog of your own, for a question that needs a yes or a no. Archive, Regenerate Link, Remove from Rota, Delete Shift, Shift changed and Leave without saving use it. Its code is in `components/confirm-dialog/`: one Zustand store, with its provider in the root route, built on AlertDialog. Zustand holds only confirmations. Everything else keeps using TanStack Query and `useState`.
+
+Its props are text only: a title, a consequence, optional `lines: string[]` (one line shows as a sentence, more than one as a bulleted list), a confirm label, whether it is destructive, and an async `onConfirm`. Pass no React nodes. While `onConfirm` runs, Confirm spins and is disabled, and Cancel becomes Close. If the Owner waits, success closes the dialog and a failure shows inside it. If the Owner closes it, a failure shows as a toast that stays until it is dismissed and offers Try again. Focus returns to whatever was focused when the dialog opened.
+
+A dialog that is more than a question, such as Publish and Send Updates, is a product dialog on the bricks.
+
+The `Dialog`, `DialogContent` and `DialogBody` bricks are built. `Dialog` keeps its own open state unless you pass `open`. `DialogContent` takes a `size` (`normal`, `wide`, `widest`, for computers only), draws the ✕ itself and shows the full-screen phone layout; put `DialogHeader`, then a `DialogBody` for the fields and a `DialogFooter` for the buttons, inside it. On a phone the footer gives the first button one share of the width and the last button two. `NewStaffMemberRowDialog` is the first dialog on them. The AlertDialog bricks arrive with the global confirm, and `DialogMoreActions` with the first dialog that needs it. The dialogs below still use `FormDialog` until they move. `no-restricted-imports` fails an import of `Dialog` or `DialogContent` from shadcn's `dialog`; the files that still do are listed in `packages/eslint-config/src/configs/dialog-imports.ts`, and each one that moves comes off that list. `alert-dialog` is not restricted until its brick exists.
+
+### FormDialog, until the bricks replace it
 
 A dialog is one of two kinds. Pick by what is inside it:
 
-- **A form, a list, or anything that can scroll: `FormDialog`** (`components/form-dialog/form-dialog.tsx`). Below the `sm` breakpoint (640 px) it fills the screen. The title and Close stay at the top, the content scrolls, and the footer with the main buttons stays at the bottom. From `sm` up it is the usual centred dialog. It takes `open`, `onOpenChange`, `trigger`, `title`, `description`, a `size` (`normal`, `wide`, `widest`, for computers only) and `closeButtonOnComputer`. Put the buttons in a shadcn `DialogFooter` inside the form: `FormDialog` pins it. The phone's Back button closes the topmost open dialog, whatever kind, and stays on the page (`use-close-on-back.ts`: TanStack Router's `useBlocker` answers Back by sending Escape), so a dialog needs no history code of its own. This needs an earlier page of the app in the tab: on the first page in the tab (a Staff Link opened from a text) Back leaves the page, as it does without a dialog. Adding a history entry to cover that case was tried and removed: it left the wrong screen for the URL after Back and a stray entry after a reload. A dialog whose content is not a `form` can still pin its buttons: any direct child that holds a `DialogFooter` is stretched to the dialog's height. On a phone the dialog also shows the API-down message (`ApiStatusMessage`) under its buttons, since it covers the page's own banner.
+- **A form, a list, or anything that can scroll: `FormDialog`** (`components/form-dialog/form-dialog.tsx`). Below the `sm` breakpoint (640 px) it fills the screen. The title and Close stay at the top, the content scrolls, and the footer with the main buttons stays at the bottom. From `sm` up it is the usual centred dialog. It takes `open`, `onOpenChange`, `trigger`, `title`, `description`, a `size` (`normal`, `wide`, `widest`, for computers only) and `closeButtonOnComputer`. Put the buttons in a shadcn `DialogFooter` inside the form: `FormDialog` pins it. The phone's Back button closes the topmost open dialog, whatever kind, and stays on the page (`lib/close-on-back/close-on-back.ts`: TanStack Router's `useBlocker` answers Back by sending Escape), so a dialog needs no history code of its own. This needs an earlier page of the app in the tab: on the first page in the tab (a Staff Link opened from a text) Back leaves the page, as it does without a dialog. Adding a history entry to cover that case was tried and removed: it left the wrong screen for the URL after Back and a stray entry after a reload. A dialog whose content is not a `form` can still pin its buttons: any direct child that holds a `DialogFooter` is stretched to the dialog's height. On a phone the dialog also shows the API-down message (`ApiStatusMessage`) under its buttons, since it covers the page's own banner.
 - **A question that needs a yes or a no, or a short message with one or two buttons: shadcn's `AlertDialog` or `Dialog`, unchanged.** These stay small on every screen.
 
 Never write `DialogContent` for a form. The phone and computer layouts come from CSS (`max-sm:`), not from JavaScript.

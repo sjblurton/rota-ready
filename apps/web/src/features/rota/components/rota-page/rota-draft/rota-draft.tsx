@@ -10,7 +10,7 @@ import {
   useDraftWithAi,
   type DraftState,
 } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
-import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 
 interface RotaDraftProps {

@@ -7,7 +7,10 @@ import { FieldError } from '@/components/field-error/field-error';
 import { Checkbox } from '@/shadcn/components/ui/checkbox';
 import { Field, FieldDescription, FieldLabel, FieldTitle } from '@/shadcn/components/ui/field';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
-import { untilCloseEndsAt } from '@/features/rota/components/rota-page/rota-grid/until-close-ends-at/until-close-ends-at';
+import {
+  isStartAfterClose,
+  untilCloseEndsAt,
+} from '@/features/rota/components/rota-page/rota-grid/until-close-ends-at/until-close-ends-at';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { ShiftEndTimeField } from './shift-end-time-field/shift-end-time-field';
 
@@ -29,6 +32,8 @@ export function ShiftEndField({ rotaRef, closeOfShiftDepartment, ignoredShiftId 
   const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
   const error = formState.errors.untilClose;
   const closesAt = untilCloseEndsAt({ date, startTime }, departmentClose);
+  const isAfterClose = isStartAfterClose({ date, startTime }, departmentClose);
+  const isDisabled = isAfterClose && !untilClose.field.value;
 
   function onCheckedChange(checked: boolean | 'indeterminate') {
     clearErrors('root');
@@ -59,12 +64,16 @@ export function ShiftEndField({ rotaRef, closeOfShiftDepartment, ignoredShiftId 
           id={id}
           checked={untilClose.field.value ?? false}
           onCheckedChange={onCheckedChange}
+          disabled={isDisabled}
           aria-invalid={!!error}
-          aria-describedby={`${id}-error`}
+          aria-describedby={isDisabled ? `${id}-after-close` : `${id}-error`}
         />
         <FieldLabel htmlFor={id} className="font-normal">
           {t('rota.shift.untilClose')}
         </FieldLabel>
+        {isDisabled && (
+          <FieldDescription id={`${id}-after-close`}>{t('rota.shift.untilCloseStartsAfterClose')}</FieldDescription>
+        )}
       </Field>
     </div>
   );

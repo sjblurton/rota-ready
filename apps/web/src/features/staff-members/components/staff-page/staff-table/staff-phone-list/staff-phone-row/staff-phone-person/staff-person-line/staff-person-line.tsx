@@ -5,6 +5,9 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { Button } from '@/shadcn/components/ui/button';
+import { LeaveGuardDialog } from '@/components/leave-guard-dialog/leave-guard-dialog';
+import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context';
+import { useLeaveGuard } from '@/lib/use-leave-guard/use-leave-guard';
 import { useStaffMemberHoursText } from '@/features/staff-members/components/staff-page/use-staff-member-hours-text/use-staff-member-hours-text';
 import { useStaffMemberRolesText } from '@/features/staff-members/components/staff-page/use-staff-member-roles-text/use-staff-member-roles-text';
 import { UnavailableDatesEditor } from '@/features/unavailable-dates/components/unavailable-dates-editor/unavailable-dates-editor';
@@ -35,6 +38,7 @@ export function StaffPersonLine({ venueId, staffMember, section }: StaffPersonLi
   const unavailableText = useUnavailableDatesSummaryText(venueId, staffMember).text;
   const canDraftWithAi = planIncludes(venue.plan, feature.draft_rota);
   const done = () => setOpen(false);
+  const leaveGuard = useLeaveGuard({ onLeave: done });
 
   const lines: Record<StaffMemberSection, { heading: string; summary: ReactNode; form: ReactNode }> = {
     [staffMemberSection.details]: {
@@ -90,26 +94,33 @@ export function StaffPersonLine({ venueId, staffMember, section }: StaffPersonLi
   const { heading, summary, form } = lines[section];
 
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={setOpen}
-      fullScreenUntil="lg"
-      trigger={
-        <Button
-          variant="ghost"
-          className="h-auto min-h-14 w-full justify-between gap-3 rounded-none px-1 py-3 text-left font-normal whitespace-normal"
-        >
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="font-semibold">{heading}</span>
-            <span className="text-sm wrap-anywhere text-muted-foreground">{summary}</span>
-          </span>
-          <ChevronRightIcon aria-hidden="true" className="shrink-0 text-muted-foreground" />
-        </Button>
-      }
-      title={heading}
-      description={staffMember.name}
-    >
-      {form}
-    </FormDialog>
+    <>
+      <FormDialog
+        open={open}
+        onOpenChange={(isOpen) => (isOpen ? setOpen(true) : leaveGuard.guard.requestLeave())}
+        fullScreenUntil="lg"
+        trigger={
+          <Button
+            variant="ghost"
+            className="h-auto min-h-14 w-full justify-between gap-3 rounded-none px-1 py-3 text-left font-normal whitespace-normal"
+          >
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="font-semibold">{heading}</span>
+              <span className="text-sm wrap-anywhere text-muted-foreground">{summary}</span>
+            </span>
+            <ChevronRightIcon aria-hidden="true" className="shrink-0 text-muted-foreground" />
+          </Button>
+        }
+        title={heading}
+        description={staffMember.name}
+      >
+        <LeaveGuardContext value={leaveGuard.guard}>{form}</LeaveGuardContext>
+      </FormDialog>
+      <LeaveGuardDialog
+        open={leaveGuard.isAsking}
+        onKeepEditing={leaveGuard.keepEditing}
+        onDiscard={leaveGuard.discard}
+      />
+    </>
   );
 }

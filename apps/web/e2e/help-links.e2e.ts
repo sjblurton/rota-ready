@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import { required } from './required';
 import {
   addRole,
@@ -148,7 +148,7 @@ test.describe.serial('The How does this work? links', () => {
     await page.goto(`/venues/${venueId}/rota/${draftWeek}`);
     await expect(helpLink(page, 'Build a week')).toBeVisible();
     await screenshotCloseUp(page.getByRole('main'), { name: 'draft-week', browserName, testInfo });
-    await expect(helpLink(page, "See who's confirmed")).toHaveCount(0);
+    await expect(helpLink(page, "See who's seen their Shifts")).toHaveCount(0);
     await opensInNewTab(helpLink(page, 'Build a week'), '/help/build-a-week');
   });
 
@@ -182,11 +182,11 @@ test.describe.serial('The How does this work? links', () => {
     await opensInNewTab(helpLink(page, 'Copy last week'), '/help/copy-last-week');
   });
 
-  test("opens See who's confirmed from a Published Week", async ({ browserName }, testInfo) => {
+  test("opens See who's seen their Shifts from a Published Week", async ({ browserName }, testInfo) => {
     await page.goto(`/venues/${venueId}/rota/${publishedWeek}`);
-    await expect(helpLink(page, "See who's confirmed")).toBeVisible();
+    await expect(helpLink(page, "See who's seen their Shifts")).toBeVisible();
     await screenshotCloseUp(page.getByRole('main'), { name: 'published-week', browserName, testInfo });
-    await opensInNewTab(helpLink(page, "See who's confirmed"), '/help/see-whos-confirmed');
+    await opensInNewTab(helpLink(page, "See who's seen their Shifts"), '/help/see-whos-confirmed');
   });
 
   test('opens Change a published Week from the Send Updates dialog, which stays open', async ({
@@ -198,7 +198,7 @@ test.describe.serial('The How does this work? links', () => {
       })
       .click();
     const editDialog = page.getByRole('dialog');
-    await editDialog.getByLabel('Start').selectOption('10:00');
+    await pickTime(editDialog, 'Start', '10:00');
     await editDialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(editDialog).toBeHidden();
     await page.getByRole('button', { name: 'Send Updates' }).click();
@@ -257,8 +257,8 @@ test.describe.serial('The How does this work? links', () => {
       await screenshotCloseUp(page.getByRole('alertdialog'), { name: 'phone-publish-dialog', browserName, testInfo });
       await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
       await page.goto(`/venues/${venueId}/rota/${publishedWeek}`);
-      await expect(helpLink(page, "See who's confirmed")).toBeVisible();
-      await expectBelowTabs(helpLink(page, "See who's confirmed"));
+      await expect(helpLink(page, "See who's seen their Shifts")).toBeVisible();
+      await expectBelowTabs(helpLink(page, "See who's seen their Shifts"));
       await screenshotCloseUp(page.getByRole('main'), { name: 'phone-published-week', browserName, testInfo });
       await expectNoSidewaysScroll();
       await page.getByRole('button', { name: 'Send Updates' }).click();

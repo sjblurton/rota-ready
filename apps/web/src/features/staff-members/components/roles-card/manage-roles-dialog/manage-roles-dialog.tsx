@@ -27,7 +27,7 @@ export function ManageRolesDialog({ venueId }: { venueId: string }) {
       size="wide"
     >
       <RoleList venueId={venueId} />
-      <AddRoleForm venueId={venueId} />
+      <AddRoleForm venueId={venueId} layout="row" />
       <p className="text-sm text-muted-foreground">
         {t('roles.manage.count', { count: roles.length, limit: ROLE_LIMIT })}
       </p>

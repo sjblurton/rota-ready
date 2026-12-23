@@ -1,3 +1,4 @@
+import { pickTime } from '../journey-page';
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expectHelpOverview, expectHelpScreenshot, openSeededVenue, thisWeek } from '../help-screen';
@@ -21,6 +22,13 @@ test.describe.serial('Build a week', () => {
     await page.close();
   });
 
+  function dayHead() {
+    return page
+      .getByRole('columnheader')
+      .filter({ hasText: formatLocalDate(day) })
+      .getByRole('button');
+  }
+
   function dialog() {
     return page.getByRole('dialog', { name: 'Add a Shift' });
   }
@@ -42,12 +50,12 @@ test.describe.serial('Build a week', () => {
   });
 
   test('3. pick the Start and End times', async () => {
-    await dialog().getByLabel('Start').selectOption('17:00');
-    await dialog().getByLabel('End').selectOption('22:00');
+    await pickTime(dialog(), 'Start', '17:00');
+    await pickTime(dialog(), 'End', '22:00');
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 3,
-      targets: [dialog().getByLabel('Start'), dialog().getByLabel('End')],
+      targets: [dialog().getByRole('group', { name: 'Start' }), dialog().getByRole('group', { name: 'End' })],
       padding: { x: 40, y: 110 },
     });
   });
@@ -67,6 +75,10 @@ test.describe.serial('Build a week', () => {
     await expectHelpScreenshot(page, { task: TASK, stepNumber: 5, targets: [shift], padding: { x: 420, y: 90 } });
   });
 
+  test('6. tap a day heading', async () => {
+    await expectHelpScreenshot(page, { task: TASK, stepNumber: 6, targets: [dayHead()], padding: { x: 200, y: 90 } });
+  });
+
   test('the Rota with the + and the new Shift ringed', async () => {
     await expectHelpOverview(page, {
       task: TASK,
@@ -75,6 +87,7 @@ test.describe.serial('Build a week', () => {
           stepNumber: 1,
           target: page.getByRole('button', { name: `Add Shift for ${STAFF_MEMBER}, ${formatLocalDate(day)}` }),
         },
+        { stepNumber: 6, target: dayHead() },
         {
           stepNumber: 5,
           target: page.getByRole('button', {

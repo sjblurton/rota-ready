@@ -1,5 +1,6 @@
 import {
   apiErrorCode,
+  MAX_SHIFTS_CONFIRMED_AT_ONCE,
   confirmedShiftsSchema,
   staffLinkSchema,
   staffLinkShiftSchema,
@@ -9,8 +10,8 @@ import {
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
-  confirmShiftsPath,
-  markStaffLinkShiftsConfirmed,
+  seenShiftsPath,
+  markStaffLinkShiftsSeen,
   replaceStaffLinkShift,
   setStaffLink,
   refetchStaffLinkPage,
@@ -21,6 +22,7 @@ import {
 } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 import { toast } from 'sonner';
 import { apiPost, apiPut, hasErrorCode, isApiDown } from '@/lib/api/api';
+import { inBatches } from './in-batches/in-batches';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { type StaffMemberRef } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 
@@ -100,31 +102,40 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
   });
 }
 
-function confirmAllMutationKey(token: string) {
-  return ['staff-links', token, 'confirm-all'];
+function seenAllMutationKey(token: string) {
+  return ['staff-links', token, 'seen-all'];
 }
 
-export function useConfirmShownShifts(token: string) {
+export function useMarkShiftsSeen(token: string) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationKey: confirmAllMutationKey(token),
+    mutationKey: seenAllMutationKey(token),
     mutationFn: async (shifts: StaffLinkShift[]) => {
-      const { confirmedShiftIds } = await apiPost(
-        confirmShiftsPath(token),
-        {
-          shifts: shifts.map(({ id, startsAt, endsAt, untilClose }) => ({
-            shiftId: id,
-            shown: { startsAt, endsAt, untilClose },
-          })),
-        },
-        confirmedShiftsSchema,
-      );
+      const seenShiftIds: string[] = [];
+      for (const batch of inBatches(shifts, MAX_SHIFTS_CONFIRMED_AT_ONCE)) {
+        try {
+          const { confirmedShiftIds } = await apiPost(
+            seenShiftsPath(token),
+            {
+              shifts: batch.map(({ id, startsAt, endsAt, untilClose }) => ({
+                shiftId: id,
+                shown: { startsAt, endsAt, untilClose },
+              })),
+            },
+            confirmedShiftsSchema,
+          );
+          seenShiftIds.push(...confirmedShiftIds);
+        } catch (error) {
+          markStaffLinkShiftsSeen(queryClient, token, seenShiftIds);
+          throw error;
+        }
+      }
       const refreshed = await refetchStaffLinkPageInTime(queryClient, token);
       if (!refreshed) {
-        markStaffLinkShiftsConfirmed(queryClient, token, confirmedShiftIds);
+        markStaffLinkShiftsSeen(queryClient, token, seenShiftIds);
       }
-      return { confirmedShiftIds, refreshed };
+      return { seenShiftIds, refreshed };
     },
     onError: (error) => {
       toastApiError(t, error);
@@ -132,6 +143,6 @@ export function useConfirmShownShifts(token: string) {
   });
 }
 
-export function useIsConfirmingAll(token: string) {
-  return useIsMutating({ mutationKey: confirmAllMutationKey(token) }) > 0;
+export function useIsMarkingSeen(token: string) {
+  return useIsMutating({ mutationKey: seenAllMutationKey(token) }) > 0;
 }

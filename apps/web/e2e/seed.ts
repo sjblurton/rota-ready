@@ -339,7 +339,7 @@ export async function addShift(owner: Owner, venue: AddShiftArguments, details: 
     timeZone: venue.timeZone,
     closeDownMinutes: 0,
     days: details.untilClose
-      ? [{ date: details.date, closedDay: null, opensAt: [], closesAt: [`${details.date}T23:00:00.000Z`] }]
+      ? [{ date: details.date, closedDay: null, closesAt: [`${details.date}T23:00:00.000Z`] }]
       : [],
   })).parse({
     roleId: '',
@@ -352,7 +352,11 @@ export async function addShift(owner: Owner, venue: AddShiftArguments, details: 
   );
 }
 
-type ChangeShiftArguments = { venueId: string; shift: Shift; changes: { endsAt?: string; notes?: string } };
+type ChangeShiftArguments = {
+  venueId: string;
+  shift: Shift;
+  changes: { startsAt?: string; endsAt?: string; notes?: string };
+};
 
 function shiftPathFor({ venueId, shift }: Pick<ChangeShiftArguments, 'venueId' | 'shift'>) {
   return `/api/venues/${venueId}/departments/${shift.departmentId}/rotas/${weekStartOf(new Date(shift.startsAt), 'UTC')}/shifts/${shift.id}`;

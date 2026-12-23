@@ -4,7 +4,6 @@ import { controllerInEndpointFolder } from './rules/controller-in-endpoint-folde
 import { endpointFolderHoldsOnlyLayers } from './rules/endpoint-folder-holds-only-layers.ts';
 import { iconButtonHasName } from './rules/icon-button-has-name.ts';
 import { itemFolders } from './rules/item-folders.ts';
-import { noComments } from './rules/no-comments.ts';
 import { noDirectRoute } from './rules/no-direct-route.ts';
 import { noHooksInTsx } from './rules/no-hooks-in-tsx.ts';
 import { noNativeDateInput } from './rules/no-native-date-input.ts';
@@ -19,7 +18,6 @@ import { testPlacement } from './rules/test-placement.ts';
 export function codeStylePlugin(root: string): ESLint.Plugin {
   return {
     rules: {
-      'no-comments': noComments,
       'icon-button-has-name': iconButtonHasName,
       'no-native-date-input': noNativeDateInput,
       'private-children': privateChildren(root),

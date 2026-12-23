@@ -9,6 +9,12 @@
   "dialog": {
     "close": "Close"
   },
+  "leaveGuard": {
+    "title": "Leave without saving?",
+    "description": "You have changes that are not saved. If you leave now, they are lost.",
+    "keepEditing": "Keep editing",
+    "discard": "Discard changes"
+  },
   "apiStatus": {
     "slow": "This is taking longer than usual.",
     "unreachable": "Can't reach Rota Ready. Trying again…",
@@ -551,6 +557,22 @@
       "closed": "Closed",
       "bankHoliday": "Bank Holiday: {{title}}"
     },
+    "daySheet": {
+      "working_one": "{{count}} working",
+      "working_other": "{{count}} working",
+      "workingHeading": "Working",
+      "workingList": "Working",
+      "notWorking": "Not working",
+      "notWorkingList": "Not working",
+      "nobodyWorking": "Nobody has a Shift this day.",
+      "everyoneWorking": "Everyone on this Rota is working.",
+      "edit": "Edit",
+      "add": "Add",
+      "atMaximum": "At their maximum of {{maximum}}",
+      "overMaximum": "{{over}} over their maximum",
+      "previousDay": "Previous day:",
+      "nextDay": "Next day:"
+    },
     "dayKey": {
       "label": "Key",
       "today": "Today",
@@ -594,7 +616,11 @@
     "shift": {
       "chooseStaffMember": "Choose a Staff Member",
       "chooseTime": "Choose a time",
+      "nextDay": "next day",
+      "shiftLength": "Shift length: {{length}}",
       "timeWorking": "{{time}} · working",
+      "timeOverlaps": "{{time}} · overlaps a Shift",
+      "timeNextDay": "{{time}} · next day",
       "timeUnavailable": "{{time}} · unavailable",
       "alreadyWorking": "Already working {{from}} to {{to}}",
       "unavailableTimes": "Unavailable {{from}} to {{to}}",
@@ -602,6 +628,7 @@
       "startTime": "Start",
       "endTime": "End",
       "untilClose": "Until close",
+      "untilCloseStartsAfterClose": "Starts after close",
       "endsAtClose": "Ends at {{time}}: close plus {{closeDownMinutes}} minutes' Close-down Time.",
       "role": "Role",
       "newRole": "New Role…",
@@ -636,9 +663,51 @@
       "addAnother": "Add another Shift",
       "cancel": "Cancel"
     },
+    "staffPanel": {
+      "open": "{{name}}: weekends and Bank Holidays",
+      "back": "Back to the Rota",
+      "opensDescription": "Opens their weekends and Bank Holidays",
+      "tryAgain": "Try again",
+      "summary": {
+        "roleOnly": "{{role}}.",
+        "noLimits": "{{role}}, {{worked}} this Week.",
+        "targetOnly": "{{role}}, {{worked}} this Week. Target {{target}}.",
+        "maximumOnly": "{{role}}, {{worked}} this Week. Maximum {{maximum}}.",
+        "targetAndMaximum": "{{role}}, {{worked}} this Week. Target {{target}}, maximum {{maximum}}."
+      },
+      "state": {
+        "worked": "Worked",
+        "working": "Working",
+        "off": "Off",
+        "no_record": "No record"
+      },
+      "weekends": {
+        "heading": "Weekends",
+        "weekend": "Weekend",
+        "saturday": "Saturday",
+        "sunday": "Sunday",
+        "thisOne": "This one",
+        "total": "Worked {{worked}} of the last 8 weekend days.",
+        "totalOnRecord": "Worked {{worked}} of the {{recorded}} weekend days on record, out of the last 8.",
+        "noRecord": "No record for the last 8 weekend days."
+      },
+      "bigDays": {
+        "heading": "Bank Holidays and big days",
+        "day": "Day",
+        "lastTime": "Last time",
+        "thisWeek": "(this Week)",
+        "christmas_eve": "Christmas Eve",
+        "new_years_eve": "New Year's Eve"
+      },
+      "thisWeek": {
+        "heading": "This Week",
+        "none": "No Shifts on this Rota this Week."
+      }
+    },
     "removeRow": {
       "button": "Remove",
       "label": "Remove {{name}} from the Rota",
+      "fromWeek": "Remove {{name}} from this week",
       "removedFromRota": "Removed from Rota",
       "title_one": "Remove {{name}} and their {{count}} Shift?",
       "title_other": "Remove {{name}} and their {{count}} Shifts?",
@@ -695,7 +764,7 @@
       "cancel": "Cancel",
       "publishedTitle": "Published the Week of {{date}}",
       "notified": {
-        "owner": "Send each Staff Member with Shifts this Week their Staff Link, so they can see and confirm their Shifts.",
+        "owner": "Send each Staff Member with Shifts this Week their Staff Link, so they can see their Shifts and mark them Seen.",
         "rota_ready": "Each Staff Member with Shifts this Week who has an email address was emailed their Staff Link. For anyone marked No email or Failed, use Copy link and send it another way."
       },
       "nobodyToNotify": {
@@ -826,6 +895,7 @@
     "actions": "Actions",
     "add": {
       "title": "Add a staff member",
+      "cancel": "Cancel",
       "submit": "Add staff member"
     },
     "limit": {
@@ -918,6 +988,11 @@
   "datePicker": {
     "pickDate": "Pick a date"
   },
+  "timeBox": {
+    "hour": "{{name}} hour",
+    "minutes": "{{name}} minutes",
+    "noHour": "--"
+  },
   "endTimeOption": {
     "sameDay": "{{time}} · {{length}}",
     "nextDay": "{{time}} (next day) · {{length}}",
@@ -932,8 +1007,8 @@
     "untilClose": "{{start}}–close"
   },
   "shiftResponse": {
-    "pending": "Pending",
-    "confirmed": "Confirmed",
+    "pending": "Not seen",
+    "confirmed": "Seen",
     "declined": "Declined",
     "noReply": "No reply",
     "showReason": "{{response}}: see the Decline Reason"
@@ -961,8 +1036,6 @@
       "shifts": "Your upcoming Shifts",
       "noShifts": "You have no upcoming Shifts.",
       "weekOf": "Week of {{date}}",
-      "confirm": "Confirm",
-      "confirmLabel": "Confirm your Shift on {{day}}",
       "decline": "Decline",
       "declineLabel": "Decline your Shift on {{day}}",
       "declineTitle": "Decline your Shift on {{day}}?",
@@ -978,25 +1051,29 @@
       "invalidDescription": "Ask your manager for a new link.",
       "previousTimes": "was {{times}}",
       "departmentRole": "{{department}} · {{role}}",
-      "confirmAll_other": "Confirm all {{count}} Shifts",
-      "confirmedCount_one": "{{count}} Shift confirmed.",
-      "confirmedCount_other": "{{count}} Shifts confirmed.",
-      "stillPending_one": "{{count}} Shift still needs an answer.",
-      "stillPending_other": "{{count}} Shifts still need an answer.",
-      "timesChanged_one": "{{count}} Shift's times changed, so the page shows the new ones.",
-      "timesChanged_other": "{{count}} Shifts' times changed, so the page shows the new ones.",
-      "confirmedNone": "No Shifts were confirmed.",
-      "confirmedReload_one": "{{count}} Shift confirmed. Reload the page to see the latest Shifts.",
-      "confirmedReload_other": "{{count}} Shifts confirmed. Reload the page to see the latest Shifts.",
-      "confirmedNoneReload": "We couldn't check your Shifts. Reload the page to see the latest.",
-      "confirmingAll": "Confirming your Shifts…"
+      "seenAll": "Seen all",
+      "markSeen": "Mark Seen",
+      "markSeenLabel": "Mark your Shift on {{day}} Seen",
+      "newOrChanged_one": "{{count}} new or changed",
+      "newOrChanged_other": "{{count}} new or changed",
+      "markingSeen": "Marking your Shifts Seen…",
+      "seenCount_one": "{{count}} Shift marked Seen.",
+      "seenCount_other": "{{count}} Shifts marked Seen.",
+      "stillUnseen_one": "{{count}} Shift is still Not seen.",
+      "stillUnseen_other": "{{count}} Shifts are still Not seen.",
+      "timesChanged_one": "{{count}} Shift changed since this page loaded, so it is still Not seen and the page shows the new times.",
+      "timesChanged_other": "{{count}} Shifts changed since this page loaded, so they are still Not seen and the page shows the new times.",
+      "seenNone": "No Shifts were marked Seen.",
+      "seenReload_one": "{{count}} Shift marked Seen. Reload the page to see the latest Shifts.",
+      "seenReload_other": "{{count}} Shifts marked Seen. Reload the page to see the latest Shifts.",
+      "seenNoneReload": "We couldn't check your Shifts. Reload the page to see the latest."
     }
   },
   "landing": {
     "logIn": "Log in",
     "signUp": "Sign up",
     "title": "Weekly staff rotas for UK bars and restaurants",
-    "pitch": "Build the week, publish it, and every Staff Member confirms their Shifts from a private link. No app to install, and staff never need to log in.",
+    "pitch": "Build the week, publish it, and every Staff Member sees their Shifts on a private link. No app to install, and staff never need to log in.",
     "startFree": "Start free",
     "rotaScreenshot": "The Owner's Rota grid for The Red Lion's Kitchen: a Week of Shifts by Staff Member and day, with each Shift's response, Today highlighted and Monday closed",
     "howItWorks": {
@@ -1010,8 +1087,8 @@
         "body": "Publishing puts the week's Shifts on each Staff Member's private Staff Link. Change a Shift later, click Send Updates, and they see what changed."
       },
       "confirm": {
-        "title": "Staff confirm",
-        "body": "Staff Members open their link on their phone and confirm or decline each Shift, saying why if they decline. You see every answer on the Rota."
+        "title": "Staff see their Shifts",
+        "body": "Staff Members open their link on their phone, tap Seen all, or decline a Shift and say why. You see who has seen their Shifts on the Rota."
       }
     },
     "plans": {
@@ -1022,7 +1099,7 @@
         "venue": "One Venue",
         "staff": "Up to 15 Staff Members",
         "rotas": "Weekly Rotas, Publish, Copy Last Week and Send Updates",
-        "responses": "Staff confirm or decline from their Staff Link",
+        "responses": "Staff mark their Shifts Seen or decline from their Staff Link",
         "copyLinks": "Copy each Staff Member's Staff Link to send it yourself"
       }
     }
@@ -1089,7 +1166,9 @@
     },
     "onPhone": {
       "empty": "No Roles yet. Add the jobs at this Venue below.",
-      "pageDescription": "Rename it, move it to another Department, merge it into another Role or archive it."
+      "pageDescription": "Rename it, move it to another Department, merge it into another Role or archive it.",
+      "addButton": "Add a Role",
+      "addDescription": "Staff Members can only be given Roles from this list."
     }
   },
   "departments": {
@@ -1285,7 +1364,8 @@
         "role": "Pick the **Role** for the Shift.",
         "times": "Pick the **Start** and **End** times.",
         "save": "Click **Add Shift**.",
-        "result": "The Shift shows on the Rota. Click it to change or delete it."
+        "result": "The Shift shows on the Rota. Click it to change or delete it.",
+        "daySheet": "Tap a day's heading to see who works that day and who could."
       },
       "tips": {
         "overnight": "A Shift that ends after midnight is an Overnight Shift. Pick an End time marked **(next day)**, such as 02:00.",
@@ -1324,16 +1404,16 @@
       }
     },
     "seeWhosConfirmed": {
-      "title": "See who's confirmed",
+      "title": "See who's seen their Shifts",
       "steps": {
         "open": "Open a **Published** Week on the Rota.",
-        "answer": "Read the badge under each Shift: **Pending** or **Confirmed**. On a phone, a tick means Confirmed and no mark means Pending: open the Shift to read it.",
+        "answer": "Read the badge under each Shift: **Not seen** or **Seen**. On a phone, a tick means Seen and no mark means Not seen: open the Shift to read it.",
         "declined": "Click a **Declined** badge to read the reason, if they gave one. On a phone, open the Shift to read it.",
         "noReply": "**No reply** means the Shift has started and they never answered."
       },
       "tips": {
-        "pending": "Pending means they haven't answered yet. On Free, Rota Ready doesn't remind them, so message anyone still Pending.",
-        "changed": "Change a Shift's day, times or Staff Member and it shows **Pending** until you click **Send Updates**, which tells them and asks for a new answer.",
+        "pending": "Not seen means they haven't tapped Seen all yet. On Free, Rota Ready doesn't remind them, so message anyone still Not seen.",
+        "changed": "Change a Shift's day, times or Staff Member and it shows **Changed** and **Not seen** until you click **Send Updates**, which tells them.",
         "departments": "If you have Departments, each tab shows its own Shifts and answers, so check every tab."
       }
     },
@@ -1342,7 +1422,7 @@
       "steps": {
         "open": "Click a Shift on a **Published** Week.",
         "edit": "Change its day, times or Staff Member, then click **Save changes**.",
-        "changed": "The Shift shows **Changed** and **Pending** on your Rota. Staff still see the old Shift.",
+        "changed": "The Shift shows **Changed** and **Not seen** on your Rota. Staff still see the old Shift.",
         "sendUpdates": "Click **Send Updates**.",
         "confirm": "Click **Send Updates** again to confirm.",
         "tell": "Click **Copy link** next to each Staff Member listed, then tell them what changed."
@@ -1393,7 +1473,7 @@
       "account": "Your account: your email address and password. Supabase handles log-in and keeps only a hash of your password, never the password itself.",
       "venues": "Your Venues: their names, time zones, Departments, Roles, opening hours and special days.",
       "staff": "Your Staff Members: their names, and any email address, phone number, hours, note and unavailable dates you add.",
-      "rota": "Your Rotas: each Shift, and whether a Staff Member confirmed or declined it from their Staff Link."
+      "rota": "Your Rotas: each Shift, and whether a Staff Member has seen or declined it from their Staff Link."
     },
     "history": {
       "title": "Changes to your Rotas",

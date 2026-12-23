@@ -2,7 +2,7 @@ import { formatLocalDate, type StaffMember } from '@rota-ready/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
-import { usePhoneLayout } from '@/features/rota/hooks/phone-layout/phone-layout';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useFocusAfterAddShift } from './use-focus-after-add-shift';
 import { AddShiftForm } from './add-shift-form/add-shift-form';
@@ -14,6 +14,7 @@ interface AddShiftFormDialogProps {
   open: boolean;
   onOpenChange: (isOpen: boolean) => void;
   trigger?: ReactNode;
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 export function AddShiftFormDialog({
@@ -23,6 +24,7 @@ export function AddShiftFormDialog({
   open,
   onOpenChange,
   trigger,
+  onCloseAutoFocus,
 }: AddShiftFormDialogProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
@@ -34,7 +36,7 @@ export function AddShiftFormDialog({
       open={open}
       onOpenChange={onOpenChange}
       trigger={trigger}
-      {...(isPhone ? { onCloseAutoFocus: focusAfter } : {})}
+      {...(onCloseAutoFocus || isPhone ? { onCloseAutoFocus: onCloseAutoFocus ?? focusAfter } : {})}
       title={t('rota.addShift.title')}
       description={t('rota.addShift.description', where)}
     >

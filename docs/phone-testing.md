@@ -6,7 +6,8 @@ Most people will use Rota Ready on a phone, so the Owner tests each PR on one. W
 
 1. Run `pnpm phone-test <pr>` from the main checkout, or `pnpm phone-test <pr> --wifi` when the Owner is on the home Wi-Fi and asks for it.
 2. If it exits with an error, send the Owner its message and stop. Never work around it. In particular, when it says Cloudflare Access is not protecting the address, do not open the tunnel by hand and do not send the link: the seeded password is public and Draft with AI can spend money.
-3. Run only one phone test per PR. Another PR can run beside it. Run `pnpm phone-test:stop <pr>` first for a PR that is already running.
+3. Run only one phone link at a time. Every link is served at the same address, so with two running, Cloudflare sends each request to one copy or the other at random: the page mixes files from both, some requests fail and it spins forever. `pnpm phone-test` refuses to start while another PR's link is running and names it. Run `pnpm phone-test:stop <that pr>` first, but only after the Owner is done with it. Never stop a link you didn't start.
+4. The proxy runs from the main checkout, so every PR gets the current caching headers. Only a PR that changes `.github/scripts/phone-test-proxy.mjs` runs its own copy of it, so that change is what the Owner tests.
 
 ## What to reply
 
@@ -23,6 +24,10 @@ The copy reaches no outside service except gov.uk's public Bank Holiday list. Dr
 ## While the Owner tests
 
 The copy runs your PR's branch as it was when you started it. After you push a fix, stop it and start it again. The computer has to stay on and awake. The Owner's changes in the app are in the PR's own database, which `pnpm phone-test:stop <pr>` drops.
+
+## Why the link never caches
+
+Every PR is served at the same address, so a browser that has seen an earlier PR can keep its files: Vite marks its pre-bundled dependencies `immutable`, and the Owner's phone showed an earlier PR's styles until a private tab was used. The proxy in `.github/scripts/phone-test-proxy.mjs` answers every request with `Cache-Control: no-store` (replacing Vite's own, and dropping `ETag` and `Last-Modified`). On the first page load from a browser after the link starts, it also sends `Clear-Site-Data: "cache"` once and sets a small `phone_test_cache_cleared` cookie so it doesn't repeat. That clears only the cache, never cookies or storage, so the Owner stays signed in. Browsers act on `Clear-Site-Data` only over HTTPS, so the `--wifi` link relies on `no-store` alone: if an old PR's files are still showing there, use a private tab once. Safari on an iPhone may not honour `Clear-Site-Data: "cache"` either, so after the link switches PRs a private tab may still be needed there.
 
 ## When the Owner is done
 

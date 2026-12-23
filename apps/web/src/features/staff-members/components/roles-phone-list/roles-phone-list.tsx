@@ -2,12 +2,15 @@ import { ROLE_LIMIT, type Role } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormDialog } from '@/components/form-dialog/form-dialog';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
+import { Dialog } from '@/components/dialog/dialog';
+import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { rolesByDepartment } from '@/features/departments/utils/roles-by-department/roles-by-department';
-import { AddRoleForm } from '@/features/staff-members/components/add-role-form/add-role-form';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shadcn/components/ui/dialog';
 import { ItemGroup } from '@/shadcn/components/ui/item';
+import { AddRoleDialog } from './add-role-dialog/add-role-dialog';
 import { RolePhonePage } from './role-phone-page/role-phone-page';
 import { RolePhoneRow } from './role-phone-row/role-phone-row';
 
@@ -27,7 +30,7 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
 
   function rows(label: string, shown: Role[]) {
     return (
-      <ItemGroup aria-label={label} className="gap-0 divide-y border-y">
+      <ItemGroup aria-label={label} className="shrink-0 gap-0 divide-y border-y">
         {shown.map((role) => (
           <RolePhoneRow key={role.id} role={role} onOpen={open} />
         ))}
@@ -36,44 +39,51 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      {roles.length === 0 && <p className="text-sm text-muted-foreground">{t('roles.onPhone.empty')}</p>}
-      {roles.length > 0 && departments.length < 2 && rows(t('roles.card.title'), roles)}
-      {roles.length > 0 &&
-        departments.length > 1 &&
-        rolesByDepartment(departments, roles)
-          .filter((group) => group.roles.length > 0)
-          .map(({ department, roles: departmentRoles }) => (
-            <section key={department.id} className="flex flex-col gap-1">
-              <h3 className="text-sm font-medium">{department.name}</h3>
-              {rows(t('roles.card.inDepartment', { department: department.name }), departmentRoles)}
-            </section>
-          ))}
-      <AddRoleForm venueId={venueId} />
-      <p className="text-sm text-muted-foreground">
-        {t('roles.manage.count', { count: roles.length, limit: ROLE_LIMIT })}
-      </p>
-      <FormDialog
-        open={isOpen}
-        onOpenChange={setIsOpen}
-        fullScreenUntil="lg"
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          rowThatOpened.current?.focus();
-        }}
-        title={opened?.name}
-        description={t('roles.onPhone.pageDescription')}
-      >
-        {opened && (
-          <RolePhonePage
-            venueId={venueId}
-            role={opened}
-            roles={roles}
-            departments={departments}
-            onDone={() => setIsOpen(false)}
-          />
-        )}
-      </FormDialog>
-    </div>
+    <>
+      <DialogBody>
+        {roles.length === 0 && <p className="text-sm text-muted-foreground">{t('roles.onPhone.empty')}</p>}
+        {roles.length > 0 && departments.length < 2 && rows(t('roles.card.title'), roles)}
+        {roles.length > 0 &&
+          departments.length > 1 &&
+          rolesByDepartment(departments, roles)
+            .filter((group) => group.roles.length > 0)
+            .map(({ department, roles: departmentRoles }) => (
+              <section key={department.id} className="flex flex-col gap-1">
+                <h3 className="text-sm font-medium">{department.name}</h3>
+                {rows(t('roles.card.inDepartment', { department: department.name }), departmentRoles)}
+              </section>
+            ))}
+        <p className="text-sm text-muted-foreground">
+          {t('roles.manage.count', { count: roles.length, limit: ROLE_LIMIT })}
+        </p>
+      </DialogBody>
+      <DialogFooter>
+        <AddRoleDialog venueId={venueId} />
+      </DialogFooter>
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            rowThatOpened.current?.focus();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{opened?.name}</DialogTitle>
+            <DialogDescription>{t('roles.onPhone.pageDescription')}</DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            {opened && (
+              <RolePhonePage
+                venueId={venueId}
+                role={opened}
+                roles={roles}
+                departments={departments}
+                onDone={() => setIsOpen(false)}
+              />
+            )}
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

@@ -1,7 +1,6 @@
 import {
   closedDayOn,
   closesOn,
-  openingTimesOn,
   shiftTimesIssue,
   untilCloseEndsAt,
   weekDays,
@@ -53,7 +52,6 @@ export function weekClosesOf(weekStart: string, close: DepartmentClose) {
     days: weekDays(weekStart).map((date) => ({
       date,
       closedDay: closedDayOn(date, close),
-      opensAt: openingTimesOn(date, close),
       closesAt: closesOn(date, close),
     })),
   };

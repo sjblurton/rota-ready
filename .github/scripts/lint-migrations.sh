@@ -48,7 +48,7 @@ for file in "${new_migrations[@]}"; do
     fail "$file" "File-wide squawk-ignore-file isn't allowed. Put -- squawk-ignore <rule> above the one statement instead."
   fi
   while IFS=: read -r line_number comment; do
-    fail "$file" "Line $line_number has the comment \"${comment//%/%25}\". A new migration keeps only Prisma's generated headers and -- squawk-ignore <rule>; put the reason in the PR description (docs/adr/0011-no-code-comments.md, AGENTS.md \"Database migrations\")." "$line_number"
+    fail "$file" "Line $line_number has the comment \"${comment//%/%25}\". A new migration keeps only Prisma's generated headers and -- squawk-ignore <rule>; put the reason in the PR description (docs/adr/0027-comments-are-a-last-resort-that-review-challenges.md, AGENTS.md \"Database migrations\")." "$line_number"
   done < <(sed -E 's/\r$//; s/^[[:space:]]+//; s/[[:space:]]+$//' "$file" | grep -nE '^--' | grep -vE "^[0-9]+:($prisma_header|$squawk_ignore)$" || true)
 done
 
@@ -57,6 +57,6 @@ if [ ${#new_migrations[@]} -gt 0 ]; then
 fi
 
 if [ "$failed" -ne 0 ]; then
-  echo "Migrations must run atomically and work with the API that's still running (ADR-0006), and add no comments of their own (ADR-0011)."
+  echo "Migrations must run atomically and work with the API that's still running (ADR-0006), and add no comments of their own (ADR-0027)."
 fi
 exit "$failed"

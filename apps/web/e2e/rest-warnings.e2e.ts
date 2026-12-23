@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -82,8 +82,8 @@ test.describe.serial('Rest warnings on the Rota', () => {
   async function addSamsShift(offset: number, { startTime, endTime }: ShiftTimes) {
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(day(offset))}` }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
-    await dialog.getByLabel('Start').selectOption(startTime);
-    await dialog.getByLabel('End').selectOption(endTime);
+    await pickTime(dialog, 'Start', startTime);
+    await pickTime(dialog, 'End', endTime);
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
     await expect(dialog).toHaveCount(0);
   }

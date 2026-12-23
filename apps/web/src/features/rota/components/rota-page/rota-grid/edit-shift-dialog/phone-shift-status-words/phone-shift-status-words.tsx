@@ -1,7 +1,7 @@
 import { type Shift } from '@rota-ready/shared';
 import { Badge } from '@/shadcn/components/ui/badge';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { usePhoneShiftMarks } from '@/features/rota/components/rota-page/rota-grid/edit-shift-dialog/use-phone-shift-marks/use-phone-shift-marks';
+import { usePhoneShiftMarks } from '@/features/rota/components/rota-page/rota-grid/use-phone-shift-marks/use-phone-shift-marks';
 
 type PhoneShiftStatusWordsProps = { rotaRef: RotaRef; shift: Shift };
 

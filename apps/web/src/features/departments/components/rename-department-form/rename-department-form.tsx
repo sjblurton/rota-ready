@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogFooter } from '@/shadcn/components/ui/dialog';
@@ -39,20 +40,35 @@ export function RenameDepartmentForm({ venueId, department, layout, children, on
     </>
   );
 
-  return (
-    <form
-      noValidate
-      className="flex flex-col gap-3"
-      onSubmit={(event) => void form.handleSubmit((request) => rename.mutate(request))(event)}
-    >
+  const fields = (
+    <>
       <Field data-invalid={!!error}>
         <FieldLabel htmlFor={id}>{t('departments.rename.newName', { name: department.name })}</FieldLabel>
         <Input id={id} aria-invalid={!!error} aria-describedby={`${id}-error`} {...form.register('name')} />
         <FieldError id={`${id}-error`} errors={[error]} />
       </Field>
       {children}
-      {layout === 'row' && <div className="flex justify-end gap-2">{buttons}</div>}
-      {layout === 'dialog' && <DialogFooter>{buttons}</DialogFooter>}
+    </>
+  );
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-3"
+      onSubmit={(event) => void form.handleSubmit((request) => rename.mutate(request))(event)}
+    >
+      {layout === 'row' && (
+        <>
+          {fields}
+          <div className="flex justify-end gap-2">{buttons}</div>
+        </>
+      )}
+      {layout === 'dialog' && (
+        <>
+          <DialogBody>{fields}</DialogBody>
+          <DialogFooter>{buttons}</DialogFooter>
+        </>
+      )}
     </form>
   );
 }

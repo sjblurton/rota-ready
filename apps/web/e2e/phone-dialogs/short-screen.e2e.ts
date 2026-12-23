@@ -12,8 +12,8 @@ for (const width of phoneWidths) {
       await expectInsideTheScreen(dialog().getByRole('button', { name: 'Add Shift' }), keyboardOpenHeight);
       await expectInsideTheScreen(dialog().getByRole('button', { name: 'Cancel' }), keyboardOpenHeight);
       await expectInsideTheScreen(dialog().getByRole('heading', { name: 'Add a Shift' }), keyboardOpenHeight);
-      await dialog().getByLabel('End').focus();
-      await expect(dialog().getByLabel('End')).toBeInViewport();
+      await dialog().getByLabel('End hour').focus();
+      await expect(dialog().getByLabel('End hour')).toBeInViewport();
       await setScreen({ width, height: phoneHeight });
     });
 
@@ -29,7 +29,7 @@ for (const width of phoneWidths) {
       });
 
       test('a field the Owner taps into stays above the buttons', async () => {
-        await dialog().getByLabel('End').focus();
+        await dialog().getByLabel('End hour').focus();
         await phone.page.keyboard.press('Tab');
         await phone.page.keyboard.press('Tab');
         await expect(dialog().getByLabel('Notes (optional)')).toBeFocused();

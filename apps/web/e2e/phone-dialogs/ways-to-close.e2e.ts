@@ -1,3 +1,4 @@
+import { pickTime } from '../journey-page';
 import { expect, test } from '@playwright/test';
 import { onAPhone, phoneWidths } from './setup';
 
@@ -15,10 +16,8 @@ for (const width of phoneWidths) {
         way: 'a saved Shift',
         close: async () => {
           const start = startOfNextSavedShift();
-          await dialog().getByLabel('Start').selectOption(`${start}:00`);
-          await dialog()
-            .getByLabel('End')
-            .selectOption(`${start + 2}:00`);
+          await pickTime(dialog(), 'Start', `${start}:00`);
+          await pickTime(dialog(), 'End', `${start + 2}:00`);
           await dialog().getByRole('button', { name: 'Add Shift' }).click();
           await expect(dialog()).toBeHidden();
         },
@@ -32,8 +31,8 @@ for (const width of phoneWidths) {
           pageBefore = await reachTheRotaByLinks();
           await addShiftButton().click();
           await expect(dialog()).toBeVisible();
-          await dialog().getByLabel('Start').selectOption('09:00');
-          await dialog().getByLabel('End').selectOption('12:00');
+          await pickTime(dialog(), 'Start', '09:00');
+          await pickTime(dialog(), 'End', '12:00');
           await phone.page.evaluate(() => {
             Object.assign(globalThis, { popstates: 0 });
             addEventListener('popstate', () =>

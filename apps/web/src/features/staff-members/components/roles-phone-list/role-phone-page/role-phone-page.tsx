@@ -17,7 +17,7 @@ export function RolePhonePage({ venueId, role, roles, departments, onDone }: Rol
   const otherDepartments = departments.filter((department) => department.id !== role.departmentId);
 
   return (
-    <div className="flex flex-col gap-6 divide-y [&>*:not(:first-child)]:pt-6">
+    <div className="flex flex-col gap-6 divide-y [&>*:not(:last-child)]:pb-6">
       <RenameRoleForm venueId={venueId} role={role} layout="page" onDone={onDone} />
       {otherDepartments.length > 0 && (
         <MoveRoleForm venueId={venueId} role={role} others={otherDepartments} layout="page" onDone={onDone} />

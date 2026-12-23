@@ -22,7 +22,10 @@ export function base(root: string, codeStyle: ESLint.Plugin) {
     { plugins: { 'code-style': codeStyle } },
     {
       rules: {
-        'code-style/no-comments': 'error',
+        '@typescript-eslint/ban-ts-comment': [
+          'error',
+          { 'ts-ignore': true, 'ts-expect-error': 'allow-with-description', minimumDescriptionLength: 10 },
+        ],
         'no-duplicate-imports': 'error',
         curly: ['error', 'all'],
         'no-console': 'error',

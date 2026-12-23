@@ -2,7 +2,10 @@ import { DEPARTMENT_LIMIT, type Department } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormDialog } from '@/components/form-dialog/form-dialog';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
+import { Dialog } from '@/components/dialog/dialog';
+import { DialogContent } from '@/components/dialog-content/dialog-content';
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shadcn/components/ui/dialog';
 import { ItemGroup } from '@/shadcn/components/ui/item';
 import { AddDepartmentDialog } from '@/features/departments/components/add-department-dialog/add-department-dialog';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
@@ -23,34 +26,39 @@ export function DepartmentsPhoneList({ venueId }: { venueId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      {departments.length > 1 && (
-        <ItemGroup aria-label={t('departments.card.title')} className="gap-0 divide-y border-y">
-          {departments.map((department) => (
-            <DepartmentPhoneRow key={department.id} department={department} onOpen={open} />
-          ))}
-        </ItemGroup>
-      )}
-      {departments.length <= 1 && <p className="text-sm text-muted-foreground">{t('departments.onPhone.single')}</p>}
-      {departments.length > 1 && (
-        <p className="text-sm text-muted-foreground">
-          {t('departments.card.count', { count: departments.length, limit: DEPARTMENT_LIMIT })}
-        </p>
-      )}
-      <AddDepartmentDialog venueId={venueId} />
-      <FormDialog
-        open={isOpen}
-        onOpenChange={setIsOpen}
-        fullScreenUntil="lg"
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          rowThatOpened.current?.focus();
-        }}
-        title={opened?.name}
-        description={t('departments.onPhone.pageDescription')}
-      >
-        {opened && <DepartmentPhonePage venueId={venueId} department={opened} onDone={() => setIsOpen(false)} />}
-      </FormDialog>
-    </div>
+    <>
+      <DialogBody>
+        {departments.length > 1 && (
+          <ItemGroup aria-label={t('departments.card.title')} className="shrink-0 gap-0 divide-y border-y">
+            {departments.map((department) => (
+              <DepartmentPhoneRow key={department.id} department={department} onOpen={open} />
+            ))}
+          </ItemGroup>
+        )}
+        {departments.length <= 1 && <p className="text-sm text-muted-foreground">{t('departments.onPhone.single')}</p>}
+        {departments.length > 1 && (
+          <p className="text-sm text-muted-foreground">
+            {t('departments.card.count', { count: departments.length, limit: DEPARTMENT_LIMIT })}
+          </p>
+        )}
+      </DialogBody>
+      <DialogFooter>
+        <AddDepartmentDialog venueId={venueId} layout="footer" />
+      </DialogFooter>
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            rowThatOpened.current?.focus();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{opened?.name}</DialogTitle>
+            <DialogDescription>{t('departments.onPhone.pageDescription')}</DialogDescription>
+          </DialogHeader>
+          {opened && <DepartmentPhonePage venueId={venueId} department={opened} onDone={() => setIsOpen(false)} />}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

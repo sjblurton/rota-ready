@@ -7,6 +7,7 @@ import { SpecialDaysCard } from '@/features/special-days/components/special-days
 import { RolesPhoneList } from '@/features/staff-members/components/roles-phone-list/roles-phone-list';
 import { ItemGroup } from '@/shadcn/components/ui/item';
 import { RenameVenueForm } from '../rename-venue-form/rename-venue-form';
+import { SettingsCardBody } from './settings-card-body/settings-card-body';
 import { SettingsMenuLine } from './settings-menu-line/settings-menu-line';
 import { useSettingsSummaries } from './use-settings-summaries/use-settings-summaries';
 
@@ -28,13 +29,25 @@ export function SettingsMenu({ venueId }: { venueId: string }) {
           {() => <RolesPhoneList venueId={venueId} />}
         </SettingsMenuLine>
         <SettingsMenuLine heading={t('managers.card.title')} summary={summaries.managers}>
-          {() => <ManagersCard venueId={venueId} />}
+          {() => (
+            <SettingsCardBody>
+              <ManagersCard venueId={venueId} />
+            </SettingsCardBody>
+          )}
         </SettingsMenuLine>
         <SettingsMenuLine heading={t('settings.onPhone.openingHours')} summary={summaries.openingHours}>
-          {() => <UsualWeekCard venueId={venueId} />}
+          {() => (
+            <SettingsCardBody>
+              <UsualWeekCard venueId={venueId} />
+            </SettingsCardBody>
+          )}
         </SettingsMenuLine>
         <SettingsMenuLine heading={t('specialDays.cardTitle')} summary={summaries.specialDays}>
-          {() => <SpecialDaysCard venueId={venueId} />}
+          {() => (
+            <SettingsCardBody>
+              <SpecialDaysCard venueId={venueId} />
+            </SettingsCardBody>
+          )}
         </SettingsMenuLine>
       </ItemGroup>
     </div>
