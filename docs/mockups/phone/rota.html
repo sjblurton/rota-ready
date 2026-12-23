@@ -1,132 +1,271 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
 <title>Phone rota mock-up</title>
-<meta name="claude:search" content="A tappable mock-up of a weekly staff rota for phones. Each person's name sits above their own row of seven days, so the whole week fits without scrolling sideways. Tap a shift, a day or a name to open a full-screen page with its buttons at the bottom. White with dark green, like a staff scheduling app. All staff and shifts are made up.">
+<meta name="claude:search" content="A tappable mock-up of a weekly staff rota for phones. Each person's name sits above their own row of seven days, so the whole week fits without scrolling sideways. A slim header and three full-width tabs sit above the week. Tap a shift, a day or a name to open a full-screen page with its buttons at the bottom. White with dark green, like a staff scheduling app. All staff and shifts are made up.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
 <style>
-:root{color-scheme:light;--bg:#fff;--ink:#161616;--soft:#646464;--line:#e3e3e3;--fill:#f5f6f5;--green:#005842;--on:#fff;--shift:#dcefe8;--away:#fdebed;--awayink:#9c1239;--shut:#e7e5e4;--warn:#fff3c8;--warnink:#7a3d05;--red:#b4141b}
+:root{color-scheme:light;--bg:oklch(1 0 0);--ink:oklch(.145 0 0);--soft:oklch(.556 0 0);--line:oklch(.922 0 0);--fill:oklch(.97 0 0);--green:oklch(.4 .085 172);--on:oklch(.985 0 0);--shift:oklch(.935 .023 172);--red:oklch(.505 .213 27.518);--cover:oklch(.46 .17 300);
+--today:oklch(.932 .032 255.585);--todayink:oklch(.379 .146 265.522);--todayline:oklch(.546 .245 262.881);--past:oklch(.97 0 0);--pastink:oklch(.439 0 0);--shut:oklch(.923 .003 48.717);--shutink:oklch(.268 .007 34.298);--shutline:oklch(.553 .013 58.071);
+--away:oklch(.941 .03 12.58);--awayink:oklch(.41 .159 10.272);--awayline:oklch(.586 .253 17.585);--partaway:oklch(.969 .015 12.422);--warn:oklch(.962 .059 95.617);--warnink:oklch(.414 .112 45.904);--warnline:oklch(.555 .163 48.998)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Geist,system-ui,sans-serif;overflow-x:clip}
-main{max-width:620px;margin:auto;padding:16px 0 110px}
-header,.warn,.tip,.foot{margin-inline:16px}
-h1{font-size:26px;line-height:1.1;margin:0 0 4px}h2{font-size:22px;line-height:1.15;margin:0}h3{font-size:16px;margin:22px 0 6px}
+main{max-width:620px;margin:auto;padding:0 0 84px}
+h1{font-size:26px;line-height:1.1;margin:0}h2{font-size:22px;line-height:1.15;margin:0}h2:focus{outline:0}h3{font-size:16px;margin:22px 0 6px}
 p{margin:0}.soft{color:var(--soft);font-size:14px}
 button,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 14px}
 :focus-visible{outline:3px solid var(--green);outline-offset:1px}
-.warn,.alert{background:var(--warn);color:var(--warnink);border-radius:10px}
-.warn{margin-top:14px;padding:0 12px}.warn summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
-.warn ul{list-style:none;margin:0;padding:0 0 8px}.warn button{width:100%;text-align:start;background:none;border:0;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:0;padding:8px 0;font-size:14px}
-.week{margin-top:14px}
-.days,.cells{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
-.days{position:sticky;top:0;z-index:2;background:var(--bg);border-block:1px solid var(--line);padding-inline:6px}
-.days button{border:0;border-radius:0;padding:5px 0;text-align:center;font-size:13px;line-height:1.25;color:var(--soft);background:none}
-.days b{display:block;font-size:17px;color:var(--ink)}
-.person{border-bottom:1px solid var(--line);padding:0 6px 8px}
-.name{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;background:none;padding:4px 8px;text-align:start}
-.name b{font-weight:650}.name span{font-size:14px;color:var(--soft);white-space:nowrap}.name .over{color:var(--red);font-weight:600}
-.cells{gap:3px}.cells .on.bad{box-shadow:inset 0 0 0 1.5px #b45309}.bad .tri{stroke:#9a3d00}.cells .on.no{background:#b4141b;color:#fff}.no .tri{stroke:#fff}.cells .part{background:linear-gradient(to bottom right,var(--away) 50%,var(--fill) 50.5%)}.cells .away{font-weight:600}
-.cell{display:flex;flex-direction:column;gap:3px}.cell button{flex:1}
-.cells button{min-height:48px;padding:5px 0;border:0;border-radius:6px;background:var(--fill);font-size:13px;line-height:1.3;text-align:center;font-variant-numeric:tabular-nums;color:var(--soft);position:relative}
-.cells .shut{background:var(--shut)}.cells .away{background:var(--away);color:var(--awayink)}
-.cells .on{background:var(--shift);color:var(--ink);font-weight:600}
-.icons{display:flex;justify-content:center;gap:4px;margin-top:2px}.icons svg,.name svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.name svg{vertical-align:-2px}
-.name .mark{color:#2e1a00}.cells .memo{position:absolute;top:-10px;left:-3px;width:18px;height:20px;border-radius:3px;background:var(--ink);border:2px solid var(--bg);display:grid;align-content:center;gap:2px;padding:0 3px}.memo i{height:2px;background:var(--bg)}
-.tip{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:0 12px}.tip summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--green);font-weight:600}.tip ul{margin:0 0 12px;padding-left:20px;font-size:15px}
-.foot{margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.alert{background:var(--warn);color:var(--warnink);border-radius:10px}
+.apphead{position:relative;display:flex;align-items:center;gap:8px;height:46px;padding:0 6px 0 16px;border-bottom:1px solid var(--line)}
+.logo{width:24px;height:24px;border-radius:6px;background:var(--green);color:var(--on);display:grid;place-items:center}
+.apphead strong{flex:1;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon{width:44px;padding:0;border:0;background:none;display:grid;place-items:center}.icon svg{width:22px;height:22px}
+#menu{position:absolute;right:8px;top:44px;z-index:5;width:250px;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0002;padding:6px}
+#menu[hidden]{display:none}#menu p{padding:8px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}#menu button{display:flex;align-items:center;gap:10px;width:100%;border:0;text-align:start}#menu svg{width:18px;height:18px}
+.tabs{display:flex;background:var(--fill);border-radius:10px;padding:3px;margin:6px 12px;height:50px}.tabs button{flex:1;border:0;background:none;padding:0}.tabs [aria-pressed=true]{background:var(--bg);font-weight:600;box-shadow:0 1px 3px #0002}
+.weekrow{display:flex;align-items:center;justify-content:space-between;padding:0 6px}
+.weekrow h1 button{border:0;background:none;padding:0 6px;font-weight:700;white-space:nowrap}
+.arrow{width:44px;padding:0;border:0;background:none;font-size:28px;line-height:1;color:var(--soft)}
+.subrow{display:flex;justify-content:center;align-items:center;gap:10px;height:36px}
+.subrow select{display:inline-block;width:auto;min-height:32px;margin:0;padding:2px 6px;font-size:14px;font-weight:550}
+.badge{font-size:13px;font-weight:600;border-radius:99px;padding:2px 10px;background:var(--fill)}.badge.pub{background:var(--green);color:var(--on)}
+.warn{background:var(--warn);color:var(--warnink);margin:8px 0}.warn summary{min-height:40px;display:flex;align-items:center;gap:8px;padding:0 16px;font-weight:600;cursor:pointer;list-style:none}.warn summary::-webkit-details-marker{display:none}.warn summary svg{width:18px;height:18px}
+.warn ul{list-style:none;margin:0;padding:0 16px}.warn li{border-top:1px solid color-mix(in srgb,currentColor 25%,transparent)}.warn li button{width:100%;text-align:start;background:none;border:0;border-radius:0;padding:10px 0;font-size:16px;line-height:1.4}
+.warn .still{padding:10px 16px;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+.days,.cells{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding-inline:6px}
+.days{position:sticky;top:0;z-index:2;background:var(--bg);border-block:1px solid var(--line)}
+.days button{border:0;border-radius:0;padding:4px 0 3px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-size:13px;line-height:1.25;color:var(--soft);background:none}
+.days b{display:block;font-size:17px;color:var(--ink)}.days .marks{display:flex;gap:3px;height:14px}.days svg{width:12px;height:12px}
+.days .past{background:var(--past);color:var(--pastink)}.days .past b{color:var(--pastink)}.days .closed{background:var(--shut);color:var(--shutink)}.days .now{background:var(--today);color:var(--todayink)}.days .now b{color:var(--todayink)}
+.empty{display:grid;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}.empty button{min-height:64px;font-size:18px;font-weight:600}.empty .main{background:var(--green);color:var(--on);border-color:var(--green)}
+.person{border-bottom:1px solid var(--line)}
+.name{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;background:none;padding:0 14px;text-align:start}
+.name b{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.name span{font-size:14px;color:var(--soft);white-space:nowrap;display:flex;align-items:center;gap:4px}.name .over{color:var(--warnink);font-weight:650}
+.cell{display:flex;flex-direction:column;gap:3px;padding:3px 1.5px 5px}.cell>*{flex:1}
+.cell.past{background:var(--past)}.cell.closed{background:none}.cell.past.closed{background:var(--past)}.cell.now{box-shadow:inset 1.5px 0 var(--todayline),inset -1.5px 0 var(--todayline)}
+.cells button,.gone{min-height:52px;width:100%;padding:4px 0;border:2px solid transparent;border-radius:6px;background:var(--fill);font-size:13px;line-height:1.3;text-align:center;font-variant-numeric:tabular-nums;color:color-mix(in oklab,var(--soft) 60%,var(--bg))}
+.cells .add{font-size:18px}.cells .past .add:not(.shut,.away,.part){background:var(--bg)}
+.cells .shut{background:var(--shut);color:color-mix(in oklab,var(--shutline) 55%,var(--shut))}
+.cells .away{background:var(--away);color:var(--awayink);font-weight:600}.cells .part{background:linear-gradient(to bottom right,var(--away) 50%,var(--fill) 50.5%) border-box;color:var(--soft)}
+.cells .on{background:var(--shift);color:var(--ink);font-weight:700}
+.cells .on.shutday{background:var(--shut)}
+.cells .on.bad{border-color:var(--warnline)}
+.cells .on.drafted{border:2px dashed var(--green)}
+.cells .on.cover{background:var(--cover);color:var(--on)}
+.gone{display:flex;flex-direction:column;justify-content:center;background:none;border:1px dashed var(--soft);color:var(--soft);text-decoration:line-through}
+.icons{display:flex;justify-content:center;align-items:center;gap:2px;margin-top:2px;height:14px}.icons svg{width:13px;height:13px}.icons em{font-style:normal;font-size:11px;font-weight:700}
+.states{margin:40px 12px 0;border:2px dashed var(--line);border-radius:10px;padding:10px}.states div{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.states button{font-size:14px}.states li{font-size:14px}
 dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;background:var(--bg);color:var(--ink)}
 dialog[open]{display:flex;flex-direction:column}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:8px;padding:10px 16px 10px 8px;border-bottom:1px solid var(--line)}
 .body{flex:1;overflow-y:auto;padding:16px}
 .acts{display:flex;gap:10px;padding:12px 16px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .acts button{min-height:50px;flex:1;font-weight:600}.acts .main{flex:2;background:var(--green);color:var(--on);border-color:var(--green)}.acts button:disabled{opacity:.45}.acts .del{color:var(--red)}
+.back{border:0;background:none;font-size:22px;line-height:1;width:44px;flex:none;padding:0;align-self:flex-start}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 label{display:block;font-weight:550;font-size:15px;margin-bottom:14px}
 select,textarea{display:block;width:100%;min-height:48px;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;font-weight:400}
 .tick{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 10px}.tick input{width:24px;height:24px;accent-color:var(--green)}
+.marklist{list-style:none;margin:0 0 14px;padding:0 0 6px;border-bottom:1px solid var(--line)}.marklist li{display:flex;align-items:center;gap:10px;margin-bottom:6px;font-weight:550}.marklist svg{width:18px;height:18px}.marklist .cover{color:var(--cover)}.unnote{background:var(--away);color:var(--awayink);border-radius:10px;padding:10px 12px;font-size:15px;font-weight:600;margin-bottom:8px}
+.acts .wide{flex-basis:100%}.acts.wrap{flex-wrap:wrap}
 .alert{padding:10px 12px;font-size:15px;margin-bottom:8px}
-.list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:8px 0;min-height:56px}.list small{display:block;font-size:14px;color:var(--soft)}.list .no{color:var(--awayink)}
-table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:start;padding:10px 4px;border-bottom:1px solid var(--line)}td b{color:var(--green)}
-.bar{position:fixed;inset:auto 0 0;z-index:2;background:var(--bg);border-top:1px solid var(--line)}.bar .acts{border:0;max-width:620px;margin:auto;padding-top:9px;padding-bottom:max(9px,env(safe-area-inset-bottom))}.more button{width:100%;min-height:56px;text-align:start;margin-bottom:10px}
-#toast{position:fixed;left:16px;right:16px;bottom:80px;max-width:588px;margin:auto;display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 8px 6px 16px;z-index:3}#toast[hidden]{display:none}#toast button{background:none;border:0;font-weight:700}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:8px 0;min-height:64px}.list b{font-weight:650}.list small{display:block;font-size:14px;color:var(--soft)}.list .over{color:var(--warnink);font-weight:650}.list .un{color:var(--awayink)}
+.remove{width:100%;min-height:50px;margin-top:24px;background:var(--red);border-color:var(--red);color:var(--on);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:start;padding:10px 4px;border-bottom:1px solid var(--line)}td b{color:var(--green)}td small{display:block;font-size:14px;color:var(--soft)}
+.bar{position:fixed;inset:auto 0 0;z-index:2;background:var(--bg);border-top:1px solid var(--line)}.bar[hidden]{display:none}.bar .acts{border:0;max-width:620px;margin:auto;padding-top:9px;padding-bottom:max(9px,env(safe-area-inset-bottom))}.more button{width:100%;min-height:68px;font-size:18px;font-weight:600;margin-bottom:12px}
+#ask{border:0;border-radius:14px;padding:20px;width:min(340px,calc(100vw - 32px));height:fit-content;margin:auto}#ask[open]{display:block}#ask::backdrop{background:#0008}#ask .acts{border:0;padding:20px 0 0}
+.keys{list-style:none;margin:0 0 18px;padding:0 0 14px;border-bottom:1px solid var(--line)}.keys li{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:15px;line-height:1.35}
+.sw{width:32px;height:32px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;flex:none}.sw svg{width:18px;height:18px}
+.steps{padding-left:20px;margin:0}.steps li{margin-bottom:6px}
+#toast{position:fixed;left:16px;right:16px;bottom:80px;max-width:588px;margin:auto;display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 8px 6px 16px;z-index:3}#toast[hidden]{display:none}#toast button{color:inherit;background:none;border:0;font-weight:700}
 @media(min-width:700px){dialog{width:480px;height:min(760px,92vh);margin:auto;border-radius:14px}dialog::backdrop{background:#0008}}
 </style></head><body>
+<header class="apphead"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 7h10M5 12h14M5 17h7"/></svg></span><strong>The Red Lion</strong><button class="icon" data-help aria-label="How does this work?"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></button><button class="icon" id="menubtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<div id="menu" hidden><p class="soft">sam@redlion.example</p><button data-say>Upgrade to Pro</button><button data-say>Help</button><button data-say>Privacy</button><button data-say>Log out</button></div></header>
 <main>
-<header><h1>28 Dec to 3 Jan</h1><p class="soft">Kitchen. A mock-up with made-up staff.</p></header>
-<details class="warn" id="warn"><summary id="wcount"></summary><ul id="wlist"></ul></details>
-<section class="week" aria-label="Rota"><div class="days" id="days"></div><div id="rows"></div></section>
-<details class="tip"><summary>What to try</summary><ul><li>Tap a shift to change it, or an empty day to add one.</li><li>Leo has a split shift on Thursday. To add a second shift to a day, open the first one.</li><li>Tap a day at the top to see who's working and who's free.</li><li>Tap a name to see their week and their last four weekends.</li><li>Pink with Off means Unavailable all day. Half pink means part of the day. Grey means closed. An orange border and triangle mean a warning. A small page means it has a note. A tick means confirmed, and red with a cross means declined.</li></ul></details>
-<div class="foot"><p class="soft">Changes here aren't saved.</p><button id="reset">Start again</button></div>
+<nav class="tabs" aria-label="Page"><button data-tab="Rota" aria-pressed="true">Rota</button><button data-tab="Settings">Settings</button><button data-tab="Staff">Staff</button></nav>
+<p id="other" class="soft" style="padding:24px 16px" hidden></p>
+<div id="rota">
+<div class="weekrow"><button class="arrow" data-week="-1" aria-label="Previous Week">‹</button><h1><button id="title"></button></h1><button class="arrow" data-week="1" aria-label="Next Week">›</button></div>
+<div class="subrow"><select id="dept" aria-label="Department"><option>Kitchen</option><option>Bar</option></select><span class="badge" id="badge"></span></div>
+<details class="warn" id="warn"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17v.1"/></svg><span id="wcount"></span></summary><ul id="wlist"></ul><p class="still">You can still save and Publish.</p></details>
+<section aria-label="Rota"><div class="days" id="days"></div><div id="bigs"></div><div id="rows"></div></section>
+</div>
+<aside class="states" aria-label="Mock-up states"><p class="soft"><b>Mock-up only, not part of the design.</b> Jump to a state:</p><div id="states"></div><p class="soft">Changes aren't saved. <button id="reset">Start again</button></p></aside>
 </main>
-<div class="bar"><div class="acts"><button id="more">More</button><button class="main" id="pub">Publish</button></div></div>
+<div class="bar" id="bar"><div class="acts"><button id="more">More</button><button class="main" id="pub">Publish</button></div></div>
 <dialog id="dlg" aria-labelledby="dtitle"></dialog>
+<dialog id="ask" aria-labelledby="atitle"></dialog>
 <div id="toast" role="status" hidden><span id="tmsg"></span><button id="undo">Undo</button></div>
 <script>
 {
-const $=i=>document.getElementById(i),DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],DATES=[28,29,30,31,1,2,3],DAY=1440;
-const CLOSE=[null,1350,1470,1350,1470,1470,1350];
+const $=i=>document.getElementById(i),DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],DAY=1440;
+const CLOSE=[1350,1350,1470,1350,1470,1470,1350];
+const WEEKS=[
+ {title:'21 to 27 Dec',dates:['21 Dec','22 Dec','23 Dec','24 Dec','25 Dec','26 Dec','27 Dec'],published:true,today:2,closed:[0,4],bank:{4:'Christmas Day'},weekends:['19 Dec','12 Dec','5 Dec','28 Nov']},
+ {title:'28 Dec to 3 Jan',dates:['28 Dec','29 Dec','30 Dec','31 Dec','1 Jan','2 Jan','3 Jan'],published:false,today:-1,closed:[0],bank:{0:'Boxing Day (substitute day)',4:'New Year’s Day'},weekends:['26 Dec','19 Dec','12 Dec','5 Dec']},
+ {title:'4 to 10 Jan',dates:['4 Jan','5 Jan','6 Jan','7 Jan','8 Jan','9 Jan','10 Jan'],published:false,today:-1,closed:[0],bank:{},weekends:['2 Jan','26 Dec','19 Dec','12 Dec']}];
 const all=[[0,DAY]],morn=[[0,720]],late=[[1320,DAY]];
 const STAFF=[
- {n:'Dan Price',r:'Kitchen Porter',t:15,m:20,un:{},w:['xo','oo','xx','oo']},
- {n:'Ellie Ward',r:'Chef',t:20,m:30,un:{4:all},w:['xx','ox','oo','xx']},
- {n:'Ivy Cole',r:'Chef',t:30,m:40,un:{},w:['xx','xx','xo','xx']},
- {n:'Kit Morgan',r:'Kitchen Porter',t:12,m:15,un:{0:all,1:all},w:['oo','xo','xx','ox']},
- {n:'Leo Grant',r:'Chef',t:24,m:35,un:{},w:['ox','xx','xx','oo']},
- {n:'Marek Nowak',r:'Kitchen Porter',t:30,m:40,un:{},w:['xx','xo','xx','xo']},
- {n:'Priya Shah',r:'Head Chef',t:40,m:48,un:{0:late,1:late,2:late,3:late,4:late,5:late,6:late},w:['xo','xx','oo','xo']},
- {n:'Tom Okafor',r:'Chef',t:35,m:45,un:{0:morn,1:morn,2:morn,3:morn,4:morn},w:['xx','oo','xx','xx']}];
-const START=[[0,5,660,960],[0,6,720,0],[1,1,840,0],[1,6,660,1140],[2,2,660,1140],[2,4,840,0],[2,5,660,1140],[3,2,1020,1350],[3,5,1020,0],[3,6,600,900],[4,3,480,840],[4,3,960,1380],[4,4,660,1140],[4,6,840,0],[5,1,1020,0],[5,2,1020,0],[5,3,1020,0],[5,5,1020,0],[6,1,660,1140],[6,2,660,1140],[6,3,660,1140],[6,5,660,1140],[7,2,840,0],[7,3,840,0],[7,5,840,0],[7,6,840,0]].map(([p,d,s,e],id)=>({id,p,d,s,e,c:e===0,a:p===4&&d===4?'no':[1,3,6].includes(p)?'yes':'',note:p===2&&d===5?'New menu starts today':p===6&&d===1?'Stock count first':''}));
-const BIG=[["New Year's Eve, this Thursday",'31 Dec 2025'],["New Year's Day, this Friday",'1 Jan 2026'],['Summer bank holiday','31 Aug 2026'],['Spring bank holiday','25 May 2026']];
-const HOL=['oxoo','xoxo','xxox','ooxo','oxxo','xoxx','xoox','xxxo'];
-let shifts=structuredClone(START),next=100,before=null,timer;
+ {n:'Dan Price',r:'Kitchen Porter',t:15,m:20,un:[{},{},{}],w:['xo','oo','xx','oo']},
+ {n:'Ellie Ward',r:'Chef',t:20,m:30,un:[{3:all,5:late},{4:all},{}],w:['xx','ox','oo','xx']},
+ {n:'Ivy Cole',r:'Chef',t:30,m:40,un:[{5:morn},{},{}],w:['xx','xx','xo','xx']},
+ {n:'Kit Morgan',r:'Kitchen Porter',t:12,m:15,un:[{3:late,5:all},{0:all,1:all},{2:morn}],w:['oo','xo','xx','ox']},
+ {n:'Leo Grant',r:'Chef',t:24,m:35,un:[{},{},{}],w:['ox','xx','xx','oo']},
+ {n:'Marek Nowak',r:'Kitchen Porter',t:30,m:40,un:[{},{},{5:all}],w:['xx','xo','xx','xo']},
+ {n:'Priya Shah',r:'Head Chef',t:40,m:48,un:[{},{1:late,2:late,3:late,4:late,5:late},{}],w:['xo','xx','oo','xo']},
+ {n:'Tom Okafor',r:'Chef',t:35,m:45,un:[{},{1:morn,2:morn,3:morn,4:morn},{}],w:['xx','oo','xx','xx']},
+ {n:'Sam Reed',r:'Chef',t:16,m:24,un:[{},{},{}],w:['oo','xo','oo','ox'],spare:true}];
+const make=(rows,first)=>rows.map(([p,d,s,e,more],i)=>({id:first+i,p,d,s,e,c:e===0,a:'',note:'',changed:false,drafted:false,...more}));
+const seen={a:'yes'},unseen={a:'none'};
+const PUBLISHED=make([
+ [0,1,660,960,seen],[0,3,720,0,unseen],[0,5,660,1140,seen],
+ [1,1,840,0,unseen],[1,6,660,1140,seen],
+ [2,2,660,1140,seen],[2,4,660,960,{a:'yes'}],[2,5,660,1140,{a:'none',changed:true,note:'New menu starts today'}],
+ [3,2,1020,1350,unseen],[3,3,1020,0,{a:'cover',reason:'Family wedding that evening',changed:true,note:'Ask about the late bus'}],[3,6,600,900,seen],
+ [4,3,480,840,seen],[4,3,960,1380,{a:'none',changed:true}],[4,6,840,0,seen],
+ [5,1,1020,0,unseen],[5,2,1020,0,{a:'cover'}],[5,3,1020,0,seen],[5,5,1020,0,unseen],
+ [6,1,660,1140,seen],[6,2,720,1200,{a:'yes',changed:true,note:'Stock count first'}],[6,3,660,1140,seen],[6,5,660,1140,seen],
+ [7,2,840,0,unseen],[7,3,840,0,seen],[7,5,840,0,seen],[7,6,840,0,seen]],0);
+const DRAFT=make([[0,5,660,960],[0,6,720,0],[1,1,840,0],[1,6,660,1140],[2,2,660,1140],[2,4,840,0],[2,5,660,1140,{note:'New menu starts today'}],[3,2,1020,1350],[3,5,1020,0],[3,6,600,900],[4,3,480,840],[4,3,960,1380],[4,4,660,1140],[4,6,840,0],[5,1,1020,0],[5,2,1020,0],[5,3,1020,0],[5,5,1020,0],[6,1,660,1140],[6,2,660,1140],[6,3,660,1140],[6,5,660,1140],[7,2,840,0],[7,3,840,0],[7,5,840,0],[7,6,840,0]],100);
+const fresh=()=>[structuredClone(PUBLISHED),structuredClone(DRAFT),[]];
+const GONE=()=>[[{p:1,d:3,s:660,e:1140,c:false}],[],[]];
+const BIG=[['Christmas Eve','24 Dec 2025',[0]],['Christmas Day','25 Dec 2025',[0]],['Boxing Day','26 Dec 2025',[1]],['New Year’s Eve','31 Dec 2025',[1]],['New Year’s Day','1 Jan 2026',[1]],['Easter Sunday','5 Apr 2026',[]],['Spring bank holiday','25 May 2026',[]],['Summer bank holiday','31 Aug 2026',[]]];
+const HOL=['ox-ox-xx','xo-x-oxo','xx-oxx-o','oox-o-xo','oxx-ox-x','xoxxo-ox','xoo-xx-o','xxx-oxox','--------'];
+let weeks=fresh(),shifts=weeks[0],wk=0,gone=GONE(),next=200,off=new Set(),before=null,timer;
 const hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const end=x=>x.c?(CLOSE[x.d]??1350):x.e<=x.s?x.e+DAY:x.e;
 const len=x=>end(x)-x.s,dur=m=>Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'');
-const day=d=>DAYS[d]+' '+DATES[d]+(d<4?' Dec':' Jan'),times=x=>hm(x.s)+'–'+(x.c?'close':hm(end(x)));
+const W=()=>WEEKS[wk],day=d=>DAYS[d]+' '+W().dates[d],times=x=>hm(x.s)+'–'+(x.c?'close':hm(end(x)));
 const of=p=>shifts.filter(x=>x.p===p).sort((a,b)=>a.d-b.d||a.s-b.s),hours=p=>of(p).reduce((a,x)=>a+len(x),0);
+const onRota=()=>STAFF.map((s,p)=>p).filter(p=>!off.has(wk+':'+p)&&(!STAFF[p].spare||of(p).length||off.has(wk+':added')));
+const unOf=(p,d)=>STAFF[p].un[wk][d];
 function clash(x){const out=[],who=STAFF[x.p].n,first=who.split(' ')[0];
- for(const k of[0,1]){for(const[a,b]of STAFF[x.p].un[x.d+k]||[]){const s=Math.max(x.s-k*DAY,0),e=end(x)-k*DAY;if(s<b&&e>a){
+ for(const k of[0,1]){for(const[a,b]of unOf(x.p,x.d+k)||[]){const s=Math.max(x.s-k*DAY,0),e=end(x)-k*DAY;if(s<b&&e>a){
   const when=a===0&&b===DAY?'all day':a===0?'before '+hm(b):'after '+hm(a);
   out.push(k?`${who}'s Shift on ${day(x.d)}, ${times(x)}, ends at ${hm(end(x))} on ${day(x.d+1)}. ${first} is Unavailable ${when} that day.`:`${who} is Unavailable ${when} on ${day(x.d)}.`)}}}
  return out}
 function rest(x,list){const at=y=>y.d*DAY+y.s,prev=list.filter(y=>y.id!==x.id&&y.p===x.p&&at(y)<at(x)).sort((a,b)=>at(b)-at(a))[0];
  if(!prev||prev.d===x.d)return[];const g=at(x)-(prev.d*DAY+end(prev));return g<660?[`${STAFF[x.p].n}: only ${dur(Math.max(g,0))} of rest between ${day(prev.d)}, ${times(prev)} and ${day(x.d)}, ${times(x)}.`]:[]}
 const warnings=()=>shifts.toSorted((a,b)=>a.p-b.p||a.d-b.d).flatMap(x=>[...clash(x),...rest(x,shifts)].map(t=>({id:x.id,t}))).concat(STAFF.flatMap((s,p)=>hours(p)>s.m*60?[{p,t:`${s.n} has ${dur(hours(p))}, over their maximum of ${s.m}h.`}]:[]));
+const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const I={tick:icon('m5 13 4 4L19 7'),hand:icon('M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15'),unseen:icon('M20 15V5a1 1 0 0 0-1-1H8M4 5v15l4-4h8M3 3l18 18'),pencil:icon('M4 20l1-4L16 5l3 3L8 19zM14 7l3 3'),note:icon('M5 3h10l4 4v14H5zM9 11h6M9 16h6'),
+ past:icon('M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2'),lock:icon('M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'),flag:icon('M5 22V4c5-3 9 3 14 0v11c-5 3-9-3-14 0'),today:icon('M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M9 15l2 2 4-4'),
+ offday:icon('M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M10 13l4 4M14 13l-4 4'),clock:icon('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2'),warn:icon('M12 3 2 20h20zM12 10v4M12 17v.1')};
+function marks(x){const list=[];
+ if(W().published){if(x.a==='cover')list.push([I.hand,'needs cover']);if(x.a==='none')list.push([I.unseen,'not seen']);if(x.changed)list.push([I.pencil,'changed'])}
+ if(x.note)list.push([I.note,'has a note']);
+ if(W().published&&x.a==='yes')list.push([I.tick,'seen']);
+ return list}
+const shown=list=>list.length?`<span class="icons">${list.slice(0,2).map(m=>m[0]).join('')}${list.length>2?`<em>+${list.length-2}</em>`:''}</span>`:'';
+const label=(x,bad)=>[`${STAFF[x.p].n}, ${day(x.d)}, ${times(x)}`,bad&&'has a warning',...marks(x).map(m=>m[1]),W().closed.includes(x.d)&&'Venue closed',x.drafted&&'Drafted by AI'].filter(Boolean).join(', ');
+const column=d=>[d<W().today&&'past',W().closed.includes(d)&&'closed',d===W().today&&'now'].filter(Boolean).join(' ');
+function cell(p,d,bad){const s=STAFF[p],here=of(p).filter(x=>x.d===d),un=unOf(p,d),shut=W().closed.includes(d);
+ let out=here.map(x=>`<button class="on${shut?' shutday':''}${bad.has(x.id)?' bad':''}${x.drafted?' drafted':''}${W().published&&x.a==='cover'?' cover':''}" data-shift="${x.id}" aria-label="${label(x,bad.has(x.id))}">${hm(x.s)}<br>${x.c?'close':hm(end(x))}${shown(marks(x))}</button>`).join('');
+ out+=gone[wk].filter(g=>g.p===p&&g.d===d).map(g=>`<div class="gone" role="img" aria-label="Removed Shift, ${times(g)}"><span>${hm(g.s)}</span><span>${g.c?'close':hm(end(g))}</span></div>`).join('');
+ if(!here.length&&!removed(p)){const kind=shut?'shut':un===all?'away':un?'part':'';out+=`<button class="add ${kind}" data-add="${p},${d}" aria-label="Add a shift for ${s.n} on ${day(d)}${shut?', closed':un?', Unavailable for some or all of the day':''}">${kind==='away'?'Off':'+'}</button>`}
+ return `<div class="cell ${column(d)}">${out}</div>`}
+const draftable=()=>!W().published&&W().today<0;
+const actions=()=>[STAFF.length>onRota().length&&'Add someone to the Rota',!W().published&&!shifts.length&&'Copy Last Week',draftable()&&'Draft with AI'].filter(Boolean);
+const unsent=()=>gone[wk].length||shifts.some(x=>x.changed);
+const removed=p=>off.has(wk+':'+p);
+const gridRows=()=>STAFF.map((s,p)=>p).filter(p=>onRota().includes(p)||gone[wk].some(g=>g.p===p));
 function draw(){
- $('days').innerHTML=DAYS.map((d,i)=>`<button data-day="${i}" aria-label="${day(i)}, see who's working">${d}<b>${DATES[i]}</b></button>`).join('');
- const w=warnings(),bad=new Set(w.map(x=>x.id)),mark='<svg class="tri" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17v.1"/></svg>',memo='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 11h6M9 16h6"/></svg>',tick='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>',cross='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
- $('rows').innerHTML=STAFF.map((s,p)=>`<div class="person"><button class="name" data-person="${p}"><b>${s.n}</b><span class="${hours(p)>s.m*60?'over':''}">${hours(p)>s.m*60?mark+' ':''}${dur(hours(p))} of ${s.t}h</span></button><div class="cells">${DAYS.map((_,d)=>{const here=of(p).filter(x=>x.d===d),un=s.un[d];return '<div class="cell">'+(here.length?here.map(x=>`<button class="on${bad.has(x.id)?' bad':''}${x.a==='no'?' no':''}" data-shift="${x.id}" aria-label="${s.n}, ${day(d)}, ${times(x)}${bad.has(x.id)?', has a warning':''}${x.note?', has a note':''}${x.a==='no'?', declined':x.a==='yes'?', confirmed':''}">${hm(x.s)}<br>${x.c?'close':hm(end(x))}${bad.has(x.id)||x.note||x.a?`<span class="icons">${x.a==='no'?cross:x.a==='yes'?tick:''}${bad.has(x.id)?mark:''}${x.note?memo:''}</span>`:''}</button>`).join(''):`<button class="${CLOSE[d]===null?'shut':un?(un===all?'away':'part'):''}" data-add="${p},${d}" aria-label="Add a shift for ${s.n} on ${day(d)}${un?', Unavailable for some or all of the day':''}">${un===all&&CLOSE[d]!==null?'Off':'+'}</button>`)+'</div>'}).join('')}</div></div>`).join('');
+ shifts=weeks[wk];
+ $('title').textContent=W().title;$('badge').textContent=W().published?'Published':'Draft';$('badge').className='badge'+(W().published?' pub':'');
+ $('days').innerHTML=DAYS.map((n,d)=>`<button class="${column(d)}" data-day="${d}" aria-label="${day(d)}, see who's working">${n}<b>${W().dates[d].split(' ')[0]}</b><span class="marks">${d<W().today?I.past:''}${W().closed.includes(d)?I.lock:''}${W().bank[d]?I.flag:''}</span></button>`).join('');
+ const w=warnings(),bad=new Set(w.map(x=>x.id));
+ $('bigs').innerHTML=!W().published&&!shifts.length?`<div class="empty"><button class="main" data-say>Copy Last Week</button><button data-say>Draft with AI</button><p class="soft">Add a Shift before you Publish.</p></div>`:'';
+ $('rows').innerHTML=gridRows().map(p=>{const s=STAFF[p],over=hours(p)>s.m*60;return `<div class="person"><button class="name" data-person="${p}"><b>${s.n}</b>${removed(p)?'<span class="badge">Removed from Rota</span>':''}<span class="${over?'over':''}">${over?I.warn:''}${dur(hours(p))} of ${s.t}h</span></button><div class="cells">${DAYS.map((_,d)=>cell(p,d,bad)).join('')}</div></div>`}).join('');
  $('warn').hidden=!w.length;$('wcount').textContent=w.length+(w.length===1?' warning':' warnings')+'. Tap to see.';
- $('wlist').innerHTML=w.map(x=>`<li><button ${x.id===undefined?`data-person="${x.p}"`:`data-shift="${x.id}"`}>${x.t}</button></li>`).join('')}
-const show=(title,sub,body,acts)=>{$('dlg').innerHTML=`<div class="top"><div><h2 id="dtitle">${title}</h2><p class="soft">${sub}</p></div><button data-close>Close</button></div><div class="body">${body}</div><div class="acts">${acts}</div>`;if(!$('dlg').open)$('dlg').showModal();$('dlg').querySelector('.body').scrollTop=0};
+ $('wlist').innerHTML=w.map(x=>`<li><button ${x.id===undefined?`data-person="${x.p}"`:`data-shift="${x.id}"`}>${x.t}</button></li>`).join('');
+ const send=W().published?unsent():true;
+ $('more').hidden=!actions().length;$('pub').hidden=!send;$('pub').textContent=W().published?'Send Updates':'Publish';$('pub').disabled=!W().published&&!shifts.length;
+ $('bar').hidden=$('rota').hidden||($('more').hidden&&$('pub').hidden)}
+let views=[],after=null,leaving=false;
+document.addEventListener('click',e=>{if(leaving){e.preventDefault();e.stopImmediatePropagation()}},true);
+const go=view=>{views.push(view);history.pushState({dlg:views.length},'');view()},swap=view=>{views[views.length-1]=view;view()};
+const show=(title,sub,body,acts)=>{const toast=$('toast'),inside=toast.parentNode===$('dlg');if(inside)document.body.append(toast);$('menu').hidden=true;$('dlg').innerHTML=`<div class="top"><button class="back" data-back aria-label="Back">←</button><div><h2 id="dtitle" tabindex="-1" autofocus>${title}</h2><p class="soft">${sub}</p></div></div><div class="body">${body}</div>${acts?`<div class="acts${acts.includes('class="wide"')?' wrap':''}">${acts}</div>`:''}`;if(!$('dlg').open)$('dlg').showModal();if(inside)$('dlg').append(toast);$('dlg').querySelector('.body').scrollTop=0};
+const shut=()=>{if(!$('dlg').open)return;const depth=views.length;views=[];$('dlg').close();if(depth){leaving=true;history.go(-depth)}};
+const back=()=>{if(leaving)return;leaving=true;history.back()};
+addEventListener('popstate',e=>{leaving=false;$('ask').close();if(!views.length)return;views.length=Math.min(views.length,e.state?.dlg??0);views.length?views.at(-1)():$('dlg').close();after?.();after=null});
+$('dlg').addEventListener('cancel',e=>{e.preventDefault();back()});
 const opts=(a,v)=>a.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('');
 const T=Array.from({length:48},(_,i)=>[i*30,hm(i*30)]);
+function markWords(x){const list=[],pub=W().published;
+ if(pub&&x.a==='cover')list.push([I.hand,'Needs cover'+(x.reason?`: “${x.reason}”`:''),'cover']);
+ if(pub&&x.a==='none')list.push([I.unseen,'Not seen yet']);
+ if(pub&&x.a==='yes')list.push([I.tick,'Seen']);
+ if(pub&&x.changed)list.push([I.pencil,'Changed since you last sent it']);
+ if(x.note)list.push([I.note,'Has a note, under Notes below']);
+ if(W().closed.includes(x.d))list.push([I.lock,'The Venue is closed that day']);
+ if(x.drafted)list.push([I.warn.replace(/d="[^"]*"/,'d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"'),'Drafted by AI']);
+ return list.length?`<ul class="marklist" aria-label="About this Shift">${list.map(([i,t,c])=>`<li class="${c||''}">${i}${t}</li>`).join('')}</ul>`:''}
 function edit(x,isNew){
- show(isNew?'Add Shift':'Edit Shift',`${STAFF[x.p].n}, ${day(x.d)}${x.a==='no'?'. Declined':x.a==='yes'?'. Confirmed':''}`,`<div id="live"></div><div class="two"><label>Staff Member<select id="fp">${opts(STAFF.map((s,i)=>[i,s.n]),x.p)}</select></label><label>Day<select id="fd">${opts(DAYS.map((_,i)=>[i,day(i)]),x.d)}</select></label><label>Start<select id="fs">${opts(T,x.s)}</select></label><label>End<select id="fe">${opts(T,x.e||1320)}</select></label></div><label class="tick"><input type="checkbox" id="fc"${x.c?' checked':''}>Until close</label><label>Notes (optional)<textarea id="fn" rows="3"></textarea></label>${isNew?'':`<button data-add="${x.p},${x.d}">Add another Shift on ${day(x.d)}</button>`}`,`${isNew?'<button data-close>Cancel</button>':'<button class="del" id="del">Delete</button>'}<button class="main" id="save">${isNew?'Add Shift':'Save changes'}</button>`);
+ show(isNew?'Add Shift':'Edit Shift',`${STAFF[x.p].n}, ${day(x.d)}`,`${isNew?'':markWords(x)}<div id="live"></div><div class="two"><label>Staff Member<select id="fp">${opts(onRota().map(i=>[i,STAFF[i].n]),x.p)}</select></label><label>Day<select id="fd">${opts(DAYS.map((_,i)=>[i,day(i)]),x.d)}</select></label><label>Start<select id="fs">${opts(T,x.s)}</select></label><label>End<select id="fe">${opts(T,x.e||1320)}</select></label></div><label class="tick"><input type="checkbox" id="fc"${x.c?' checked':''}>Until close</label><label>Notes (optional)<textarea id="fn" rows="3"></textarea></label>`,`${isNew?'':`<button class="wide" data-add="${x.p},${x.d}">Add another Shift</button><button class="del" id="del">Delete</button>`}<button class="main" id="save">${isNew?'Add Shift':'Save changes'}</button>`);
  $('fn').value=x.note;
- const read=()=>({id:x.id,p:+$('fp').value,d:+$('fd').value,s:+$('fs').value,e:+$('fe').value,c:$('fc').checked,a:'',note:$('fn').value.trim()});
- const live=()=>{const y=read();$('fe').parentElement.style.visibility=y.c?'hidden':'';const hit=shifts.find(z=>z.id!==y.id&&z.p===y.p&&z.d===y.d&&z.s<end(y)&&end(z)>y.s);$('save').disabled=!!hit;if(hit){$('live').innerHTML=`<p class="alert">${STAFF[y.p].n} already has a Shift on ${day(y.d)}, ${times(hit)}. Choose times that don't overlap.</p>`;return}const a=[...clash(y),...rest(y,shifts)];$('live').innerHTML=(a.length?a.map(t=>`<p class="alert">${t} You can still save.</p>`).join(''):'')+`<p class="soft" style="margin-bottom:14px">Ends at ${hm(end(y))}${end(y)>=DAY?' the next day':''}. ${dur(len(y))} long.</p>`};
+ const read=()=>{const y={id:x.id,p:+$('fp').value,d:+$('fd').value,s:+$('fs').value,e:+$('fe').value,c:$('fc').checked,note:$('fn').value.trim(),drafted:false},pub=W().published;
+  const same=!isNew&&y.p===x.p&&y.d===x.d&&y.s===x.s&&y.c===x.c&&(y.c||y.e===x.e);
+  return{...y,a:pub?(same?x.a:'none'):'',reason:same?x.reason:'',changed:pub&&(isNew||x.changed||!same),added:pub&&(isNew||x.added)}};
+ const live=()=>{const y=read(),away=isNew&&awayText(y.p,y.d),note=away?`<p class="unnote">${away}</p>`:'';$('fe').parentElement.style.visibility=y.c?'hidden':'';const hit=shifts.find(z=>z.id!==y.id&&z.p===y.p&&z.d===y.d&&z.s<end(y)&&end(z)>y.s);$('save').disabled=!!hit;if(hit){$('live').innerHTML=note+`<p class="alert">${STAFF[y.p].n} already has a Shift on ${day(y.d)}, ${times(hit)}. Choose times that don't overlap.</p>`;return}const a=[...clash(y),...rest(y,shifts)];$('live').innerHTML=note+(a.length?a.map(t=>`<p class="alert">${t} You can still save.</p>`).join(''):'')+`<p class="soft" style="margin-bottom:14px">Ends at ${hm(end(y))}${end(y)>=DAY?' the next day':''}. ${dur(len(y))} long.</p>`};
  $('dlg').querySelector('.body').onchange=live;live();
- $('save').onclick=()=>{const y=read();keep(isNew?'Shift added':'Shift changed',()=>{shifts=shifts.filter(z=>z.id!==x.id);shifts.push(y)})};
- if(!isNew)$('del').onclick=()=>keep('Shift deleted',()=>{shifts=shifts.filter(z=>z.id!==x.id)})}
-function keep(msg,fn){before=structuredClone(shifts);fn();$('dlg').close();draw();$('tmsg').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6000)}
-function dayView(d){const on=shifts.filter(x=>x.d===d).sort((a,b)=>a.s-b.s),free=STAFF.map((s,p)=>p).filter(p=>!on.some(x=>x.p===p));
- const un=p=>(STAFF[p].un[d]||[]).map(([a,b])=>a===0&&b===DAY?'Unavailable all day':a===0?'Unavailable before '+hm(b):'Unavailable after '+hm(a))[0];
- show(day(d),CLOSE[d]===null?'Closed':`${new Set(on.map(x=>x.p)).size} working`,`<h3 style="margin-top:0">Working</h3><ul class="list">${on.map(x=>`<li><div><b>${STAFF[x.p].n}</b><small>${STAFF[x.p].r}, ${times(x)}</small></div><button data-shift="${x.id}" aria-label="Edit ${STAFF[x.p].n}'s shift">Edit</button></li>`).join('')||'<li class="soft">Nobody yet</li>'}</ul><h3>Not working</h3><ul class="list">${free.map(p=>`<li><div><b>${STAFF[p].n}</b><small>${STAFF[p].r}, ${dur(hours(p))} of ${STAFF[p].t}h</small>${un(p)?`<small class="no">${un(p)}</small>`:''}</div><button data-add="${p},${d}" aria-label="Add a shift for ${STAFF[p].n}">Add</button></li>`).join('')}</ul>`,`<button data-day="${(d+6)%7}">${DAYS[(d+6)%7]}</button><button data-day="${(d+1)%7}">${DAYS[(d+1)%7]}</button>`)}
+ $('save').onclick=()=>{const y=read();keep(isNew?'Shift added':'Shift changed',()=>{if(!isNew&&W().published&&!x.added&&(y.p!==x.p||y.d!==x.d))gone[wk].push({...x});weeks[wk]=weeks[wk].filter(z=>z.id!==x.id);weeks[wk].push(y)})};
+ if(!isNew)$('del').onclick=()=>confirmBox('Delete this Shift?',`${STAFF[x.p].n}, ${day(x.d)}, ${times(x)}. This can’t be undone.`,'Delete',`data-delete="${x.id}"`)}
+function confirmBox(title,text,action,data){$('ask').innerHTML=`<h2 id="atitle">${title}</h2><p style="margin-top:8px">${text}</p><div class="acts"><button data-no>Cancel</button><button class="del" ${data}>${action}</button></div>`;$('ask').showModal()}
+function forget(list){if(W().published)gone[wk].push(...list.filter(x=>!x.added));weeks[wk]=weeks[wk].filter(x=>!list.includes(x))}
+function say(msg,undo){$('tmsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;($('dlg').open?$('dlg'):document.body).append($('toast'));clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,5000)}
+function keep(msg,fn){before=structuredClone([weeks,gone]);fn();document.body.append($('toast'));$('toast').hidden=true;after=msg?()=>say(msg,true):null;draw();back()}
+const awayText=(p,d)=>(unOf(p,d)||[]).map(([a,b])=>a===0&&b===DAY?'Unavailable all day':a===0?'Unavailable until '+hm(b):'Unavailable from '+hm(a))[0];
+function dayView(d){const on=shifts.filter(x=>x.d===d).sort((a,b)=>a.s-b.s),free=onRota().filter(p=>!on.some(x=>x.p===p)),un=p=>awayText(p,d)?`<small class="un">${awayText(p,d)}</small>`:'';
+ show(day(d),[W().closed.includes(d)?'Closed':`${new Set(on.map(x=>x.p)).size} working`,W().bank[d]&&'Bank Holiday: '+W().bank[d]].filter(Boolean).join('. '),`<h3 style="margin-top:0">Working</h3><ul class="list">${on.map(x=>`<li><div><b>${STAFF[x.p].n}</b><small>${STAFF[x.p].r}, ${times(x)}</small>${un(x.p)}</div><button data-shift="${x.id}" aria-label="Edit ${STAFF[x.p].n}'s shift">Edit</button></li>`).join('')||'<li class="soft">Nobody yet</li>'}</ul><h3>Not working</h3><ul class="list">${free.map(p=>`<li><div><b>${STAFF[p].n}</b><small>${STAFF[p].r}, <span class="${hours(p)>STAFF[p].m*60?'over':''}">${dur(hours(p))} of ${STAFF[p].t}h</span></small>${un(p)}</div><button data-add="${p},${d}" aria-label="Add a shift for ${STAFF[p].n}">Add</button></li>`).join('')}</ul>`,`<button data-day="${(d+6)%7}">‹ ${DAYS[(d+6)%7]}</button><button data-day="${(d+1)%7}">${DAYS[(d+1)%7]} ›</button>`)}
 function personView(p){const s=STAFF[p],mine=of(p),mark=c=>c==='x'?'<b>Worked</b>':'Off',now=d=>mine.some(x=>x.d===d)?'<b>Working</b>':'Off';
  const past=s.w.join('').split('x').length-1;
- show(s.n,`${s.r}, ${dur(hours(p))} this week. Target ${s.t}h, maximum ${s.m}h.`,`<h3 style="margin-top:0">Weekends</h3><table><thead><tr><th>Weekend</th><th>Saturday</th><th>Sunday</th></tr></thead><tbody><tr><td>This one</td><td>${now(5)}</td><td>${now(6)}</td></tr>${['26 Dec','19 Dec','12 Dec','5 Dec'].map((w,i)=>`<tr><td>${w}</td><td>${mark(s.w[i][0])}</td><td>${mark(s.w[i][1])}</td></tr>`).join('')}</tbody></table><p class="soft" style="margin-top:8px">Worked ${past} of the last 8 weekend days.</p><h3>Bank holidays and big days</h3><table><thead><tr><th>Day</th><th>Last time</th></tr></thead><tbody>${BIG.map(([n,w],i)=>`<tr><td>${n}<br><span class="soft">${w}</span></td><td>${mark(HOL[p][i])}</td></tr>`).join('')}</tbody></table><h3>This week</h3><ul class="list">${mine.map(x=>`<li><div><b>${day(x.d)}</b><small>${times(x)}, ${dur(len(x))}</small></div><button data-shift="${x.id}" aria-label="Edit ${day(x.d)}">Edit</button></li>`).join('')||'<li class="soft">No shifts</li>'}</ul>`,`<button class="main" data-close>Back to the Rota</button>`)}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset;
- if('close'in k)$('dlg').close();else if('real'in k)$('real').textContent='This only works in the real app.';else if(k.day)dayView(+k.day);else if(k.person)personView(+k.person);
- else if(k.shift)edit(shifts.find(x=>x.id===+k.shift));
- else if(k.add){const[p,d]=k.add.split(',').map(Number);const last=of(p).filter(x=>x.d===d).at(-1),s=last?Math.min(end(last)+120,1410):660;edit({id:next++,p,d,s,e:last?Math.min(s+240,1410):1140,c:false,a:'',note:''},true)}});
-$('more').onclick=()=>show('More','28 Dec to 3 Jan',`<div class="more"><button data-real>Copy Last Week</button><button data-real>Draft with AI</button><button data-real>Add someone to the Rota</button></div><p class="soft" id="real" role="status"></p>`,`<button class="main" data-close>Back to the Rota</button>`);
-$('pub').onclick=()=>{const w=warnings();show('Publish this Rota?','28 Dec to 3 Jan',`<p>Staff can see their shifts once you publish.</p>${w.length?`<h3>${w.length} ${w.length===1?'warning':'warnings'}</h3><p class="soft" style="margin-bottom:8px">You can still publish.</p>${w.map(x=>`<p class="alert">${x.t}</p>`).join('')}`:''}<p class="soft" id="real" role="status"></p>`,`<button data-close>Cancel</button><button class="main" data-real>Publish</button>`)};
-$('undo').onclick=()=>{shifts=before;$('toast').hidden=true;draw()};
-$('reset').onclick=()=>{shifts=structuredClone(START);$('toast').hidden=true;draw()};
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({shifts,next}));
-const boot=s=>{if(s?.shifts){shifts=s.shifts;next=s.next}draw()};
-hot?.ready?hot.ready(boot):boot(hot?.data);
+ const big=BIG.map(([n,w,thisIn],i)=>({n,w,now:thisIn.includes(wk),c:HOL[p][i]})).filter(b=>b.c!=='-').sort((a,b)=>b.now-a.now);
+ show(s.n,`${s.r}, ${dur(hours(p))} this Week. Target ${s.t}h, maximum ${s.m}h.`,`<h3 style="margin-top:0">Weekends</h3><table><thead><tr><th>Weekend</th><th>Saturday</th><th>Sunday</th></tr></thead><tbody><tr><td>This one</td><td>${now(5)}</td><td>${now(6)}</td></tr>${W().weekends.map((w,i)=>`<tr><td>${w}</td><td>${mark(s.w[i][0])}</td><td>${mark(s.w[i][1])}</td></tr>`).join('')}</tbody></table><p class="soft" style="margin-top:8px">Worked ${past} of the last 8 weekend days.</p>${big.length?`<h3>Bank Holidays and big days</h3><table><thead><tr><th>Day</th><th>Last time</th></tr></thead><tbody>${big.map(b=>`<tr><td>${b.n}${b.now?' (this Week)':''}<small>${b.w}</small></td><td>${mark(b.c)}</td></tr>`).join('')}</tbody></table>`:''}<h3>This Week</h3><ul class="list">${mine.map(x=>`<li><div><b>${DAYS[x.d]}</b> ${times(x)}, ${dur(len(x))}</div><button data-shift="${x.id}" aria-label="Edit ${day(x.d)}">Edit</button></li>`).join('')||'<li class="soft">No Shifts</li>'}</ul>${removed(p)?'':`<button class="remove" data-remove="${p}">Remove from this Week</button>`}`,``)}
+function askRemove(p){const n=of(p).length;confirmBox(`Remove ${STAFF[p].n}${n?` and their ${n} ${n===1?'Shift':'Shifts'}`:''}?`,n?(W().published?'Their Shifts on this Rota are deleted too, and they’re told when you Send Updates.':'Their Shifts on this Rota are deleted too. This can’t be undone.'):'They come off this Week’s Rota.','Remove',`data-yes="${p}"`)}
+function helpView(){const sw=(style,i,text)=>`<li><span class="sw" style="${style}">${i}</span>${text}</li>`;
+ show(W().published?'See who’s confirmed':'Build a week','Help',`<h3 style="margin-top:0">Key</h3><ul class="keys">${sw('background:var(--today);border:2px solid var(--todayline);color:var(--todayink)',I.today,'Today')}${sw('background:var(--past);border-color:var(--pastink);color:var(--pastink)',I.past,'Past day: Shifts can still be added and edited')}${sw('background:var(--shut);border-color:var(--shutline)',I.lock,'Closed: no Opening Hours that weekday, or a closed Special Day')}${sw('',I.flag,'Bank Holiday: hours stay the same unless you add a Special Day')}${sw('background:var(--away);border-color:var(--awayline);color:var(--awayink)',I.offday,'Unavailable all day: dates off, or all day every week')}${sw('background:var(--partaway);border-color:var(--awayline);color:var(--awayink)',I.clock,'Unavailable part of the day: tap the day to see the times')}</ul><h3>Steps</h3><ol class="steps"><li>The rest of the help page follows here, as it is today.</li></ol>`,'')}
+function moreView(){show('More',W().title,`<div class="more">${actions().slice().sort((a,b)=>a.startsWith('Add')-b.startsWith('Add')).map(a=>`<button ${a.startsWith('Add')?'data-addrow':'data-say'}>${a}</button>`).join('')}</div>`,``)}
+function goWeek(n){wk=Math.max(0,Math.min(WEEKS.length-1,n));draw()}
+function tab(t){const rota=t==='Rota';document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));$('rota').hidden=!rota;$('other').hidden=rota;$('other').textContent=`${t} has its own mock-up (staff-and-settings.html). It's here to show the header and tabs stay the same on every page.`;draw();scrollTo(0,0)}
+const menu=open=>{$('menu').hidden=!open;$('menubtn').setAttribute('aria-expanded',open)};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!e.target.closest('.apphead'))menu(false);if(!b)return;const k=b.dataset;
+ if(b.id==='menubtn')menu($('menu').hidden);
+ else if('close'in k)shut();else if('back'in k)back();else if('say'in k){menu(false);say('This only works in the real app.')}
+ else if('help'in k)go(helpView);else if(k.tab)tab(k.tab);else if(k.week)goWeek(wk+ +k.week);else if(b.id==='title'){goWeek(0);scrollTo(0,0)}
+ else if(k.state)state(k.state);
+ else if(k.day){const view=()=>dayView(+k.day);b.closest('#dlg')?swap(view):go(view)}else if(k.person)go(()=>personView(+k.person));
+ else if(k.shift){const x=shifts.find(x=>x.id===+k.shift);go(()=>edit(x))}
+ else if(k.remove)askRemove(+k.remove);else if('no'in k)$('ask').close();
+ else if(k.yes){const p=+k.yes;off.add(wk+':'+p);forget(of(p));$('toast').hidden=true;$('ask').close();shut();draw()}
+ else if(k.delete){const x=shifts.find(x=>x.id===+k.delete);$('ask').close();keep('',()=>forget([x]))}
+ else if('addrow'in k){STAFF.forEach((s,p)=>off.delete(wk+':'+p));off.add(wk+':added');shut();draw()}
+ else if(k.add){const[p,d]=k.add.split(',').map(Number);const last=of(p).filter(x=>x.d===d).at(-1),s=last?Math.min(end(last)+120,1410):660;const x={id:next++,p,d,s,e:last?Math.min(s+240,1410):1140,c:false,a:'',note:''};go(()=>edit(x,true))}});
+$('more').onclick=()=>go(moreView);
+$('pub').onclick=()=>{if(W().published)return say('This only works in the real app.');const w=warnings();go(()=>show('Publish this Rota?',W().title,`<p>Staff can see their shifts once you publish.</p>${w.length?`<h3>${w.length} ${w.length===1?'warning':'warnings'}</h3><p class="soft" style="margin-bottom:8px">You can still publish.</p>${w.map(x=>`<p class="alert">${x.t}</p>`).join('')}`:''}`,`<button class="main" data-say>Publish</button>`))};
+let touch=null;
+$('rota').addEventListener('touchstart',e=>touch=e.touches[0],{passive:true});
+$('rota').addEventListener('touchend',e=>{if(!touch)return;const t=e.changedTouches[0],x=t.clientX-touch.clientX,y=t.clientY-touch.clientY;touch=null;if(Math.abs(x)>70&&Math.abs(x)>2*Math.abs(y))goWeek(wk+(x<0?1:-1))});
+const reset=()=>{weeks=fresh();gone=GONE();off=new Set();wk=0;$('toast').hidden=true};
+const STATES={
+ 'published':['Published Week',()=>{}],
+ 'sent':['All sent: More alone',()=>{gone=[[],[],[]];weeks[0].forEach(x=>x.changed=false)}],
+ 'draft':['Draft Week',()=>{wk=1}],
+ 'ai':['Reviewing an AI draft',()=>{wk=1;weeks[1].filter(x=>[2,5].includes(x.p)).forEach(x=>x.drafted=true)}],
+ 'empty':['Empty Week',()=>{wk=2}],
+ 'header-menu':['Header menu',()=>menu(true)],
+ 'help':['"?" help and Key',()=>go(helpView)],
+ 'warnings':['Warnings open',()=>{$('warn').open=true}],
+ 'more-screen':['More',()=>{wk=2;draw();go(moreView)}],
+ 'day':['Day sheet',()=>go(()=>dayView(3))],
+ 'member':['Staff Member sheet',()=>go(()=>personView(3))]};
+function state(name){const then=()=>{reset();tab('Rota');menu(false);$('warn').open=false;scrollTo(0,0);if(['header-menu','help','warnings','more-screen','day','member'].includes(name)){draw();STATES[name][1]()}else{STATES[name][1]();draw()}};if($('dlg').open){shut();setTimeout(then,50)}else then()}
+$('states').innerHTML=Object.entries(STATES).map(([k,[t]])=>`<button data-state="${k}">${t}</button>`).join('');
+$('undo').onclick=()=>{[weeks,gone]=before;$('toast').hidden=true;draw();if(views.length)views.at(-1)()};
+$('reset').onclick=()=>state('published');
+draw();
+if(STATES[location.hash.slice(1)])state(location.hash.slice(1));
 }
 </script></body></html>
