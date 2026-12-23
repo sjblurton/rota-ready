@@ -1,12 +1,17 @@
 import type { Role } from '@rota-ready/shared';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, useState, type RefObject } from 'react';
+import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { useIsChangingRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
+import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { useLeaveGuard } from '@/lib/use-leave-guard/use-leave-guard';
 import { roleRowId } from '../role-row-id/role-row-id';
 
-type UseRolePageArguments = { roles: Role[]; footerButton: RefObject<HTMLButtonElement | null> };
+type UseRolesPhoneListArguments = { venueId: string; footerButton: RefObject<HTMLButtonElement | null> };
 
-export function useRolePage({ roles, footerButton }: UseRolePageArguments) {
+export function useRolesPhoneList({ venueId, footerButton }: UseRolesPhoneListArguments) {
+  const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const opened = useOpenedRole(roles);
   const leaveGuard = useLeaveGuard({ onLeave: opened.close });
   const isSaving = useIsChangingRole(opened.role?.id ?? '');
@@ -24,7 +29,9 @@ export function useRolePage({ roles, footerButton }: UseRolePageArguments) {
   }
 
   return {
-    role: opened.role,
+    roles,
+    departments,
+    openedRole: opened.role,
     isOpen: opened.isOpen,
     open: opened.open,
     close: opened.close,

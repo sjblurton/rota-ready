@@ -1,55 +1,51 @@
 import { ROLE_LIMIT } from '@rota-ready/shared';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { Dialog } from '@/components/dialog/dialog';
 import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
-import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shadcn/components/ui/dialog';
 import { AddRoleDialog } from './add-role-dialog/add-role-dialog';
 import { RolePhoneGroups } from './role-phone-groups/role-phone-groups';
 import { RolePhonePage } from './role-phone-page/role-phone-page';
-import { useRolePage } from './use-role-page/use-role-page';
+import { useRolesPhoneList } from './use-roles-phone-list/use-roles-phone-list';
 
 export function RolesPhoneList({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
-  const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
-  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const footerButton = useRef<HTMLButtonElement>(null);
-  const page = useRolePage({ roles, footerButton });
+  const list = useRolesPhoneList({ venueId, footerButton });
+  const { roles, departments, openedRole } = list;
 
   return (
     <>
       <DialogBody>
         {roles.length === 0 && <p className="text-sm text-muted-foreground">{t('roles.onPhone.empty')}</p>}
         {roles.length > 0 && (
-          <RolePhoneGroups departments={departments} roles={roles} rowIdPrefix={page.rowIdPrefix} onOpen={page.open} />
+          <RolePhoneGroups departments={departments} roles={roles} rowIdPrefix={list.rowIdPrefix} onOpen={list.open} />
         )}
         <p className="text-sm text-muted-foreground">
           {t('roles.manage.count', { count: roles.length, limit: ROLE_LIMIT })}
         </p>
       </DialogBody>
       <DialogFooter>
-        <AddRoleDialog venueId={venueId} ref={footerButton} onFull={page.focusRow} />
+        <AddRoleDialog venueId={venueId} ref={footerButton} onFull={list.focusRow} />
       </DialogFooter>
-      <Dialog open={page.isOpen} onOpenChange={page.changeOpen}>
-        <DialogContent onCloseAutoFocus={page.returnFocus}>
+      <Dialog open={list.isOpen} onOpenChange={list.changeOpen}>
+        <DialogContent onCloseAutoFocus={list.returnFocus}>
           <DialogHeader>
-            <DialogTitle>{page.role?.name}</DialogTitle>
+            <DialogTitle>{openedRole?.name}</DialogTitle>
             <DialogDescription>{t('roles.onPhone.pageDescription')}</DialogDescription>
           </DialogHeader>
-          <LeaveGuardContext value={page.leaveGuard}>
-            {page.role && (
+          <LeaveGuardContext value={list.leaveGuard}>
+            {openedRole && (
               <RolePhonePage
-                key={page.role.id}
+                key={openedRole.id}
                 venueId={venueId}
-                role={page.role}
+                role={openedRole}
                 roles={roles}
                 departments={departments}
-                onDone={page.close}
+                onDone={list.close}
               />
             )}
           </LeaveGuardContext>
