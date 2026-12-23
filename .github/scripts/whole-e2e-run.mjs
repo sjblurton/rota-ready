@@ -5,7 +5,8 @@ import process from 'node:process';
 const e2eDirectory = path.join(import.meta.dirname, '../../apps/web/e2e');
 const e2eScript = /^e2e(:isolated|:dev-servers)?$/;
 const otherRun = /^(vitest|test|test:.+|screens|screenshots)$/;
-const narrowingOption = /^(-g|--grep(=.*)?|--only-changed(=.*)?|--list|--help)$|(screens|screenshots)\.config\.ts$/;
+const narrowingOption =
+  /^(-g.*|--grep(=.*)?|--test-list(=.*)?|--only-changed(=.*)?|--list|--help)$|(screens|screenshots)\.config\.ts$/;
 const optionsWithoutValue = new Set([
   '--',
   '--fail-on-flaky-tests',
@@ -35,8 +36,15 @@ function journeyArguments(command) {
   }
 }
 
+const attachedShortValue = /^-[a-zA-Z]./;
+
 function takesNextArgument(argument) {
-  return argument?.startsWith('-') && !argument.includes('=') && !optionsWithoutValue.has(argument);
+  return (
+    argument?.startsWith('-') &&
+    !argument.includes('=') &&
+    !attachedShortValue.test(argument) &&
+    !optionsWithoutValue.has(argument)
+  );
 }
 
 function fileFilters(argumentList) {

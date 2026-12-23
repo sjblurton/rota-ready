@@ -72,11 +72,13 @@ describe('in-turn', () => {
       [[...journey, '--reporter', 'line']],
       [[...journey, '--trace', 'on']],
       [[...journey, '--last-failed']],
+      [[...journey, '--shard=1/4']],
+      [[...journey, '--project=firefox']],
       [['pnpm', '--workspace-concurrency', '1', '--filter', '@rota-ready/web', 'e2e:isolated']],
       [['pnpm', '--filter', '@rota-ready/web', 'exec', 'env', 'X=1', 'playwright', 'test']],
     ])('refuses the whole suite: %j', (command) => {
       const { status, stdout, stderr } = runToTheEnd(...command);
-      expect([status, stdout, stderr]).toEqual([2, '', refusal]);
+      expect([status, stdout, stderr]).toEqual([126, '', refusal]);
     });
 
     it.each([
@@ -85,6 +87,9 @@ describe('in-turn', () => {
       [[...journey, '--workers', '2', 'rota-days']],
       [['playwright', 'test', 'a-new-file.e2e.ts']],
       [[...journey, '--grep', 'Owner']],
+      [[...journey, '-gOwner']],
+      [[...journey, '--test-list', 'failing.txt']],
+      [[...journey, '-j2', 'rota-days.e2e.ts']],
       [[...journey, 'rota-days.e2e']],
       [[...journey, 'phone-.*']],
       [[...journey, 'phone-dialogs/back-button']],
@@ -100,6 +105,14 @@ describe('in-turn', () => {
     ])('runs what is not the whole suite: %j', (command) => {
       const { status, stdout } = runToTheEnd(...command);
       expect([status, stdout]).toEqual([0, `ran ${command.slice(1).join(' ')}\n`]);
+    });
+
+    it('makes prove-red report that nothing ran, not a red test', () => {
+      const target = path.join(root, 'limit.ts');
+      writeFileSync(target, 'limit = 5');
+      const proveRed = path.join(import.meta.dirname, 'prove-red.sh');
+      const { status } = spawnSync(proveRed, [target, '5', '6', '--', script, ...journey], { env, timeout: 5000 });
+      expect(status).toBe(2);
     });
 
     it('runs the whole suite with --full', () => {
