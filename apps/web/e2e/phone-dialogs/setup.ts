@@ -111,6 +111,9 @@ export function onAPhone(width: number) {
     const pageBefore = page.url();
     await page.getByRole('link', { name: 'Next Week' }).click();
     await expect(page).toHaveURL(rotaUrl);
+    await expect(
+      page.getByRole('heading', { name: `Week of ${formatLocalDate(plannedWeek, { withYear: true })}` }),
+    ).toBeVisible();
     return pageBefore;
   }
 
