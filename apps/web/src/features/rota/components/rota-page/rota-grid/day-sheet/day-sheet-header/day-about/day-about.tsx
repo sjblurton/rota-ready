@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { useRotaGridData } from '../../use-rota-grid-data/use-rota-grid-data';
+import { useRotaGridData } from '../../../use-rota-grid-data/use-rota-grid-data';
 import { dayAboutParts, type DayAboutPart } from './day-about-parts/day-about-parts';
 
 type DayAboutProps = { rotaRef: RotaRef; today: string; date: string };
