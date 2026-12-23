@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 
 function useShownDay(date: string) {
@@ -10,7 +10,15 @@ function useShownDay(date: string) {
     setIsOpen(isNextOpen);
   }
 
-  return { isOpen, changeOpen, shownDate, setShownDate };
+  function showOwnDayInstead(event: MouseEvent) {
+    if (!isOpen || shownDate === date) {
+      return;
+    }
+    event.preventDefault();
+    setShownDate(date);
+  }
+
+  return { isOpen, changeOpen, shownDate, setShownDate, showOwnDayInstead };
 }
 
 export function useDaySheet(date: string) {

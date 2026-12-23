@@ -19,15 +19,18 @@ interface DaySheetProps {
 }
 
 export function DaySheet({ rotaRef, today, date, children }: DaySheetProps) {
-  const { isPhone, isOpen, changeOpen, shownDate, setShownDate } = useDaySheet(date);
+  const { isPhone, isOpen, changeOpen, shownDate, setShownDate, showOwnDayInstead } = useDaySheet(date);
 
   if (!isPhone) {
     return (
       <SideSheet open={isOpen} onOpenChange={changeOpen}>
-        <SheetTrigger asChild>{children}</SheetTrigger>
+        <SheetTrigger asChild onClick={showOwnDayInstead}>
+          {children}
+        </SheetTrigger>
         <SideSheetContent>
           <DaySheetHeader rotaRef={rotaRef} today={today} date={shownDate} />
           <DaySheetBody rotaRef={rotaRef} today={today} date={shownDate} />
+          <DaySheetDayButtons rotaRef={rotaRef} today={today} date={shownDate} onDateChange={setShownDate} />
         </SideSheetContent>
       </SideSheet>
     );

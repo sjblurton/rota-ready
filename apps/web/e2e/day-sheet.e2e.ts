@@ -18,6 +18,9 @@ const computer = { width: 1280, height: 800 };
 const SHEET_WIDTH_PX = 512;
 const MONDAY = 0;
 const TUESDAY = 1;
+const SUNDAY = 6;
+const SHEET_PADDING_PX = 16;
+const short = { width: computer.width, height: 360 };
 
 test.describe.serial('The day sheet beside the Rota on a computer', () => {
   let page: Page;
@@ -41,6 +44,10 @@ test.describe.serial('The day sheet beside the Rota on a computer', () => {
     return page.getByRole('heading', { name: `Week of ${formatLocalDate(week, { withYear: true })}` });
   }
 
+  function nextDayOf(offset: number) {
+    return sheetOf(offset).getByRole('button', { name: /^Next day/ });
+  }
+
   async function openSheetOf(offset: number) {
     await dayHeading(offset).click();
     await expect(sheetOf(offset)).toBeVisible();
@@ -52,11 +59,13 @@ test.describe.serial('The day sheet beside the Rota on a computer', () => {
     venueId = venue.id;
     const chef = await addRole(owner, { venueId: venue.id, name: 'Chef' });
     const ana = await addStaffMember(owner, venue.id, { name: 'Ana Ash', roleId: chef.id, email: 'ana@example.com' });
-    await addStaffMember(owner, venue.id, { name: 'Bo Birch', roleId: chef.id, email: 'bo@example.com' });
+    const bo = await addStaffMember(owner, venue.id, { name: 'Bo Birch', roleId: chef.id, email: 'bo@example.com' });
     page = await openJourneyPage(browser, { viewport: computer });
     await logIn(page, owner, venueName);
     week = addDays(await thisWeekShownTo(page, venue.id), 7);
     await addShift(owner, venue, { staffMemberId: ana.id, date: week, startTime: '09:00', endTime: '17:00' });
+    const sunday = addDays(week, SUNDAY);
+    await addShift(owner, venue, { staffMemberId: bo.id, date: sunday, startTime: '12:00', endTime: '16:00' });
     rotaPath = `/venues/${venue.id}/rota/${week}`;
     await page.goto(rotaPath);
   });
@@ -70,7 +79,7 @@ test.describe.serial('The day sheet beside the Rota on a computer', () => {
     await owner.api.dispose();
   });
 
-  test('opens down the right side, with focus inside and no previous or next day buttons', async ({
+  test('opens down the right side, with focus inside and only a next day button on Monday', async ({
     browserName,
   }, testInfo) => {
     await openSheetOf(MONDAY);
@@ -79,8 +88,39 @@ test.describe.serial('The day sheet beside the Rota on a computer', () => {
       .toEqual({ x: computer.width - SHEET_WIDTH_PX, y: 0, width: SHEET_WIDTH_PX, height: computer.height });
     await expect(sheetOf(MONDAY).locator(':focus')).toHaveCount(1);
     await expect(page.locator('[data-slot="sheet-overlay"]')).toHaveCount(0);
-    await expect(sheetOf(MONDAY).getByRole('button', { name: /^(Previous|Next) day/ })).toHaveCount(0);
+    await expect(sheetOf(MONDAY).getByRole('button', { name: /^Previous day/ })).toHaveCount(0);
+    await expect(nextDayOf(MONDAY)).toBeVisible();
     await screenshotCloseUp(sheetOf(MONDAY), { name: 'sheet', browserName, testInfo });
+  });
+
+  test('goes from Monday to Sunday with the next day button, past the headings under the sheet', async ({
+    browserName,
+  }, testInfo) => {
+    for (let offset = MONDAY; offset < SUNDAY; offset += 1) {
+      await nextDayOf(offset).click();
+    }
+    await expect(sheetOf(SUNDAY).getByRole('list', { name: 'Working', exact: true })).toContainText('Bo Birch');
+    await expect(nextDayOf(SUNDAY)).toHaveCount(0);
+    await expect(sheetOf(SUNDAY).getByRole('button', { name: /^Previous day/ })).toBeVisible();
+    await screenshotCloseUp(sheetOf(SUNDAY), { name: 'sunday', browserName, testInfo });
+  });
+
+  test('keeps the day buttons at the bottom while the list scrolls', async () => {
+    await page.setViewportSize(short);
+    const previous = sheetOf(SUNDAY).getByRole('button', { name: /^Previous day/ });
+    const notWorking = sheetOf(SUNDAY).getByRole('list', { name: 'Not working', exact: true });
+    await expect(notWorking).not.toBeInViewport({ ratio: 1 });
+    await notWorking.scrollIntoViewIfNeeded();
+    await expect(notWorking).toBeInViewport();
+    const box = await previous.boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBe(short.height - SHEET_PADDING_PX);
+    await page.setViewportSize(computer);
+  });
+
+  test('shows Monday again from its heading after the buttons moved away from it', async () => {
+    await dayHeading(MONDAY).click();
+    await expect(sheetOf(MONDAY)).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
   });
 
   test('switches to another day in one click on its heading, and takes focus with it', async () => {
