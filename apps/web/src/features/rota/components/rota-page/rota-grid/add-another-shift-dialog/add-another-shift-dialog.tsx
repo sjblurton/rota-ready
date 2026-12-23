@@ -1,15 +1,14 @@
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { AddShiftFormDialog } from '../../add-shift-form-dialog/add-shift-form-dialog';
+import { AddShiftFormDialog } from '../add-shift-form-dialog/add-shift-form-dialog';
+import type { AnotherShiftTarget } from '../use-add-another-shift/use-add-another-shift';
 
-export type AnotherShiftTarget = { staffMemberId: string; day: string };
-
-interface PhoneAddAnotherDialogProps {
+interface AddAnotherShiftDialogProps {
   rotaRef: RotaRef;
   target: AnotherShiftTarget | null;
   onClose: () => void;
 }
 
-export function PhoneAddAnotherDialog({ rotaRef, target, onClose }: PhoneAddAnotherDialogProps) {
+export function AddAnotherShiftDialog({ rotaRef, target, onClose }: AddAnotherShiftDialogProps) {
   const { staffMembers } = useRotaWeek(rotaRef);
   const staffMember = staffMembers.find(({ id }) => id === target?.staffMemberId);
   if (!target || !staffMember) {
