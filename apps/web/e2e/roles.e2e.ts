@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotStep, screenshotCloseUp } from './journey-page';
 import {
   addRole,
   addShift,
@@ -141,10 +141,11 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
     await expect(roleBadges()).toHaveText(['Bar', 'Barista', 'Door', 'Kitchen']);
   });
 
-  test('shows 4 of 50 Roles in Manage Roles', async () => {
+  test('shows 4 of 50 Roles in Manage Roles', async ({ browserName }, testInfo) => {
     await page.getByRole('button', { name: 'Manage Roles' }).click();
     await expect(dialog().getByRole('heading', { name: 'Manage Roles' })).toBeVisible();
     await expect(dialog()).toContainText('4 of 50 Roles');
+    await screenshotCloseUp(dialog(), { name: 'manage-roles', browserName, testInfo });
   });
 
   test("refuses renaming Bar to another Role's name, with the message under the name", async () => {

@@ -419,7 +419,9 @@ test.describe.serial('Staff Members', () => {
       await confirmation.getByRole('button', { name: 'Close' }).click();
       await expect(confirmation).toBeHidden();
       held.resolve(undefined);
-      const notDone = toast().filter({ hasText: 'Not done: Archive Alex Smith?' });
+      const notDone = page
+        .locator('[data-sonner-toast][data-removed="false"]')
+        .filter({ hasText: 'Not done: Archive Alex Smith?' });
       await expect(notDone).toContainText('They still have upcoming Shifts.');
       await page.clock.fastForward(60_000);
       await expect(notDone).toBeVisible();
