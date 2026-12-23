@@ -1,5 +1,4 @@
 import type { StaffMember } from '@rota-ready/shared';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   staffMemberSection,
@@ -8,31 +7,12 @@ import {
 import { useStaffMemberHoursText } from '@/features/staff-members/components/staff-page/use-staff-member-hours-text/use-staff-member-hours-text';
 import { useStaffMemberRolesText } from '@/features/staff-members/components/staff-page/use-staff-member-roles-text/use-staff-member-roles-text';
 import { useUnavailableDatesSummaryText } from '@/features/unavailable-dates/hooks/use-unavailable-dates-summary-text/use-unavailable-dates-summary-text';
-import { useLeaveGuard } from '@/lib/use-leave-guard/use-leave-guard';
+import { useGuardedDialog } from '@/lib/use-guarded-dialog/use-guarded-dialog';
 
 interface UseStaffPersonLineArguments {
   venueId: string;
   staffMember: StaffMember;
   section: StaffMemberSection;
-}
-
-function useLineDialog() {
-  const [isOpen, setIsOpen] = useState(false);
-  const leaveGuard = useLeaveGuard({ onLeave: close });
-
-  function close() {
-    setIsOpen(false);
-  }
-
-  function changeOpen(isNextOpen: boolean) {
-    if (isNextOpen) {
-      setIsOpen(true);
-      return;
-    }
-    leaveGuard.requestLeave();
-  }
-
-  return { isOpen, changeOpen, close, leaveGuard };
 }
 
 function useSectionLine({ venueId, staffMember, section }: UseStaffPersonLineArguments) {
@@ -61,7 +41,7 @@ function useSectionLine({ venueId, staffMember, section }: UseStaffPersonLineArg
 }
 
 export function useStaffPersonLine(line: UseStaffPersonLineArguments) {
-  const dialog = useLineDialog();
+  const dialog = useGuardedDialog();
   const { heading, summary } = useSectionLine(line);
   return { ...dialog, heading, summary };
 }
