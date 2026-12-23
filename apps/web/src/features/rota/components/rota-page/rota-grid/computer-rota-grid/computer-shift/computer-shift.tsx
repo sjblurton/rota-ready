@@ -17,14 +17,23 @@ interface ComputerShiftProps {
   usualRoleId: string;
   isClosed: boolean;
   showResponses: boolean;
+  onAddAnother: (saved: Shift) => void;
 }
 
-export function ComputerShift({ rotaRef, shift, times, usualRoleId, isClosed, showResponses }: ComputerShiftProps) {
+export function ComputerShift({
+  rotaRef,
+  shift,
+  times,
+  usualRoleId,
+  isClosed,
+  showResponses,
+  onAddAnother,
+}: ComputerShiftProps) {
   const { t } = useTranslation();
   const focusTargets = useRotaFocusTargets();
   return (
     <div className="flex flex-col items-start gap-1">
-      <EditShiftDialog rotaRef={rotaRef} shift={shift} times={times}>
+      <EditShiftDialog rotaRef={rotaRef} shift={shift} times={times} onAddAnother={onAddAnother}>
         <ComputerShiftButton
           ref={focusTargets.register(shiftButtonId(shift.id))}
           rotaRef={rotaRef}

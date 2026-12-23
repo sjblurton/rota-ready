@@ -36,7 +36,9 @@ export function AddShiftFormDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent {...(onCloseAutoFocus || isPhone ? { onCloseAutoFocus: onCloseAutoFocus ?? focusAfter } : {})}>
+      <DialogContent
+        {...(onCloseAutoFocus || isPhone || !trigger ? { onCloseAutoFocus: onCloseAutoFocus ?? focusAfter } : {})}
+      >
         <DialogHeader>
           <DialogTitle>{t('rota.addShift.title')}</DialogTitle>
           <DialogDescription className="break-words">{t('rota.addShift.description', where)}</DialogDescription>

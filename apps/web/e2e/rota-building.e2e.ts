@@ -1,6 +1,13 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate, type Shift } from '@rota-ready/shared';
-import { openJourneyPage, screenshotStep, pickTime, expectTime, screenshotCloseUp } from './journey-page';
+import {
+  openJourneyPage,
+  screenshotStep,
+  pickTime,
+  expectTime,
+  screenshotCloseUp,
+  waitForAnimations,
+} from './journey-page';
 import {
   addRole,
   archiveRole,
@@ -810,6 +817,44 @@ test.describe.serial('Building the Rota', () => {
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(weekAfter, 3) }, weekAfter)).toHaveText(
       '18:00–23:00KitchenOpen up at 17:45',
     );
+  });
+
+  test('adds another Shift from Edit Shift on the Rota grid, with its buttons on one row', async ({
+    browserName,
+  }, testInfo) => {
+    const weekAfter = addDays(nextWeek, 7);
+    const cell = rotaCell({ staffMemberName: 'Alex Smith', day: weekAfter }, weekAfter);
+    const shiftButton = editShiftButton({ staffMemberName: 'Alex Smith', day: weekAfter });
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    const splitShiftButton = edit.getByRole('button', { name: 'Add another Shift' });
+
+    await shiftButton.click();
+    await waitForAnimations(edit);
+    const buttonMiddles = await Promise.all(
+      ['Add another Shift', 'Delete Shift', 'Cancel', 'Save changes'].map(async (name) => {
+        const box = await edit.getByRole('button', { name }).boundingBox();
+        return box && box.y + box.height / 2;
+      }),
+    );
+    expect(new Set(buttonMiddles).size).toBe(1);
+    await screenshotCloseUp(edit, { name: 'edit-shift', browserName, testInfo });
+    await splitShiftButton.click();
+    await expect(addShiftDialog()).toContainText('Alex Smith');
+    await expect(addShiftDialog()).toContainText(formatLocalDate(weekAfter));
+    await page.keyboard.press('Escape');
+    await expect(addShiftDialog()).toBeHidden();
+    await expect(shiftButton).toBeFocused();
+
+    await shiftButton.click();
+    await pickTime(edit, 'End', '13:00');
+    await splitShiftButton.click();
+    await pickTime(addShiftDialog(), 'Start', '18:00');
+    await pickTime(addShiftDialog(), 'End', '22:00');
+    await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
+    await expect(addShiftDialog()).toBeHidden();
+    await expect(cell).toContainText('09:00–13:00');
+    await expect(cell).toContainText('18:00–22:00');
+    await expect(editShiftButton({ staffMemberName: 'Alex Smith', day: weekAfter }, '09:00–13:00')).toBeFocused();
   });
 
   test('shows a Not seen Shift that has already started as No reply', async () => {

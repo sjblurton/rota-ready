@@ -55,7 +55,7 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
       <DialogTrigger ref={trigger} asChild>
         {children}
       </DialogTrigger>
-      <DialogContent onCloseAutoFocus={focusWorkingHeadingWhenTriggerIsGone}>
+      <DialogContent size="wide" onCloseAutoFocus={focusWorkingHeadingWhenTriggerIsGone}>
         <DialogHeader>
           <DialogTitle>{t('rota.editShift.title')}</DialogTitle>
           <DialogDescription className="break-words">{t('rota.editShift.description', summary)}</DialogDescription>

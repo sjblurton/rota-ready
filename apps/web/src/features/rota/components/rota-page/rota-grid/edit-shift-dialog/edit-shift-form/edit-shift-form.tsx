@@ -145,7 +145,7 @@ export function EditShiftForm({
             <FieldError errors={[form.formState.errors.root]} />
           </FieldGroup>
         </DialogBody>
-        <DialogFooter className="sm:flex-wrap">
+        <DialogFooter>
           {onAddAnother && (
             <Button type="button" variant="outline" disabled={isSaving} onClick={addAnother}>
               {t('rota.editShift.addAnother')}
