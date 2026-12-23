@@ -111,7 +111,7 @@ pnpm wt <scratchpad>/<slug>-wt <branch>
 git -C <scratchpad>/<slug>-wt merge --no-edit origin/main
 ```
 
-Fix conflicts, address each review comment, and run the checks from step 4. Then `git push origin HEAD:<branch>`, wait for CI as in step 5, reply to each review comment with what changed, and remove the worktree with `pnpm wt:done`. Tell the user their local copy of the branch is behind if they have it checked out.
+Fix conflicts, address each review comment, and run the checks from step 4. Then `git push origin HEAD:refs/heads/<branch>`, wait for CI as in step 5, reply to each review comment with what changed, and remove the worktree with `pnpm wt:done`. Tell the user their local copy of the branch is behind if they have it checked out.
 
 Done when CI passes on the pushed commit, every review comment has a reply, the worktree is gone, and the user knows whether their local branch is behind.
 
@@ -131,7 +131,7 @@ When the user is away and asks for several tickets shipped, the main session fol
 - **Formatting:** run `pnpm format` from the repo root. Run inside a package, Prettier misses the root `.prettierignore` and rewrites `src/shadcn/`.
 - **Production:** never re-run a job on `main`, which deploys.
 - **Public repo:** put no personal details in a PR, commit or screenshot.
-- **Hand back early:** in place of step 5's **Wait for CI**, once the PR is open, do step 7 at once: remove the worktree so the user can check out the branch, and report "CI: running". Leave no background command running: the coordinator watches CI. For a later fix, use `pnpm wt <dir> <branch>` and `git push origin HEAD:<branch>`.
+- **Hand back early:** in place of step 5's **Wait for CI**, once the PR is open, do step 7 at once: remove the worktree so the user can check out the branch, and report "CI: running". Leave no background command running: the coordinator watches CI. For a later fix, use `pnpm wt <dir> <branch>` and `git push origin HEAD:refs/heads/<branch>`.
 - **Pick up `main` just before a push, not mid-task:** before the branch's first push, `git fetch`, then `git rebase origin/main` (resolve conflicts), keeping your commits. Once it is pushed, `git fetch`, then `git merge --no-edit origin/main` and a normal push. PRs merge with merge commits, so several commits on a PR are fine. A commit built on a stale base silently reverts other PRs' files, so `git diff --stat origin/main...HEAD` must list only your files. Never force push, `--force-with-lease` included, unless the Owner asks for it.
 
 Hand back the step 7 report in under 200 words, plus CI status, a **Friction:** line (anything in the repo setup or this skill that slowed you down, or "none"), and a **Product gaps left** line: anything a user would notice that the PR leaves undone or behaves oddly, each marked with how it was seen (screenshot, test, or "unverified, from reading code"), or "none".

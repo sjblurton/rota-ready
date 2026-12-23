@@ -3,7 +3,7 @@
 #   Makes a detached worktree at <dir> on origin/<branch> (default origin/main),
 #   copies the main checkout's .env into it, and installs (which also generates the Prisma client).
 #   Detached, so the branch stays free for the user to check out. Push with
-#   `git push origin HEAD:<branch>`, then `pnpm wt:done <dir>`.
+#   `git push origin HEAD:refs/heads/<branch>`, then `pnpm wt:done <dir>`.
 # Usage: worktree.sh --done <dir>
 #   Removes <dir> once everything in it is committed and pushed.
 set -euo pipefail
@@ -18,7 +18,7 @@ if [[ "${1:-}" == "--done" ]]; then
   fi
   git -C "$dir" fetch -q origin
   if [[ -z "$(git -C "$dir" branch -r --contains HEAD)" ]]; then
-    echo "$dir has commits no remote branch holds: push with \`git push origin HEAD:<branch>\` first." >&2
+    echo "$dir has commits no remote branch holds: push with \`git push origin HEAD:refs/heads/<branch>\` first." >&2
     exit 1
   fi
   git -C "$main_checkout" worktree remove --force "$dir"
