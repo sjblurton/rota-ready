@@ -2,6 +2,7 @@ import { shiftNeedFieldsOf, type ShiftNeed } from '@rota-ready/shared';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogFooter } from '@/shadcn/components/ui/dialog';
 import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { ShiftNeedFields } from '@/features/shift-needs/components/shift-need-fields/shift-need-fields';
@@ -29,17 +30,23 @@ export function EditShiftNeedForm({ department, shiftNeed, onDone }: EditShiftNe
         className="flex flex-col gap-6"
         onSubmit={(event) => void form.handleSubmit((request) => edit.mutate(request))(event)}
       >
-        <ShiftNeedFields department={department} name="shiftNeeds.0" />
-        <DialogFooter className="sm:justify-between">
-          <Button type="button" variant="destructive" disabled={isSaving} onClick={() => remove.mutate(undefined)}>
+        <DialogBody>
+          <ShiftNeedFields department={department} name="shiftNeeds.0" />
+        </DialogBody>
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="destructive"
+            className="mr-auto"
+            disabled={isSaving}
+            onClick={() => remove.mutate(undefined)}
+          >
             {t('shiftNeeds.edit.remove')}
           </Button>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row">
-            <CancelButton />
-            <Button type="submit" disabled={isSaving}>
-              {t('shiftNeeds.form.save')}
-            </Button>
-          </div>
+          <CancelButton />
+          <Button type="submit" disabled={isSaving}>
+            {t('shiftNeeds.form.save')}
+          </Button>
         </DialogFooter>
       </form>
     </FormProvider>
