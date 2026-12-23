@@ -1,0 +1,139 @@
+import { expect, test, type Page } from '@playwright/test';
+import { addDays, formatLocalDate } from '@rota-ready/shared';
+import {
+  openJourneyPage,
+  phoneOptions,
+  pickDate,
+  screenshotCloseUp,
+  screenshotStep,
+  waitForAnimations,
+} from './journey-page';
+import { createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
+
+const venueName = 'The Plough';
+const computerScreen = { width: 1280, height: 800 };
+const screens = [
+  { label: 'a phone', isPhoneLayout: true, size: { width: 390, height: 844 } },
+  { label: 'a tablet', isPhoneLayout: true, size: { width: 820, height: 1180 } },
+  { label: 'a computer', isPhoneLayout: false, size: computerScreen },
+];
+
+for (const { label, isPhoneLayout, size } of screens) {
+  test.describe.serial(`Opening Hours and Special Day dialogs on ${label}`, () => {
+    let page: Page;
+    let owner: Owner;
+    let specialDate: string;
+
+    function dialog(name: string | RegExp) {
+      return page.getByRole('dialog', { name });
+    }
+
+    async function openPart(name: 'Opening Hours' | 'Special Days and Bank Holidays') {
+      await page.getByRole('tab', { name: 'Settings' }).click();
+      if (isPhoneLayout) {
+        await page
+          .getByRole('list', { name: 'Settings' })
+          .getByRole('button', { name: new RegExp(`^${name}`) })
+          .click();
+      }
+    }
+
+    async function returnToTheSettingsMenu() {
+      if (!isPhoneLayout) {
+        return;
+      }
+      await page.goBack();
+      await expect(page.getByRole('list', { name: 'Settings' })).toBeVisible();
+    }
+
+    async function expectFullScreenOnSmallScreens(name: string | RegExp) {
+      await waitForAnimations(dialog(name));
+      const box = await dialog(name).boundingBox();
+      const isFullScreen = box?.width === size.width && box.height === size.height;
+      expect(isFullScreen).toBe(isPhoneLayout);
+    }
+
+    async function closeOnBack(name: string | RegExp) {
+      const url = page.url();
+      await page.goBack();
+      await expect(dialog(name)).toHaveCount(0);
+      await expect(page).toHaveURL(url);
+    }
+
+    test.beforeAll(async ({ browser, baseURL }) => {
+      owner = await signUpOwner(baseURL);
+      const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+      page = await openJourneyPage(browser, isPhoneLayout ? phoneOptions(browser) : undefined);
+      await page.setViewportSize(size);
+      await logIn(page, owner, venueName);
+      specialDate = addDays(await thisWeekShownTo(page, venue.id), 24);
+    });
+
+    test.afterEach(async ({ browserName }, testInfo) => {
+      await screenshotStep(page, { browserName, testInfo });
+    });
+
+    test.afterAll(async () => {
+      await page.close();
+      await owner.api.dispose();
+    });
+
+    test('closes Edit Opening Hours on Back', async ({ browserName }, testInfo) => {
+      const title = "Monday's Opening Hours";
+      await openPart('Opening Hours');
+      await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
+      await expectFullScreenOnSmallScreens(title);
+      await screenshotCloseUp(dialog(title), { name: `edit-opening-hours-${size.width}`, browserName, testInfo });
+      await closeOnBack(title);
+    });
+
+    test('saves Edit Opening Hours and closes it', async () => {
+      await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
+      const opened = dialog("Monday's Opening Hours");
+      await opened.getByRole('button', { name: 'Add opening period' }).click();
+      await opened.getByLabel('Opens').selectOption('12:00');
+      await opened.getByLabel('Closes').selectOption('23:00');
+      await opened.getByRole('button', { name: 'Save' }).click();
+      await expect(opened).toHaveCount(0);
+      await expect(page.getByRole('listitem', { name: 'Monday' })).toContainText('12:00–23:00');
+      await returnToTheSettingsMenu();
+    });
+
+    test('closes Add Special Day on Back', async ({ browserName }, testInfo) => {
+      const title = 'Add a Special Day';
+      await openPart('Special Days and Bank Holidays');
+      await page.getByRole('button', { name: 'Add Special Day' }).click();
+      await expectFullScreenOnSmallScreens(title);
+      await screenshotCloseUp(dialog(title), { name: `add-special-day-${size.width}`, browserName, testInfo });
+      await closeOnBack(title);
+    });
+
+    test('saves a new Special Day and closes the dialog', async () => {
+      await page.getByRole('button', { name: 'Add Special Day' }).click();
+      const opened = dialog('Add a Special Day');
+      await pickDate(opened.getByLabel('Date', { exact: true }), specialDate);
+      await opened.getByRole('button', { name: 'Save' }).click();
+      await expect(opened).toHaveCount(0);
+      await expect(page.getByRole('list', { name: 'Special Days' })).toContainText(
+        formatLocalDate(specialDate, { withYear: true }),
+      );
+    });
+
+    test('closes Edit Special Day on Back', async ({ browserName }, testInfo) => {
+      const title = /^Special Day on /;
+      await page.getByRole('button', { name: /^Edit the Special Day on / }).click();
+      await expectFullScreenOnSmallScreens(title);
+      await screenshotCloseUp(dialog(title), { name: `edit-special-day-${size.width}`, browserName, testInfo });
+      await closeOnBack(title);
+    });
+
+    test('saves Edit Special Day and closes it', async () => {
+      await page.getByRole('button', { name: /^Edit the Special Day on / }).click();
+      const opened = dialog(/^Special Day on /);
+      await opened.getByLabel('Note (optional)').fill('Stocktake');
+      await opened.getByRole('button', { name: 'Save' }).click();
+      await expect(opened).toHaveCount(0);
+      await expect(page.getByRole('list', { name: 'Special Days' })).toContainText('Stocktake');
+    });
+  });
+}

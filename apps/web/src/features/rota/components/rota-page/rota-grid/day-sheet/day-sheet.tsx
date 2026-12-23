@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { WorkingCount } from './working-count/working-count';
+import { DayAbout } from './day-about/day-about';
 import { DaySheetBody } from './day-sheet-body/day-sheet-body';
 
 interface DaySheetProps {
@@ -27,7 +28,12 @@ export function DaySheet({ rotaRef, today, date, children }: DaySheetProps) {
       onOpenChange={changeOpen}
       trigger={children}
       title={formatLocalDate(shownDate)}
-      description={<WorkingCount rotaRef={rotaRef} today={today} date={shownDate} />}
+      description={
+        <>
+          <DayAbout rotaRef={rotaRef} today={today} date={shownDate} />
+          <WorkingCount rotaRef={rotaRef} today={today} date={shownDate} />
+        </>
+      }
     >
       <DaySheetBody rotaRef={rotaRef} today={today} date={shownDate} onDateChange={setShownDate} />
     </FormDialog>

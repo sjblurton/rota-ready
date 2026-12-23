@@ -17,6 +17,7 @@ import { notificationOf } from '#src/modules/shift-notifications/shift-notificat
 import {
   closedDatesIn,
   closesOf,
+  specialDaysIn,
   untilCloseIssue,
   untilCloseIssueKind,
   weekClosesOf,
@@ -85,6 +86,7 @@ export function createGetRotaService({ db, clock, bankHolidays }: GetRotaService
       }),
       closedDates: closedDatesIn(weekStart, departmentClose),
       bankHolidays: bankHolidaysInWeek,
+      specialDays: specialDaysIn(weekStart, departmentClose),
       closes: [{ departmentId: department.id, close: departmentClose }, ...otherCloses].map(
         ({ departmentId, close }) => ({ departmentId, ...weekClosesOf(weekStart, close) }),
       ),

@@ -52,11 +52,29 @@ function specialDayPeriodsOn(localDate: string, { specialDays }: DepartmentClose
   return specialDay.periods;
 }
 
+function usualPeriodsOn(localDate: string, { periods }: DepartmentClose): ClosePeriod[] {
+  return periods.filter(({ weekday }) => weekday === isoWeekdayOf(localDate));
+}
+
+function periodsKey(periods: ClosePeriod[]): string {
+  return periods
+    .map(({ opensAt, closesAt }) => `${opensAt}-${closesAt}`)
+    .toSorted()
+    .join(',');
+}
+
+export function specialDayIn(localDate: string, departmentClose: DepartmentClose) {
+  const specialDay = specialDayOn(localDate, departmentClose.specialDays);
+  if (!specialDay) {
+    return null;
+  }
+  const periods = specialDayPeriodsOn(localDate, departmentClose) ?? [];
+  const isUsual = periodsKey(periods) === periodsKey(usualPeriodsOn(localDate, departmentClose));
+  return { name: specialDay.note ?? null, changedPeriods: isUsual ? [] : periods };
+}
+
 export function openingPeriodsOn(localDate: string, departmentClose: DepartmentClose): ClosePeriod[] {
-  return (
-    specialDayPeriodsOn(localDate, departmentClose) ??
-    departmentClose.periods.filter(({ weekday }) => weekday === isoWeekdayOf(localDate))
-  );
+  return specialDayPeriodsOn(localDate, departmentClose) ?? usualPeriodsOn(localDate, departmentClose);
 }
 
 export function firstOpeningTimeOn(localDate: string, departmentClose: DepartmentClose): string | null {

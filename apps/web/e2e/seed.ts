@@ -258,7 +258,16 @@ export async function addShiftNeed(owner: Owner, venueId: string, details: AddSh
 type AddClosedSpecialDayArguments = { venueId: string; date: string };
 
 export async function addClosedSpecialDay(owner: Owner, { venueId, date }: AddClosedSpecialDayArguments) {
-  await ok(await owner.api.post(`/api/venues/${venueId}/special-days`, { data: { date, note: null, periods: [] } }));
+  await addSpecialDay(owner, { venueId, date, note: null, periods: [] });
+}
+
+type AddSpecialDayArguments = AddClosedSpecialDayArguments & {
+  note: string | null;
+  periods: { opensAt: string; closesAt: string }[];
+};
+
+export async function addSpecialDay(owner: Owner, { venueId, ...specialDay }: AddSpecialDayArguments) {
+  await ok(await owner.api.post(`/api/venues/${venueId}/special-days`, { data: specialDay }));
 }
 
 type AddUnavailableDateArguments = {

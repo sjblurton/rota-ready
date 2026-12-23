@@ -7,5 +7,5 @@ type WorkingCountProps = { rotaRef: RotaRef; today: string; date: string };
 export function WorkingCount({ rotaRef, today, date }: WorkingCountProps) {
   const { t } = useTranslation();
   const { working } = useDayPeople({ rotaRef, today, date });
-  return t('rota.daySheet.working', { count: working.length });
+  return <span className="block">{t('rota.daySheet.working', { count: working.length })}</span>;
 }
