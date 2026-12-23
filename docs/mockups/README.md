@@ -23,4 +23,4 @@ Where the build and the mock-up differ, the ticket says which one wins.
 - `phone/rota.html`: the phone Rota.
 - `phone/staff-and-settings.html`: Staff and Settings.
 
-In both, tap through it in a browser.
+In both, tap through it in a browser. On a phone, a full screen has a back arrow at the top left and no ✕ (#996).

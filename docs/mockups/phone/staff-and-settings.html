@@ -169,7 +169,7 @@ function page(){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribut
  rows([row('venue','Venue name',S.venue),row('deps','Departments',S.deps.join(', ')),row('rolesAll','Roles',S.roles.length+' Roles'),row('managers','Managers',many(S.managers.length,'Manager')),row('hoursAll','Opening Hours','',hoursLines()),row('special','Special Days',S.special.length?'Next: '+date(S.special[0].d)+(S.special[0].n?', '+S.special[0].n:''):'None yet'),row('bank','Bank Holidays',S.uk)])+'<p class="soft count">Timezone: Europe/London</p>'}
 function view(){const [k,a]=stack.at(-1).split(':');return V[k](a)}
 function show(focus=true){if(!stack.length){if(dlg.open){document.body.append($('toast'));dlg.close()}page();const b=document.querySelector(`main [data-go="${opener}"],.bar [data-go="${opener}"],.apphead [data-go="${opener}"]`);b?.focus({preventScroll:true});return}
- const t=$('toast');document.body.append(t);const top=focus?0:dlg.querySelector('.body')?.scrollTop;const v=view();dlg.innerHTML=`<div class="top"><button data-back aria-label="Back">←</button><h2 id="dtitle" tabindex="-1">${esc(v.t)}</h2><button data-close aria-label="Close">✕</button></div><div class="body">${v.b}</div>${v.a?`<div class="acts">${v.a}</div>`:''}`;dlg.querySelector('.body').scrollTop=top;if(!t.hidden)dlg.append(t);if(!dlg.open)dlg.showModal();if(focus)$('dtitle').focus()}
+ const t=$('toast');document.body.append(t);const top=focus?0:dlg.querySelector('.body')?.scrollTop;const v=view();dlg.innerHTML=`<div class="top"><button data-back aria-label="Back">←</button><h2 id="dtitle" tabindex="-1">${esc(v.t)}</h2></div><div class="body">${v.b}</div>${v.a?`<div class="acts">${v.a}</div>`:''}`;dlg.querySelector('.body').scrollTop=top;if(!t.hidden)dlg.append(t);if(!dlg.open)dlg.showModal();if(focus)$('dtitle').focus()}
 function back(n=1){if(stack.length)history.go(-n)}
 function open(go){stack.push(go);copied=[];expanded=null;history.pushState({depth:stack.length},'');ticked=[];show()}
 addEventListener('popstate',e=>{ask.close();draft=sd=null;S.newDate=S.newName=undefined;stack.length=Math.min(stack.length,e.state?.depth??0);show()});
@@ -184,7 +184,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!e.t
  if(d.tab){S.tab=d.tab;page();scrollTo(0,0)}
  else if(d.go){if(!stack.length)opener=d.go;if(d.go.startsWith('mk:')){const[dt,n]=S.bank[d.go.slice(3)];S.newDate=dt;S.newName=n;open('sday:new')}else open(d.go)}
  else if('back'in d)back();
- else if('close'in d)back(stack.length);
  else if('save'in d){if(view().s()===false)return;back();say('Saved in this mock-up only')}
  else if(d.say)say(d.say);
  else if(d.addp){keep();listOf(d.addp).push(['','']);show(false)}
