@@ -2,10 +2,7 @@ import { formatLocalDate } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/shadcn/components/ui/item';
-import {
-  dayEditButtonId,
-  daySheetWorkingHeadingId,
-} from '@/features/rota/components/focus-target-ids/focus-target-ids';
+import { dayEditButtonId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { EditShiftDialog } from '../../../edit-shift-dialog/edit-shift-dialog';
 import type { DayPerson } from '../../day-people/day-people';
@@ -15,16 +12,6 @@ interface WorkingRowProps {
   rotaRef: RotaRef;
   person: DayPerson;
   date: string;
-}
-
-function focusWorkingHeadingWhenEditButtonIsGone(shiftId: string) {
-  return (event: Event) => {
-    if (document.getElementById(dayEditButtonId(shiftId))) {
-      return;
-    }
-    event.preventDefault();
-    document.getElementById(daySheetWorkingHeadingId)?.focus();
-  };
 }
 
 export function WorkingRow({ rotaRef, person: { staffMember, shifts }, date }: WorkingRowProps) {
@@ -41,13 +28,7 @@ export function WorkingRow({ rotaRef, person: { staffMember, shifts }, date }: W
       </ItemContent>
       <ItemActions className="flex-col">
         {shifts.map(({ shift, times }) => (
-          <EditShiftDialog
-            key={shift.id}
-            rotaRef={rotaRef}
-            shift={shift}
-            times={times}
-            onCloseAutoFocus={focusWorkingHeadingWhenEditButtonIsGone(shift.id)}
-          >
+          <EditShiftDialog key={shift.id} rotaRef={rotaRef} shift={shift} times={times}>
             <Button
               type="button"
               variant="outline"
