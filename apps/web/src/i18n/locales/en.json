@@ -1330,7 +1330,7 @@
     "setUpYourVenue": {
       "title": "Set up your Venue",
       "steps": {
-        "roles": "On the **Settings** tab, click **Manage Roles** and add the Roles people work, such as Bar or Floor.",
+        "roles": "On the **Settings** tab, go to **Roles** and add the Roles people work, such as Bar or Floor.",
         "openingHours": "Click **Edit** on a day to set its **Opening Hours**.",
         "specialDays": "For a date you're closed or open different hours, such as Christmas Day, click **Add Special Day**. Tick **Repeat every year** if it comes round every year.",
         "bankHolidays": "Under **Bank Holidays**, choose your part of the UK, then click **Make it a Special Day** next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does.",

@@ -1,4 +1,6 @@
+import { ROLE_LIMIT } from '@rota-ready/shared';
 import { expect, test } from '@playwright/test';
+import { addRole } from '../seed';
 import { onAPhone, phoneWidths, expectAbove, keyboardOpenHeight, phoneHeight } from './setup';
 
 for (const width of phoneWidths) {
@@ -74,6 +76,44 @@ for (const width of phoneWidths) {
             return (box?.y ?? 0) + (box?.height ?? 0) - ((last?.y ?? 0) + (last?.height ?? 0));
           })
           .toBeGreaterThanOrEqual(12);
+      });
+    });
+
+    test.describe('when the screen is very short and there are as many Roles as a Venue can have', () => {
+      test.beforeAll(async () => {
+        for (let number = 1; number < ROLE_LIMIT; number += 1) {
+          await addRole(phone.owner, { venueId: phone.venue.id, name: `Role ${number}` });
+        }
+      });
+
+      test.beforeEach(async () => {
+        await phone.page.goto(`/venues/${phone.venue.id}`);
+        await phone.page.getByRole('tab', { name: 'Settings' }).click();
+        await phone.page
+          .getByRole('list', { name: 'Settings' })
+          .getByRole('button', { name: /^Roles/ })
+          .click();
+        await expect(dialog()).toBeVisible();
+        await setScreen({ width, height: 240 });
+      });
+
+      test.afterEach(async () => {
+        await setScreen({ width, height: phoneHeight });
+      });
+
+      test('the Roles list scrolls its last lines above Add a Role', async () => {
+        const lastRole = dialog().getByRole('list').last().getByRole('button').last();
+        const count = dialog().getByText(`${ROLE_LIMIT} of ${ROLE_LIMIT} Roles`);
+        const footerButton = footer().getByRole('button', { name: 'Add a Role' });
+        await expectInsideTheScreen(footerButton, 240);
+        await dialog().getByRole('list').first().getByRole('button').first().hover();
+        await phone.page.mouse.wheel(0, 100_000);
+        await expectAbove(lastRole, count);
+        await expectAbove(count, footer());
+        await expectInsideTheScreen(count, 240);
+        await lastRole.scrollIntoViewIfNeeded();
+        await expectAbove(lastRole, footer());
+        await expectInsideTheScreen(lastRole, 240);
       });
     });
   });
