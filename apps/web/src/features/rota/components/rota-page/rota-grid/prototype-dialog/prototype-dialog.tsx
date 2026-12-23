@@ -17,7 +17,7 @@ interface PrototypeDialogProps {
 }
 
 const box: Record<PrototypeVariant, string> = {
-  A: 'sm:max-w-[50rem] p-6',
+  A: 'sm:max-w-[50rem] p-6 pb-16',
   B: 'top-0 right-0 left-auto flex h-dvh max-h-dvh w-[32rem] sm:max-w-none translate-x-0 translate-y-0 flex-col rounded-none border-l p-6 pb-16 shadow-2xl data-open:zoom-in-100 data-open:slide-in-from-right data-closed:zoom-out-100 data-closed:slide-out-to-right',
   C: 'top-auto bottom-0 left-0 flex max-h-[60dvh] w-full max-w-none sm:max-w-none translate-x-0 translate-y-0 flex-col rounded-b-none border-t-2 px-8 pt-5 pb-16 shadow-2xl data-open:zoom-in-100 data-open:slide-in-from-bottom data-closed:zoom-out-100 data-closed:slide-out-to-bottom',
 };
