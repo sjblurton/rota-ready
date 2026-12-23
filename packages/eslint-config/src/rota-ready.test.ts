@@ -76,6 +76,7 @@ describe('the code-style rules rotaReady turns on', () => {
       [
         'code-style/icon-button-has-name',
         'code-style/item-folders',
+        'code-style/no-brick-class-name',
         'code-style/no-hooks-in-tsx',
         'code-style/no-native-date-input',
         'code-style/one-component-per-file',
@@ -117,6 +118,7 @@ describe('the code-style rules rotaReady turns on', () => {
       'apps/web/src/routes/special-days.tsx',
       [
         'code-style/icon-button-has-name',
+        'code-style/no-brick-class-name',
         'code-style/no-native-date-input',
         'code-style/private-children',
         'code-style/state-updater-function',
@@ -592,19 +594,20 @@ describe('the import rules rotaReady gives each API layer', () => {
 
 describe('the shadcn dialog parts rotaReady forbids importing', () => {
   const shadcnDialog = '@/shadcn/components/ui/dialog';
+  const brickNames = ['Dialog', 'DialogContent', 'DialogDescription', 'DialogFooter', 'DialogHeader', 'DialogTitle'];
   let forbiddenNames: string[];
 
   describe.each([
     {
       kind: 'a new feature file',
       file: 'apps/web/src/features/special-days/components/new-dialog/new-dialog.tsx',
-      names: ['Dialog', 'DialogContent'],
+      names: brickNames,
     },
-    { kind: 'a new route file', file: 'apps/web/src/routes/new-route.tsx', names: ['Dialog', 'DialogContent'] },
+    { kind: 'a new route file', file: 'apps/web/src/routes/new-route.tsx', names: brickNames },
     {
       kind: 'a new app-wide component',
       file: 'apps/web/src/components/new-box/new-box.tsx',
-      names: ['Dialog', 'DialogContent'],
+      names: brickNames,
     },
     { kind: 'the Dialog brick', file: 'apps/web/src/components/dialog/dialog.tsx', names: [] },
     { kind: 'the DialogContent brick', file: 'apps/web/src/components/dialog-content/dialog-content.tsx', names: [] },

@@ -1,6 +1,6 @@
 import type { StaffMember } from '@rota-ready/shared';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
-import { DialogFooter } from '@/shadcn/components/ui/dialog';
 import { StaffLinkDialog } from '@/features/staff-links/components/staff-link-dialog/staff-link-dialog';
 import { staffMemberSection } from '@/features/staff-members/components/staff-page/staff-member-section/staff-member-section';
 import { ArchiveStaffMemberDialog } from '@/features/staff-members/components/staff-page/archive-staff-member-dialog/archive-staff-member-dialog';

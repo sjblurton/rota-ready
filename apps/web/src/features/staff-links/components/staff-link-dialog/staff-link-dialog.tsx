@@ -2,17 +2,15 @@ import { firstNameOf, type StaffMember } from '@rota-ready/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { Button } from '@/shadcn/components/ui/button';
-import {
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { useCopyStaffLink } from '@/features/staff-links/hooks/copy-staff-link/copy-staff-link';
@@ -36,7 +34,7 @@ export function StaffLinkDialog({ venueId, staffMember }: StaffLinkDialogProps) 
   function renderLink() {
     if (staffLink.isError) {
       return (
-        <DialogBody className="items-start">
+        <DialogBody align="start">
           <p role="alert">{apiErrorMessage(t, staffLink.error)}</p>
           <Button variant="outline" size="sm" onClick={() => void staffLink.refetch()}>
             {t('staffLink.tryAgain')}
@@ -79,7 +77,7 @@ export function StaffLinkDialog({ venueId, staffMember }: StaffLinkDialogProps) 
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('staffLink.title', { name: staffMember.name })}</DialogTitle>
-          <DialogDescription className="break-words">{t('staffLink.description', { firstName })}</DialogDescription>
+          <DialogDescription>{t('staffLink.description', { firstName })}</DialogDescription>
         </DialogHeader>
         {renderLink()}
       </DialogContent>

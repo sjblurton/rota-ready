@@ -1,11 +1,14 @@
 import { ROLE_LIMIT } from '@rota-ready/shared';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { Dialog } from '@/components/dialog/dialog';
 import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shadcn/components/ui/dialog';
 import { AddRoleDialog } from './add-role-dialog/add-role-dialog';
 import { RolePhoneGroups } from './role-phone-groups/role-phone-groups';
 import { RolePhonePage } from './role-phone-page/role-phone-page';

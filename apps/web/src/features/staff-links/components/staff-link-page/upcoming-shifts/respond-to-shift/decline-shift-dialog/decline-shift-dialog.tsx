@@ -1,10 +1,13 @@
 import type { StaffLinkShift } from '@rota-ready/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Button } from '@/shadcn/components/ui/button';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { DeclineShiftForm } from './decline-shift-form/decline-shift-form';
 
 interface DeclineShiftDialogProps {
@@ -28,9 +31,7 @@ export function DeclineShiftDialog({ token, shift, day, times }: DeclineShiftDia
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('staffLink.page.declineTitle', { day })}</DialogTitle>
-          <DialogDescription className="break-words">
-            {t('staffLink.page.declineDescription', { times })}
-          </DialogDescription>
+          <DialogDescription>{t('staffLink.page.declineDescription', { times })}</DialogDescription>
         </DialogHeader>
         <DeclineShiftForm token={token} shift={shift} onDone={() => setOpen(false)} />
       </DialogContent>

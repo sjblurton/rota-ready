@@ -8,7 +8,6 @@ import { useSideSheetFocusReturn } from './use-side-sheet-focus-return';
 const sheetLayout = [
   'data-[side=right]:w-[32rem] data-[side=right]:sm:max-w-none',
   'data-open:animate-none data-closed:animate-none',
-  '**:data-[slot=sheet-header]:pr-12',
 ].join(' ');
 
 interface SideSheetContentProps {

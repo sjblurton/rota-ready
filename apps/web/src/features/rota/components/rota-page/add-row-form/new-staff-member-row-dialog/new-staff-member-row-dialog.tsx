@@ -2,10 +2,13 @@ import { planAllows } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Button } from '@/shadcn/components/ui/button';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { useAddRow } from '@/features/rota/components/rota-page/add-row-mutation/add-row-mutation';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { AddStaffMemberForm } from '@/features/staff-members/components/add-staff-member-form/add-staff-member-form';
@@ -47,7 +50,7 @@ export function NewStaffMemberRowDialog({ rotaRef, onAdded }: NewStaffMemberRowD
         <DialogContent size="wide">
           <DialogHeader>
             <DialogTitle>{t('rota.addRow.newStaffMemberTitle')}</DialogTitle>
-            <DialogDescription className="break-words">{t('rota.addRow.newStaffMemberDescription')}</DialogDescription>
+            <DialogDescription>{t('rota.addRow.newStaffMemberDescription')}</DialogDescription>
           </DialogHeader>
           <AddStaffMemberForm
             inDialog

@@ -1,13 +1,14 @@
 import type { StaffMember } from '@rota-ready/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { SideSheet } from '@/components/side-sheet/side-sheet';
 import { SideSheetContent } from '@/components/side-sheet-content/side-sheet-content';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogClose, DialogFooter, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogClose, DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { SheetTrigger } from '@/shadcn/components/ui/sheet';
 import { useStaffMemberPanel } from './use-staff-member-panel/use-staff-member-panel';
 import { DaysWorkedSections } from './days-worked-sections/days-worked-sections';

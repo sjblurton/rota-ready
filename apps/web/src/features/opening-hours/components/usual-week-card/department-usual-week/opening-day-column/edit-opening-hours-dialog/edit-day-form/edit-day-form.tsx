@@ -9,9 +9,10 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
-import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
+import { DialogClose } from '@/shadcn/components/ui/dialog';
 import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { OpeningPeriodsFields } from '@/features/opening-hours/components/opening-periods-fields/opening-periods-fields';
 import { CopyToOtherDays } from './copy-to-other-days/copy-to-other-days';
@@ -44,7 +45,7 @@ export function EditDayForm({ department, weekday, shiftNeeds, onDone }: EditDay
   return (
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
-        <DialogBody className="gap-6">
+        <DialogBody gap="loose">
           <div className="flex flex-col gap-4">
             {isClosed && <p className="text-sm text-muted-foreground">{t('openingHours.closedEveryWeek')}</p>}
             <OpeningPeriodsFields />
