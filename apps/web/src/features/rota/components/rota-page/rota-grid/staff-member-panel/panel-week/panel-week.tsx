@@ -7,7 +7,7 @@ interface PanelWeekProps {
   rotaRef: RotaRef;
   staffMember: StaffMember;
   canRemove: boolean;
-  onAddAnother: ((saved: Shift) => void) | undefined;
+  onAddAnother: (saved: Shift) => void;
   beforeRemoving: () => HTMLElement | null;
 }
 

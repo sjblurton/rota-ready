@@ -9,12 +9,12 @@ import { useWeekShifts } from './use-week-shifts';
 type WeekShiftsProps = {
   rotaRef: RotaRef;
   staffMemberId: string;
-  onAddAnother?: ((saved: Shift) => void) | undefined;
+  onAddAnother: (saved: Shift) => void;
 };
 
 export function WeekShifts({ rotaRef, staffMemberId, onAddAnother }: WeekShiftsProps) {
   const { t } = useTranslation();
-  const { theirs, timeZone, times } = useWeekShifts({ rotaRef, staffMemberId });
+  const { isPhone, theirs, timeZone, times } = useWeekShifts({ rotaRef, staffMemberId });
   return (
     <section className="flex flex-col gap-2">
       <h3 className="font-semibold">{t('rota.staffPanel.thisWeek.heading')}</h3>
@@ -26,7 +26,7 @@ export function WeekShifts({ rotaRef, staffMemberId, onAddAnother }: WeekShiftsP
               <span className="font-medium">{formatLocalDate(localDateOf(new Date(shift.startsAt), timeZone))}</span>
               <span className="[&>button]:min-h-11 [&>button]:px-3">
                 <EditShiftDialog rotaRef={rotaRef} shift={shift} times={times(shift)} onAddAnother={onAddAnother}>
-                  {onAddAnother ? (
+                  {isPhone ? (
                     <PhoneShiftCard rotaRef={rotaRef} shift={shift} times={times(shift)} />
                   ) : (
                     <ComputerShiftButton rotaRef={rotaRef} shift={shift} times={times(shift)} />

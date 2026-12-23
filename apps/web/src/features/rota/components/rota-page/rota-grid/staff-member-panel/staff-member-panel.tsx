@@ -22,7 +22,7 @@ interface StaffMemberPanelProps {
   isRemoved: boolean;
   canRemove: boolean;
   details?: ReactNode;
-  onAddAnother?: (saved: Shift) => void;
+  onAddAnother: (saved: Shift) => void;
 }
 
 export function StaffMemberPanel({
