@@ -23,4 +23,4 @@ Where the build and the mock-up differ, the ticket says which one wins.
 - `phone/rota.html`: the phone Rota.
 - `phone/staff-and-settings.html`: Staff and Settings.
 
-In both, tap through it in a browser. In the staff and settings mock-up the dialog's ✕ sits on the left. The Owner moved it to the right after the mock-up was made, so build it on the right.
+In both, tap through it in a browser.
