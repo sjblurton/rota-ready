@@ -27,8 +27,14 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
   const isPhone = usePhoneLayout();
   const [isOpen, setIsOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const openForOwner = useRef(false);
   const warnings = useShiftWarnings(rotaRef, shift);
   const summary: ShiftSummary = useShiftSummary({ rotaRef, shift, times });
+
+  function changeOpen(isNextOpen: boolean) {
+    openForOwner.current = isNextOpen;
+    setIsOpen(isNextOpen);
+  }
 
   function focusWorkingHeadingWhenTriggerIsGone(event: Event) {
     const heading = document.getElementById(daySheetWorkingHeadingId);
@@ -40,7 +46,7 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={changeOpen}>
       <DialogTrigger ref={trigger} asChild>
         {children}
       </DialogTrigger>
@@ -53,11 +59,15 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
           rotaRef={rotaRef}
           shift={shift}
           summary={summary}
+          isOpen={() => openForOwner.current}
           onDone={() => setIsOpen(false)}
           showUnavailable={isPhone}
           onAddAnother={
             onAddAnother &&
             ((saved) => {
+              if (!openForOwner.current) {
+                return;
+              }
               setIsOpen(false);
               onAddAnother(saved);
             })

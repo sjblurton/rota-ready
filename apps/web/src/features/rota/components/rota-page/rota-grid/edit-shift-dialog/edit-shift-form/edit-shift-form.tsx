@@ -32,6 +32,7 @@ interface EditShiftFormProps {
   rotaRef: RotaRef;
   shift: Shift;
   summary: ShiftSummary;
+  isOpen: () => boolean;
   onDone: () => void;
   onAddAnother: ((saved: Shift) => void) | undefined;
   showUnavailable: boolean;
@@ -42,6 +43,7 @@ export function EditShiftForm({
   rotaRef,
   shift,
   summary,
+  isOpen,
   onDone,
   onAddAnother,
   showUnavailable,
@@ -63,14 +65,14 @@ export function EditShiftForm({
     refetchRotaAfterShiftsChange(queryClient, rotaRef);
     onDone();
   }
-  function isOpen() {
-    return formElement.current !== null;
+  function isStillShown() {
+    return formElement.current !== null && isOpen();
   }
   const { onRefused } = useShiftConflict({
     rotaRef,
     shift: seen,
     action: 'save',
-    isOpen,
+    isOpen: isStillShown,
     onDone,
     onAlreadySaved: onSuccess,
   });
@@ -143,7 +145,7 @@ export function EditShiftForm({
             rotaRef={rotaRef}
             shift={seen}
             summary={summary}
-            isOpen={isOpen}
+            isOpen={isStillShown}
             isDisabled={isSaving}
             onDone={onDone}
           />
