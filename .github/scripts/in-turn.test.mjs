@@ -69,6 +69,11 @@ describe('in-turn', () => {
       [['pnpm', '--filter', '@rota-ready/web', 'exec', 'playwright', 'test']],
       [['playwright', 'test', '--config', 'playwright.config.ts']],
       [['env', 'E2E_BUILDS=true', ...journey]],
+      [[...journey, '--reporter', 'line']],
+      [[...journey, '--trace', 'on']],
+      [[...journey, '--last-failed']],
+      [['pnpm', '--workspace-concurrency', '1', '--filter', '@rota-ready/web', 'e2e:isolated']],
+      [['pnpm', '--filter', '@rota-ready/web', 'exec', 'env', 'X=1', 'playwright', 'test']],
     ])('refuses the whole suite: %j', (command) => {
       const { status, stdout, stderr } = runToTheEnd(...command);
       expect([status, stdout, stderr]).toEqual([2, '', refusal]);
@@ -80,7 +85,12 @@ describe('in-turn', () => {
       [[...journey, '--workers', '2', 'rota-days']],
       [['playwright', 'test', 'a-new-file.e2e.ts']],
       [[...journey, '--grep', 'Owner']],
-      [[...journey, '--last-failed']],
+      [[...journey, 'rota-days.e2e']],
+      [[...journey, 'phone-.*']],
+      [[...journey, 'phone-dialogs/back-button']],
+      [[...journey, 'e2e/phone-dialogs/']],
+      [[...journey, 'e2e/[^/]+$']],
+      [[...journey, '--headed', 'rota-days']],
       [['pnpm', '--filter', '@rota-ready/web', 'screens']],
       [['pnpm', 'screenshots']],
       [['playwright', 'test', '-c', 'playwright.screens.config.ts']],

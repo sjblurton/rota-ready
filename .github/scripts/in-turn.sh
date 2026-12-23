@@ -18,71 +18,11 @@ if [ $# -eq 0 ]; then
   exit 2
 fi
 
-e2e_directory=$(dirname "${BASH_SOURCE[0]}")/../../apps/web/e2e
-
-names_test_file() {
-  local wanted=${1##*/} file name
-  wanted=${wanted%%:*}
-  if [[ $wanted == *.e2e.ts ]]; then
-    return 0
-  fi
-  if [ -z "$wanted" ]; then
-    return 1
-  fi
-  for file in "$e2e_directory"/*.e2e.ts; do
-    name=${file##*/}
-    if [[ ${name%.e2e.ts} == *"$wanted"* ]]; then
-      return 0
-    fi
-  done
-  return 1
-}
-
-runs_whole_e2e_suite() {
-  while [ $# -gt 0 ] && [[ ${1##*/} != pnpm && ${1##*/} != playwright ]]; do
-    shift
-  done
-  if [ $# -eq 0 ]; then
-    return 1
-  fi
-
-  if [[ ${1##*/} == pnpm ]]; then
-    shift
-    while [[ ${1:-} == -* || ${1:-} == run || ${1:-} == exec ]]; do
-      if [[ $1 == --filter || $1 == -F || $1 == --dir || $1 == -C ]]; then
-        shift
-      fi
-      shift
-    done
-  fi
-
-  local program=${1:-}
-  if [[ ${program##*/} == playwright && ${2:-} == test ]]; then
-    shift 2
-  elif [[ ${1:-} == e2e || ${1:-} == e2e:* ]]; then
-    shift
-  else
-    return 1
-  fi
-
-  local argument
-  for argument in "$@"; do
-    case $argument in
-      *screens.config.ts | *screenshots.config.ts | -g | --grep | --grep=* | --last-failed | --only-changed* | --list | --help)
-        return 1
-        ;;
-    esac
-    if names_test_file "$argument"; then
-      return 1
-    fi
-  done
-}
-
 if [ -n "${ROTA_READY_IN_TURN:-}" ]; then
   exec "$@"
 fi
 
-if [ -z "$full" ] && runs_whole_e2e_suite "$@"; then
+if [ -z "$full" ] && node "$(dirname "${BASH_SOURCE[0]}")/whole-e2e-run.mjs" "$@"; then
   echo "in-turn: this runs the whole e2e suite. Run only the test files you added or changed, CI runs the rest:" >&2
   echo "  pnpm in-turn pnpm --filter @rota-ready/web e2e:isolated <file>" >&2
   echo "To run the whole suite on purpose: pnpm in-turn --full <command>" >&2
