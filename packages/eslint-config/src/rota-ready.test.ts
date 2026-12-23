@@ -608,11 +608,6 @@ describe('the shadcn dialog parts rotaReady forbids importing', () => {
     },
     { kind: 'the Dialog brick', file: 'apps/web/src/components/dialog/dialog.tsx', names: [] },
     { kind: 'the DialogContent brick', file: 'apps/web/src/components/dialog-content/dialog-content.tsx', names: [] },
-    {
-      kind: 'a file still to move',
-      file: 'apps/web/src/components/form-dialog/form-dialog.tsx',
-      names: [],
-    },
   ])('when it lints $kind', ({ file, names }) => {
     beforeEach(async () => {
       const [, options] = (await rulesFor(file))['no-restricted-imports'] ?? [];
