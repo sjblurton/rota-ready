@@ -48,7 +48,7 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
           <TableRow>
             <TableHead>{t('rota.staffMember')}</TableHead>
             {days.map((day) => (
-              <RotaDayHead key={day.date} rotaRef={rotaRef} today={today} day={day} />
+              <RotaDayHead key={day.date} day={day} />
             ))}
           </TableRow>
         </TableHeader>

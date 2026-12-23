@@ -13,3 +13,7 @@ export function dayEditButtonId(shiftId: string) {
 export function dayAddButtonId(staffMemberId: string) {
   return `day-add-${staffMemberId}`;
 }
+
+export function dayHeadingId(date: string) {
+  return `day-heading-${date}`;
+}
